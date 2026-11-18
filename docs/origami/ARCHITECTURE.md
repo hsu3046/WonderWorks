@@ -2,7 +2,11 @@
 
 ## Scope
 
-44 instructional steps, 132-second playback, square paper, colour/pattern controls, reversible scrubbing, previous/next, chapter jumps, orbit and PNG. Standalone `projects/origami`, port 4189. Existing shared fish dependencies; no install, gallery integration, push or deployment.
+51 instructional steps, 153 seconds at 1×. Fold a square sheet, select its colour and pattern, scrub between folds, jump to chapters, orbit and export a PNG. The standalone project runs on port 4189 and is published as Wonderworks study 17.
+
+## Original 44-step implementation (2026-11-10)
+
+The following sections document the earlier runtime. The finishing revision below describes the current sequence from step 37 onward.
 
 The 15-packet-rotation engine is superseded in the runtime. It remains in `engine.ts` for reference and regression tests, not playback. Main now imports `lesson.ts` and the new `view.ts`.
 

@@ -2,13 +2,13 @@
 
 ## Current lesson
 
-The 44-step lesson uses resolved geometry from **FoldLab / fold-spec contributors**, MIT. Source revision `31027142ae06e99ddacbf8a6d65ea54a4b0ebff5`, https://raw.githubusercontent.com/FoldLab/fold-spec/31027142ae06e99ddacbf8a6d65ea54a4b0ebff5/examples/crane/crane.fold.json. Original raw JSON SHA-256: `a929fd12bac4d89bd050f643d66408cb8421d94842cf13dbc1e4bdde215c9995`. License preserved in `vendor/LICENSE-FoldLab.txt`.
+The 51-step lesson uses resolved geometry from **FoldLab / fold-spec contributors**, MIT. Source revision `31027142ae06e99ddacbf8a6d65ea54a4b0ebff5`, https://raw.githubusercontent.com/FoldLab/fold-spec/31027142ae06e99ddacbf8a6d65ea54a4b0ebff5/examples/crane/crane.fold.json. Original raw JSON SHA-256: `a929fd12bac4d89bd050f643d66408cb8421d94842cf13dbc1e4bdde215c9995`. License preserved in `vendor/LICENSE-FoldLab.txt`.
 
 `lesson.json` is an offline compact conversion by `scripts/import-foldlab.py`: retains geometry and material coordinates, resolves face IDs to array indices, omits unused prose and metadata. `instructions.json` contains locally written Korean guidance following the source operation order. Source diagrams/images are not included.
 
 **Important local correction:** source `op-12` has transverse intersections at intermediate times (reproduced at t=0.36). Runtime replaces its positions with `square-base.ts`: an eight-sector analytic construction, staggered pocket closure, shared material coordinates, sphere-intersection closure and a whole-sheet orientation change. The original sampled positions remain in the imported asset for provenance but are never played for op-12.
 
-Other sampled trajectories (including petal folds) remain bounded-strain source data, not a newly solved physical model. Source neck/tail/head paired-layer hinge approximations are disclosed in the UI. The faceted body opening is now replaced by a local rigid finishing turn that preserves the completed folds. No universal physical correctness claim.
+Other sampled trajectories (including petal folds) remain bounded-strain source data, not a newly solved physical model. The final 15 steps use the locally authored geometry described below for the neck, tail, head and wings.
 
 ## Earlier engine retained for regression/reference
 

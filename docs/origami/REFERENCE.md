@@ -31,3 +31,7 @@ The user explicitly rejected the key-pose approximation described above. That im
 
 ## Revision — data-based lesson and analytic square base (2026-11-10)
 The 15-hinge recipe is now superseded by the 44-step lesson described in ARCHITECTURE.md. Source comparison: FOLDING_DATA_RESEARCH.md. FoldLab MIT geometry was imported with pinned attribution; its base path failed transverse-intersection checks, so runtime uses an original analytic connected-sector base path instead. Petal folds retain dense source trajectories; later reverse-fold approximations are labelled. The original data is not certified as a physically valid tutorial.
+
+## Current 51-step lesson (2026-11-11)
+
+The published lesson keeps the first 36 instructional steps and uses 15 locally authored steps for the page turns, reverse folds and finish. See [the current architecture](ARCHITECTURE.md) for the layer geometry and validation limits.
