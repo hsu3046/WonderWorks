@@ -17,3 +17,5 @@ const dearly=spawnSync('npm',['run','test','--prefix','projects/dearly'],{cwd:ro
 const cassette=spawnSync('npm',['run','test','--prefix','projects/cassette'],{cwd:root,stdio:'inherit'});if(cassette.status!==0)process.exit(cassette.status||1);
 
 const temple=spawnSync('npm',['test','--prefix','projects/golden-temple'],{cwd:root,stdio:'inherit'});if(temple.status!==0)process.exit(temple.status||1);
+
+const origami=spawnSync('npm',['test','--prefix','projects/origami'],{cwd:root,stdio:'inherit'});if(origami.status!==0)process.exit(origami.status||1);

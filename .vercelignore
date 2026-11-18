@@ -20,3 +20,6 @@ projects/golden-temple/out
 projects/golden-temple/shots
 projects/golden-temple/ref
 projects/golden-temple/assets_audio
+
+**/.env.local
+**/.env.*.local
