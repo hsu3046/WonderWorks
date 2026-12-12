@@ -1,4 +1,4 @@
-import { canInterleave, previewSize, realtimeOptions, RenderGate, ResolutionBudget } from './core/realtime.js';
+import { canInterleave, previewSize, resizePreview, realtimeOptions, RenderGate, ResolutionBudget } from './core/realtime.js';
 import { prepareGeometryLOD } from './core/geometry-lod.js';
 import { createMetrics } from './core/metrics.js';
 import * as THREE from 'three';
@@ -90,6 +90,7 @@ const ctx = {
     return captureEnvironment(renderer, scene, new THREE.Vector3(...pos), opts);
   },
   modules: {}, realtime: RT, isInteractiveFrame: false, resizeTargets: [],
+  get renderHeight() { return pipeline.h; },
   updateLOD: (cam, height, reflection = false) => detailLOD?.update(cam,height,reflection),
 };
 window.__ctx = ctx;
@@ -280,7 +281,7 @@ function renderFrame({ getCam, T, tLocal, dt = 1 / 60, spp = 1, shutter = 0.5, f
       fitSunShadow(sun, shadowCenter.fromArray(shadow.center), shadow.radius, j ? new THREE.Vector2(j[0] * 0.0065, j[1] * 0.0065) : null);
       renderer.shadowMap.needsUpdate = true;
     }
-    detailLOD?.update(camera,canvas.height);
+    detailLOD?.update(camera,ctx.renderHeight);
     ctx.frameTime=T;
     pipeline.subframe(scene, camera, W8[k], P, frameIndex);
   }
@@ -501,15 +502,8 @@ function runRealtime() {
   ctx.shadowTurn = false;
   const toolbar=document.createElement('div');toolbar.id='controls';
   const pause=document.createElement('button'),orbit=document.createElement('button'),detail=document.createElement('button');orbit.textContent='Free camera';
-  let adaptive=Q.get('detail')!=='high', renderScale=1;
+  let adaptive=Q.get('detail')!=='high';
   const budget=new ResolutionBudget();
-  function resizeResolution(scale){
-    renderScale=scale;
-    const width=Math.max(1,Math.round(W*scale)),height=Math.max(1,Math.round(H*scale));
-    if(canvas.width===width&&canvas.height===height)return;
-    renderer.setSize(width,height,false);pipeline.setSize(width,height);ctx.resizeTargets.forEach(fn=>fn(width,height));
-    shadowGate.invalidate();
-  }
   detail.textContent=adaptive?'Balanced':'High detail';
   detail.setAttribute('aria-pressed',String(!adaptive));
   detail.setAttribute('aria-label','High detail');
@@ -531,7 +525,7 @@ function runRealtime() {
   }
   controls.addEventListener('change',()=>{if(!drawing){viewDirty=true;schedule();}});
   controls.addEventListener('start',()=>{if(shot>=0)release();});
-  detail.addEventListener('click',()=>{adaptive=!adaptive;detail.setAttribute('aria-pressed',String(!adaptive));detail.textContent=adaptive?'Balanced':'High detail';if(!adaptive){budget.scale=1;resizeResolution(1);}last=performance.now();schedule();},{signal:abort.signal});
+  detail.addEventListener('click',()=>{adaptive=!adaptive;detail.setAttribute('aria-pressed',String(!adaptive));detail.textContent=adaptive?'Balanced':'High detail';if(!adaptive)budget.scale=1;last=performance.now();schedule();},{signal:abort.signal});
   pause.addEventListener('click',toggle,{signal:abort.signal});orbit.addEventListener('click',release,{signal:abort.signal});
   window.addEventListener('keydown',e=>{
     if(e.target instanceof HTMLElement && (/INPUT|TEXTAREA/.test(e.target.tagName) ||
@@ -563,12 +557,11 @@ function runRealtime() {
       if(viewportDirty){
         [W,H]=previewSize(innerWidth,innerHeight,devicePixelRatio);
         viewportDirty=false;
-        resizeResolution(renderScale);
       }
       // A paused frame can afford the full budget. Keep the learned playing
       // scale for resume instead of relearning it after every inspection.
-      if (!playing && !metrics) resizeResolution(1);
-      else if (playing && adaptive && !metrics) resizeResolution(budget.observe(interval,now));
+      const scale = playing && adaptive && !metrics ? budget.observe(interval, now) : 1;
+      if (resizePreview(ctx, pipeline, W, H, scale)) shadowGate.invalidate();
       if(playing){if(shot>=0){tLocal+=dt;if(tLocal>SHOT_DUR){shot=(shot+1)%SHOTS.length;tLocal=0;shadowGate.invalidate();}}else freeTime+=dt;}
       ctx.interleave = canInterleave(playing, adaptive, shot, viewDirty);
       viewDirty = false;

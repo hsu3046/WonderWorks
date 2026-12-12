@@ -278,7 +278,7 @@ export function buildDust(ctx, S, { count = 700 } = {}) {
     if (sun && sun.shadow && sun.shadow.map && sun.shadow.map.depthTexture) {
       u.uShadowMap.value = sun.shadow.map.depthTexture; u.uShadowMatrix.value.copy(sun.shadow.matrix); u.uHasShadow.value = 1;
     } else u.uHasShadow.value = 0;
-    u.uSize.value = renderer.getDrawingBufferSize(new THREE.Vector2()).y / 1080;
+    u.uSize.value = ctx.renderHeight / 1080;
   };
   return pts;
 }

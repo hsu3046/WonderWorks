@@ -71,3 +71,19 @@ export function previewSize(width, height, dpr) {
   const ratio = Math.min(dpr || 1, 2, Math.sqrt(1280 * 720 / (w * h)));
   return [Math.max(1, Math.floor(w * ratio)), Math.max(1, Math.floor(h * ratio))];
 }
+
+// Changing the canvas backing store can synchronously drain queued GPU work.
+// Keep it at the viewport budget. The final full-screen pass samples the
+// scaled scene texture directly into this stable drawing buffer.
+export function resizePreview(ctx, pipeline, width, height, scale) {
+  const canvas = ctx.renderer.domElement;
+  if (canvas.width !== width || canvas.height !== height) {
+    ctx.renderer.setSize(width, height, false);
+  }
+  const w = Math.max(1, Math.round(width * scale));
+  const h = Math.max(1, Math.round(height * scale));
+  if (pipeline.w === w && pipeline.h === h) return false;
+  pipeline.setSize(w, h);
+  for (const resize of ctx.resizeTargets) resize(w, h);
+  return true;
+}

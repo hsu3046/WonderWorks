@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import {RenderGate,realtimeOptions,postPlan,ResolutionBudget} from '../src/core/realtime.js';
+import {RenderGate,realtimeOptions,postPlan,ResolutionBudget,resizePreview} from '../src/core/realtime.js';
 import {clusterIndex,splitFoliage} from '../src/core/geometry-lod.js';
 import {encodeSDF,decodeSDF,sdfKey} from '../src/core/sdf-cache.js';
 
@@ -89,4 +89,50 @@ test('short stalls, cuts and invalid samples break the emergency downscale strea
     for (let i=0; i<7; i++) assert.equal(b.observe(120, now+=120), 1);
     assert.equal(b.observe(100, now+=100), .65);
   }
+});
+
+function previewFixture() {
+  const events = [];
+  const renderer = {
+    domElement: { width: 1280, height: 720 },
+    setSize(width, height, css) {
+      Object.assign(this.domElement, { width, height });
+      events.push(['canvas', width, height, css]);
+    },
+  };
+  const pipeline = {
+    w: 1280, h: 720,
+    setSize(w, h) {
+      Object.assign(this, { w, h });
+      events.push(['scene', w, h]);
+    },
+  };
+  const ctx = { renderer, resizeTargets: [(w, h) => events.push(['reflection', w, h])] };
+  return { events, resize: (w, h, scale) => resizePreview(ctx, pipeline, w, h, scale) };
+}
+
+test('adaptive scaling, pause and resume leave the canvas backing store untouched', () => {
+  const { events, resize } = previewFixture();
+  assert.equal(resize(1280, 720, 1), false);
+  assert.equal(resize(1280, 720, .65), true);
+  assert.equal(resize(1280, 720, .65), false);
+  assert.equal(resize(1280, 720, 1), true);
+  assert.equal(resize(1280, 720, .65), true);
+  assert.deepEqual(events, [
+    ['scene', 832, 468], ['reflection', 832, 468],
+    ['scene', 1280, 720], ['reflection', 1280, 720],
+    ['scene', 832, 468], ['reflection', 832, 468],
+  ]);
+});
+
+test('a viewport change updates the canvas once and uses the current scale for offscreen targets', () => {
+  const { events, resize } = previewFixture();
+  assert.equal(resize(652, 1412, .9), true);
+  assert.equal(resize(652, 1412, .9), false);
+  assert.deepEqual(events, [
+    ['canvas', 652, 1412, false], ['scene', 587, 1271], ['reflection', 587, 1271],
+  ]);
+  // A new viewport can already match the previous internal resolution.
+  assert.equal(resize(587, 1271, 1), false);
+  assert.deepEqual(events.slice(3), [['canvas', 587, 1271, false]]);
 });
