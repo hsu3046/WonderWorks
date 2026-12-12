@@ -22,9 +22,9 @@ export const projects:Project[]=[
  {
   id:'origami', number:'17', title:'ORI', subtitle:'A crane from a single square.',
   category:'INTERACTIVE ORIGAMI', year:'2026', color:'#dce0d9', image:'/media/previews/origami.jpg',
-  description:'Fold a traditional paper crane in 51 steps. Pause inside a fold, rotate the paper to inspect the layers, and choose a colour and pattern for your sheet.',
+  description:'Fold a traditional paper crane in 52 steps. Pause inside a fold, rotate the paper to inspect the layers, and choose a colour and pattern for your sheet.',
   tech:['Three.js','TypeScript','Origami geometry'],
-  specs:[['Lesson','51 steps · One square sheet'],['Controls','Scrub to a fold · Drag to orbit · 1–10× playback'],['Paper','Colour and pattern controls · PNG export']],
+  specs:[['Lesson','52 steps · One square sheet'],['Controls','Scrub to a fold · Drag to orbit · 1–10× playback'],['Paper','Colour and pattern controls · PNG export']],
   attribution:null, license:'Implementation: GPL v3 · AIB Inc. · FoldLab geometry: MIT', source:'/downloads/origami-source.zip',
   variants:[{id:'origami', name:'ORI', image:'/media/previews/origami.jpg', movie:'', path:'/experiments/origami/index.html', preview:'/experiments/origami/index.html'}]
  },
