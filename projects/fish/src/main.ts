@@ -39,10 +39,13 @@ async function boot(){
   canvas.addEventListener('cameramodechange',updateCameraMode,options);updateCameraMode();
   cinemaButton.addEventListener('click',()=>controls.toggleCinematic(),options);
   const bufferSize=new Vector2();
+  let lastWidth=0,lastHeight=0,lastRatio=0;
   const resize=()=>{
     const width=window.innerWidth,height=window.innerHeight;
     const ratio=Math.min(galleryPreview?2:window.devicePixelRatio,galleryPreview?2:1.5,Math.sqrt(1_800_000/(width*height)));
-    renderer.setPixelRatio(ratio);renderer.setSize(width,height,false);
+    if(!width||!height||width===lastWidth&&height===lastHeight&&ratio===lastRatio)return;
+    lastWidth=width;lastHeight=height;lastRatio=ratio;
+    renderer.setDrawingBufferSize(width,height,ratio);
     camera.aspect=width/height;camera.updateProjectionMatrix();controls.refreshRect();
     if(paused)renderScene();
   };
@@ -87,6 +90,14 @@ async function boot(){
     else if(e.key==='+'||e.key==='=')controls.zoom(.82);
     else if(e.key==='-')controls.zoom(1.22);
   },options);
+  for(const input of settings.querySelectorAll<HTMLInputElement>('input[type="range"]')){
+    const output=document.createElement('output');
+    output.htmlFor.add(input.id);
+    input.parentElement!.after(output);
+    const showValue=()=>{output.value=input.valueAsNumber.toFixed(input.id==='fog'?3:2);};
+    input.addEventListener('input',showValue,options);
+    showValue();
+  }
   for(const key of ['rays','caustics','fog','speed'] as const){
     element<HTMLInputElement>(`#${key}`).addEventListener('input',e=>{
       u[key].value=Number((e.target as HTMLInputElement).value);if(paused)renderScene();

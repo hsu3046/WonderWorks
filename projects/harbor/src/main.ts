@@ -40,7 +40,7 @@ async function start(){
 
  const pier=new T.CatmullRomCurve3([new T.Vector3(6.65,2.55,7),new T.Vector3(6.65,2.65,3.7),new T.Vector3(3,2.55,3.8),new T.Vector3(-3.3,2.55,3.8)]);
  const active=()=>!paused&&!document.hidden&&previewActive&&!lost;
- function resize(){const w=innerWidth,h=innerHeight,r=Math.min(devicePixelRatio,1.65,Math.sqrt(2400000/(w*h)));if(w===width&&h===height&&r===dpr)return;width=w;height=h;dpr=r;gpu.setPixelRatio(r);gpu.setSize(w,h,false);composer.setPixelRatio(r);composer.setSize(w,h);camera.aspect=w/h;camera.fov=w/h<.8?58:44;camera.updateProjectionMatrix();if((mode==='overview'||mode==='wildlife')&&!manual)cameraStep(0,true);}
+ function resize(){const w=innerWidth,h=innerHeight,r=Math.min(devicePixelRatio,1.65,Math.sqrt(2400000/(w*h)));if(w===width&&h===height&&r===dpr)return;width=w;height=h;dpr=r;gpu.setDrawingBufferSize(w,h,r);composer.setSize(gpu.domElement.width,gpu.domElement.height);camera.aspect=w/h;camera.fov=w/h<.8?58:44;camera.updateProjectionMatrix();if((mode==='overview'||mode==='wildlife')&&!manual)cameraStep(0,true);}
  function cameraStep(dt:number,instant=false){
   if(mode==='drift'&&manual){camera.position.add(boatDelta);controls.target.add(boatDelta);controls.update();return;}
   if(manual)return;

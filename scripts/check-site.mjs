@@ -3,9 +3,17 @@ import {readFile,access} from 'node:fs/promises';
 import {resolve} from 'node:path';
 import assert from 'node:assert/strict';
 import {projects} from '../projects/gallery/src/catalog.ts';
+import {novemberStudies} from '../projects/gallery/src/november.ts';
 const root=resolve(import.meta.dirname,'../projects/gallery/dist'),html=await readFile(resolve(root,'index.html'),'utf8');
 // These public studies live on different branches; neither may disappear in an integration build.
 for(const id of ['lightning','crawler','skyglider','foil','bloom','prism','dearly','cassette','golden-temple','origami'])assert.ok(projects.some(project=>project.id===id),`Published study ${id} must remain in the collection`);
+assert.deepEqual(novemberStudies.map(({id})=>id), [
+  'abduction','last-train','whiteout','commerce-globe','cocoon','cd-collection','pendulum','quarantine','membrane','tension',
+], 'November gallery entries');
+for (const { id } of novemberStudies) {
+  assert.ok(projects.some(project => project.id === id), `November study ${id} is registered in the gallery`);
+}
+assert.equal(new Set(projects.map(project=>project.id)).size,projects.length,'Study IDs are unique');
 assert.equal(new Set(projects.map(project=>project.number)).size,projects.length,'Study numbers are unique');
 assert.equal((html.match(/<h1\b/g)||[]).length,1,'One primary heading');
 assert.equal((html.match(/class="project-card /g)||[]).length,projects.length,'Catalog is present in initial HTML');

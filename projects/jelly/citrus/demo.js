@@ -13,7 +13,7 @@ if(renderer) start();
 function start(){
  const body=new SoftBody(),skin=createSkin(body.mesh),scene=new THREE.Scene();scene.background=new THREE.Color('#f3f1e8');
  const camera=new THREE.PerspectiveCamera(35,1,.1,35);camera.position.set(0,6.3,7.9);camera.lookAt(0,.15,0);
- renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.setClearColor('#f3f1e8');renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.86;
+ renderer.setClearColor('#f3f1e8');renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.86;
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
  // Offline studio environment: broad softbox reflections, no remote HDRI.
  const studio=new THREE.Scene();studio.background=new THREE.Color('#777468');
@@ -78,7 +78,10 @@ function start(){
  $('#damping').addEventListener('input',e=>{body.damping=Number(e.target.value)/100;$('#damping-value').value=body.damping<.4?'천천히':body.damping<.75?'적당하게':'빠르게';wake();});
  const palettes={orange:['#fa6805','#fd9408','#fff3b6'],grapefruit:['#f85e3d','#f99b35','#ffe9a9'],lime:['#b6cf31','#8bac19','#f4ffb8']};
  for(const button of document.querySelectorAll('[data-flavor]'))button.addEventListener('click',()=>{const colors=palettes[button.dataset.flavor];uniforms.flesh.value.set(colors[0]);uniforms.rind.value.set(colors[1]);uniforms.pith.value.set(colors[2]);material.attenuationColor.set(colors[1]);for(const b of document.querySelectorAll('[data-flavor]'))b.setAttribute('aria-pressed',String(b===button));wake();});
- function resize(){stopGrab();const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;const mobile=w<=700;camera.position.set(0,mobile?8.4:5.0,mobile?10.5:6.3);camera.lookAt(0,mobile?-.18:.15,0);camera.fov=mobile?42:35;if(nativeMode){camera.fov=38;const visibleHeight=Math.max(5.8,4.8/camera.aspect),distance=visibleHeight/(2*Math.tan(camera.fov*Math.PI/360));camera.position.set(0,distance*.64+.15,distance*.77);camera.lookAt(0,.15,0);}camera.updateProjectionMatrix();wake();}
+ let lastSize;
+ function resize(){stopGrab();const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;const ratio=Math.min(devicePixelRatio,1.6);
+  if(lastSize&&lastSize.w===w&&lastSize.h===h&&lastSize.ratio===ratio)return;
+  lastSize={w,h,ratio};renderer.setDrawingBufferSize(w,h,ratio);camera.aspect=w/h;const mobile=w<=700;camera.position.set(0,mobile?8.4:5.0,mobile?10.5:6.3);camera.lookAt(0,mobile?-.18:.15,0);camera.fov=mobile?42:35;if(nativeMode){camera.fov=38;const visibleHeight=Math.max(5.8,4.8/camera.aspect),distance=visibleHeight/(2*Math.tan(camera.fov*Math.PI/360));camera.position.set(0,distance*.64+.15,distance*.77);camera.lookAt(0,.15,0);}camera.updateProjectionMatrix();wake();}
  const observer=new ResizeObserver(resize);observer.observe(canvas);
  function updateSurface(){skin.update(body.p);geometry.attributes.position.needsUpdate=true;updateNormals(skin.positions,skin.indices,geometry.attributes.normal.array);geometry.attributes.normal.needsUpdate=true;if(wire.visible){let j=0;for(const[a,b]of body.edges)for(const id of[a,b])for(let k=0;k<3;k++)wirePositions[j++]=body.p[id*3+k];wireGeometry.attributes.position.needsUpdate=true;}
 

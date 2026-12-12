@@ -17,7 +17,7 @@ export class Viewer{
   private pointers=new Set<number>();private pointer:number|null=null;private startX=0;private startY=0;private startPose=new THREE.Vector2();private dragging=false;private aspect=5/7;
   constructor(private host:HTMLElement,private report:(message:string)=>void){
     this.renderer=new THREE.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true});
-    this.renderer.setPixelRatio(Math.min(devicePixelRatio,2));this.renderer.setClearColor(0x000000,0);this.renderer.outputColorSpace=THREE.LinearSRGBColorSpace;
+    this.renderer.setClearColor(0x000000,0);this.renderer.outputColorSpace=THREE.LinearSRGBColorSpace;
     this.camera.position.z=8;
     this.material=new THREE.ShaderMaterial({vertexShader:vertex,fragmentShader:fragment,transparent:true,uniforms:{uImage:{value:null},uTilt:{value:new THREE.Vector2()},uFinish:{value:0},uIntensity:{value:.72},uScale:{value:1},uGlare:{value:.38},uGrain:{value:.45},uEdge:{value:.45},uFrame:{value:.02},uTint:{value:new THREE.Color()},uZone:{value:0},uCompare:{value:0},uAspect:{value:this.aspect},uRegion:{value:new THREE.Vector4(.075,.16,.925,.64)}}});
     this.card=new THREE.Mesh(new THREE.PlaneGeometry(1,1),this.material);this.scene.add(this.card);
@@ -30,7 +30,10 @@ export class Viewer{
     this.resize=new ResizeObserver(()=>{this.cancel();this.size();});this.resize.observe(host);this.size();
   }
   private contextLost=(e:Event)=>{e.preventDefault();this.failed=true;cancelAnimationFrame(this.frame);this.frame=0;this.report('The graphics context was lost. Reload this page to restore the card.');};
-  private size(){const w=this.host.clientWidth,h=this.host.clientHeight;if(!w||!h)return;this.renderer.setSize(w,h,false);this.camera.aspect=w/h;this.camera.updateProjectionMatrix();this.fit();this.wake();}
+  private size(){const w=this.host.clientWidth,h=this.host.clientHeight;if(!w||!h)return;const ratio=Math.min(devicePixelRatio,2);
+  const canvas=this.renderer.domElement;
+  if(canvas.width!==Math.floor(w*ratio)||canvas.height!==Math.floor(h*ratio)||ratio!==this.renderer.getPixelRatio())this.renderer.setDrawingBufferSize(w,h,ratio);
+  this.camera.aspect=w/h;this.camera.updateProjectionMatrix();this.fit();this.wake();}
   private fit(){const visibleHeight=2*Math.tan(THREE.MathUtils.degToRad(15))*this.camera.position.z;const h=Math.min(visibleHeight*.78,visibleHeight*this.camera.aspect*.64/this.aspect);this.card.scale.set(h*this.aspect,h,1);}
   setImage(canvas:HTMLCanvasElement){const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.NoColorSpace;texture.anisotropy=Math.min(8,this.renderer.capabilities.getMaxAnisotropy());this.texture?.dispose();this.texture=texture;this.aspect=canvas.width/canvas.height;this.material.uniforms.uImage!.value=texture;this.material.uniforms.uAspect!.value=this.aspect;this.fit();this.wake();}
   update(s:Settings){const u=this.material.uniforms;u.uFinish!.value=s.finish;u.uIntensity!.value=s.intensity;u.uScale!.value=s.scale;u.uGlare!.value=s.glare;u.uGrain!.value=s.grain;u.uEdge!.value=s.edge;u.uFrame!.value=s.frame;(u.uTint!.value as THREE.Color).setStyle(s.tint,THREE.LinearSRGBColorSpace);this.tiltLimit=THREE.MathUtils.degToRad(s.tilt);u.uZone!.value=['full','art','reverse'].indexOf(s.zone);u.uCompare!.value=s.compare?1:0;(u.uRegion!.value as THREE.Vector4).fromArray(region(s.top,s.bottom,s.left,s.right));this.motion=s.motion;this.wake();}
@@ -81,9 +84,9 @@ export class Viewer{
     if(this.failed)throw new Error('Reload the page to restore the graphics context before saving.');
     // Render synchronously at export resolution; the visible canvas is restored immediately.
     const size=this.renderer.getSize(new THREE.Vector2()),ratio=this.renderer.getPixelRatio();
-    try{this.renderer.setPixelRatio(1);const scale=1600/Math.max(size.x,size.y);this.renderer.setSize(Math.round(size.x*scale),Math.round(size.y*scale),false);this.renderer.render(this.scene,this.camera);
+    try{const scale=1600/Math.max(size.x,size.y);this.renderer.setDrawingBufferSize(Math.round(size.x*scale),Math.round(size.y*scale),1);this.renderer.render(this.scene,this.camera);
       const blob=await new Promise<Blob>((resolve,reject)=>this.renderer.domElement.toBlob(b=>b?resolve(b):reject(new Error('Could not save this reflection.')),'image/png'));return blob;
-    }finally{this.renderer.setPixelRatio(ratio);this.renderer.setSize(size.x,size.y,false);this.wake();}
+    }finally{this.renderer.setDrawingBufferSize(size.x,size.y,ratio);this.wake();}
   }
   dispose(){this.disposed=true;this.cancel();this.controller.abort();this.resize.disconnect();cancelAnimationFrame(this.frame);this.texture?.dispose();this.material.dispose();this.card.geometry.dispose();this.renderer.dispose();this.renderer.domElement.remove();}
 }

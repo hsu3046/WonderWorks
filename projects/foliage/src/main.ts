@@ -11,21 +11,29 @@ $('#app').innerHTML=`<canvas id="world" aria-label="A living seasonal tree. Drag
 <div class="year-label"><span id="season-name">Summer</span><em>Through the seasons.</em></div>
 <section class="console" aria-label="Season and weather controls"><div class="timeline"><button id="pause" aria-label="Pause simulation">Ⅱ</button><div class="timeline-main"><div class="timeline-top"><span id="stage-name">In full leaf</span><b id="date-label">JUL 17</b></div><input id="year" type="range" min="0" max=".995" step=".001" value="${s.year}" aria-label="Time of year"><div class="season-ticks"><button data-season=".06">Winter</button><button data-season=".29">Spring</button><button data-season=".54">Summer</button><button data-season=".79">Autumn</button></div></div></div>
 <div class="weather-options" aria-label="Weather">${weatherNames.map((name,i)=>`<button data-weather="${name}" aria-pressed="${s.weather===name}"><span>${['☀','☁','☂','ϟ','❄'][i]}</span>${name}</button>`).join('')}</div>
-<div class="sliders"><label>Wind <input id="wind" type="range" min="0" max="1" step=".01" value="${s.wind}"></label><label>Time <input id="hour" type="range" min="0" max="24" step=".05" value="${s.hour}"></label></div>
+<div class="sliders"><label for="wind">Wind <output for="wind" id="wind-value"></output><input id="wind" type="range" min="0" max="1" step=".01" value="${s.wind}"></label><label for="hour">Time <output for="hour" id="time-value"></output><input id="hour" type="range" min="0" max="24" step=".05" value="${s.hour}"></label></div>
 <div class="actions"><button id="auto" aria-pressed="${s.auto}">Season drift</button><button id="day" aria-pressed="false">Day drift</button><button id="orbit" aria-pressed="false">Auto-orbit</button><button id="sound" aria-pressed="false">Sound off</button><button id="reset">Reset view</button><button id="save">Save frame ↗</button></div></section>
 <footer><span>DRAG TO ORBIT <i>·</i> SCROLL TO EXPLORE</span><button id="hide">HIDE CONTROLS <kbd>H</kbd></button></footer><div id="status" role="status">Growing a little world…</div>`;
 let scene:ReturnType<typeof createScene>;
 function status(text:string){$('#status').textContent=text;$('#status').hidden=false;}
+const dateFormat=new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric',timeZone:'UTC'});
+function display(id:string,text:string){const node=$(id);if(node.textContent!==text)node.textContent=text;}
 function sync(){
- const date=new Date(Date.UTC(2026,0,1+Math.floor(s.year*364))),cl=seasonAt(s.year),hour=Math.floor(s.hour),minute=Math.floor((s.hour-hour)*60);
- $('#date-label').textContent=date.toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'UTC'});
- $('#season-name').textContent=cl;$('#stage-name').textContent=cl==='Winter'?'A quiet rest':cl==='Spring'?'The world wakes':cl==='Summer'?'In full leaf':'Letting go';
- $('#weather-label').textContent=`${s.weather==='clear'?'Clear skies':s.weather} · ${String(hour).padStart(2,'0')}:${String(minute).padStart(2,'0')}`;
+ const date=Date.UTC(2026,0,1+Math.floor(s.year*364)),cl=seasonAt(s.year),minutes=Math.round(s.hour*60);
+ const clock=String(Math.floor(minutes/60)).padStart(2,'0')+':'+String(minutes%60).padStart(2,'0');
+ display('#date-label',dateFormat.format(date));
+ display('#season-name',cl);
+ display('#stage-name',cl==='Winter'?'A quiet rest':cl==='Spring'?'The world wakes':cl==='Summer'?'In full leaf':'Letting go');
+ display('#weather-label',`${s.weather==='clear'?'Clear skies':s.weather} · ${clock}`);
+ display('#time-value',clock);
+ display('#wind-value',Math.round(s.wind*100)+'%');
  if(document.activeElement!==$('#year'))$<HTMLInputElement>('#year').value=String(s.year);
  if(document.activeElement!==$('#hour'))$<HTMLInputElement>('#hour').value=String(s.hour);
- $('#tree-name').textContent=trees[s.species].name;$('#latin').textContent=trees[s.species].latin;
- if(scene){const counts=scene.counts();for(const key of ['attached','air','ground'] as const)$(`#${key}`).textContent=counts[key].toLocaleString('en-US');}
- $('#pause').textContent=s.paused?'▶':'Ⅱ';$('#pause').setAttribute('aria-label',s.paused?'Play simulation':'Pause simulation');
+ display('#tree-name',trees[s.species].name);display('#latin',trees[s.species].latin);
+ if(scene){const counts=scene.counts();for(const key of ['attached','air','ground'] as const)display(`#${key}`,counts[key].toLocaleString('en-US'));}
+ display('#pause',s.paused?'▶':'Ⅱ');
+ const label=s.paused?'Play simulation':'Pause simulation';
+ if($('#pause').getAttribute('aria-label')!==label)$('#pause').setAttribute('aria-label',label);
 }
 try{scene=createScene($<HTMLCanvasElement>('#world'),s,sync,status);$('#status').hidden=true;}catch(error){console.error(error);status('This browser could not start the landscape. WebGL2 is required.');throw error;}
 for(const key of ['year','hour','wind'] as const)$<HTMLInputElement>(`#${key}`).oninput=e=>{s[key]=Number((e.target as HTMLInputElement).value);if(key==='year'){s.auto=false;$('#auto').setAttribute('aria-pressed','false');}scene.update();sync();};

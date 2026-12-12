@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#111116" />
+    <link rel="icon" href="data:," />
+    <title>CD Collection | Wonderworks</title>
+  </head>
+  <body data-theme="dark">
+    <main>
+      <canvas id="scene" tabindex="0" aria-label="CD Collection interactive scene"></canvas>
+      <div id="chrome">
+        <header>
+          <div>
+            <h1>CD Collection</h1>
+            <span id="number"></span>
+            <p id="readout"></p>
+            <p id="byline"></p>
+          </div>
+          <nav>
+            <button id="browse" type="button" aria-haspopup="dialog">Album index</button>
+            <a
+              href="https://x.com/yixiang6688/status/2127591909258584370"
+              target="_blank"
+              rel="noopener noreferrer"
+              >Original ↗</a
+            >
+          </nav>
+        </header>
+        <footer>
+          <div id="controls" aria-label="Scene controls"></div>
+          <p id="hint"></p>
+        </footer>
+      </div>
+      <dialog id="catalog" aria-labelledby="catalog-title">
+        <section>
+          <div class="index-title">
+            <h2 id="catalog-title">Album index</h2>
+            <output aria-live="polite"></output>
+            <button type="button" aria-label="Close index">×</button>
+          </div>
+          <input
+            type="search"
+            aria-label="Search by album, artist, genre or year"
+            placeholder="Album, artist, genre or year"
+          />
+          <div class="filters" role="group" aria-label="Filter albums"></div>
+          <div class="results"></div>
+        </section>
+      </dialog>
+      <p id="status" role="status">Preparing scene…</p>
+    </main>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

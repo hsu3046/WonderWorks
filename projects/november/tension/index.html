@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#111116" />
+    <link rel="icon" href="data:," />
+    <title>Tension | Wonderworks</title>
+  </head>
+  <body data-theme="dark">
+    <main>
+      <canvas id="scene" tabindex="0" aria-label="Tension interactive scene"></canvas>
+      <div id="chrome">
+        <header>
+          <div>
+            <h1>Tension</h1>
+            <p id="readout"></p>
+          </div>
+          <a
+            data-demo="https://adamwebsite.com/codevember/14-tension/"
+            href="https://x.com/ajc_builds/status/2121655458914312436"
+            target="_blank"
+            rel="noopener noreferrer"
+            >Original ↗</a
+          >
+        </header>
+        <footer>
+          <div id="controls" aria-label="Scene controls"></div>
+          <p id="hint"></p>
+        </footer>
+      </div>
+      <p id="status" role="status">Preparing scene…</p>
+    </main>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

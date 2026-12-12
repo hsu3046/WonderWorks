@@ -20,7 +20,7 @@ export type FlightMode='perched'|'journey'|'landing'|'grounded';
 export interface Readout {phase:string;mode:FlightMode;flying:boolean;canLand:boolean;progress:number;altitude:number;speed:number;}
 export async function createScene(canvas:HTMLCanvasElement,settings:Settings,onStatus:(state:Readout)=>void,onLoad:(text:string)=>void,onError:(message:string)=>void){
   const renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance',preserveDrawingBuffer:true});
-  renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;renderer.info.autoReset=false;
+  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;renderer.info.autoReset=false;
   renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.13;renderer.outputColorSpace=T.SRGBColorSpace;
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(57,1,.12,2600);scene.fog=new T.FogExp2(0xaec5c6,.00085);
   const ambient=new T.HemisphereLight(0xc0deed,0x48503b,1.5);scene.add(ambient);
@@ -64,8 +64,9 @@ export async function createScene(canvas:HTMLCanvasElement,settings:Settings,onS
       altitude:Math.max(0,position.y-.15),speed:flying?Math.round((mode==='landing'?8:flight<CLIMB_DURATION?3:routeSpeed)*settings.speed):Math.round(walk.speed*settings.speed)};
   }
   function resize(){
-    const w=Math.round(canvas.clientWidth),h=Math.round(canvas.clientHeight);if(w<1||h<1||w===width&&h===height)return;
-    width=w;height=h;renderer.setSize(w,h,false);composer.setSize(w,h);camera.aspect=w/h;camera.fov=w/h<.85?67:57;camera.updateProjectionMatrix();invalidate();
+    const w=Math.round(canvas.clientWidth),h=Math.round(canvas.clientHeight);const ratio=Math.min(devicePixelRatio,1.6);
+    if(w<1||h<1||w===width&&h===height&&ratio===renderer.getPixelRatio())return;
+    width=w;height=h;renderer.setDrawingBufferSize(w,h,ratio);composer.setSize(canvas.width,canvas.height);camera.aspect=w/h;camera.fov=w/h<.85?67:57;camera.updateProjectionMatrix();invalidate();
   }
   function frame(now:number){
     raf=0;if(disposed||!active||document.hidden)return;

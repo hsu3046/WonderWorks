@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#ace0f1" />
+    <link rel="icon" href="data:," />
+    <title>Seaside Skate | Wonderworks</title>
+  </head>
+  <body data-theme="light">
+    <main>
+      <canvas
+        id="scene"
+        tabindex="0"
+        aria-label="Seaside Skate. Ride with the arrow keys or WASD. Press Space to ollie."
+      ></canvas>
+      <div id="chrome">
+        <header>
+          <div class="stats">
+            <h1>Seaside Skate</h1>
+            <p id="readout"></p>
+          </div>
+          <div id="session" role="group" aria-label="Session controls"></div>
+        </header>
+        <footer>
+          <span id="hint"></span>
+          <div id="controls" role="group" aria-label="Skate controls"></div>
+        </footer>
+      </div>
+      <p id="status" role="status">Preparing the park…</p>
+    </main>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

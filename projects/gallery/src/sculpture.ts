@@ -5,7 +5,7 @@ export function createSculpture(canvas:HTMLCanvasElement){
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
  let renderer:THREE.WebGLRenderer;
  try{renderer=new THREE.WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:'low-power'});}catch{canvas.hidden=true;document.querySelector<HTMLImageElement>('.stage-fallback')!.hidden=false;return {setActive:(_active:boolean)=>{},dispose:()=>{}};}
- renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.3;
+ renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.3;
  const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(36,1,.1,50);camera.position.set(0,.1,8.6);
  const pmrem=new THREE.PMREMGenerator(renderer),room=new RoomEnvironment();
  // Large studio panels produce long, clean reflections across the glass and polished metal.
@@ -28,13 +28,15 @@ export function createSculpture(canvas:HTMLCanvasElement){
  let active=true,visible=true,raf=0,last=0,time=0;const target=new THREE.Vector2(),pointer=new THREE.Vector2();
  const draw=(now:number)=>{raf=0;if(!active||!visible||document.hidden)return;const dt=last?Math.min((now-last)/1000,.05):0;last=now;time+=dt;
   // Pointer input spans ±75° horizontally and ±45° vertically, with a gentle approach to the target.
-  pointer.lerp(target,.045);group.rotation.y=pointer.x*THREE.MathUtils.degToRad(75);group.rotation.x=-pointer.y*THREE.MathUtils.degToRad(45);
+  pointer.lerp(target,reduced.matches?1:1-Math.exp(-dt*2.76));group.rotation.y=pointer.x*THREE.MathUtils.degToRad(75);group.rotation.x=-pointer.y*THREE.MathUtils.degToRad(45);
   if(!reduced.matches){knot.rotation.y=.3+time*.12;knot.rotation.z=.1+Math.sin(time*.18)*.18;sphere.position.y=.9+Math.sin(time*.65)*.12;orange.rotation.y=.7+time*.2;group.position.y=Math.sin(time*.38)*.05;dust.rotation.z=time*.01;}
   renderer.render(scene,camera);if(!reduced.matches)raf=requestAnimationFrame(draw);
  };
  const wake=()=>{if(!raf&&active&&visible&&!document.hidden){last=0;raf=requestAnimationFrame(draw);}};
  const setActive=(value:boolean)=>{active=value;if(!value){cancelAnimationFrame(raf);raf=0;last=0;}else wake();};
- const resize=()=>{const {width,height}=canvas.getBoundingClientRect();if(!width||!height)return;renderer.setSize(width,height,false);camera.aspect=width/height;camera.updateProjectionMatrix();group.scale.setScalar(width<480?.91:1.08);wake();};
+ const resize=()=>{const {width,height}=canvas.getBoundingClientRect();if(!width||!height)return;const ratio=Math.min(devicePixelRatio,1.5);
+  if(canvas.width!==Math.floor(width*ratio)||canvas.height!==Math.floor(height*ratio)||ratio!==renderer.getPixelRatio())renderer.setDrawingBufferSize(width,height,ratio);
+  camera.aspect=width/height;camera.updateProjectionMatrix();group.scale.setScalar(width<480?.91:1.08);wake();};
  const move=(event:PointerEvent)=>{const r=canvas.getBoundingClientRect();target.set(THREE.MathUtils.clamp((event.clientX-r.left)/r.width*2-1,-1,1),THREE.MathUtils.clamp((event.clientY-r.top)/r.height*2-1,-1,1));wake();};
  canvas.addEventListener('pointermove',move);const observer=new ResizeObserver(resize);observer.observe(canvas);
  const visibility=new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;if(!visible){cancelAnimationFrame(raf);raf=0;}else wake();},{threshold:.05});visibility.observe(canvas);

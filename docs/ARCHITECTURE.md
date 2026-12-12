@@ -105,3 +105,7 @@ Web Crawler now requests a bounded Playwright/Chromium capture before reader fal
 
 ## Cassette (study 15)
 `projects/cassette` (4188) is a procedural translucent cassette with an original holographic label shader, reel mechanics and free 360° rotation. Root setup/check/build and source packaging include it at `/experiments/cassette/index.html`. See `docs/cassette/ARCHITECTURE.md`.
+
+## November Three.js studies
+
+The November entries share one strict TypeScript/Vite multipage build in `projects/november`. Each study has its own page, scene, catalog entry, capture and downloadable source bundle. The gallery serves the relative build under `/experiments/november/`. Original authors, source revisions, controls and implementation differences are recorded in [the reference notes](NOVEMBER-STUDIES.md).

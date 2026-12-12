@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
+import {novemberStudies} from './november.ts';
 export interface Variant { id:string; name:string; image:string; path:string; preview:string; movie:string; }
 export interface Attribution { label: 'Inspired by' | 'Original code by'; name:string; url:string; }
 export interface Project { id:string; number:string; title:string; subtitle:string; category:string; year:string; color:string; image:string; description:string; tech:string[]; specs:[string,string][]; attribution:Attribution | null; license:string; source:string; variants:Variant[]; }
@@ -28,4 +29,5 @@ export const projects:Project[]=[
   attribution:null, license:'Implementation: GPL v3 · AIB Inc. · FoldLab geometry: MIT', source:'/downloads/origami-source.zip',
   variants:[{id:'origami', name:'ORI', image:'/media/previews/origami.jpg', movie:'', path:'/experiments/origami/index.html', preview:'/experiments/origami/index.html'}]
  },
+ ...novemberStudies,
 ];

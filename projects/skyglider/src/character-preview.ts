@@ -7,7 +7,7 @@ import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {createGlider} from './glider';
 const canvas=document.querySelector<HTMLCanvasElement>('#study')!,status=document.querySelector<HTMLElement>('#status')!;
 try{
-  const renderer=new T.WebGLRenderer({canvas,antialias:true,preserveDrawingBuffer:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=.96;renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;
+  const renderer=new T.WebGLRenderer({canvas,antialias:true,preserveDrawingBuffer:true});renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=.96;renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;
   const scene=new T.Scene();scene.background=new T.Color('#504c45');
   const camera=new T.PerspectiveCamera(37,1,.05,60),controls=new OrbitControls(camera,canvas);controls.target.set(0,.03,.54);controls.minDistance=2.5;controls.maxDistance=24;controls.enableDamping=false;
   const [model,environment]=await Promise.all([new GLTFLoader().loadAsync('./assets/squirrel-v3.glb'),new HDRLoader().loadAsync('./assets/sky.hdr')]);environment.mapping=T.EquirectangularReflectionMapping;scene.environment=environment;scene.environmentIntensity=.55;
@@ -34,7 +34,7 @@ try{
   document.querySelectorAll<HTMLButtonElement>('[data-view]').forEach(button=>button.onclick=()=>view(button.dataset.view!));
   document.querySelectorAll<HTMLButtonElement>('[data-pose]').forEach(button=>button.onclick=()=>{pose=button.dataset.pose!;document.querySelectorAll<HTMLButtonElement>('[data-pose]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));invalidate();});
   const animateButton=document.querySelector<HTMLButtonElement>('#animate')!;animateButton.onclick=()=>{animate=!animate;animateButton.setAttribute('aria-pressed',String(animate));animateButton.textContent=animate?'Pause':'Animate';last=0;invalidate();};
-  const resize=()=>{renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();const nextFit=viewportFit();camera.position.sub(controls.target).multiplyScalar(nextFit/fit).add(controls.target);fit=nextFit;controls.update();invalidate();};
+  const resize=()=>{renderer.setDrawingBufferSize(innerWidth,innerHeight,Math.min(devicePixelRatio,1.6));camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();const nextFit=viewportFit();camera.position.sub(controls.target).multiplyScalar(nextFit/fit).add(controls.target);fit=nextFit;controls.update();invalidate();};
   addEventListener('resize',resize);document.addEventListener('visibilitychange',()=>{last=0;if(document.hidden&&raf){cancelAnimationFrame(raf);raf=0;}else invalidate();});
   resize();view('quarter');await renderer.compileAsync(scene,camera);status.hidden=true;invalidate();
   if(import.meta.env.DEV)Object.defineProperty(window,'squirrelStudy',{value:()=>({pose,time,pending:raf!==0,cameraDistance:camera.position.distanceTo(controls.target),triangles:renderer.info.render.triangles,calls:renderer.info.render.calls})});

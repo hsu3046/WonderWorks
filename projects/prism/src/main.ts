@@ -13,7 +13,11 @@ function update(){viewer?.update(state);el('finish-label').textContent=finishes[
 for(const [i,f] of finishes.entries()){const b=document.createElement('button');b.className='finish';b.setAttribute('aria-label',f.name);b.innerHTML=`<span class="swatch ${f.family}"></span><strong>${f.name}</strong>`;b.title=f.tag;b.addEventListener('click',()=>{state.finish=i;update();},{signal});el('finishes').append(b);}
 const sliders=['intensity','glare','scale','grain','edge','frame'] as const;
 function sync(){for(const key of sliders){el<HTMLInputElement>(key).value=String(Math.round(state[key]*100));el(`${key}-value`).textContent=key==='scale'?`${state[key].toFixed(1)}×`:`${Math.round(state[key]*100)}%`;}
- for(const key of ['top','bottom','left','right'] as const)el<HTMLInputElement>(key).value=String(state[key]*100);
+ for(const key of ['top','bottom','left','right'] as const){
+  const input=el<HTMLInputElement>(key);
+  input.value=String(state[key]*100);
+  el(`${key}-value`).textContent=input.value+'%';
+ }
  el<HTMLInputElement>('tilt').value=String(state.tilt);el('tilt-value').textContent=`${state.tilt}°`;el<HTMLInputElement>('tint').value=state.tint;
  el<HTMLInputElement>('motion').checked=state.motion;update();}
 for(const key of sliders)el<HTMLInputElement>(key).addEventListener('input',e=>{state[key]=Number((e.target as HTMLInputElement).value)/100;sync();},{signal});

@@ -63,7 +63,7 @@ A beautiful animation often leaves you wondering how it works. Wonderworks turns
 | Search & sharing | Prerendered collection, canonical URLs, sitemap, Open Graph and JSON-LD |
 | Hosting | Vercel static gallery + bounded Node reader API for Web Crawler; no API keys required |
 
-Ocean Shoal requires WebGPU and HTTPS or localhost. The other 3D studies require WebGL2. Actual performance varies with GPU and scene complexity. Bubble Day uses external Google Fonts.
+Ocean Shoal and Pendulum require WebGPU and HTTPS or localhost. The other 3D studies require WebGL2. Actual performance varies with GPU and scene complexity. Bubble Day uses external Google Fonts.
 
 ## 📦 Installation
 
@@ -146,3 +146,5 @@ Visual inspiration is credited separately from code and asset ownership. See the
 Skyglider (study10) adds a flying-squirrel journey, tree-crown takeoff, alpine coast, waterfalls, local scenery and grounded walking. Its standalone source and asset notices are in `projects/skyglider`; the root build publishes it alongside all nine existing studies.
 
 Prism Studio (study 13) explores nine foil finishes with image upload/URL, tint, frame, tilt and PNG export — inspired by [@davidhaz](https://x.com/davidhaz). Dearly (study 14) adds illustrated stamps, worn postmarks and a local letterbox — inspired by [@raffiki_art](https://x.com/raffiki_art). Both are included in the root build and source downloads.
+
+The November collection adds studies 18–27, including two short films, a seaside skate park and an interactive silk simulation. Each opens separately from the gallery and includes a standalone source download. [Works, creators and technical notes](docs/NOVEMBER-STUDIES.md)
