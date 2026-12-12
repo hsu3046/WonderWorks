@@ -11,8 +11,8 @@ import {
   run,
   setReadout,
   webgl,
-} from '../shared/studio';
-import { studyHidden } from '../shared/reference';
+} from './runtime/studio';
+import { studyHidden } from './runtime/reference';
 import { city, glowMap } from './city';
 import { fleet, snowfall, trails } from './effects';
 import { chase, step, tick } from './physics';

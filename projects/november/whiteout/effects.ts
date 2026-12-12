@@ -2,7 +2,7 @@
 import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { mesh, random, tex } from '../shared/studio';
+import { mesh, random, tex } from './runtime/studio';
 import { plane, wash } from './city';
 import { step, type Game, type Car } from './physics';
 

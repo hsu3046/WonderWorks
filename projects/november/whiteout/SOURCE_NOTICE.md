@@ -12,4 +12,8 @@ Use the arrow keys or A/D to steer, Down or S to brake, and P to pause. Hold Spa
 
 The simulation uses a 120 Hz local arcade model. Contact at the front and rear of each car changes its velocity and yaw. Patrol cars steer toward intersections and carry momentum onto ice. The road textures, window lights, vehicles, tire trails and snowfall are generated locally. The public film was used for visual comparison only.
 
-Run `node --test whiteout/physics.test.mjs` from the package root with Node 24 or later.
+## Standalone build
+
+With Node 24 or later, run `npm ci`, `npm test` and `npm run build` from `projects/november/whiteout`. Serve `dist/` over HTTP or use `npm run dev` for development.
+
+The local `runtime/` contains the rendering, input and reference viewer helpers used by Whiteout. The standalone build does not depend on the other November studies or register a gallery entry.

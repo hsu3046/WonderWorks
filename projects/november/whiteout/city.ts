@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 import * as T from 'three';
-import { mesh, random, tex } from '../shared/studio';
+import { mesh, random, tex } from './runtime/studio';
 import { blocks, curb, edge, spacing, iceRadius, type Game } from './physics';
 
 export const flat = new T.PlaneGeometry(1, 1);
