@@ -9,3 +9,23 @@
 /* Reserve room for the lesson so paper and orbit controls remain unobscured. */
 #stage{inset:115px 0 285px}.stage-tools{bottom:278px}
 @media(max-width:650px){.workspace{min-height:760px;max-height:none;height:calc(100svh - 61px)}#stage{inset:135px 0 300px}.stage-tools{bottom:282px}.fold-guidance p{font-size:11px;min-height:36px}.fold-guidance nav{gap:4px}.fold-guidance nav button{font-size:10px;padding:6px}.transport{padding:13px}.duration{display:none}}
+/* Keep the four English chapter links together in a narrow workspace. */
+@media (max-width: 370px), (min-width: 651px) and (max-width: 760px) {
+ .fold-guidance nav{gap:3px}
+ .fold-guidance nav button{flex:auto;font-size:10px;padding:7px 3px;white-space:nowrap}
+ .fold-guidance p{font-size:11px}
+}
+/* A wash of sky and a rising sun behind the paper. */
+.workspace::before{
+ content:"";position:absolute;inset:0;pointer-events:none;opacity:var(--sky,0);
+ background:
+  radial-gradient(ellipse 22% 1.1% at 70% 28%,#fff7df99,transparent 98%),
+  radial-gradient(ellipse 27% 1.6% at 20% 49%,#fff9e593,transparent 98%),
+  radial-gradient(ellipse 24% 1.2% at 90% 54%,#fff8e498,transparent 98%),
+  radial-gradient(circle at 68% 24%,#ffedc0 0 min(6vw,65px),#ffe6bd55 calc(min(6vw,65px) + 1px),transparent 26%),
+  linear-gradient(#93b8ca,#d9e4df 46%,#fae3c3 70%,#e3dcd1);
+}
+#stage.flying canvas{mask-image:linear-gradient(transparent,#000 10% 90%,transparent)}
+.stage-tools #flight{font:12px Georgia,serif;color:#943d2d;border-color:#b37b6c;border-radius:20px;width:auto;padding:0 12px;white-space:nowrap}
+.stage-tools #flight:hover{background:#fff6}
+@media(max-width:540px){.stage-tools:has(#flight:not([hidden])) span{display:none}}

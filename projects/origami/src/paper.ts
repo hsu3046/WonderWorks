@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 import * as THREE from 'three';
 import type { Pattern } from './models.ts';
-export function paperTexture(color:string,pattern:Pattern):THREE.CanvasTexture{
+import type {PressMark} from './crane/creases.ts';
+
+export function paperTexture(color:string,pattern:Pattern){
  const canvas=document.createElement('canvas');canvas.width=canvas.height=1024;
- const c=canvas.getContext('2d');if(!c)throw Error('종이 질감을 만들 수 없습니다.');
+ const c=canvas.getContext('2d');if(!c)throw Error('Unable to create the paper texture.');
  c.fillStyle=color;c.fillRect(0,0,1024,1024);
  let seed=1492;const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
  // Deterministic fibres: material changes do not reshuffle the paper grain.
@@ -24,5 +26,37 @@ export function paperTexture(color:string,pattern:Pattern):THREE.CanvasTexture{
    }
   }
  }
- const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;texture.anisotropy=4;return texture;
+ // Keep the fibres and pattern intact when scrubbing back before a fold.
+ const surface=document.createElement('canvas');surface.width=surface.height=canvas.width;
+ const paint=surface.getContext('2d');
+ if(!paint)throw Error('Unable to draw the paper creases.');
+ const texture=new THREE.CanvasTexture(surface);
+ texture.colorSpace=THREE.SRGBColorSpace;texture.anisotropy=4;
+ let previous:readonly PressMark[]|undefined;
+ const setMarks=(marks:readonly PressMark[])=>{
+  if(previous===marks)return;
+  paint.drawImage(canvas,0,0);
+  const scale=surface.width/150;
+  // A narrow shadow beside a soft highlight reads as a pressed groove,
+  // distinct from the dashed guide and the ink outline. Canvas Y is down.
+  for(const [[u,v],[x,y]] of marks){
+   const dx=x-u,dy=v-y;
+   // Keep the shadow on the same side across subdivided hinges.
+   const length=Math.hypot(dx,dy);
+   const half=scale*.95;
+   const direction=dx<0||(dx===0&&dy<0)?-1:1;
+   const a=(u+75)*scale,b=(75-v)*scale;
+   const nx=-dy/length*half*direction,ny=dx/length*half*direction;
+   const shade=paint.createLinearGradient(a-nx,b-ny,a+nx,b+ny);
+   shade.addColorStop(0,'rgba(40,22,12,0)');
+   shade.addColorStop(.44,'rgba(40,22,12,.36)');
+   shade.addColorStop(.54,'rgba(255,247,217,.28)');
+   shade.addColorStop(1,'rgba(255,247,217,0)');
+   paint.strokeStyle=shade;paint.lineWidth=half*2;
+   paint.beginPath();paint.moveTo(a,b);paint.lineTo(a+dx*scale,b+dy*scale);paint.stroke();
+  }
+  previous=marks;
+  texture.needsUpdate=true;
+ };
+ return {texture,setMarks};
 }
