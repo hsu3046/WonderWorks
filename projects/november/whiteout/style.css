@@ -1,0 +1,43 @@
+/* SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc. */
+#chrome {
+  background:
+    radial-gradient(ellipse at center, transparent 44%, #070c244d 100%),
+    linear-gradient(0deg, #090e248c, transparent 17%, transparent 85%, #090e2470);
+  box-shadow: inset 0 0 12vw rgb(255 43 68 / var(--danger, 0));
+  text-shadow: 0 2px 8px #081331a6;
+  user-select: none;
+}
+#controls button {
+  touch-action: none;
+  -webkit-touch-callout: none;
+  background: #0d142aca;
+}
+#controls button:is(:hover, [aria-pressed='true']) {
+  background: #fff;
+  color: #10182c;
+}
+#controls button[aria-pressed='true'] {
+  background: #ffce46;
+}
+@media (max-width: 650px), (pointer: coarse) {
+  footer {
+    align-items: flex-start;
+    flex-direction: column-reverse;
+    gap: 8px;
+  }
+  #controls {
+    max-width: 100%;
+    width: 100%;
+  }
+  #controls button {
+    min-height: 46px;
+    padding-inline: 16px;
+  }
+  #controls button:last-child {
+    margin-left: auto;
+    min-width: 92px;
+  }
+  header a {
+    white-space: nowrap;
+  }
+}
