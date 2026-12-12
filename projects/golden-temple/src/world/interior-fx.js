@@ -70,6 +70,20 @@ function findSun(scene) {
   return s;
 }
 
+// The shader places full-screen slices at logarithmic view depths. Only
+// submit planes that can intersect the hall, including the subframe jitter.
+export function clipShaftSlices(geometry, box, near, far, slices, jitter) {
+  const min = -box.max.z, max = -box.min.z;
+  if (min > far || max < near) {
+    geometry.setDrawRange(0, 0);
+    return;
+  }
+  const scale = slices / Math.log(far / near);
+  const first = min <= near ? 0 : Math.max(0, Math.floor(Math.log(min / near) * scale - jitter));
+  const end = Math.min(slices, Math.ceil(Math.log(max / near) * scale - jitter) + 1);
+  geometry.setDrawRange(Math.min(first, slices) * 6, Math.max(0, end - first) * 6);
+}
+
 export function buildShafts(ctx, S, { slices = 56, near = 0.4, far = 34, density = 0.055 } = {}) {
   const { scene, G } = ctx;
   const pos = [], idx = [];
@@ -165,7 +179,8 @@ export function buildShafts(ctx, S, { slices = 56, near = 0.4, far = 34, density
   mesh.renderOrder = 10;
   mesh.castShadow = false; mesh.receiveShadow = false;
   let sun = null;
-  let frame = 0;
+  const volume = new THREE.Box3(new THREE.Vector3(...box.min), new THREE.Vector3(...box.max));
+  const viewBounds = new THREE.Box3();
   mesh.onBeforeRender = (renderer, sc, camera) => {
     if (!sun) sun = findSun(scene);
     const u = mat.uniforms;
@@ -190,12 +205,15 @@ export function buildShafts(ctx, S, { slices = 56, near = 0.4, far = 34, density
       else u.uPL.value[i].set(0, -100, 0, 0);
     }
     // per-subframe jitter of the slice positions (accumulation removes banding)
-    frame++;
     // derived from the sub-frame AA offset (a function of the sub-frame index only), so every
     // frame uses the identical stratified set of slice offsets: static haze never flickers
     { const rt = renderer.getRenderTarget(); const wd = rt ? rt.width : renderer.domElement.width;
       const jx = camera.projectionMatrix.elements[8] * wd * 0.5;
       u.uJit.value = Math.max(-0.5, Math.min(0.5, jx * 0.5)); }
+    if (ctx.realtime?.enabled) {
+      viewBounds.copy(volume).applyMatrix4(camera.matrixWorldInverse);
+      clipShaftSlices(geo, viewBounds, near, far, slices, u.uJit.value);
+    }
   };
   return mesh;
 }
@@ -260,7 +278,7 @@ export function buildDust(ctx, S, { count = 700 } = {}) {
     if (sun && sun.shadow && sun.shadow.map && sun.shadow.map.depthTexture) {
       u.uShadowMap.value = sun.shadow.map.depthTexture; u.uShadowMatrix.value.copy(sun.shadow.matrix); u.uHasShadow.value = 1;
     } else u.uHasShadow.value = 0;
-    u.uSize.value = renderer.getDrawingBufferSize(new THREE.Vector2()).y / 1080;
+    u.uSize.value = ctx.renderHeight / 1080;
   };
   return pts;
 }

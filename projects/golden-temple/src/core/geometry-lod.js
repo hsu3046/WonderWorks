@@ -6,24 +6,59 @@ const sourceGeometries=new WeakMap();
 // Retain original vertex attributes (UV/normal/procedural data). Only the index changes.
 // Quantized normals and UVs protect creases and texture islands; no triangle subsampling.
 export function clusterIndex(g, cell) {
-  const p=g.attributes.position, n=g.attributes.normal, uv=g.attributes.uv;
-  const remap=new Uint32Array(p.count), bins=new Map();
-  for(let i=0;i<p.count;i++) {
-    let key=`${Math.floor(p.getX(i)/cell)},${Math.floor(p.getY(i)/cell)},${Math.floor(p.getZ(i)/cell)}`;
-    if(n) key+=`:${Math.round(n.getX(i)*4)},${Math.round(n.getY(i)*4)},${Math.round(n.getZ(i)*4)}`;
-    if(uv) key+=`:${Math.floor(uv.getX(i)*16)},${Math.floor(uv.getY(i)*16)}`;
-    // Preserve categorical surface data used by the stone/bark shaders.
-    for(const name of ['aTag','aPart','aRel']) {
-      const a=g.attributes[name]; if(a && !a.isInstancedBufferAttribute) for(let c=0;c<a.itemSize;c++) key+=`:${Math.round(a.array[i*a.itemSize+c]*8)}`;
+  const {position: p, normal, uv} = g.attributes;
+  const tags = ['aTag', 'aPart', 'aRel'].map(name => g.attributes[name])
+    .filter(a => a && !a.isInstancedBufferAttribute);
+  const stride = 3 + (normal ? 3 : 0) + (uv ? 2 : 0) + tags.reduce((n,a) => n + a.itemSize, 0);
+  const key = new Float64Array(stride), candidate = new Float64Array(stride);
+  // Keep the original quantization. Store only representative indices instead
+  // of allocating a string and a Map entry for every vertex on a cold load.
+  function quantize(i, row) {
+    row[0] = Math.floor(p.getX(i)/cell);
+    row[1] = Math.floor(p.getY(i)/cell);
+    row[2] = Math.floor(p.getZ(i)/cell);
+    let j = 3;
+    if (normal) {
+      row[j++] = Math.round(normal.getX(i)*4);
+      row[j++] = Math.round(normal.getY(i)*4);
+      row[j++] = Math.round(normal.getZ(i)*4);
     }
-    let rep=bins.get(key); if(rep===undefined) { rep=i; bins.set(key,i); } remap[i]=rep;
+    if (uv) {
+      row[j++] = Math.floor(uv.getX(i)*16);
+      row[j++] = Math.floor(uv.getY(i)*16);
+    }
+    for (const a of tags) {
+      for (let k=0; k<a.itemSize; k++) row[j++] = Math.round(a.array[i*a.itemSize+k]*8);
+    }
   }
-  const source=g.index?.array, count=source?.length??p.count, out=[];
-  for(let i=0;i<count;i+=3) {
-    const a=remap[source?source[i]:i],b=remap[source?source[i+1]:i+1],c=remap[source?source[i+2]:i+2];
-    if(a!==b&&b!==c&&a!==c) out.push(a,b,c);
+  const bins = new Uint32Array(2 ** Math.ceil(Math.log2(Math.max(2, p.count * 1.5))));
+  const mask = bins.length - 1, remap = new Uint32Array(p.count);
+  for (let i=0; i<p.count; i++) {
+    quantize(i, key);
+    let hash = 2166136261;
+    for (let j=0; j<stride; j++) hash = Math.imul(hash ^ key[j], 16777619);
+    let slot = (hash ^ (hash >>> 16)) & mask;
+    // Open addressing with a full key comparison. Hash collisions must never
+    // weld separate UV islands, creases or categorical shader attributes.
+    while (bins[slot]) {
+      quantize(bins[slot]-1, candidate);
+      let j = 0;
+      while (j<stride && key[j] === candidate[j]) j++;
+      if (j === stride) break;
+      slot = (slot + 1) & mask;
+    }
+    if (!bins[slot]) bins[slot] = i+1;
+    remap[i] = bins[slot]-1;
   }
-  return new THREE.BufferAttribute(p.count>65535?new Uint32Array(out):new Uint16Array(out),1);
+  const source = g.index?.array, count = source?.length ?? p.count;
+  const out = p.count > 65535 ? new Uint32Array(count) : new Uint16Array(count);
+  let used = 0;
+  for (let i=0; i<count; i+=3) {
+    const a=remap[source?source[i]:i], b=remap[source?source[i+1]:i+1], c=remap[source?source[i+2]:i+2];
+    if (a===b || b===c || a===c) continue;
+    out[used++] = a; out[used++] = b; out[used++] = c;
+  }
+  return new THREE.BufferAttribute(used === count ? out : out.slice(0, used), 1);
 }
 
 function sliceInstances(attr, ids) {
@@ -111,7 +146,10 @@ export async function prepareGeometryLOD(scene, status) {
   const sphere=new THREE.Sphere(), cam=new THREE.Vector3(), scale=new THREE.Vector3();
   function update(camera, height, reflection=false) {
     camera.getWorldPosition(cam);
-    const factor=height/(2*Math.tan(THREE.MathUtils.degToRad(camera.fov*.5)));
+    const factor = height * camera.projectionMatrix.elements[5] * .5;
+    // The reflection has its own pixel budget. Its LOD must not change the
+    // main view's hysteresis when the water pass returns.
+    const levelKey = reflection ? 'mirrorLevel' : 'level';
     for(const e of entries) {
       // Instanced bounds include all copies; using the nearest extent preserves nearby detail.
       if(e.mesh.isInstancedMesh) { if(!e.mesh.boundingSphere)e.mesh.computeBoundingSphere();sphere.copy(e.mesh.boundingSphere); }
@@ -121,14 +159,15 @@ export async function prepareGeometryLOD(scene, status) {
       e.mesh.getWorldScale(scale);
       const error=e.cell*Math.sqrt(3)*Math.max(scale.x,scale.y,scale.z)*factor/distance;
       const threshold=reflection?2:1.2;
-      e.mesh.geometry=error<threshold*(e.mesh.geometry===e.low?1.15:.85)?e.low:e.high;
+      e[levelKey] = error < threshold * (e[levelKey] ? 1.15 : .85);
+      e.mesh.geometry = e[levelKey] ? e.low : e.high;
     }
     for(const c of cells) {
       sphere.copy(c.mesh.boundingSphere).applyMatrix4(c.mesh.matrixWorld);
       const d=Math.max(0,cam.distanceTo(sphere.center)-sphere.radius);
       // Conservative far-only density reduction; close leaves retain every original instance.
-      const level=d>(c.level?65:75)?1:0;
-      c.level=level;c.mesh.count=Math.ceil(c.total*(level?.8:1));
+      const level=d>(c[levelKey]?65:75)?1:0;
+      c[levelKey]=level;c.mesh.count=Math.ceil(c.total*(level?.8:1));
     }
   }
   return {update,stats:{meshes:entries.length,foliageCells:cells.length,cacheHits:hits,cacheCandidates:processed},dispose(){const geometries=new Set();for(const e of entries){geometries.add(e.high);geometries.add(e.low);}for(const v of variants.values())if(v)geometries.add(v.low);for(const g of geometries)g.dispose();}};

@@ -1,4 +1,4 @@
-import { realtimeOptions, RenderGate, ResolutionBudget } from './core/realtime.js';
+import { canInterleave, previewSize, resizePreview, realtimeOptions, RenderGate, ResolutionBudget } from './core/realtime.js';
 import { prepareGeometryLOD } from './core/geometry-lod.js';
 import { createMetrics } from './core/metrics.js';
 import * as THREE from 'three';
@@ -26,13 +26,16 @@ import { SHOTS, evalShot, SHOT_DUR, FILM_DURATION } from './shots.js';
 //   post overrides: exp, godrays, dof=1, fstop, focus, ao, bloom
 // ---------------------------------------------------------------------------
 const Q = new URLSearchParams(location.search);
-const W = +Q.get('w') || 1280;
-const H = +Q.get('h') || 720;
+let W = +Q.get('w') || 1280;
+let H = +Q.get('h') || 720;
 const MODE = Q.get('mode') || (Q.has('shot') || Q.has('cam') ? 'still' : 'dev');
 const QUALITY = Q.get('q') || (MODE === 'dev' ? 'preview' : 'final');
 const SPP = +Q.get('spp') || (MODE === 'render' ? 8 : MODE === 'still' ? 4 : 1);
 
 const RT = realtimeOptions(Q, MODE, QUALITY);
+// Keep authored film, benchmark and explicit capture dimensions unchanged.
+const fluid = RT.enabled && !['w','h','bench'].some(key => Q.has(key));
+if (fluid) [W,H] = previewSize(innerWidth,innerHeight,devicePixelRatio);
 const shadowGate = new RenderGate(RT.shadowMs);
 let detailLOD = null, skyCache = null;
 const shadowCenter = new THREE.Vector3();
@@ -45,14 +48,14 @@ installFog();
 
 const canvas = document.createElement('canvas');
 canvas.width = W; canvas.height = H;
-canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
+if (fluid) canvas.style.cssText = 'width:100%;height:100dvh;touch-action:none';
+else { canvas.style.width = W + 'px'; canvas.style.height = H + 'px'; }
 document.body.appendChild(canvas);
 
 const renderer = new THREE.WebGLRenderer({
   canvas, antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: !RT.enabled, alpha: false, stencil: false,
 });
-renderer.setPixelRatio(1);
-renderer.setSize(W, H, false);
+
 renderer.toneMapping = THREE.NoToneMapping;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -81,8 +84,13 @@ const ctx = {
   M: materials(),
   mat: { patch, std, phys, glow, PROC, depthMaterialFor },
   onUpdate: (fn) => updates.push(fn),
-  captureEnv: (pos, opts) => { renderer.shadowMap.needsUpdate=true; return captureEnvironment(renderer, scene, new THREE.Vector3(...pos), opts); },
+  captureEnv: (pos, opts) => {
+    // The two preview probes share the same sun and stationary casters.
+    if (!RT.enabled || !sun.shadow.map) renderer.shadowMap.needsUpdate = true;
+    return captureEnvironment(renderer, scene, new THREE.Vector3(...pos), opts);
+  },
   modules: {}, realtime: RT, isInteractiveFrame: false, resizeTargets: [],
+  get renderHeight() { return pipeline.h; },
   updateLOD: (cam, height, reflection = false) => detailLOD?.update(cam,height,reflection),
 };
 window.__ctx = ctx;
@@ -163,7 +171,10 @@ function applyCamera(cam, c, jitterIndex = -1) {
   if (c.roll) camera.rotateZ(c.roll);
   camera.near = c.near || 0.12;
   camera.far = c.far || 6000;
-  camera.fov = c.fov || focalToFov(c.focal || 35, W / H);
+  // Limit distortion at portrait aspect ratios while keeping the subject centred.
+  const aspect = fluid ? Math.max(.74, W / H) : W / H;
+  const framing = c.overview && fluid ? THREE.MathUtils.clamp(aspect, .9, 2) : aspect;
+  camera.fov = c.fov || focalToFov(c.focal || 35, framing);
   camera.aspect = W / H;
   camera.updateProjectionMatrix();
   if (jitterIndex >= 0) {
@@ -261,16 +272,16 @@ function renderFrame({ getCam, T, tLocal, dt = 1 / 60, spp = 1, shutter = 0.5, f
     const off = spp > 1 ? ((kt + 0.5) / spp - 0.5) * shutter * dt : 0;
     const tk = tLocal + off;
     setTime(T + off);
-    const c = getCam(tk);
+    const c = spp === 1 ? c0 : getCam(tk);
     applyCamera(camera, c, spp > 1 ? k : -1);
     let j = null;
     if (spp > 1) { const r = Math.sqrt((k + 0.5) / spp), th = k * 2.39996323 + 0.7; j = [r * Math.cos(th), r * Math.sin(th)]; }
     const shadowKey = `${shadow.center.join(',')}:${shadow.radius}:${_shadowKey}`;
-    if (!RT.enabled || shadowGate.needs(performance.now(), T, shadowKey)) {
+    if (!RT.enabled || shadowGate.needs(performance.now(), T, shadowKey, !ctx.interleave || ctx.shadowTurn)) {
       fitSunShadow(sun, shadowCenter.fromArray(shadow.center), shadow.radius, j ? new THREE.Vector2(j[0] * 0.0065, j[1] * 0.0065) : null);
       renderer.shadowMap.needsUpdate = true;
     }
-    detailLOD?.update(camera,H);
+    detailLOD?.update(camera,ctx.renderHeight);
     ctx.frameTime=T;
     pipeline.subframe(scene, camera, W8[k], P, frameIndex);
   }
@@ -295,7 +306,6 @@ async function main() {
   }
   status('preparing sky...');
   if(RT.sky) skyCache=prepareSkyCache(renderer);
-  status('compiling shaders...');
 
   // sky-light attenuation volumes (interiors, under roofs) — must be set before the first render
   const vols = [];
@@ -310,18 +320,19 @@ async function main() {
   const skyScene = new THREE.Scene();
   const skyClone = createSky(RT.sky);
   skyScene.add(skyClone);
-  if (!Q.has('nopc')) {
-    // compile every program in parallel (KHR_parallel_shader_compile) before the first render
-    const tp = performance.now();
-    applyCamera(camera, { pos: new THREE.Vector3(10, 4, 30), look: new THREE.Vector3(10, 3, 0), focal: 24 });
-    try { await renderer.compileAsync(scene, camera); } catch (e) { console.warn('compileAsync failed', e); }
-    console.log('[info] parallel compile ms', Math.round(performance.now() - tp));
-  }
   status('capturing sky light...');
   const tc0 = performance.now();
   scene.environment = captureEnvironment(renderer, skyScene, new THREE.Vector3(0, 2, 0), { size: 256 });
   console.log('[info] sky env capture ms', Math.round(performance.now() - tc0));
   scene.environmentIntensity = ENV.envIntensity;
+  if (!Q.has('nopc')) {
+    status('compiling shaders...');
+    // Compile with the actual environment. Without it all PBR programs need a second variant.
+    const tp = performance.now();
+    applyCamera(camera, { pos: new THREE.Vector3(10, 4, 30), look: new THREE.Vector3(10, 3, 0), focal: 24 });
+    try { await renderer.compileAsync(scene, camera); } catch (e) { console.warn('compileAsync failed', e); }
+    console.log('[info] parallel compile ms', Math.round(performance.now() - tp));
+  }
   if (QUALITY !== 'preview' && !Q.has('noenvcap') && names.length > 3) {
     const prevEnv = scene.environment;
     fitSunShadow(sun, new THREE.Vector3(6, 0, 0), 90);
@@ -343,7 +354,7 @@ async function main() {
 
   if (MODE === 'still') return runStill();
   if (MODE === 'render') return runRender();
-  status('');
+  status(RT.enabled ? 'Rendering scene…' : '');
   ctx.isInteractiveFrame=true;
   return RT.enabled ? runRealtime() : runDev();
 }
@@ -465,39 +476,60 @@ function runDev() {
   loop();
 }
 
-main().catch((e) => { console.error('[fatal]', e.stack || e); window.__ERROR = String(e); window.__READY = true; });
+main().catch((e) => {
+  console.error('[fatal]', e.stack || e);
+  status('Scene failed to load. Reload to try again.');
+  window.__ERROR = String(e); window.__READY = true;
+});
 
 // Demand rendering when paused, single RAF while active. Offline modes keep their exact clock.
 function runRealtime() {
   const metrics=createMetrics(renderer,Q), hud=document.getElementById('hud');
   const controls=new OrbitControls(camera,canvas), abort=new AbortController();
-  const c0=Q.has('cam')?explicitCamera():evalShot(0,0);applyCamera(camera,c0);controls.target.copy(c0.look);controls.update();
+  // Open on the pond reveal. The lantern close-up remains the start of shot 1.
+  const c0 = Q.has('cam') ? explicitCamera() : evalShot(0, 5.65);
+  if (!Q.has('cam')) {
+    // Clear the foreground lantern without changing the sight line.
+    c0.pos.addScaledVector(c0.look.clone().sub(c0.pos).normalize(), 1.5);
+    c0.overview = true;
+  }
+  applyCamera(camera,c0);controls.target.copy(c0.look);controls.update();
   let shot=-1,tLocal=0,freeTime=0,playing=true,raf=0,last=performance.now(),closed=false,drawing=false;
   if(Q.has('bench')){shot=Number(Q.get('benchshot')||0);tLocal=Number(Q.get('bencht')||5);playing=Q.has('benchplay');}
-  const free={pos:new THREE.Vector3(),look:new THREE.Vector3(),focal:35,focusDist:20,fstop:8,post:{}};
-  const toolbar=document.createElement('div');toolbar.id='controls';toolbar.style.cssText='position:fixed;right:12px;bottom:12px;display:flex;gap:8px';
+  const free = {pos:new THREE.Vector3(), look:new THREE.Vector3(), focal:c0.focal,
+    overview:c0.overview, fov:c0.fov, near:c0.near, focusDist:20, fstop:8, post:{}};
+  let viewDirty = true;
+  ctx.shadowTurn = false;
+  const toolbar=document.createElement('div');toolbar.id='controls';
   const pause=document.createElement('button'),orbit=document.createElement('button'),detail=document.createElement('button');orbit.textContent='Free camera';
-  let adaptive=Q.get('detail')!=='high', renderScale=1;
+  let adaptive=Q.get('detail')!=='high';
   const budget=new ResolutionBudget();
-  function resizeResolution(scale){
-    if(scale===renderScale)return;renderScale=scale;
-    const width=Math.max(1,Math.round(W*scale)),height=Math.max(1,Math.round(H*scale));
-    renderer.setSize(width,height,false);pipeline.setSize(width,height);ctx.resizeTargets.forEach(fn=>fn(width,height));
-    shadowGate.invalidate();
-  }
   detail.textContent=adaptive?'Balanced':'High detail';
-  for(const button of [pause,orbit,detail])button.style.cssText='font:14px system-ui;color:#f3e2c0;background:#201b16dd;border:1px solid #8f7b59;border-radius:5px;padding:8px 12px;cursor:pointer';
+  detail.setAttribute('aria-pressed',String(!adaptive));
+  detail.setAttribute('aria-label','High detail');
   toolbar.append(pause,orbit,detail);document.body.append(toolbar);
+  // Resize once per display frame, including while paused or after a long load.
+  let viewportDirty=fluid;
+  if(fluid) window.addEventListener('resize',()=>{viewportDirty=true;schedule();},{signal:abort.signal});
   function schedule(){if(!closed&&!document.hidden&&!raf&&!metrics?.done)raf=requestAnimationFrame(loop);}
   function sync(){pause.textContent=playing?'Pause':'Play';pause.setAttribute('aria-pressed',String(!playing));}
   function toggle(){playing=!playing;last=performance.now();sync();schedule();}
-  function release(){shot=-1;freeTime=G.uTime.value-37;last=performance.now();shadowGate.invalidate();schedule();}
-  controls.addEventListener('change',()=>{if(!drawing){shadowGate.invalidate();schedule();}});
+  function release(){
+    if (shot >= 0) {
+      const view = evalShot(shot, tLocal);
+      free.overview = false;
+      free.focal = view.focal; free.fov = view.fov; free.near = view.near;
+    }
+    viewDirty = true;
+    shot=-1;freeTime=G.uTime.value-37;last=performance.now();shadowGate.invalidate();schedule();
+  }
+  controls.addEventListener('change',()=>{if(!drawing){viewDirty=true;schedule();}});
   controls.addEventListener('start',()=>{if(shot>=0)release();});
-  detail.addEventListener('click',()=>{adaptive=!adaptive;detail.textContent=adaptive?'Balanced':'High detail';if(!adaptive){budget.scale=1;resizeResolution(1);}last=performance.now();schedule();},{signal:abort.signal});
+  detail.addEventListener('click',()=>{adaptive=!adaptive;detail.setAttribute('aria-pressed',String(!adaptive));detail.textContent=adaptive?'Balanced':'High detail';if(!adaptive)budget.scale=1;last=performance.now();schedule();},{signal:abort.signal});
   pause.addEventListener('click',toggle,{signal:abort.signal});orbit.addEventListener('click',release,{signal:abort.signal});
   window.addEventListener('keydown',e=>{
-    if(e.target instanceof HTMLElement && /INPUT|TEXTAREA|BUTTON/.test(e.target.tagName))return;
+    if(e.target instanceof HTMLElement && (/INPUT|TEXTAREA/.test(e.target.tagName) ||
+        (e.target.tagName==='BUTTON' && e.code==='Space')))return;
     if(e.key>='0'&&e.key<='9'){shot=(Number(e.key)+9)%10;tLocal=0;playing=true;shadowGate.invalidate();}
     else if(e.code==='Space'){e.preventDefault();toggle();return;}
     else if(e.key==='f')release();
@@ -516,17 +548,40 @@ function runRealtime() {
   },{signal:abort.signal});
   function loop(now){
     raf=0;if(closed||document.hidden||metrics?.done)return;
-    drawing=true;metrics?.begin();const interval=now-last;const dt=Q.has('benchplay')?1/60:Math.min(interval/1000,.1);last=now;
-    if(playing&&adaptive&&!metrics)resizeResolution(budget.observe(interval,now));
+    drawing=true;metrics?.begin();
+    // The queued RAF timestamp can predate initialization or a resume event.
+    const interval = Math.max(0, now - last);
+    const dt = Q.has('benchplay') ? 1/60 : Math.min(interval / 1000, .1);
+    last = Math.max(last, now);
     try{
+      if(viewportDirty){
+        [W,H]=previewSize(innerWidth,innerHeight,devicePixelRatio);
+        viewportDirty=false;
+      }
+      // A paused frame can afford the full budget. Keep the learned playing
+      // scale for resume instead of relearning it after every inspection.
+      const scale = playing && adaptive && !metrics ? budget.observe(interval, now) : 1;
+      if (resizePreview(ctx, pipeline, W, H, scale)) shadowGate.invalidate();
       if(playing){if(shot>=0){tLocal+=dt;if(tLocal>SHOT_DUR){shot=(shot+1)%SHOTS.length;tLocal=0;shadowGate.invalidate();}}else freeTime+=dt;}
-      if(shot>=0){renderFrame({getCam:t=>evalShot(shot,t),T:shot*SHOT_DUR+tLocal,tLocal,spp:1});controls.target.copy(evalShot(shot,tLocal).look);}
+      ctx.interleave = canInterleave(playing, adaptive, shot, viewDirty);
+      viewDirty = false;
+      ctx.shadowTurn = !ctx.shadowTurn;
+      if(shot>=0){
+        const view = evalShot(shot, tLocal);
+        renderFrame({getCam:()=>view,T:shot*SHOT_DUR+tLocal,tLocal,spp:1});
+        controls.target.copy(view.look);
+      }
       else{free.pos.copy(camera.position);free.look.copy(controls.target);renderFrame({getCam:()=>free,T:freeTime,tLocal:freeTime,spp:1});}
-      if(hud){const text=(shot>=0?`shot ${shot+1}/10  ${SHOTS[shot].name}`:'Drag to orbit · 1–0 play shots · Space pause')+(playing?'':' · paused');if(hud.textContent!==text)hud.textContent=text;}
+      if(hud){const text=(shot>=0?`shot ${shot+1}/10  ${SHOTS[shot].name}`:(innerWidth<680?'Drag to orbit':'Drag to orbit · 1–0 play shots · Space pause'))+(playing?'':' · paused');if(hud.textContent!==text)hud.textContent=text;}
+      if (!window.__READY) {
+        document.body.classList.remove('loading');
+        status('');
+        window.__READY = true;
+      }
       metrics?.end();
     }catch(error){closed=true;console.error('[fatal]',error);status('Rendering failed. Reload to try again.');}
     finally{drawing=false;}
     if(playing||metrics)schedule();
   }
-  sync();window.__READY=true;schedule();
+  sync();schedule();
 }

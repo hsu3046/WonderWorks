@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import {RenderGate,realtimeOptions,postPlan,ResolutionBudget} from '../src/core/realtime.js';
+import {RenderGate,realtimeOptions,postPlan,ResolutionBudget,resizePreview} from '../src/core/realtime.js';
 import {clusterIndex,splitFoliage} from '../src/core/geometry-lod.js';
 import {encodeSDF,decodeSDF,sdfKey} from '../src/core/sdf-cache.js';
 
@@ -58,4 +58,81 @@ test('adaptive resolution has bounded scale and cooldown rather than frame-by-fr
   for(let i=0;i<30;i++)assert.equal(b.observe(90,4600+i*10),.9);
   for(let i=0;i<600;i++)b.observe(90,9000+i*100);
   assert.equal(b.scale,.65);assert.equal(b.observe(NaN,80000),.65);
+});
+
+test('responsive preview preserves aspect within one pixel and stays within the 720p budget', async () => {
+  const {previewSize} = await import('../src/core/realtime.js');
+  for(const [w,h,dpr] of [[390,844,3],[844,390,2],[1280,720,1],[3840,2160,2],[320,480,1]]) {
+    const [x,y] = previewSize(w,h,dpr);
+    assert.ok(x*y<=1280*720 && x<=2*w && y<=2*h);
+    assert.ok(Math.abs(x*h-y*w) <= Math.max(w,h));
+  }
+  assert.deepEqual(previewSize(0,0,2),[2,2]);
+});
+
+test('sustained sub-10 fps playback reaches the existing floor in one resize and recovers gradually', () => {
+  const b = new ResolutionBudget();
+  let now = 5000;
+  for (let i=0; i<7; i++) assert.equal(b.observe(160, now+=160), 1);
+  assert.equal(b.observe(160, now+=160), .65);
+  for (let i=0; i<199; i++) assert.equal(b.observe(20, now+=20), .65);
+  assert.equal(b.observe(20, now+=20), .7);
+  for (let i=0; i<10; i++) assert.equal(b.observe(160, now+=160), .7);
+});
+
+test('short stalls, cuts and invalid samples break the emergency downscale streak', () => {
+  for (const interval of [16, 99, 0, -1, 501, Infinity, NaN]) {
+    const b = new ResolutionBudget();
+    let now = 5000;
+    for (let i=0; i<7; i++) assert.equal(b.observe(120, now+=120), 1);
+    assert.equal(b.observe(interval, now+=120), 1);
+    for (let i=0; i<7; i++) assert.equal(b.observe(120, now+=120), 1);
+    assert.equal(b.observe(100, now+=100), .65);
+  }
+});
+
+function previewFixture() {
+  const events = [];
+  const renderer = {
+    domElement: { width: 1280, height: 720 },
+    setSize(width, height, css) {
+      Object.assign(this.domElement, { width, height });
+      events.push(['canvas', width, height, css]);
+    },
+  };
+  const pipeline = {
+    w: 1280, h: 720,
+    setSize(w, h) {
+      Object.assign(this, { w, h });
+      events.push(['scene', w, h]);
+    },
+  };
+  const ctx = { renderer, resizeTargets: [(w, h) => events.push(['reflection', w, h])] };
+  return { events, resize: (w, h, scale) => resizePreview(ctx, pipeline, w, h, scale) };
+}
+
+test('adaptive scaling, pause and resume leave the canvas backing store untouched', () => {
+  const { events, resize } = previewFixture();
+  assert.equal(resize(1280, 720, 1), false);
+  assert.equal(resize(1280, 720, .65), true);
+  assert.equal(resize(1280, 720, .65), false);
+  assert.equal(resize(1280, 720, 1), true);
+  assert.equal(resize(1280, 720, .65), true);
+  assert.deepEqual(events, [
+    ['scene', 832, 468], ['reflection', 832, 468],
+    ['scene', 1280, 720], ['reflection', 1280, 720],
+    ['scene', 832, 468], ['reflection', 832, 468],
+  ]);
+});
+
+test('a viewport change updates the canvas once and uses the current scale for offscreen targets', () => {
+  const { events, resize } = previewFixture();
+  assert.equal(resize(652, 1412, .9), true);
+  assert.equal(resize(652, 1412, .9), false);
+  assert.deepEqual(events, [
+    ['canvas', 652, 1412, false], ['scene', 587, 1271], ['reflection', 587, 1271],
+  ]);
+  // A new viewport can already match the previous internal resolution.
+  assert.equal(resize(587, 1271, 1), false);
+  assert.deepEqual(events.slice(3), [['canvas', 587, 1271, false]]);
 });

@@ -169,8 +169,8 @@ const cloudNear = {value:null}, cloudFar={value:null};
 
 // Cache only time-invariant atmosphere. Clouds, disc and sky tint remain live.
 export function prepareSkyCache(renderer) {
-  const make = (w,h,body) => {
-    const target=new THREE.WebGLRenderTarget(w,h,{type:THREE.HalfFloatType,depthBuffer:false,wrapS:THREE.RepeatWrapping});
+  const make = (w,h,body,format=THREE.RGBAFormat) => {
+    const target=new THREE.WebGLRenderTarget(w,h,{format,type:THREE.HalfFloatType,depthBuffer:false,wrapS:THREE.RepeatWrapping});
     const material=new THREE.ShaderMaterial({uniforms:{...SKY_UNIFORMS,uSunDir:G.uSunDir,uSunI:SKY_UNIFORMS.uSunI},
       vertexShader:'varying vec2 vUv; void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}',
       fragmentShader:`varying vec2 vUv; uniform vec3 uSunDir; uniform float uSunI; ${SKY_GLSL} void main(){${body}}`,depthTest:false,depthWrite:false});
@@ -181,8 +181,8 @@ export function prepareSkyCache(renderer) {
   // Square elevation coordinates devote more texels to the golden-hour horizon.
   const map=make(1024,256,`float a=(vUv.x-.5)*6.2831853; float y=vUv.y*vUv.y; vec3 d=vec3(cos(a)*sqrt(1.-y*y),y,sin(a)*sqrt(1.-y*y));vec3 tr; gl_FragColor=vec4(atmosphere(d,normalize(uSunDir),uSunI,tr),1.);`);
   const constants=make(3,1,`vec3 sun=normalize(uSunDir),tr,c; if(vUv.x<.333)c=sunTransmittance(vec3(0.,Re+60.,0.),sun);else if(vUv.x<.666)c=sunTransmittance(vec3(0.,Re+2600.,0.),sun);else c=atmosphere(vec3(0.,1.,0.),sun,uSunI,tr);gl_FragColor=vec4(c,1.);`);
-  const near=make(2048,2048,'float d=cloudDensity((vUv-.5)*64.);gl_FragColor=vec4(d,d,d,1.);');
-  const far=make(1024,1024,'float d=cloudDensity((vUv-.5)*256.);gl_FragColor=vec4(d,d,d,1.);');
+  const near=make(2048,2048,'float d=cloudDensity((vUv-.5)*64.);gl_FragColor=vec4(d,d,d,1.);',THREE.RedFormat);
+  const far=make(1024,1024,'float d=cloudDensity((vUv-.5)*256.);gl_FragColor=vec4(d,d,d,1.);',THREE.RedFormat);
   atmosphereMap.value=map.texture;atmosphereConstants.value=constants.texture;
   cloudNear.value=near.texture;cloudFar.value=far.texture;
   return {dispose(){map.dispose();constants.dispose();near.dispose();far.dispose();}};

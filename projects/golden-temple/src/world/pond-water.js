@@ -398,6 +398,10 @@ export function buildWater(ctx, site, U) {
   const planePt = new THREE.Vector3(0, waterY, 0);
   let busy = false;
   const gate = new RenderGate(ctx.realtime?.reflectionMs || 0);
+  // Three's sphere around the flat pond also intersects views facing away
+  // from the water. Test the actual rectangle before drawing the whole world.
+  geo.computeBoundingBox();
+  const bounds = new THREE.Box3(), frustum = new THREE.Frustum(), vp = new THREE.Matrix4();
   ctx.resizeTargets?.push((width,height)=>{
     dbs.set(width,height);
     const w=Math.max(256,Math.round(width*scale)),h=Math.max(144,Math.round(height*scale));
@@ -409,10 +413,15 @@ export function buildWater(ctx, site, U) {
   mesh.onBeforeRender = (renderer, scene, camera) => {
     if (busy) return;
     camPos.setFromMatrixPosition(camera.matrixWorld);
-    if (camPos.y <= waterY + 0.005) { RU.uReflOn.value = 0; return; }
-    if(ctx.isInteractiveFrame && ctx.realtime?.enabled) {
-      const key=camera.matrixWorld.elements.join(',')+':'+camera.projectionMatrix.elements.join(',');
-      if(!gate.needs(performance.now(),ctx.frameTime,key))return;
+    if (camPos.y <= waterY + 0.005) { RU.uReflOn.value = 0; gate.invalidate(); return; }
+    if (ctx.realtime?.enabled) {
+      frustum.setFromProjectionMatrix(vp.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+      bounds.copy(geo.boundingBox).applyMatrix4(mesh.matrixWorld);
+      if (!frustum.intersectsBox(bounds)) return;
+      if (ctx.isInteractiveFrame) {
+        const key = camera.matrixWorld.elements.join(',') + ':' + camera.projectionMatrix.elements.join(',');
+        if (!gate.needs(performance.now(), ctx.frameTime, key, !ctx.interleave || !ctx.shadowTurn)) return;
+      }
     }
     busy = true;
     // mirrored position
@@ -424,6 +433,7 @@ export function buildWater(ctx, site, U) {
     reflCam.up.set(0, 1, 0).applyMatrix4(rot); reflCam.up.y = -reflCam.up.y;
     reflCam.lookAt(target);
     reflCam.far = camera.far; reflCam.near = camera.near;
+    reflCam.fov = camera.fov; reflCam.aspect = camera.aspect;
     reflCam.updateMatrixWorld();
     reflCam.projectionMatrix.copy(camera.projectionMatrix);
     reflCam.layers.mask = camera.layers.mask;
@@ -445,6 +455,7 @@ export function buildWater(ctx, site, U) {
     RU.uReflCamPos.value.copy(mirPos);
 
     const prevRT = renderer.getRenderTarget();
+    const face = renderer.getActiveCubeFace(), mip = renderer.getActiveMipmapLevel();
     const prevShadowAuto = renderer.shadowMap.autoUpdate;
     const prevDisc = SKY_UNIFORMS.uSunDisc.value;
     const prevAutoClear = renderer.autoClear;
@@ -459,14 +470,14 @@ export function buildWater(ctx, site, U) {
       if(ctx.isInteractiveFrame)ctx.updateLOD?.(reflCam,reflRT.height,true);
       renderer.render(scene, reflCam);
     } finally {
-    if(ctx.isInteractiveFrame)ctx.updateLOD?.(camera,dbs.y);
-    renderer.autoClear = prevAutoClear;
-    SKY_UNIFORMS.uSunDisc.value = prevDisc;
-    renderer.shadowMap.autoUpdate = prevShadowAuto;
-    renderer.setRenderTarget(prevRT);
-    mesh.visible = true;
-    RU.uReflOn.value = 1;
-    busy = false;
+      if(ctx.isInteractiveFrame)ctx.updateLOD?.(camera,dbs.y);
+      renderer.autoClear = prevAutoClear;
+      SKY_UNIFORMS.uSunDisc.value = prevDisc;
+      renderer.shadowMap.autoUpdate = prevShadowAuto;
+      renderer.setRenderTarget(prevRT, face, mip);
+      mesh.visible = true;
+      RU.uReflOn.value = 1;
+      busy = false;
     }
   };
 
