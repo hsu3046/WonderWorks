@@ -69,3 +69,24 @@ test('responsive preview preserves aspect within one pixel and stays within the 
   }
   assert.deepEqual(previewSize(0,0,2),[2,2]);
 });
+
+test('sustained sub-10 fps playback reaches the existing floor in one resize and recovers gradually', () => {
+  const b = new ResolutionBudget();
+  let now = 5000;
+  for (let i=0; i<7; i++) assert.equal(b.observe(160, now+=160), 1);
+  assert.equal(b.observe(160, now+=160), .65);
+  for (let i=0; i<199; i++) assert.equal(b.observe(20, now+=20), .65);
+  assert.equal(b.observe(20, now+=20), .7);
+  for (let i=0; i<10; i++) assert.equal(b.observe(160, now+=160), .7);
+});
+
+test('short stalls, cuts and invalid samples break the emergency downscale streak', () => {
+  for (const interval of [16, 99, 0, -1, 501, Infinity, NaN]) {
+    const b = new ResolutionBudget();
+    let now = 5000;
+    for (let i=0; i<7; i++) assert.equal(b.observe(120, now+=120), 1);
+    assert.equal(b.observe(interval, now+=120), 1);
+    for (let i=0; i<7; i++) assert.equal(b.observe(120, now+=120), 1);
+    assert.equal(b.observe(100, now+=100), .65);
+  }
+});

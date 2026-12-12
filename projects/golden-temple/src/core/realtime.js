@@ -31,13 +31,36 @@ export function postPlan(bloom, clarity) {
 
 // Hysteresis and a cooldown prevent resize oscillation. Manual detail mode bypasses this.
 export class ResolutionBudget {
-  constructor(scale=1){this.scale=scale;this.average=33;this.samples=0;this.changedAt=0;}
-  observe(ms,now){
-    if(!Number.isFinite(ms)||ms<=0||ms>500)return this.scale;
-    this.average=this.average*.9+ms*.1;this.samples++;
-    if(this.samples<45||now-this.changedAt<4000)return this.scale;
-    const next=this.average>42?Math.max(.65,this.scale-.1):this.average<25?Math.min(1,this.scale+.05):this.scale;
-    if(next!==this.scale){this.scale=Math.round(next*100)/100;this.changedAt=now;this.samples=0;}
+  constructor(scale = 1) {
+    this.scale = scale;
+    this.average = 33;
+    this.samples = 0;
+    this.changedAt = 0;
+    this.slowFrames = 0;
+  }
+  observe(ms, now) {
+    if (!Number.isFinite(ms) || ms <= 0 || ms > 500) {
+      this.slowFrames = 0;
+      return this.scale;
+    }
+    this.average = this.average * .9 + ms * .1;
+    this.samples++;
+    // At 10 fps or below, four 45-frame steps take at least 18 seconds.
+    // Require consecutive slow frames so a shader compile or a cut cannot
+    // force minimum resolution. Keep normal recovery and the resize cooldown.
+    this.slowFrames = ms >= 100 ? this.slowFrames + 1 : 0;
+    const overloaded = this.slowFrames >= 8;
+    if (now - this.changedAt < 4000 || (!overloaded && this.samples < 45)) return this.scale;
+    let next = this.scale;
+    if (overloaded) next = .65;
+    else if (this.average > 42) next = Math.max(.65, this.scale - .1);
+    else if (this.average < 25) next = Math.min(1, this.scale + .05);
+    if (next !== this.scale) {
+      this.scale = Math.round(next * 100) / 100;
+      this.changedAt = now;
+      this.samples = 0;
+      this.slowFrames = 0;
+    }
     return this.scale;
   }
 }
