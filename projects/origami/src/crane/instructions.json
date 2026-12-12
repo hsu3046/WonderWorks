@@ -1,352 +1,304 @@
 [
   {
-    "name": "정사각형 준비",
-    "detail": "선택한 색과 무늬가 양면에 같은 한 장의 정사각형 종이를 준비합니다.",
+    "name": "Start with a square",
+    "detail": "Lay a square sheet flat. Both sides have the same colour and pattern.",
     "operation": 0,
     "from": 0,
     "to": 1,
     "approximate": false
   },
   {
-    "name": "첫 대각선 접기",
-    "detail": "서로 마주 보는 모서리를 맞추고 접힘선을 만듭니다.",
+    "name": "First diagonal",
+    "detail": "Bring the top left corner to the bottom right. Press along the diagonal.",
     "operation": 1,
     "from": 0,
     "to": 1,
     "approximate": false
   },
   {
-    "name": "첫 대각선 펼치기",
-    "detail": "종이를 다시 펴고 접힘선만 남깁니다.",
+    "name": "Unfold",
+    "detail": "Open the sheet, leaving the diagonal crease.",
     "operation": 2,
     "from": 0,
     "to": 1,
     "approximate": false
   },
   {
-    "name": "반대 대각선 접기",
-    "detail": "나머지 두 모서리를 맞춥니다.",
+    "name": "Second diagonal",
+    "detail": "Bring the top right corner to the bottom left.",
     "operation": 3,
     "from": 0,
     "to": 1,
     "approximate": false
   },
   {
-    "name": "반대 대각선 펼치기",
-    "detail": "정사각형 가운데에서 두 대각선이 만납니다.",
+    "name": "Unfold",
+    "detail": "Open the square. The two creases meet at the centre.",
     "operation": 4,
     "from": 0,
     "to": 1,
     "approximate": false
   },
   {
-    "name": "종이 뒤집기",
-    "detail": "종이 전체를 뒤집어 가로·세로 접힘의 방향을 바꿉니다.",
+    "name": "Turn the sheet over",
+    "detail": "Flip the sheet from side to side so the next creases fold the other way.",
     "operation": 5,
     "from": 0,
     "to": 1,
     "approximate": false
   },
   {
-    "name": "가로 반 접기",
-    "detail": "마주 보는 두 변을 맞춰 가운데 선을 냅니다.",
+    "name": "Horizontal fold",
+    "detail": "Bring the top edge down to meet the bottom edge.",
     "operation": 6,
     "from": 0,
     "to": 1,
     "approximate": false
   },
   {
-    "name": "가로 접힘 펼치기",
-    "detail": "접힘선을 남기고 다시 엽니다.",
+    "name": "Unfold",
+    "detail": "Open the sheet and smooth it flat.",
     "operation": 7,
     "from": 0,
     "to": 1,
     "approximate": false
   },
   {
-    "name": "세로 반 접기",
-    "detail": "나머지 두 변을 맞춰 가운데 선을 냅니다.",
+    "name": "Vertical fold",
+    "detail": "Bring the left edge across to meet the right edge.",
     "operation": 8,
     "from": 0,
     "to": 1,
     "approximate": false
   },
   {
-    "name": "세로 접힘 펼치기",
-    "detail": "두 대각선과 가로·세로 선이 준비되었습니다.",
+    "name": "Unfold",
+    "detail": "Open the square. All four creases meet at the centre.",
     "operation": 9,
     "from": 0,
     "to": 1,
     "approximate": false
   },
   {
-    "name": "앞면으로 돌리기",
-    "detail": "종이 전체를 뒤집습니다. 다음 동작부터 네 면이 함께 움직입니다.",
+    "name": "Turn to a diamond",
+    "detail": "Rotate the sheet clockwise until a corner points towards you.",
     "operation": 10,
     "from": 0,
     "to": 1,
     "approximate": false
   },
   {
-    "name": "벌려 눌러 접기 · 열기",
-    "detail": "선접기한 한쪽 면을 들어 올려 포켓을 엽니다. 나머지 면들은 연결된 채 남아 있습니다.",
+    "name": "Lift the top half",
+    "detail": "Hold the bottom corner in place and lift the top half.",
     "operation": 11,
     "from": 0,
-    "to": 0.18,
+    "to": 0.25,
     "approximate": false
   },
   {
-    "name": "벌려 눌러 접기 · 옆면 넣기",
-    "detail": "양옆 포켓을 안으로 모읍니다. 앞뒤 면과 옆면이 서로 다른 각도로 접힙니다.",
+    "name": "Bring the sides in",
+    "detail": "Guide the left and right corners towards the bottom corner.",
     "operation": 11,
-    "from": 0.18,
+    "from": 0.25,
     "to": 0.55,
     "approximate": false
   },
   {
-    "name": "벌려 눌러 접기 · 윗면 내리기",
-    "detail": "안으로 모은 옆면을 사이에 두고 바깥 면을 내립니다. 다음 접기를 위해 종이 전체의 방향도 맞춥니다.",
+    "name": "Lower the top corner",
+    "detail": "Tuck the sides inside as you bring the top corner down.",
     "operation": 11,
     "from": 0.55,
-    "to": 0.88,
+    "to": 0.85,
     "approximate": false
   },
   {
-    "name": "벌려 눌러 접기 · 눌러 닫기",
-    "detail": "겹쳐진 네 겹을 납작하게 눌러 정사각 기본형을 만듭니다.",
+    "name": "Flatten the square",
+    "detail": "Line up all four corners at the bottom and press the layers flat.",
     "operation": 11,
-    "from": 0.88,
+    "from": 0.85,
     "to": 1,
     "approximate": false
   },
   {
-    "name": "기본형 확인",
-    "detail": "닫힌 꼭짓점은 위, 열리는 네 모서리는 아래입니다. 회전해서 층을 살펴보세요.",
+    "name": "Check the square base",
+    "detail": "The closed point should be at the top, with four loose corners at the bottom.",
     "operation": 11,
     "from": 1,
     "to": 1,
     "approximate": false
   },
   {
-    "name": "앞면 오른쪽 선접기",
-    "detail": "앞쪽 한 겹의 오른쪽 변을 중심에 맞춥니다.",
+    "name": "Fold the left edge",
+    "detail": "Fold the lower left edge of the top layer to the centre line.",
     "operation": 12,
     "from": 0,
     "to": 1,
     "approximate": false
   },
   {
-    "name": "오른쪽 되펼치기",
-    "detail": "꽃잎 접기에 쓸 접힘선을 남깁니다.",
+    "name": "Fold the right edge",
+    "detail": "Keep the left flap folded. Bring the lower right edge to the centre.",
     "operation": 13,
     "from": 0,
     "to": 1,
     "approximate": false
   },
   {
-    "name": "앞면 왼쪽 선접기",
-    "detail": "같은 앞면의 왼쪽 변을 중심에 맞춥니다.",
+    "name": "Crease the top triangle",
+    "detail": "Fold the top point down along the upper edges of both flaps.",
     "operation": 14,
     "from": 0,
     "to": 1,
     "approximate": false
   },
   {
-    "name": "왼쪽 되펼치기",
-    "detail": "양쪽 안내선이 대칭이 되도록 펼칩니다.",
+    "name": "Lift the triangle",
+    "detail": "Unfold just the triangle. The horizontal crease guides the petal fold.",
     "operation": 15,
     "from": 0,
     "to": 1,
     "approximate": false
   },
   {
-    "name": "윗삼각형 선접기",
-    "detail": "아래쪽 면이 들릴 때 꺾일 가로선을 만듭니다.",
+    "name": "Open the right flap",
+    "detail": "Unfold the right flap, keeping the left flap in place.",
     "operation": 16,
     "from": 0,
     "to": 1,
     "approximate": false
   },
   {
-    "name": "윗삼각형 펼치기",
-    "detail": "아래쪽의 열린 모서리 한 겹을 들 준비를 합니다.",
+    "name": "Open the left flap",
+    "detail": "Unfold the left flap to restore the diamond.",
     "operation": 17,
     "from": 0,
     "to": 1,
     "approximate": false
   },
   {
-    "name": "앞면 꽃잎 접기",
-    "detail": "아래 모서리 한 겹을 올리며 양옆을 안으로 접습니다. 뒤쪽 종이층은 남아 있습니다.",
+    "name": "Petal fold · Lift",
+    "detail": "Lift just the top layer from the bottom corner. Bend it at the horizontal crease.",
     "operation": 18,
     "from": 0,
+    "to": 0.5,
+    "approximate": false
+  },
+  {
+    "name": "Petal fold · Flatten",
+    "detail": "Bring the point all the way up. Fold the sides inward and press them flat.",
+    "operation": 18,
+    "from": 0.5,
     "to": 1,
     "approximate": false
   },
   {
-    "name": "뒷면으로 뒤집기",
-    "detail": "작품 전체를 뒤집어 반대쪽 포켓을 드러냅니다.",
+    "name": "Turn the model over",
+    "detail": "Turn the model over from side to side. Keep the finished point upright behind the diamond.",
     "operation": 19,
     "from": 0,
     "to": 1,
     "approximate": false
   },
   {
-    "name": "뒷면 왼쪽 선접기",
-    "detail": "이번에는 뒷면 한 겹의 변을 중심에 맞춥니다.",
+    "name": "Fold the left edge",
+    "detail": "Fold the lower left edge of the front layer to the centre. Leave the long point behind it upright.",
     "operation": 20,
     "from": 0,
     "to": 1,
     "approximate": false
   },
   {
-    "name": "왼쪽 되펼치기",
-    "detail": "접힘선을 남기고 엽니다.",
+    "name": "Fold the right edge",
+    "detail": "Bring the lower right edge to the centre alongside the left flap.",
     "operation": 21,
     "from": 0,
     "to": 1,
     "approximate": false
   },
   {
-    "name": "뒷면 오른쪽 선접기",
-    "detail": "반대 변에도 같은 접힘선을 만듭니다.",
+    "name": "Fold the top triangle",
+    "detail": "Fold only the short triangle down over the two edges. Keep the long point upright.",
     "operation": 22,
     "from": 0,
     "to": 1,
     "approximate": false
   },
   {
-    "name": "오른쪽 되펼치기",
-    "detail": "뒷면의 열린 모서리를 들어 올릴 준비를 합니다.",
+    "name": "Unfold the triangle",
+    "detail": "Lift only the short triangle. Leave both sides folded in.",
     "operation": 23,
     "from": 0,
     "to": 1,
     "approximate": false
   },
   {
-    "name": "뒷면 꽃잎 접기",
-    "detail": "뒷면 아래 모서리를 올리고 양옆을 안으로 모아 새 기본형을 만듭니다.",
+    "name": "Open the right flap",
+    "detail": "Unfold the right flap, leaving a diagonal crease.",
     "operation": 24,
     "from": 0,
     "to": 1,
     "approximate": false
   },
   {
-    "name": "새 기본형 방향 맞추기",
-    "detail": "갈라진 두 끝이 아래로 향하도록 돌립니다.",
+    "name": "Open the left flap",
+    "detail": "Open the left flap to complete the diamond on the front.",
     "operation": 25,
     "from": 0,
     "to": 1,
     "approximate": false
   },
   {
-    "name": "앞면 왼쪽 좁히기",
-    "detail": "아래쪽 왼편 끝의 바깥 변을 중심으로 접습니다.",
+    "name": "Second petal · Lift",
+    "detail": "Lift the top layer from the bottom corner to open the pocket.",
     "operation": 26,
     "from": 0,
+    "to": 0.5,
+    "approximate": false
+  },
+  {
+    "name": "Second petal · Flatten",
+    "detail": "Lift the new point to meet the first one. Press both sides flat along the creases.",
+    "operation": 26,
+    "from": 0.5,
     "to": 1,
     "approximate": false
   },
   {
-    "name": "앞면 오른쪽 좁히기",
-    "detail": "아래쪽 오른편 끝도 가늘게 접습니다.",
+    "name": "Narrow the right point",
+    "detail": "Fold the outer edge of the lower right flap to the centre line.",
     "operation": 27,
     "from": 0,
     "to": 1,
     "approximate": false
   },
   {
-    "name": "뒤집어 반대편 보기",
-    "detail": "작품 전체를 뒤집습니다.",
+    "name": "Narrow the left point",
+    "detail": "Fold the lower left edge to the centre, keeping both points separate.",
     "operation": 28,
     "from": 0,
     "to": 1,
     "approximate": false
   },
   {
-    "name": "뒷면 왼쪽 좁히기",
-    "detail": "같은 위치의 뒷면도 중심으로 접습니다.",
+    "name": "Turn the model over",
+    "detail": "Flip the model from side to side. Keep the split points at the bottom.",
     "operation": 29,
     "from": 0,
     "to": 1,
     "approximate": false
   },
   {
-    "name": "뒷면 오른쪽 좁히기",
-    "detail": "목과 꼬리가 될 두 끝이 가늘어집니다.",
+    "name": "Narrow the left point",
+    "detail": "Fold the lower left edge of the top layer to the centre.",
     "operation": 30,
     "from": 0,
     "to": 1,
     "approximate": false
   },
   {
-    "name": "앞면으로 돌아오기",
-    "detail": "목·꼬리를 세우기 위한 방향으로 돌립니다.",
+    "name": "Narrow the right point",
+    "detail": "Fold the right edge in. The two slim points will form the neck and tail.",
     "operation": 31,
-    "from": 0,
-    "to": 1,
-    "approximate": false
-  },
-  {
-    "name": "목 세우기",
-    "detail": "가느다란 한쪽 끝을 올립니다. 안쪽 뒤집기 경로를 단순화한 참고 동작입니다.",
-    "operation": 32,
-    "from": 0,
-    "to": 1,
-    "approximate": true
-  },
-  {
-    "name": "꼬리 세우기",
-    "detail": "반대쪽 끝을 올립니다. 실제 포켓을 여는 동작은 단순화되어 있습니다.",
-    "operation": 33,
-    "from": 0,
-    "to": 1,
-    "approximate": true
-  },
-  {
-    "name": "머리 접기",
-    "detail": "목 끝을 아래로 꺾습니다. 안쪽 뒤집기는 간략한 기하 동작으로 표시합니다.",
-    "operation": 34,
-    "from": 0,
-    "to": 1,
-    "approximate": true
-  },
-  {
-    "name": "앞쪽 날개 펼치기",
-    "detail": "넓은 앞쪽 면을 내려 날개를 펼칩니다.",
-    "operation": 35,
-    "from": 0,
-    "to": 1,
-    "approximate": false
-  },
-  {
-    "name": "뒤쪽 날개 펼치기",
-    "detail": "반대쪽 날개도 펼칩니다.",
-    "operation": 36,
-    "from": 0,
-    "to": 1,
-    "approximate": false
-  },
-  {
-    "name": "학 세워 보기",
-    "detail": "완성된 형태를 세워 옆에서 바라봅니다.",
-    "operation": 37,
-    "from": 0,
-    "to": 1,
-    "approximate": false
-  },
-  {
-    "name": "완성 자세 정돈",
-    "detail": "접힌 몸통과 날개를 그대로 유지하며 학 전체를 천천히 돌려 감상합니다.",
-    "operation": 38,
-    "from": 0,
-    "to": 1,
-    "approximate": false
-  },
-  {
-    "name": "완성 확인",
-    "detail": "날개·목·꼬리의 모양을 회전해서 살펴보세요.",
-    "operation": 39,
     "from": 0,
     "to": 1,
     "approximate": false
