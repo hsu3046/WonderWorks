@@ -35,4 +35,4 @@ Golden Temple — Original code by [@LexnLin](https://x.com/LexnLin) (Leon Lin),
 
 ORI (017) — Traditional paper crane lesson by AIB Inc. (GPL v3). Fold geometry adapted from [FoldLab](https://github.com/FoldLab/fold-spec) (MIT). Additional sources and licenses are listed in the standalone source archive.
 
-Studies 20–27 include mrdoob’s MIT cathedral runtime and Adam Chernick’s MIT web solver, weather settings and adapted procedural garden geometry. The Poly Haven bark textures are public domain. Each entry in `projects/november` has its own source and licensing notice. The original films and hosted games remain with their creators.
+The November studies include mrdoob’s MIT cathedral runtime and Adam Chernick’s MIT web solver, weather settings and adapted procedural garden geometry. The Poly Haven bark textures are public domain. Each entry in `projects/november` has its own source and licensing notice. The original films and hosted games remain with their creators.

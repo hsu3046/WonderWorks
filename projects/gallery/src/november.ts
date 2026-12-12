@@ -12,6 +12,23 @@ type Study = Pick<
 };
 const entries: Study[] = [
   {
+    id: 'abduction',
+    number: '18',
+    title: 'The Abduction',
+    subtitle: 'Something is moving beyond the pumps.',
+    category: 'CINEMATIC SHORT',
+    color: '#b4a898',
+    author: '@javpixel_art',
+    post: '2125403467942654008',
+    tech: ['Three.js', 'Planar reflections', 'Web Audio'],
+    description:
+      'Walk through a rain-dark filling station. A white van sits outside the shop. Across the road, a ring of lights stops over the pasture.',
+    specs: [
+      ['Running time', '76 seconds'],
+      ['Playback', 'Scrub · Pause · Sound'],
+    ],
+  },
+  {
     id: 'whiteout',
     number: '20',
     title: 'WHITEOUT: Snow Chase',
