@@ -5,9 +5,11 @@ import path from 'node:path';
 const root=fileURLToPath(new URL('../..',import.meta.url));
 const output=path.join(root,'gallery/public/experiments');
 await mkdir(output,{recursive:true});
-for(const [source,destination] of [['shabon','shabon'],['jelly','jelly'],['fish/dist','ocean'],['chroma/dist','chroma'],['harbor/dist','harbor'],['foliage/dist','foliage'],['pond/dist','pond'],['lightning/dist','lightning'],['crawler/dist','crawler'],['skyglider/dist','skyglider'],['foil/dist','foil'],['bloom/dist','bloom'],['prism/dist','prism'],['dearly/dist','dearly'],['cassette/dist','cassette'],['golden-temple/dist','golden-temple'],['origami/dist','origami']]){
+for(const [source,destination] of [['shabon','shabon'],['jelly','jelly'],['fish/dist','ocean'],['chroma/dist','chroma'],['harbor/dist','harbor'],['foliage/dist','foliage'],['pond/dist','pond'],['lightning/dist','lightning'],['crawler/dist','crawler'],['skyglider/dist','skyglider'],['foil/dist','foil'],['bloom/dist','bloom'],['prism/dist','prism'],['dearly/dist','dearly'],['cassette/dist','cassette'],['golden-temple/dist','golden-temple'],['origami/dist','origami'],['november/dist','november']]){
   await cp(path.join(root,source),path.join(output,destination),{recursive:true,filter:p=>!p.includes('node_modules')&&!p.endsWith('.DS_Store')});
 }
+// Jelly is copied as plain HTML/CSS rather than bundled by Vite.
+await cp(path.join(root,'shared/ranges.css'),path.join(output,'shared/ranges.css'));
 const ocean=path.join(output,'ocean/index.html');
 await writeFile(ocean,(await readFile(ocean,'utf8')).replaceAll('"/assets/','"./assets/'));
 // Share the already-installed Three.js distribution; keep standalone artwork sources intact.
@@ -40,7 +42,7 @@ await patch('shabon/src/main.js', 'else frame();', `else frame();
 for(const kind of ['citrus','melon']) {
  const file=`jelly/${kind}/demo.js`;
  const ratio=kind==='citrus'?'Math.min(devicePixelRatio,1.6)':'Math.min(devicePixelRatio,1.5)';
- await patch(file,`renderer.setPixelRatio(${ratio})`,`renderer.setPixelRatio(new URLSearchParams(location.search).has('preview') ? Math.min(2,Math.sqrt(1600000/(innerWidth*innerHeight))) : ${ratio})`);
+ await patch(file,`const ratio=${ratio};`,`const ratio=new URLSearchParams(location.search).has('preview') ? Math.min(2,Math.sqrt(1600000/(innerWidth*innerHeight))) : ${ratio};`);
  await patch(file,'\n status.hidden=true;',`\n if (new URLSearchParams(location.search).has('preview')) window.dispatchEvent(new CustomEvent('wonderworks:register', {detail: {
    canvas, ready: () => frameCount > 2, frames: () => frameCount,
    draw: () => renderer.render(scene,camera),

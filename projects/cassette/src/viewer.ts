@@ -32,7 +32,7 @@ export class Viewer{
  private corners=[-1,1].flatMap(x=>[-1,1].flatMap(y=>[-1,1].map(z=>new THREE.Vector3(x*WIDTH/2,y*HEIGHT/2,z*DEPTH/2))));
  constructor(private host:HTMLElement,private report:(message:string)=>void,private onTransport:(transport:Transport)=>void){
   this.renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,preserveDrawingBuffer:true});
-  this.renderer.setPixelRatio(Math.min(devicePixelRatio,2));this.renderer.setClearColor(0xffffff,1);
+  this.renderer.setClearColor(0xffffff,1);
   this.renderer.outputColorSpace=THREE.SRGBColorSpace;this.renderer.toneMapping=THREE.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1;
   host.append(this.renderer.domElement);
   const pmrem=new THREE.PMREMGenerator(this.renderer),room=new RoomEnvironment();
@@ -56,7 +56,10 @@ export class Viewer{
   this.resize=new ResizeObserver(()=>{this.cancel();this.size();});this.resize.observe(host);this.size();
  }
  private contextLost=(e:Event)=>{e.preventDefault();this.failed=true;cancelAnimationFrame(this.frame);this.frame=0;this.report('The graphics context was lost. Reload this page to restore the cassette.');};
- private size(){const w=this.host.clientWidth,h=this.host.clientHeight;if(!w||!h)return;this.renderer.setSize(w,h,false);this.camera.aspect=w/h;this.camera.updateProjectionMatrix();this.fit();this.wake();}
+ private size(){const w=this.host.clientWidth,h=this.host.clientHeight;if(!w||!h)return;const ratio=Math.min(devicePixelRatio,2);
+  const canvas=this.renderer.domElement;
+  if(canvas.width!==Math.floor(w*ratio)||canvas.height!==Math.floor(h*ratio)||ratio!==this.renderer.getPixelRatio())this.renderer.setDrawingBufferSize(w,h,ratio);
+  this.camera.aspect=w/h;this.camera.updateProjectionMatrix();this.fit();this.wake();}
  private fit(){
   const half=Math.tan(THREE.MathUtils.degToRad(this.camera.fov/2));
   this.baseDistance=clamp(Math.max(WIDTH*1.7/2/(half*this.camera.aspect),HEIGHT*2/2/half),5.6,16);
@@ -144,9 +147,9 @@ export class Viewer{
  async snapshot():Promise<Blob>{
   if(this.failed)throw new Error('Reload the page to restore the graphics context before saving.');
   const size=this.renderer.getSize(new THREE.Vector2()),ratio=this.renderer.getPixelRatio();
-  try{this.renderer.setPixelRatio(1);const scale=1600/Math.max(size.x,size.y);this.renderer.setSize(Math.round(size.x*scale),Math.round(size.y*scale),false);this.renderer.render(this.scene,this.camera);
+  try{const scale=1600/Math.max(size.x,size.y);this.renderer.setDrawingBufferSize(Math.round(size.x*scale),Math.round(size.y*scale),1);this.renderer.render(this.scene,this.camera);
    return await new Promise<Blob>((resolve,reject)=>this.renderer.domElement.toBlob(b=>b?resolve(b):reject(new Error('Could not save this picture.')),'image/png'));
-  }finally{this.renderer.setPixelRatio(ratio);this.renderer.setSize(size.x,size.y,false);this.wake();}
+  }finally{this.renderer.setDrawingBufferSize(size.x,size.y,ratio);this.wake();}
  }
  dispose(){this.disposed=true;this.cancel();this.controller.abort();this.resize.disconnect();cancelAnimationFrame(this.frame);this.cassette.dispose();this.labelTexture?.dispose();this.shadow.geometry.dispose();this.shadow.material.map?.dispose();this.shadow.material.dispose();this.environment.dispose();this.renderer.dispose();this.renderer.domElement.remove();}
 }

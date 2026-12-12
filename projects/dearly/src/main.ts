@@ -103,10 +103,10 @@ function updateStack(now:number):void {
   slot.style.setProperty('--scale',String(1-.025*Math.min(3,distance)));
   slot.style.setProperty('--light',String(1-.035*Math.min(4,distance)));
   slot.style.zIndex=String(100-Math.min(90,Math.round(distance*10)));
-  slot.classList.remove('active');
   if(distance<nearestDistance){nearestDistance=distance;nearest=slot;}
  }
- nearest?.classList.add('active');
+ const active=stack.querySelector('.letter-slot.active');
+ if(active!==nearest){active?.classList.remove('active');nearest?.classList.add('active');}
  if(visualScroll!==target)queueStack();else lastStackTime=0;
 }
 stack.addEventListener('scroll',queueStack,{passive:true});

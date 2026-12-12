@@ -41,7 +41,6 @@ export class CardRenderer {
 
   constructor(private host: HTMLElement, private onToggle: (opened: boolean) => void, onError: (message: string) => void, weddingPhoto: HTMLImageElement) {
     this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: false });
-    this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
     this.renderer.setClearColor(0xffffff, 0);
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -220,7 +219,10 @@ export class CardRenderer {
   reset(): void { this.target.setFromEuler(new THREE.Euler(.035, -.12, -.022)); this.invalidate(); }
   private resize(): void {
     const { width, height } = this.host.getBoundingClientRect(); if (!width || !height || this.disposed) return;
-    this.renderer.setSize(width, height); this.camera.aspect = width / height;
+    const canvas = this.renderer.domElement, ratio = Math.min(devicePixelRatio, 2);
+    if (canvas.width !== Math.floor(width * ratio) || canvas.height !== Math.floor(height * ratio) ||
+        this.renderer.getPixelRatio() !== ratio) this.renderer.setDrawingBufferSize(width, height, ratio);
+    this.camera.aspect = width / height;
     this.camera.updateProjectionMatrix(); this.invalidate();
   }
   private invalidate = (): void => { if (!this.frame && !document.hidden && !this.disposed) this.frame = requestAnimationFrame(this.draw); };

@@ -9,7 +9,7 @@ export async function zipFiles(destination,files){
  async function write(bytes){let written=0;while(written<bytes.length){const result=await file.write(bytes,written,bytes.length-written,offset+written);written+=result.bytesWritten;}offset+=bytes.length;}
  try{
   for(const entry of files){
-   const name=Buffer.from(entry.name),data=await readFile(entry.path),compressed=deflateRawSync(data,{level:6}),crc=crc32(data),start=offset;
+   const name=Buffer.from(entry.name),data=entry.data ?? await readFile(entry.path),compressed=deflateRawSync(data,{level:6}),crc=crc32(data),start=offset;
    const header=Buffer.alloc(30);header.writeUInt32LE(0x04034b50);header.writeUInt16LE(20,4);header.writeUInt16LE(0x800,6);header.writeUInt16LE(8,8);header.writeUInt16LE(33,12);header.writeUInt32LE(crc,14);header.writeUInt32LE(compressed.length,18);header.writeUInt32LE(data.length,22);header.writeUInt16LE(name.length,26);
    await write(header);await write(name);await write(compressed);
    const record=Buffer.alloc(46);record.writeUInt32LE(0x02014b50);record.writeUInt16LE(20,4);record.writeUInt16LE(20,6);record.writeUInt16LE(0x800,8);record.writeUInt16LE(8,10);record.writeUInt16LE(33,14);record.writeUInt32LE(crc,16);record.writeUInt32LE(compressed.length,20);record.writeUInt32LE(data.length,24);record.writeUInt16LE(name.length,28);record.writeUInt32LE(start,42);central.push(record,name);

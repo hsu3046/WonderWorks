@@ -1,0 +1,52 @@
+.reticle {
+  --gap: 5px;
+  margin: -13px;
+  width: 26px;
+  height: 26px;
+  background: transparent;
+  color: #ebd8af;
+  filter: drop-shadow(0 1px 1px #160f07) drop-shadow(0 -1px 0 #21180e96);
+}
+.reticle::before,
+.reticle::after {
+  content: '';
+  position: absolute;
+  inset: 12px 0;
+  background: linear-gradient(
+    90deg,
+    transparent 1px,
+    currentColor 1px calc(50% - var(--gap)),
+    transparent calc(50% - var(--gap)) calc(50% + var(--gap)),
+    currentColor calc(50% + var(--gap)) 25px,
+    transparent 25px
+  );
+  opacity: 0.84;
+}
+.reticle::after {
+  transform: rotate(90deg);
+}
+.reticle[data-hit] {
+  transform: rotate(45deg);
+  color: #ffedcd;
+}
+.reticle[data-hit='down'] {
+  color: #ff774a;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .reticle[data-pulse] {
+    animation: spread 190ms ease-out;
+  }
+  @keyframes spread {
+    from {
+      scale: 1.36;
+    }
+    to {
+      scale: 1;
+    }
+  }
+}
+@media (max-width: 480px) {
+  #controls > :is(button, .control-link) {
+    padding-inline: 9px;
+  }
+}

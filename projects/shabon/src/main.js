@@ -438,8 +438,10 @@ async function boot() {
   const resize = () => {
     const [cw, ch] = cssSize();
     const k = dprEff() * q.scale;
-    renderer.setPixelRatio(k);
-    renderer.setSize(cw, ch, false);
+    // Skip duplicate resize notifications without rebuilding the full post chain.
+    if (sceneRT && canvas.width === Math.floor(cw * k) && canvas.height === Math.floor(ch * k)
+      && q.samples === (q.scale < 0.72 ? 2 : 4)) return;
+    renderer.setDrawingBufferSize(cw, ch, k);
     const w = canvas.width, h = canvas.height;
     app.w = w; app.h = h;
     camera.aspect = w / h;

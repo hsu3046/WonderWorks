@@ -26,7 +26,7 @@ export function createScene(canvas:HTMLCanvasElement,s:Settings,onTick:()=>void,
  function invalidate(){if(!raf&&active&&!disposed&&!document.hidden)raf=requestAnimationFrame(frame);}
  controls.addEventListener('change',()=>{if(s.paused)invalidate();});
  function stop(){cancelAnimationFrame(raf);raf=0;last=0;}
- const ro=new ResizeObserver(()=>{const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;renderer.setPixelRatio(Math.min(devicePixelRatio,1.8,Math.sqrt(2200000/(w*h))));renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov=w/h<.8?60:38;camera.updateProjectionMatrix();invalidate();});ro.observe(canvas);
+ const ro=new ResizeObserver(()=>{const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;renderer.setDrawingBufferSize(w,h,Math.min(devicePixelRatio,1.8,Math.sqrt(2200000/(w*h))));camera.aspect=w/h;camera.fov=w/h<.8?60:38;camera.updateProjectionMatrix();invalidate();});ro.observe(canvas);
  const visibility=()=>{stop();if(document.hidden){void sound.enable(false).catch(()=>onError('Audio could not be suspended. Toggle sound off.'));}else{if(s.sound)void sound.enable(true).catch(()=>onError('Sound could not resume. Toggle sound to try again.'));invalidate();}};document.addEventListener('visibilitychange',visibility);
  const lost=(event:Event)=>{event.preventDefault();stop();active=false;onError('Graphics were interrupted. Reload to restore the landscape.');};canvas.addEventListener('webglcontextlost',lost);
  return {update:invalidate,counts:tree.counts,get rendering(){return {...renderer.info.render,...environment.counts};},get frames(){return frames;},get time(){return u.time.value;},

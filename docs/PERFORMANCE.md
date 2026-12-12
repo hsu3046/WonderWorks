@@ -1,4 +1,82 @@
-# Rendering performance — 2026-09-30
+# Wonderworks 렌더링과 조작 점검 · 2026-12-12
+
+갤러리와 27개 작품의 28개 화면을 Chrome에서 각각 확인했다. 데스크톱 1280×800과 모바일 390×844를 비교했고, 별도 캐릭터 화면과 404, Pendulum 내부 페이지도 열었다. 배포용 빌드는 로컬에서 실행했다.
+
+## 그리기 호출
+
+Chrome에서 WebGL2의 drawArrays, drawElements와 두 인스턴싱 메서드를 집계했다. 1280×800, DPR 1에서 정지 버튼을 누른 뒤 두 프레임을 기다리고 500ms 동안 측정했다. CD Collection은 첫 배치가 끝난 상태다. 정지 중 화면 크기 변경이나 탐색 입력이 들어오면 필요한 프레임을 다시 그린다.
+
+| 장면 | 변경 전 | 변경 후 |
+| --- | ---: | ---: |
+| The Abduction | 33,320 | 0 |
+| Last Train | 24,327 | 0 |
+| CD Collection | 27,780 | 0 |
+| WHITEOUT | 9,720 | 0 |
+| Cocoon | 1,440 | 0 |
+| Membrane | 61 | 0 |
+
+정지한 영화의 타임라인에 같은 시간을 입력하고 다음 한 프레임을 측정했다. 반사와 후처리도 포함한다.
+
+| 재생 위치 | 변경 전 | 변경 후 | 감소율 |
+| --- | ---: | ---: | ---: |
+| The Abduction 12초 | 668 | 342 | 48.8% |
+| The Abduction 55초 | 417 | 110 | 73.6% |
+| Last Train 7초 | 767 | 475 | 38.1% |
+| Last Train 38초 | 402 | 362 | 10.0% |
+
+이 수치는 WebGL 명령 제출 횟수다. GPU 실행 시간과 체감 프레임률, 모바일 실기기의 발열·배터리 소모는 측정하지 않았다. WebGPU 장면은 화면 출력과 조작으로 검증했다. 대형 Three.js 번들에 대한 Vite 경고가 남아 있다.
+
+## 조작과 화면
+
+공통 규칙은 `projects/shared/ranges.css`에 있다. 기본 슬라이더의 조작 영역은 데스크톱 28px, 터치 및 좁은 화면 36px이며 표시선은 4px이다. 작품별 색상과 값의 범위, 단위, 스텝은 유지했다. Vite가 공통 CSS를 묶고, 정적 Jelly 경로에는 준비 스크립트가 복사한다. 개별 소스 ZIP에는 해당 CSS를 인라인으로 넣는다. Pendulum은 자체 lil-gui의 숫자 입력과 별도 설정 패널을 유지한다.
+
+| 화면 | 변경 및 확인 내용 |
+| --- | --- |
+| Gallery | 첫 화면 조형물의 회전 속도를 경과 시간에 맞추고, 같은 크기의 캔버스 재할당을 생략했습니다. |
+| Bubble Day | 같은 해상도로 돌아오는 리사이즈 알림에서는 물·조명·후처리용 버퍼를 다시 만들지 않습니다. |
+| Ocean Shoal | 광선과 물안개 등 다섯 설정에 실시간 숫자를 표시하고 WebGPU 버퍼 크기를 한 번에 적용합니다. |
+| Fruit Jelly (Citrus / Watermelon) | 귤과 수박 모두 화면 크기 변경 시 픽셀 밀도를 다시 계산합니다. 두 물성 슬라이더의 터치 영역도 넓혔습니다. |
+| Chroma Motion | 7개 슬라이더와 세부 조절 패널을 정리하고 캔버스 해상도 변경을 한 번으로 줄였습니다. |
+| Tidelight Harbor | 안개·바람·등불 슬라이더의 이름을 연결하고 후처리 해상도를 실제 출력 크기와 맞췄습니다. |
+| Through the Seasons | 풍속과 시각을 각 조절기 옆에 표시합니다. 변하지 않은 통계와 날짜는 다시 쓰지 않습니다. |
+| Stillwater | 다섯 설정의 화면 표시 이름을 키보드와 보조 기술에서도 인식하도록 연결했습니다. 수면 반사·굴절은 유지했습니다. |
+| Fulgur | 구름·갈래·이동 설정을 3px 높이에서 분리했습니다. 출력 크기를 바꿀 때 중복 버퍼 설정을 생략합니다. |
+| Web Crawler | 거미줄을 그릴 때 선마다 임시 배열을 만들지 않습니다. 수명이 끝난 앞부분만 제거합니다. |
+| Skyglider | 화면 크기가 바뀌면 새 픽셀 밀도를 후처리와 캐릭터 화면에 반영합니다. 필드 가이드의 속도 조절도 통일했습니다. |
+| Foil Studio | 표지 교체 시 캔버스 크기가 같으면 기존 버퍼를 유지합니다. 포일과 광택 값을 공통 슬라이더로 조절합니다. |
+| Bloom Studio | 화분 영역의 크기가 변할 때만 버퍼를 다시 만들고 고밀도 화면에 맞춥니다. |
+| Prism Studio | 그림 영역 네 방향의 비율을 표시합니다. 카드 기울기와 반사 강도를 비롯한 11개 슬라이더를 확인했습니다. |
+| Dearly | 편지함에서 가운데 편지가 바뀔 때만 선택 상태를 옮깁니다. 예시 편지 열기도 확인했습니다. |
+| Cassette | 고밀도 화면 전환과 사진 저장 시 캔버스 재설정을 줄였습니다. 홀로그램 강도 조절 영역을 넓혔습니다. |
+| Golden Temple | 고정 크기 때문에 화면 밖으로 잘리던 실시간 장면을 뷰포트에 맞췄습니다. 세로 화면에서는 조작 안내와 버튼을 분리했습니다. |
+| ORI | 종이 앞뒤가 한 장의 텍스처를 공유합니다. 51단계 접기 순서를 유지하고 단계와 진행률이 달라질 때만 안내를 바꿉니다. |
+| The Abduction | 같은 형태의 나무줄기와 가지를 묶어 그리고, 바닥 무늬와 간판의 비스듬한 시야에서 선명도를 높였습니다. 일시정지하면 그리기를 멈춥니다. |
+| Last Train | 손잡이 곡면을 정밀하게 만들고 손잡이·끈·점자블록·차창을 종류별로 묶어 그립니다. 정지 중에도 시점 탐색이 가능합니다. |
+| WHITEOUT | 눈송이 1,600개의 낙하 속도를 미리 계산합니다. 일시정지 중에는 추가로 그리지 않습니다. |
+| Seaside Skate | 공원의 고정 구조물은 재질별로 합치고, 물리 계산은 120Hz로 고정합니다. 일시정지하면 연속 렌더링을 멈춥니다. |
+| Cocoon | 일시정지 상태에서 매크로 전환과 드래그가 있을 때만 심도 효과를 다시 계산합니다. |
+| CD Collection | 뚜껑 돌기를 묶어 그리고 앨범 인쇄면의 필터링을 개선했습니다. 회전과 개폐가 끝나면 그리기를 멈춥니다. |
+| Pendulum | 원작의 설정과 시뮬레이션을 유지하고 별도 패널의 20개 슬라이더를 조정했습니다. 조명 계산 완료와 화면 크기 변경을 확인했습니다. |
+| Quarantine | 바닥과 벽의 재질 필터링을 개선하고 상태가 같은 버튼·점수 표시의 반복 갱신을 줄였습니다. |
+| Membrane | 세로 화면에서 세포막 양쪽이 보이도록 초기 배율을 조절했습니다. 일시정지 중에도 확대와 시점 이동에 반응합니다. |
+| Tension | 물방울 인스턴스 중 사용 중인 구간만 전송합니다. 거미줄 좌표를 갱신할 때 선마다 배열을 만들지 않습니다. |
+| Skyglider Character | 캐릭터 단독 미리보기도 현재 화면의 픽셀 밀도를 반영합니다. |
+| 404 | 갤러리 복귀 링크와 화면 너비를 확인하고 누락된 아이콘 요청을 정리했습니다. |
+
+## 재검증
+
+- `npm run check`에서 엄격한 타입 검사와 141개 테스트, 아래 별도 모음에서 71개 테스트를 통과했다.
+- `npm run build`로 갤러리와 개별 소스를 재생성했다. 사이트 검사 29개 경로와 ZIP 28개의 CRC 검사를 통과했다.
+- Chrome에서 기본 슬라이더 49개의 이름, 터치 영역, 방향키 동작을 확인했다. 해당 16개 화면마다 첫 번째 슬라이더에 터치 입력을 보냈다. Pendulum은 별도 패널 20개 슬라이더의 생성과 조명 계산 완료, 리사이즈를 확인했다.
+- `npm run preview`를 켠 상태에서 `node scripts/check-controls.mjs 4175`를 실행한다. 기존 Golden Temple의 Puppeteer와 로컬 Chrome을 사용한다. 캡처가 필요하면 `WW_SCREENSHOTS`에 출력 경로를 지정한다.
+
+```sh
+node --test projects/jelly/citrus/*.test.mjs projects/jelly/melon/*.test.mjs projects/jelly/jelly-shared/*.test.mjs projects/foliage/tests/*.test.mjs projects/harbor/tests/*.test.mjs projects/chroma/tests/*.test.mjs
+```
+
+---
+
+## Rendering performance — 2026-09-30
 
 This pass audits all seven studies (including both Fruit Jelly variants) and the gallery. It removes redundant work while retaining model detail, particle populations, texture sizes, render resolution, lighting, reflection quality and simulation substeps.
 

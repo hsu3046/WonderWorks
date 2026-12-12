@@ -173,7 +173,7 @@ export class Garden {
     this.state=state;
     usePigmentGradient(this.material);usePigmentGradient(this.tulipMaterial);
     this.renderer=new T.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:false});
-    this.renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));this.renderer.setClearColor('#f6f4ec',0);
+    this.renderer.setClearColor('#f6f4ec',0);
     this.renderer.outputColorSpace=T.SRGBColorSpace;this.renderer.toneMapping=T.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.05;
     const pmrem=new T.PMREMGenerator(this.renderer),room=new RoomEnvironment();
     this.environment=pmrem.fromScene(room,.08);this.scene.environment=this.environment.texture;this.scene.environmentIntensity=.55;room.dispose();pmrem.dispose();
@@ -204,7 +204,10 @@ export class Garden {
     this.renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();this.closed=true;cancelAnimationFrame(this.raf);host.dispatchEvent(new CustomEvent('garden-error',{detail:'The garden lost its graphics connection. Reload to continue.'}));},opts);
     this.controls.addEventListener('change',this.run);this.resize();this.run();
   }
-  private resize(){const r=this.host.getBoundingClientRect();this.renderer.setSize(r.width,r.height);const aspect=r.width/r.height;const h=Math.max(3.7,3.7/aspect);this.camera.left=-h*aspect;this.camera.right=h*aspect;this.camera.top=h;this.camera.bottom=-h;this.camera.updateProjectionMatrix();this.run();}
+  private resize(){const r=this.host.getBoundingClientRect();if(!r.width||!r.height)return;
+    const canvas=this.renderer.domElement,ratio=Math.min(devicePixelRatio,1.75);
+    if(canvas.width!==Math.floor(r.width*ratio)||canvas.height!==Math.floor(r.height*ratio)||ratio!==this.renderer.getPixelRatio())this.renderer.setDrawingBufferSize(r.width,r.height,ratio);
+    const aspect=r.width/r.height;const h=Math.max(3.7,3.7/aspect);this.camera.left=-h*aspect;this.camera.right=h*aspect;this.camera.top=h;this.camera.bottom=-h;this.camera.updateProjectionMatrix();this.run();}
   update(state:StudioState,matrix:{size:number;data:Uint8Array}){
     this.state={...state};this.size=matrix.size;
     const indices:number[]=[];matrix.data.forEach((v,i)=>{if(v)indices.push(i);});this.count=indices.length;

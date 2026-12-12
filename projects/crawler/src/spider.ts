@@ -269,7 +269,10 @@ export class SpiderWorld {
     for (const fragment of this.fragments) fragment.age += elapsed;
     this.fragments = this.fragments.filter(fragment => fragment.age < 1.05 + fragment.delay);
     for (const thread of this.silk) thread.age += elapsed;
-    this.silk = this.silk.filter(thread => thread.age < 16).slice(-600);
+    // Threads are appended in time order. Only the oldest prefix can expire.
+    let expired = Math.max(0, this.silk.length - 600);
+    while (expired < this.silk.length && this.silk[expired]!.age >= 16) expired++;
+    if (expired) this.silk.splice(0, expired);
     if (this.eaten === this.words.length && this.words.length > 0 && this.fragments.length === 0) {
       this.complete = true;
       this.reportState();
@@ -330,7 +333,12 @@ export class SpiderWorld {
     ctx.translate(0, -this.scroll);
     for (const thread of this.silk) {
       ctx.globalAlpha = Math.max(0, 1 - thread.age / 16) * 0.23;
-      this.stroke([{ x: thread.x, y: thread.y }, { x: thread.nextX, y: thread.nextY }], thread.color, 0.7);
+      ctx.beginPath();
+      ctx.moveTo(thread.x, thread.y);
+      ctx.lineTo(thread.nextX, thread.nextY);
+      ctx.strokeStyle = thread.color;
+      ctx.lineWidth = 0.7;
+      ctx.stroke();
     }
     ctx.globalAlpha = 1;
     for (const spider of this.spiders) {
@@ -348,12 +356,12 @@ export class SpiderWorld {
     }
     for (const fragment of this.fragments) {
       const t = clamp((fragment.age - fragment.delay) / 1.05, 0, 1);
-      const eased = t * t * t;
+      const eased = t * t * t, arc = Math.sin(t * Math.PI);
       const mouth = this.local(fragment.spider, 22, 0);
       const x = fragment.x + (mouth.x - fragment.x) * eased;
-      const y = fragment.y + (mouth.y - fragment.y) * eased - Math.sin(t * Math.PI) * 28;
-      ctx.save(); ctx.translate(x, y); ctx.rotate(fragment.angle * Math.sin(t * Math.PI) * 2);
-      const scale = 1 + Math.sin(t * Math.PI) * 0.12 - eased * 0.9;
+      const y = fragment.y + (mouth.y - fragment.y) * eased - arc * 28;
+      ctx.save(); ctx.translate(x, y); ctx.rotate(fragment.angle * arc * 2);
+      const scale = 1 + arc * 0.12 - eased * 0.9;
       ctx.scale(scale, scale); ctx.globalAlpha = 1 - t ** 4;
       ctx.fillStyle = fragment.spider.color;
       ctx.fillRect(-fragment.word.width / 2 - 2, -fragment.word.height / 2, fragment.word.width + 4, fragment.word.height);
