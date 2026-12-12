@@ -147,4 +147,4 @@ Skyglider (study10) adds a flying-squirrel journey, tree-crown takeoff, alpine c
 
 Prism Studio (study 13) explores nine foil finishes with image upload/URL, tint, frame, tilt and PNG export — inspired by [@davidhaz](https://x.com/davidhaz). Dearly (study 14) adds illustrated stamps, worn postmarks and a local letterbox — inspired by [@raffiki_art](https://x.com/raffiki_art). Both are included in the root build and source downloads.
 
-The November collection adds interactive works and short films, from a seaside skate park to an interactive silk simulation. Each opens separately from the gallery and includes a standalone source download. [Works, creators and technical notes](docs/NOVEMBER-STUDIES.md)
+The November collection adds studies 18–27, including two short films, a seaside skate park and an interactive silk simulation. Each opens separately from the gallery and includes a standalone source download. [Works, creators and technical notes](docs/NOVEMBER-STUDIES.md)

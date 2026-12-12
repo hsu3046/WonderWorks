@@ -29,6 +29,23 @@ const entries: Study[] = [
     ],
   },
   {
+    id: 'last-train',
+    number: '19',
+    title: 'Last Train · 01:17 AM',
+    subtitle: 'The doors open onto a flooded station.',
+    category: 'MINIDV HORROR SHORT',
+    color: '#afbcac',
+    author: '@teddyaisi',
+    post: '2126184852148138338',
+    tech: ['Three.js', 'MiniDV lens', 'Web Audio'],
+    description:
+      'Ride in an empty Japanese train under fluorescent lights. Follow the camera to the sliding doors and the second carriage suspended over the water.',
+    specs: [
+      ['Running time', '53.5 seconds'],
+      ['Playback', 'Scrub · Pause · Sound'],
+    ],
+  },
+  {
     id: 'whiteout',
     number: '20',
     title: 'WHITEOUT: Snow Chase',
