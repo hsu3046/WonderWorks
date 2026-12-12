@@ -59,3 +59,13 @@ test('adaptive resolution has bounded scale and cooldown rather than frame-by-fr
   for(let i=0;i<600;i++)b.observe(90,9000+i*100);
   assert.equal(b.scale,.65);assert.equal(b.observe(NaN,80000),.65);
 });
+
+test('responsive preview preserves aspect within one pixel and stays within the 720p budget', async () => {
+  const {previewSize} = await import('../src/core/realtime.js');
+  for(const [w,h,dpr] of [[390,844,3],[844,390,2],[1280,720,1],[3840,2160,2],[320,480,1]]) {
+    const [x,y] = previewSize(w,h,dpr);
+    assert.ok(x*y<=1280*720 && x<=2*w && y<=2*h);
+    assert.ok(Math.abs(x*h-y*w) <= Math.max(w,h));
+  }
+  assert.deepEqual(previewSize(0,0,2),[2,2]);
+});

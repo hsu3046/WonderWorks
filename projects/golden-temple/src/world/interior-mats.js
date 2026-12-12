@@ -514,16 +514,20 @@ export function makeInteriorMaterials(ctx) {
   envList.push(M.ceilingPaint);
 
   // ---- textiles / organics
-  M.silkRed = phys({ color: C(0.42, 0.03, 0.02), roughness: 0.55, sheen: 1.0, sheenColor: C(0.9, 0.3, 0.2), sheenRoughness: 0.4 }, {
+  // Horizontal silk panels have no azimuth. atan(0, 0) can poison both
+  // room probes via PMREM, even when just a few source texels are affected.
+  const silkHooks = {
     fragHead: `float g_h;`,
-    fragColor: `{ float s = sin(atan(vWNrm.z, vWNrm.x) * 60.0) * 0.5 + 0.5; g_h = s; diffuseColor.rgb *= 0.8 + 0.3 * s; }`,
+    fragColor: /* glsl */ `{
+      vec2 radial = vWNrm.xz;
+      float angle = dot(radial, radial) > 1e-10 ? atan(radial.y, radial.x) : 0.0;
+      g_h = sin(angle * 60.0) * 0.5 + 0.5;
+      diffuseColor.rgb *= 0.8 + 0.3 * g_h;
+    }`,
     fragNormal: `normal = n_bumpView(-vViewPosition, normal, g_h, 0.0008);`,
-  });
-  M.silkGold = phys({ color: C(0.65, 0.4, 0.12), roughness: 0.42, metalness: 0.3, sheen: 1.0, sheenColor: C(1.0, 0.75, 0.35), sheenRoughness: 0.35 }, {
-    fragHead: `float g_h;`,
-    fragColor: `{ float s = sin(atan(vWNrm.z, vWNrm.x) * 60.0) * 0.5 + 0.5; g_h = s; diffuseColor.rgb *= 0.8 + 0.3 * s; }`,
-    fragNormal: `normal = n_bumpView(-vViewPosition, normal, g_h, 0.0008);`,
-  });
+  };
+  M.silkRed = phys({ color: C(0.42, 0.03, 0.02), roughness: 0.55, sheen: 1.0, sheenColor: C(0.9, 0.3, 0.2), sheenRoughness: 0.4 }, silkHooks);
+  M.silkGold = phys({ color: C(0.65, 0.4, 0.12), roughness: 0.42, metalness: 0.3, sheen: 1.0, sheenColor: C(1.0, 0.75, 0.35), sheenRoughness: 0.35 }, silkHooks);
   M.brocade = phys({ color: 0xffffff, roughness: 0.6, sheen: 0.35, sheenColor: C(0.25, 0.18, 0.12), sheenRoughness: 0.5 }, {
     fragHead: `float g_m; float g_h;`,
     fragColor: /* glsl */ `
