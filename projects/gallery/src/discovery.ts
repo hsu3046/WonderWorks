@@ -118,7 +118,7 @@ export function discovery(projects: Project[], origin: string) {
   const canonical = (path: string) => new URL(path, origin).href;
   const home = canonical('/');
   const title = 'Wonderworks — Interactive Three.js Art and Browser Games';
-  const description = `Explore ${projects.length} interactive works from AIB Inc. Play browser games, watch 30-second previews and download source code for Three.js scenes with Blender assets.`;
+  const description = `Explore ${projects.length} interactive works from AIB Inc. Play browser games, watch video previews and download source code for Three.js scenes with Blender assets.`;
   const website = {
     '@type': 'WebSite', '@id': canonical('/#website'), name: 'Wonderworks',
     url: home, publisher: { '@id': publisher['@id'] },

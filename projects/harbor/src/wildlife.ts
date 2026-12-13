@@ -35,16 +35,42 @@ function fishGeometry(){
  const geo=polygon(positions,indices);geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));return geo;
 }
 function whaleGeometry(){
- const p:number[]=[],c:number[]=[],indices:number[]=[];const profile=[[0,.015],[.08,.2],[.25,.45],[.48,.93],[.68,1.05],[.88,.82],[.97,.55],[1,.02]];
- for(let j=0;j<=40;j++){
-  const u=j/40;let a=profile[0],b=profile[1];for(let k=1;k<profile.length;k++)if(u>=profile[k-1][0]){a=profile[k-1];b=profile[k];if(u<=b[0])break;}
-  const t=T.MathUtils.clamp((u-a[0])/(b[0]-a[0]),0,1),r=T.MathUtils.lerp(a[1],b[1],t*t*(3-2*t));
-  for(let i=0;i<32;i++){const angle=i/32*Math.PI*2,y=Math.cos(angle)*r*.79,x=Math.sin(angle)*r,z=-4+u*7.4;p.push(x,y,z);
-   const col=new T.Color(y<-.2?0x718486:0x304c53),mottle=.86+.12*Math.sin(x*32+z*9)*Math.sin(y*38-z*14);col.multiplyScalar(mottle);c.push(col.r,col.g,col.b);
-   if(j<40){const k=j*32+i,n=j*32+(i+1)%32;indices.push(k,k+32,n,n,k+32,n+32);}
+ // Width, height and centreline are independent so the rostrum flattens toward the jaw.
+ const sections=[[-4,.13,.14,-.04],[-3.4,.18,.24,-.04],[-2.3,.39,.42,.02],[-1.5,.63,.58,.03],[-.4,.92,.78,0],[.6,1.04,.88,-.03],[1.6,.98,.85,-.055],[2.25,.87,.68,-.08],[2.9,.66,.47,-.1],[3.28,.35,.28,-.09],[3.4,0,0,-.09]];
+ const curve=new T.CatmullRomCurve3(sections.map(([z,w,h])=>new T.Vector3(w,h,z)));
+ const p:number[]=[],c:number[]=[],indices:number[]=[],rings=96,sides=64;
+ const dark=new T.Color(0x263f49),light=new T.Color(0xabb9b7),col=new T.Color();
+ for(let j=0;j<=rings;j++){
+  const u=j/rings, {x:w,y:h,z}=curve.getPoint(u);
+  const k=Math.min(sections.length-2,Math.floor(u*(sections.length-1)));
+  const center=T.MathUtils.lerp(sections[k][3],sections[k+1][3],u*(sections.length-1)-k);
+  for(let i=0;i<sides;i++){
+   const a=i/sides*Math.PI*2,v=Math.cos(a),x=Math.sin(a)*w;
+   const chin=T.MathUtils.smoothstep(z,.6,2.3)*T.MathUtils.smoothstep(-v,.12,.6);
+   const pleat=chin*Math.cos(a*26);
+   p.push(x,center+h*v+.012*pleat,z);
+   const pigment=.94+.06*Math.sin(18*x+5*z)*Math.sin(31*z+7*v)+.05*pleat;
+   col.copy(dark).lerp(light,T.MathUtils.smoothstep(-v+.04*Math.sin(z*9),.23,.86)).multiplyScalar(pigment);
+   c.push(col.r,col.g,col.b);
+   if(j<rings){const l=j*sides+i,n=j*sides+(i+1)%sides;indices.push(l,l+sides,n,n,l+sides,n+sides);}
   }
  }
  const geo=polygon(p,indices);geo.setAttribute('color',new T.Float32BufferAttribute(c,3));return geo;
+}
+// Cambered flukes with a central notch and swept, thin tips.
+function whaleFlukes(){
+ const p:number[]=[],indices:number[]=[];
+ for(let j=0;j<=80;j++){
+  const x=j/40-1,t=Math.abs(x),front=.32-1.24*t*t;
+  const back=-.65-.48*(1-Math.exp(-12*t))+.21*t*t;
+  for(let i=0;i<24;i++){
+   const a=i*Math.PI/12;
+   p.push(x*2.07,.12*t*t+.12*Math.sin(a)*(1-t*t),T.MathUtils.lerp(back,front,.5+.5*Math.cos(a)));
+   const k=j*24+i,n=j*24+(i+1)%24;
+   if(j<80)indices.push(k,k+24,n,n,k+24,n+24);
+  }
+ }
+ return polygon(p,indices);
 }
 function whaleFin(side:number){
  const shape=new T.Shape();shape.moveTo(0,0);shape.bezierCurveTo(1,-.1,2.7,-1,2.5,-1.7);shape.bezierCurveTo(2,-1.5,.7,-.7,0,-.25);
@@ -83,16 +109,15 @@ export function createWildlife(scene:T.Scene,waterMesh:T.Mesh<T.BufferGeometry,T
   float whaleWindow=(1.-smoothstep(7.,13.,length(worldPosition.xz-wildlifeWhale.xy)))*wildlifeWhale.z;
   gl_FragColor.a*=1.-max(shoalWindow*.25,whaleWindow*.27);`);water.transparent=true;water.needsUpdate=true;
  const whale=new T.Group();whale.name='Humpback';whale.rotation.order='YXZ';whale.scale.setScalar(WHALE_SCALE);scene.add(whale);
- const skin=new T.MeshStandardMaterial({vertexColors:true,roughness:.38,metalness:.05,side:T.DoubleSide}),finMat=new T.MeshStandardMaterial({color:0x334c52,roughness:.3,side:T.DoubleSide});
+ const skin=new T.MeshStandardMaterial({vertexColors:true,roughness:.25,metalness:.025,side:T.DoubleSide}),finMat=new T.MeshStandardMaterial({color:0x334c52,roughness:.3,side:T.DoubleSide});
  whale.add(new T.Mesh(whaleGeometry(),skin));
  const tail=new T.Group();tail.name='WhaleFlukes';tail.position.set(0,-.02,-3.9);whale.add(tail);
- const flukes=new T.Shape();flukes.moveTo(0,0);flukes.bezierCurveTo(-.7,.2,-1.8,-.05,-2.1,-.65);flukes.bezierCurveTo(-1.7,-.75,-.7,-.6,0,-.95);flukes.bezierCurveTo(.7,-.6,1.7,-.75,2.1,-.65);flukes.bezierCurveTo(1.8,-.05,.7,.2,0,0);
- const tailMesh=new T.Mesh(new T.ExtrudeGeometry(flukes,{depth:.11,bevelEnabled:true,bevelThickness:.04,bevelSize:.06,bevelSegments:2,curveSegments:12}).rotateX(Math.PI/2),finMat);tail.add(tailMesh);
+ tail.add(new T.Mesh(whaleFlukes(),finMat));
  const fins=[-1,1].map(side=>{const fin=new T.Mesh(whaleFin(side),finMat);fin.position.set(side*.8,-.3,.8);whale.add(fin);return fin;});
  const dorsalShape=new T.Shape();dorsalShape.moveTo(-.48,-.12);dorsalShape.bezierCurveTo(-.2,.01,-.19,.30,.12,.44);dorsalShape.bezierCurveTo(.07,.19,.10,.10,.48,-.09);dorsalShape.lineTo(-.48,-.12);
- const dorsal=new T.Mesh(new T.ExtrudeGeometry(dorsalShape,{depth:.065,bevelEnabled:true,bevelThickness:.025,bevelSize:.03,bevelSegments:2,curveSegments:10}).rotateY(Math.PI/2),finMat);dorsal.position.set(0,.38,-1.5);whale.add(dorsal);
- const blowhole=new T.Mesh(new T.SphereGeometry(1,10,6),new T.MeshStandardMaterial({color:0x142c32,roughness:.28}));blowhole.scale.set(.13,.022,.20);blowhole.position.set(0,.77,1.6);whale.add(blowhole);
- for(const side of [-1,1]){const eye=new T.Mesh(new T.SphereGeometry(.038,8,6),new T.MeshStandardMaterial({color:0x081518,roughness:.12}));eye.position.set(side*.74,.05,2.55);whale.add(eye);}
+ const dorsal=new T.Mesh(new T.ExtrudeGeometry(dorsalShape,{depth:.065,bevelEnabled:true,bevelThickness:.025,bevelSize:.03,bevelSegments:2,curveSegments:10}).rotateY(Math.PI/2),finMat);dorsal.position.set(0,.54,-1.5);whale.add(dorsal);
+ const blowhole=new T.Mesh(new T.SphereGeometry(1,10,6),new T.MeshStandardMaterial({color:0x142c32,roughness:.28}));blowhole.scale.set(.13,.022,.20);blowhole.position.set(0,.79,1.6);whale.add(blowhole);
+ for(const side of [-1,1]){const eye=new T.Mesh(new T.SphereGeometry(.038,8,6),new T.MeshStandardMaterial({color:0x081518,roughness:.12}));eye.position.set(side*.85,-.12,2.3);whale.add(eye);}
  const whaleWater=createWhaleWater(scene,water);
  const rippleGeo=new T.RingGeometry(.82,1,48);const rippleAlpha=new Float32Array(8);rippleGeo.setAttribute('strength',new T.InstancedBufferAttribute(rippleAlpha,1));
  const rippleMat=new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,vertexShader:'attribute float strength;varying float a;varying vec2 p;void main(){a=strength;p=position.xy;gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);}',fragmentShader:'varying float a;varying vec2 p;void main(){float r=length(p);float soft=smoothstep(.82,.89,r)*(1.-smoothstep(.92,1.,r));float broken=.25+.75*smoothstep(-.5,.8,sin(atan(p.y,p.x)*13.+r*41.));gl_FragColor=vec4(.58,.73,.69,a*soft*broken);}' });
@@ -119,8 +144,8 @@ export function createWildlife(scene:T.Scene,waterMesh:T.Mesh<T.BufferGeometry,T
    if(i%20<2){const slot=group*2+i%20;ripple(slot,x,z,jump.splash>=0?.25+jump.splash*1.7:0,jump.splash>=0?Math.sin(jump.splash*Math.PI)*.18:0);}
   }
   fish.instanceMatrix.needsUpdate=true;
-  const w=whaleMotion(time);lastWhale=w;whaleWindow.set(w.x,w.z,w.visible?1:0,0);whalePoint.set(w.x,1.6,w.z);whale.position.set(w.x,w.y,w.z);whale.rotation.set(w.pitch,w.heading,Math.sin(time*.22)*.018);whale.visible=w.visible;
-  tail.rotation.x=Math.sin(time*1.4)*.08+w.tailLift;fins.forEach((fin,i)=>{fin.rotation.z=(i?1:-1)*(.12+Math.sin(time*.7)*.12);});
+  const w=whaleMotion(time);lastWhale=w;whaleWindow.set(w.x,w.z,w.visible?1:0,0);whalePoint.set(w.x,1.6,w.z);whale.position.set(w.x,w.y+.09*Math.sin(time*1.1),w.z);whale.rotation.set(w.pitch,w.heading,Math.sin(time*.22)*.018);whale.visible=w.visible;
+  tail.rotation.x=Math.sin(time*1.4)*.08+w.tailLift;fins.forEach((fin,i)=>{fin.rotation.z=(i?1:-1)*(-.32+Math.sin(time*.7)*.1);});
   whale.updateMatrixWorld(true);blowPoint.set(0,.8,1.6).applyMatrix4(whale.matrixWorld);
   flukePoint.set(0,0,-.6);tail.localToWorld(flukePoint);
   whaleWater.update(time,w,blowPoint,flukePoint);

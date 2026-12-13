@@ -13,7 +13,8 @@ if(!grid.children.length)grid.innerHTML=renderCards(projects);
 const previews=createPreviews();
 for(const project of projects){
  const card=query(`#project-${project.id}`),host=card.querySelector<HTMLElement>('.artwork')!;
- previews.add(host,project.variants[0]!);
+ const first=project.variants[0]!;
+ previews.add(host,project.highlight?{...first,name:project.title,movie:project.highlight}:first);
  card.querySelectorAll<HTMLButtonElement>('[data-variant]').forEach(button=>button.addEventListener('click',()=>{
   const variant=project.variants.find(item=>item.id===button.dataset.variant);
   if(!variant)return;

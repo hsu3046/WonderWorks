@@ -102,7 +102,7 @@ try{
   console.log(order.length,'cards, links and posters verified');
   const host='[data-project="jelly"]', button=host+' .preview-hint';
   const started=(id,selector=host)=>page.waitForFunction((host,id)=>{const v=document.querySelector(host+' video');
-   return document.querySelectorAll('video').length===1&&v?.currentSrc.includes(id)&&!v.paused&&v.duration===30&&v.currentTime>.1;
+   return document.querySelectorAll('video').length===1&&v?.currentSrc.includes(id)&&!v.paused&&v.duration===(id==='fruit-jelly'?6:30)&&v.currentTime>.1;
   },{timeout:8000},selector,id);
   const stopped=()=>page.waitForFunction(()=>!document.querySelector('.artwork video'),{timeout:3000});
   await page.$eval(host,e=>e.scrollIntoView({block:'center',behavior:'instant'}));
@@ -145,7 +145,7 @@ try{
     assert.equal(await page.$('.artwork video'),null);
     await page.focus(button);await page.keyboard.press('Enter');
   }
-  await started('citrus');
+  await started('fruit-jelly');
   assert.ok(await page.$$eval('.work-tags .expand',nodes=>nodes.every(b=>b.textContent==='More')));
   assert.ok(await page.$eval('#project-jelly .expand',b=>getComputedStyle(b,'::after').content.includes('+')));
   await activate('#project-jelly .expand');

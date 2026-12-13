@@ -7,7 +7,9 @@ import {projects} from '../projects/gallery/src/catalog.ts';
 
 const dir=resolve(import.meta.dirname,'../projects/gallery/public/media/previews');
 const variants=projects.flatMap(p=>p.variants);
-const files=variants.map(v=>v.movie.split('/').pop());
+const clips=[...variants.map(v=>v.movie),...projects.flatMap(p=>p.highlight?[p.highlight]:[])];
+const files=clips.map(path=>path.split('/').pop());
+const highlights=new Map([['fruit-jelly.mp4',6],['bubble-day.mp4',9]]);
 assert.deepEqual(readdirSync(dir).filter(f=>f.endsWith('.mp4')).sort(),files.toSorted());
 let size=0;
 for(const name of files){
@@ -17,11 +19,12 @@ for(const name of files){
   const {codec_name,width,height,pix_fmt,avg_frame_rate,nb_frames,duration}=streams[0];
   // FFprobe names full-range JPEG input yuvj420p and limited-range yuv420p.
   assert.match(pix_fmt,/^yuvj?420p$/,name);
+  const seconds=highlights.get(name)??30, fps=highlights.has(name)?60:30;
   assert.deepEqual([codec_name,width,height,avg_frame_rate,+nb_frames,+duration],
-    ['h264',1200,800,'30/1',900,30],name);
+    ['h264',1200,800,fps+'/1',fps*seconds,seconds],name);
   const data=readFileSync(file);
   const moov=data.indexOf('moov');
   assert.ok(moov>0&&moov<data.indexOf('mdat'),name+' must support fast start');
   size+=data.length;
 }
-console.log(projects.length,'works,',files.length,'silent 30-second previews,',(size/1048576).toFixed(1),'MiB');
+console.log(projects.length,'works,',files.length,'silent previews,',(size/1048576).toFixed(1),'MiB');
