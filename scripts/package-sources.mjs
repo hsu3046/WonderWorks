@@ -23,7 +23,7 @@ async function standalone(entries) {
 for(const [folder,name] of [['shabon','bubble-day'],['fish','ocean-shoal'],['jelly','fruit-jelly'],['chroma','chroma-motion'],['harbor','tidelight-harbor'],['foliage','through-the-seasons'],['pond','stillwater'],['lightning','fulgur'],['crawler','webcrawler'],['skyglider','skyglider'],['foil','foil-studio'],['bloom','bloom-studio'],['prism','prism-studio'],['dearly','dearly-post'],['cassette','cassette'],['golden-temple','golden-temple'],['origami','origami'],['afterglow','afterglow'],
  ...['watershed','canopy','christmas','kyoto','gyeongbokgung',...additions.map(work=>work.id)].map(id=>[id,id])]){
  const directory=resolve(root,'projects',folder),files=(await collect(directory)).map(path=>({path,name:`${name}/${relative(directory,path)}`}));
- if(additions.some(work=>work.id===folder)){
+ if(additions.some(work=>work.id===folder&&!work.standalone)){
   const shared=resolve(root,'projects/shared/runtime');
   for(const path of await collect(shared))files.push({path,name:name+'/runtime/'+relative(shared,path)});
  }

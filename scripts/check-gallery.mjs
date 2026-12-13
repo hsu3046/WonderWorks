@@ -40,9 +40,9 @@ try{
   assert.deepEqual(order,projects.map(p=>[p.id,p.variants[0].path,'project-'+p.id]));
   console.log(order.length,'menu links, cards and posters verified');
   const host='[data-project="jelly"]', button=host+' .preview-hint';
-  const started=id=>page.waitForFunction((host,id)=>{const v=document.querySelector(host+' video');
+  const started=(id,selector=host)=>page.waitForFunction((host,id)=>{const v=document.querySelector(host+' video');
    return document.querySelectorAll('video').length===1&&v?.currentSrc.includes(id)&&!v.paused&&v.duration===30&&v.currentTime>.1;
-  },{timeout:8000},host,id);
+  },{timeout:8000},selector,id);
   const stopped=()=>page.waitForFunction(()=>!document.querySelector('.artwork video'),{timeout:3000});
   await page.$eval(host,e=>e.scrollIntoView({block:'center',behavior:'instant'}));
   if(!touch){
@@ -71,7 +71,10 @@ try{
   if(process.env.WW_SCREENSHOTS)await page.screenshot({path:process.env.WW_SCREENSHOTS+'/tags-'+touch+'.jpg',quality:90});
   await tag('Water');await group(2);await tag('Observe');await count(matches('Water','Observe'));
   await tag('Create');await count(matches('Water','Observe','Create'));
-  await activate('[data-match="any"]');
+  assert.equal(await page.$eval('#project-aquarium',card=>card.hidden),false);
+  await activate('#project-aquarium .preview-hint');
+  await started('aquarium','[data-project="aquarium"]');
+  await activate('[data-match="any"]');await stopped();
   await count(projects.filter(p=>Object.values(p.tags).flat().some(t=>['Water','Observe','Create'].includes(t))).length);
   await activate('#explorer [data-clear]');
   await group(3);await tag('Three.js');await tag('Blender');await count(matches('Three.js','Blender'));

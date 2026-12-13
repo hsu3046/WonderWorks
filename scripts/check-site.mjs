@@ -10,10 +10,10 @@ const published = [
  'shabon','ocean','jelly','chroma','harbor','foliage','pond','lightning','crawler','skyglider',
  'foil','bloom','prism','dearly','cassette','golden-temple','origami','abduction','last-train',
  'whiteout','commerce-globe','cocoon','cd-collection','pendulum','quarantine','membrane','tension',
- 'afterglow','koenji','watershed','canopy','christmas','kyoto','gyeongbokgung',
+ 'afterglow','koenji','watershed','canopy','christmas','kyoto','gyeongbokgung','aquarium',
 ];
 assert.deepEqual(projects.map(p=>p.id),published,'Published works in menu order');
-assert.deepEqual(projects.map(p=>p.number),published.map((_,i)=>String(i+1).padStart(2,'0')));
+assert.deepEqual(projects.map(p=>p.number),[...Array.from({length:34},(_,i)=>String(i+1).padStart(2,'0')),'36']);
 assert.ok(html.includes('collection of '+projects.length+' interactive artworks'));
 assert.deepEqual(Array.from(html.matchAll(/class="quick-work" href="([^"]+)" data-work="([^"]+)"/g),m=>[m[2],m[1]]),
  projects.map(p=>[p.id,p.variants[0].path]),'Index destinations and order');

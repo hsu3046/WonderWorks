@@ -6,6 +6,11 @@ import { escapeHTML as escape } from './render.ts';
 // These pages have Korean controls. Keep the two Fruit Jelly interactions distinct
 // even though they share a collection card and source download.
 const localized: Record<string, { name: string; description: string; specs: Project['specs'] }> = {
+  aquarium: {
+    name: 'Aquarium',
+    description: '물고기 한 마리를 따라 수초 사이를 헤엄치거나 나만의 수조를 꾸며 보세요. 돌과 유목을 배치하고 물살과 조명을 바꿀 수 있습니다.',
+    specs: [['수조', '시작 시 82마리 · 최대 160마리'], ['꾸미기', '물고기 모델 180개 · 장식 27개 · 조명 4종'], ['관찰', '물고기를 눌러 추적 · 드래그로 이동 · 휠이나 핀치로 확대']],
+  },
   citrus: {
     name: 'Fruit Jelly · 말랑한 귤 한 조각',
     description: '귤 젤리의 한쪽을 잡아당겼다 놓아 보세요. 젤리의 단단함과 흔들림을 바꾸며 모양과 부피가 어떻게 달라지는지 살펴볼 수 있습니다.',
@@ -151,7 +156,7 @@ export function discovery(projects: Project[], origin: string) {
         url: canonical(project.variants[0]!.path), image: canonical(project.image),
       })),
     };
-    return inject(html, {
+    return inject(html.replace('<!-- work-count -->',String(projects.length)), {
       name: title, description, lang: 'en', url: home, image: canonical('/media/og-wonderworks-v2.jpg'),
       graph: [publisher, website, { ...collection, mainEntity }],
     });

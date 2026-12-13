@@ -9,7 +9,7 @@ const ids=new Set(projects.map(p=>p.id)),variants=projects.flatMap(p=>p.variants
 for(const key of ['id','path','movie'])assert.equal(new Set(variants.map(v=>v[key])).size,variants.length,key);
 const numbers=new Set();
 for(const [i,p] of projects.entries()){
- assert.equal(p.number,String(i+1).padStart(2,'0'));
+ assert.ok(Number(p.number)>Number(projects[i-1]?.number??0),'Work numbers must increase');
  numbers.add(p.number);
  assert.ok(p.variants.length>0);
  if(p.requiresWebGPU)assert.deepEqual(p.tags.environment,['WebGPU'],p.id);

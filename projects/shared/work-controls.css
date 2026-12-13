@@ -161,3 +161,17 @@ body[data-ww-mode=recording] {margin:0;background:#0b0c0e;color:var(--ww-ink)}
 .ww-film-note {justify-content:space-between;min-height:48px}
 .ww-film-note :is(a,button) {background:none;border:0;font:inherit;color:var(--ww-ink);cursor:pointer;display:inline-flex;align-items:center;min-height:44px;text-underline-offset:4px;text-decoration:underline}
 @media(max-width:480px){.ww-film-note{font-size:11px;column-gap:8px}}
+
+/* Align the guide with the tank's existing glass toolbar. */
+body[data-ww-work=aquarium] #tank-controls header {right:max(68px,calc(env(safe-area-inset-right) + 58px))}
+body[data-ww-work=aquarium] #ww-open {top:max(30px,calc(env(safe-area-inset-top) + 6px))}
+body[data-ww-work=aquarium]:has(#tank-controls[hidden]) #ww-open {display:none}
+@media(max-width:670px) {
+  body[data-ww-work=aquarium] #ww-open {top:max(17px,calc(env(safe-area-inset-top) + 3px))}
+}
+@media(max-width:370px) {
+  body[data-ww-work=aquarium] .wordmark {font-size:0;gap:0}
+}
+@media(max-height:540px) {
+  body[data-ww-work=aquarium] #ww-open {top:10px}
+}

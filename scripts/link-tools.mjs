@@ -10,7 +10,7 @@ for(const name of [...builds,'shared'].filter(name=>name!=='fish'&&name!=='bloom
  try{await access(destination);}catch{await symlink('../fish/node_modules',destination,'dir');}
 }
 
-for(const {id} of additions){
+for(const {id} of additions.filter(p=>!p.standalone)){
  const destination=root+'projects/'+id+'/runtime';
  try{await access(destination)}catch(error){
   if(error.code!=='ENOENT')throw error;

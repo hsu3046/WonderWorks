@@ -4,7 +4,7 @@ Wonderworks의 독립 WebGL 2 수조. 일반 화면은 9가지 모델 82마리�
 
 ## 실행
 
-이 디렉터리에서 기존 Wonderworks의 Three.js 도구를 사용한다. 현재 체크아웃은 `node_modules`가 `../fish/node_modules`를 가리킨다. 새 체크아웃에서는 저장소의 의존성 준비 후 이 디렉터리에서 `ln -s ../fish/node_modules node_modules`로 연결하거나, 독립 프로젝트로 사용할 때는 package.json의 버전을 로컬에 준비한다.
+이 디렉터리에서 기존 Wonderworks의 Three.js 도구를 사용한다. 현재 체크아웃은 `node_modules`가 `../fish/node_modules`를 가리킨다. 새 체크아웃에서는 루트의 `npm run setup`이 개발 도구를 연결한다. 갤러리에서 받은 독립 소스 ZIP에는 공통 슬라이더 스타일이 포함된다. ZIP을 푼 디렉터리에서 `npm ci`로 의존성을 준비할 수 있다.
 
 ```sh
 npm run dev

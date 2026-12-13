@@ -1,6 +1,6 @@
 # Wonderworks collection
 
-Wonderworks is a browser exhibition for practitioners. Preserve the authored rendering, controls and visual quality of each simulation. If the required graphics path cannot run, show its recording and label it clearly. Themes, actions, technologies and runtime environments are independent tag sets. One work can belong to many searches. The menu preserves the public order. Filters affect the collection below it. The credits, original links in the attribution list and licensed downloads stay available.
+Wonderworks is a browser exhibition for practitioners. Preserve the authored rendering, controls and visual quality of each simulation. If the required graphics path cannot run, show its recording and label it clearly. Themes, actions, technologies and runtime environments are independent tag sets. One work can belong to many searches. The menu preserves the public order. Exhibition numbers are permanent. A reserved number can leave a gap in the public sequence. The result count and search positions use the number of listed works. Filters affect the collection below it. The credits, original links in the attribution list and licensed downloads stay available.
 
 ## Browse
 

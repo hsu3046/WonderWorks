@@ -25,7 +25,7 @@ const temple=spawnSync('npm',['test','--prefix','projects/golden-temple'],{cwd:r
 
 const origami=spawnSync('npm',['test','--prefix','projects/origami'],{cwd:root,stdio:'inherit'});if(origami.status!==0)process.exit(origami.status||1);
 
-for(const name of ['watershed','canopy','christmas']){
+for(const name of ['watershed','canopy','christmas','aquarium']){
  const suite=spawnSync('npm',['test','--prefix','projects/'+name],{cwd:root,stdio:'inherit'});
  if(suite.status!==0)process.exit(suite.status||1);
 }

@@ -19,7 +19,7 @@ try {
     const name = path.split('/').at(-2);
     const film = ['abduction','last-train'].includes(name);
     const idle = film || ['cocoon','membrane','whiteout','cd-collection'].includes(name);
-    const settings = {harbor:'#settings-toggle', pond:'#settings-toggle', skyglider:'#guide-open',
+    const settings = {aquarium:'#tabs button:nth-child(5)', harbor:'#settings-toggle', pond:'#settings-toggle', skyglider:'#guide-open',
       ocean:'#settings summary', prism:'[data-zone="art"]', chroma:'[data-mode="columns"]'};
     if (!idle && !(name in settings) && !['citrus','melon','foliage','lightning','crawler','foil','cassette','origami'].includes(name)) continue;
     const page = await browser.newPage();
@@ -61,6 +61,7 @@ try {
           continue;
         }
       }
+      if (name==='aquarium') await page.waitForSelector('#tank-controls:not([hidden])',{timeout:60000});
       if (settings[name]) await page.click(settings[name]);
       await page.evaluate(() => {
         for(const details of document.querySelectorAll('details')) {

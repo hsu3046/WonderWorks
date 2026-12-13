@@ -75,6 +75,8 @@ const compact = {
 };
 const observed=new WeakSet();
 function bind(button) {
+  // Aquarium already owns its SVG controls and state labels.
+  if(work==='aquarium' && button.closest('#tank-controls'))return;
   if(observed.has(button))return;
   const id=button.id;
   const fixed=byId[id] || (button.hasAttribute('data-ww-close') ? 'x' : null);

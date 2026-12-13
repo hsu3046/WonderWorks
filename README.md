@@ -2,7 +2,7 @@
 
 [Play the collection](https://wonderworks.aib.vote) · [Collection and runtime](docs/COLLECTION.md) · [Setup](docs/SETUP.md) · [Rendering](docs/RENDERING.md) · [November and Golden Temple](docs/NOVEMBER-RENDERING.md) · [Controls](docs/CONTROLS.md) · [Recordings](docs/VIDEO-PREVIEWS.md) · [Search](docs/SEO.md)
 
-**34 works and 35 scenes.** AIB Inc. uses Three.js for real-time rendering, Blender for selected models and OpenAI’s GPT Astra and Anthropic’s Claude Fable in development. Each work lists its own techniques. The gallery needs no model API key.
+**35 works and 36 scenes.** AIB Inc. uses Three.js for real-time rendering, Blender for selected models and OpenAI’s GPT Astra and Anthropic’s Claude Fable in development. Each work lists its own techniques. The gallery needs no model API key.
 
 ## Tagline-en
 
@@ -73,6 +73,7 @@ A beautiful animation often leaves you wondering how it works. Wonderworks turns
 | The Night Before Christmas | Open a paper Christmas village | Three.js, bilingual captions |
 | 京都夜行 · Kyoto After Rain | Fly over the city after dark | WebGPU, PLATEAU |
 | A Day at Gyeongbokgung | Explore a palace through ten chapters and reference plates | Blender, 1080p film |
+| [Aquarium](docs/aquarium/README.md) | Follow individual fish and design a planted tank with adjustable lighting and currents | Three.js, WebGL 2, glTF |
 
 ## 🚀 Try It Now
 

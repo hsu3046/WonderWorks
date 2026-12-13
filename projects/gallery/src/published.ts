@@ -1,19 +1,27 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
+import aquarium from '../../aquarium/work.ts';
 import type {Work} from './catalog.ts';
 import type {Group} from './tags.ts';
 
 type Entry = Pick<Work,'id'|'title'|'description'|'subtitle'|'color'|'year'|'license'|'attribution'> & {
   state:'published';
+  number?:string;
+  standalone?:boolean;
   tags:Record<Group,readonly string[]>;
   specs:readonly (readonly [string,string])[];
 };
 
 // Import a reviewed project's work.ts here and append it to this ordered list.
 // Draft folders are never globbed by the browser, bundler or source exporter.
-const entries:Entry[]=[];
+const entries:Entry[]=[aquarium];
 
 export function published(offset:number):Work[]{
-  return entries.map((entry,i)=>{
+  // Numbers may be reserved by a work that has not opened yet.
+  let last=offset;
+  return entries.map(entry=>{
+    const number=entry.number??String(last+1).padStart(2,'0');
+    if(!/^\d{2,}$/.test(number)||Number(number)<=last)throw Error('Invalid exhibition number '+number);
+    last=Number(number);
     const {id,title}=entry;
     if(entry.state!=='published'||!/^[a-z][a-z0-9-]*$/.test(id)||!entry.description.trim()||!entry.subtitle.trim()){
       throw Error('Incomplete release entry: '+id);
@@ -21,7 +29,7 @@ export function published(offset:number):Work[]{
     const media='/media/previews/'+id;
     const image=media+'.jpg',path='/experiments/'+id+'/index.html';
     const {theme,experience,technology,environment}=entry.tags;
-    return {...entry,number:String(offset+i+1).padStart(2,'0'),image,
+    return {...entry,number,image,
       tags:{theme:[...theme],experience:[...experience],technology:[...technology],environment:[...environment]},
       tech:[...technology,...environment],specs:entry.specs.map(([key,value])=>[key,value]),
       source:'/downloads/'+id+'-source.zip',variants:[{id,name:title,path,preview:path,image,movie:media+'.mp4'}]};

@@ -43,6 +43,30 @@ export async function direct(id,page,wait){
    await wait(420);
  }
  switch(id){
+ case 'aquarium': {
+   await page.waitForSelector('#tank-controls:not([hidden])',{timeout:60000});
+   await hide('#tank-controls,#status');
+   // The stock loads concurrently. Select by the displayed name, not a fixed index.
+   const follow=name=>page.evaluate(name=>{
+     document.querySelector('#tabs button:last-child').click();
+     for(let i=0;i<82;i++){
+       if(document.querySelector('#species').textContent===name)return;
+       document.querySelector('#next').click();
+     }
+     throw Error('Missing Aquarium subject: '+name);
+   },name);
+   const light=async index=>{
+     await click('#back');
+     await click('#tabs button',4);
+     await click('.swatch',index);
+     await click('#panel .close');
+   };
+   await wait(1000);
+   at(3,follow,'흰동가리');at(8.5,light,1);
+   at(12,follow,'엔젤피시');at(17.5,light,2);
+   at(21,follow,'피라미');at(26,light,0);
+   break;
+ }
  case 'afterglow':
    await page.waitForSelector('#start',{visible:true,timeout:60000});
    await page.click('#start');await hide('header,nav,#sound,footer,#hint');break;

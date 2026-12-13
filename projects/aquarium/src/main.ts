@@ -7,7 +7,7 @@ import {decor,decorNames,type Item} from './garden'
 import {icon} from './icons'
 
 const get=<T extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id) as T
-const status=get('status'),panel=get('panel'),tabs=get('tabs'),controls=get('controls'),watch=get('watch')
+const status=get('status'),panel=get('panel'),tabs=get('tabs'),controls=get('tank-controls'),watch=get('watch')
 const modes=['fish','rock','leaf','sand','light','look'] as const
 const titles=['물고기','돌과 유목','수초','모래','환경','관찰']
 let dismiss=0
@@ -54,8 +54,9 @@ async function boot(){
   let last=performance.now()
   let scheduled:number|undefined
   let countsChanged:(()=>void)|undefined
+  const suspended=()=>document.hidden || !!document.querySelector('#ww-guide[open]')
   function redraw(){
-    if(scheduled===undefined && !document.hidden)scheduled=requestAnimationFrame(frame)
+    if(scheduled===undefined && !suspended())scheduled=requestAnimationFrame(frame)
   }
   function invalidate(){
     redraw()
@@ -63,7 +64,7 @@ async function boot(){
   }
   function frame(now:number){
     scheduled=undefined
-    if(document.hidden)return
+    if(suspended())return
     const dt=Math.max(0,Math.min(.065,(now-last)/1000))
     last=now
     app.render(dt,app.paused)
@@ -369,7 +370,9 @@ async function boot(){
   canvas.onlostpointercapture=canvas.onpointercancel=e=>{contacts.delete(e.pointerId)}
   window.onblur=()=>contacts.clear()
   window.onresize=()=>{contacts.clear();app.resize();redraw()}
-  document.onvisibilitychange=()=>{
+  document.addEventListener('visibilitychange',resume)
+  document.addEventListener('study-visibility',resume)
+  function resume(){
     contacts.clear()
     if(scheduled!==undefined)cancelAnimationFrame(scheduled)
     scheduled=undefined
