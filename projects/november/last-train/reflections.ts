@@ -113,8 +113,12 @@ export function flood(hall: T.Group, camera: T.PerspectiveCamera) {
         slope=vec2(dirt-.5,noise(p*18.)-.5)*vec2(.014,.028);
       }else{
         for(int i=0;i<4;i++){
-          float r=length(p-outlets[i].xz);
-          ripples+=sin(r*18.-time*6.)*exp(-r*1.05);
+          vec2 d=p-outlets[i].xz;
+          // Contributions below 0.00023 are invisible in the tape grain.
+          if(dot(d,d)<64.){
+            float r=length(d);
+            ripples+=sin(r*18.-time*6.)*exp(-r*1.05);
+          }
         }
         vec2 shift=vec2(.6,.21)*time;
         swell=noise(p*vec2(2.2,1.1)+shift)+noise(p*vec2(6.,2.8)-shift)*.52;
@@ -126,10 +130,12 @@ export function flood(hall: T.Group, camera: T.PerspectiveCamera) {
           float phase=time*2.6+hash(floor(cell));
           vec2 impact=floor(cell)+floor(phase);
           vec2 centre=.31+.38*vec2(hash(impact),hash(impact+12.5));
-          float d=length(fract(cell)-centre);
+          vec2 radial=fract(cell)-centre;
+          float d=length(radial);
           float age=fract(phase);
           float ring=(1.-smoothstep(.01,.055,abs(d-.29*age)))*(1.-age)*storm;
-          slope+=vec2(fleck,ring)*vec2(.018*storm,.045);
+          // Tilt each reflected streak away from its own raindrop centre.
+          slope+=vec2(fleck*.018*storm,0.)+radial/max(d,.015)*ring*vec2(.018,.045);
           ripples+=ring*.55;
         }
       }

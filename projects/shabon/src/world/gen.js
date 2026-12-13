@@ -41,34 +41,38 @@ function cellOf(B, v) {
 const warpXf = (x, z) => x + 14 * simplex2(x / 170 + 3.1, z / 170 - 1.7) + 1.6 * simplex2(x / 48, z / 48);
 const warpZf = (x, z) => z + 14 * simplex2(x / 170 - 4.2, z / 170 + 2.9) + 1.6 * simplex2(x / 48 + 7, z / 48 - 3);
 
-export function generateWorld(log = () => {}) {
-  const n = N * N;
-  const tm = Date.now();
-  const lap = (s) => log(`${s} ${Date.now() - tm}ms`);
-
-  // ---- 1. 土台の高さ ----
-  const hB = new Float32Array(n);
-  const tA = new Float32Array(n);
-  const yatoIn = new Float32Array(n); // 谷戸の床からの横距離（床の外側の距離、谷戸外は大）
-  for (let j = 0; j < N; j++) {
+// Only independent rows are parallelized. Terrain edits and seeded placement
+// still run in their original order after the height field has been assembled.
+export function buildValleyRows(start, end) {
+  const n = (end - start) * N;
+  const hB = new Float32Array(n), tA = new Float32Array(n), yatoIn = new Float32Array(n);
+  for (let j = start; j < end; j++) {
     const z = ORIGIN + j * CELL;
+    const valleys = [];
+    for (const y of YATOS) {
+      const s = y.side * (z - (y.side < 0 ? edgeN(y.mx) : edgeS(y.mx)));
+      if (s < -20 || s > y.len + 10) continue;
+      valleys.push({axis: yatoAxisX(y,s), width: lerp(y.w0, y.w1, clamp(s/y.len,0,1))});
+    }
     for (let i = 0; i < N; i++) {
       const x = ORIGIN + i * CELL;
-      const k = idx(i, j);
-      hB[k] = baseHeight(x, z);
-      tA[k] = floorT(x, z);
+      const k = idx(i,j-start);
+      const t = floorT(x,z);
+      hB[k] = baseHeight(x,z,t);
+      tA[k] = t;
       let yi = 1e9;
-      for (const y of YATOS) {
-        const zEdge = y.side < 0 ? edgeN(y.mx) : edgeS(y.mx);
-        const s = y.side * (z - zEdge);
-        if (s < -20 || s > y.len + 10) continue;
-        const a = Math.abs(x - yatoAxisX(y, s));
-        const w = lerp(y.w0, y.w1, clamp(s / y.len, 0, 1));
-        yi = Math.min(yi, a - w);
-      }
+      for (const v of valleys) yi = Math.min(yi, Math.abs(x - v.axis) - v.width);
       yatoIn[k] = yi;
     }
   }
+  return {hB, tA, yatoIn};
+}
+
+export function generateWorld(log = () => {}, rows) {
+  const n = N * N;
+  const tm = Date.now();
+  const lap = (s) => log(`${s} ${Date.now() - tm}ms`);
+  const {hB, tA, yatoIn} = rows ?? buildValleyRows(0, N);
   lap('base');
   // 滝の谷（崖・滝つぼ・渓流の床）と山の上の見晴らし（平らな原っぱ）
   const gorge = new Uint8Array(n);      // 1=谷の床・崖・滝つぼ（固い・田にしない・木を植えない）
@@ -496,10 +500,9 @@ export function generateWorld(log = () => {}) {
       // 山の上の見晴らし：原っぱと、谷へ下る斜面の見通し
       if (ridgeOpen(x, z)) f = 0;
       // 丘の低いところに草地の空き地（滝の谷の斜面は森のまま）
-      const cl = fbm2(x / 110 - 3, z / 110 + 8, 3);
       const gl = gorgeLocal(x, z);
       const inGorge = gl.s > 236 && gl.s < 480 && Math.abs(gl.a) < 70;
-      if (t < 170 && t > 10 && !inGorge) f *= 1 - smoothstep(0.34, 0.46, cl);
+      if (f > 0 && t < 170 && t > 10 && !inGorge) f *= 1 - smoothstep(0.34, 0.46, fbm2(x / 110 - 3, z / 110 + 8, 3));
       if (inGorge && G.band[k] < 0.5 && slope[k] > 0.35 && Math.hypot((x - POND.x) / POND.rx, (z - POND.z) / POND.rz) > 1.16) { f = 1; if (type[k] === T.MEADOW) type[k] = T.FOREST; }
       forest[k] = f;
     }

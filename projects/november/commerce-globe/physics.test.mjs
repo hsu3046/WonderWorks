@@ -177,6 +177,29 @@ test('rear tracks break in the air, on a rail and after reset, then fade', () =>
   assert.ok(!mesh.visible);
 });
 
+test('skid updates touch a single segment, then only its fading colour', () => {
+  const scene = new T.Scene();
+  const tracks = skidMarks(scene);
+  const { position, color } = scene.children[0].geometry.attributes;
+  const rider = level(0, 5, 0);
+  const sample = (z, t) => tracks.update(
+    rider, [new T.Vector3(-0.19, 0, z), new T.Vector3(0.19, 0, z)], false, t,
+  );
+  sample(5, 0);
+  sample(5.2, 0.04);
+  sample(5.4, 0.08);
+  assert.deepEqual(position.updateRanges, [{ start: 36, count: 36 }]);
+  assert.deepEqual(color.updateRanges, [{ start: 48, count: 48 }]);
+  const before = [position.version, color.version];
+  rider.speed = 0;
+  sample(5.4, 1);
+  assert.deepEqual([position.version, color.version], before);
+  sample(5.4, 3);
+  assert.equal(position.version, before[0]);
+  assert.equal(color.version, before[1] + 1);
+  assert.ok(color.getW(1) > 0 && color.getW(1) < color.getW(13));
+});
+
 test('hips, knees and ankles stay connected throughout pushing, turning and landing', () => {
   const pose = stance(),
     rider = level(0, -5, Math.PI / 2);

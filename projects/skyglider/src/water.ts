@@ -14,7 +14,7 @@ export function createWater(scene:T.Scene,assets:Pick<Assets,'ocean'|'fallVeil'>
   const width=201,height=214,data=new Uint8Array(width*height);
   for(let z=0;z<height;z++)for(let x=0;x<width;x++)data[z*width+x]=Math.round(T.MathUtils.clamp((terrainHeight(x/(width-1)*800-400,z/(height-1)*850-645)+16)/128,0,1)*255);
   const shore=new T.DataTexture(data,width,height,T.RedFormat);shore.minFilter=shore.magFilter=T.LinearFilter;shore.needsUpdate=true;
-  const water=new T.MeshPhysicalMaterial({roughness:.30,metalness:.08,transparent:true,opacity:.98,envMapIntensity:1.10});
+  const water=new T.MeshPhysicalMaterial({roughness:.38,metalness:.06,transparent:true,opacity:.98,envMapIntensity:.82});
   water.onBeforeCompile=s=>{
     s.uniforms.uTime=time;s.uniforms.uOcean={value:assets.ocean};s.uniforms.uShore={value:shore};
     s.vertexShader='varying vec3 vWater;\n'+s.vertexShader;
@@ -28,11 +28,14 @@ export function createWater(scene:T.Scene,assets:Pick<Assets,'ocean'|'fallVeil'>
     s.fragmentShader=s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
       vec2 p=vWater.xz;
       vec3 painted=texture2D(uOcean,p*.018+vec2(uTime*.0006,-uTime*.00035)).rgb;
-      diffuseColor.rgb=mix(vec3(.026,.17,.21),painted*vec3(.94,1.08,1.10),.76);
+      vec3 swell=texture2D(uOcean,vec2(p.y,-p.x)*.008+vec2(.37,uTime*.00045)).rgb;
+      float depth=noise(p*.022);
+      diffuseColor.rgb=mix(vec3(.009,.082,.125),mix(painted,swell,.48)*vec3(.56,.84,1.03),.22+.19*depth);
       vec2 coastUv=(p-vec2(-400.,-645.))/vec2(800.,850.);
       float inside=step(0.,coastUv.x)*step(0.,coastUv.y)*step(coastUv.x,1.)*step(coastUv.y,1.);
       float land=texture2D(uShore,clamp(coastUv,0.,1.)).r*128.-16.;
-      float coast=inside*smoothstep(-4.,-.6,land)*(1.-smoothstep(.3,1.2,land));
+      float coast=inside*smoothstep(-7.,-.75,land)*(1.-smoothstep(.3,1.2,land));
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.029,.27,.235),inside*smoothstep(-11.,-1.,land)*.65);
       float lace=smoothstep(.34,.72,fbm(p*.38+vec2(uTime*.08,-uTime*.06)));
       diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.63,.79,.74),coast*lace*.62);
       diffuseColor.a*=1.-smoothstep(${SEA.fadeStart.toFixed(1)},${SEA.radius.toFixed(1)},distance(p,vec2(${SEA.x.toFixed(1)},${SEA.z.toFixed(1)})));

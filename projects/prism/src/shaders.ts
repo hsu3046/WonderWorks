@@ -13,6 +13,8 @@ uniform vec3 uTint;
 varying vec2 vUv;
 float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 vec3 rainbow(float t){return .54+.46*cos(6.2831853*(t+vec3(0.0,.33,.67)));}
+// Attenuate grooves approaching the pixel sampling limit on tilted cards.
+float groove(float phase){return sin(phase)*(1.0-smoothstep(1.8,3.14,fwidth(phase)));}
 float star(vec2 p,float radius){float a=atan(p.y,p.x);return 1.0-smoothstep(radius*.45,radius*.55,length(p)*(1.0+.45*cos(a*5.0)));}
 float artMask(vec2 p){return smoothstep(uRegion.x,uRegion.x+.009,p.x)*(1.0-smoothstep(uRegion.z-.009,uRegion.z,p.x))*smoothstep(uRegion.y,uRegion.y+.009,p.y)*(1.0-smoothstep(uRegion.w-.009,uRegion.w,p.y));}
 void main(){
@@ -48,7 +50,7 @@ void main(){
    // Parallel diffraction grooves oppose the broad reflected band.
    float band=dot(pt,vec2(1.2,.65))*5.0*scale+tilt.x*1.3-tilt.y*.9;
    spectral=rainbow(band*.65);pattern=.3+.22*sin(band*6.28);
-   engraving=sin(dot(pt,vec2(1.2,.65))*750.0*scale)*.035;
+   engraving=groove(dot(pt,vec2(1.2,.65))*750.0*scale)*.035;
    flash=pow(max(0.0,cos(band*3.14)),16.0)*ribbon*.15;
  }else if(uFinish<2.5){
    vec2 g=pt*18.0*scale;vec2 cell=floor(g);vec2 f=fract(g)-.5;
@@ -60,23 +62,23 @@ void main(){
    vec2 g=pt*15.0*scale;vec2 cell=floor(g);vec2 f=fract(g);float d1=10.0,d2=10.0,id=0.0;
    for(int x=-1;x<=1;x++){for(int y=-1;y<=1;y++){
      vec2 n=vec2(float(x),float(y));vec2 o=vec2(hash(cell+n),hash(cell+n+47.1));
-     float d=length(n+o-f);if(d<d1){d2=d1;d1=d;id=hash(cell+n+10.7);}else{d2=min(d2,d);}
+     vec2 delta=n+o-f;float d=dot(delta,delta);if(d<d1){d2=d1;d1=d;id=hash(cell+n+10.7);}else{d2=min(d2,d);}
    }}
    float facet=sin(id*17.0+tilt.x*4.0+tilt.y*6.0);
    spectral=rainbow(phase+id*.75);pattern=.18+facet*.2;
-   engraving=(1.0-smoothstep(.005,.05,d2-d1))*.08;
+   engraving=(1.0-smoothstep(.005,.05,sqrt(d2)-sqrt(d1)))*.08;
    flash=pow(max(0.0,facet),12.0)*.32;
  }else if(uFinish<4.5){
    vec2 c=pt-vec2(-.23,.05);float r=length(c);
    float flow=r+sin(atan(c.y,c.x)*3.0+r*8.0)*.014+sin(c.x*21.0)*.008;
-   float lines=sin(flow*1100.0*scale);
+   float lines=groove(flow*1100.0*scale);
    spectral=rainbow(phase+flow*2.0+tilt.y*.35);
    float moving=pow(max(0.0,sin(flow*26.0+tilt.x*6.0-tilt.y*3.0)),5.0);
    pattern=.2+moving*.2;engraving=lines*.11*(.4+ribbon);
    flash=pow(max(0.0,lines),12.0)*moving*.3;
  }else if(uFinish<5.5){
    float grain=hash(floor(pt*420.0*scale));
-   float lines=sin((pt.y+sin(pt.x*30.0)*.025)*650.0*scale);
+   float lines=groove((pt.y+sin(pt.x*30.0)*.025)*650.0*scale);
    spectral=mix(vec3(.47,.22,.025),vec3(1.0,.83,.35),hotspot*.65+ribbon*.35);
    pattern=.36;engraving=lines*.055;
    flash=step(.972,grain)*pow(max(0.0,sin(grain*32.0+tilt.x*5.0+tilt.y*3.0)),8.0)*.8;
@@ -88,7 +90,7 @@ void main(){
    spectral=rainbow(radius*2.8*scale+sin(arc)*.035+tilt.x*.4-tilt.y*.3);
    float band=pow(.5+.5*cos(radius*20.0*scale-tilt.x*4.0),5.0);
    response=.35+hotspot*.45;pattern=band*.25;
-   engraving=sin(radius*780.0*scale)*.035;
+   engraving=groove(radius*780.0*scale)*.035;
    flash=band*ribbon*.25;
  }else if(uFinish>6.5&&uFinish<7.5){
    vec2 grid=pt*10.0*scale;vec2 cell=floor(grid),f=fract(grid)-.5;

@@ -49,6 +49,7 @@ run(() => {
     opacity: 0.064,
     depthWrite: false,
     clearcoat: 1,
+    clearcoatRoughness: 0.11,
   });
   const edge = new T.MeshPhysicalMaterial({
     color: 0x9b9ea0,
@@ -57,6 +58,7 @@ run(() => {
     transparent: true,
     opacity: 0.42,
     clearcoat: 1,
+    clearcoatRoughness: 0.11,
   });
   const dark = material('#101213', 0.75, 0.06),
     hub = material('#82868a', 0.27, 0.65);
@@ -64,6 +66,14 @@ run(() => {
   const transform = new T.Matrix4();
   // Recycle offscreen cases. Only the visible neighbourhood needs a texture.
   const tab = new T.BoxGeometry(0.029, 0.017, 0.019);
+  // Shared machined parts, with only the printed face unique to each album.
+  const groove = new T.TorusGeometry(0.616, 0.016, 6, 96);
+  const pin = new T.CylinderGeometry(0.043, 0.043, 0.14, 10);
+  const rings = [0.102, 0.131, 0.601].map((r) => new T.TorusGeometry(r, 0.006, 5, 72));
+  const disc = new T.RingGeometry(0.096, 0.605, 112);
+  const uv = disc.attributes.uv!,
+    pos = disc.attributes.position!;
+  for (let j = 0; j < pos.count; j++) uv.setXY(j, 0.5 + pos.getX(j) / 1.21, 0.5 + pos.getY(j) / 1.21);
   const cases = Array.from({ length: poolSize }, (_, i) => {
     const group = new T.Group();
     scene.add(group);
@@ -71,29 +81,24 @@ run(() => {
     box(group, edge, -0.744, 0, 0.055, 0.042, 1.35, 0.17);
     for (const s of [-1, 1]) box(group, edge, 0, s * 0.665, 0.055, 1.51, 0.029, 0.17);
     box(group, edge, 0.744, 0, 0.055, 0.028, 1.35, 0.17);
-    const well = mesh(group, new T.TorusGeometry(0.616, 0.016, 6, 96), dark, 0.058, 0, 0.071);
+    const well = mesh(group, groove, dark, 0.058, 0, 0.071);
     well.scale.z = 0.6;
     for (const s of [-1, 1]) {
-      mesh(group, new T.CylinderGeometry(0.043, 0.043, 0.14, 10), edge, -0.734, s * 0.55, 0.14);
+      mesh(group, pin, edge, -0.734, s * 0.55, 0.14);
 
       box(group, dark, -0.66, s * 0.61, 0.085, 0.11, 0.08, 0.11);
     }
-    const disc = new T.RingGeometry(0.096, 0.605, 112);
-    const uv = disc.attributes.uv!,
-      pos = disc.attributes.position!;
-    for (let j = 0; j < pos.count; j++) uv.setXY(j, 0.5 + pos.getX(j) / 1.21, 0.5 + pos.getY(j) / 1.21);
     const ink = new T.MeshPhysicalMaterial({
       map: print(wrap(albumAt(i, 0))),
       roughness: 0.3,
       metalness: 0.29,
-      iridescence: 0.39,
+      iridescence: 0.46,
+      iridescenceThicknessRange: [140, 380],
       iridescenceIOR: 1.43,
       clearcoat: 0.5,
     });
     mesh(group, disc, ink, 0.058, 0, 0.1);
-    for (const rr of [0.102, 0.131, 0.601]) {
-      mesh(group, new T.TorusGeometry(rr, 0.006, 5, 72), hub, 0.058, 0, 0.11);
-    }
+    for (const ring of rings) mesh(group, ring, hub, 0.058, 0, 0.11);
     const tabs = new T.InstancedMesh(tab, hub, 12);
     for (let j = 0; j < tabs.count; j++) {
       const a = (j * Math.PI) / 6;

@@ -13,6 +13,7 @@ for (let cells = 4; cells <= size; cells *= 2) {
   const at = (x: number, y: number) => grid[(y % cells) * cells + (x % cells)]!;
   const fade = (v: number) => v * v * (3 - 2 * v);
   const scale = cells / size;
+  const gain = 0.32 * (cells / 4) ** -0.19;
   for (let y = 0; y < size; y++) {
     const j = Math.floor(y * scale),
       v = fade(y * scale - j);
@@ -21,14 +22,18 @@ for (let cells = 4; cells <= size; cells *= 2) {
         u = fade(x * scale - i);
       const low = T.MathUtils.lerp(at(i, j), at(i + 1, j), u);
       const high = T.MathUtils.lerp(at(i, j + 1), at(i + 1, j + 1), u);
-      field[y * size + x] += T.MathUtils.lerp(low, high, v) * 0.32 * (cells / 4) ** -0.19;
+      field[y * size + x] += T.MathUtils.lerp(low, high, v) * gain;
     }
   }
 }
 const noise = tex(size, size, (c) => {
   const data = c.createImageData(size, size);
   for (let i = 0; i < field.length; i++) {
-    data.data.set([128 + field[i]! * 255, rng() * 255, rng() * 255, 255], 4 * i);
+    const j = i * 4;
+    data.data[j] = 128 + field[i]! * 255;
+    data.data[j + 1] = rng() * 255;
+    data.data[j + 2] = rng() * 255;
+    data.data[j + 3] = 255;
   }
   c.putImageData(data, 0, 0);
 });
@@ -36,6 +41,8 @@ noise.wrapS = noise.wrapT = T.RepeatWrapping;
 noise.colorSpace = T.NoColorSpace;
 export const weather = noise;
 
+// Distance to a panel edge depends only on the shared atlas dimensions.
+const edgeWear = Float64Array.from({ length: size / 2 }, (_, i) => Math.exp(-i * 0.16));
 export function enamel(base: string, wear: number, seed: number, wood = false) {
   const r = random(seed);
   const rgb = new T.Color(base).convertLinearToSRGB();
@@ -48,15 +55,16 @@ export function enamel(base: string, wear: number, seed: number, wood = false) {
         const n = field[(i + shift) % field.length]!;
         const streak = field[(Math.floor(y / 9) * size + x + shift) % field.length]!;
         const g = r() - 0.5;
-        const edge = Math.exp(-Math.min(x, y, size - 1 - x, size - 1 - y) * 0.16);
+        const edge = edgeWear[Math.min(x, y, size - 1 - x, size - 1 - y)]!;
         const corroded = n + 0.48 * streak + g * 0.16 + edge * 0.18 > 0.53 - wear;
         const light =
           255 * (0.95 + (0.32 + wear * 2.4) * (n + 0.2 * g + streak * (wood ? 1.4 : 0.43)) - edge * 0.18);
         const rust = corroded ? 0.26 + r() * 0.23 : 1;
-        pixels.data.set(
-          [rgb.r * light * rust + (corroded ? 35 : 0), rgb.g * light * rust, rgb.b * light * rust, 255],
-          i * 4,
-        );
+        const j = i * 4;
+        pixels.data[j] = rgb.r * light * rust + (corroded ? 35 : 0);
+        pixels.data[j + 1] = rgb.g * light * rust;
+        pixels.data[j + 2] = rgb.b * light * rust;
+        pixels.data[j + 3] = 255;
       }
     c.putImageData(pixels, 0, 0);
     if (wood) {
@@ -195,7 +203,9 @@ export function paving(scene: T.Scene) {
               *(.16+.84*smoothstep(0.,.72,length(max(abs(island)-vec2(.8,1.24),0.))));
           float grit=.95+cracks*1.6+.51*(grain.g-.5)+.72*(coarse.r-.5);
           vec3 c=stone*mix(grit,1.,.44*road)*(.45+.55*seam)*(1.-.4*wet);
-          c+=min(mirror,vec3(2.5))*(.08+.39*wet)+shine*vec3(1.14,.74,.47)*(.13+.71*wet);
+          // A thin film of water catches more sky at grazing angles.
+          float grazing=1.-cameraPosition.y/max(.1,length(vec3(eye,cameraPosition.y)));
+          c+=min(mirror,vec3(2.5))*(.08+(.32+.16*grazing*grazing)*wet)+shine*vec3(1.14,.74,.47)*(.13+.71*wet);
           c=mix(c*ao,vec3(.087,.078,.08),smoothstep(14.,60.,dist));
           gl_FragColor=vec4(c,1.);
         }`,

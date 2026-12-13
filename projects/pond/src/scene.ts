@@ -57,16 +57,25 @@ export async function createScene(canvas:HTMLCanvasElement,s:Settings,onError:(m
  const data:Record<View,[number[],number[]]>={garden:[[8.8,5.2,13.6],[0,.3,-1]],waterline:[[.8,1.05,7.3],[0,.2,-4.5]],dive:[[0,-.58,5.7],[-1,-.7,-1.8]],lilies:[[-3.1,1.6,5.5],[-5.2,.08,2.7]]};endPos.fromArray(data[next][0]);endTarget.fromArray(data[next][1]);if(mobile&&next==='garden')endPos.multiplyScalar(1.12);travel=0;invalidate();}
  // Authoring hook: repeat the exact user-selected camera for profiling and preview captures.
  function setCapturePose(position:T.Vector3Tuple,target:T.Vector3Tuple){travel=-1;s.roam=false;camera.position.fromArray(position);orbit.target.fromArray(target);orbit.update();invalidate();}
+ let lastHour=NaN,lastRain=false,lastGlow=NaN,day=0;
  function frameDraw(dt:number){
- if(!s.paused){uTime.value+=dt;life?.update(dt,s.activity,s.breeze);drifting.update(s.breeze);if(s.rain){rainTick+=dt;if(rainTick>.13){rainTick=0;water.ripple((rand()-.5)*15,(rand()-.5)*10,.24);}}}
+ if(!s.paused){uTime.value+=dt;life?.update(dt,s.activity,s.breeze);drifting.update(s.breeze,dt);if(s.rain){rainTick+=dt;if(rainTick>.13){rainTick=0;water.ripple((rand()-.5)*15,(rand()-.5)*10,.24);}}}
  if(travel>=0){travel=Math.min(travel+dt/2.6,1);const ease=travel*travel*(3-2*travel);camera.position.lerpVectors(startPos,endPos,ease);orbit.target.lerpVectors(startTarget,endTarget,ease);if(travel===1)travel=-1;}
- orbit.autoRotate=s.roam&&!s.paused&&travel<0&&view==='garden';orbit.autoRotateSpeed=.22;orbit.update();
+ orbit.autoRotate=s.roam&&!s.paused&&travel<0&&view==='garden';orbit.autoRotateSpeed=.22;orbit.update(dt);
  // Orbit limits alone depend on the target height. Enforce terrain clearance
  // after zoom, damping and preset travel as well, while retaining the dive view.
  const floorY=terrainHeight(camera.position.x,camera.position.z);
  if(camera.position.y<floorY+.22){camera.position.y=floorY+.22;camera.lookAt(orbit.target);}
- const angle=(s.hour-6)/12*Math.PI,day=T.MathUtils.smoothstep(Math.sin(angle),-.12,.22);sun.position.set(Math.cos(angle)*19,Math.max(1.5,Math.sin(angle)*25),-7);const lightAmount=dream.target?s.glow:0;sun.intensity=day*(s.rain?1.25:2.8*(1.+lightAmount*.12));sun.color.setRGB(1,.73+.23*day-lightAmount*day*.035,.49+.36*day-lightAmount*day*.12);hemi.intensity=.45+day*(1.1-lightAmount*.10);world.environmentIntensity=.25+day*.4;skyMat.uniforms.top!.value.set(day>.5?'#86b9c6':'#26394f');skyMat.uniforms.bottom!.value.set(day>.5?'#dedfc7':'#c2a087');water.uniforms.uSun.value.copy(sun.position).normalize();water.uniforms.uSunColor.value.copy(sun.color).multiplyScalar(day);rain.visible=s.rain;backdrop.update(day,s.rain);
- const under=camera.position.y<0;fogColor.set(under?(lightAmount>0?'#42684f':'#1c5148'):day>.5?'#bbd0c1':'#4b6169');(world.fog as T.FogExp2).color.copy(fogColor);(world.fog as T.FogExp2).density=under?(.025+(1-s.clarity)*.035+lightAmount*.024):s.rain?.023:.009;// Refraction, reflection and final color share one fully updated world pose.
+ // Time of day and weather change through controls, independently of camera movement.
+ const lightAmount=dream.target?s.glow:0;
+ if(lastHour!==s.hour||lastRain!==s.rain||lastGlow!==lightAmount){
+ lastHour=s.hour;lastRain=s.rain;lastGlow=lightAmount;
+ const angle=(s.hour-6)/12*Math.PI;
+ day=T.MathUtils.smoothstep(Math.sin(angle),-.12,.22);
+ sun.position.set(Math.cos(angle)*19,Math.max(1.5,Math.sin(angle)*25),-7);sun.intensity=day*(s.rain?1.25:2.8*(1.+lightAmount*.12));sun.color.setRGB(1,.73+.23*day-lightAmount*day*.035,.49+.36*day-lightAmount*day*.12);hemi.intensity=.45+day*(1.1-lightAmount*.10);world.environmentIntensity=.25+day*.4;skyMat.uniforms.top!.value.set(day>.5?'#86b9c6':'#26394f');skyMat.uniforms.bottom!.value.set(day>.5?'#dedfc7':'#c2a087');water.uniforms.uSun.value.copy(sun.position).normalize();water.uniforms.uSunColor.value.copy(sun.color).multiplyScalar(day);rain.visible=s.rain;backdrop.update(day,s.rain);
+ renderer.shadowMap.needsUpdate=true;
+ }
+ const under=camera.position.y<0;fogColor.setHex(under?(lightAmount>0?0x42684f:0x1c5148):day>.5?0xbbd0c1:0x4b6169);(world.fog as T.FogExp2).color.copy(fogColor);(world.fog as T.FogExp2).density=under?(.025+(1-s.clarity)*.035+lightAmount*.024):s.rain?.023:.009;// Refraction, reflection and final color share one fully updated world pose.
  sunGlow.update(camera,sun.position,day,s.rain,dream.target?s.glow:0);
  hydrangeas?.update(camera);azaleas?.update(camera);world.updateMatrixWorld();dream.render(()=>water.render(s.paused?0:dt,lightAmount),s.glow,day,s.rain,under);frames++;
  if(!detailsStarted){detailsStarted=true;performance.mark('pond:first-frame');resolveFirstFrame();detailsTimer=window.setTimeout(()=>{void startDetails();},0);}

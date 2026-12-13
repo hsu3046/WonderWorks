@@ -1,6 +1,12 @@
 # 구조
 
-현재는 세 프로젝트를 독립 실행 상태로 유지하고, 별도 Three.js 갤러리에서 통합 소개한다.
+34개 작품을 별도로 실행하고 갤러리에서 통합 소개한다. Fruit Jelly는 두 화면을 제공해 작품 경로는 총 35개다. 루트 빌드는 작품 빌드, 갤러리용 복사본 생성, 소스 ZIP 생성, 정적 페이지 생성과 검증 순서로 진행한다.
+
+- 작품 목록과 URL은 `projects/gallery/src/catalog.ts`와 `november.ts`에서 관리한다.
+- `prepare-works.mjs`는 [공통 조작 UI](CONTROLS.md)를 복사본에만 넣는다. 단독 작품의 의존성은 그대로 유지한다.
+- `discovery.ts`는 [검색 정보](SEO.md)와 안내문을 만든다. 메인 페이지의 [30초 영상](VIDEO-PREVIEWS.md)은 작품 렌더러를 실행하지 않는다.
+
+## Bubble Day
 
 ```text
 projects/shabon/
@@ -51,15 +57,9 @@ docs/
 - `public/downloads`: 프로젝트별 소스 ZIP과 갤러리 소스. 신규 코드 GPL과 원본 출처 예외를 구분.
 - 포트: Shabon 4173 / Fish 4174 / Gallery 4175. 각 기존 서버와 원본은 유지.
 
-### Frozen previews (2026-09-29)
+### 미리보기
 
-`gallery/src/previews.ts` owns candidate selection, max 2 desktop / 1 mobile resident iframes, sequential warmup, pause/play, snapshot caching, variant changes, and hidden/modal/offscreen release. `preview-runtime.js` uses same-origin/source-checked postMessage with renderer-owned adapters. On pause it cancels animation, draws once and captures a WebP Blob at quality .95; the parent decodes before removing an iframe. Snapshots are cached per variant and object URLs revoked on replacement/disposal.
-
-Gallery Shabon copy tracks/cancels its RAF and resets its time baseline on resume; normal original Shabon is unchanged. Copied Jelly uses its existing native suspend/wake API; nudge timer runs only during play. Fish exposes a preview-query-only registration using its existing animation-loop lifecycle. Previews use 2× backing resolution capped at 1.6M pixels (Fish 1.8M). Gallery credits: © 2026 AIB Inc. / https://www.aib.vote.
-
-### Current card preview architecture — video replacement (2026-09-29)
-
-The frozen-renderer card approach above is superseded after user-reported transition instability. Gallery cards now share ONE muted HTMLVideoElement, inserted only after intentional hover. No experiment iframe or renderer is mounted for cards. MP4 H.264 / 30fps clips show actual local canvas recordings. JPEG posters are 1440×1028; video sizes are 1152×824 for Shabon/Ocean and 1440×1028 for Jelly. `previews.ts` owns request generations, play rejection/error fallback, actual playing-event labels, reset-on-leave with immediate first-frame poster restoration, and offscreen/hidden resource release. Full 3D runs on the standalone page reached through Open experience; gallery detail dialogs were removed on 2026-10-03.
+`previews.ts`가 데스크톱 호버와 버튼 재생을 담당한다. 호버 예고편은 커서가 나가면 멈춘다. 사용자가 직접 시작한 클립은 재생 종료, 중지, 화면 이탈, 탭 전환 또는 버전 변경 때 해제한다. 이전 요청이 나중에 끝나도 새 클립의 재생 상태에 영향을 주지 않도록 요청 번호를 비교한다.
 
 ## Chroma Motion
 

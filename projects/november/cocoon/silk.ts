@@ -128,6 +128,8 @@ export function silkMaterials(weave: T.Texture) {
         float core=1.-smoothstep(.24,1.05,length(p*vec2(3.3,1.64))+.16*(density-.5));
         float beam=.65+.35*sin(local.y*3.+1.);
         vec3 silk=vec3(.82,.73,.62)*(.063+.54*key+.38*wrap+.24*rim);
+        // A fine grazing highlight follows the lit side of the individual threads.
+        silk+=vec3(.24,.19,.14)*rim*key*smoothstep(.46,.82,scatter);
         silk+=vec3(.14,.061,.014)*ambient;
         silk*=1.-.51*core;
         vec3 light=mix(vec3(1.,.71,.36),vec3(1.,.247,.018),clamp(heat,0.,1.));

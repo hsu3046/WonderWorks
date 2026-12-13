@@ -12,15 +12,15 @@ The root build compiles every study, prepares gallery copies, generates download
 
 ## Search and sharing
 
-`vite.config.ts` uses `src/render.ts` to prerender the catalog into the initial HTML. Real links open the experiences directly, with or without JavaScript. Specifications, source downloads, licenses and credits are included in the main page. The build adds canonical URLs, Open Graph/Twitter metadata, Organization/WebSite/CollectionPage structured data, robots.txt and sitemap.xml. The canonical origin comes from `PUBLIC_SITE_URL` or Vercel's production domain environment variable.
+`vite.config.ts` uses `src/render.ts` to prerender the catalog into the initial HTML. Real links open the experiences directly, with or without JavaScript. Specifications, source downloads, licenses and credits are included in the main page. The build adds canonical URLs, Open Graph/Twitter metadata, Organization/WebSite/CollectionPage structured data, robots.txt, llms.txt and sitemap.xml for all 29 public URLs. The canonical origin comes from `PUBLIC_SITE_URL` or Vercel's production domain environment variable.
 
 ## Design and behavior
 
 - Real Three.js chrome/glass sculpture, physical materials, environment lighting and pointer parallax.
 - Card previews use silent, prerecorded footage of the actual experiments. One shared HTML video player serves the entire gallery. No artwork iframe or simulation is initialized by scrolling or hovering.
-- Hover starts the selected clip from the beginning; leaving immediately restores its first-frame poster and resets playback to zero. Switching, offscreen and hidden transitions release the video source. Citrus footage shows pulling, release and bouncing; Watermelon includes a knife cut and an independently moving piece.
-- The hero pauses while a clip is preparing/playing. Reduced motion and touch-only input keep static posters; direct links to the full experiences remain accessible.
-- Main cards include an experience description, creator credit, technologies, specifications, direct Open experience link, license and Download source link.
+- Hover starts a 30-second clip. Leaving restores the poster. Explicit playback continues until stopped, ended or scrolled out of view. Switching, offscreen and hidden transitions release the video source. Citrus footage shows pulling, release and bouncing; Watermelon includes a knife cut and an independently moving piece.
+- The hero pauses while a clip is preparing/playing. Reduced motion and touch-only input use an explicit Preview button; direct links to the full experiences remain accessible.
+- Main cards include an experience description, technologies, specifications, direct Open experience link, license and Download source link.
 - Citrus and Watermelon share one project with two variations.
 - Credits and licenses appear inline on the main page. Links preserve normal keyboard navigation, modifier clicks and browser history. Reduced-motion preferences disable hover autoplay and continuous hero motion.
 - Actual screenshots provide thumbnails and loading fallbacks. Ocean Shoal requires WebGPU.
@@ -33,6 +33,6 @@ New gallery code: GNU GPL v3, Copyright © 2026 AIB Inc. (https://www.aib.vote).
 
 Card playback lives in `src/previews.ts`. `src/catalog.ts` contains movie/poster paths. `public/media/previews` holds H.264 MP4 clips and matching high-resolution JPEG posters, captured from the actual implementations. The iframe protocol in `scripts/preview-runtime.js` is retained for capture tooling; gallery cards do not use it.
 
-Creator credits appear on cards and the inline Credits and licenses section, driven by `src/catalog.ts`. See [CREDITS.md](CREDITS.md): visual recreations use Inspired by, while Bubble Day uses Original code by.
+Creator profiles appear in the inline Credits and licenses section, driven by `src/catalog.ts`. See [CREDITS.md](CREDITS.md): visual recreations use Inspired by, while Bubble Day uses Original code by.
 
-Phosphor regular SVG icons are bundled as local inline symbols. Experience links open directly in a new tab; artwork links have no overlay arrow. Card creator names and the footer copyright have no icon; other external links use link-simple; navigation and source downloads use the appropriate arrow and download icons. Pinned upstream sources and the original MIT license are in `src/icons/`. No icon font or package installation is required.
+Phosphor regular SVG icons are bundled as local inline symbols. Experience links open directly in a new tab; artwork links have no overlay arrow. The shared study toolbar uses the same weight and glyphs. See [Controls](../../docs/CONTROLS.md). Pinned upstream sources and the original MIT license are in `src/icons/`. No icon font or package installation is required.

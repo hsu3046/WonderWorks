@@ -172,7 +172,7 @@ export function createEnvironment(scene:T.Scene,settings:Settings,u:LivingUnifor
  const snowGeo=new T.BufferGeometry(),snowP=new Float32Array(4000*3);
  for(let i=0;i<4000;i++)snowP.set([(rng()-.5)*40,rng()*20,(rng()-.5)*35],i*3);snowGeo.setAttribute('position',new T.BufferAttribute(snowP,3));
  const snowU={uTime:u.time,uWind:u.wind,uOpacity:{value:0},uPixel:{value:1}};
- const snowMat=new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:snowU,vertexShader:`uniform float uTime,uWind,uPixel;void main(){vec3 p=position;p.y=mod(p.y-uTime*(.6+fract(p.x)*.8)+1000.,20.);p.x+=sin(uTime*.7+p.z)*.55+uWind*(20.-p.y)*.35;p.z+=sin(uTime*.5+p.x)*.3;vec4 mv=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mv;gl_PointSize=clamp(112./-mv.z,3.5,14.)*uPixel;}`,fragmentShader:'uniform float uOpacity;void main(){float r=length(gl_PointCoord-.5);if(r>.5)discard;gl_FragColor=vec4(.93,.96,1.,exp(-10.*r*r)*(1.-smoothstep(.34,.5,r))*.88*uOpacity);}' });
+ const snowMat=new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:snowU,vertexShader:`uniform float uTime,uWind,uPixel;void main(){vec3 p=position;p.y=mod(p.y-uTime*(.6+fract(p.x)*.8)+1000.,20.);p.x+=sin(uTime*.7+p.z)*.55+sin(uTime*1.19+position.y)*.14+uWind*(20.-p.y)*.35;p.z+=sin(uTime*.5+p.x)*.3;vec4 mv=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mv;gl_PointSize=clamp(112./-mv.z,3.5,14.)*uPixel;}`,fragmentShader:'uniform float uOpacity;void main(){float r=length(gl_PointCoord-.5);if(r>.5)discard;gl_FragColor=vec4(.93,.96,1.,exp(-10.*r*r)*(1.-smoothstep(.34,.5,r))*.88*uOpacity);}' });
  const snow=new T.Points(snowGeo,snowMat);snow.frustumCulled=false;scene.add(snow);resources.push(snowGeo,snowMat);
  const lightning=new T.Group();scene.add(lightning);
  const boltMat=new T.LineBasicMaterial({color:new T.Color(3,4,5),transparent:true,opacity:1,toneMapped:false});resources.push(boltMat);
@@ -182,6 +182,7 @@ export function createEnvironment(scene:T.Scene,settings:Settings,u:LivingUnifor
   const g=new T.BufferGeometry().setFromPoints(points);resources.push(g);lightning.add(new T.Line(g,boltMat));
  }
  let flash=0,thunderId=-1,stormAge=0;
+ const middaySun=new T.Color('#ffdc9d'),clearSky=new T.Color('#c2d9ed'),clearFog=new T.Color('#b5bea7');
  const warmSun=new T.Color('#ffaa65'),cloudSky=new T.Color('#798b9f'),sunsetFog=new T.Color('#b9a086'),cloudFog=new T.Color('#74828d'),nightFog=new T.Color('#142031'),fogColor=new T.Color();
  function update(dt:number,onThunder:()=>void){
   const day=smooth(5,8,settings.hour)*(1-smooth(18.5,21,settings.hour));
@@ -194,10 +195,10 @@ export function createEnvironment(scene:T.Scene,settings:Settings,u:LivingUnifor
   lightning.visible=flash>0;lightningLight.intensity=flash*7;skyUniforms.uFlash.value=flash;
   const h=settings.hour/24*Math.PI*2-Math.PI/2;
   sun.position.set(Math.cos(h)*-13,Math.max(3,Math.sin(h)*16),10);sun.intensity=(.12+day*3.1)*(1-cloud*.8);
-  sun.color.set('#ffdc9d').lerp(warmSun,sunset*.6);
+  sun.color.copy(middaySun).lerp(warmSun,sunset*.6);
   moonlight.intensity=.9*(1-day)*(1-cloud*.65);
-  hemi.intensity=.35+day*(1.6-cloud*.5);hemi.color.set('#c2d9ed').lerp(cloudSky,cloud);
-  fogColor.set('#b5bea7').lerp(sunsetFog,sunset*.5).lerp(cloudFog,cloud).lerp(nightFog,1-day);
+  hemi.intensity=.35+day*(1.6-cloud*.5);hemi.color.copy(clearSky).lerp(cloudSky,cloud);
+  fogColor.copy(clearFog).lerp(sunsetFog,sunset*.5).lerp(cloudFog,cloud).lerp(nightFog,1-day);
   (scene.fog as T.FogExp2).color.copy(fogColor);(scene.fog as T.FogExp2).density=.013+cloud*.01;
   rainU.uOpacity.value=T.MathUtils.damp(rainU.uOpacity.value,wet?storm?.44:.28:0,2,dt);rain.visible=rainU.uOpacity.value>.005;spray.visible=rain.visible;
   rainU.uPixel.value=Math.min(devicePixelRatio,2);rainU.uStrength.value=T.MathUtils.damp(rainU.uStrength.value,storm?1:0,2,dt);

@@ -127,7 +127,10 @@ void main(){
   band=mix(band,uRibbonShade,pow(clamp(vLocal.x*.5+.5,0.,1.),1.8)*pow(1.-x,2.)*.99);
  }
  col=mix(col,band,vRibbon);
+ // A broad softbox rolls across the curved sides, leaving the flat caps clean.
+ float rim=1.-abs(n.z);
  col*=.96+.04*abs(n.z);
+ col+=vec3(.05,.044,.038)*rim*rim*max(0.,n.y*.65-n.x*.75);
  col+=(hash(gl_FragCoord.xy)-.5)*uGrain;
  gl_FragColor=vec4(max(col,vec3(0.)),1.);
  #include <colorspace_fragment>
@@ -155,15 +158,21 @@ export function createMorph(s:Settings){
    uRibbonRoll:{value:0},uRibbonWarm:{value:new THREE.Color()},uRibbonPink:{value:new THREE.Color()},uRibbonCream:{value:new THREE.Color()},uRibbonCool:{value:new THREE.Color()},uRibbonShade:{value:new THREE.Color()},uWarm:{value:new THREE.Color()},uLight:{value:new THREE.Color()},uDeep:{value:new THREE.Color()},uAccent:{value:new THREE.Color()},uGrain:{value:s.grain}},
  }));
  materials.forEach(material=>{const mesh=new THREE.Mesh(geometry,material);mesh.frustumCulled=false;group.add(mesh);});
+ // Sign only depends on the endpoints and deformation settings, never the clock.
+ let cachedFrom:SequenceMode|undefined,cachedAmplitude=NaN,cachedTwist=NaN;
  let lastPalette:Settings['palette']|undefined;
  function update(time:number,width:number){
   const state=sequenceFrame(time),colors=palettes[s.palette];
+  const changed=cachedFrom!==state.from||cachedAmplitude!==s.amplitude||cachedTwist!==s.twist;
+  cachedFrom=state.from;cachedAmplitude=s.amplitude;cachedTwist=s.twist;
   materials.forEach((material,i)=>{
    const u=material.uniforms;
-   const midpoint=sceneDuration-transitionDuration/2;
-   const rotationSign=orientation(state.from,midpoint,i,qA).dot(orientation(state.to,-transitionDuration/2,i,qB))<0?-1:1;
+   if(changed){
+    const midpoint=sceneDuration-transitionDuration/2;
+    u.uRotationSign.value=orientation(state.from,midpoint,i,qA).dot(orientation(state.to,-transitionDuration/2,i,qB))<0?-1:1;
+   }
    const a=morphPose(state.from,state.fromTime,i,s.amplitude,s.twist,width),b=morphPose(state.to,state.toTime,i,s.amplitude,s.twist,width);
-   u.uRotationSign.value=rotationSign;u.uFrom.value=a.kind;u.uTo.value=b.kind;u.uMorph.value=state.blend;u.uWidth.value=width;u.uGrain.value=s.grain;
+   u.uFrom.value=a.kind;u.uTo.value=b.kind;u.uMorph.value=state.blend;u.uWidth.value=width;u.uGrain.value=s.grain;
    (u.uCenterA.value as THREE.Vector3).fromArray(a.center);(u.uCenterB.value as THREE.Vector3).fromArray(b.center);
    (u.uShapeA.value as THREE.Vector4).fromArray(a.shape);(u.uShapeB.value as THREE.Vector4).fromArray(b.shape);
    if(lastPalette!==s.palette){

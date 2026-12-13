@@ -1,0 +1,146 @@
+/* SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc. */
+:root {
+  --ww-type: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+  --ww-ink: #f7f6f0;
+  --ww-glass: rgb(21 23 27 / .88);
+  --ww-line: rgb(255 255 255 / .22);
+  --ww-accent: #ffab80;
+  --ww-size: 38px;
+}
+body[data-ww-work] :is(button, input, summary, select, output, textarea) {
+  font-family: var(--ww-type);
+  font-variant-numeric: tabular-nums;
+}
+body[data-ww-work] :is(button,a,input,textarea,select,summary):focus-visible {
+  outline: 2px solid var(--ww-accent);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 3px #15171b;
+}
+body[data-ww-work] button:is([disabled], [aria-disabled=true]) { cursor: default; opacity:.48 }
+body[data-ww-work] :is(button,summary) { touch-action:manipulation }
+body[data-ww-work] :is(button[data-helm], .touch-ride, #controls button) { touch-action:none }
+body[data-ww-work] button[hidden] { display:none!important }
+body[data-ww-work] :is(button.primary,.segmented button,.segments button,.chips button,button[data-ww-icon]) {
+  font-family:var(--ww-type);
+  font-weight:550;
+  line-height:1.25;
+  letter-spacing:.005em;
+}
+body[data-ww-work] :is(.segmented,.segments,.chips,.actions,.top-actions,#controls,#session) { gap:6px }
+body[data-ww-work] :is(.segmented button,.segments button,.chips button,.primary) { border-radius:12px }
+body[data-ww-work] :is(input[type=text],input[type=url],textarea) {border-radius:10px}
+body[data-ww-work] :is(button[data-ww-icon],button[data-ww-close])::before {
+  content:'';
+  display:inline-block;
+  width:17px;height:17px;
+  background:currentColor;
+  mask:var(--ww-icon) center / contain no-repeat;
+  flex:none;
+  vertical-align:-.32em;
+  margin-inline-end:6px;
+  pointer-events:none;
+}
+body[data-ww-work] :is(#chrome button,#controls button,#menu button,#ww-open,#ww-guide button,#settings-toggle,button.ww-compact) {
+  box-sizing:border-box;
+  min-height:var(--ww-size);
+  border:1px solid var(--ww-line);
+  border-radius:999px;
+  padding:8px 14px;
+  background:var(--ww-glass);
+  color:var(--ww-ink);
+  font:550 12px/1.25 var(--ww-type);
+  text-transform:none;
+  text-shadow:none;
+  letter-spacing:.005em;
+  cursor:pointer;
+  white-space:nowrap;
+  backdrop-filter:none;
+  transition:background-color .15s, color .15s, border-color .15s;
+}
+body[data-ww-work] :is(#chrome button,#controls button,#menu button,button.ww-compact)[aria-pressed=true],
+body[data-ww-work] :is(#ww-open,#ww-guide button,button.ww-compact):hover {
+  color:#17191e;background:#fcf8ee;border-color:#17191e30;
+}
+body[data-ww-work] :is(#ww-open,button.ww-compact,#ww-guide [data-ww-close]) {
+  display:inline-grid;
+  place-content:center;
+  min-width:0;
+  width:var(--ww-size);
+  height:var(--ww-size);
+  padding:0;
+  font-size:0;
+  flex:none;
+  gap:0;
+}
+body[data-ww-work] :is(#ww-open,button.ww-compact,#ww-guide [data-ww-close])::before {
+  width:20px;height:20px;margin:0;
+}
+body[data-ww-work] :is(.ww-compact > svg,#play > span,#save > span,#sound > span,#download > span,
+ #write-tab > span,#box-tab > span,#pause-symbol,#random-button svg,#guide-open .icon,#snapshot span,
+ [data-ww-work=pond] #settings-toggle span,[data-ww-work=lightning] #reset span,
+ [data-ww-work=crawler] #reset span[aria-hidden]) { display:none }
+body[data-ww-work] #ww-open {
+  position:absolute;right:max(16px,env(safe-area-inset-right));top:max(16px,env(safe-area-inset-top));
+  z-index:30;pointer-events:auto;box-shadow:0 2px 8px #0002;
+}
+body:is(.preview,.hidden-ui,.hide-ui,.ui-hidden,.cinema,[data-capture=true]) #ww-open,
+body:has(dialog[open],#settings:not([hidden]):not(details),#menu:not([hidden])) #ww-open {visibility:hidden}
+body[data-ww-work] #chrome header {padding-right:46px}
+body[data-ww-work] :is(header.hud,header.topbar) {padding-right:43px;gap:8px}
+body:is([data-ww-work=pond],[data-ww-work=foliage],[data-ww-work=lightning]) header {padding-right:46px;gap:10px}
+body:is([data-ww-work=dearly],[data-ww-work=bloom],[data-ww-work=cassette],[data-ww-work=prism],
+ [data-ww-work=chroma],[data-ww-work=origami],[data-ww-work=crawler],[data-ww-work=citrus],[data-ww-work=melon]) header {padding-right:74px;gap:10px}
+body[data-ww-work=ocean] #settings {right:68px;max-width:calc(100vw - 82px)}
+body[data-ww-work=shabon] #menuBtn {right:68px}
+body[data-ww-work=shabon] #snd {right:118px}
+body[data-ww-work=foil] header {padding-right:48px}
+body[data-ww-work=commerce-globe] #controls button.ollie {color:#15171b;background:#ffb586;min-width:86px}
+body[data-ww-work] #ww-guide {
+  box-sizing:border-box;position:fixed;inset:0;margin:auto;
+  max-height:min(88dvh,720px);width:min(440px,calc(100vw - 32px));height:fit-content;
+  overflow:auto;overscroll-behavior:contain;
+  padding:30px;border:1px solid var(--ww-line);border-radius:22px;
+  color:var(--ww-ink);background:#191b20;
+  text-align:left;text-transform:none;letter-spacing:0;word-break:normal;
+  font:400 15px/1.55 var(--ww-type);
+  box-shadow:0 30px 90px #0006;
+}
+body[data-ww-work] #ww-guide:not([open]) {display:none}
+#ww-guide::backdrop {background:#06070b85}
+#ww-guide h2 {font:600 28px/1.08 var(--ww-type);letter-spacing:-.04em;color:inherit;margin:0 39px 18px 0}
+#ww-guide p {font:inherit;letter-spacing:inherit;color:#dddfe5;white-space:normal;margin:0 0 20px}
+#ww-guide dl {margin:0;padding:0}
+#ww-guide dl div {display:grid;grid-template-columns:30% 1fr;gap:12px;border-top:1px solid #ffffff22;padding:11px 0}
+#ww-guide :is(dt,dd) {margin:0;font:500 13px/1.5 var(--ww-type);color:inherit}
+#ww-guide dt {color:#ffb68c}
+#ww-guide .ww-tech {font-size:12px;color:#b8beca;margin:14px 0}
+#ww-guide a {display:block;color:var(--ww-ink);font-size:14px;text-decoration:underline;text-underline-offset:4px;padding-block:8px}
+#ww-guide [data-ww-close] {position:absolute;top:18px;right:18px}
+#ww-fullscreen {margin-top:14px}
+@media (pointer:coarse),(max-width:700px) {
+  :root {--ww-size:42px}
+  body[data-ww-work] #ww-open {top:max(10px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right))}
+  body[data-ww-work] :is(#chrome button,#controls button,#settings-toggle) {padding:8px 10px;font-size:12px}
+  body[data-ww-work] :is(input:not([type=range],[type=checkbox],[type=color]),textarea) {font-size:16px}
+  body[data-ww-work] #chrome footer #controls {max-width:100%}
+  body[data-ww-work] :is(#chrome,#controls) button[data-ww-icon]::before {display:none}
+  body[data-ww-work] #ww-guide {padding:24px}
+  body[data-ww-work=harbor] #back span {display:none}
+  body[data-ww-work=harbor] #pause {font-size:0;width:42px;padding:0}
+  body[data-ww-work=harbor] #pause::before {margin:0}
+}
+@media(max-width:440px){
+  body:is([data-ww-work=bloom],[data-ww-work=prism],[data-ww-work=cassette]) header > span:last-child,
+  body[data-ww-work=crawler] header .maker {display:none}
+}
+@media (prefers-reduced-motion:reduce){body[data-ww-work] button {transition:none!important}}
+
+/* Keep the guide clear of controls in each film's top right corner. */
+body[data-ww-work=afterglow] #sound,
+body[data-ww-work=christmas] #tools header {margin-right:calc(var(--ww-size) + 12px)}
+body[data-ww-work=watershed] #music {right:calc(24px + var(--ww-size) + env(safe-area-inset-right))}
+body[data-ww-work=kyoto] header.ui {padding-right:calc(var(--side) + var(--ww-size) + 10px)}
+body[data-ww-work=gyeongbokgung] header {padding-right:calc(var(--ww-size) + 12px)}
+body[data-ww-work=gyeongbokgung] header .row {min-width:0}
+body:is([data-ww-work=afterglow],[data-ww-work=canopy],[data-ww-work=christmas],[data-ww-work=kyoto],[data-ww-work=watershed]) button[data-ww-icon] > svg {display:none}
+body:is([data-ww-work=afterglow],[data-ww-work=canopy],[data-ww-work=christmas],[data-ww-work=kyoto],[data-ww-work=watershed]) button[data-ww-icon]::before {margin:0}

@@ -4,8 +4,8 @@ import {noise,random,smooth} from './landscape.ts';
 import {SQUIRREL_BONES} from './squirrel-rig.ts';
 
 type CoatPart='body'|'tail'|'ear';
-const brown=new T.Color('#544b3d'),russet=new T.Color('#805231'),cream=new T.Color('#cec6b7'),dark=new T.Color('#26221b');
-const silver=new T.Color('#b0a58d');
+const brown=new T.Color('#543828'),russet=new T.Color('#9f5324'),cream=new T.Color('#f2d9ac'),dark=new T.Color('#26221b');
+const silver=new T.Color('#b17d49');
 const color=new T.Color();
 
 /** Short, low-contrast facial nap remains a filtered surface when individual hairs are subpixel. */
@@ -40,7 +40,7 @@ normal=normalize(abs(napDet)*normal-sign(napDet)*(dFdx(napHeight)*napR1+dFdy(nap
 
 /** Collapse only facial guard hairs below their projected footprint, without alpha dithering or LOD swaps. */
 export function createFurMaterial():T.MeshPhysicalMaterial {
-  const material=new T.MeshPhysicalMaterial({vertexColors:true,roughness:.93,side:T.DoubleSide,sheen:.29,sheenRoughness:.93,sheenColor:0xa78f6f});
+  const material=new T.MeshPhysicalMaterial({vertexColors:true,roughness:.93,side:T.DoubleSide,sheen:.16,sheenRoughness:.93,sheenColor:0xa78f6f});
   const viewportHeight={value:720},viewport=new T.Vector4();
   material.onBeforeCompile=shader=>{
     shader.uniforms.furViewportHeight=viewportHeight;
@@ -61,17 +61,22 @@ transformed-=furOffset*faceDetail*(1.0-smoothstep(.65,2.0,furPixels));
 
 /** Color follows anatomy: grizzled brown back, warm cheeks and a continuous pale chin/belly. */
 export function coatColor(p:T.Vector3,part:CoatPart,out:T.Color):T.Color {
-  if(part==='ear')return out.copy(brown).multiplyScalar(.83);
+  if(part==='ear')return out.copy(russet).lerp(cream,.14);
   const variation=noise(p.x*18+p.y*9,p.z*21),mottle=noise(p.x*53-p.y*17,p.z*47);
-  out.copy(brown).lerp(russet,.07+variation*.15);
-  if(part==='tail')return out.lerp(dark,smooth(1.30,2.10,p.z)*.37).multiplyScalar(.79+variation*.28+mottle*.22);
-  const face=1-smooth(-.75,-.57,p.z);out.lerp(russet,face*.28);
-  const belly=smooth(.025,-.19,p.y)*(1-smooth(.15,.29,Math.abs(p.x)))*(1-smooth(.76,1,p.z));
-  const chin=face*smooth(.105,-.055,p.y)*(1-smooth(.135,.23,Math.abs(p.x)));
+  out.copy(brown).lerp(russet,.19+variation*.21);
+  if(part==='tail'){
+    const band=smooth(1.02,1.58,p.z)*(1-smooth(1.68,1.95,p.z));
+    return out.lerp(dark,band*.77).lerp(cream,smooth(1.74,2.04,p.z)*.52).multiplyScalar(.76+variation*.32+mottle*.17);
+  }
+  const face=1-smooth(-.75,-.57,p.z);out.lerp(russet,face*.37);
+  const belly=smooth(.00,-.20,p.y)*(1-smooth(.09,.213,Math.abs(p.x)))*(1-smooth(.76,1,p.z));
+  const chin=face*smooth(.16,.012,p.y)*(1-smooth(.145,.28,Math.abs(p.x)));
   out.lerp(cream,Math.max(belly,chin)*.95);
-  // Slight socket shadow connects the aperture to the face without a contrasting pale ring.
+  // A buff cheek and a dark socket break up the profile in side light.
+  const cheek=((p.y-.131)/.077)**2+((p.z+1.01)/.206)**2;
+  out.lerp(cream,(1-smooth(.15,1.35,cheek))*smooth(.11,.21,Math.abs(p.x))*.82);
   const eye=((Math.abs(p.x)-.204)/.060)**2+((p.y-.231)/.080)**2+((p.z+1.014)/.081)**2;
-  out.lerp(dark,face*(1-smooth(.72,1.50,eye))*.12);
+  out.lerp(dark,face*(1-smooth(.72,2.05,eye))*.76);
   out.multiplyScalar(.86+variation*.17+mottle*.14);
   if(p.y>.21&&p.z>-.62)out.multiplyScalar(1-.11*Math.exp(-p.x*p.x*16));
   return out;
@@ -121,25 +126,25 @@ export function furGeometry(surface:T.BufferGeometry,count:number,part:CoatPart,
     if(part==='ear')flow.set(p.x*.7,1,.05);
     flow.addScaledVector(n,-flow.dot(n));if(flow.lengthSq()<.001)flow.set(1,0,0).cross(n);flow.normalize();
     across.crossVectors(n,flow).normalize();
-    const eye=((Math.abs(p.x)-.215)/.045)**2+((p.y-.233)/.058)**2+((p.z+1.019)/.067)**2;
-    const nose=(p.x/.052)**2+((p.y-.034)/.030)**2+((p.z+1.320)/.022)**2;
+    const eye=((Math.abs(p.x)-.222)/.070)**2+((p.y-.233)/.079)**2+((p.z+1.019)/.084)**2;
+    const nose=(p.x/.052)**2+((p.y-.034)/.030)**2+((p.z+1.219)/.026)**2;
     const eyeClearance=T.MathUtils.lerp(1,smooth(.72,1.8,eye)*smooth(.70,1.30,nose),facial);
     const muzzle=1-smooth(-1.24,-1.08,p.z);
-    const length=part==='tail'?.10+rng()*.148:part==='ear'?.012+rng()*.018:(.020+rng()*.041)*T.MathUtils.lerp(1,.62-muzzle*.20,facial)*eyeClearance;
+    const length=part==='tail'?.075+rng()*.126:part==='ear'?.007+rng()*.009:(.020+rng()*.041)*T.MathUtils.lerp(1,.62-muzzle*.20,facial)*eyeClearance;
     const width=(part==='tail'?.0017+rng()*.0023:.0008+rng()*.0015)*T.MathUtils.lerp(part==='body'?.88:1,.72,facial)*eyeClearance;
-    const lift=part==='tail'?.62:T.MathUtils.lerp(.28,.26,facial);
+    const lift=part==='tail'?.53:T.MathUtils.lerp(.28,.235,facial);
     // Bow above the skin, then settle toward the coat instead of ending as a straight bristle.
     mid.copy(p).addScaledVector(n,length*lift*.98).addScaledVector(flow,length*.43);
     tip.copy(p).addScaledVector(n,length*lift).addScaledVector(flow,length*.9);
     // Individual banded guard hairs break up the solid base coat without a repeating image texture.
     coatColor(p,part,baseColor);const band=rng(),pale=baseColor.r>.35&&baseColor.g>.30;
     baseColor.multiplyScalar(.57+rng()*.49);middleColor.copy(baseColor);
-    if(!pale)middleColor.lerp(band<.30?dark:silver,band<.30?.55:.26);
+    if(!pale)middleColor.lerp(band<.30?dark:silver,band<.30?.38:.13);
     else middleColor.multiplyScalar(1.12);
-    tipColor.copy(baseColor).lerp(band<.52?silver:dark,pale?.12:part==='tail'?.56:.44);
+    tipColor.copy(baseColor).lerp(band<.52?silver:dark,pale?.12:part==='tail'?.25:.19);
     if(facial>0){
       coatColor(p,part,color);baseColor.lerp(color,facial*.56);middleColor.lerp(color,facial*.52);
-      color.lerp(band<.52?silver:dark,.25);tipColor.lerp(color,facial);
+      color.lerp(band<.52?silver:dark,.12);tipColor.lerp(color,facial);
     }
     for(let j=0;j<5;j++){
       if(j<2)at.copy(p).addScaledVector(across,(j===0?-1:1)*width);

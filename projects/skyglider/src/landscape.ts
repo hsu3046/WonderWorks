@@ -20,12 +20,16 @@ export const mesas = [
 ];
 export function naturalHeight(x:number,z:number):number {
   let height=-11;
+  // All mesas share the same local erosion field.
+  const erosion=(fbm(x*.037,z*.037)-.5)*.25+(noise(x*.14,z*.14)-.5)*.035;
+  const relief=(fbm(x*.027+17,z*.027)-.5)*22;
+  const ridge=(noise(x*.20,z*.20)-.5)*2.7;
   for(const m of mesas){
     const dx=(x-m.x),dz=(z-m.z)*1.03;
-    const edge=Math.hypot(dx,dz)/m.r+(fbm(x*.037,z*.037)-.5)*.25+(noise(x*.14,z*.14)-.5)*.035;
-    const top=m.h+(fbm(x*.027+17,z*.027)-.5)*22;
+    const edge=Math.hypot(dx,dz)/m.r+erosion;
+    const top=m.h+relief;
     const cliff=1-smooth(.81,1.09,edge);
-    height=Math.max(height,-11+(top+11)*cliff+(noise(x*.20,z*.20)-.5)*2.7*smooth(.1,.8,cliff));
+    height=Math.max(height,-11+(top+11)*cliff+ridge*smooth(.1,.8,cliff));
   }
   return height+(noise(x*.31,z*.31)-.5)*.65;
 }

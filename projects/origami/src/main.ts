@@ -18,7 +18,9 @@ let renderer:THREE.WebGLRenderer|undefined;
 try{renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:false});}catch{loading.textContent='The 3D view is unavailable. Try a browser that supports WebGL.';}
 if(renderer)start(renderer);
 function start(renderer:THREE.WebGLRenderer){
- renderer.setClearColor(0x000000,0);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+ renderer.setClearColor(0x000000,0);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFShadowMap;
+ // The lamp and paper stay fixed while the visitor orbits a paused fold.
+ renderer.shadowMap.autoUpdate=false;
  renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
  stage.prepend(renderer.domElement);
  const scene=new THREE.Scene();const camera=new THREE.PerspectiveCamera(32,1,.1,60);camera.position.set(4.3,3.4,-5.6);
@@ -57,6 +59,7 @@ function start(renderer:THREE.WebGLRenderer){
   replaceAttribute(hinge.geometry,'position',data.crease,3);hinge.geometry.computeBoundingSphere();hinge.computeLineDistances();hinge.visible=value<1&&data.fraction<.1;
   // The finishing mesh has no rank offsets. Keep its coincident edges subtle.
   wire.material.opacity=data.step<38 ? .48 : .14;
+  renderer.shadowMap.needsUpdate=true;
   geometryDirty=false;
  }
  // The finale has its own clock. Keep the lesson at 100% and leave
@@ -67,6 +70,7 @@ function start(renderer:THREE.WebGLRenderer){
  let flightTime:number|undefined;
  function land(){
   if(flightTime===undefined)return;
+  renderer.shadowMap.needsUpdate=true;
   flightTime=undefined;
   if(flock)flock.root.visible=false;
   group.visible=true;
@@ -92,6 +96,7 @@ function start(renderer:THREE.WebGLRenderer){
   flightTime+=dt;
   if(flightTime<0)return;
   if(waiting)launch();
+  renderer.shadowMap.needsUpdate=true;
   if(flightTime>=flightDuration){land();return;}
   const sky=THREE.MathUtils.smoothstep(flightTime,0,1.6)*(1-THREE.MathUtils.smoothstep(flightTime,8.45,flightDuration));
   stage.parentElement!.style.setProperty('--sky',String(sky));

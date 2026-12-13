@@ -29,16 +29,33 @@ export function createHeroTree(material:T.Material,foliage:T.Texture){
   for(const branch of [CLIMB_TRUNK,RUN_BRANCH,TOP_BRANCH])wood.add(contactBranch(branch,material));
   // The crown junction conceals the planar branch end while staying below the standing contact surface.
   const crownJoint=new T.Mesh(new T.SphereGeometry(.80,20,12),material);crownJoint.position.set(...CLIMB_TRUNK.b);crownJoint.scale.set(1,1.10,1);wood.add(crownJoint);
+  // Start each curved continuation inside the straight, walkable limb. The two
+  // end rings have different tangents, so sharing a centre alone leaves a gap.
+  function join(branch:typeof RUN_BRANCH|typeof TOP_BRANCH):Coordinate{
+    const tip=new T.Vector3(...branch.b),axis=tip.clone().sub(new T.Vector3(...branch.a)).normalize();
+    return tip.addScaledVector(axis,-branch.tipRadius).toArray();
+  }
   const boughs:Array<{points:Coordinate[];r:number}>= [
     {points:[[-12,80,65],[-18,82,70],[-24,86,75],[-29,92,78]],r:1.35},
     {points:[[-11.6,85.5,64.7],[-16,87,59],[-20,91,52],[-22,96,49]],r:1.12},
     {points:[[-11.4,89,64.5],[-11,91,72],[-2,95,77],[6,99,78]],r:.92},
     {points:[[-10.9,97,64.2],[-16,99,67],[-20,102,71],[-23,103,73]],r:.66},
     {points:[[-10.8,99,64],[-14,100.6,58],[-18,103,53],[-21,104,50]],r:.58},
-    {points:[RUN_BRANCH.b,[4,81,64],[6,84,66]],r:RUN_BRANCH.tipRadius},
-    {points:[TOP_BRANCH.b,[-7.6,107.1,55.2],[-6.8,107.2,54.2]],r:TOP_BRANCH.tipRadius},
+    {points:[join(RUN_BRANCH),[2.45,78.87,63.71],[4.8,79.3,62.2],[7,83,61]],r:RUN_BRANCH.tipRadius},
+    {points:[join(TOP_BRANCH),[-8.26,107.05,56.04],[-7.6,107.1,55.2],[-6.8,107.2,54.2]],r:TOP_BRANCH.tipRadius},
   ];
   const crowns:Array<{point:Coordinate;size:number}>=[];
+  // Fork away from the climbing side, leaving the launch and the camera path clear.
+  for(const points of [
+    [[-10.5,105.8,63.8],[-12.2,106.6,64],[-14.1,109,65.2],[-15.9,109.7,65.4]],
+    [[-12.2,106.6,64],[-13.8,107.2,62.7],[-14.3,108.7,61.3]],
+    [[-9,106.7,58.5],[-10.7,106.4,57.6],[-11.8,107.4,56.4]],
+    [[-.5,78.5,64.1],[1.1,78.6,61.7],[4.5,79.3,59.2]],
+    [[1.1,78.6,61.7],[2,79.6,62.1],[4.2,79.6,61.7]]
+  ] as Coordinate[][]){
+    wood.add(curvedBranch(points,points.length===4?.52:.2,.017,material));
+    crowns.push({point:points.at(-1)!,size:points.length===4?4.6:3.1});
+  }
   boughs.forEach((branch,i)=>{
     wood.add(curvedBranch(branch.points,branch.r,.025,material));
     const end=branch.points.at(-1)!;crowns.push({point:end,size:i===6?2.8:i===5?2.5:6.8});

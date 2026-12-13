@@ -1,5 +1,9 @@
 # ✳ Wonderworks
 
+[Play the collection](https://wonderworks.vercel.app) · [Setup](docs/SETUP.md) · [Rendering](docs/RENDERING.md) · [November and Golden Temple](docs/NOVEMBER-RENDERING.md) · [Controls](docs/CONTROLS.md) · [Recordings](docs/VIDEO-PREVIEWS.md) · [Search](docs/SEO.md)
+
+**34 works and 35 scenes.** AIB Inc. uses Three.js for real-time rendering, Blender for selected models and OpenAI’s GPT Astra and Anthropic’s Claude Fable in development. Each work lists its own techniques. The gallery needs no model API key.
+
 ## Tagline-en
 
 Step into a little wonder. Play with living 3D worlds, bend soft fruit, and explore the code that brings them to life.
@@ -27,11 +31,11 @@ A beautiful animation often leaves you wondering how it works. Wonderworks turns
 ## ✨ What It Does
 
 - **Explore living worlds** — Open each experiment as a full-screen interactive scene.
-- **Preview the movement** — Hover over a card to play real scene footage; moving away resets it to the first frame.
+- **Preview the movement** — Hover or choose Preview for 30 seconds of real scene footage. Touch and keyboard playback work with reduced motion.
 - **Play with materials** — Pull and slice fruit jelly, stir fish shoals and remix flowing geometric forms.
 - **Change the atmosphere** — Adjust sunlight, seasons, rain, snow and wind in the landscape studies.
 - **Look under the surface** — Read the rendering techniques and download each experiment's source.
-- **Follow the inspiration** — Find creator credits and separate asset-license notices alongside every study.
+- **Follow the inspiration** — Find creator profiles in [Credits](projects/gallery/CREDITS.md) and asset notices in source downloads.
 
 | Experiment | Explore | Main techniques |
 | --- | --- | --- |
@@ -44,8 +48,31 @@ A beautiful animation often leaves you wondering how it works. Wonderworks turns
 | Stillwater | Explore a garden pond, feed fish and startle a leaping frog | Blender morphs, PBR, reflection/refraction |
 | Fulgur | Direct branching lightning beneath a drifting thundercloud | Volumetric GLSL, seeded growth, HDR bloom |
 | Web Crawler | Give wireframe spiders a website and watch them eat its words | Canvas 2D, inverse kinematics, public HTML reader |
+| Skyglider | Take off from a treetop and glide along a coast | Flight physics, procedural terrain |
+| Foil Studio | Open and tilt a folded invitation | Paper folds, foil shading |
+| Bloom Studio | Turn a bouquet into a scannable QR code | Instancing, QR encoding |
+| Prism Studio | Inspect nine holographic finishes | GLSL, image textures |
+| Dearly | Stamp a letter and reopen it in a local letterbox | SVG, browser storage |
 | Cassette | Turn a translucent holographic cassette and watch the reels rewind | Three.js, original GLSL, physical materials |
+| Golden Temple | Change camera positions around a pond | Reflections, mesh LOD |
 | ORI | Fold and inspect a paper crane in 52 steps | Three.js, TypeScript, origami geometry |
+| The Abduction | Scrub through a rainy roadside encounter | Camera animation, wet asphalt |
+| Last Train · 01:17 AM | Follow a train into a flooded station | Mirrored views, water ripples |
+| WHITEOUT | Drift through snow | Vehicle physics, GPU snowfall |
+| Seaside Skate | Ride ramps by the sea | Board physics, ocean shading |
+| Cocoon | Turn a suspended silk form in the light | Depth of field, fibre rendering |
+| CD Collection | Leaf through 100 classic records | Hinged cases, iridescent discs |
+| Pendulum | Watch a pair of pendulums swing under stained glass | WebGPU, baked lighting |
+| Quarantine | Survive waves in a worn corridor | Instancing, optional WebRTC |
+| Membrane | Stretch a cell until it ruptures | Spring constraints, area recovery |
+| Tension | Move a dew-covered spiderweb | Breakable strands, refraction |
+| Afterglow | Watch the sun set on a lakeside drive | WebGPU, WGSL |
+| Kōenji · 17:23 | Follow the train along the platform | Three.js, Web Audio |
+| Watershed | Fly from the mountains to the sea | WebGL2, procedural terrain |
+| Under the Canopy | Follow an owl through the forest | Three.js, spatial audio |
+| The Night Before Christmas | Open a paper Christmas village | Three.js, bilingual captions |
+| 京都夜行 · Kyoto After Rain | Fly over the city after dark | WebGPU, PLATEAU |
+| A Day at Gyeongbokgung | Explore a palace through ten chapters and reference plates | Blender, 1080p film |
 
 ## 🚀 Try It Now
 
@@ -63,7 +90,7 @@ A beautiful animation often leaves you wondering how it works. Wonderworks turns
 | Search & sharing | Prerendered collection, canonical URLs, sitemap, Open Graph and JSON-LD |
 | Hosting | Vercel static gallery + bounded Node reader API for Web Crawler; no API keys required |
 
-Ocean Shoal, Pendulum and Afterglow require WebGPU and HTTPS or localhost. The other 3D studies require WebGL2. Actual performance varies with GPU and scene complexity. Bubble Day uses external Google Fonts.
+Ocean Shoal, Pendulum, Afterglow and Kyoto After Rain require WebGPU and HTTPS or localhost. The other 3D studies require WebGL2. Actual performance varies with GPU and scene complexity. Bubble Day uses external Google Fonts.
 
 ## 📦 Installation
 
@@ -77,10 +104,10 @@ npm run dev
 
 Open [http://127.0.0.1:4175](http://127.0.0.1:4175).
 
-`setup` installs the pinned, project-local toolchain under `projects/fish` and links the other TypeScript projects to it. `build` compiles the individual studies, prepares their gallery copies, creates source ZIPs and builds the gallery. Generated files are deliberately excluded from Git. Existing media previews and runtime models are included in the repository.
+`setup` installs the pinned, project-local toolchain under `projects/fish`, `projects/bloom` and `projects/golden-temple` and links the other TypeScript projects to the Fish toolchain. `build` compiles the individual studies, prepares their gallery copies, creates source ZIPs and builds the gallery. Generated files are deliberately excluded from Git. Existing media previews and runtime models are included in the repository.
 
 ```sh
-npm run check       # Strict type checks and fish/frog motion regression tests
+npm run check       # Type checks and study regression tests
 npm run build       # All experiments, downloads, static SEO and production gallery
 npm run preview     # Serve the production gallery locally
 ```
@@ -141,12 +168,3 @@ Stillwater fish models/textures are by [somitsu](https://sketchfab.com/somitsu),
 Visual inspiration is credited separately from code and asset ownership. See the complete [creator credits](projects/gallery/CREDITS.md).
 
 *Built by [AIB Inc.](https://www.aib.vote) · © 2026 AIB Inc.*
-
-
-Skyglider (study10) adds a flying-squirrel journey, tree-crown takeoff, alpine coast, waterfalls, local scenery and grounded walking. Its standalone source and asset notices are in `projects/skyglider`; the root build publishes it alongside all nine existing studies.
-
-Prism Studio (study 13) explores nine foil finishes with image upload/URL, tint, frame, tilt and PNG export — inspired by [@davidhaz](https://x.com/davidhaz). Dearly (study 14) adds illustrated stamps, worn postmarks and a local letterbox — inspired by [@raffiki_art](https://x.com/raffiki_art). Both are included in the root build and source downloads.
-
-The November collection adds studies 18–27, including two short films, a seaside skate park and an interactive silk simulation. Each opens separately from the gallery and includes a standalone source download. [Works, creators and technical notes](docs/NOVEMBER-STUDIES.md)
-
-[Afterglow (28)](docs/afterglow/README.md) follows a lakeside drive at sunset. Click to start a 40-second WebGPU loop with sound. Drag to look around and adjust the sun above the lake.

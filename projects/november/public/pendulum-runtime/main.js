@@ -291,7 +291,9 @@ export async function startExperiment(initialLight) {
 
   // Each bake first measures the sky (its light at this elevation) and the
   // glass (what it lets through).
+  let bakeRequest = 0;
   async function startBake() {
+    const request = ++bakeRequest;
     preparing = true;
     resize();
     showStatus('Tracing the light…', 0);
@@ -299,13 +301,26 @@ export async function startExperiment(initialLight) {
     stoneAlbedo(settings.weathering, materials.stone.color);
     for (const material of [materials.floor, materials.plainFloor]) material.color.setRGB(.38, .37, .35).lerp(new Color(.2, .2, .19), settings.weathering);
     // The glass only changes with the grisaille.
-    const measured = Promise.all([sky.update(), measuredGrisaille === settings.grisaille ? throughGlass : tint.measureGlass(renderer)]);
+    const measured = Promise.all([sky.update(), measuredGrisaille === settings.grisaille ? throughGlass : tint.measureGlass(renderer), bake.prepare()]);
     // sky.update() has aimed the sun at full strength already: its shadow
     // map and the map of the windows go with it now, not once the
     // measurements are back, or the frames drawn meanwhile (the first ones,
     // at load) have the sun through every wall and no glass in its way.
     fitSun();
-    const [, glassLight] = await measured;
+    let glassLight;
+    try {
+      [, glassLight] = await measured;
+    } catch (error) {
+      if (request !== bakeRequest) return;
+      if (!opening && bake.state === 'done') {
+        preparing = false;
+        resize();
+        showStatus(`Could not refresh lighting: ${error.message}`);
+        return;
+      }
+      throw error;
+    }
+    if (request !== bakeRequest) return;
     throughGlass = glassLight; measuredGrisaille = settings.grisaille;
     performanceInfo.glass = `${Math.round(throughGlass * 100)}% through the glass`;
     updateGlass();

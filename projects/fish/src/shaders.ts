@@ -34,33 +34,45 @@ fn causticField(p: vec2<f32>, t: f32) -> f32 {
       if (d < d1) { d2 = d1; d1 = d; } else { d2 = min(d2, d); }
     }
   }
-  // Broader, lower-contrast caustics keep the seabed gently illuminated.
-  let focus=pow(1.0-smoothstep(.0,.42,d2-d1),1.3);
+  // Filter the thin light folds as they recede.
+  let focus=pow(1.0-smoothstep(.0,.27,d2-d1),1.65);
   let footprint=max(length(dpdx(p)),length(dpdy(p)));
-  return mix(focus,.18,smoothstep(.1,.65,footprint));
+  return mix(focus,.11,smoothstep(.055,.34,footprint));
+}`);
+
+// The distant floor and open water approach the same radiance along each view ray.
+const waterColumn = nativeShader<'vec3'>(`
+fn waterColumn(y: f32) -> vec3<f32> {
+  let deep=mix(vec3<f32>(.001,.022,.048),vec3<f32>(.003,.082,.143),smoothstep(-.55,.07,y));
+  return mix(deep,vec3<f32>(.018,.296,.36),smoothstep(.0,.79,y));
 }`);
 
 export const waterFog = nativeShader<'vec3'>(`
 fn waterFog(c: vec3<f32>, p: vec3<f32>, eye: vec3<f32>, density: f32) -> vec3<f32> {
   let d = distance(p, eye);
-  let farColor = mix(vec3<f32>(.025,.25,.40), vec3<f32>(.055,.40,.55), smoothstep(-2.0,20.0,p.y));
-  let transmission = exp(-d * vec3<f32>(density*1.5,density*.75,density*.65));
+  let farColor = waterColumn((p.y-eye.y)/max(d,.001));
+  let transmission = exp(-d * vec3<f32>(density*2.05,density*.98,density*.79));
   return c * transmission + farColor * (1.0 - transmission);
-}`);
+}`, [waterColumn]);
 
 export const terrainShade = nativeShader<'vec3'>(`
-fn terrainShade(p: vec3<f32>, normal: vec3<f32>, eye: vec3<f32>, t: f32, strength: f32, fog: f32, rock: f32) -> vec3<f32> {
+fn terrainShade(p: vec3<f32>, normal: vec3<f32>, eye: vec3<f32>, t: f32, strength: f32, fog: f32, shadow: f32) -> vec3<f32> {
   let n = normalize(normal);
-  let sun = normalize(vec3<f32>(-.35,.86,.24));
+  let sun = normalize(vec3<f32>(-.38,.9,-.18));
   let lit = max(dot(n,sun),0.0);
-  let noise = sin(p.x*1.7 + sin(p.z*2.5)) * sin(p.z*1.9+p.x*.7);
-  let sand = vec3<f32>(.045,.30,.40) + noise * .012;
-  let stone = vec3<f32>(.055,.25,.29) + noise * .011;
-  let base = mix(sand,stone,rock) * (.34 + lit * .66);
-  let caustic = causticField(p.xz * 1.3 + p.y * .3,t) + causticField(p.xz*.81-p.y*.18,t*.7)*.55;
-  let light = vec3<f32>(.13,.27,.21) * caustic * strength * (.2 + lit*.8);
-  return waterFog(base + light,p,eye,fog);
-}`, [causticField, waterFog]);
+  let footprint=max(length(dpdx(p)),length(dpdy(p)));
+  let drift=waterNoise(p.xz*.39);
+  let silt=waterNoise(p.xz*1.8+drift);
+  let profile=p.z*11.4+p.x*3.7+drift*6.0+silt*.48;
+  let ripple=(sin(profile)+.34*sin(profile*2.0+.52))*(1.0-smoothstep(.06,.26,footprint));
+  let grit=(waterNoise(p.xz*36.0)-.5)*(1.0-smoothstep(.009,.055,footprint));
+  let sand=mix(vec3<f32>(.044,.137,.128),vec3<f32>(.19,.28,.215),drift*.67+silt*.33);
+  let base=sand*vec3<f32>(.51,.93,1.15)*(.28+lit*.72+ripple*.094+grit*.18);
+  let caustic=causticField(p.xz*.72+p.y*.22,t);
+  let causticMask=waterNoise(p.xz*.26+vec2<f32>(t*.15,t*.09));
+  let light=vec3<f32>(.09,.19,.146)*caustic*strength*lit*(.09+causticMask*causticMask*1.38);
+  return waterFog((base+light)*(1.0-shadow*.83),p,eye,fog);
+}`, [waterNoise,causticField,waterFog]);
 
 // Matte, mottled stone with subdued caustics and a dark contact edge in the sand.
 export const rockShade = nativeShader<'vec3'>(`
@@ -75,16 +87,16 @@ fn rockShade(p: vec3<f32>, normal: vec3<f32>, eye: vec3<f32>, t: f32, strength: 
   stone=mix(stone,vec3<f32>(.105,.19,.13),algae)+grain*.035*grainFade;
   let ground=-.45+sin(p.x*.11)*.2+sin(p.z*.08+p.x*.07)*.22;
   let contact=mix(.42,1.0,smoothstep(.0,.65,p.y-ground));
-  let lit=.36+max(dot(n,normalize(vec3<f32>(-.35,.86,.24))),0.0)*.64;
-  let caustic=causticField(p.xz*.92+p.y*.22,t);
+  let lit=.36+max(dot(n,normalize(vec3<f32>(-.38,.9,-.18))),0.0)*.64;
+  let caustic=causticField(p.xz*.72+p.y*.22,t);
   let light=vec3<f32>(.09,.18,.16)*caustic*strength*max(n.y,.0)*.5;
-  return waterFog((stone*lit+light)*contact,p,eye,fog);
+  return waterFog((stone*lit*vec3<f32>(.28,.58,.7)+light)*contact,p,eye,fog);
 }`, [waterCloud,waterNoise,causticField,waterFog]);
 
 export const fishShade = nativeShader<'vec3'>(`
 fn fishShade(p: vec3<f32>, normal: vec3<f32>, color: vec3<f32>, skin: vec2<f32>, part: f32, axis: vec3<f32>, eye: vec3<f32>, t: f32, fog: f32) -> vec3<f32> {
   let n = normalize(normal);
-  let sun = normalize(vec3<f32>(-.35,.86,.24));
+  let sun = normalize(vec3<f32>(-.38,.9,-.18));
   let view = normalize(eye-p);
   let halfway = normalize(sun+view);
   // Staggered scales stay attached to each body and fade below a pixel footprint.
@@ -127,10 +139,7 @@ fn fishShade(p: vec3<f32>, normal: vec3<f32>, color: vec3<f32>, skin: vec2<f32>,
 export const oceanShade = nativeShader<'vec3'>(`
 fn oceanShade(p: vec3<f32>, eye: vec3<f32>, t: f32, strength: f32) -> vec3<f32> {
   let d=normalize(p-eye);
-  let up=smoothstep(0.0,.8,d.y);
-  var c=mix(vec3<f32>(.035,.30,.46),vec3<f32>(.14,.55,.72),up);
-  let light=pow(max(dot(d,normalize(vec3<f32>(-.22,.9,-.18))),0.0),5.0);
-  c+=vec3<f32>(.7,1.25,1.1)*light*strength;
+  var c=waterColumn(d.y);
   let surfaceP=eye.xz+d.xz*(26.0-eye.y)/max(d.y,.035);
   // A continuous refracted surface replaces thresholded white cloud/foam patches.
   let footprint=max(length(dpdx(surfaceP)),length(dpdy(surfaceP)));
@@ -138,18 +147,19 @@ fn oceanShade(p: vec3<f32>, eye: vec3<f32>, t: f32, strength: f32) -> vec3<f32> 
   let a=dot(surfaceP,vec2<f32>(.32,.18))+t*.72;
   let b=dot(surfaceP,vec2<f32>(-.21,.46))-t*.93;
   let wave=dot(surfaceP,vec2<f32>(.79,.53))+t*1.31+sin(a)*.35;
-  let slope=(vec2<f32>(.14,.08)*cos(a)+vec2<f32>(-.065,.14)*cos(b)
-    +vec2<f32>(.048,.032)*cos(wave))*rippleFade;
+  let chop=waterNoise(surfaceP*1.23+t*.19)-.5;
+  let slope=(vec2<f32>(.14,.08)*cos(a+chop)+vec2<f32>(-.065,.14)*cos(b)
+    +vec2<f32>(.048,.032)*cos(wave+chop*2.4)+vec2<f32>(chop*.09,-chop*.11))*rippleFade;
   let refracted=normalize(d+vec3<f32>(slope.x,0.0,slope.y));
-  let sunFacing=max(dot(refracted,normalize(vec3<f32>(-.22,.9,-.18))),0.0);
+  let sunFacing=max(dot(refracted,normalize(vec3<f32>(-.38,.9,-.18))),0.0);
   let glow=pow(sunFacing,6.0);
   let glint=pow(sunFacing,110.0);
   let undulation=(sin(a)*.5+sin(b)*.3+sin(wave)*.2)*rippleFade;
-  let surfaceColor=vec3<f32>(.075,.40,.57)+vec3<f32>(.015,.035,.04)*undulation
-    +(vec3<f32>(.42,.85,1.0)*glow+vec3<f32>(3.0,3.3,3.2)*glint)*strength;
-  c=mix(c,surfaceColor,smoothstep(.08,.55,d.y)*.92);
+  let surfaceColor=vec3<f32>(.01,.214,.282)+vec3<f32>(.011,.073,.076)*undulation
+    +(vec3<f32>(.076,.29,.33)*glow+vec3<f32>(1.85,2.14,2.0)*glint)*strength;
+  c=mix(c,surfaceColor,smoothstep(.12,.68,d.y));
   return c;
-}`);
+}`, [waterColumn,waterNoise]);
 
 // Integrate a refracted sunlight field up to the first visible surface, at half resolution.
 export const volumeLight = nativeShader<'vec3'>(`
@@ -161,7 +171,7 @@ fn volumeLight(end: vec3<f32>, eye: vec3<f32>, t: f32, strength: f32) -> vec3<f3
   let jitter=.25+.5*fract(sin(dot(ray.xy,vec2<f32>(12.9898,78.233)))*43758.5453);
   let sun=normalize(vec3<f32>(-.38,.9,-.18));
   // Concentrate the dazzling light toward the sun; side views retain fish silhouettes.
-  let phase=.18+pow(max(dot(ray,sun),0.0),4.0)*2.4;
+  let phase=.11+pow(max(dot(ray,sun),0.0),4.0)*1.15;
   let drift=vec2<f32>(-.42+sin(t*.27)*.12,-.18+cos(t*.23)*.08);
   var sum=0.0;
   for(var i=0;i<20;i++) {
@@ -178,5 +188,5 @@ fn volumeLight(end: vec3<f32>, eye: vec3<f32>, t: f32, strength: f32) -> vec3<f3
     let below=1.0-smoothstep(24.0,29.0,p.y);
     sum+=streak*exp(-travel*.023)*exp(-max(26.0-p.y,0.0)*.018)*stepSize*below;
   }
-  return vec3<f32>(.36,.70,.90)*sum*.18*phase*strength;
+  return vec3<f32>(.23,.76,.88)*sum*.047*phase*strength;
 }`, [waterNoise]);

@@ -22,11 +22,6 @@ function fail(error:unknown) {
   message.textContent=error instanceof Error ? error.message : 'The scene could not load. Please try again.'
   element('recovery').hidden=false
   element('retry').onclick=()=>location.reload()
-  if(location.hostname==='127.0.0.1' || location.hostname==='localhost') {
-    const link=element<HTMLAnchorElement>('original')
-    link.href='http://127.0.0.1:4198/'
-    link.hidden=false
-  }
 }
 function notify(text:string) {
   const toast=element('toast')

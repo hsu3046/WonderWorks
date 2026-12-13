@@ -74,6 +74,9 @@ export function buildWorldTextures(W) {
     const WL = new Float32Array(n).fill(-1e4), tmp = new Float32Array(n).fill(-1e4);
     for (let k = 0; k < n; k++) if (water[k] > -1000 && type[k] !== T.STREAM) WL[k] = water[k];
     const R = 2;
+    const falloff = [];
+    for(let dz=-R;dz<=R;dz++) for(let dx=-R;dx<=R;dx++)
+      falloff.push(.35+.65*(1-Math.min(1,Math.hypot(dx,dz)/(R+.5))));
     for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
       let m = -1e4;
       for (let d = -R; d <= R; d++) { const ii = i + d; if (ii >= 0 && ii < N) { const v = WL[j * N + ii]; if (v > m) m = v; } }
@@ -94,8 +97,8 @@ export function buildWorldTextures(W) {
         const dh = H[k] - wl;
         if (dh < -0.8) continue;
         const a = 1 - Math.min(1, Math.max(0, (dh - 0.02) / 0.28));
-        const b = 1 - Math.min(1, Math.hypot(di, dj) / (R + 0.5));
-        const w = a * a * (3 - 2 * a) * (0.35 + 0.65 * b);
+        const weight = falloff[(dj+R)*(2*R+1)+di+R];
+        const w = a * a * (3 - 2 * a) * weight;
         if (w > best) best = w;
       }
       C[k * 4 + 3] = Math.max(C[k * 4 + 3], best);
@@ -111,15 +114,14 @@ export function buildWorldTextures(W) {
     const [ix, , iz] = W.gorge.impact;
     for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
       const x = W.ORIGIN + i * CELL, z = W.ORIGIN + j * CELL;
+      if (Math.abs(x-ix)>22 || Math.abs(z-iz)>22) continue;
       const d = Math.hypot(x - ix, z - iz);
       if (d > 22) continue;
       const k = j * N + i;
       C[k * 4 + 3] = Math.max(C[k * 4 + 3], 1 - d / 22);
     }
   }
-  const Ab = blur4(A, N), Bb = blur4(B, N), Cb = blur4(C, N);
-  const matA = new Uint8Array(n * 4), matB = new Uint8Array(n * 4), matC = new Uint8Array(n * 4);
-  for (let q = 0; q < n * 4; q++) { matA[q] = Math.round(Math.min(1, Ab[q]) * 255); matB[q] = Math.round(Math.min(1, Bb[q]) * 255); matC[q] = Math.round(Math.min(1, Cb[q]) * 255); }
+  const matA = blur4(A, N), matB = blur4(B, N), matC = blur4(C, N);
   // 流れ：向き xy（0.5中心）・速さ・白い泡
   const fl = new Uint8Array(n * 4);
   if (W.flow) for (let k = 0; k < n; k++) {
@@ -179,17 +181,21 @@ function boxBlur(src, N, r) {
   }
   return out;
 }
+// Same 3×3 kernel with double centre weight. Pack directly to RGBA8,
+// avoiding three 16 MiB floating-point intermediates on mobile.
 function blur4(src, N) {
-  const out = new Float32Array(src.length);
-  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
-    for (let c = 0; c < 4; c++) {
-      let s = 0, w = 0;
-      for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
-        const ii = Math.min(N - 1, Math.max(0, i + di)), jj = Math.min(N - 1, Math.max(0, j + dj));
-        const ww = di === 0 && dj === 0 ? 2 : 1;
-        s += src[(jj * N + ii) * 4 + c] * ww; w += ww;
+  const out = new Uint8Array(src.length);
+  const stride = N * 4;
+  for (let j = 0; j < N; j++) {
+    const above = j === 0 ? 0 : -stride, below = j === N-1 ? 0 : stride;
+    for (let i = 0; i < N; i++) {
+      const k = j * stride + i * 4;
+      const left = i === 0 ? 0 : -4, right = i === N-1 ? 0 : 4;
+      for (let q = k; q < k+4; q++) {
+        const a = q + above, b = q + below;
+        const sum = src[a+left]+src[a]+src[a+right]+src[q+left]+2*src[q]+src[q+right]+src[b+left]+src[b]+src[b+right];
+        out[q] = Math.round(Math.min(1,Math.fround(sum/10))*255);
       }
-      out[(j * N + i) * 4 + c] = s / w;
     }
   }
   return out;

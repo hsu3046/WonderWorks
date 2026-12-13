@@ -42,14 +42,18 @@ function start(){
  float ring=1.0-smoothstep(.024,.046,abs(r-1.407));
  float center=1.0-smoothstep(.06,.115,r);
  float top=smoothstep(.345,.408,citrusRest.y);float bottom=1.0-smoothstep(.07,.12,citrusRest.y);float face=max(top,bottom);
+ float edgeNoise=face<1.0?citrusNoise(vec2(angle*48.0,citrusRest.y*180.0)):.5;
+ vec3 edge=rind*(.89+.20*edgeNoise);
+ vec3 surface=edge;
+ if(face>0.0){
  float cells=citrusNoise(vec2(r*39.0,angle*35.0));float grain=citrusNoise(uv*135.0);
  float segmentLight=.9+.13*sin(floor(sector+.5)*13.1);
  vec3 pulp=flesh*(segmentLight+.12*(cells-.5)+.035*(grain-.5));
  float juiceVeins=(1.0-smoothstep(.022,.085,abs(fract(sector*13.0+sin(r*15.0)*.16)-.5)))*.14;
  pulp=mix(pulp,pith,juiceVeins*smoothstep(.2,.8,r));
- vec3 surface=mix(pulp,rind,smoothstep(1.43,1.49,r));
+ surface=mix(pulp,rind,smoothstep(1.43,1.49,r));
  surface=mix(surface,pith,max(max(membrane*(1.0-smoothstep(1.35,1.42,r)),ring),center)*.86);
- vec3 edge=rind*(.9+.15*citrusNoise(vec2(angle*48.0,citrusRest.y*180.0)));
+ }
  diffuseColor.rgb*=mix(edge,surface,face);
  `);
  };
@@ -83,7 +87,7 @@ function start(){
   if(lastSize&&lastSize.w===w&&lastSize.h===h&&lastSize.ratio===ratio)return;
   lastSize={w,h,ratio};renderer.setDrawingBufferSize(w,h,ratio);camera.aspect=w/h;const mobile=w<=700;camera.position.set(0,mobile?8.4:5.0,mobile?10.5:6.3);camera.lookAt(0,mobile?-.18:.15,0);camera.fov=mobile?42:35;if(nativeMode){camera.fov=38;const visibleHeight=Math.max(5.8,4.8/camera.aspect),distance=visibleHeight/(2*Math.tan(camera.fov*Math.PI/360));camera.position.set(0,distance*.64+.15,distance*.77);camera.lookAt(0,.15,0);}camera.updateProjectionMatrix();wake();}
  const observer=new ResizeObserver(resize);observer.observe(canvas);
- function updateSurface(){skin.update(body.p);geometry.attributes.position.needsUpdate=true;updateNormals(skin.positions,skin.indices,geometry.attributes.normal.array);geometry.attributes.normal.needsUpdate=true;if(wire.visible){let j=0;for(const[a,b]of body.edges)for(const id of[a,b])for(let k=0;k<3;k++)wirePositions[j++]=body.p[id*3+k];wireGeometry.attributes.position.needsUpdate=true;}
+ function updateSurface(){skin.update(body.p);geometry.attributes.position.needsUpdate=true;updateNormals(skin.positions,skin.indices,geometry.attributes.normal.array);geometry.attributes.normal.needsUpdate=true;if(wire.visible){let j=0;for(const[a,b]of body.edges){for(let k=0;k<3;k++)wirePositions[j++]=body.p[a*3+k];for(let k=0;k<3;k++)wirePositions[j++]=body.p[b*3+k];}wireGeometry.attributes.position.needsUpdate=true;}
 
  }
  function frame(now){raf=0;if(document.hidden||contextLost||!nativeActive())return;

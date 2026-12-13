@@ -4,9 +4,9 @@ Wonderworks deploys as one static Vercel site at https://wonderworks.vercel.app.
 
 ## Reproducible build
 
-Node.js 24 or newer is required. `npm run setup` installs the pinned dependencies locally under `projects/fish`, then links the other projects to that identical toolchain. No globally installed runtime libraries or external local projects are needed.
+Use Node.js 24 or newer. Run `npm run setup` to install pinned dependencies under fish, bloom and golden-temple and link the shared toolchain.
 
-`npm run build` compiles fish/chroma/harbor/foliage/pond/lightning/crawler/skyglider, copies them plus Bubble Day and Fruit Jelly into the gallery, applies preview adapters, generates source downloads and builds the gallery with crawlable collection HTML and metadata. Source ZIPs use Node's built-in ZIP compression implementation; Python/Blender are not required to deploy.
+`npm run build` builds the projects in `scripts/link-tools.mjs`, compiles and verifies Kyoto, copies the standalone works and palace film, packages source downloads and generates the gallery. The build checks the order of the menu and cards against the published work IDs in `scripts/check-site.mjs`. Add new works to both the catalog and the expected list. The gallery has 34 works and 35 destinations including both Fruit Jelly variants.
 
 Vercel settings are in the root `vercel.json`:
 
@@ -21,7 +21,7 @@ Vercel settings are in the root `vercel.json`:
 
 Generated experiment copies and source ZIPs are not tracked. Original reference videos, captured validation footage, local agent notes and raw supplied asset files stay local. Runtime models, normalized authored Blender scenes, actual gallery preview clips and attribution notices are included.
 
-The existing empty public repository is reused. Production deployment is separate from Git upload; after the repository is populated, Vercel's Git connection can keep subsequent explicitly requested pushes in sync.
+A CLI deployment publishes the selected local snapshot. Check that the revision contains the complete catalog before redeploying from another branch.
 
 ## Validation
 

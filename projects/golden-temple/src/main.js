@@ -1,4 +1,4 @@
-import { canInterleave, previewSize, resizePreview, realtimeOptions, RenderGate, ResolutionBudget } from './core/realtime.js';
+import { WorldPassBudget, canInterleave, previewSize, resizePreview, realtimeOptions, RenderGate, ResolutionBudget } from './core/realtime.js';
 import { prepareGeometryLOD } from './core/geometry-lod.js';
 import { createMetrics } from './core/metrics.js';
 import * as THREE from 'three';
@@ -89,7 +89,7 @@ const ctx = {
     if (!RT.enabled || !sun.shadow.map) renderer.shadowMap.needsUpdate = true;
     return captureEnvironment(renderer, scene, new THREE.Vector3(...pos), opts);
   },
-  modules: {}, realtime: RT, isInteractiveFrame: false, resizeTargets: [],
+  modules: {}, realtime: RT, worldPass: 'both', isInteractiveFrame: false, resizeTargets: [],
   get renderHeight() { return pipeline.h; },
   updateLOD: (cam, height, reflection = false) => detailLOD?.update(cam,height,reflection),
 };
@@ -277,7 +277,7 @@ function renderFrame({ getCam, T, tLocal, dt = 1 / 60, spp = 1, shutter = 0.5, f
     let j = null;
     if (spp > 1) { const r = Math.sqrt((k + 0.5) / spp), th = k * 2.39996323 + 0.7; j = [r * Math.cos(th), r * Math.sin(th)]; }
     const shadowKey = `${shadow.center.join(',')}:${shadow.radius}:${_shadowKey}`;
-    if (!RT.enabled || shadowGate.needs(performance.now(), T, shadowKey, !ctx.interleave || ctx.shadowTurn)) {
+    if (!RT.enabled || shadowGate.needs(performance.now(), T, shadowKey, ctx.worldPass === 'both' || ctx.worldPass === 'shadow')) {
       fitSunShadow(sun, shadowCenter.fromArray(shadow.center), shadow.radius, j ? new THREE.Vector2(j[0] * 0.0065, j[1] * 0.0065) : null);
       renderer.shadowMap.needsUpdate = true;
     }
@@ -499,7 +499,7 @@ function runRealtime() {
   const free = {pos:new THREE.Vector3(), look:new THREE.Vector3(), focal:c0.focal,
     overview:c0.overview, fov:c0.fov, near:c0.near, focusDist:20, fstop:8, post:{}};
   let viewDirty = true;
-  ctx.shadowTurn = false;
+  const passes = new WorldPassBudget();
   const toolbar=document.createElement('div');toolbar.id='controls';
   const pause=document.createElement('button'),orbit=document.createElement('button'),detail=document.createElement('button');orbit.textContent='Free camera';
   let adaptive=Q.get('detail')!=='high';
@@ -563,9 +563,8 @@ function runRealtime() {
       const scale = playing && adaptive && !metrics ? budget.observe(interval, now) : 1;
       if (resizePreview(ctx, pipeline, W, H, scale)) shadowGate.invalidate();
       if(playing){if(shot>=0){tLocal+=dt;if(tLocal>SHOT_DUR){shot=(shot+1)%SHOTS.length;tLocal=0;shadowGate.invalidate();}}else freeTime+=dt;}
-      ctx.interleave = canInterleave(playing, adaptive, shot, viewDirty);
+      ctx.worldPass = passes.next(canInterleave(playing, adaptive, shot, viewDirty), budget.average);
       viewDirty = false;
-      ctx.shadowTurn = !ctx.shadowTurn;
       if(shot>=0){
         const view = evalShot(shot, tLocal);
         renderFrame({getCam:()=>view,T:shot*SHOT_DUR+tLocal,tLocal,spp:1});

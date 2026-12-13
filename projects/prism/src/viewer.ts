@@ -9,6 +9,8 @@ export class Viewer{
   private material:THREE.ShaderMaterial;
   private card:THREE.Mesh<THREE.PlaneGeometry,THREE.ShaderMaterial>;
   private texture:THREE.CanvasTexture|null=null;
+  private ray=new THREE.Raycaster();
+  private ndc=new THREE.Vector2();
   private target=new THREE.Vector2(.12,-.1);
   private pose=new THREE.Vector2(.12,-.1);
   private tiltLimit=THREE.MathUtils.degToRad(24);
@@ -38,7 +40,14 @@ export class Viewer{
   setImage(canvas:HTMLCanvasElement){const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.NoColorSpace;texture.anisotropy=Math.min(8,this.renderer.capabilities.getMaxAnisotropy());this.texture?.dispose();this.texture=texture;this.aspect=canvas.width/canvas.height;this.material.uniforms.uImage!.value=texture;this.material.uniforms.uAspect!.value=this.aspect;this.fit();this.wake();}
   update(s:Settings){const u=this.material.uniforms;u.uFinish!.value=s.finish;u.uIntensity!.value=s.intensity;u.uScale!.value=s.scale;u.uGlare!.value=s.glare;u.uGrain!.value=s.grain;u.uEdge!.value=s.edge;u.uFrame!.value=s.frame;(u.uTint!.value as THREE.Color).setStyle(s.tint,THREE.LinearSRGBColorSpace);this.tiltLimit=THREE.MathUtils.degToRad(s.tilt);u.uZone!.value=['full','art','reverse'].indexOf(s.zone);u.uCompare!.value=s.compare?1:0;(u.uRegion!.value as THREE.Vector4).fromArray(region(s.top,s.bottom,s.left,s.right));this.motion=s.motion;this.wake();}
   reset(){this.cancel();this.hovering=false;this.target.set(0,0);this.wake();}
-  private hit(x:number,y:number){const r=this.host.getBoundingClientRect();const ray=new THREE.Raycaster();ray.setFromCamera(new THREE.Vector2((x-r.left)/r.width*2-1,-(y-r.top)/r.height*2+1),this.camera);this.card.updateMatrixWorld();return ray.intersectObject(this.card).length>0;}
+  private hit(x:number,y:number){
+    const r=this.host.getBoundingClientRect();
+    if(!r.width||!r.height)return false;
+    this.ndc.set((x-r.left)/r.width*2-1,1-(y-r.top)/r.height*2);
+    this.ray.setFromCamera(this.ndc,this.camera);
+    this.card.updateMatrixWorld();
+    return this.ray.intersectObject(this.card).length>0;
+  }
   private down=(e:PointerEvent)=>{
     if(e.button!==0)return;
     if(this.pointers.size||this.hit(e.clientX,e.clientY)){
@@ -54,7 +63,7 @@ export class Viewer{
       if(!this.dragging){if(Math.hypot(dx,dy)<8)return;if(Math.abs(dx)<Math.abs(dy)*1.2){this.pointer=null;this.hovering=false;return;}this.dragging=true;}
       this.target.set(clamp(this.startPose.x+dx*.003,-.58,.58),clamp(this.startPose.y-dy*.003,-.5,.5));this.wake();
     }else if(!this.pointers.size&&e.pointerType!=='touch'&&this.hit(e.clientX,e.clientY)){
-      const r=this.host.getBoundingClientRect();this.hovering=true;this.target.set(clamp(((e.clientX-r.left)/r.width-.5)*1.35,-.5,.5),clamp(-((e.clientY-r.top)/r.height-.5)*1.1,-.42,.42));this.wake();
+      this.hovering=true;this.target.set(clamp(this.ndc.x*.675,-.5,.5),clamp(this.ndc.y*.55,-.42,.42));this.wake();
     }else if(!this.pointers.size&&this.hovering)this.leave();
   };
   private up=(e:PointerEvent)=>{this.pointers.delete(e.pointerId);if(this.host.hasPointerCapture(e.pointerId))this.host.releasePointerCapture(e.pointerId);if(this.pointer===e.pointerId){this.pointer=null;this.dragging=false;}if(!this.pointers.size){this.hovering=false;this.wake();}};

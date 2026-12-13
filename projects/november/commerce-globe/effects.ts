@@ -30,12 +30,10 @@ export function skidMarks(scene: T.Scene) {
   const capacity = 768,
     stride = 12;
   const geometry = new T.BufferGeometry();
-  const positions = new T.BufferAttribute(new Float32Array(capacity * stride * 3), 3).setUsage(
-    T.DynamicDrawUsage,
-  );
-  const colors = new T.BufferAttribute(new Float32Array(capacity * stride * 4), 4).setUsage(
-    T.DynamicDrawUsage,
-  );
+  // WebGPURenderer re-uploads DynamicDrawUsage even with no change.
+  // Use explicit versions and ranges so stationary wheels cost no uploads.
+  const positions = new T.BufferAttribute(new Float32Array(capacity * stride * 3), 3);
+  const colors = new T.BufferAttribute(new Float32Array(capacity * stride * 4), 4);
   const indices: number[] = [];
   for (let i = 0; i < capacity * stride; i += 6) {
     for (let j = i; j < i + 2; j++) indices.push(j, j + 3, j + 1, j + 1, j + 3, j + 4);
@@ -94,6 +92,9 @@ export function skidMarks(scene: T.Scene) {
               }
             }
           }
+          // Only one ribbon segment changes position on each accepted sample.
+          positions.clearUpdateRanges();
+          positions.addUpdateRange(head * stride * 3, stride * 3);
           born[head] = now;
           strength[head] = intensity;
           head = (head + 1) % capacity;
@@ -107,15 +108,22 @@ export function skidMarks(scene: T.Scene) {
         linked = true;
       }
     }
-    let live = false;
+    let live = false, first = count, last = -1;
     for (let i = 0; i < count; i++) {
       const fade = 1 - T.MathUtils.smoothstep(now - born[i]!, 2, 7);
-      const alpha = fade * strength[i]!;
+      const alpha = Math.fround(fade * strength[i]!);
       if (alpha > 0) live = true;
+      if (colors.getW(i * stride + 1) === alpha) continue;
+      first = Math.min(first, i);
+      last = i;
       for (let j = 1; j < stride; j += 3) colors.setXYZW(i * stride + j, 0.065, 0.042, 0.052, alpha);
     }
-    if (live) colors.needsUpdate = true;
-    else if (count) clear();
+    if (!live && count) clear();
+    else if (last >= first) {
+      colors.clearUpdateRanges();
+      colors.addUpdateRange(first * stride * 4, (last - first + 1) * stride * 4);
+      colors.needsUpdate = true;
+    }
   }
   return { clear, update };
 }

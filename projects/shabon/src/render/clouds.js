@@ -25,17 +25,30 @@ function worley2(x, y, P, s) {
   }
   return best;
 }
-function worley3(x, y, z, P, s) {
-  const xi = Math.floor(x), yi = Math.floor(y), zi = Math.floor(z);
-  let best = 9;
-  for (let dz = -1; dz <= 1; dz++) for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
-    const cx = xi + dx, cy = yi + dy, cz = zi + dz;
-    const mx = mod(cx, P), my = mod(cy, P), mz = mod(cz, P);
-    const px = cx + hash(mx, my, mz, s), py = cy + hash(mx, my, mz, s + 1), pz = cz + hash(mx, my, mz, s + 2);
-    const d = (px - x) ** 2 + (py - y) ** 2 + (pz - z) ** 2;
-    if (d < best) best = d;
+// The same 27 feature points serve every voxel within a cell. A one-cell
+// border preserves periodic neighbours and avoids modulo/hash work per sample.
+function cloudCells(period, seed) {
+  const side = period + 2;
+  const cells = new Float64Array(side ** 3 * 3);
+  let k = 0;
+  for (let z = -1; z <= period; z++) for (let y = -1; y <= period; y++) for (let x = -1; x <= period; x++) {
+    const mx = mod(x, period), my = mod(y, period), mz = mod(z, period);
+    cells[k++] = x + hash(mx, my, mz, seed);
+    cells[k++] = y + hash(mx, my, mz, seed + 1);
+    cells[k++] = z + hash(mx, my, mz, seed + 2);
   }
-  return Math.sqrt(best);
+  return (x, y, z) => {
+    const start = (Math.floor(z) * side + Math.floor(y)) * side + Math.floor(x);
+    let best = 9;
+    for (let dz = 0; dz < 3; dz++) for (let dy = 0; dy < 3; dy++) {
+      let offset = (start + (dz * side + dy) * side) * 3;
+      for (let dx = 0; dx < 3; dx++) {
+        const d = (cells[offset++] - x) ** 2 + (cells[offset++] - y) ** 2 + (cells[offset++] - z) ** 2;
+        if (d < best) best = d;
+      }
+    }
+    return Math.sqrt(best);
+  };
 }
 
 export function buildCloudCoverage() {
@@ -62,12 +75,13 @@ export function buildCloudCoverage() {
 // 立体の細部（64³：r=もこもこ g=細かい侵食）
 export function buildCloudNoise3D() {
   const S = 64;
+  const coarse = cloudCells(4, 5), medium = cloudCells(8, 11), fine = cloudCells(16, 23);
   const d = new Uint8Array(S * S * S * 2);
   for (let z = 0; z < S; z++) for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
     const u = x / S, v = y / S, w = z / S;
-    const w1 = 1 - Math.min(1, worley3(u * 4, v * 4, w * 4, 4, 5));
-    const w2 = 1 - Math.min(1, worley3(u * 8, v * 8, w * 8, 8, 11));
-    const w3 = 1 - Math.min(1, worley3(u * 16, v * 16, w * 16, 16, 23));
+    const w1 = 1 - Math.min(1, coarse(u * 4, v * 4, w * 4));
+    const w2 = 1 - Math.min(1, medium(u * 8, v * 8, w * 8));
+    const w3 = 1 - Math.min(1, fine(u * 16, v * 16, w * 16));
     const o = (z * S * S + y * S + x) * 2;
     d[o] = Math.round(Math.min(1, w1 * 0.625 + w2 * 0.25 + w3 * 0.125) * 255);
     d[o + 1] = Math.round(Math.min(1, w2 * 0.5 + w3 * 0.5) * 255);

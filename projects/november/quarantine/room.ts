@@ -181,7 +181,7 @@ export function rooms(onMessage: (id: string, msg: Wire) => void, onChange: () =
     else pc.ondatachannel = (e) => attach(e.channel);
     pc.onconnectionstatechange = () => {
       if (pc.connectionState === 'failed')
-        disconnect('The direct connection failed. Create a new invitation or use the Patch room.');
+        disconnect('The direct connection failed. Create a new invitation and reconnect.');
     };
     return pc;
   }

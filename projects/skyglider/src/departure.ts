@@ -47,7 +47,7 @@ export function departurePosition(elapsed:number,start=PERCH){
     spread=smooth(RELEASE_AT+.32,CLIMB_DURATION,time);travel=runDistance+climbLength;
   }
   // Curl the brush away from the departure bough while standing, then let it hang once above it.
-  const tailLift=climbing*(1-smooth(CLIMB_BASE.y,CLIMB_BASE.y+4.5,y));
+  const tailLift=.29*(1-smooth(0,.9,time))+climbing*(1-smooth(CLIMB_BASE.y,CLIMB_BASE.y+4.5,y));
   return {x,y,z,climbing,gait,spread,travel,ground,tailLift,launch:clamp((time-CLIMB_TOP_AT)/(CLIMB_DURATION-CLIMB_TOP_AT),0,1)};
 }
 

@@ -1,6 +1,29 @@
 # 실행과 검증
 
-## 실행
+## 전체 갤러리
+
+Node.js 24 이상과 npm이 필요하다. 새 체크아웃이나 전체 소스 ZIP의 루트에서 아래 명령을 실행한다. 의존성이 준비돼 있으면 setup을 생략한다.
+
+```sh
+npm run setup
+npm run check
+PUBLIC_SITE_URL=https://wonderworks.vercel.app npm run build
+npm run preview
+```
+
+[로컬 갤러리](http://127.0.0.1:4175/)를 열어 확인한다. 다른 도메인으로 배포할 때는 PUBLIC_SITE_URL을 해당 주소로 바꾼다. 개발 중에는 루트 빌드 후 `npm run dev`를 사용한다. 작품을 수정하면 해당 작품을 빌드하고 `npm run prepare:works --prefix projects/gallery`로 복사본을 갱신한다. 전체 배포 산출물과 소스 ZIP은 루트에서 다시 빌드한다.
+
+별도 터미널에서 다음을 실행한다. 첫 검사는 ffprobe, 브라우저 검사는 Chrome과 GPU 가속이 필요하다. Ocean Shoal과 Pendulum은 WebGPU를 사용한다.
+
+```sh
+npm run check:previews
+npm run check:gallery -- 4175
+npm run check:ui -- 4175
+node scripts/check-controls.mjs 4175
+node scripts/profile-works.mjs 4175
+```
+
+## Bubble Day 단독 실행
 
 필요 조건: Python 3, WebGL2 지원 브라우저, 외부 CDN 및 Google Fonts 연결.
 
@@ -46,14 +69,6 @@ npm run dev
 5. 실제 모바일에서 탭·핀치·취소 동작을 확인한다. 자동 세로 화면 검증은 실제 모바일 GPU/터치를 대신하지 않는다.
 
 검증 세부: [fish 결과](validation/fish/RESULTS.md).
-
-## Gallery
-
-`cd projects/gallery && npm run dev` → http://127.0.0.1:4175/ . 현재는 fish/node_modules를 symlink로 재사용. 새 환경은 `npm ci`. `npm run build`는 strict TypeScript 검사와 정적 빌드를 실행한다.
-
-복사 작품 갱신: fish 빌드 → gallery에서 `npm run prepare:works`. 다운로드 소스에는 실행 복사본이 포함되어 있어 단독 실행에는 이 단계가 필요 없다.
-
-사용자 확인: 카드에 마우스를 올려 영상 프리뷰, 카드 클릭 시 작품 페이지 직접 이동, Fruit Jelly의 Citrus/Watermelon 전환과 링크 동기화, 메인 Download source, 인라인 Credits and licenses. 작품 페이지에서 휠·드래그/젤리 변형을 확인한다. 실제 모바일의 터치·발열 검증은 별도 필요.
 
 ## Harbor
 

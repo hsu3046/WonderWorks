@@ -7,14 +7,14 @@ export interface PatagiumPose {sign:number;spread:number;fore:T.Vector3;hind:T.V
 /** The membrane and dorsal groom use the same wrist/ankle patch, including while folding. */
 export function patagiumPoint(u:number,v:number,pose:PatagiumPose,out:T.Vector3):T.Vector3 {
   const {sign,spread,fore,hind,rootZ}=pose,bow=Math.sin(v*Math.PI),open=smooth(0,.55,spread);
-  const edgeX=T.MathUtils.lerp(sign*.235,T.MathUtils.lerp(fore.x,hind.x,v)-sign*bow*.24,open);
+  const edgeX=T.MathUtils.lerp(sign*.235,T.MathUtils.lerp(fore.x,hind.x,v)-sign*bow*.16,open);
   const edgeY=T.MathUtils.lerp(-.035,T.MathUtils.lerp(fore.y,hind.y,v),open);
-  return out.set(T.MathUtils.lerp(sign*.215,edgeX,u),T.MathUtils.lerp(-.055,edgeY,u)-Math.sin(u*Math.PI)*bow*.15*spread,T.MathUtils.lerp(T.MathUtils.lerp(rootZ.x,rootZ.y,v),T.MathUtils.lerp(fore.z,hind.z,v),u));
+  return out.set(T.MathUtils.lerp(sign*.215,edgeX,u),T.MathUtils.lerp(-.055,edgeY,u)-Math.sin(u*Math.PI)*bow*.105*spread,T.MathUtils.lerp(T.MathUtils.lerp(rootZ.x,rootZ.y,v),T.MathUtils.lerp(fore.z,hind.z,v),u));
 }
 
-const wingBase=new T.Color('#574e40'),wingEdge=new T.Color('#423b32');
+const wingBase=new T.Color('#764323'),wingEdge=new T.Color('#341f19');
 function wingColor(u:number,v:number,out:T.Color):T.Color {
-  return out.copy(wingBase).lerp(wingEdge,smooth(.65,1,u)*.40).multiplyScalar(.86+noise(u*13,v*19)*.25);
+  return out.copy(wingBase).lerp(wingEdge,smooth(.67,.98,u)*.75).multiplyScalar(.86+noise(u*13,v*19)*.25);
 }
 
 function membraneMaterial():T.MeshStandardMaterial {
@@ -47,16 +47,16 @@ normal=normalize(abs(napDet)*normal-sign(napDet)*(dFdx(napHeight)*napR1+dFdy(nap
 
 function dorsalGroom(pose:PatagiumPose):T.Mesh {
   const count=6500,rng=random(pose.sign<0?4031:9265),positions:number[]=[],roots:number[]=[],normals:number[]=[],colors:number[]=[],indices:number[]=[];
-  const base=new T.Color(),tip=new T.Color(),silver=new T.Color('#a59880'),dark=new T.Color('#332e27');
+  const base=new T.Color(),tip=new T.Color(),silver=new T.Color('#b77f4a'),dark=new T.Color('#332e27');
   for(let hair=0;hair<count;hair++){
     const u=.012+rng()*.976,v=.012+rng()*.976,length=(.019+rng()*.027)*(1+smooth(.87,1,u)*.2),width=.00065+rng()*.00075;
-    wingColor(u,v,base).multiplyScalar(.76+rng()*.35);tip.copy(base).lerp(rng()<.55?silver:dark,.33);
+    wingColor(u,v,base).multiplyScalar(.76+rng()*.35);tip.copy(base).lerp(rng()<.55?silver:dark,.17);
     const vertices=[[-width,0,0],[width,0,0],[-width*.56,length*.13,length*.46],[width*.56,length*.13,length*.46],[0,length*.17,length]];
     for(let j=0;j<5;j++){positions.push(...vertices[j]!);roots.push(u,v);normals.push(0,1,0);(j<2?base:tip).toArray(colors,colors.length);}
     const k=hair*5;indices.push(k,k+2,k+1,k+1,k+2,k+3,k+2,k+4,k+3);
   }
   const geometry=new T.BufferGeometry();geometry.setAttribute('position',new T.Float32BufferAttribute(positions,3));geometry.setAttribute('wingRoot',new T.Float32BufferAttribute(roots,2));geometry.setAttribute('normal',new T.Float32BufferAttribute(normals,3));geometry.setAttribute('color',new T.Float32BufferAttribute(colors,3));geometry.setIndex(indices);
-  const material=new T.MeshPhysicalMaterial({vertexColors:true,roughness:.93,side:T.DoubleSide,sheen:.25,sheenRoughness:.9,sheenColor:0x9b8a71});
+  const material=new T.MeshPhysicalMaterial({vertexColors:true,roughness:.93,side:T.DoubleSide,sheen:.15,sheenRoughness:.9,sheenColor:0x9b8a71});
   const viewportHeight={value:720},spread={value:pose.spread},viewport=new T.Vector4();
   material.onBeforeCompile=shader=>{
     shader.uniforms.wingFore={value:pose.fore};shader.uniforms.wingHind={value:pose.hind};shader.uniforms.wingRootZ={value:pose.rootZ};shader.uniforms.wingSign={value:pose.sign};shader.uniforms.wingSpread=spread;shader.uniforms.wingViewport=viewportHeight;
@@ -67,9 +67,9 @@ uniform vec2 wingRootZ;
 uniform float wingSign,wingSpread,wingViewport;
 vec3 wingSurface(vec2 q){
   float u=q.x,v=q.y,bow=sin(v*PI),open=smoothstep(0.0,.55,wingSpread);
-  float edgeX=mix(wingSign*.235,mix(wingFore.x,wingHind.x,v)-wingSign*bow*.24,open);
+  float edgeX=mix(wingSign*.235,mix(wingFore.x,wingHind.x,v)-wingSign*bow*.16,open);
   float edgeY=mix(-.035,mix(wingFore.y,wingHind.y,v),open);
-  return vec3(mix(wingSign*.215,edgeX,u),mix(-.055,edgeY,u)-sin(u*PI)*bow*.15*wingSpread,mix(mix(wingRootZ.x,wingRootZ.y,v),mix(wingFore.z,wingHind.z,v),u));
+  return vec3(mix(wingSign*.215,edgeX,u),mix(-.055,edgeY,u)-sin(u*PI)*bow*.105*wingSpread,mix(mix(wingRootZ.x,wingRootZ.y,v),mix(wingFore.z,wingHind.z,v),u));
 }
 `);
     shader.vertexShader=shader.vertexShader.replace('#include <beginnormal_vertex>',`

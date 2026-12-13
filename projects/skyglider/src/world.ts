@@ -8,6 +8,7 @@ import {batchStaticMeshes} from './world-batches';
 import {createGroundDetailLOD} from './prop-lod';
 import {createMeadows,meadowCoverage,meadowGLSL} from './meadows';
 import {random,terrainHeight,naturalHeight,inClearing,PERCH} from './landscape';
+import {FALL_SITES} from './water-layout';
 import {TERRAIN_GRID} from './terrain-surface';
 import {createLocalScenery} from './local-scenery';
 import {occupiedByScenery,SCENERY_SITES} from './local-scenery-layout';
@@ -33,7 +34,24 @@ export function createWorld(scene:T.Scene,assets:Assets,time:{value:number}) {
   for(let i=0;i<p.count;i++)p.setY(i,terrainHeight(p.getX(i),p.getZ(i)));
   terrain.computeVertexNormals();
   // Blend scanned soil and rock by the actual surface slope; world-space mapping hides UV stretching on cliffs.
-  const groundMat=new T.MeshStandardMaterial({roughness:.98});
+  // New canopy shadows share the terrain grid, including distant trees outside the dynamic shadow map.
+  const shade=new Float32Array(p.count*3).fill(1);
+  terrain.setAttribute('color',new T.BufferAttribute(shade,3));
+  function underTree(x:number,z:number,size:number){
+    const {columns,rows,width,depth,centerZ}=TERRAIN_GRID;
+    const cx=((x+size*.8)/width+.5)*columns,cz=((z+size*.4-centerZ)/depth+.5)*rows;
+    const radius=size*.98;
+    for(let j=Math.max(0,Math.floor(cz-radius*2));j<=Math.min(rows,cz+radius*2);j++){
+      for(let i=Math.max(0,Math.floor(cx-radius*2));i<=Math.min(columns,cx+radius*2);i++){
+        const k=(j*(columns+1)+i)*3;
+        const occlusion=Math.exp(-((i-cx)**2+(j-cz)**2)/(radius*radius));
+        shade[k]=Math.min(shade[k]!,1-.73*occlusion);
+        shade[k+1]=Math.min(shade[k+1]!,1-.58*occlusion);
+        shade[k+2]=Math.min(shade[k+2]!,1-.49*occlusion);
+      }
+    }
+  }
+  const groundMat=new T.MeshStandardMaterial({roughness:.98,vertexColors:true});
   groundMat.onBeforeCompile=s=>{
     s.uniforms.uRock={value:assets.stone};s.uniforms.uSoil={value:assets.ground};s.uniforms.uRockNormal={value:assets.stoneNormal};s.uniforms.uSoilNormal={value:assets.groundNormal};s.uniforms.uMeadow={value:assets.flowerMeadow};s.uniforms.uGardenGround={value:localAssets.meadow};s.uniforms.uLeafFloor={value:localAssets.leafFloor};
     s.vertexShader='varying vec3 vWorld; varying vec3 vTerrainNormal;\n'+s.vertexShader;
@@ -43,10 +61,18 @@ export function createWorld(scene:T.Scene,assets:Assets,time:{value:number}) {
       vec3 weights=pow(abs(normalize(vTerrainNormal)),vec3(4.));weights/=dot(weights,vec3(1.));
       vec3 stone=texture2D(uRock,vWorld.yz*.038).rgb*weights.x+texture2D(uRock,vWorld.xz*.038).rgb*weights.y+texture2D(uRock,vWorld.xy*.038).rgb*weights.z;
       vec3 soil=texture2D(uSoil,vWorld.xz*.08).rgb;
-      float grass=smoothstep(.54,.9,vTerrainNormal.y);
+      vec2 plane=vWorld.xz+vec2(.33,-.18)*vWorld.y;
+      float crag=meadowNoise(plane*.088)*.62+meadowNoise(plane*.31)*.38;
+      float fleck=meadowNoise(plane*.78);
+      float grass=smoothstep(.37,.86,vTerrainNormal.y+(crag-.5)*.62+(fleck-.5)*.14);
+      float layer=vWorld.y*.33+dot(vWorld.xz,vec2(.033,-.022))+crag*.6;
+      float strata=meadowNoise(vec2(layer,crag*2.5))*.72+meadowNoise(vec2(layer*3.4,fleck))*.28;
+      float wet=1.-smoothstep(.5,6.,vWorld.y+fleck*2.);
+      float moss=smoothstep(.47,.77,crag*.76+fleck*.24+vTerrainNormal.y*.18);
       float stoneLuma=dot(stone,vec3(.2126,.7152,.0722));
-      vec3 weathered=mix(stone,vec3(stoneLuma)*vec3(1.05,1.10,1.06),.56)*1.10;
-      diffuseColor.rgb=mix(weathered,mix(soil*.83,vec3(.12,.18,.055),.42),grass);
+      vec3 weathered=mix(stone,vec3(stoneLuma)*vec3(.83,1.04,1.1),.73)*(.45+strata*.69+crag*.41);
+      weathered=mix(weathered,vec3(.072,.124,.038)*(.44+strata),moss*.78)*(1.-wet*.52);
+      diffuseColor.rgb=mix(weathered,mix(soil*.83,mix(vec3(.043,.104,.034),vec3(.158,.206,.053),crag),.65),grass);
       float flowers=meadowCoverage(vWorld.xz)*smoothstep(.54,.84,normalize(vTerrainNormal).y);
       vec3 meadow=texture2D(uMeadow,vWorld.xz*.14).rgb;
       float garden=max(1.-smoothstep(6.,18.,distance(vWorld.xz,vec2(-29.,53.))),1.-smoothstep(7.,22.,distance(vWorld.xz,vec2(134.,-130.))));
@@ -55,6 +81,8 @@ export function createWorld(scene:T.Scene,assets:Assets,time:{value:number}) {
       float leafFloor=(1.-smoothstep(4.,12.,distance(vWorld.xz,vec2(-12.,65.))))*grass;
       diffuseColor.rgb=mix(diffuseColor.rgb,texture2D(uLeafFloor,vWorld.xz*.22).rgb*.8,leafFloor*.30);
       diffuseColor.rgb=mix(diffuseColor.rgb,meadow*.94,flowers*.92*(1.-garden*.72));
+      diffuseColor.rgb*=mix(vec3(1.),vColor.rgb,grass);
+      diffuseColor.rgb*=.84+.28*fleck;
     `);
     s.fragmentShader=s.fragmentShader.replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
       vec3 nx=texture2D(uRockNormal,vWorld.yz*.038).xyz*2.-1.;
@@ -63,16 +91,45 @@ export function createWorld(scene:T.Scene,assets:Assets,time:{value:number}) {
       vec3 detail=vec3(nx.z*sign(vTerrainNormal.x),nx.y,nx.x)*weights.x+vec3(ny.x,ny.z*sign(vTerrainNormal.y),ny.y)*weights.y+vec3(nz.x,nz.y,nz.z*sign(vTerrainNormal.z))*weights.z;
       vec3 soilDetail=texture2D(uSoilNormal,vWorld.xz*.08).xyz*2.-1.;
       detail=mix(detail,vec3(soilDetail.x,soilDetail.z,soilDetail.y),grass);
-      normal=normalize((viewMatrix*vec4(normalize(vTerrainNormal+detail*.42),0.)).xyz);
+      normal=normalize((viewMatrix*vec4(normalize(vTerrainNormal+detail*.71),0.)).xyz);
     `);
   };
   const land=new T.Mesh(terrain,groundMat);land.receiveShadow=true;root.add(land);
+
+  // Anchor clustered rock ledges to steep triangles below the walkable lip.
+  // Keep waterfall channels clear and use a separate seed so the forest stays in place.
+  const ledgeRandom=random(3471),ledgeGeo=new T.IcosahedronGeometry(1,1);
+  const vertices=ledgeGeo.getAttribute('position');
+  for(let i=0;i<vertices.count;i++){
+    const x=vertices.getX(i),y=vertices.getY(i),z=vertices.getZ(i);
+    const faceting=1+.145*Math.sin(x*6.1+y*3.1)*Math.cos(z*5.6);
+    vertices.setXYZ(i,x*faceting,Math.min(.66,y)*faceting,z*faceting);
+  }
+  ledgeGeo.computeVertexNormals();
+  const ledges=new T.InstancedMesh(ledgeGeo,rockMat,1800),ledgeColor=new T.Color();
+  const normal=terrain.getAttribute('normal');
+  let count=0;
+  for(let i=0;i<p.count && count<ledges.count-3;i++){
+    const x=p.getX(i),y=p.getY(i),z=p.getZ(i);
+    if(normal.getY(i)>.32||y<.5||ledgeRandom()>.055||FALL_SITES.some(site=>Math.abs(x-site.x)<site.width*.6+4))continue;
+    const scale=1.3+ledgeRandom()*3.9;
+    for(let j=0;j<3;j++){
+      const size=scale*(1-j*.22);
+      dummy.position.set(x+(normal.getZ(i)*j*.56-normal.getX(i)*.25)*size,y-j*size*.76,z-(normal.getX(i)*j*.56+normal.getZ(i)*.25)*size);
+      dummy.scale.set(size,size*(.62+ledgeRandom()*1.3),size*.85);
+      dummy.rotation.set(.13*ledgeRandom(),ledgeRandom()*6.28,.25*(ledgeRandom()-.5));
+      dummy.updateMatrix();ledges.setMatrixAt(count,dummy.matrix);
+      ledgeColor.setHSL(.19+ledgeRandom()*.17,.07+ledgeRandom()*.15,.40+ledgeRandom()*.21);
+      ledges.setColorAt(count++,ledgeColor);
+    }
+  }
+  ledges.count=count;ledges.receiveShadow=true;root.add(ledges);
 
   // A painted alpine panorama supplies distant rock detail with 128 triangles instead of 20 volumes.
   // Three wraps preserve the source's 3:1 aspect on a 9.42:1 cylindrical surface.
   assets.panorama.repeat.set(3,1.22);assets.panorama.offset.set(.08,-.02);
   const panoramaGeometry=new T.CylinderGeometry(1500,1500,1000,64,1,true);
-  const panoramaMaterial=new T.MeshBasicMaterial({map:assets.panorama,side:T.BackSide,transparent:true,depthWrite:false,alphaTest:.04,fog:false,toneMapped:false,color:0xc3d3d6});
+  const panoramaMaterial=new T.MeshBasicMaterial({map:assets.panorama,side:T.BackSide,transparent:true,depthWrite:false,alphaTest:.04,fog:false,toneMapped:false,color:0xb9d1d9});
   panoramaMaterial.onBeforeCompile=s=>{
     // The art contains a coherent mountain/coast transition; fade only its low sea band into real water.
     s.vertexShader='varying float vHorizonHeight;\n'+s.vertexShader;
@@ -84,7 +141,7 @@ export function createWorld(scene:T.Scene,assets:Assets,time:{value:number}) {
   // Preserve the original forest's random stream when removing its 20 procedural peaks.
   for(let i=0;i<60;i++)rng();
 
-  const pineMat=new T.MeshStandardMaterial({map:assets.pine,alphaMap:assets.pineAlpha,alphaTest:.35,side:T.DoubleSide,roughness:1,color:0xe1e8b7});
+  const pineMat=new T.MeshStandardMaterial({map:assets.pine,alphaMap:assets.pineAlpha,alphaTest:.29,side:T.DoubleSide,roughness:1,color:0xbadac1});
   pineMat.onBeforeCompile=s=>{s.uniforms.uTime=time;s.vertexShader='uniform float uTime;\n'+s.vertexShader;s.vertexShader=s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
     #ifdef USE_INSTANCING
     transformed.x+=sin(uTime*.8+instanceMatrix[3].x*.21+position.y*1.3)*.075*position.y;
@@ -92,12 +149,12 @@ export function createWorld(scene:T.Scene,assets:Assets,time:{value:number}) {
   `);s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>','outgoingLight+=diffuseColor.rgb*.16;\n#include <opaque_fragment>');};
   const pineParts:T.BufferGeometry[]=[];
   for(let level=0;level<9;level++)for(let arm=0;arm<5;arm++){
-    const y=.7+level*.51,w=(1-level/10)*2.0,angle=arm/5*Math.PI*2+level*2.3;
+    const y=.99+level*.53,w=(1-level/10)*2.15,angle=arm/5*Math.PI*2+level*2.3;
     const g=new T.PlaneGeometry(w*1.65,w*1.2);
     // The source is an atlas: select one twig only, excluding its opaque trunk strip.
     const uv=g.attributes.uv!;const crop=arm%2===0?[.645,.17,.99,.595]:[.30,.22,.66,.605];
     for(let i=0;i<uv.count;i++)uv.setXY(i,crop[0]!+uv.getX(i)*(crop[2]!-crop[0]!),crop[1]!+uv.getY(i)*(crop[3]!-crop[1]!));
-    g.rotateX(-.6);g.translate(0,0,-w*.48);g.rotateY(angle);g.translate(0,y,0);pineParts.push(g);
+    g.rotateX(-.69+.14*Math.sin(arm*4.3+level*1.6));g.translate(0,0,-w*.48);g.rotateY(angle);g.translate(0,y,0);pineParts.push(g);
   }
   const pineGeo=mergeGeometries(pineParts)!;pineParts.forEach(g=>g.dispose());
   const locations:Array<{x:number;y:number;z:number;s:number;rot:number}>=[];
@@ -109,7 +166,7 @@ export function createWorld(scene:T.Scene,assets:Assets,time:{value:number}) {
   }
   const trees=new T.InstancedMesh(pineGeo,pineMat,locations.length);
   const trunks=new T.InstancedMesh(new T.CylinderGeometry(.055,.19,5,6).translate(0,2.5,0),barkMat,locations.length);
-  const tint=new T.Color();locations.forEach((l,i)=>{dummy.position.set(l.x,terrainHeight(l.x,l.z)-.2,l.z);dummy.rotation.set(0,l.rot,0);dummy.scale.set(l.s,l.s*(.85+rng()*.3),l.s);if(inClearing(l.x,l.z,17)||meadowCoverage(l.x,l.z)>.6||occupiedByScenery(l.x,l.z,2))dummy.scale.setScalar(0);dummy.updateMatrix();trees.setMatrixAt(i,dummy.matrix);trunks.setMatrixAt(i,dummy.matrix);tint.setHSL(.21+rng()*.07,.18+rng()*.18,.56+rng()*.24);trees.setColorAt(i,tint);});
+  const tint=new T.Color();locations.forEach((l,i)=>{dummy.position.set(l.x,terrainHeight(l.x,l.z)-.2,l.z);dummy.rotation.set(0,l.rot,0);dummy.scale.set(l.s,l.s*(.85+rng()*.3),l.s);if(inClearing(l.x,l.z,17)||meadowCoverage(l.x,l.z)>.6||occupiedByScenery(l.x,l.z,2))dummy.scale.setScalar(0);else underTree(l.x,l.z,l.s);dummy.updateMatrix();trees.setMatrixAt(i,dummy.matrix);trunks.setMatrixAt(i,dummy.matrix);tint.setHSL(.21+rng()*.07,.18+rng()*.18,.56+rng()*.24);trees.setColorAt(i,tint);});
   trees.receiveShadow=true;root.add(trees,trunks);
 
   // Keep scanned geometry in the near grove and use painted crossed cards farther away.

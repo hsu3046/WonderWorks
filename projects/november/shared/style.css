@@ -46,13 +46,6 @@ h1 {
   margin: 0;
   text-wrap: balance;
 }
-header a {
-  font-size: 12px;
-  color: inherit;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  pointer-events: auto;
-}
 footer {
   display: flex;
   align-items: flex-end;
@@ -166,7 +159,7 @@ body[data-capture='true'] .hud-extra {
     text-align: left;
     max-width: 100%;
   }
-  button, .control-link {
+  button {
     min-height: 40px;
   }
   h1 {
@@ -177,18 +170,6 @@ body[data-capture='true'] .hud-extra {
     min-width: 76px;
     width: 28vw;
   }
-}
-.control-link {
-  pointer-events: auto;
-  display: inline-flex;
-  align-items: center;
-  border: 1px solid #ffffff42;
-  border-radius: 20px;
-  background: #161616c9;
-  color: white;
-  padding: 8px 13px;
-  text-decoration: none;
-  font-size: 12px;
 }
 dialog.room {
   width: min(450px, 90vw);
@@ -237,37 +218,4 @@ dialog.room {
   background: #d6d3c2;
   border-radius: 50%;
   pointer-events: none;
-}
-.original-view {
-  color-scheme: dark;
-  width: min(96vw, 1200px);
-  height: 92dvh;
-  max-width: none;
-  max-height: none;
-  background: #121315;
-  color: #fff;
-  border: 1px solid #45474a;
-  padding: 0;
-  border-radius: 9px;
-}
-.original-view[open] {
-  display: flex;
-  flex-direction: column;
-}
-.original-view::backdrop {
-  background: #000a;
-}
-.original-nav {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 8px 12px;
-}
-.original-view iframe {
-  flex: 1;
-  border: 0;
-  width: 100%;
-  min-height: 0;
-  background: #18191c;
 }

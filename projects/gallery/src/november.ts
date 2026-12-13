@@ -6,7 +6,6 @@ type Study = Pick<
   'id' | 'number' | 'title' | 'subtitle' | 'description' | 'category' | 'color' | 'tech' | 'specs'
 > & {
   author?: string;
-  post?: string;
   originalCode?: boolean;
   licenseText?: string;
 };
@@ -19,7 +18,6 @@ const entries: Study[] = [
     category: 'CINEMATIC SHORT',
     color: '#b4a898',
     author: '@javpixel_art',
-    post: '2125403467942654008',
     tech: ['Three.js', 'Planar reflections', 'Web Audio'],
     description:
       'Walk through a rain-dark filling station. A white van sits outside the shop. Across the road, a ring of lights stops over the pasture.',
@@ -36,7 +34,6 @@ const entries: Study[] = [
     category: 'MINIDV HORROR SHORT',
     color: '#afbcac',
     author: '@teddyaisi',
-    post: '2126184852148138338',
     tech: ['Three.js', 'MiniDV lens', 'Web Audio'],
     description:
       'Ride in an empty Japanese train under fluorescent lights. Follow the camera to the sliding doors and the second carriage suspended over the water.',
@@ -53,7 +50,6 @@ const entries: Study[] = [
     category: 'ARCADE DRIVING',
     color: '#adc8f2',
     author: '@fuzzwaa',
-    post: '2125844722510160135',
     tech: ['Three.js', 'Drift physics', 'Instanced tracks'],
     description:
       'Slide around snowy city blocks as the patrol grows. Clip a hydrant to freeze the road behind you and release a drift to gain speed.',
@@ -64,6 +60,7 @@ const entries: Study[] = [
   },
   {
     id: 'commerce-globe',
+    author: '@tobi',
     number: '21',
     title: 'Seaside Skate',
     subtitle: 'Drop in for a free skate by the sea.',
@@ -85,7 +82,6 @@ const entries: Study[] = [
     category: 'FIBRE & LIGHT',
     color: '#eaba76',
     author: '@akella',
-    post: '2125917117526540700',
     tech: ['Three.js', 'Procedural fibres', 'Additive light'],
     description:
       'Tap one of nine silk cocoons to kindle an amber glow. Watch the threads take its weight and snap one by one, or scrub through the fall in macro view.',
@@ -102,7 +98,6 @@ const entries: Study[] = [
     category: 'INTERACTIVE COLLECTION',
     color: '#d8c7a9',
     author: '@yixiang6688',
-    post: '2127591909258584370',
     tech: ['Three.js', 'Physical materials', 'Procedural print'],
     description:
       'Explore 100 classic albums from 1955 to 1999, including 15 Korean records. Search the index or browse four arrangements, then turn a case over to read its notes and flip the lid open.',
@@ -120,7 +115,6 @@ const entries: Study[] = [
     category: 'PROCEDURAL CATHEDRAL',
     color: '#dfc59b',
     author: '@mrdoob',
-    post: '2126203332708721102',
     originalCode: true,
     licenseText: 'Original code: MIT · mrdoob. Wonderworks integration: GPL v3 · AIB Inc.',
     tech: ['Three.js', 'WebGPU', 'GPU radiosity'],
@@ -139,10 +133,9 @@ const entries: Study[] = [
     category: 'CO-OP HORROR GAME',
     color: '#a4afa7',
     author: '@BlendiByl',
-    post: '2123000842848793034',
     tech: ['Three.js', 'WebRTC data channels', 'First-person controls'],
     description:
-      'Hold out against waves in an abandoned building. Play solo or exchange room codes with up to three guests. The original Patch edition is linked inside.',
+      'Hold out against waves in an abandoned building. Play solo or exchange room codes with up to three guests.',
     specs: [
       ['Room', '1–4 players · Host-authoritative waves'],
       ['Controls', 'Walk · Look · Fire'],
@@ -156,7 +149,6 @@ const entries: Study[] = [
     category: 'SOFT-BODY SIMULATION',
     color: '#c5a0d0',
     author: '@grgrdvrt',
-    post: '2123708110942650431',
     tech: ['Three.js', 'Spring membrane', 'Microscope slide'],
     description:
       'A purple cell breathes on a microscope slide. Stretch its membrane or tear the edge and watch the contents spill into the surrounding fluid.',
@@ -173,7 +165,6 @@ const entries: Study[] = [
     category: 'SILK PHYSICS',
     color: '#c3c998',
     author: '@ajc_builds',
-    post: '2121655458914312436',
     licenseText:
       'Web physics, weather and garden geometry © Adam Chernick (MIT). Local rendering © AIB Inc. (GPL v3).',
     tech: ['Three.js', 'Position-based dynamics', 'Instanced dew'],
@@ -186,7 +177,7 @@ const entries: Study[] = [
   },
 ];
 export const novemberStudies: Project[] = entries.map(
-  ({ author, post, originalCode, licenseText, ...entry }) => {
+  ({ author, originalCode, licenseText, ...entry }) => {
     const account = author?.slice(1).split(' ')[0];
     const image = '/media/previews/' + entry.id + '.jpg';
     const path = '/experiments/november/' + entry.id + '/index.html';
@@ -195,11 +186,11 @@ export const novemberStudies: Project[] = entries.map(
       year: '2026',
       image,
       attribution:
-        author && post
+        author
           ? {
               label: originalCode ? 'Original code by' : 'Inspired by',
               name: author,
-              url: 'https://x.com/' + account + '/status/' + post,
+              url: 'https://x.com/' + account,
             }
           : null,
       license: licenseText ?? 'Local implementation: GNU GPL v3 · AIB Inc.',

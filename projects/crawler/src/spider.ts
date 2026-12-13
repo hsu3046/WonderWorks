@@ -6,6 +6,7 @@ import type { Meal, Point, Word } from './types';
 
 interface Crawler {
   id: number; x: number; y: number; angle: number; color: string;
+  anchor?: Point;
   legs: Leg[]; target: Word | null; wait: number; pulse: number; chewing: boolean; gaitGroup: number;
 }
 interface Fragment { word: Word; x: number; y: number; angle: number; age: number; delay: number; spider: Crawler; }
@@ -113,7 +114,7 @@ export class SpiderWorld {
   setRunning(value: boolean): void { this.wanted = value; this.reportState(); this.syncLoop(); }
   setSpeed(value: number): void { this.speed = clamp(value, 0.4, 2.4); }
   setMode(value: 'word' | 'sentence'): void { this.mode = value; }
-  setSilk(value: boolean): void { this.showSilk = value; if (!value) this.silk = []; this.invalidate(); }
+  setSilk(value: boolean): void { this.showSilk = value; if (!value) { this.silk = []; for(const spider of this.spiders) spider.anchor=undefined; } this.invalidate(); }
   setCount(value: number): void {
     this.count = clamp(Math.round(value), 1, 3);
     for (const spider of this.spiders) this.release(spider);
@@ -158,7 +159,7 @@ export class SpiderWorld {
     }
     this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     measureWords(this.words, this.viewport, this.surface);
-    for (const spider of this.spiders) { this.release(spider); spider.x = clamp(spider.x, 65, this.width - 65); }
+    for (const spider of this.spiders) { this.release(spider); spider.anchor=undefined; spider.x = clamp(spider.x, 65, this.width - 65); }
   }
 
   private release(spider: Crawler): void {
@@ -242,6 +243,7 @@ export class SpiderWorld {
         if (Math.abs(spider.y - destination.y) > this.height) {
           const shift = destination.y - spider.y;
           spider.y += shift;
+          spider.anchor=undefined;
           for (const leg of spider.legs) { leg.foot.y += shift; leg.from.y += shift; leg.to.y += shift; }
         }
       }
@@ -252,12 +254,16 @@ export class SpiderWorld {
         if (dist > 21 * this.scale) {
           const alignment = Math.max(0, Math.cos(turn(spider.angle, direction)));
           const step = Math.min(dist - 19 * this.scale, elapsed * 63 * (0.12 + 0.88 * alignment));
-          const previousX = spider.x, previousY = spider.y;
           spider.x += Math.cos(direction) * step;
           spider.y += Math.sin(direction) * step;
-          if (this.showSilk && this.ticks % 5 === 0) {
-            const tail = this.local(spider, -24, 0);
-            this.silk.push({ x: tail.x - (spider.x - previousX) * 5, y: tail.y - (spider.y - previousY) * 5, nextX: tail.x, nextY: tail.y, age: 0, color: spider.color });
+          if (this.showSilk) {
+            // Sample the actual tail path by distance, even when the refresh rate varies.
+            const tail = this.local(spider, -24, 0), anchor=spider.anchor;
+            if(!anchor)spider.anchor=tail;
+            else if(distance(anchor,tail)>=5*this.scale){
+              this.silk.push({x:anchor.x,y:anchor.y,nextX:tail.x,nextY:tail.y,age:0,color:spider.color});
+              spider.anchor=tail;
+            }
           }
         } else if (destination === spider.target && spider.wait <= 0) {
           spider.chewing = true;
@@ -266,8 +272,12 @@ export class SpiderWorld {
       }
       spider.gaitGroup = advanceLegs(spider.legs, spider, this.scale, elapsed, spider.gaitGroup);
     }
-    for (const fragment of this.fragments) fragment.age += elapsed;
-    this.fragments = this.fragments.filter(fragment => fragment.age < 1.05 + fragment.delay);
+    let active=0;
+    for (const fragment of this.fragments) {
+      fragment.age += elapsed;
+      if (fragment.age < 1.05 + fragment.delay) this.fragments[active++]=fragment;
+    }
+    this.fragments.length=active;
     for (const thread of this.silk) thread.age += elapsed;
     // Threads are appended in time order. Only the oldest prefix can expire.
     let expired = Math.max(0, this.silk.length - 600);
@@ -332,6 +342,7 @@ export class SpiderWorld {
     ctx.save();
     ctx.translate(0, -this.scroll);
     for (const thread of this.silk) {
+      if(Math.max(thread.y,thread.nextY)<this.scroll-1||Math.min(thread.y,thread.nextY)>this.scroll+this.height+1)continue;
       ctx.globalAlpha = Math.max(0, 1 - thread.age / 16) * 0.23;
       ctx.beginPath();
       ctx.moveTo(thread.x, thread.y);

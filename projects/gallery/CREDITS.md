@@ -1,19 +1,36 @@
-# Inspirations & original code
+# Inspirations and original code
 
-Creator links supplied by the project owner on 2026-09-29. Visual references are credited as **Inspired by**. **Bubble Day** uses supplied original code and is credited as **Original code by**.
+This index follows gallery order. Source and asset licenses are recorded in the individual study downloads.
 
 | Study | Credit | Creator |
 | --- | --- | --- |
-| Through the Seasons | Inspired by | [Pete (@_re_pete)](https://x.com/_re_pete) |
+| Bubble Day | Original code by | [@akakuma0219](https://x.com/akakuma0219) |
+| Ocean Shoal | Inspired by | [@xingor_dev](https://x.com/xingor_dev) |
+| Fruit Jelly | Inspired by | [@vib3coded](https://x.com/vib3coded) |
 | Chroma Motion | Inspired by | [@manwon_man](https://x.com/manwon_man) |
 | Tidelight Harbor | Inspired by | [@chetanankola](https://x.com/chetanankola) |
+| Through the Seasons | Inspired by | [Pete (@_re_pete)](https://x.com/_re_pete) |
 | Stillwater | Inspired by | [@SouranyPhomhome](https://x.com/SouranyPhomhome) |
-| Bubble Day | Original code by | [@akakuma0219](https://x.com/akakuma0219) |
-| Fruit Jelly | Inspired by | [@vib3coded](https://x.com/vib3coded) |
-| Ocean Shoal | Inspired by | [@xingor_dev](https://x.com/xingor_dev) |
 | Fulgur | Inspired by | [Jason Key (@key_vfx)](https://x.com/key_vfx) |
 | Web Crawler | Inspired by | [༺ཧคlคฝคཊ༻ (@rybinfx)](https://x.com/rybinfx) |
 | Skyglider | Original code by | [AIB Inc.](https://www.aib.vote) |
+| Foil Studio | Inspired by | [@ann_nnng](https://x.com/ann_nnng) |
+| Bloom Studio | Inspired by | [@ann_nnng](https://x.com/ann_nnng) |
+| Prism Studio | Inspired by | [@davidhaz](https://x.com/davidhaz) |
+| Dearly | Inspired by | [@raffiki_art](https://x.com/raffiki_art) |
+| Cassette | Inspired by | [@ann_nnng](https://x.com/ann_nnng) |
+| Golden Temple | Original code by | [@LexnLin](https://x.com/LexnLin) |
+| ORI | Folding data by | [FoldLab contributors](https://github.com/FoldLab/fold-spec) |
+| The Abduction | Inspired by | [@javpixel_art](https://x.com/javpixel_art) |
+| Last Train · 01:17 AM | Inspired by | [@teddyaisi](https://x.com/teddyaisi) |
+| WHITEOUT: Snow Chase | Inspired by | [@fuzzwaa](https://x.com/fuzzwaa) |
+| Seaside Skate | Inspired by | [@tobi](https://x.com/tobi) |
+| Cocoon | Inspired by | [@akella](https://x.com/akella) |
+| CD Collection | Inspired by | [@yixiang6688](https://x.com/yixiang6688) |
+| Pendulum | Original code by | [@mrdoob](https://x.com/mrdoob) |
+| Quarantine | Inspired by | [@BlendiByl](https://x.com/BlendiByl) |
+| Membrane | Inspired by | [@grgrdvrt](https://x.com/grgrdvrt) |
+| Tension | Inspired by | [@ajc_builds](https://x.com/ajc_builds) |
 
 Fulgur's visual inspiration credit was supplied by the project owner on 2026-10-03.
 
@@ -37,7 +54,9 @@ AIB runtime work: normalize the pitched +X body to -Z forward, retain the origin
 Skyglider is an original AIB implementation inspired by the privately supplied flight recording; its reference creator was not identified, so no creator identity is inferred. The private clip and squirrel reference images are not redistributed. Poly Haven textures/plants retain CC0 credits. Supplied scenery models have separate source rights, as recorded in `public/assets/ATTRIBUTION.md` and `local/processing.json`; the application GPL grant does not replace them. The gallery preview is a recording of the implemented scene.
 
 
-## Phosphor Icons — 2026-10-03
+## Phosphor Icons
+
+The work guides and common actions also use locally bundled Phosphor Regular SVGs. See the full inventory in `src/icons/SOURCES.json`.
 
 The gallery uses the regular-weight `link-simple`, `arrow-right`, `arrow-down`, `download-simple`, and `play` SVGs from [Phosphor Icons](https://phosphoricons.com). Assets are pinned to `phosphor-icons/core` commit `2b75f3ad12b420c9504ef05df8d2564a28f8500e`, bundled as inline SVG symbols without a runtime dependency. Original MIT copyright and permission terms are retained in `src/icons/LICENSE`; exact source URLs and SHA-256 digests are recorded in `src/icons/SOURCES.json`.
 
@@ -61,6 +80,16 @@ ORI (017) — Traditional paper crane lesson by AIB Inc. (GPL v3). Fold geometry
 
 The November series credits @javpixel_art, @teddyaisi, @fuzzwaa, @tobi / Shopify, @akella, @yixiang6688, @mrdoob, @BlendiByl, @grgrdvrt and @ajc_builds. Pendulum includes mrdoob’s MIT implementation. Tension includes Adam Chernick’s MIT solver, weather definitions and adapted procedural branches, buds and leaves. The other local scenes, recordings and prints were made for Wonderworks by AIB Inc. Every standalone download includes the corresponding source notice. [Research and author links](../../docs/NOVEMBER-STUDIES.md)
 
-Kōenji · 17:23 (29) — Inspired by [@norio](https://x.com/norio/status/2131707015533871262). Station model, graphics, film and synthesised sound © 2026 AIB Inc. Music from “Collision” used with permission. Music rights remain with the author. [Station plans and photo references](../november/koenji/SOURCE_NOTICE.md)
+Afterglow (28) — Inspired by [Dominik Kundel (@dkundel)](https://x.com/dkundel). AIB Inc. created the forest, the WebGPU and Metal renderers, the film and the web player. The linked recording was used for visual reference only. © 2026 AIB Inc., GNU GPL v3.
 
-Afterglow (28) — Inspired by [Dominik Kundel (@dkundel)](https://x.com/dkundel/status/2131537806073684464). AIB Inc. created the forest, the WebGPU and Metal renderers, the film and the web player. The linked recording was used for visual reference only. © 2026 AIB Inc., GNU GPL v3.
+Kōenji · 17:23 (29) — Inspired by [@norio](https://x.com/norio). Station model, graphics, film and synthesised sound © 2026 AIB Inc. Music from “Collision” used with permission. Music rights remain with the author. [Station plans and photo references](../november/koenji/SOURCE_NOTICE.md)
+
+Watershed (30) — Inspired by [Leon Lin (@LexnLin)](https://x.com/LexnLin). [Implementation and music credits](../watershed/SOURCE_NOTICE.md).
+
+Under the Canopy (31) — Forest scene and spatial sound by AIB Inc. [Production notes](../canopy/README.md).
+
+The Night Before Christmas (32) — Inspired by [Shikhar (@xikhar)](https://x.com/xikhar). [Papercraft and music credits](../christmas/SOURCE_NOTICE.md).
+
+京都夜行 · Kyoto After Rain (33) — Inspired by [にく (@29meat_ai)](https://x.com/29meat_ai). [City data and source credits](../kyoto/SOURCE_NOTICE.md).
+
+A Day at Gyeongbokgung (34) — AIB Inc. Music from the National Gugak Center under KOGL Type 1. [Performers and reference images](../gyeongbokgung/SOURCE_NOTICE.md).

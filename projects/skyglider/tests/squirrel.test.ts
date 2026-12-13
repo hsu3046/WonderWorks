@@ -9,7 +9,7 @@ import {BOUND_STRIDE,GLIDER_SCALE,STRIDE,boundPose} from '../src/glider-pose.ts'
 import {FOOT_HEIGHT} from '../src/landing.ts';
 import {LIMB_BIND,SQUIRREL_BONES} from '../src/squirrel-rig.ts';
 import {createPatagium,patagiumPoint} from '../src/squirrel-patagium.ts';
-import {CLIMB_TRUNK,CLIMB_DURATION,RUN_BRANCH,TOP_BRANCH} from '../src/landscape.ts';
+import {CLIMB_BASE,PERCH,runBranchTop,CLIMB_TRUNK,CLIMB_DURATION,RUN_BRANCH,TOP_BRANCH} from '../src/landscape.ts';
 import {renderedTerrainHeight} from '../src/terrain-surface.ts';
 import {departurePosition,departureOrientation} from '../src/departure.ts';
 import {advanceWalk,createWalkState} from '../src/walking.ts';
@@ -40,6 +40,20 @@ test('the squirrel is one closed skin, with valid normalized influences and feet
   }
   const box=new T.Box3().setFromBufferAttribute(p as T.BufferAttribute);
   assert.ok(Math.abs(-box.min.y*GLIDER_SCALE-FOOT_HEIGHT)<.025,'landing placement must meet the new feet');
+});
+
+test('the resting glider faces along the bough with each paw planted on its curved surface',async()=>{
+  const {model,skin}=await load(),glider=createGlider(model.scene),point=new T.Vector3();
+  glider.group.scale.setScalar(GLIDER_SCALE);
+  glider.group.position.set(PERCH.x,PERCH.y,PERCH.z);
+  glider.group.rotation.y=Math.atan2(PERCH.x-CLIMB_BASE.x,PERCH.z-CLIMB_BASE.z);
+  glider.update(0,0,0,0,0,0,1,0,.29,true,runBranchTop);
+  glider.group.updateMatrixWorld(true);
+  for(const limb of LIMB_BIND){
+    skin.skeleton.bones[limb.paw].getWorldPosition(point);
+    assert.ok(Math.abs(point.y-runBranchTop(point.x,point.z)-.07)<.001);
+  }
+  glider.dispose();
 });
 
 test('climbing and wing deployment keep skin finite, bounded, and attached to the shared fur skeleton',async()=>{

@@ -115,10 +115,12 @@ export class CardRenderer {
   update(state: CardState, source: HTMLCanvasElement): void {
     this.updateGloss(state.gloss);
     const aspect = state.shape === 1 ? .75 : state.shape === 2 ? 1 : state.shape === 3 ? 1.35 : Math.max(.55, Math.min(1.6, source.width / source.height));
+    const previousWidth=this.width, previousHeight=this.height;
     this.height = aspect > 1 ? 2.9 : 3.6; this.width = this.height * aspect;
     const w = Math.round(850 * aspect), h = 850, art = canvas(w, h), c = context(art);
     c.fillStyle = '#ffffff'; c.fillRect(0, 0, w, h);
     const scale = Math.max(w / source.width, h / source.height);
+    c.imageSmoothingQuality='high';
     c.drawImage(source, (w - source.width * scale) / 2, (h - source.height * scale) / 2, source.width * scale, source.height * scale);
     const pixels = c.getImageData(0, 0, w, h), mask = canvas(w, h), mc = context(mask), maskPixels = mc.createImageData(w, h);
     maskPixels.data.set(foilMask(pixels.data, w, h, state)); mc.putImageData(maskPixels, 0, 0);
@@ -134,6 +136,8 @@ export class CardRenderer {
     this.foil.iridescence = state.foil === 5 ? 1 : 0; this.foil.iridescenceIOR = 1.45; this.foil.iridescenceThicknessRange = [180, 420]; this.foil.needsUpdate = true;
     this.updateLetter(state);
     this.updateBack(state);
+    // Changing foil, ink or paper does not invalidate an existing hinge.
+    if (this.book.children.length && previousWidth===this.width && previousHeight===this.height) return;
     // Only geometry is replaced here; shared material/texture ownership stays with the renderer.
     this.book.traverse(object => { if (object instanceof THREE.Mesh) object.geometry.dispose(); }); this.book.clear(); this.cover.clear();
     const backing = new THREE.Mesh(new THREE.BoxGeometry(this.width, this.height, .018), this.stock); backing.position.set(this.width / 2, 0, -.027); this.book.add(backing);
@@ -194,9 +198,10 @@ export class CardRenderer {
     c.font = `italic ${fontSize}px Georgia, serif`; c.textAlign = 'center';
     const maxWidth = surface.width * .8, lines: string[] = [];
     // Grapheme iteration also wraps CJK and a single long word without drawing beyond the paper.
+    const graphemes=new Intl.Segmenter(undefined, { granularity: 'grapheme' });
     for (const paragraph of state.letter.split('\n')) {
       let line = '';
-      for (const { segment } of new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(paragraph)) {
+      for (const { segment } of graphemes.segment(paragraph)) {
         if (c.measureText(line + segment).width > maxWidth && line) { lines.push(line); line = ''; }
         line += segment;
       }
@@ -211,7 +216,13 @@ export class CardRenderer {
   }
 
   private replaceMap(material: THREE.MeshStandardMaterial, key: 'map' | 'alphaMap', surface: HTMLCanvasElement, colour: boolean): void {
-    material[key]?.dispose(); const texture = new THREE.CanvasTexture(surface);
+    const current=material[key];
+    if(current instanceof THREE.CanvasTexture && current.image.width===surface.width && current.image.height===surface.height){
+      current.image=surface;
+      current.needsUpdate=true;
+      return;
+    }
+    current?.dispose(); const texture = new THREE.CanvasTexture(surface);
     texture.colorSpace = colour ? THREE.SRGBColorSpace : THREE.NoColorSpace;
     texture.anisotropy = this.renderer.capabilities.getMaxAnisotropy(); material[key] = texture; material.needsUpdate = true;
   }

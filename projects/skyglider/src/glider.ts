@@ -16,6 +16,15 @@ export function createGlider(source:T.Group){
   let skin:T.SkinnedMesh|undefined;source.traverse(object=>{if(object instanceof T.SkinnedMesh)skin=object;});
   if(!skin)throw new Error('The squirrel skin could not be prepared.');
   const squirrelSkin=skin,skeleton=squirrelSkin.skeleton;
+  // Round the cheeks and shorten the snout in bind space before fitting the eyes, nose and groom.
+  const surface=squirrelSkin.geometry,points=surface.getAttribute('position');
+  for(let i=0;i<points.count;i++){
+    const x=points.getX(i),y=points.getY(i),z=points.getZ(i);
+    // The forepaws extend past the neck in bind pose. Leave their contact plane intact.
+    const headMask=smooth(-.17,-.06,y),face=smooth(-.66,-.96,z)*headMask,muzzle=smooth(-1.02,-1.33,z)*headMask;
+    points.setXYZ(i,x*(1+face*.13+muzzle*.15),y+(y-.04)*face*.095,z+muzzle*.103);
+  }
+  surface.computeVertexNormals();surface.computeBoundingSphere();
   const coat=new T.MeshStandardMaterial({vertexColors:true,roughness:.94});addFaceNap(coat);
   const furMaterial=createFurMaterial();
   for(const material of Array.isArray(squirrelSkin.material)?squirrelSkin.material:[squirrelSkin.material])material.dispose();
@@ -31,37 +40,41 @@ export function createGlider(source:T.Group){
   addSquirrelNose(face,squirrelSkin);
   const lidMaterial=new T.MeshStandardMaterial({color:0x453122,roughness:.87});
   for(const sign of [-1,1]){
-    const ear=new T.Group();ear.position.set(sign*.174,.335,-.735);ear.rotation.set(.12,-sign*.13,-sign*.18);face.add(ear);
+    const ear=new T.Group();ear.position.set(sign*.179,.327,-.763);ear.rotation.set(.20,-sign*.32,-sign*.34);face.add(ear);
     const earPositions:number[]=[],earColors:number[]=[],earIndices:number[]=[],radial=10,around=40;
-    const outer=new T.Color('#806045'),inner=new T.Color('#694b3e'),rim=new T.Color('#a38a6c');
+    const outer=new T.Color('#523428'),inner=new T.Color('#854d43'),rim=new T.Color('#d49e6b');
     for(let side=0;side<2;side++)for(let r=0;r<=radial;r++)for(let j=0;j<=around;j++){
       const radius=r/radial,a=j/around*Math.PI*2,s=Math.sin(a);
-      const x=Math.cos(a)*radius*.095*(1-.24*Math.max(0,s)),y=.084+s*radius*.111;
+      const x=Math.cos(a)*radius*.112*(1-.08*s),y=.083+s*radius*.109;
       // The ear opening faces forward: its center is recessed, and the rim has actual thickness.
-      const z=.046*(1-radius*radius)+(side===0?0:.018);
+      const z=.061*(1-radius*radius)-.012*Math.sin(radius*Math.PI)+(side===0?0:.018);
       earPositions.push(x,y,z);
-      const color=(side===0?inner:outer).clone().lerp(rim,smooth(.78,1,radius)*.50);earColors.push(color.r,color.g,color.b);
+      const color=(side===0?inner:outer).clone().lerp(rim,smooth(.70,.96,radius)*.66);earColors.push(color.r,color.g,color.b);
       if(r<radial&&j<around){const v=side*(radial+1)*(around+1)+r*(around+1)+j,b=v+around+1;if(side===0)earIndices.push(v,v+1,b,b,v+1,b+1);else earIndices.push(v,b,v+1,b,b+1,v+1);}
     }
     const offset=(radial+1)*(around+1),edge=radial*(around+1);
     for(let j=0;j<around;j++){const a=edge+j,b=a+offset;earIndices.push(a,b,a+1,a+1,b,b+1);}
     const earGeo=new T.BufferGeometry();earGeo.setAttribute('position',new T.Float32BufferAttribute(earPositions,3));earGeo.setAttribute('color',new T.Float32BufferAttribute(earColors,3));earGeo.setIndex(earIndices);earGeo.computeVertexNormals();
     const earMesh=new T.Mesh(earGeo,coat);earMesh.castShadow=true;ear.add(earMesh);ear.add(new T.Mesh(furGeometry(earGeo,720,'ear',sign<0?15:31),furMaterial));
-    const mouth=new T.QuadraticBezierCurve3(new T.Vector3(0,-.007,-1.326),new T.Vector3(sign*.04,-.051,-1.276),new T.Vector3(sign*.096,-.027,-1.176));
+    const mouth=new T.QuadraticBezierCurve3(new T.Vector3(0,-.009,-1.223),new T.Vector3(sign*.04,-.055,-1.184),new T.Vector3(sign*.112,-.027,-1.119));
     face.add(new T.Mesh(new T.TubeGeometry(mouth,13,.0019,4,false),lidMaterial));
   }
 
   interface Limb extends LimbBind {rootPosition:T.Vector3;jointPosition:T.Vector3;footPosition:T.Vector3;upperLength:number;lowerLength:number;}
   const limbs:Limb[]=LIMB_BIND.map(bind=>({...bind,rootPosition:new T.Vector3(...bind.root),jointPosition:new T.Vector3(...bind.joint),footPosition:new T.Vector3(...bind.foot),upperLength:new T.Vector3(...bind.root).distanceTo(new T.Vector3(...bind.joint)),lowerLength:new T.Vector3(...bind.joint).distanceTo(new T.Vector3(...bind.foot))}));
-  const toeMaterial=new T.MeshStandardMaterial({color:0x745038,roughness:.93}),clawMaterial=new T.MeshStandardMaterial({color:0x37291e,roughness:.69});
+  const toeMaterial=new T.MeshStandardMaterial({color:0x593629,roughness:.91}),clawMaterial=new T.MeshStandardMaterial({color:0x32251d,roughness:.69});
   for(const leg of limbs){
     const paw=skeleton.bones[leg.paw]!,digits=leg.front?4:5;
+    const toes:T.BufferGeometry[]=[],claws:T.BufferGeometry[]=[];
     for(let digit=0;digit<digits;digit++){
-      const offset=(digit-(digits-1)/2)*.025,reach=.105-Math.abs(offset)*.4;
-      const points=[new T.Vector3(offset,.006,-.064),new T.Vector3(offset*1.30,-.004,-.064-reach*.48),new T.Vector3(offset*1.53,-.011,-.064-reach)];
-      const toe=new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(points),8,.010,5,false),toeMaterial);paw.add(toe);
-      const end=points[2]!,claw=new T.Mesh(new T.ConeGeometry(.008,.032,6),clawMaterial);claw.position.copy(end).add(new T.Vector3(0,-.006,-.012));claw.rotation.x=-Math.PI*.61;paw.add(claw);
+      const offset=(digit-(digits-1)/2)*.025,reach=.077-Math.abs(offset)*.52;
+      const points=[new T.Vector3(offset,.006,-.060),new T.Vector3(offset*1.15,.004,-.06-reach*.53),new T.Vector3(offset*1.33,-.009,-.06-reach)];
+      toes.push(new T.TubeGeometry(new T.CatmullRomCurve3(points),7,.012,6,false));
+      const end=points[2]!;
+      claws.push(new T.ConeGeometry(.009,.026,6).rotateX(-Math.PI*.65).translate(end.x,end.y-.005,end.z-.009));
     }
+    paw.add(new T.Mesh(mergeGeometries(toes),toeMaterial),new T.Mesh(mergeGeometries(claws),clawMaterial));
+    for(const part of [...toes,...claws])part.dispose();
   }
   const wings:Array<{patch:ReturnType<typeof createPatagium>;front:Limb;hind:Limb}>=[];
   for(const sign of [-1,1]){
@@ -71,13 +84,13 @@ export function createGlider(source:T.Group){
 
   // An elliptical, tapered brush gives the tail its volume before the longer guard hairs are added.
   const tail=new T.Group();tail.name='Tail articulation';tail.position.set(0,.07,.81);body.add(tail);
-  const tailPath=new T.CatmullRomCurve3([new T.Vector3(),new T.Vector3(.07,.10,.43),new T.Vector3(.13,.20,.98),new T.Vector3(.06,.16,1.53),new T.Vector3(-.035,.01,1.98)]);
+  const tailPath=new T.CatmullRomCurve3([new T.Vector3(),new T.Vector3(.03,.13,.43),new T.Vector3(.12,.26,.98),new T.Vector3(.06,.21,1.53),new T.Vector3(-.065,.095,1.98)]);
   const tailVertices:number[]=[],tailIndices:number[]=[],axisX=new T.Vector3(1,0,0),tangent=new T.Vector3(),up=new T.Vector3(),across=new T.Vector3(),center=new T.Vector3(),point=new T.Vector3();
   const rings=64,segments=24;
   for(let i=0;i<=rings;i++){
     const t=i/rings;tailPath.getPoint(t,center);tailPath.getTangent(t,tangent);across.copy(axisX).addScaledVector(tangent,-axisX.dot(tangent)).normalize();up.crossVectors(tangent,across).normalize();
-    const taper=1-smooth(.80,1,t),radius=(.092+Math.sin(t*Math.PI)*.20)*taper+.003;
-    for(let j=0;j<=segments;j++){const a=j/segments*Math.PI*2;point.copy(center).addScaledVector(across,Math.cos(a)*radius).addScaledVector(up,Math.sin(a)*radius*.66);point.toArray(tailVertices,tailVertices.length);if(i<rings&&j<segments){const a=i*(segments+1)+j,b=a+segments+1;tailIndices.push(a,a+1,b,b,a+1,b+1);}}
+    const taper=1-smooth(.75,1,t),radius=(.086+Math.pow(Math.sin(t*Math.PI),1.35)*.228)*taper+.003;
+    for(let j=0;j<=segments;j++){const a=j/segments*Math.PI*2;point.copy(center).addScaledVector(across,Math.cos(a)*radius).addScaledVector(up,Math.sin(a)*radius*.53);point.toArray(tailVertices,tailVertices.length);if(i<rings&&j<segments){const a=i*(segments+1)+j,b=a+segments+1;tailIndices.push(a,a+1,b,b,a+1,b+1);}}
   }
   const tailGeo=new T.BufferGeometry();tailGeo.setAttribute('position',new T.Float32BufferAttribute(tailVertices,3));tailGeo.setIndex(tailIndices);tailGeo.computeVertexNormals();paintCoat(tailGeo,'tail');
   const tailMesh=new T.Mesh(tailGeo,coat);tailMesh.name='Tail skin';tailMesh.castShadow=true;tailMesh.receiveShadow=true;tail.add(tailMesh);const tailFur=new T.Mesh(furGeometry(tailGeo,16000,'tail',7741),furMaterial);tailFur.name='Tail groom';tail.add(tailFur);
@@ -90,7 +103,7 @@ export function createGlider(source:T.Group){
     body.position.y=bob;
     torso.scale.set(1+climb*.025,1+Math.sin(time*2.2)*.005+bound.gather*.05*run,1-climb*.085+bound.extension*.075*run-gather*.055+kick*.035);
     torso.rotation.x=bound.pitch*run;
-    head.position.set(HEAD_PIVOT[0],HEAD_PIVOT[1]+climb*.015-bound.pitch*.15*run,HEAD_PIVOT[2]+climb*.065-bound.extension*.04*run+gather*.035);head.rotation.set(climb*.10-bound.pitch*.45*run,Math.sin(time*.7)*.027*folded-gather*.18,0);
+    head.position.set(HEAD_PIVOT[0],HEAD_PIVOT[1]+climb*.015-bound.pitch*.15*run,HEAD_PIVOT[2]+climb*.065-bound.extension*.04*run+gather*.035);head.rotation.set(climb*.10-bound.pitch*.45*run,Math.sin(time*.82)*(.075*folded+.035)-gather*.18-bank*.23,-bank*.32);
     if(walking&&groundAt)group.updateMatrixWorld(true);
     for(const leg of limbs){
       const {sign,front,rootPosition:root,jointPosition:joint,footPosition:foot}=leg,pose=stepPose(travel,front===(sign<0)?0:.5),running=front?bound.front:bound.hind;
@@ -119,7 +132,7 @@ export function createGlider(source:T.Group){
       const paw=skeleton.bones[leg.paw]!;paw.position.copy(foot);paw.rotation.set(release*(.20+run*(front?-.65:.42)),-sign*Math.PI*.48*spread,0);
     }
     for(const wing of wings)wing.patch.update(spread,wing.front.footPosition,wing.hind.footPosition,wing.front.rootPosition.z,wing.hind.rootPosition.z);
-    tail.position.z=.81-climb*.05;tail.rotation.set(Math.sin(time*1.15)*.033-climb*.045-tailLift*1.70-ground*.07+bound.tail*run+gather*.06-kick*.09,Math.sin(time*1.8)*.065-bank*.23,0);
+    tail.position.z=.81-climb*.05;tail.rotation.set(Math.sin(time*1.15)*.033-climb*.045-tailLift*1.70-ground*.07+bound.tail*run+gather*.06-kick*.09,Math.sin(time*1.8)*.065-bank*.23,bank*.36);
     // Lift the forward-facing chest as the wings open; ease back to level for touchdown.
     body.rotation.x=.24*smooth(.05,1,spread)*(1-climb)*(1-ground);
     body.rotation.z=bank;

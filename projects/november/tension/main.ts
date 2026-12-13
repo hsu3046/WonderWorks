@@ -36,20 +36,30 @@ run(async () => {
   const lines = new T.LineSegments(new T.BufferGeometry(), silk);
   lines.frustumCulled = false;
   scene.add(lines);
-  const drops = new T.InstancedMesh(
-    new T.SphereGeometry(1, 8, 6),
+  // Droplets only translate and scale uniformly. Pack each pose into
+  // four floats so no rotation matrix has to cross the bus per bead.
+  const bead = new T.SphereGeometry(1, 8, 6);
+  const geometry = new T.InstancedBufferGeometry();
+  geometry.setIndex(bead.index);
+  geometry.setAttribute('position', bead.attributes.position!);
+  geometry.setAttribute('normal', bead.attributes.normal!);
+  const poses = new T.InstancedBufferAttribute(new Float32Array(2100 * 4), 4).setUsage(T.DynamicDrawUsage);
+  geometry.setAttribute('beadPose', poses);
+  const drops = new T.Mesh(
+    geometry,
     new T.ShaderMaterial({
       uniforms: {
         garden: { value: null },
         sunlight: { value: new T.Vector3() },
         tint: { value: new T.Color() },
       },
-      vertexShader: `varying vec3 n, eye; void main(){vec4 w=modelMatrix*instanceMatrix*vec4(position,1.);
-        n=normalize(mat3(modelMatrix)*mat3(instanceMatrix)*normal); eye=w.xyz-cameraPosition;
+      vertexShader: `attribute vec4 beadPose;
+        varying vec3 n, eye; void main(){vec4 w=modelMatrix*vec4(beadPose.xyz+beadPose.w*position,1.);
+        n=normalize(mat3(modelMatrix)*normal); eye=w.xyz-cameraPosition;
         gl_Position=projectionMatrix*viewMatrix*w;}`,
       fragmentShader: `uniform sampler2D garden;uniform vec3 sunlight,tint;varying vec3 n,eye;
         vec2 sampleSky(vec3 p){return vec2(atan(p.x,p.z)/6.283+.5,clamp(p.y*.5+.5,0.,1.));}
-        void main(){vec3 N=normalize(n),I=normalize(eye),b=normalize(I-N*1.2),r=reflect(I,N);
+        void main(){vec3 N=normalize(n),I=normalize(eye),b=refract(I,N,.751),r=reflect(I,N);
           float facing=max(dot(-I,N),0.); vec3 c=mix(texture2D(garden,sampleSky(b)).rgb,texture2D(garden,sampleSky(r)).rgb,.05+.72*pow(1.-facing,4.));
           c*=.15+.85*smoothstep(.07,.5,facing); c+=tint*(pow(max(dot(b,sunlight),0.),90.)*6.+pow(max(dot(r,sunlight),0.),140.)*9.);
           gl_FragColor=vec4(c,1.);
@@ -57,13 +67,10 @@ run(async () => {
           #include <colorspace_fragment>
         }`,
     }),
-    2100,
   );
-  drops.instanceMatrix.setUsage(T.DynamicDrawUsage);
   drops.frustumCulled = false;
   scene.add(drops);
-  const dummy = new T.Object3D(),
-    bark = material('#4d4330', 0.91),
+  const bark = material('#4d4330', 0.91),
     leaf = material('#707b43', 0.77),
     twigs = new T.Group();
   scene.add(twigs);
@@ -146,7 +153,7 @@ run(async () => {
         p = web.position;
       return sum + Math.hypot(p[a * 3]! - p[b * 3]!, p[a * 3 + 1]! - p[b * 3 + 1]!);
     }, 0);
-    const count = Math.min(drops.instanceMatrix.count, Math.round(length * look.dew));
+    const count = Math.min(poses.count, Math.round(length * look.dew));
     for (let i = 0; i < count; i++) {
       const index = web.spiral[Math.floor(randomDrop() * web.spiral.length)]!;
       const size = look.dropSize[0] + (look.dropSize[1] - look.dropSize[0]) * randomDrop() ** 3;
@@ -160,7 +167,7 @@ run(async () => {
     web.settle();
     damage = 0;
     home = web.hub;
-    drops.count = beads.length;
+    geometry.instanceCount = beads.length;
     lines.geometry.dispose();
     lines.geometry = new T.BufferGeometry();
     buffer = new T.BufferAttribute(new Float32Array(web.segments.length * 6), 3).setUsage(T.DynamicDrawUsage);
@@ -264,6 +271,7 @@ run(async () => {
     { passive: false },
   );
   const dst = new T.Vector3(),
+    beadPosition = new T.Vector3(),
     delta = new T.Vector3();
   animate(renderer, scene, camera, (dt, seconds) => {
     elapsed += dt;
@@ -282,16 +290,13 @@ run(async () => {
     lines.geometry.setDrawRange(0, k);
     beads.forEach((d, i) => {
       const s = web.segments[d.index]!;
-      dummy.position.fromArray(web.position, s.a * 3).lerp(dst.fromArray(web.position, s.b * 3), d.part);
-      dummy.position.y -= d.size * 0.57;
-      dummy.scale.setScalar(s.alive ? d.size : 0);
-      dummy.updateMatrix();
-      drops.setMatrixAt(i, dummy.matrix);
+      beadPosition.fromArray(web.position, s.a * 3).lerp(dst.fromArray(web.position, s.b * 3), d.part);
+      poses.setXYZW(i, beadPosition.x, beadPosition.y - d.size * 0.57, beadPosition.z, s.alive ? d.size : 0);
     });
-    if (drops.count) {
-      drops.instanceMatrix.clearUpdateRanges();
-      drops.instanceMatrix.addUpdateRange(0, drops.count * 16);
-      drops.instanceMatrix.needsUpdate = true;
+    if (geometry.instanceCount) {
+      poses.clearUpdateRanges();
+      poses.addUpdateRange(0, geometry.instanceCount * 4);
+      poses.needsUpdate = true;
     }
     for (const s of spiders) {
       const next = s.path[0] ?? s.node;
@@ -322,10 +327,11 @@ run(async () => {
     }
     camera.position.set(focusX + Math.sin(yaw) * distance, pitch * distance, Math.cos(yaw) * distance);
     camera.lookAt(focusX, 0, focusZ);
-    if (camera.aspect < 0.85) {
-      camera.zoom = camera.aspect / 0.85;
-    } else camera.zoom = 1;
-    camera.updateProjectionMatrix();
+    const zoom = Math.min(1, camera.aspect / 0.85);
+    if (camera.zoom !== zoom) {
+      camera.zoom = zoom;
+      camera.updateProjectionMatrix();
+    }
     setReadout(damage ? damage + ' threads broken' : '');
   });
 });

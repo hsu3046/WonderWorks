@@ -95,6 +95,14 @@ function ambience() {
   };
 }
 
+// EffectComposer otherwise resizes even the half-resolution halo pass
+// to the drawing buffer. Keep the actual scene and lens at full resolution.
+class SoftBloom extends UnrealBloomPass {
+  override setSize(width: number, height: number) {
+    super.setSize(Math.ceil(width / 2), Math.ceil(height / 2));
+  }
+}
+
 export function film(
   scene: T.Scene,
   camera: T.PerspectiveCamera,
@@ -103,12 +111,19 @@ export function film(
   blackout: (time: number) => number,
   sceneTime: (time: number) => number,
 ) {
+  // Reflectors draw the same scene again from a second camera. Update the
+  // hierarchy once per sampled pose, including the incoming dissolve frame.
+  scene.matrixWorldAutoUpdate = false;
+  const renderPose = (t: number) => {
+    paint(t);
+    scene.updateMatrixWorld();
+  };
   const renderer = webgl();
   renderer.toneMappingExposure = 0.92;
   const { w, h } = dimensions(),
     composer = new EffectComposer(renderer);
   composer.addPass(new RenderPass(scene, camera));
-  composer.addPass(new UnrealBloomPass(new T.Vector2(w / 2, h / 2), 0.12, 0.28, 1.05));
+  composer.addPass(new SoftBloom(new T.Vector2(w / 2, h / 2), 0.12, 0.28, 1.05));
   composer.addPass(new OutputPass());
   const lens = new ShaderPass({
     uniforms: {
@@ -212,7 +227,7 @@ export function film(
           lens.render(renderer, composer.writeBuffer, composer.readBuffer, 0, false);
           return;
         }
-        paint(sampleTime);
+        renderPose(sampleTime);
         composer.render();
         renderedTime = sampleTime;
       },

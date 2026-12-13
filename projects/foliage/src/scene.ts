@@ -19,7 +19,7 @@ export function createScene(canvas:HTMLCanvasElement,s:Settings,onTick:()=>void,
   previousYear=s.year;previousWind=s.wind;previousAuto=s.auto;u.flightTime.value=s.auto?0:u.time.value-releaseEpoch;
   u.year.value=s.year;u.wind.value=s.weather==='storm'?Math.max(.8,s.wind):s.wind;tree.update();
   environment.update(dt,()=>{if(s.sound&&!s.paused)sound.thunder();});sound.update(s.weather==='rain'||s.weather==='storm',s.wind);
-  controls.autoRotate=s.orbit&&!s.paused;controls.update();renderer.render(world,camera);frames++;
+  controls.autoRotate=s.orbit&&!s.paused;controls.update(dt);renderer.render(world,camera);frames++;
   uiTime+=dt;if(uiTime>.14||dt===0){uiTime=0;onTick();}
  }
  function frame(now:number){raf=0;if(disposed||!active||document.hidden)return;const dt=last?Math.min((now-last)/1000,.05):0;last=now;draw(s.paused?0:dt);if(!s.paused)raf=requestAnimationFrame(frame);}

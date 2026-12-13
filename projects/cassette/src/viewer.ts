@@ -5,7 +5,7 @@ import {buildCassette,WIDTH,HEIGHT,DEPTH,type Cassette} from './cassette';
 import {drawLabel,drawShadow} from './label';
 import {clamp,initialReels,packRadii,stepReels,type Reels,type Shell,type Transport} from './settings';
 const TURN=Math.PI*2/21;// one slow automatic revolution every 21 seconds
-const axisAngle=(axis:THREE.Vector3,angle:number)=>new THREE.Quaternion().setFromAxisAngle(axis,angle);
+
 const UP=new THREE.Vector3(0,1,0);
 export class Viewer{
  private renderer:THREE.WebGLRenderer;
@@ -29,7 +29,9 @@ export class Viewer{
  private controller=new AbortController();private resize:ResizeObserver;
  private pointers=new Set<number>();private pointer:number|null=null;private dragging=false;private grabbed=false;
  private startX=0;private startY=0;private lastX=0;private lastY=0;private lastMove=0;private radPerPx=.01;
- private corners=[-1,1].flatMap(x=>[-1,1].flatMap(y=>[-1,1].map(z=>new THREE.Vector3(x*WIDTH/2,y*HEIGHT/2,z*DEPTH/2))));
+ private turn=new THREE.Quaternion();
+ private footprint=new THREE.Matrix4();
+ private axis=new THREE.Vector3();
  constructor(private host:HTMLElement,private report:(message:string)=>void,private onTransport:(transport:Transport)=>void){
   this.renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,preserveDrawingBuffer:true});
   this.renderer.setClearColor(0xffffff,1);
@@ -97,7 +99,7 @@ export class Viewer{
   this.wake();
  };
  /** Screen-space drag → world-space rotation; the surface follows the pointer like a globe. */
- private rotate(dx:number,dy:number){const angle=Math.hypot(dx,dy)*this.radPerPx;this.orientation.premultiply(axisAngle(new THREE.Vector3(dy,dx,0).normalize(),angle)).normalize();return angle;}
+ private rotate(dx:number,dy:number){const angle=Math.hypot(dx,dy)*this.radPerPx;this.orientation.premultiply(this.turn.setFromAxisAngle(this.axis.set(dy,dx,0).normalize(),angle)).normalize();return angle;}
  private up=(e:PointerEvent)=>{
   this.pointers.delete(e.pointerId);if(this.host.hasPointerCapture(e.pointerId))this.host.releasePointerCapture(e.pointerId);
   if(this.pointer===e.pointerId){this.pointer=null;if(!this.dragging||e.timeStamp-this.lastMove>80)this.spin.speed=0;this.dragging=false;}
@@ -114,15 +116,18 @@ export class Viewer{
   e.preventDefault();this.returning=false;this.spin.speed=0;this.radPerPx=2.9/Math.max(this.host.clientWidth,200);this.rotate(step[0],step[1]);this.wake();
  };
  private visibility=()=>{this.cancel();if(document.hidden){cancelAnimationFrame(this.frame);this.frame=0;this.last=0;}else this.wake();};
- private wake=()=>{this.dirty=true;if(!this.frame&&!this.disposed&&!this.failed)this.frame=requestAnimationFrame(this.draw);};
+ private wake=()=>{this.dirty=true;if(!this.frame&&!this.disposed&&!this.failed&&!document.hidden)this.frame=requestAnimationFrame(this.draw);};
  private draw=(now:number)=>{
-  this.frame=0;if(this.disposed||this.failed)return;
+  this.frame=0;if(this.disposed||this.failed||document.hidden)return;
   const dt=this.last?Math.min((now-this.last)/1000,.05):.016;this.last=now;
   const still=this.reduced.matches,free=!this.grabbed;let moving=false;
-  if(free&&this.spin.speed>0){this.orientation.premultiply(axisAngle(this.spin.axis,this.spin.speed*dt)).normalize();this.spin.speed*=Math.exp(-3.2*dt);if(this.spin.speed<.012)this.spin.speed=0;moving=true;}
+  if(free&&this.spin.speed>0){// Integrate exponential damping over the frame even on low-refresh screens.
+   const decay=Math.exp(-3.2*dt);
+   this.orientation.premultiply(this.turn.setFromAxisAngle(this.spin.axis,this.spin.speed*(1-decay)/3.2)).normalize();
+   this.spin.speed*=decay;if(this.spin.speed<.012)this.spin.speed=0;moving=true;}
   if(free&&this.returning&&!this.spin.speed){this.orientation.slerp(this.rest,still?1:1-Math.exp(-7*dt));if(this.orientation.angleTo(this.rest)<.003){this.orientation.copy(this.rest);this.returning=false;}else moving=true;}
   const wandering=free&&this.auto&&!still&&!this.spin.speed&&!this.returning;
-  if(wandering){this.time+=dt;this.orientation.premultiply(axisAngle(UP,TURN*dt)).normalize();moving=true;}
+  if(wandering){this.time+=dt;this.orientation.premultiply(this.turn.setFromAxisAngle(UP,TURN*dt)).normalize();moving=true;}
   // Gentle rocking and float ride on a parent group so they never fight the user's rotation.
   const rockX=wandering?Math.sin(this.time*.55)*.16:0,rockZ=wandering?Math.sin(this.time*.37)*.045:0,lift=wandering?Math.sin(this.time*.8)*.03:0;
   const k=still?1:1-Math.exp(-4*dt);
@@ -139,8 +144,11 @@ export class Viewer{
  };
  /** Contact shadow follows the rotated footprint of the slab. */
  private updateShadow(){
-  let x=0,z=0;const v=new THREE.Vector3();
-  for(const corner of this.corners){v.copy(corner).applyQuaternion(this.orientation);x=Math.max(x,Math.abs(v.x));z=Math.max(z,Math.abs(v.z));}
+  // Absolute basis components give the exact projected extents, including sway.
+  const rotation=this.turn.multiplyQuaternions(this.sway.quaternion,this.orientation);
+  const m=this.footprint.makeRotationFromQuaternion(rotation).elements;
+  const x=(Math.abs(m[0])*WIDTH+Math.abs(m[4])*HEIGHT+Math.abs(m[8])*DEPTH)/2;
+  const z=(Math.abs(m[2])*WIDTH+Math.abs(m[6])*HEIGHT+Math.abs(m[10])*DEPTH)/2;
   this.shadow.scale.set(x*2*1.08+.7,1,z*2*1.1+1.1);
   this.shadow.material.opacity=clamp(1.05-this.sway.position.y*6,.6,1);
  }

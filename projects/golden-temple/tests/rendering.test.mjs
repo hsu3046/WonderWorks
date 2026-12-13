@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import {canInterleave, RenderGate} from '../src/core/realtime.js';
+import {canInterleave, RenderGate, WorldPassBudget} from '../src/core/realtime.js';
 import {clusterIndex} from '../src/core/geometry-lod.js';
 import {clipShaftSlices} from '../src/world/interior-fx.js';
 
@@ -49,4 +49,16 @@ test('clustering preserves seams and categorical attributes for coincident verti
   g.setAttribute('aTag',new THREE.Float32BufferAttribute([0,0,0,1,0,0],1));
   g.setIndex([0,1,2, 3,1,2, 4,1,2, 5,1,2, 0,5,2]);
   assert.deepEqual([...clusterIndex(g,.05).array],[0,1,2, 3,1,2, 4,1,2, 0,1,2]);
+});
+
+test('only a slow steady view reuses both maps and a cut restores them immediately',()=>{
+  const passes = new WorldPassBudget();
+  const cycle = ms => Array.from({length:4},()=>passes.next(true,ms));
+  assert.deepEqual(cycle(33),['shadow','mirror','shadow','mirror']);
+  assert.deepEqual(cycle(85),['shadow','reuse','mirror','reuse']);
+  assert.deepEqual(cycle(55),['shadow','reuse','mirror','reuse']);
+  assert.deepEqual(cycle(40),['shadow','mirror','shadow','mirror']);
+  assert.equal(passes.next(true,90),'shadow');
+  assert.equal(passes.next(false,90),'both');
+  assert.equal(passes.next(true,55),'shadow');
 });

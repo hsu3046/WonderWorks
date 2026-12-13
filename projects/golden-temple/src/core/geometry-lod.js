@@ -143,7 +143,7 @@ export async function prepareGeometryLOD(scene, status) {
     }
   }
 
-  const sphere=new THREE.Sphere(), cam=new THREE.Vector3(), scale=new THREE.Vector3();
+  const sphere=new THREE.Sphere(), cam=new THREE.Vector3();
   function update(camera, height, reflection=false) {
     camera.getWorldPosition(cam);
     const factor = height * camera.projectionMatrix.elements[5] * .5;
@@ -154,10 +154,13 @@ export async function prepareGeometryLOD(scene, status) {
       // Instanced bounds include all copies; using the nearest extent preserves nearby detail.
       if(e.mesh.isInstancedMesh) { if(!e.mesh.boundingSphere)e.mesh.computeBoundingSphere();sphere.copy(e.mesh.boundingSphere); }
       else sphere.copy(e.high.boundingSphere);
-      sphere.applyMatrix4(e.mesh.matrixWorld);
-      const distance=Math.max(.1,cam.distanceTo(sphere.center)-sphere.radius);
-      e.mesh.getWorldScale(scale);
-      const error=e.cell*Math.sqrt(3)*Math.max(scale.x,scale.y,scale.z)*factor/distance;
+      // The same world scale bounds the sphere and the projected cell.
+      // Avoid a second ancestor traversal and matrix decomposition per mesh.
+      const world=e.mesh.matrixWorld;
+      const scale=world.getMaxScaleOnAxis();
+      sphere.center.applyMatrix4(world);
+      const distance=Math.max(.1,cam.distanceTo(sphere.center)-sphere.radius*scale);
+      const error=e.cell*Math.sqrt(3)*scale*factor/distance;
       const threshold=reflection?2:1.2;
       e[levelKey] = error < threshold * (e[levelKey] ? 1.15 : .85);
       e.mesh.geometry = e[levelKey] ? e.low : e.high;

@@ -137,6 +137,13 @@ export function film(
   camera: T.PerspectiveCamera,
   paint: (time: number) => void,
 ) {
+  // Reflectors draw the same scene again from a second camera. Update the
+  // hierarchy once per sampled pose, including the incoming dissolve frame.
+  scene.matrixWorldAutoUpdate = false;
+  const renderPose = (t: number) => {
+    paint(t);
+    scene.updateMatrixWorld();
+  };
   const renderer = webgl();
   renderer.toneMappingExposure = 1.04;
   const { w, h } = dimensions(),
@@ -264,7 +271,7 @@ export function film(
           const speed = 1.1 / loopOverlap;
           if (time >= fadeEnd) {
             // Once the tape clears, render just the live cabin up to the wrap.
-            paint((time - duration) * speed);
+            renderPose((time - duration) * speed);
             composer.render();
             return;
           }
@@ -272,7 +279,7 @@ export function film(
           const frame = Math.floor((time - fadeStart) * 24);
           if (frame !== savedFrame || savedReducedMotion !== reducedMotion.matches) {
             const sample = fadeStart + frame / 24;
-            paint((sample - duration) * speed);
+            renderPose((sample - duration) * speed);
             incoming.enabled = true;
             lens.enabled = false;
             composer.renderToScreen = false;
@@ -284,7 +291,7 @@ export function film(
             savedReducedMotion = reducedMotion.matches;
           }
         }
-        paint(time);
+        renderPose(time);
         composer.render();
       },
     },

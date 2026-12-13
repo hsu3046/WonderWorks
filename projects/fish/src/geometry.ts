@@ -67,10 +67,11 @@ export function fishGeometry(): BufferGeometry {
 /** Ribbons grow from the seabed; bend is applied on the GPU. */
 export function grassGeometry(): BufferGeometry {
   const p: number[] = [], uv: number[] = [], ix: number[] = [];
-  for (let i=0;i<=7;i++) {
-    const t=i/7,w=.075*Math.pow(1-t,.8)+.002;
+  const segments=12;
+  for (let i=0;i<=segments;i++) {
+    const t=i/segments,w=.075*Math.pow(1-t,.8)+.002;
     p.push(-w,t,0,w,t,0); uv.push(0,t,1,t);
-    if(i<7) {const a=i*2;ix.push(a,a+1,a+2,a+1,a+3,a+2);}
+    if(i<segments) {const a=i*2;ix.push(a,a+1,a+2,a+1,a+3,a+2);}
   }
   const g=new BufferGeometry();g.setAttribute('position',new Float32BufferAttribute(p,3));g.setAttribute('uv',new Float32BufferAttribute(uv,2));g.setIndex(ix);g.computeVertexNormals();return g;
 }
@@ -78,4 +79,4 @@ export function grassGeometry(): BufferGeometry {
 export function seabedHeight(x:number,z:number):number {
   return -.45 + Math.sin(x*.11)*.2 + Math.sin(z*.08+x*.07)*.22;
 }
-export const sunDirection = new Vector3(-.35, .86, .24).normalize();
+export const sunDirection = new Vector3(-.38, .9, -.18).normalize();

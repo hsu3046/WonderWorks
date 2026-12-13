@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import {novemberStudies} from './november.ts';
 export interface Variant { id:string; name:string; image:string; path:string; preview:string; movie:string; }
-export interface Attribution { label: 'Inspired by' | 'Original code by'; name:string; url:string; }
+export interface Attribution { label: 'Inspired by' | 'Original code by' | 'Folding data by'; name:string; url:string; }
 export interface Project { id:string; number:string; title:string; subtitle:string; category:string; year:string; color:string; image:string; description:string; tech:string[]; specs:[string,string][]; attribution:Attribution | null; license:string; source:string; variants:Variant[]; }
 export const projects:Project[]=[
  {id:'shabon',attribution:{"label": "Original code by", "name": "@akakuma0219", "url": "https://x.com/akakuma0219"},number:'01',title:'Bubble Day',subtitle:'A breath of spring.',category:'INTERACTIVE LANDSCAPE',year:'2026',color:'#bdcca1',image:'/media/previews/shabon-hq.jpg',description:'A breeze, a hillside, and iridescent bubbles. Wander through a sunlit landscape and touch the world to send bubbles into the air.',tech:['Three.js','WebGL','GLSL','Procedural world'],specs:[["Controls", "Touch to blow bubbles · Drag to look around"], ["Rendering", "Water · Depth of field · Bloom and iridescence"], ["World", "Procedural terrain and vegetation"]],license:'Adapted from supplied original code · Original license not supplied',source:'/downloads/bubble-day-source.zip',variants:[{id:'shabon',movie:'/media/previews/shabon-hq.mp4',name:'Bubble Day',image:'/media/previews/shabon-hq.jpg',path:'/experiments/shabon/index.html',preview:'/experiments/shabon/index.html?preview=1'}]},
@@ -19,15 +19,15 @@ export const projects:Project[]=[
  {id:'prism',number:'13',title:'Prism Studio',subtitle:'Same card. Extraordinary light.',category:'PRINT & REFRACTION',year:'2026',color:'#bfd0ac',image:'/media/previews/prism.jpg',description:'Bring your own trading card to a little light table. Explore nine shimmering foil finishes, tilt toward the light, and save a reflection worth keeping.',tech:['Three.js','Original GLSL','Image processing','TypeScript'],specs:[['Materials','Cosmos · Spectrum · Starlight · Crystalline · Contour · Gilded · Swirl · Bursts · Glitter'],['Input','Upload an image · Paste an image URL'],['Finish','Metal tint · Frame width · Intensity · Gloss · Scale · Full or reverse foil'],['Capture','Original comparison · Tilt · Save PNG']],attribution:{label:'Inspired by',name:'@davidhaz',url:'https://x.com/davidhaz'},license:'Code: GNU GPL v3 · AIB Inc. · Original AI-generated sample artwork',source:'/downloads/prism-studio-source.zip',variants:[{id:'prism',name:'Prism Studio',movie:'/media/previews/prism.mp4',image:'/media/previews/prism.jpg',path:'/experiments/prism/index.html',preview:'/experiments/prism/index.html?preview=1'}]},
  {id:'dearly',number:'14',title:'Dearly',subtitle:'A little letter. A lasting feeling.',category:'PAPER & CORRESPONDENCE',year:'2026',color:'#dcc6a2',image:'/media/previews/dearly.jpg',description:'Take a moment to write something that matters. Pick an illustrated stamp, seal an envelope, and watch a faded postmark settle into the paper. Keep your letters in a softly unfolding letterbox.',tech:['CSS 3D','Original SVG stamps','Web Audio','TypeScript'],specs:[['Stationery','Six illustrated stamps · Three paper colours'],['Ritual','Write · Stick a stamp · Seal · Postmark'],['Letterbox','Layered envelopes · Read · Save a text copy'],['Storage','Kept in this browser · No email delivery']],attribution:{label:'Inspired by',name:'@raffiki_art',url:'https://x.com/raffiki_art'},license:'Code: GNU GPL v3 · AIB Inc. · Original vector stamps',source:'/downloads/dearly-post-source.zip',variants:[{id:'dearly',name:'Dearly',movie:'/media/previews/dearly.mp4',image:'/media/previews/dearly.jpg',path:'/experiments/dearly/index.html',preview:'/experiments/dearly/index.html?preview=1'}]},
  {id:'cassette',number:'15',title:'Cassette',subtitle:'A little tape. Endless light.',category:'TAPE & LIGHT',year:'2026',color:'#f0a8d2',image:'/media/previews/cassette.jpg',description:'Turn a translucent cassette in the light. Pink shifts to violet and blue across a printed label, the reels rewind behind the window, and every edge, screw and seam is there when you flip it over.',tech:['Three.js','Original GLSL','Physical materials','TypeScript'],specs:[['Tape','Rewind · Play · Stop · Auto-reverse at the end'],['Light','Holographic label · Translucent shell · Four tints'],['Controls','Drag to turn 360° · Scroll to zoom · R to reset'],['Keepsake','Name the label · Save a PNG']],attribution:{label:'Inspired by',name:'@ann_nnng',url:'https://x.com/ann_nnng'},license:'Code: GNU GPL v3 · AIB Inc. · Original procedural label artwork',source:'/downloads/cassette-source.zip',variants:[{id:'cassette',name:'Cassette',movie:'/media/previews/cassette.mp4',image:'/media/previews/cassette.jpg',path:'/experiments/cassette/index.html',preview:'/experiments/cassette/index.html?preview=1'}]},
- {"id": "golden-temple", "number": "16", "title": "Golden Temple", "subtitle": "A golden hour, built by hand in code.", "category": "PROCEDURAL TEMPLE WORLD", "year": "2026", "color": "#d8b671", "image": "/media/previews/golden-temple.png", "description": "Explore an ornate Japanese temple in golden-hour light. Drift past pagodas, lanterns and a reflecting pond in a richly detailed world created entirely with procedural geometry and shaders.", "tech": ["Three.js", "Procedural geometry", "GLSL materials", "Planar reflections"], "specs": [["World", "Pagodas · Temple halls · Lanterns · Garden pond"], ["Controls", "Drag to orbit · 1–0 select shots · Space to pause"], ["Quality", "Balanced adaptive resolution · High detail"], ["Original creator", "@LexnLin · MIT source"]], "attribution": {"label": "Original code by", "name": "@LexnLin", "url": "https://x.com/LexnLin"}, "license": "Original: MIT · Leon Lin (@LexnLin). Local adaptations: GNU GPL v3 · AIB Inc.", "source": "/downloads/golden-temple-source.zip", "variants": [{"id": "golden-temple", "name": "Golden Temple", "movie": "", "image": "/media/previews/golden-temple.png", "path": "/experiments/golden-temple/index.html", "preview": "/experiments/golden-temple/index.html"}]},
+ {"id": "golden-temple", "number": "16", "title": "Golden Temple", "subtitle": "A golden hour, built by hand in code.", "category": "PROCEDURAL TEMPLE WORLD", "year": "2026", "color": "#d8b671", "image": "/media/previews/golden-temple.png", "description": "Explore an ornate Japanese temple in golden-hour light. Drift past pagodas, lanterns and a reflecting pond in a richly detailed world created entirely with procedural geometry and shaders.", "tech": ["Three.js", "Procedural geometry", "GLSL materials", "Planar reflections"], "specs": [["World", "Pagodas · Temple halls · Lanterns · Garden pond"], ["Controls", "Drag to orbit · 1–0 select shots · Space to pause"], ["Quality", "Balanced adaptive resolution · High detail"], ["Original creator", "@LexnLin · MIT source"]], "attribution": {"label": "Original code by", "name": "@LexnLin", "url": "https://x.com/LexnLin"}, "license": "Original: MIT · Leon Lin (@LexnLin). Local adaptations: GNU GPL v3 · AIB Inc.", "source": "/downloads/golden-temple-source.zip", "variants": [{"id": "golden-temple", "name": "Golden Temple", "movie": "/media/previews/golden-temple.mp4", "image": "/media/previews/golden-temple.png", "path": "/experiments/golden-temple/index.html", "preview": "/experiments/golden-temple/index.html"}]},
  {
   id:'origami', number:'17', title:'ORI', subtitle:'A crane from a single square.',
   category:'INTERACTIVE ORIGAMI', year:'2026', color:'#dce0d9', image:'/media/previews/origami.jpg',
   description:'Fold a traditional paper crane in 52 steps. Pause inside a fold, rotate the paper to inspect the layers, and choose a colour and pattern for your sheet.',
   tech:['Three.js','TypeScript','Origami geometry'],
   specs:[['Lesson','52 steps · One square sheet'],['Controls','Scrub to a fold · Drag to orbit · 1–10× playback'],['Paper','Colour and pattern controls · PNG export']],
-  attribution:null, license:'Implementation: GPL v3 · AIB Inc. · FoldLab geometry: MIT', source:'/downloads/origami-source.zip',
-  variants:[{id:'origami', name:'ORI', image:'/media/previews/origami.jpg', movie:'', path:'/experiments/origami/index.html', preview:'/experiments/origami/index.html'}]
+  attribution:{label:'Folding data by',name:'FoldLab contributors',url:'https://github.com/FoldLab/fold-spec'}, license:'Implementation: GPL v3 · AIB Inc. · FoldLab geometry: MIT', source:'/downloads/origami-source.zip',
+  variants:[{id:'origami', name:'ORI', image:'/media/previews/origami.jpg', movie:'/media/previews/origami.mp4', path:'/experiments/origami/index.html', preview:'/experiments/origami/index.html'}]
  },
  ...novemberStudies,
  {
@@ -36,7 +36,7 @@ export const projects:Project[]=[
   description:'Start a lakeside drive with a piano score and the sound of the road. Look across the lake or lower the sun to stretch shadows through the pines.',
   tech:['WebGPU','WGSL','Web Audio','Volumetric lighting'],
   specs:[['Drive','40-second loop · WebGPU required'],['Controls','Click to start · Drag to look around · R to reset'],['Playback','Adjust sunlight · Scrub · Change speed · M to mute']],
-  attribution:{label:'Inspired by',name:'Dominik Kundel (@dkundel)',url:'https://x.com/dkundel/status/2131537806073684464'},
+  attribution:{label:'Inspired by',name:'Dominik Kundel (@dkundel)',url:'https://x.com/dkundel'},
   license:'Code: GNU GPL v3 · AIB Inc.', source:'/downloads/afterglow-source.zip',
   variants:[{id:'afterglow',name:'Afterglow',image:'/media/previews/afterglow.jpg',movie:'/media/previews/afterglow.mp4',path:'/experiments/afterglow/index.html',preview:'/experiments/afterglow/index.html'}]
  },
@@ -48,7 +48,7 @@ export const projects:Project[]=[
     category: 'STATION RUN',
     color: '#e1ae76',
     year: '2026',
-    attribution: {label: 'Inspired by', name: '@norio', url: 'https://x.com/norio/status/2131707015533871262'},
+    attribution: {label: 'Inspired by', name: '@norio', url: 'https://x.com/norio'},
     image: '/media/previews/koenji.jpg',
     license: 'Local implementation: GNU GPL v3 · AIB Inc.',
     source: '/downloads/koenji-source.zip',
@@ -65,4 +65,56 @@ export const projects:Project[]=[
       ['Playback', 'Drag to look around · Scrub · Pause · Sound'],
     ],
   },
+  study({
+    id:'watershed', number:'30', title:'Watershed', subtitle:'From the mountains to the sea.',
+    category:'PROCEDURAL LANDSCAPE', color:'#83c8c8',
+    description:'Follow the water down through the mountains and out to the coast. Drag to look across the ridges as the camera descends.',
+    tech:['WebGL2','GLSL','Procedural terrain'],
+    specs:[['Flight','40-second loop'],['Controls','Drag to look · Space to pause · R to reset'],['Music','First Light']],
+    attribution:{label:'Inspired by',name:'Leon Lin (@LexnLin)',url:'https://x.com/LexnLin'},
+    license:'Code: GNU GPL v3 · AIB Inc. · See source notices',
+  }),
+  study({
+    id:'canopy', number:'31', title:'Under the Canopy', subtitle:'A quiet encounter in the branches.',
+    category:'FOREST PORTRAIT', color:'#b2bf85',
+    description:'Find an owl among the leaves. Watch its feathers shift and listen for the sounds of the forest around it.',
+    tech:['Three.js','WebGL2','Web Audio'],
+    specs:[['Scene','18-second loop · Procedural owl'],['Controls','Tap to enable sound · Space to pause']],
+    attribution:null, license:'Code: GNU GPL v3 · AIB Inc.',
+  }),
+  study({
+    id:'christmas', number:'32', title:'The Night Before Christmas', subtitle:'A winter story in folded paper.',
+    category:'POP-UP BOOK', color:'#e0a68b',
+    description:'Open the cover and watch a paper village rise from the pages. Follow the story in English or switch to Korean captions.',
+    tech:['Three.js','WebGL2','Paper animation'],
+    specs:[['Story','52 seconds'],['Controls','Press the cover to begin · Toggle captions']],
+    attribution:{label:'Inspired by',name:'Shikhar (@xikhar)',url:'https://x.com/xikhar'},
+    license:'Code: GNU GPL v3 · AIB Inc. · Papercraft: MIT',
+  }),
+  study({
+    id:'kyoto', number:'33', title:'京都夜行 · Kyoto After Rain', subtitle:'Night falls on a city of reflections.',
+    category:'NIGHT FLIGHT', color:'#afadf5',
+    description:'Fly above the wet streets of Kyoto. Pause the flight to look between buildings modeled from the city’s PLATEAU data.',
+    tech:['WebGPU','WGSL','PLATEAU'],
+    specs:[['Flight','37 seconds per lap · WebGPU required'],['Controls','Pause · Drag to look around']],
+    attribution:{label:'Inspired by',name:'にく (@29meat_ai)',url:'https://x.com/29meat_ai'},
+    license:'Code: GNU GPL v3 · AIB Inc. · PLATEAU Kyoto City · See source notices',
+  }),
+  study({
+    id:'gyeongbokgung', number:'34', title:'A Day at Gyeongbokgung', subtitle:'Inside the palace walls, circa 1889.',
+    category:'HISTORICAL FILM', color:'#d6a58b',
+    description:'Spend a day in the courtyards and gardens of Gyeongbokgung. Explore the reference plates behind this interpretation of the Joseon palace.',
+    tech:['Blender','3D reconstruction','1080p film'],
+    specs:[['Film','60 seconds · Ten chapters'],['Controls','Play or seek · Inspect reference plates · Download the Blender scene']],
+    attribution:null, license:'Code: GNU GPL v3 · AIB Inc. · Music: National Gugak Center · KOGL Type 1',
+  }),
 ];
+
+function study(entry: Omit<Project, 'year' | 'source' | 'image' | 'variants'>): Project {
+  const {id, title} = entry;
+  const path = '/experiments/' + id + '/index.html';
+  const media = '/media/previews/' + id;
+  const image = media + '.jpg';
+  return {...entry, year:'2026', image, source:'/downloads/' + id + '-source.zip',
+    variants:[{id, name:title, image, movie:media + '.mp4', path, preview:path}]};
+}

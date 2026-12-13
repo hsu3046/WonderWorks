@@ -46,7 +46,7 @@
   }
 }
 @media (max-width: 480px) {
-  #controls > :is(button, .control-link) {
+  #controls > button {
     padding-inline: 9px;
   }
 }

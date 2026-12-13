@@ -10,7 +10,6 @@ import {
   btn,
   canvas,
   clamp,
-  controls,
   daylight,
   drag,
   instructions,
@@ -138,11 +137,12 @@ run(() => {
       c.stroke();
     }
   });
+  texture.anisotropy = 4;
   const wall = new T.MeshStandardMaterial({
     map: texture,
-    roughness: 0.85,
+    roughness: 0.91,
     bumpMap: texture,
-    bumpScale: 0.08,
+    bumpScale: 0.115,
   });
   const plaster = material('#73695e');
   const lights = new T.MeshBasicMaterial({ color: new T.Color(2.3, 2.3, 2.05) });
@@ -266,6 +266,17 @@ run(() => {
     box(scene, wall, 0, 1.9, z, 5.3, 3.85, 0.2);
     box(scene, metal, 0.4, 1.23, z - Math.sign(z) * 0.13, 1.4, 2.46, 0.09);
   }
+  // Retain individual static matrices for the surface queries, then batch
+  // the visible architecture by material for both the hallway and its reflection.
+  const blocks = new Map<T.Material, T.Mesh[]>();
+  scene.updateMatrixWorld();
+  for (const o of scene.children) {
+    if (!(o instanceof T.Mesh) || !(o.geometry instanceof T.BoxGeometry) ||
+        Array.isArray(o.material) || o.material.transparent) continue;
+    const batch = blocks.get(o.material) ?? [];
+    batch.push(o);
+    blocks.set(o.material, batch);
+  }
   const torch = new T.SpotLight(0xffeac5, 5, 25, 0.47, 0.65, 1.1);
   scene.add(torch, torch.target);
   scene.add(camera);
@@ -273,6 +284,16 @@ run(() => {
     infected = infectedFactory(),
     dust = debris(scene),
     environment = surfaces(scene, dust.scatter);
+  for (const [mat, parts] of blocks) {
+    if (parts.length < 3) continue;
+    const batch = new T.InstancedMesh(parts[0]!.geometry, mat, parts.length);
+    parts.forEach((mesh, i) => {
+      batch.setMatrixAt(i, mesh.matrix);
+      mesh.removeFromParent();
+    });
+    scene.add(batch);
+  }
+  blocks.clear();
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const forwardVector = new T.Vector3(),
     contact = new T.Vector3();
@@ -473,13 +494,6 @@ run(() => {
   btn('Co-op room', () => room.show());
   const fireButton = btn('Fire', shoot);
   const audio = soundscape();
-  const official = document.createElement('a');
-  official.className = 'control-link';
-  official.textContent = 'Original on Patch ↗';
-  official.href = 'https://patch.gg/play/blendi/quarantine';
-  official.target = '_blank';
-  official.rel = 'noopener noreferrer';
-  controls.append(official);
   const cross = document.createElement('span');
   cross.className = 'reticle';
   cross.setAttribute('aria-hidden', 'true');

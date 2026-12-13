@@ -10,7 +10,7 @@ import {PieceActivity} from './activity.js';
 import {updateNormals} from '../jelly-shared/surface.js';
 const $=s=>document.querySelector(s),canvas=$('#scene'),status=$('#status');
 let renderer;
-try{renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});}catch(error){status.textContent='3D 화면을 열 수 없습니다. WebGL을 지원하는 브라우저에서 다시 열어 주세요.';console.error(error);}
+try{renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});}catch(error){status.textContent='Unable to start 3D. Try a browser with WebGL support.';console.error(error);}
 if(renderer)start();
 function start(){
  const scene=new THREE.Scene();scene.background=new THREE.Color('#f3f1e8');
@@ -26,13 +26,13 @@ function start(){
  const shadow=new THREE.Mesh(new THREE.PlaneGeometry(30,30),new THREE.ShadowMaterial({opacity:.2}));shadow.rotation.x=-Math.PI/2;shadow.position.y=-.007;shadow.receiveShadow=true;scene.add(shadow);
  // Global rest coordinates keep the rind only on the original curved edge, including after cuts.
  const flesh={value:new THREE.Color('#eb2943')},seeds={value:[]};
- for(let row=0;row<5;row++)for(let col=0;col<=row;col++){const r=.62+row*.31,a=(col-row/2)*.23+(row%2)*.03;seeds.value.push(new THREE.Vector2(Math.sin(a)*r,-1.15+Math.cos(a)*r));}
+ for(let row=0;row<5;row++)for(let col=0;col<=row;col++){const r=.62+row*.31,a=(col-row/2)*.23+(row%2)*.03;seeds.value.push(new THREE.Vector4(Math.sin(a)*r,-1.15+Math.cos(a)*r,Math.cos(a),Math.sin(a)));}
  const jellyMaterial=new THREE.MeshPhysicalMaterial({roughness:.14,transmission:.27,thickness:.48,ior:1.38,attenuationColor:'#f56b77',attenuationDistance:2.4,clearcoat:1,clearcoatRoughness:.09,envMapIntensity:1.15});
  jellyMaterial.onBeforeCompile=shader=>{
   shader.uniforms.flesh=flesh;shader.uniforms.seeds=seeds;
   shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 restPosition;varying vec3 melonRest;').replace('#include <begin_vertex>','#include <begin_vertex>\nmelonRest=restPosition;');
   shader.fragmentShader=shader.fragmentShader.replace('#include <common>',`#include <common>
-   varying vec3 melonRest;uniform vec3 flesh;uniform vec2 seeds[15];
+   varying vec3 melonRest;uniform vec3 flesh;uniform vec4 seeds[15];
    float hashMelon(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
   `).replace('#include <color_fragment>',`#include <color_fragment>
    vec2 q=melonRest.xz-vec2(0.,-1.15);float r=length(q),a=atan(q.x,q.y);
@@ -41,7 +41,18 @@ function start(){
    vec3 pulp=flesh*(.97+.025*hashMelon(melonRest.xz*160.));
    vec3 colour=mix(pulp,vec3(.88,.95,.64),smoothstep(2.35,2.42,r));
    colour=mix(colour,peel,smoothstep(2.53,2.58,r));
-   float seed=0.;for(int i=0;i<15;i++){vec2 d=melonRest.xz-seeds[i];float angle=atan(seeds[i].x,seeds[i].y+1.15);mat2 rot=mat2(cos(angle),-sin(angle),sin(angle),cos(angle));d=rot*d;float ellipse=length(d/vec2(.031,.066));seed=max(seed,1.-smoothstep(.76,1.04,ellipse));}
+   // Seed axes stay attached to the rest mesh through bending and cutting.
+   float seed=0.;
+   if(melonRest.y>.41 && r<2.35){
+    for(int i=0;i<15;i++){
+     vec4 axis=seeds[i];
+     vec2 d=melonRest.xz-axis.xy;
+     if(dot(d,d)>.005)continue;
+     d=mat2(axis.z,-axis.w,axis.w,axis.z)*d;
+     float ellipse=length(d/vec2(.031,.066));
+     seed=max(seed,1.-smoothstep(.76,1.04,ellipse));
+    }
+   }
    seed*=smoothstep(.41,.49,melonRest.y)*(1.-smoothstep(2.22,2.35,r));
    colour=mix(colour,vec3(.022,.012,.009),seed*.95);diffuseColor.rgb*=colour;
   `);
@@ -90,25 +101,25 @@ function start(){
  });
  for(const event of['pointercancel','lostpointercapture'])canvas.addEventListener(event,e=>{if(contacts.end(e.pointerId))wake();else if(e.pointerId===pointer){release();wake();}});
  function performCut(a,b){
-  if(Math.hypot(b[0]-a[0],b[1]-a[1])<.18){feedback('수박을 가로질러 선을 그어 주세요.');return;}if(pieces.length>=12){feedback('조각이 충분히 작아졌어요. 처음부터 다시 잘라 볼까요?');return;}
+  if(Math.hypot(b[0]-a[0],b[1]-a[1])<.18){feedback('Draw a line across the watermelon.');return;}if(pieces.length>=12){feedback('You have 12 pieces. Reset to slice again.');return;}
   const dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz),n=[dz/len,-dx/len];let count=0;
   for(const piece of[...pieces]){
    if(pieces.length>=12)break;
    // Reject strokes whose finite segment never reaches this piece's projected footprint.
    const p=piece.body.p;let min=Infinity,max=-Infinity,sideMin=Infinity,sideMax=-Infinity;for(let i=0;i<p.length;i+=3){const along=((p[i]-a[0])*dx+(p[i+2]-a[1])*dz)/(len*len),side=(p[i]-a[0])*n[0]+(p[i+2]-a[1])*n[1];min=Math.min(min,along);max=Math.max(max,along);sideMin=Math.min(sideMin,side);sideMax=Math.max(sideMax,side);}if(max<0||min>1||sideMin>=0||sideMax<=0)continue;
    const local=localCut(piece.body,a,b),polys=local&&cutPolygon(piece.body.mesh.polygon,...local);if(!polys)continue;
-   let children=[];try{for(const poly of polys)children.push(createPiece(poly,piece.body));}catch(error){for(const c of children)disposePiece(c);feedback('이 위치는 자르기 어려워요. 다른 방향으로 잘라 주세요.');console.error(error);continue;}
+   let children=[];try{for(const poly of polys)children.push(createPiece(poly,piece.body));}catch(error){for(const c of children)disposePiece(c);feedback('Try cutting from a different angle.');console.error(error);continue;}
    for(const child of children){let side=0;for(let i=0;i<child.body.p.length;i+=3)side+=(child.body.p[i]-a[0])*n[0]+(child.body.p[i+2]-a[1])*n[1];const sign=side>=0?1:-1;for(let i=0;i<child.body.p.length;i+=3){child.body.p[i]+=n[0]*sign*.06;child.body.p[i+2]+=n[1]*sign*.06;child.body.v[i]+=n[0]*sign*.3;child.body.v[i+1]+=.22;child.body.v[i+2]+=n[1]*sign*.3;}child.body.previous.set(child.body.p);}
    pieces.splice(pieces.indexOf(piece),1,...children);disposePiece(piece);count++;
   }
-  feedback(count?'':'조각의 양쪽을 가로질러 잘라 주세요.');
+  feedback(count?'':'Cut all the way across a piece.');
  }
- function setMode(next){release();mode=next;$('#hand').setAttribute('aria-pressed',String(next==='hand'));$('#knife').setAttribute('aria-pressed',String(next==='knife'));canvas.classList.toggle('cutting',next==='knife');$('#hint').innerHTML=next==='knife'?'수박을 가로질러 선을 그어 보세요.<br>자른 조각은 손으로 만질 수 있습니다.':'손으로 잡아당기고, 놓아 보세요.<br>자른 조각도 하나씩 움직일 수 있습니다.';wake();}
+ function setMode(next){release();mode=next;$('#hand').setAttribute('aria-pressed',String(next==='hand'));$('#knife').setAttribute('aria-pressed',String(next==='knife'));canvas.classList.toggle('cutting',next==='knife');$('#hint').innerHTML=next==='knife'?'Draw a line across the jelly.<br>Choose Grab to move each slice.':'Pull and release the jelly.<br>Each slice moves on its own.';wake();}
  $('#hand').onclick=()=>setMode('hand');$('#knife').onclick=()=>setMode('knife');$('#reset').onclick=reset;
  $('#nudge').onclick=()=>{for(const p of pieces){p.activity.wake();p.body.nudge();}wake();};
  $('#mesh').onclick=e=>{meshVisible=!meshVisible;for(const p of pieces){p.wire.visible=meshVisible;p.activity.dirty=true;}e.currentTarget.setAttribute('aria-pressed',String(meshVisible));wake();};
- $('#firmness').oninput=e=>{firmness=Number(e.target.value)/100;for(const p of pieces){p.body.firmness=firmness;p.activity.wake();}$('#firmness-value').value=firmness<.3?'아주 말랑하게':firmness<.7?'말랑하게':'탱탱하게';wake();};
- $('#damping').oninput=e=>{damping=Number(e.target.value)/100;for(const p of pieces){p.body.damping=damping;p.activity.wake();}$('#damping-value').value=damping<.4?'천천히':damping<.75?'적당하게':'빠르게';wake();};
+ $('#firmness').oninput=e=>{firmness=Number(e.target.value)/100;for(const p of pieces){p.body.firmness=firmness;p.activity.wake();}$('#firmness-value').value=firmness<.3?'Extra soft':firmness<.7?'Soft':'Firm';wake();};
+ $('#damping').oninput=e=>{damping=Number(e.target.value)/100;for(const p of pieces){p.body.damping=damping;p.activity.wake();}$('#damping-value').value=damping<.4?'Low':damping<.75?'Medium':'High';wake();};
  for(const button of document.querySelectorAll('[data-flavor]'))button.onclick=()=>{const color={red:'#eb2943',gold:'#ffbd35',pink:'#ed7196'}[button.dataset.flavor];flesh.value.set(color);jellyMaterial.attenuationColor.set(color);for(const b of document.querySelectorAll('[data-flavor]'))b.setAttribute('aria-pressed',String(b===button));wake();};
  canvas.onkeydown=e=>{if(e.key==='Escape'){release();wake();}if(e.code==='Space'){e.preventDefault();for(const p of pieces){p.activity.wake();p.body.nudge();}wake();}};
  let lastSize;
@@ -131,14 +142,14 @@ function start(){
   surfaces();surfaceMS=.9*surfaceMS+.1*(performance.now()-t);t=performance.now();
   renderer.render(scene,camera);renderMS=.9*renderMS+.1*(performance.now()-t);
   // Native controls hide these diagnostics; avoid volume scans and hidden DOM writes there.
-  if(frameCount++%10===0&&!nativeMode){const m=metrics();$('#pieces').textContent=m.pieces;$('#volume').innerHTML=`${(m.volume*100).toFixed(1)}<span>%</span>`;$('#motion').textContent=m.motion.toFixed(2);$('#diagnostics').textContent=`${m.tets}개 사면체 · 뒤집힘 ${m.inverted} · 물리 ${physicsMS.toFixed(1)}ms · 표면 ${surfaceMS.toFixed(1)}ms · 렌더 제출 ${renderMS.toFixed(1)}ms (GPU 시간 아님)`;}
+  if(frameCount++%10===0&&!nativeMode){const m=metrics();$('#pieces').textContent=m.pieces;$('#volume').innerHTML=`${(m.volume*100).toFixed(1)}<span>%</span>`;$('#motion').textContent=m.motion.toFixed(2);$('#diagnostics').textContent=`${m.tets} tetrahedra · Inverted ${m.inverted} · Physics ${physicsMS.toFixed(1)}ms · Surface ${surfaceMS.toFixed(1)}ms · Render submission ${renderMS.toFixed(1)}ms (CPU time)`;}
   if(feedbackUntil&&now>feedbackUntil){$('#feedback').hidden=true;feedbackUntil=0;}
   if(pointer!==null||contacts.size>0||pieces.some(p=>!p.activity.sleeping)||!$('#feedback').hidden)raf=requestAnimationFrame(frame);
   else{last=0;accumulator=0;}
  }
  function wake(){if(!raf&&!document.hidden&&!lost&&nativeActive()){last=0;raf=requestAnimationFrame(frame);}}
  function suspend(){release();cancelAnimationFrame(raf);raf=0;last=0;accumulator=0;}
- document.addEventListener('visibilitychange',()=>document.hidden?suspend():wake());window.addEventListener('pagehide',suspend);window.addEventListener('pageshow',wake);window.addEventListener('blur',()=>{release();wake();});canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();lost=true;suspend();status.hidden=false;status.textContent='3D 화면을 복구하고 있습니다.';});canvas.addEventListener('webglcontextrestored',()=>{lost=false;status.hidden=true;wake();});
+ document.addEventListener('visibilitychange',()=>document.hidden?suspend():wake());window.addEventListener('pagehide',suspend);window.addEventListener('pageshow',wake);window.addEventListener('blur',()=>{release();wake();});canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();lost=true;suspend();status.hidden=false;status.textContent='Restoring the 3D view…';});canvas.addEventListener('webglcontextrestored',()=>{lost=false;status.hidden=true;wake();});
  window.melonDiagnostics=()=>({...metrics(),held:pointer!==null||contacts.size>0,contacts:contacts.size,mode,sleepingPieces:pieces.filter(p=>p.activity.sleeping).length,physicsMS,surfaceMS,renderSubmitMS:renderMS,frameCount});
  status.hidden=true;reset();resize();
  connectNative({suspend,wake,command(action){

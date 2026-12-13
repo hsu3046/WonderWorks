@@ -1,5 +1,6 @@
 // しゃぼん玉日和：起動と毎フレームの処理
 import * as THREE from 'three';
+import { prepareValley } from './world/prepare.js';
 import { generateWorld } from './world/gen.js';
 import { buildWorldTextures, buildNoiseTexture } from './render/worldtex.js';
 import { bakeSky, skySH, skyTexture } from './render/sky.js';
@@ -95,17 +96,21 @@ async function boot() {
 
   // 葉の絵（焼いた画像）は地形をつくる間に読み込む
   const atlasP = loadLeafAtlas('assets/leaves.png').catch((e) => { console.warn('leaf atlas fallback', e); return null; });
+  const valley = prepareValley();
   status('Shaping the landscape');
   await tick();
-  const world = generateWorld((s) => DEV && console.log(s));
+  const sunDir = new THREE.Vector3(-0.36, 0.78, 0.51).normalize();
+  const sky = bakeSky([sunDir.x, sunDir.y, sunDir.z], { haze: 3.2 });
+  const { sh, ground } = skySH(sky, [sunDir.x, sunDir.y, sunDir.z]);
+  // Keep deterministic capture mode's original texture creation order.
+  const noise = CAPTURE ? null : buildNoiseTexture();
+  const coverage = CAPTURE ? null : buildCloudCoverage();
+  const world = generateWorld((s) => DEV && console.log(s), await valley);
   app.world = world;
   status('Filling the rice paddies');
   await tick();
   const wtex = buildWorldTextures(world);
 
-  const sunDir = new THREE.Vector3(-0.36, 0.78, 0.51).normalize();
-  const sky = bakeSky([sunDir.x, sunDir.y, sunDir.z], { haze: 3.2 });
-  const { sh, ground } = skySH(sky, [sunDir.x, sunDir.y, sunDir.z]);
   const wind = new Wind(Math.random());
 
   const shared = {
@@ -124,8 +129,8 @@ async function boot() {
     uWorld: { value: new THREE.Vector4(world.ORIGIN, world.CELL, world.N, 0) },
     uGroundCol: { value: new THREE.Vector3(...ground) },
     tHW: { value: wtex.tHW },
-    tNoise: { value: buildNoiseTexture() },
-    tCloudCov: { value: buildCloudCoverage() },
+    tNoise: { value: noise ?? buildNoiseTexture() },
+    tCloudCov: { value: coverage ?? buildCloudCoverage() },
     tSky: { value: skyTexture(sky) },
   };
   const textures = { tNorm: { value: wtex.tNorm }, tMatA: { value: wtex.tMatA }, tMatB: { value: wtex.tMatB }, tMatC: { value: wtex.tMatC }, tFlow: { value: wtex.tFlow }, tSdf: { value: wtex.tSdf }, tType: { value: wtex.tType } };
@@ -633,11 +638,11 @@ async function boot() {
     render();
     if (app.frames < 3 || app.frames === 9) mark(`frame${app.frames}:end`);
     // 読み込み画面を描画に合わせて消す（タイマーに頼らない）
-    if (loadingEl && !loadingEl.hidden && app.frames > 8) {
-      loadingT += rawDt;
+    if (loadingEl && !loadingEl.hidden && app.frames >= 1) {
+      loadingT += Math.min(rawDt,.05);
       loadingEl.style.transition = 'none';
-      loadingEl.style.opacity = String(Math.max(0, 1 - loadingT / 1.4));
-      if (loadingT > 1.4) loadingEl.hidden = true;
+      loadingEl.style.opacity = String(Math.max(0, 1 - loadingT / .28));
+      if (loadingT >= .28) loadingEl.hidden = true;
     }
     app.frames++;
     if (canFrame() && !frameRaf) frameRaf = requestAnimationFrame(frame);

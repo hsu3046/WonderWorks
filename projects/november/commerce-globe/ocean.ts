@@ -97,10 +97,11 @@ export function ocean(sky: T.Texture, start: number) {
   const azimuth = float(start)
     .sub(atan(mirror.x, mirror.z))
     .div(2 * Math.PI);
-  const reflection = texture(sky, vec2(azimuth, mirror.y.abs().mul(2.7).clamp(0.028, 0.96))).level(
-    float(2.65),
-  ).rgb;
   const cosine = normal.dot(eye).saturate();
+  // Resolve more of the shoreline at grazing angles. Choppy water
+  // broadens the reflection through the existing mip chain.
+  const blur = cosine.mul(0.86).add(noise.z.abs().mul(0.64)).add(1.78);
+  const reflection = texture(sky, vec2(azimuth, mirror.y.abs().mul(2.7).clamp(0.028, 0.96))).level(blur).rgb;
   const fresnel = cosine.oneMinus().pow(4).mul(0.72).add(0.065);
   const sun = mirror.dot(normalize(vec3(-22, 38, 18))).saturate();
   const gleam = sun.pow(480).mul(2).add(sun.pow(48).mul(0.085));

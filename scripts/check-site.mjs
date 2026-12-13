@@ -2,19 +2,22 @@
 import {readFile,access} from 'node:fs/promises';
 import {resolve} from 'node:path';
 import assert from 'node:assert/strict';
+import {escapeHTML} from '../projects/gallery/src/render.ts';
 import {projects} from '../projects/gallery/src/catalog.ts';
-import {novemberStudies} from '../projects/gallery/src/november.ts';
 const root=resolve(import.meta.dirname,'../projects/gallery/dist'),html=await readFile(resolve(root,'index.html'),'utf8');
-// These public studies live on different branches; neither may disappear in an integration build.
-for(const id of ['lightning','crawler','skyglider','foil','bloom','prism','dearly','cassette','golden-temple','origami','afterglow'])assert.ok(projects.some(project=>project.id===id),`Published study ${id} must remain in the collection`);
-assert.deepEqual(novemberStudies.map(({id})=>id), [
-  'abduction','last-train','whiteout','commerce-globe','cocoon','cd-collection','pendulum','quarantine','membrane','tension',
-], 'November gallery entries');
-for (const { id } of novemberStudies) {
-  assert.ok(projects.some(project => project.id === id), `November study ${id} is registered in the gallery`);
-}
-assert.equal(new Set(projects.map(project=>project.id)).size,projects.length,'Study IDs are unique');
-assert.equal(new Set(projects.map(project=>project.number)).size,projects.length,'Study numbers are unique');
+// Lock the public order independently of the catalog so a merge cannot silently drop a work.
+const published = [
+ 'shabon','ocean','jelly','chroma','harbor','foliage','pond','lightning','crawler','skyglider',
+ 'foil','bloom','prism','dearly','cassette','golden-temple','origami','abduction','last-train',
+ 'whiteout','commerce-globe','cocoon','cd-collection','pendulum','quarantine','membrane','tension',
+ 'afterglow','koenji','watershed','canopy','christmas','kyoto','gyeongbokgung',
+];
+assert.deepEqual(projects.map(p=>p.id),published,'Published works in menu order');
+assert.deepEqual(projects.map(p=>p.number),published.map((_,i)=>String(i+1).padStart(2,'0')));
+assert.ok(html.includes('collection of '+projects.length+' interactive artworks'));
+assert.deepEqual(Array.from(html.matchAll(/class="quick-work" href="([^"]+)" data-work="([^"]+)"/g),m=>[m[2],m[1]]),
+ projects.map(p=>[p.id,p.variants[0].path]),'Index destinations and order');
+assert.deepEqual(Array.from(html.matchAll(/class="project-card reveal" id="project-([^"]+)"/g),m=>m[1]),published,'Card order');
 assert.equal((html.match(/<h1\b/g)||[]).length,1,'One primary heading');
 assert.equal((html.match(/class="project-card /g)||[]).length,projects.length,'Catalog is present in initial HTML');
 assert.equal((html.match(/class="quick-work"/g)||[]).length,projects.length,'Every study is in the top index');
@@ -25,19 +28,94 @@ assert.equal((html.match(/class="project-actions"/g)||[]).length,projects.length
 for(const link of html.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/g)){
  const experience=/data-work=/.test(link[1]);
  if(experience)assert.ok(/target="_blank"/.test(link[1])&&/rel="noopener noreferrer"/.test(link[1]),'Experience links open safely in a new tab');
- // Compact card creator names and the footer copyright intentionally omit the icon.
- const cardCreator=projects.some(p=>p.attribution?.url===link[1].match(/href="([^"]+)"/)?.[1])&&!link[2].includes('<svg');
  const footerCopyright=/class="credit-link"/.test(link[1]);
- if(!experience&&!cardCreator&&!footerCopyright&&(/href="https?:\/\//.test(link[1])||/target="_blank"/.test(link[1])))assert.ok(link[2].includes('#icon-link-simple'),'Other external links use Phosphor link-simple');
+ if(!experience&&!footerCopyright&&(/href="https?:\/\//.test(link[1])||/target="_blank"/.test(link[1])))assert.ok(link[2].includes('#icon-link-simple'),'Other external links use Phosphor link-simple');
 }
 assert.ok(!html.includes('class="open-disc"'),'Artwork navigation has no overlay arrow button');
 const credits=html.match(/<dl id="project-credits"[^>]*>([\s\S]*?)<\/dl>/)?.[1]||'';
 assert.equal((credits.match(/#icon-link-simple/g)||[]).length,projects.filter(p=>p.attribution).length,'Detailed creator credits retain external-link icons');
 for(const project of projects)assert.ok(html.includes(`href="${project.source}" download`),`${project.title} source download is on the main page`);
 for(const project of projects)assert.ok(html.includes(`id="project-${project.id}"`),`${project.title} is in the collection`);
-assert.ok(html.includes('application/ld+json'));JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
-for(const path of ['/media/og-wonderworks-v2.jpg','/robots.txt','/sitemap.xml','/404.html',...projects.flatMap(p=>[p.image,p.source,...p.variants.flatMap(v=>[v.image,v.movie,v.path].filter(Boolean))])])await access(resolve(root,'.'+path));
-for(const p of projects)for(const v of p.variants){const page=await readFile(resolve(root,'.'+v.path),'utf8');assert.ok(page.includes('rel="canonical"'),v.path);assert.ok(page.includes('og:image'),v.path);}
-const sitemap=await readFile(resolve(root,'sitemap.xml'),'utf8');assert.equal((sitemap.match(/<url>/g)||[]).length,1+projects.reduce((n,p)=>n+p.variants.length,0));
-if(process.env.VERCEL||process.env.PUBLIC_SITE_URL){assert.ok(!sitemap.includes('127.0.0.1'),'Production canonical must be public');assert.ok(!sitemap.includes('localhost'));}
-console.log(`Static SEO and asset checks passed: ${projects.length} studies, ${1+projects.reduce((n,p)=>n+p.variants.length,0)} canonical pages.`);
+assert.doesNotMatch(html.replace(credits, ''), /href="https:\/\/(?:x|twitter)\.com\//, 'Creator profiles belong in the credit list');
+assert.doesNotMatch(credits, /\/status\/\d+/, 'Credits use profiles, not original films');
+
+const variants = projects.flatMap(p => p.variants);
+assert.equal((html.match(/class="preview-hint"/g)||[]).length,projects.length,'Every work has a preview control');
+assert.ok(variants.every(v=>v.movie?.endsWith('.mp4')),'Every published variant has its own recording');
+assert.equal(new Set(variants.map(v=>v.movie)).size,variants.length);
+for(const asset of ['work-controls.js','work-controls.css','ranges.css'])await access(resolve(root,'experiments/shared',asset));
+
+for (const path of [
+ '/media/og-wonderworks-v2.jpg', '/404.html', ...projects.flatMap(p => [p.image, p.source]),
+ ...variants.flatMap(v => [v.image, v.movie, v.path].filter(Boolean)),
+]) await access(resolve(root, '.' + path));
+
+const home = html.match(/<link rel="canonical" href="([^"]+)"/)?.[1];
+assert.ok(home, 'Gallery canonical is present');
+assert.equal(new URL(home).pathname, '/');
+if (process.env.PUBLIC_SITE_URL) assert.equal(home, new URL(process.env.PUBLIC_SITE_URL).href);
+if (process.env.VERCEL || process.env.PUBLIC_SITE_URL) {
+ assert.ok(!['127.0.0.1', 'localhost', '[::1]'].includes(new URL(home).hostname), 'Production canonical must be public');
+}
+const url = path => new URL(path, home).href;
+const pages = [home, ...variants.map(v => url(v.path))];
+const titles = new Set(), descriptions = new Set();
+function checkMetadata(page, canonical, image) {
+ const head = page.match(/<head\b[^>]*>([\s\S]*?)<\/head>/i)?.[1];
+ assert.ok(head, canonical);
+ for (const pattern of [
+  /<title>/gi, /<meta name=["']?viewport\b/gi, /<meta name="description"/gi,
+  /rel="canonical"/gi, /property="og:url"/gi, /type="application\/ld\+json"/gi,
+ ]) assert.equal((page.match(pattern) ?? []).length, 1, `${canonical} must contain one ${pattern}`);
+ const title = head.match(/<title>([^<]+)<\/title>/)?.[1];
+ const description = head.match(/<meta name="description" content="([^"]+)"/)?.[1];
+ assert.ok(title && description, `Missing title or description in head of ${canonical}`);
+ titles.add(title);
+ descriptions.add(description);
+ assert.ok(head.includes(`rel="canonical" href="${canonical}"`), canonical);
+ assert.ok(head.includes(`property="og:url" content="${canonical}"`), canonical);
+ assert.ok(head.includes(`property="og:image" content="${url(image)}"`), canonical);
+ assert.ok(head.includes(`name="twitter:image" content="${url(image)}"`), canonical);
+ assert.doesNotMatch(head, /<meta name="robots"[^>]+noindex/i);
+ const data = JSON.parse(head.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
+ assert.equal(data['@context'], 'https://schema.org');
+ const entities = new Map(data['@graph'].map(entity => [entity['@type'], entity]));
+ assert.equal(entities.get('WebSite')?.url, home);
+ assert.equal(entities.get('Organization')?.name, 'AIB Inc.');
+ assert.equal(entities.get('CollectionPage')?.url, home);
+ return entities;
+}
+const list = checkMetadata(html, home, '/media/og-wonderworks-v2.jpg').get('CollectionPage').mainEntity;
+assert.deepEqual(list.itemListElement.map(item => item.url), projects.map(p => url(p.variants[0].path)));
+
+const artifact = path => readFile(resolve(root, path), 'utf8');
+const llms = await artifact('llms.txt');
+for (const p of projects) for (const v of p.variants) {
+ const page = await artifact('.' + v.path);
+ const entities = checkMetadata(page, url(v.path), v.image);
+ const work = entities.get('CreativeWork'), webPage = entities.get('WebPage');
+ assert.equal(work.url, url(v.path));
+ assert.equal(work.image, url(v.image));
+ assert.deepEqual(work.keywords, p.tech);
+ assert.equal(webPage.url, work.url);
+ assert.equal(webPage.mainEntity['@id'], work['@id']);
+ assert.equal(page.match(/<html\s+lang="([^"]+)"/)?.[1], work.inLanguage, v.path);
+ assert.equal((page.match(/id="ww-guide"/g) ?? []).length, 1, v.path);
+ const guide = page.match(/<dialog id="ww-guide"[^>]*>([\s\S]*?)<\/dialog>/)?.[1];
+ assert.ok(guide?.includes('data-ww-close') && guide.includes('id="ww-title"'), v.path);
+ assert.ok(guide.includes(escapeHTML(work.description)), v.path);
+ assert.ok(guide.includes(`href="/#project-${p.id}"`), v.path);
+ for (const sibling of p.variants) if (sibling !== v) assert.ok(guide.includes(`href="${sibling.path}"`), v.path);
+ assert.ok(llms.includes(`[${work.name}](${work.url})`), v.path);
+ assert.doesNotMatch(page, /href="https:\/\/(?:x|twitter)\.com\/[^"]*\/status\//i);
+}
+assert.equal(titles.size, pages.length, 'Unique title for each page');
+assert.equal(descriptions.size, pages.length, 'Unique description for each page');
+assert.equal(new Set(pages).size, pages.length, 'Unique canonical for each page');
+const sitemap = await artifact('sitemap.xml');
+assert.deepEqual([...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => match[1]), pages);
+assert.ok((await artifact('robots.txt')).includes(`Sitemap: ${url('/sitemap.xml')}`));
+for (const path of ['404.html', 'experiments/november/pendulum-runtime/index.html']) {
+ assert.match(await artifact(path), /<meta name="robots" content="noindex"/);
+}
+console.log(`Static SEO and asset checks passed for ${projects.length} works, ${variants.length} guides and ${pages.length} canonical pages.`);

@@ -1,8 +1,17 @@
 import { lightKey, unpackLight } from './light-cache.js';
 import { BufferGeometry, Color, DoubleSide, Float32BufferAttribute, Matrix3, StorageBufferAttribute, Uint32BufferAttribute, Vector3 } from 'three/webgpu';
 import { Fn, If, Loop, abs, asin, atan, attribute, cos, cross, cubeTexture, dot, float, fract, hash, instanceIndex, int, length, max, min, mix, normalize, select, sin, sqrt, storage, uint, uniform, vec2, vec3, vec4, vertexStage } from 'three/tsl';
-import { wgslTagFn } from 'three-mesh-bvh/webgpu';
-import { RayTracedRadiosity } from 'three/addons/lighting/RayTracedRadiosity.js';
+// Default light is precomputed. Keep the ray tracing dependency graph off
+// the initial path, but load both modules together for a live adjustment.
+let wgslTagFn, RayTracedRadiosity;
+async function loadSolver() {
+  if (RayTracedRadiosity) return;
+  const [bvh, lighting] = await Promise.all([
+    import('three-mesh-bvh/webgpu'), import('three/addons/lighting/RayTracedRadiosity.js')
+  ]);
+  wgslTagFn = bvh.wgslTagFn;
+  RayTracedRadiosity = lighting.RayTracedRadiosity;
+}
 
 // The bounce light baked into the vertices (main.js): no unwrap, no
 // atlas, no seams or gutters. After "Least Squares Vertex Baking" (Kavan,
@@ -106,9 +115,18 @@ function subdivide(geometry, matrix, maxEdge, inside) {
   let data, position = geometry.attributes.position.array, flags = inside;
   let index = geometry.index.array;
   const v = new Vector3(), limit = maxEdge * maxEdge;
+  // Keep face scratch storage and transform only newly inserted midpoints.
+  const c = [0, 0, 0], s = [false, false, false];
+  let world = new Float32Array(position.length), previous = 0;
   for (let round = 0; round < 32; round++) {
-    const n = position.length / 3, world = new Float32Array(n * 3);
-    for (let i = 0; i < n; i++) v.fromArray(position, i * 3).applyMatrix4(matrix).toArray(world, i * 3);
+    const n = position.length / 3;
+    if (world.length < position.length) {
+      const next = new Float32Array(Math.ceil(position.length * 1.15));
+      next.set(world);
+      world = next;
+    }
+    for (let i = previous; i < n; i++) v.fromArray(position, i * 3).applyMatrix4(matrix).toArray(world, i * 3);
+    previous = n;
     let at;
     const edge = (a, b) => at[a] < at[b] ? at[a] * 4194304 + at[b] : at[b] * 4194304 + at[a];
     const far = (a, b) => (world[a * 3] - world[b * 3]) ** 2 + (world[a * 3 + 1] - world[b * 3 + 1]) ** 2 + (world[a * 3 + 2] - world[b * 3 + 2]) ** 2;
@@ -143,10 +161,12 @@ function subdivide(geometry, matrix, maxEdge, inside) {
     };
     const near = (a, b) => (position[a * 3] - position[b * 3]) ** 2 + (position[a * 3 + 1] - position[b * 3 + 1]) ** 2 + (position[a * 3 + 2] - position[b * 3 + 2]) ** 2;
     for (let t = 0; t < index.length; t += 3) {
-      const c = [index[t], index[t + 1], index[t + 2]];
-      const s = [0, 1, 2].map(e => marked.has(edge(c[e], c[(e + 1) % 3])));
+      c[0] = index[t]; c[1] = index[t + 1]; c[2] = index[t + 2];
+      s[0] = marked.has(edge(c[0], c[1]));
+      s[1] = marked.has(edge(c[1], c[2]));
+      s[2] = marked.has(edge(c[2], c[0]));
       const splits = s[0] + s[1] + s[2];
-      if (splits === 0) out.push(...c);
+      if (splits === 0) out.push(c[0], c[1], c[2]);
       else if (splits === 1) {
         const e = s.indexOf(true), a = c[e], b = c[(e + 1) % 3], o = c[(e + 2) % 3], m = middle(a, b);
         out.push(a, m, o, m, b, o);
@@ -583,6 +603,7 @@ export function createVertexBake(renderer, { scene, meshes, stage, settings, ini
     // The record of each vertex, in its uv1, and its light.
     node: vertexStage(storage(lightAttribute, 'vec4', R).toReadOnly().element(uint(attribute('uv1', 'vec2').x)).xyz).mul(1 / BAKE_SCALE),
     start, step, stats,
+    prepare: () => state === 'idle' && stats.cached ? undefined : loadSolver(),
     async readLight() {
       if (state !== 'done' || stats.cached) throw new Error('Complete a live bake first.');
       return new Float32Array(await renderer.getArrayBufferAsync(lightAttribute));

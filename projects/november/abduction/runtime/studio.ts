@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 import * as T from 'three';
 import './style.css';
-import { referencePlayer, studyHidden } from './reference';
+import { studyHidden } from './reference';
 
 export const clamp = T.MathUtils.clamp;
 export const mix = T.MathUtils.lerp;
@@ -121,7 +121,6 @@ export function fail(e: unknown) {
   document.body.dataset.state = 'error';
 }
 export function run(init: () => void | Promise<void>) {
-  referencePlayer();
   Promise.resolve().then(init).catch(fail);
 }
 export function dimensions() {

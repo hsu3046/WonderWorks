@@ -25,6 +25,7 @@
 
 /* Wonderworks settings — © 2026 AIB Inc. */
 .lil-gui.root {
+  top:64px;
   max-width: calc(100vw - 32px);
   max-height: calc(100dvh - 76px);
   overflow: auto;

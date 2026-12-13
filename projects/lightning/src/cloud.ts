@@ -12,10 +12,13 @@ export function cloudMaterial(depth:T.DepthTexture,camera:T.PerspectiveCamera){
  float puff(vec3 p,vec3 center,vec3 radius){return 1.-length((p-center)/radius);}
  float mergeCells(float a,float b){float h=max(.15-abs(a-b),0.)/.15;return max(a,b)+h*h*.0375;}
  float shape(vec3 q){
+  // Both camera and shadow rays sample empty corners outside this ellipsoid.
+  vec3 supportPoint=(q-vec3(0.,.22,0.))/vec3(3.55,2.23,2.45);
+  float radiusSquared=dot(supportPoint,supportPoint);
+  if(radiusSquared>=1.)return 0.;
   vec3 drift=vec3(-uTime*uWind*.045,uTime*.007,0.);
   vec2 base=texture(uNoise,(q+drift)*.19+vec3(.31,.07,.53)).rg;
   vec2 detail=texture(uNoise,(q+drift*1.3)*.57).rg;
-  float fine=texture(uNoise,(q+drift*1.7)*1.63+vec3(.19,.37,.11)).g;
   // Overlapping storm cells with irregular descending lobes and cellular erosion.
   // Erosion removes density at the edge instead of adding glowing smoke outside.
   vec3 warp=vec3(base.r-.5,base.g-.45,detail.r-.5)*.35;
@@ -43,6 +46,8 @@ export function cloudMaterial(depth:T.DepthTexture,camera:T.PerspectiveCamera){
   // Separate the local billow boundary from optical thickness. A broad density
   // ramp integrates into blurry fog; a dense, saturated ramp becomes solid clay.
   float body=max(0.,mass+billow-.045);
+  if(body<=.025)return 0.;
+  float fine=texture(uNoise,(q+drift*1.7)*1.63+vec3(.19,.37,.11)).g;
   float edge=1.-smoothstep(.12,.65,body);
   float erosion=((1.-detail.g)*.31+(1.-fine)*.14)*(.45+.55*edge);
   float cells=smoothstep(.24,.64,base.r*.55+base.g*.45);
@@ -53,7 +58,7 @@ export function cloudMaterial(depth:T.DepthTexture,camera:T.PerspectiveCamera){
   density*=.25+.75*pockets;
   // The support reaches zero before every ray-box face, even while noise drifts.
   // This is essential at grazing angles: no rectangular volume cut is exposed.
-  float support=1.-length((q-vec3(0.,.22,0.))/vec3(3.55,2.23,2.45));
+  float support=1.-sqrt(radiusSquared);
   density*=smoothstep(0.,.16,support);
   return density*uDensity*2.5;
  }

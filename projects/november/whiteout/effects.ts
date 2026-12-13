@@ -246,33 +246,50 @@ export function snowfall(scene: T.Scene) {
       speeds[i / 3] = 1.5 + rng() * 2.5;
     }
     const geo = new T.BufferGeometry();
-    const attr = new T.BufferAttribute(pos, 3).setUsage(T.DynamicDrawUsage);
-    geo.setAttribute('position', attr);
-    const flakes = new T.Points(
-      geo,
-      new T.PointsMaterial({
-        color: '#e2eeff',
-        size,
-        sizeAttenuation: false,
-        transparent: true,
-        depthWrite: false,
-      }),
-    );
+    // Seed the three depth layers once. A shared wind displacement preserves
+    // continuous gusts while the wrapping is evaluated in the moving camera.
+    geo.setAttribute('position', new T.BufferAttribute(pos, 3));
+    geo.setAttribute('speed', new T.BufferAttribute(speeds, 1));
+    const drift = { value: new T.Vector3() };
+    const centre = { value: new T.Vector2() };
+    const snow = new T.PointsMaterial({
+      color: '#e2eeff',
+      size,
+      sizeAttenuation: false,
+      transparent: true,
+      depthWrite: false,
+    });
+    snow.onBeforeCompile = (shader) => {
+      shader.uniforms.drift = drift;
+      shader.uniforms.centre = centre;
+      shader.vertexShader = `
+        uniform vec3 drift;
+        uniform vec2 centre;
+        attribute float speed;
+        ` + shader.vertexShader.replace('#include <begin_vertex>', `
+          vec3 transformed = position + drift * vec3(1., -speed, 1.);
+          transformed.x += .13 * sin(position.z + speed * drift.y * .7);
+          transformed.y = mod(transformed.y, 14.);
+          vec2 span = vec2(54., 36.);
+          transformed.xz -= span * floor((transformed.xz - centre) / span + .5);
+        `);
+      shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', `
+        vec2 offset = gl_PointCoord - .5;
+        diffuseColor.a *= 1. - smoothstep(.075, .33, dot(offset, offset));
+        #include <opaque_fragment>
+      `);
+    };
+    const flakes = new T.Points(geo, snow);
     flakes.frustumCulled = false;
     flakes.renderOrder = 8;
     scene.add(flakes);
     return (dt: number, x: number, z: number, t: number) => {
       const gust = (1 + Math.sin(t * 0.38)) * 0.5;
       flakes.material.opacity = 0.52 - j * 0.09 + gust * 0.23;
-      for (let i = 0; i < pos.length; i += 3) {
-        pos[i] += dt * (gust * 2.9 + 0.3) * (1 + j * 0.3);
-        pos[i + 1] -= dt * speeds[i / 3];
-        pos[i + 2] += dt * 0.64;
-        if (pos[i + 1] < 0) pos[i + 1] += 14;
-        pos[i] -= 54 * Math.round((pos[i] - x) / 54);
-        pos[i + 2] -= 36 * Math.round((pos[i + 2] - z) / 36);
-      }
-      attr.needsUpdate = true;
+      centre.value.set(x, z);
+      drift.value.x = (drift.value.x + dt * (gust * 2.9 + 0.3) * (1 + j * 0.3)) % 54;
+      drift.value.y += dt;
+      drift.value.z = (drift.value.z + dt * 0.64) % 36;
     };
   });
   return (dt: number, x: number, z: number, t: number) => layers.forEach((update) => update(dt, x, z, t));

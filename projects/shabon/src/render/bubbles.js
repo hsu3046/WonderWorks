@@ -501,6 +501,8 @@ export function buildFilmNoise3D(S = 32) {
 export class BubbleRenderer {
   constructor(shared, depthU, max = 32, tType = null) {
     this.max = max;
+    this.order = [];
+    this.entries = Array.from({length: max}, () => ({bubble: null, distance: 0}));
     const g = new THREE.InstancedBufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3));
     g.setIndex([0, 1, 2, 0, 2, 3]);
@@ -569,10 +571,11 @@ export class BubbleRenderer {
       this.envStale = true;
       return;
     }
+    const stale = this.envStale;
     this.envStale = false;
     const e = this.envMat.uniforms.uEye.value;
     const moved = e.distanceToSquared(camera.position) > 4;
-    if (!moved && this.frameNo++ % 2 === 1) return;
+    if (!stale && !moved && this.frameNo++ % 2 === 1) return;
     e.copy(camera.position);
     renderer.setRenderTarget(this.envRT);
     renderer.render(this.envScene, this.envCam);
@@ -581,12 +584,24 @@ export class BubbleRenderer {
   update(list, camera, w, h, focus, depthTex) {
     const cp = camera.position;
     // 中にいる泡は外して、遠い順に描く
-    const d2 = (b) => (b.x - cp.x) ** 2 + (b.y - cp.y) ** 2 + (b.z - cp.z) ** 2;
-    const sorted = list.filter((b) => d2(b) > (b.r * 1.06) ** 2).slice(0, this.max).sort((a, b) => d2(b) - d2(a));
-    sorted.forEach((b, i) => {
-      this.iPos.array.set([b.x, b.y, b.z, b.r], i * 4);
-      this.iData.array.set([b.phase, b.film, b.age, b.vis], i * 4);
-    });
+    // Keep the first eligible bubbles, then composite back to front.
+    const sorted = this.order;
+    sorted.length = 0;
+    for (const b of list) {
+      if (sorted.length >= this.max) break;
+      const d2 = (b.x - cp.x) ** 2 + (b.y - cp.y) ** 2 + (b.z - cp.z) ** 2;
+      if (d2 <= (b.r * 1.06) ** 2) continue;
+      const entry = this.entries[sorted.length];
+      entry.bubble = b;
+      entry.distance = d2;
+      sorted.push(entry);
+    }
+    sorted.sort((a, b) => b.distance - a.distance);
+    for (let i = 0; i < sorted.length; i++) {
+      const b = sorted[i].bubble;
+      this.iPos.setXYZW(i, b.x, b.y, b.z, b.r);
+      this.iData.setXYZW(i, b.phase, b.film, b.age, b.vis);
+    }
     this.geo.instanceCount = sorted.length;
     this.iPos.needsUpdate = true; this.iData.needsUpdate = true;
     this.uniforms.uRes.value.set(w, h);

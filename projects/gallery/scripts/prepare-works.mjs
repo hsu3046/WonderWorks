@@ -1,13 +1,23 @@
 // SPDX-License-Identifier: GPL-3.0-only
-import { cp, mkdir, readFile, writeFile } from 'node:fs/promises';
+import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 const root=fileURLToPath(new URL('../..',import.meta.url));
 const output=path.join(root,'gallery/public/experiments');
+// Recreate the generated tree so removed studies cannot survive a local rebuild.
+await rm(output,{recursive:true,force:true});
 await mkdir(output,{recursive:true});
-for(const [source,destination] of [['shabon','shabon'],['jelly','jelly'],['fish/dist','ocean'],['chroma/dist','chroma'],['harbor/dist','harbor'],['foliage/dist','foliage'],['pond/dist','pond'],['lightning/dist','lightning'],['crawler/dist','crawler'],['skyglider/dist','skyglider'],['foil/dist','foil'],['bloom/dist','bloom'],['prism/dist','prism'],['dearly/dist','dearly'],['cassette/dist','cassette'],['golden-temple/dist','golden-temple'],['origami/dist','origami'],['november/dist','november'],['afterglow/dist','afterglow']]){
-  await cp(path.join(root,source),path.join(output,destination),{recursive:true,filter:p=>!p.includes('node_modules')&&!p.endsWith('.DS_Store')});
+const standalone=new Set(['Watershed.html','Under-the-Canopy.html','The-Night-Before-Christmas.html']);
+for(const [source,destination] of [['shabon','shabon'],['jelly','jelly'],['fish/dist','ocean'],['chroma/dist','chroma'],['harbor/dist','harbor'],['foliage/dist','foliage'],['pond/dist','pond'],['lightning/dist','lightning'],['crawler/dist','crawler'],['skyglider/dist','skyglider'],['foil/dist','foil'],['bloom/dist','bloom'],['prism/dist','prism'],['dearly/dist','dearly'],['cassette/dist','cassette'],['golden-temple/dist','golden-temple'],['origami/dist','origami'],['november/dist','november'],
+ ...['afterglow','watershed','canopy','christmas','kyoto'].map(id=>[id+'/dist',id]) ]){
+  await cp(path.join(root,source),path.join(output,destination),{recursive:true,filter:p=>!standalone.has(path.basename(p))&&!p.includes('node_modules')&&!p.endsWith('.DS_Store')});
 }
+// Keep the film's relative watch/ URLs, with explicit insertion points for gallery metadata.
+const palace=path.join(output,'gyeongbokgung');
+await cp(path.join(root,'gyeongbokgung/watch'),path.join(palace,'watch'),{recursive:true});
+const film=await readFile(path.join(root,'gyeongbokgung/index.html'),'utf8');
+await writeFile(path.join(palace,'index.html'),film.replace('<html lang="en">','<html lang="en"><head>')
+ .replace('</style>','</style></head><body>').replace('</html>','</body></html>'));
 // Jelly is copied as plain HTML/CSS rather than bundled by Vite.
 await cp(path.join(root,'shared/ranges.css'),path.join(output,'shared/ranges.css'));
 const ocean=path.join(output,'ocean/index.html');
@@ -56,3 +66,26 @@ for(const rel of ['shabon/index.html','ocean/index.html','jelly/citrus/index.htm
  await writeFile(file,(await readFile(file,'utf8')).replace('</head>',`<script src="${prefix}preview-runtime.js"></script></head>`));
 }
 console.log('Prepared projects with frozen-frame preview adapters.');
+
+// Share one cacheable control layer across all published study variants.
+import {projects} from '../src/catalog.ts';
+import {renderGuide} from '../src/discovery.ts';
+const shared=path.join(root,'shared');
+const symbols=await readFile(path.join(shared,'controls.svg'),'utf8');
+const icons=[...symbols.matchAll(/<symbol viewBox="([^"]+)" id="([^"]+)">(.+?)<\/symbol>/g)].map(([,box,id,paths])=>{
+ const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="'+box+'">'+paths+'</svg>';
+ return '[data-ww-icon="'+id+'"]{--ww-icon:url("data:image/svg+xml,'+encodeURIComponent(svg)+'")}';
+});
+if(!icons.length)throw Error('Missing Phosphor controls');
+await writeFile(path.join(output,'shared/work-controls.css'),(await readFile(path.join(shared,'work-controls.css'),'utf8'))+'\n'+icons.join('\n'));
+await cp(path.join(shared,'work-controls.js'),path.join(output,'shared/work-controls.js'));
+for(const project of projects)for(const variant of project.variants){
+ const file=path.join(output,variant.path.slice('/experiments/'.length));
+ const source=await readFile(file,'utf8');
+ const markup=/rel=["']icon["']/i.test(source)?source:source.replace('</head>','<link rel="icon" href="/mark.svg"></head>');
+ const label=markup.includes('lang="ko"')?'작품 안내':'Work guide';
+ const controls=`<button type="button" id="ww-open" aria-label="${label}" title="${label} (?)" aria-haspopup="dialog" aria-controls="ww-guide"></button>${renderGuide(project,variant)}<script type="module" src="/experiments/shared/work-controls.js"></script>`;
+ await writeFile(file,markup.replace('<body',()=>`<body data-ww-work="${variant.id}"`)
+   .replace('</head>','<link rel="stylesheet" href="/experiments/shared/work-controls.css"></head>')
+   .replace('</body>',()=>controls+'</body>'));
+}

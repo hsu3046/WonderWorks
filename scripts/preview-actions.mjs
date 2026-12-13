@@ -1,0 +1,237 @@
+// SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
+// Local-only shot list. These callbacks are never loaded on a public page.
+export async function direct(id,page,wait){
+ const click=(s,i=0)=>page.evaluate((s,i)=>{
+   const b=document.querySelectorAll(s)[i];if(!b)throw Error('Missing '+s);b.click();
+ },s,i);
+ const press=k=>page.keyboard.press(k);
+ const input=(s,x)=>page.evaluate((s,x)=>{
+   const el=document.querySelector(s);el.value=String(x);el.dispatchEvent(new Event('input',{bubbles:true}));
+ },s,x);
+ const drag=async(x,y,dx,dy,duration=1800,down=true)=>{
+   const m=page.mouse;
+   await m.move(x,y);if(down)await m.down();
+   const t=performance.now();
+   for(;;){
+     const f=Math.min(1,(performance.now()-t)/duration), a=(1-Math.cos(Math.PI*f))/2;
+     await m.move(x+dx*a,y+dy*a);
+     if(f===1)break;
+     await wait(18);
+   }
+   if(down)await m.up();
+ };
+ const hide=selector=>page.addStyleTag({content:selector+'{visibility:hidden!important}'});
+ await wait(850);
+ await hide('#ww-open');
+ const shots=[];
+ const at=(s,fn,...args)=>shots.push([s,()=>fn(...args)]);
+ const select=(s,css,i)=>at(s,click,css,i);
+ const move=(s,...args)=>at(s,drag,...args);
+ const tilt=s=>{move(s,245,300,365,150,1800);move(s+2,610,450,-365,-170,2200)};
+ const type=(s,css,text)=>at(s,async()=>{for(let n=1;n<=text.length;n++){await input(css,text.slice(0,n));await wait(72)}});
+ const ready=()=>page.waitForFunction(()=>document.getElementById('loading')?.hidden,{timeout:90000});
+ function hold(s,key,length){
+   at(s,()=>page.keyboard.down(key));at(s+length,()=>page.keyboard.up(key));
+ }
+ if(page.url().includes('/experiments/november/'))await page.evaluate(()=>document.body.dataset.capture='true');
+ if(['cassette','prism','foil','bloom','chroma'].includes(id)){
+   await page.addStyleTag({content:`
+    #stage{position:fixed!important;inset:0!important;z-index:200!important;width:100vw!important;height:100vh!important;max-width:none!important;max-height:none!important;aspect-ratio:auto!important}
+    body :is(header,aside,.deck,.intro,.world-heading,.stage-top,.stage-bottom,.caption,.hint,.stage-tools,.gesture,.gestures,.world-footer,.card-nav,.stage-controls,.scene-info,.stage-footer){visibility:hidden!important}
+    #stage :not(canvas){visibility:hidden!important}
+   `});
+   await wait(420);
+ }
+ switch(id){
+ case 'afterglow':
+   await page.waitForSelector('#start',{visible:true,timeout:60000});
+   await page.click('#start');await hide('header,nav,#sound,footer,#hint');break;
+ case 'koenji':
+   await page.waitForSelector('#scene');await page.mouse.click(600,400);await hide('#chrome');break;
+ case 'watershed':
+   await page.waitForFunction(()=>document.querySelector('#status').hidden);
+   await hide('nav,#music');break;
+ case 'canopy':
+   await page.waitForFunction(()=>!document.querySelector('#opening'));
+   await hide('#sound');break;
+ case 'christmas': case 'kyoto':
+   await ready();await page.click('#play');await hide('.ui,#tools,#toast,#transport');break;
+ case 'gyeongbokgung':
+   await page.addStyleTag({content:'#film{position:fixed;inset:0;z-index:100;width:100vw;height:100vh;object-fit:contain;background:black}'});
+   await page.evaluate(async()=>{
+     const film=document.querySelector('#film');
+     film.muted=true;film.controls=false;film.currentTime=19;await film.play();
+   });break;
+ case 'abduction': case 'last-train':
+   await input('#controls input',id==='abduction'?41:21);
+   await wait(120);break;
+ case 'whiteout':
+   await click('#controls button');
+   for(let i=0;i<30;i++){
+     at(i+.05,()=>page.evaluate(()=>{
+       if(document.querySelector('#readout').textContent.includes('Caught'))document.querySelector('#controls button').click();
+     }));
+     if(i%3===1)hold(i+.2,i%2?'ArrowLeft':'ArrowRight',.61);
+     if(i%5===0)hold(i+.14,'Space',.9);
+   }break;
+ case 'commerce-globe':
+   await page.waitForFunction(()=>document.querySelector('#status').hidden);
+   for(let i=0;i<3;i++){
+     const t=i*10;
+     hold(t+.15,'ArrowUp',.7);at(t+1.2,press,'Space');hold(t+2.1,'ArrowRight',.64);
+     at(t+3.8,press,'Space');hold(t+5,'ArrowLeft',1.3);hold(t+6,'ArrowUp',.9);
+     at(t+7.4,press,'Space');hold(t+8.4,'ArrowRight',.88);
+   }break;
+ case 'cocoon':
+   await click('#controls button',2);
+   select(3,'#controls button',1);select(8,'#controls button',1);
+   at(10,()=>page.mouse.click(600,410));move(13,540,420,234,90,3000);
+   select(19,'#controls button',1);select(25,'#controls button',1);break;
+ case 'cd-collection':
+   for(const [i,k] of [0,1,2,3].entries()){
+     const t=i*7.5;select(t,'#controls button',k);
+     at(t+.3,press,'ArrowRight');at(t+.7,press,'ArrowRight');at(t+1.6,press,'Enter');
+     select(t+2.6,'#controls button',5);move(t+3.4,590,395,210,70,1750);
+     select(t+5.6,'#controls button',7);select(t+6.7,'#controls button',4);
+   }break;
+ case 'pendulum': {
+   const frame=await (await page.waitForSelector('iframe')).contentFrame();
+   await frame.waitForFunction(()=>window.cathedral&&document.querySelector('#status').hidden,{timeout:100000});
+   await frame.addStyleTag({content:'header,#controls{visibility:hidden}'});
+   break;
+ }
+ case 'quarantine':
+   await click('#controls button');hold(.2,'w',1.05);
+   for(let i=0;i<45;i++){
+     at(i*.62+1.05,()=>page.evaluate(()=>{
+       const start=document.querySelector('#controls button');if(!start.hidden)start.click();
+     }));
+     at(i*.62+1.16,press,'Space');
+   }
+   move(1.3,560,390,-66,18,670);move(6,510,390,98,-20,990);
+   hold(8,'a',.7);move(11,616,410,-148,24,1100);hold(15,'s',.9);
+   move(19,425,400,156,-12,850);hold(25,'d',.62);break;
+ case 'membrane':
+   for(let i=0;i<3;i++){
+     const t=i*10;move(t+.2,780,415,295,-150,1400);move(t+2.3,435,390,-275,180,1500);
+     move(t+4,570,495,75,195,1000);select(t+6,'#controls button',1);select(t+9,'#controls button',2);
+   }break;
+ case 'tension':
+   for(let i=0;i<4;i++){
+     const t=i*7.5;select(t,'#controls button',i);move(t+.4,600,390,126,-80,860);
+     move(t+2,645,445,-275,143,850);move(t+4,455,335,341,-180,1100);
+     select(t+6.8,'#controls button',4);
+   }break;
+
+ case 'shabon':
+   await ready();await hide('#menuBtn,#snd,#title,#hint');
+   await page.mouse.click(600,400);await wait(8600);
+   for(let i=0;i<6;i++)at(.2+i*4.7,()=>page.mouse.click(420+i*64,400-i*12));
+   break;
+ case 'ocean':
+   await ready();await hide('#hud,#settings');await wait(3200);
+   for(let i=0;i<4;i++)await press('=');await wait(600);
+   for(let i=0;i<3;i++)at(14+i,press,'-');
+   for(let i=0;i<3;i++)at(22+i,press,'=');
+   for(let i=0;i<5;i++){
+     move(i*6,300,490,620,-200,3000,false);at(i*6+3.2,()=>page.mouse.click(610,390));
+     move(i*6+3.3,910,300,-600,180,2000,false);
+   }break;
+ case 'melon':case 'citrus':
+   await hide('header,.title,.controls,.readout,#technical');
+   for(let i=0;i<3;i++){
+     const t=i*10;select(t,'.flavor',i);select(t+.2,'#nudge');
+     if(id==='citrus')move(t+1.8,610,410,182,-239,1200);
+     if(id==='melon'){
+       select(t+1.5,'#knife');move(t+1.8,585,180,35,490,950);select(t+3,'#hand');move(t+3.7,705,415,56,-54,1250);
+       move(t+6.5,470,435,-58,-62,1200);select(t+9.8,'#reset');
+     }else{
+       if(i===1)select(t+4,'#mesh');
+       move(t+4.4,475,435,-200,-262,1100);
+       if(i===1)select(t+6.7,'#mesh');
+       select(t+7,'#nudge');move(t+8,610,380,-40,-165,740);
+     }
+   }break;
+ case 'chroma':
+   for(let i=0;i<6;i++){select(5*i,'[data-mode]',[0,2,5,1,4,3][i]);select(5*i+.2,'[data-palette]',[0,3,2,1,4,5][i])}
+   break;
+ case 'lightning':
+   await hide('header,.identity,.instruments,.stage-label,footer,.actions,.gesture,.instructions');
+   at(0,input,'#branching',.93);select(9,'[data-ground]',1);select(18,'[data-ground]',0);
+   for(const t of [.2,2,5,8,10,13,16,18.4,22,24,26,28.5])select(t,'#strike');
+   move(2.5,600,400,240,110,2100);move(10.5,660,420,-340,-100,2200);
+   move(19,480,400,210,-120,2000);break;
+ case 'foliage':
+   await click('#hide');await click('#orbit');
+   select(0,'[data-season]',3);at(2,input,'#wind',.9);
+   for(let i=0;i<100;i++)at(3+i*.055,input,'#year',.73+i*.002);
+   select(9,'[data-season]',0);at(11,input,'#hour',17.5);
+   select(15,'[data-tree]',2);select(15.1,'[data-season]',1);at(15.3,input,'#hour',10);
+   select(22,'[data-season]',2);select(23,'[data-weather]',2);
+   select(27,'[data-weather]',0);select(27.4,'[data-season]',3);break;
+ case 'harbor':
+   await ready();await hide('header,footer,aside,.hud,.helm-pad,#show-ui');
+   select(.4,'[data-camera=wildlife]');select(10,'[data-weather=rain]');
+   select(11,'[data-camera=pier]');select(16,'[data-weather=moon]');
+   select(17,'[data-camera=drift]');select(22,'[data-weather=dawn]');
+   select(23,'[data-camera=overview]');break;
+ case 'pond':
+   await ready();await wait(4300);await hide('#ui,#notice');
+   select(.4,'#feed');select(3,'[data-view=waterline]');select(8,'[data-view=dive]');
+   select(10,'#feed');select(16,'[data-view=lilies]');select(20,'[data-mood=rain]');
+   select(23,'[data-view=garden]');select(26,'[data-mood=dusk]');break;
+ case 'skyglider':
+   await ready();await hide('#notice');await click('#takeoff');await click('#cinema');
+   hold(3,'a',.7);hold(7,'d',1.2);hold(11,'w',1.4);hold(16,'a',1);
+   select(20,'#light');hold(23,'d',.6);select(26,'#land');break;
+ case 'crawler':
+   await page.addStyleTag({content:'.browser-bar{opacity:.85}'});
+   select(.15,'[data-count="3"]');at(.3,input,'#speed',2);
+   for(let i=0;i<6;i++)at(i*4+.9,()=>page.mouse.click(240+60*i,560+i*16));
+   select(11,'[data-mode]',1);select(18,'#reset');select(21,'[data-count="2"]');
+   select(24,'[data-mode]',0);break;
+ case 'golden-temple':
+   await page.waitForFunction(()=>window.__READY&&document.querySelector('#controls button'),{timeout:180000});
+   await hide('#controls');for(const [i,k] of ['1','3','6','8','0'].entries())at(i*6,press,k);break;
+
+ case 'origami':
+   await page.waitForSelector('#stage canvas');
+   for(let i=0;i<3;i++)await click('#speed');
+   await click('#play');
+   at(27,click,'#colors button',3);break;
+ case 'prism':
+   for(const [i,k] of [0,3,1,6,8,5].entries()){
+     if(i)select(i*5,'#card-next');
+     select(i*5+.2,'.finish',k);tilt(i*5+.4);
+   }break;
+ case 'foil':
+   for(const i of [0,1,2]){
+     const s=i*10;select(s,'.template-card',i);select(s+.4,'#foil-options button',i);
+     move(s+.6,420,400,125,80,2100);select(s+3,'#reset-view');select(s+3.8,'#toggle-card');
+     move(s+5.6,400,380,-85,-30,1800);select(s+8.2,'#toggle-card');select(s+9.3,'#reset-view');
+   }break;
+ case 'bloom':
+   for(const [s,i] of [[0,0],[10,2],[20,3]]){
+     select(s,'.template',i);select(s+.1,'.palette',i===3?4:i);
+     move(s+.3,380,385,320,-35,2600);select(s+3.1,'#transform');select(s+7.3,'#transform');
+   }break;
+ case 'cassette':
+   select(2,'#play');select(6,'.swatch',2);select(9,'#rewind');
+   select(12,'.swatch',3);at(14,input,'#holo',40);select(16,'#play');
+   select(18,'.swatch',1);at(21,input,'#holo',97);select(24,'.swatch',0);select(27,'#reset');break;
+ case 'dearly':
+   select(.15,'.stamp-choice',3);at(.9,pressEnvelope);type(1.5,'#to','June');type(2.2,'#from','April');
+   type(3,'textarea','I saved the last warm day of summer for you.');
+   select(6.7,'[data-paper=rose]');select(8,'#send');select(12,'#letter-stack button');select(15,'#close-letter');
+   select(16,'#write-tab');select(17,'.stamp-choice',4);at(17.7,pressEnvelope);select(18.6,'[data-paper=sage]');
+   type(19,'#to','April');type(19.7,'#from','June');type(20.4,'textarea','Meet me by the old oak. Bring the kite.');
+   select(24,'#send');select(28,'#letter-stack button');break;
+ default:throw Error('No recording plan for '+id);
+ }
+ async function pressEnvelope(){await page.focus('#envelope');await press('Enter')}
+ return async t=>{
+   for(const [s,fn] of shots.sort((a,b)=>a[0]-b[0])){
+     await wait(Math.max(0,t+s*1000-performance.now()));await fn();
+   }
+ };
+}

@@ -114,7 +114,7 @@ run(() => {
     new T.PlaneGeometry(10, 10),
     new T.MeshBasicMaterial({ map, side: T.DoubleSide, toneMapped: false }),
   );
-  const organelles: { x: number; y: number; r: number; a: number; kind: number }[] = [];
+  const organelles: { node: number; radius: number; r: number; a: number; kind: number }[] = [];
   function reset() {
     rng = random(seed);
     tear = -1;
@@ -141,8 +141,8 @@ run(() => {
       const a = rng() * 6.283,
         r = Math.sqrt(rng()) * 0.9;
       organelles.push({
-        x: Math.cos(a) * r,
-        y: Math.sin(a) * r,
+        node: Math.floor((a / (2 * Math.PI)) * N),
+        radius: r,
         r: 0.02 + rng() ** 2 * 0.12,
         a: rng() * 6,
         kind: i % 4,
@@ -166,9 +166,9 @@ run(() => {
     deadTime = 0;
   }
   function physics(dt: number) {
+    const h = dt / 3, dragFactor = Math.exp(-3.3 * h);
     for (let step = 0; step < 3; step++) {
-      const h = dt / 3,
-        pressure = tear < 0 ? (restArea - area()) * 1.8 : 0;
+      const pressure = tear < 0 ? (restArea - area()) * 1.8 : 0;
       const grip = held >= 0 ? nodes[held] : undefined;
       const entrainment = 1 - Math.exp(-h * (grip ? 4 : 1.8));
       driftX += ((grip ? (tx - grip.ox) * 0.58 : 0) - driftX) * entrainment;
@@ -199,8 +199,8 @@ run(() => {
         }
       });
       for (const n of nodes) {
-        n.vx *= Math.exp(-3.3 * h);
-        n.vy *= Math.exp(-3.3 * h);
+        n.vx *= dragFactor;
+        n.vy *= dragFactor;
         n.x += n.vx * h;
         n.y += n.vy * h;
       }
@@ -249,12 +249,10 @@ run(() => {
     ctx.restore();
     const flow = Math.sin(age * 0.8) * 0.09;
     for (const [i, o] of organelles.entries()) {
-      let a = Math.atan2(o.y, o.x);
-      if (a < 0) a += Math.PI * 2;
-      const n = nodes[Math.floor((a / (Math.PI * 2)) * N) % N]!,
-        r = Math.hypot(o.x, o.y);
-      const x = at(cx * (1 - r) + n.x * r + flow * Math.sin(o.a)),
-        y = at(-cy * (1 - r) - n.y * r + flow * Math.cos(o.a));
+      const n = nodes[o.node]!, r = o.radius;
+      const phase = o.a + age * (0.16 + o.r);
+      const x = at(cx * (1 - r) + n.x * r + flow * Math.sin(phase)),
+        y = at(-cy * (1 - r) - n.y * r + flow * Math.cos(phase));
       ctx.save();
       ctx.translate(x, y);
       ctx.rotate(o.a + age * 0.025);
@@ -511,8 +509,11 @@ run(() => {
         budget = paused ? 0 : budget % (1 / 30);
       }
       slide.rotation.set(tiltX, tiltY, 0);
-      camera.zoom = zoom * Math.min(1, (camera.right / camera.top) * 0.84);
-      camera.updateProjectionMatrix();
+      const nextZoom = zoom * Math.min(1, (camera.right / camera.top) * 0.84);
+      if (camera.zoom !== nextZoom) {
+        camera.zoom = nextZoom;
+        camera.updateProjectionMatrix();
+      }
     },
     2.5,
     () => !paused,

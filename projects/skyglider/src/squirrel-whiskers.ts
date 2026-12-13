@@ -12,12 +12,12 @@ export function addSquirrelWhiskers(parent:T.Group,skin:T.SkinnedMesh):void {
     // Independent seeds avoid a mirrored comb, while keeping the groom stable between loads.
     const rng=random(sign<0?4217:8611),count=sign<0?8:9;
     for(let strand=0;strand<count;strand++){
-      const y=.006+rng()*.082,z=-1.266+rng()*.089;
+      const y=.006+rng()*.082,z=-1.184+rng()*.067;
       const ray=new T.Raycaster(new T.Vector3(sign*.45,y,z),new T.Vector3(-sign,0,0));
       const hit=ray.intersectObject(skin,false)[0];
       if(!hit)throw new Error('The squirrel whisker could not be fitted to its muzzle.');
       const start=hit.point.clone(),reach=.095+Math.pow(rng(),.65)*.22;
-      const rise=(rng()-.58)*.22,sweep=(rng()-.48)*.19,curl=(rng()-.5)*.105;
+      const rise=(rng()-.58)*.16,sweep=(rng()-.48)*.19,curl=(rng()-.5)*.105;
       const end=start.clone().add(new T.Vector3(sign*reach,rise,sweep));
       const first=start.clone().add(new T.Vector3(sign*reach*.29,rise*.12+.018,-.027));
       const second=start.clone().add(new T.Vector3(sign*reach*.72,rise*.55+curl,sweep*.46-.013));

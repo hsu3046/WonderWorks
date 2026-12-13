@@ -3,7 +3,12 @@ import {readdirSync} from 'node:fs';
 import {spawnSync} from 'node:child_process';
 import {root,builds} from './link-tools.mjs';
 for(const name of builds.filter(name=>name!=='golden-temple')){const result=spawnSync(`${root}projects/fish/node_modules/.bin/tsc`,['--noEmit','-p',`projects/${name}/tsconfig.json`],{cwd:root,stdio:'inherit'});if(result.status!==0)process.exit(result.status||1);}
-const result=spawnSync(process.execPath,['--test',...['pond','lightning','skyglider'].flatMap(name=>readdirSync(`${root}projects/${name}/tests`).filter(f=>f.endsWith('.test.ts')).map(f=>`projects/${name}/tests/${f}`)),'projects/november/koenji/walk.test.mjs','projects/november/abduction/flight.test.mjs','projects/november/last-train/timing.test.mjs','projects/november/whiteout/physics.test.mjs','projects/november/cd-collection/framing.test.mjs','projects/november/cd-collection/catalog.test.mjs','projects/november/cocoon/suspension.test.mjs','projects/november/commerce-globe/physics.test.mjs','projects/november/quarantine/crowd.test.mjs','projects/november/pendulum/resolution.test.mjs','projects/afterglow/tests/time.test.mjs','projects/afterglow/tests/live.test.mjs'],{cwd:root,stdio:'inherit'});if(result.status!==0)process.exit(result.status||1);
+const result=spawnSync(process.execPath,['--test',...['pond','lightning','skyglider'].flatMap(name=>readdirSync(`${root}projects/${name}/tests`).filter(f=>f.endsWith('.test.ts')).map(f=>`projects/${name}/tests/${f}`)),'projects/harbor/tests/environment.test.mjs','projects/november/koenji/walk.test.mjs','projects/afterglow/tests/time.test.mjs','projects/afterglow/tests/live.test.mjs','projects/november/abduction/flight.test.mjs','projects/november/last-train/timing.test.mjs','projects/november/whiteout/physics.test.mjs','projects/november/cd-collection/framing.test.mjs','projects/november/cd-collection/catalog.test.mjs','projects/november/cocoon/suspension.test.mjs','projects/november/commerce-globe/physics.test.mjs','projects/november/quarantine/crowd.test.mjs','projects/november/pendulum/resolution.test.mjs'],{cwd:root,stdio:'inherit'});if(result.status!==0)process.exit(result.status||1);
+const extraSuites=['chroma/tests','foliage/tests','jelly/citrus','jelly/melon','jelly/jelly-shared'];
+const motion=spawnSync(process.execPath,['--test',...extraSuites.flatMap(folder=>
+ readdirSync(root+'projects/'+folder).filter(f=>f.endsWith('.test.mjs')).map(f=>'projects/'+folder+'/'+f))],
+ {cwd:root,stdio:'inherit'});
+if(motion.status!==0)process.exit(motion.status||1);
 const crawler=spawnSync(process.execPath,['--test',...readdirSync(`${root}projects/crawler/tests`).filter(f=>f.endsWith('.test.mjs')).map(f=>`projects/crawler/tests/${f}`)],{cwd:root,stdio:'inherit'});if(crawler.status!==0)process.exit(crawler.status||1);
 
 const foil=spawnSync('npm',['run','test','--prefix','projects/foil'],{cwd:root,stdio:'inherit'});if(foil.status!==0)process.exit(foil.status||1);
@@ -20,6 +25,7 @@ const temple=spawnSync('npm',['test','--prefix','projects/golden-temple'],{cwd:r
 
 const origami=spawnSync('npm',['test','--prefix','projects/origami'],{cwd:root,stdio:'inherit'});if(origami.status!==0)process.exit(origami.status||1);
 
-const watershed=spawnSync('npm',['test','--prefix','projects/watershed'],{cwd:root,stdio:'inherit'});if(watershed.status!==0)process.exit(watershed.status||1);
-
-const canopy=spawnSync('npm',['test','--prefix','projects/canopy'],{cwd:root,stdio:'inherit'});if(canopy.status!==0)process.exit(canopy.status||1);
+for(const name of ['watershed','canopy','christmas']){
+ const suite=spawnSync('npm',['test','--prefix','projects/'+name],{cwd:root,stdio:'inherit'});
+ if(suite.status!==0)process.exit(suite.status||1);
+}

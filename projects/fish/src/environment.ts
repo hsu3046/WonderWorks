@@ -1,7 +1,7 @@
 import { nativeShader } from './native-shader';
 // SPDX-License-Identifier: GPL-3.0-only — Copyright 2026 KnowAI
-import { BackSide, DoubleSide, IcosahedronGeometry, InstancedMesh, Mesh, MeshBasicNodeMaterial, Object3D, PlaneGeometry, Scene, SphereGeometry } from 'three/webgpu';
-import { Fn, float, instanceIndex, normalWorld, positionLocal, positionWorld, sin, smoothstep, uv, vec3 } from 'three/tsl';
+import { BackSide, DataTexture, LinearFilter, RedFormat, DoubleSide, IcosahedronGeometry, InstancedMesh, Mesh, MeshBasicNodeMaterial, Object3D, PlaneGeometry, Scene, SphereGeometry } from 'three/webgpu';
+import { Fn, float, instanceIndex, normalWorld, positionLocal, positionWorld, sin, smoothstep, texture, uv, vec3 } from 'three/tsl';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { grassGeometry, seabedHeight } from './geometry';
 import { randomGenerator, type OceanUniforms } from './shared';
@@ -23,8 +23,24 @@ export function createEnvironment(scene:Scene,u:OceanUniforms) {
   const p=floorGeometry.getAttribute('position');
   for(let i=0;i<p.count;i++)p.setY(i,seabedHeight(p.getX(i),p.getZ(i)));
   floorGeometry.computeVertexNormals();
+  // Bake footprints once in world space. Rock axes follow their instanced scale and yaw.
+  const side=384, texelsPerUnit=side/80, occlusion=new Uint8Array(side*side);
+  function shadeBed(x:number,z:number,rx:number,rz:number,yaw:number,weight:number){
+    const cx=(x+40)*texelsPerUnit-.5,cz=(z+40)*texelsPerUnit-.5;
+    const radius=Math.ceil(Math.max(rx,rz)*texelsPerUnit*1.9),c=Math.cos(yaw),s=Math.sin(yaw);
+    for(let j=Math.max(0,Math.floor(cz-radius));j<=Math.min(side-1,cz+radius);j++){
+      for(let i=Math.max(0,Math.floor(cx-radius));i<=Math.min(side-1,cx+radius);i++){
+        const dx=(i-cx)/texelsPerUnit,dz=(j-cz)/texelsPerUnit;
+        const distance=((dx*c-dz*s)/rx)**2+((dx*s+dz*c)/rz)**2;
+        const idx=j*side+i;
+        occlusion[idx]=Math.max(occlusion[idx],Math.round(255*weight*Math.exp(-distance*1.05)));
+      }
+    }
+  }
+  const shadowMap=new DataTexture(occlusion,side,side,RedFormat);
+  shadowMap.minFilter=shadowMap.magFilter=LinearFilter;
   const floorMaterial=new MeshBasicNodeMaterial();
-  floorMaterial.colorNode=terrainShade({p:positionWorld,normal:normalWorld,eye:u.eye,t:u.time,strength:u.caustics,fog:u.fog,rock:float(0)});
+  floorMaterial.colorNode=terrainShade({p:positionWorld,normal:normalWorld,eye:u.eye,t:u.time,strength:u.caustics,fog:u.fog,shadow:texture(shadowMap,positionWorld.xz.div(80).add(.5)).r});
   scene.add(new Mesh(floorGeometry,floorMaterial));
 
   const stoneMaterial=new MeshBasicNodeMaterial();
@@ -51,6 +67,7 @@ export function createEnvironment(scene:Scene,u:OceanUniforms) {
     stone.position.set(x,seabedHeight(x,z)+size*.12,z);
     stone.scale.set(size,size*(.45+random()*.25),size*(.6+random()*.5));
     stone.rotation.y=random()*Math.PI;scene.add(stone);rocks.push({x,z,size});
+    shadeBed(x+size*.13,z+size*.065,size*1.34,stone.scale.z*1.34,stone.rotation.y,1);
   }
 
   const grassMaterial=new MeshBasicNodeMaterial({side:DoubleSide});
@@ -58,8 +75,9 @@ export function createEnvironment(scene:Scene,u:OceanUniforms) {
     const p=positionLocal.toVar();
     const phase=float(instanceIndex).mul(2.399);
     // positionLocal already includes the instance scale here; UV keeps roots anchored.
-    const bend=uv().y.pow(2).mul(p.y.max(0)).mul(.1);
-    p.x.addAssign(sin(u.time.mul(.8).add(phase).add(p.y.mul(.4))).mul(bend));
+    const bend=uv().y.pow(2).mul(p.y.max(0)).mul(.145);
+    const current=sin(u.time.mul(.67).add(p.z.mul(.32)).add(p.x.mul(.21)).sub(p.y.mul(.29)));
+    p.x.addAssign(current.add(.66).add(sin(phase).mul(.32)).mul(bend));
     p.z.addAssign(sin(u.time.mul(.5).add(phase)).mul(bend).mul(.6));
     return p;
   })();
@@ -69,19 +87,21 @@ export function createEnvironment(scene:Scene,u:OceanUniforms) {
   for(let clump=0;clump<160 && planted<1800;clump++){
     const cx=(random()-.5)*65,cz=(random()-.5)*65;
     if(rocks.some(r=>Math.hypot(cx-r.x,cz-r.z)<r.size))continue;
+    shadeBed(cx,cz,1.13,1.1,0,.54);
     const tall=random()<.13;
     for(let leaf=0;leaf<12 && planted<1800;leaf++){
       const x=cx+(random()-.5)*1.7,z=cz+(random()-.5)*1.7;
       dummy.position.set(x,seabedHeight(x,z),z);dummy.rotation.set(0,random()*6.28,(random()-.5)*.2);
-      dummy.scale.set(.4+random()*.8,(tall?3.5:.4)+random()*2.1,1);dummy.updateMatrix();grass.setMatrixAt(planted++,dummy.matrix);
+      dummy.scale.set(.68+random()*.92,(tall?3.5:.4)+random()*2.1,1);dummy.updateMatrix();grass.setMatrixAt(planted++,dummy.matrix);
     }
   }
   // A few near-camera blades establish the same strong foreground depth as the recording.
   for(let i=0;i<65;i++){
     const clump=i%5,cx=[-5,-1,3,-8,8][clump],cz=[16,13,15,10,14][clump];
+    if(i<5)shadeBed(cx,cz,1.21,1.18,0,.65);
     const x=cx+(random()-.5)*1.4,z=cz+(random()-.5)*1.5;
     dummy.position.set(x,seabedHeight(x,z),z);dummy.rotation.set(0,random()*6.28,(random()-.5)*.16);
-    dummy.scale.set(.65+random()*.4,2.5+random()**3*8.5,1);dummy.updateMatrix();grass.setMatrixAt(planted++,dummy.matrix);
+    dummy.scale.set(.92+random()*.6,2.5+random()**3*8.5,1);dummy.updateMatrix();grass.setMatrixAt(planted++,dummy.matrix);
   }
   grass.count=planted;grass.instanceMatrix.needsUpdate=true;scene.add(grass);
 
@@ -102,5 +122,6 @@ export function createEnvironment(scene:Scene,u:OceanUniforms) {
   }
   dust.instanceMatrix.needsUpdate=true;scene.add(dust);
 
-  return {grassCount:planted};
+  shadowMap.needsUpdate=true;
+  return {grassCount:planted,dispose:()=>shadowMap.dispose()};
 }

@@ -129,6 +129,7 @@ function flowerCentre(tulip:boolean):T.BufferGeometry {
   }
   const geometry=mergeGeometries(parts);parts.forEach(g=>g.dispose());return geometry;
 }
+const bouquetSizes=[32,38,22,30] as const;
 interface Bloom {position:T.Vector3;rotation:T.Quaternion;scale:number;target:T.Vector3;ink:T.Color;colour:T.Color;}
 export class Garden {
   private renderer:T.WebGLRenderer;
@@ -145,6 +146,12 @@ export class Garden {
   private ground:T.Mesh;
   private blooms:Bloom[]=[];
   private dummy=new T.Object3D();
+  private stemBase=new T.Vector3();
+  private stemTop=new T.Vector3();
+  private direction=new T.Vector3();
+  private up=new T.Vector3(0,1,0);
+  private colour=new T.Color();
+  private qrRotation=new T.Quaternion().setFromEuler(new T.Euler(Math.PI/2,0,0));
   private state:StudioState;
   private size=29;
   private count=0;
@@ -209,6 +216,9 @@ export class Garden {
     if(canvas.width!==Math.floor(r.width*ratio)||canvas.height!==Math.floor(r.height*ratio)||ratio!==this.renderer.getPixelRatio())this.renderer.setDrawingBufferSize(r.width,r.height,ratio);
     const aspect=r.width/r.height;const h=Math.max(3.7,3.7/aspect);this.camera.left=-h*aspect;this.camera.right=h*aspect;this.camera.top=h;this.camera.bottom=-h;this.camera.updateProjectionMatrix();this.run();}
   update(state:StudioState,matrix:{size:number;data:Uint8Array}){
+    if(this.count && this.state.template===state.template && this.state.url===state.url && this.state.palette===state.palette){
+      this.state.wind=state.wind;this.writeInstances();this.run();return;
+    }
     this.state={...state};this.size=matrix.size;
     const indices:number[]=[];matrix.data.forEach((v,i)=>{if(v)indices.push(i);});this.count=indices.length;
     if(this.count>this.countMax)throw new Error('This link needs too many flowers. Try a shorter address.');
@@ -238,7 +248,7 @@ export class Garden {
       }
     }
     for(let i=0;i<this.count;i++){
-      const visible=[32,38,22,30][state.template]!;
+      const visible=bouquetSizes[state.template]!;
       const a=i*2.399963,ratio=((i%visible)+.5)/visible,j=indices[i]!;
       const elevation=Math.acos(1-ratio*.98);
       const radius=[1.42,1.58,1.35,1.46][state.template]!;
@@ -266,7 +276,8 @@ export class Garden {
     }
     this.flowers.count=this.hearts.count=this.stems.count=this.modules.count=this.count;this.leaves.count=this.count*2;
     this.flowers.instanceColor!.needsUpdate=true;this.modules.instanceColor!.needsUpdate=true;
-    this.makeProps();this.writeInstances();this.run();
+    if(!this.props.children.length)this.makeProps();
+    this.writeInstances();this.run();
   }
   private clearMorph(){this.flowers.morphTexture?.dispose();this.flowers.morphTexture=null;}
   private mesh(g:T.BufferGeometry,m:T.Material,x=0,y=0,z=0){const o=new T.Mesh(g,m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;this.props.add(o);return o;}
@@ -297,17 +308,34 @@ export class Garden {
     const t=this.progress,s=t*t*(3-2*t),step=5.6/this.size;
     // Uniform dark ink avoids local light/shadow contrast confusing QR thresholding.
     this.flowers.material=t>.94?this.qrFlowerMaterial:this.state.template===2?this.tulipMaterial:this.material;
-    const qrQ=new T.Quaternion().setFromEuler(new T.Euler(Math.PI/2,0,0));
-
-    for(let i=0;i<this.count;i++){
+    // At rest only the actual bouquet is visible. The remaining QR points
+    // grow from zero scale only during the transition, never in idle wind.
+    const visible=Math.min(this.count,bouquetSizes[this.state.template]!);
+    this.flowers.count=t===0?visible:this.count;
+    this.hearts.count=this.stems.count=visible;
+    this.leaves.count=visible*2;
+    this.modules.visible=t>.65;
+    this.hearts.visible=(this.state.template===1||this.state.template===2)&&t<.65;
+    this.stems.visible=this.leaves.visible=t<1;
+    for(let i=0;i<this.flowers.count;i++){
       const b=this.blooms[i]!,o=this.dummy;
       o.position.copy(b.position).lerp(b.target,s);
-      if(this.state.wind&&!this.reduced.matches)o.position.x+=Math.sin(this.time*.65+i*1.7)*.028*(1-s);
-      o.quaternion.copy(b.rotation).slerp(qrQ,s);o.scale.setScalar(T.MathUtils.lerp(b.scale,step*1.2,s));o.updateMatrix();this.flowers.setMatrixAt(i,o.matrix);
-      const col=b.colour.clone().lerp(b.ink,s);this.flowers.setColorAt(i,col);
-      o.scale.setScalar(b.scale*(this.state.template===1||this.state.template===2?1:0)*(1-T.MathUtils.smoothstep(t,0,.65)));o.updateMatrix();this.hearts.setMatrixAt(i,o.matrix);
-      const base=new T.Vector3(b.position.x*.1,-.58,b.position.z*.1);
-      const top=b.position;const stemLength=top.distanceTo(base);o.position.copy(base).lerp(top,.5);o.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),top.clone().sub(base).normalize());const alive=b.scale>0?1-s:0;o.scale.set(alive,stemLength*alive,alive);o.updateMatrix();this.stems.setMatrixAt(i,o.matrix);
+      const drift=this.state.wind&&!this.reduced.matches?Math.sin(this.time*.65+i*1.7)*.028*(1-s):0;
+      o.position.x+=drift;
+      o.quaternion.copy(b.rotation).slerp(this.qrRotation,s);o.scale.setScalar(T.MathUtils.lerp(b.scale,step*1.2,s));o.updateMatrix();this.flowers.setMatrixAt(i,o.matrix);
+      this.flowers.setColorAt(i,this.colour.copy(b.colour).lerp(b.ink,s));
+      if(this.hearts.visible && i<visible){
+        o.scale.setScalar(b.scale*(1-T.MathUtils.smoothstep(t,0,.65)));
+        o.updateMatrix();this.hearts.setMatrixAt(i,o.matrix);
+      }
+      if(this.modules.visible){
+        o.position.copy(b.target);o.position.z=-.025;o.rotation.set(0,0,0);
+        o.scale.setScalar(step*T.MathUtils.smoothstep(t,.65,.96));
+        o.updateMatrix();this.modules.setMatrixAt(i,o.matrix);
+      }
+      if(i>=visible||t===1)continue;
+      const base=this.stemBase.set(b.position.x*.1,-.58,b.position.z*.1);
+      const top=this.stemTop.copy(b.position);top.x+=drift;const stemLength=top.distanceTo(base);o.position.copy(base).lerp(top,.5);o.quaternion.setFromUnitVectors(this.up,this.direction.subVectors(top,base).normalize());const alive=b.scale>0?1-s:0;o.scale.set(alive,stemLength*alive,alive);o.updateMatrix();this.stems.setMatrixAt(i,o.matrix);
       for(let j=0;j<2;j++){
         if(this.state.template===2){
           // Eight separated leaves emerge around the vase rim, not from one central tuft.
@@ -320,10 +348,17 @@ export class Garden {
         }
         o.updateMatrix();this.leaves.setMatrixAt(i*2+j,o.matrix);
       }
-      o.position.copy(b.target);o.position.z=-.025;o.rotation.set(0,0,0);o.scale.setScalar(step*T.MathUtils.smoothstep(t,.65,.96));o.updateMatrix();this.modules.setMatrixAt(i,o.matrix);
     }
-    for(const m of [this.flowers,this.hearts,this.stems,this.leaves,this.modules])m.instanceMatrix.needsUpdate=true;
-    if(this.flowers.instanceColor)this.flowers.instanceColor.needsUpdate=true;
+    for(const m of [this.flowers,this.hearts,this.stems,this.leaves,this.modules]){
+      if(!m.visible)continue;
+      m.instanceMatrix.clearUpdateRanges();
+      m.instanceMatrix.addUpdateRange(0,m.count*16);
+      m.instanceMatrix.needsUpdate=true;
+    }
+    const colours=this.flowers.instanceColor;
+    if(colours){
+      colours.clearUpdateRanges();colours.addUpdateRange(0,this.flowers.count*3);colours.needsUpdate=true;
+    }
     this.props.scale.setScalar(Math.max(.0001,1-T.MathUtils.smoothstep(t,0,.65)));this.props.visible=t<.66;this.ground.visible=t<.85;
   }
   private run=()=>{if(!this.raf&&!this.closed&&!document.hidden)this.raf=requestAnimationFrame(this.draw);};
@@ -333,7 +368,7 @@ export class Garden {
     if(Math.abs(this.progress-this.target)<.001)this.progress=this.target;
     if(this.progress!==old){const s=this.progress*this.progress*(3-2*this.progress);this.camera.position.copy(this.viewPosition).lerp(new T.Vector3(0,0,12),s);this.controls.target.copy(this.viewTarget).lerp(new T.Vector3(),s);this.camera.lookAt(this.controls.target);}
     let moving=false;if(this.progress===0){this.controls.enabled=true;moving=this.controls.update();}
-    if(this.progress!==old||this.progress<1)this.writeInstances();
+    if(this.progress!==old||(this.state.wind&&!this.reduced.matches&&this.progress<1))this.writeInstances();
     this.renderer.render(this.scene,this.camera);
     if(this.progress!==old&&this.progress===this.target)this.settled();
     if(this.progress!==this.target||moving||(this.state.wind&&!this.reduced.matches&&this.progress<1))this.run();

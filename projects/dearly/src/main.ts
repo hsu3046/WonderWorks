@@ -76,22 +76,28 @@ function makeSaved(letter:Letter):HTMLElement {
  const s=b.querySelector<HTMLElement>('.attached-stamp')!;s.innerHTML=stampSVG(letter.stamp);s.style.left=`${letter.x*100}%`;s.style.top=`${letter.y*100}%`;s.style.setProperty('--angle',`${letter.angle}deg`);const m=b.querySelector<HTMLElement>('.postmark')!;m.innerHTML=postmark(letter.date);m.style.left=`${letter.x*100}%`;m.style.top=`${letter.y*100}%`;if(letter.id.startsWith('sample-'))m.hidden=true;
  b.addEventListener('click',()=>openLetter(letter,b));slot.append(b);return slot;
 }
-function renderBox(newest=false):void {stack.replaceChildren();for(const letter of [...letters,...samples])stack.append(makeSaved(letter));el('letter-count').textContent=String(letters.length);el('box-count').textContent=`${letters.length} LETTER${letters.length===1?'':'S'} KEPT · 5 SAMPLE LETTERS`;const slots=stack.querySelectorAll<HTMLElement>('.letter-slot');const pitch=slots[0]?.offsetHeight||84;stack.scrollTop=newest?0:Math.floor(slots.length/2)*pitch;visualScroll=null;queueStack();}
+function renderBox(newest=false):void {stack.replaceChildren();for(const letter of [...letters,...samples])stack.append(makeSaved(letter));el('letter-count').textContent=String(letters.length);el('box-count').textContent=`${letters.length} LETTER${letters.length===1?'':'S'} KEPT · 5 SAMPLE LETTERS`;stackSlots=Array.from(stack.querySelectorAll<HTMLElement>('.letter-slot'));const slots=stackSlots;const pitch=slots[0]?.offsetHeight||84;stack.scrollTop=newest?0:Math.floor(slots.length/2)*pitch;visualScroll=null;queueStack();}
+let stackSlots:HTMLElement[]=[];
 let frame=0, visualScroll:number|null=null, lastStackTime=0;
 function queueStack():void {if(!frame)frame=requestAnimationFrame(updateStack);}
 function updateStack(now:number):void {
  frame=0;
  if(document.hidden||!document.body.classList.contains('in-box')){lastStackTime=0;return;}
  const r=stack.getBoundingClientRect();if(!r.height)return;const middle=r.top+r.height/2;
- const slots=[...stack.querySelectorAll<HTMLElement>('.letter-slot')];
- // Read layout before writes. Native scroll travel is 3× the visible spacing.
- const measurements=slots.map(slot=>{const sr=slot.getBoundingClientRect();return {slot,delta:sr.top+sr.height/2-middle,pitch:sr.height,cardHeight:slot.querySelector<HTMLElement>('.saved-envelope')!.offsetHeight};});
+ // All slots and cards share dimensions. Measure the first pair once, including
+ // the extra vertical margin of the reduced-motion layout.
+ const first=stackSlots[0];if(!first)return;
+ const sr=first.getBoundingClientRect(),pitch=sr.height;if(!pitch)return;
+ const step=stackSlots[1]?stackSlots[1].getBoundingClientRect().top-sr.top:pitch;
+ const cardHeight=first.querySelector<HTMLElement>('.saved-envelope')!.offsetHeight;
+ const start=sr.top+pitch/2-middle;
  const target=stack.scrollTop,dt=lastStackTime?Math.min(.05,(now-lastStackTime)/1000):1/60;lastStackTime=now;
  if(visualScroll===null||reduced.matches)visualScroll=target;
  else visualScroll+=(target-visualScroll)*(1-Math.exp(-8*dt));
  if(Math.abs(target-visualScroll)<.15)visualScroll=target;
  let nearest:HTMLElement|null=null,nearestDistance=Infinity;
- for(const {slot,delta,pitch,cardHeight} of measurements){
+ for(let index=0;index<stackSlots.length;index++){
+  const slot=stackSlots[index]!,delta=start+index*step;
   const visiblePitch=pitch/3;
   const offset=(delta+target-visualScroll)/pitch,distance=Math.abs(offset);
   const t=Math.min(1,Math.max(0,(distance-.08)/.82)),fold=t*t*(3-2*t);

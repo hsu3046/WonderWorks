@@ -130,7 +130,7 @@ async function boot(){
     scene.traverse(object=>{if(object instanceof Mesh){geometries.add(object.geometry);materials.add(object.material);}});
     for(const geometry of geometries)geometry.dispose();
     for(const material of materials){if(Array.isArray(material))material.forEach(m=>m.dispose());else material.dispose();}
-    postprocessing.dispose();renderer.dispose();Reflect.deleteProperty(window,'__fish');
+    environment.dispose();postprocessing.dispose();renderer.dispose();Reflect.deleteProperty(window,'__fish');
   };
   window.addEventListener('pagehide',e=>{if(!e.persisted)dispose?.();else renderer.setAnimationLoop(null);},options);
   window.addEventListener('pageshow',e=>{if(e.persisted)lifecycle();},options);

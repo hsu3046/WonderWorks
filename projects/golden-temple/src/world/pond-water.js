@@ -145,7 +145,7 @@ export function buildWater(ctx, site, U) {
             float rr = (0.18 + 0.14 * h.x);
             float d = length(o * vec2(1.0, 1.0 + 0.3 * h.y));
             float m = (1.0 - smoothstep(rr - fpc, rr + fpc, d)) * on;
-            if (m > cov) { cov = m; dcol = mix(vec3(0.10, 0.20, 0.03), vec3(0.18, 0.28, 0.05), h.y) * (0.85 + 0.3 * smoothstep(rr * 0.6, 0.0, d)); }
+            if (m > cov) { cov = m; dcol = mix(vec3(0.10, 0.20, 0.03), vec3(0.18, 0.28, 0.05), h.y) * (0.85 + 0.3 * (1.0 - smoothstep(0.0, rr * 0.6, d))); }
           }
           cov *= 1.0 - smoothstep(0.3, 0.6, fpc);
         }
@@ -206,13 +206,19 @@ export function buildWater(ctx, site, U) {
         for (int i = 0; i < 8; i++){
           vec4 R = uRings[i];
           if (R.z <= 0.0) continue;
-          float age = mod(t + R.w, R.z);
           vec2 d = p - R.xy;
-          float r = length(d);
+          // Outside the three-metre envelope this ripple contributes zero.
+          float d2 = dot(d, d);
+          if (d2 >= 9.0) continue;
+          float age = mod(t + R.w, R.z);
+          float r = sqrt(d2);
           float front = 0.05 + age * 0.30;
-          float env = exp(-age * 0.75) * smoothstep(0.0, 0.25, age) * smoothstep(3.0, 1.0, r);
+          float env = exp(-age * 0.75) * smoothstep(0.0, 0.25, age) * (1.0 - smoothstep(1.0, 3.0, r));
           float x = r - front;
-          float ring = exp(-x * x * 40.0) * cos(x * 48.0) + exp(-pow(x + 0.16, 2.0) * 30.0) * cos((x + 0.16) * 40.0) * 0.6;
+          // The rear wave goes negative behind the crest. pow on a
+          // negative base is undefined in GLSL, even for exponent 2.
+          float rear = x + 0.16;
+          float ring = exp(-x * x * 40.0) * cos(x * 48.0) + exp(-rear * rear * 30.0) * cos(rear * 40.0) * 0.6;
           float ra = uRingAmp[i];
           h += 0.0011 * ra * env * ring * w_fade(fp / 0.12) * (ra > 1.5 ? 1.0 : calm);
         }
@@ -420,7 +426,7 @@ export function buildWater(ctx, site, U) {
       if (!frustum.intersectsBox(bounds)) return;
       if (ctx.isInteractiveFrame) {
         const key = camera.matrixWorld.elements.join(',') + ':' + camera.projectionMatrix.elements.join(',');
-        if (!gate.needs(performance.now(), ctx.frameTime, key, !ctx.interleave || !ctx.shadowTurn)) return;
+        if (!gate.needs(performance.now(), ctx.frameTime, key, ctx.worldPass === 'both' || ctx.worldPass === 'mirror')) return;
       }
     }
     busy = true;

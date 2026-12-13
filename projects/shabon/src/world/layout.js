@@ -98,18 +98,23 @@ export function floorT(x, z) {
 }
 
 // 地形の土台（田んぼ・川・道を入れる前）
-export function baseHeight(x, z) {
-  const t = floorT(x, z);
+// Valley mouths have fixed elevations for both near and far terrain.
+const mouths = YATOS.map(y => {
+  const zEdge = y.side < 0 ? edgeN(y.mx) : edgeS(y.mx);
+  return { ...y, zEdge, edgeH: floorBase(y.mx, zEdge) + 1.1 };
+});
+export function baseHeight(x, z, t = floorT(x, z)) {
   const fl = floorBase(x, z);
   let h = fl + 1.1 * smoothstep(-35, 0, t);
   if (t > 0) h += hillRise(t, x, z);
   // 谷戸：谷の床を丘の中へ伸ばす
-  for (const y of YATOS) {
-    const { s, a } = yatoLocal(y, x, z);
+  for (const y of mouths) {
+    const s = y.side * (z - y.zEdge);
     if (s < -60 || s > y.len + 260) continue;
     const u = clamp(s / y.len, 0, 1);
     const w = lerp(y.w0, y.w1, u);
-    const edgeH = floorBase(y.mx, y.side < 0 ? edgeN(y.mx) : edgeS(y.mx)) + 1.1;
+    const a = Math.abs(x - yatoAxisX(y,s));
+    const edgeH = y.edgeH;
     let yf = edgeH + Math.max(s, 0) * y.slope + 1.2 * smoothstep(-15, 0, a - w);
     const tt = Math.max(a - w, 0) + Math.max(s - y.len, 0) * 0.9;
     yf += 11 * (1 - Math.exp(-tt / 18)) + 120 * (1 - Math.exp(-tt / 125)) + fbm2(x / 70, z / 70, 3) * 5 * smoothstep(5, 60, tt);
@@ -121,8 +126,10 @@ export function baseHeight(x, z) {
   h += KNOLL.h * Math.exp(-kd2 / (2 * KNOLL.r * KNOLL.r));
   // 遠くの山並み
   const r = Math.hypot(x * 1.0, z * 1.15);
+  if (r <= 640) return h;
   const m1 = 0.5 + 0.5 * fbm2(x / 1700 + 3, z / 1700 - 5, 4);
   h += smoothstep(640, 2600, r) * (120 + 230 * m1 + 150 * softRidge(x / 2300 + 1.1, z / 2300 - 0.4));
+  if (r <= 2600) return h;
   const m2 = 0.5 + 0.5 * fbm2(x / 4200 - 1, z / 4200 + 2, 3);
   h += smoothstep(2600, 7000, r) * (180 + 420 * m2 + 260 * softRidge(x / 5200 - 2.3, z / 5200 + 1.7));
   // 遠くの雪山：谷の下手（東北東）の十数km先に、春でも雪の残る高い山並み

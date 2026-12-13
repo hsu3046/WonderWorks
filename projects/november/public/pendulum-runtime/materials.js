@@ -465,8 +465,10 @@ export function createGlass(glow = glassGlow, sky = null) {
   material.emissiveNode = clear.mul(behind).mul(glow);
   material.colorNode = mix(vec3(.012, .012, .016), vec3(.035, .034, .036), opaque);
   material.metalnessNode = opaque.mul(.6);
-  material.roughnessNode = mix(texture.r.mul(.08).add(.03), float(.45), opaque);
-  material.normalNode = bump(texture.g.mul(.0006).add(opaque.mul(.002)));
+  // Hand-blown panes scatter narrow highlights. The lead cames stand
+  // slightly proud of the glass without changing the baked transmission.
+  material.roughnessNode = mix(texture.r.mul(.12).add(.035), float(.52), opaque);
+  material.normalNode = bump(texture.g.mul(.00085).add(opaque.mul(.0027)));
   return material;
 }
 

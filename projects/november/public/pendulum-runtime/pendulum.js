@@ -125,6 +125,7 @@ export function createPendulum(anchor, settings, { azimuth = Math.PI / 2, clear 
   group.add(ball, wire, plate, collar);
 
   const position = new Vector3(), top = new Vector3(...anchor), axis = new Vector3(), up = new Vector3(0, 1, 0);
+  const wireEnd = new Vector3(), toAnchor = new Vector3();
   const state = { theta: 0, theta0: 0, plane: 0, period: 0, position, axis };
 
   function update(now) {
@@ -141,10 +142,10 @@ export function createPendulum(anchor, settings, { azimuth = Math.PI / 2, clear 
     axis.subVectors(position, top).normalize();
     ball.position.copy(position);
     ball.scale.setScalar(radius);
-    const wireEnd = position.clone().addScaledVector(axis, -radius);
+    wireEnd.copy(position).addScaledVector(axis, -radius);
     wire.position.addVectors(wireEnd, top).multiplyScalar(.5);
     wire.scale.set(1, wireEnd.distanceTo(top), 1);
-    wire.quaternion.setFromUnitVectors(up, axis.clone().negate());
+    wire.quaternion.setFromUnitVectors(up, toAnchor.copy(axis).negate());
     collar.position.copy(wireEnd);
     collar.quaternion.copy(wire.quaternion);
     collar.scale.setScalar(radius);

@@ -10,7 +10,12 @@ export function createSound(){
   }
   if(context){if(on)await context.resume();else await context.suspend();}
  }
- function update(wet:boolean,wind:number){if(gain&&context)gain.gain.setTargetAtTime(wet?.075:.008+wind*.024,context.currentTime,.5);}
+ let previousGain=-1;
+ function update(wet:boolean,wind:number){
+  const target=wet?.075:.008+wind*.024;
+  if(!gain||!context||target===previousGain)return;
+  gain.gain.setTargetAtTime(target,context.currentTime,.5);previousGain=target;
+ }
  function thunder(){
   if(!context||context.state!=='running')return;
   const ctx=context,buffer=ctx.createBuffer(1,ctx.sampleRate*5,ctx.sampleRate),channel=buffer.getChannelData(0);

@@ -19,9 +19,10 @@ async function standalone(entries) {
  }
  return entries;
 }
-for(const [folder,name] of [['shabon','bubble-day'],['fish','ocean-shoal'],['jelly','fruit-jelly'],['chroma','chroma-motion'],['harbor','tidelight-harbor'],['foliage','through-the-seasons'],['pond','stillwater'],['lightning','fulgur'],['crawler','webcrawler'],['skyglider','skyglider'],['foil','foil-studio'],['bloom','bloom-studio'],['prism','prism-studio'],['dearly','dearly-post'],['cassette','cassette'],['golden-temple','golden-temple'],['origami','origami'],['afterglow','afterglow']]){
+for(const [folder,name] of [['shabon','bubble-day'],['fish','ocean-shoal'],['jelly','fruit-jelly'],['chroma','chroma-motion'],['harbor','tidelight-harbor'],['foliage','through-the-seasons'],['pond','stillwater'],['lightning','fulgur'],['crawler','webcrawler'],['skyglider','skyglider'],['foil','foil-studio'],['bloom','bloom-studio'],['prism','prism-studio'],['dearly','dearly-post'],['cassette','cassette'],['golden-temple','golden-temple'],['origami','origami'],['afterglow','afterglow'],
+ ...['watershed','canopy','christmas','kyoto','gyeongbokgung'].map(id=>[id,id])]){
  const directory=resolve(root,'projects',folder),files=(await collect(directory)).map(path=>({path,name:`${name}/${relative(directory,path)}`}));
- for(const extra of ['LICENSE','SOURCE_NOTICE.md','projects/gallery/CREDITS.md'])files.push({path:resolve(root,extra),name:`${name}/${folder==='golden-temple'&&extra==='LICENSE'?'LICENSE-AIB':folder==='origami'&&extra==='SOURCE_NOTICE.md'?'COLLECTION_NOTICE.md':extra.split('/').at(-1)}`});
+ for(const extra of ['LICENSE','SOURCE_NOTICE.md','projects/gallery/CREDITS.md'])files.push({path:resolve(root,extra),name:`${name}/${folder==='golden-temple'&&extra==='LICENSE'?'LICENSE-AIB':extra==='SOURCE_NOTICE.md'&&existsSync(resolve(directory,extra))?'COLLECTION_NOTICE.md':extra.split('/').at(-1)}`});
  const docs=resolve(root,'docs',folder==='fish'?'fish':folder);try{await access(docs);for(const path of await collect(docs))files.push({path,name:`${name}/docs/${relative(docs,path)}`});}catch(error){if(error.code!=='ENOENT')throw error;}
  // Only one license entry when the project already includes its own copy.
  const unique=new Map(files.map(item=>[item.name,item]));await zipFiles(resolve(downloads,`${name}-source.zip`),await standalone([...unique.values()]));

@@ -36,7 +36,9 @@ fn pointerForce(p: vec3<f32>, origin: vec3<f32>, ray: vec3<f32>, power: f32) -> 
   if (power == 0.0) { return vec3<f32>(0.0); }
   let along = clamp(dot(p-origin,ray),0.0,65.0);
   let delta = p-(origin+ray*along);
-  let d = length(delta);
+  let r2 = dot(delta,delta);
+  if (r2 >= 2.7*2.7) { return vec3<f32>(0.0); }
+  let d = sqrt(r2);
   return delta/max(d,.08) * (1.0-smoothstep(.2,2.7,d))*power*15.0;
 }`);
 const shockForce = nativeShader<'vec3'>(`
@@ -44,8 +46,14 @@ fn shockForce(p: vec3<f32>, shock: vec4<f32>, t: f32) -> vec3<f32> {
   let age = t-shock.w;
   if (age < 0.0 || age >= 2.5) { return vec3<f32>(0.0); }
   let delta = p-shock.xyz;
-  let d = length(delta);
-  let shell = 1.0-smoothstep(.2,2.4,abs(d-age*11.0));
+  // Reject fish on either side of the expanding shell before attenuation.
+  let r2 = dot(delta,delta);
+  let radius = age*11.0;
+  let inner = max(radius-2.4,0.0);
+  let outer = radius+2.4;
+  if (r2 < inner*inner || r2 > outer*outer) { return vec3<f32>(0.0); }
+  let d = sqrt(r2);
+  let shell = 1.0-smoothstep(.2,2.4,abs(d-radius));
   return delta/max(d,.1)*shell*24.0*exp(-age*.9);
 }`);
 
@@ -68,8 +76,9 @@ export function createSimulation(u: OceanUniforms) {
     const alignment=vec3(0).toVar(), cohesion=vec3(0).toVar(), separation=vec3(0).toVar();
     const neighbors=float(0).toVar();
     // Bounded sampling costs 196,608 comparisons, rather than 37.7 million per frame.
+    const base=id.mul(uint(73)).add(uint(u.time.mul(9))).toVar();
     Loop({start:uint(0),end:uint(32),type:'uint',condition:'<'},({i})=>{
-      const j=id.mul(uint(73)).add(i.mul(uint(193))).add(uint(u.time.mul(9))).mod(uint(FISH_COUNT));
+      const j=base.add(i.mul(uint(193))).mod(uint(FISH_COUNT));
       const delta=positions.element(j).sub(pos).toVar();
       // Distance comparisons need squared length, not a square root per neighbor.
       const d2=dot(delta,delta).toVar();
@@ -88,7 +97,9 @@ export function createSimulation(u: OceanUniforms) {
     const result=vel.add(force.mul(u.dt)).toVar();
     const speed=length(result).toVar();
     If(speed.greaterThan(7.5),()=>{result.assign(normalize(result).mul(7.5));});
-    const bank=cross(normalize(vel.add(vec3(.0001,0,0))),normalize(result.add(vec3(.0001,0,0)))).y.mul(36).clamp(-.65,.65);
+    const bank=cross(normalize(vel.add(vec3(.0001,0,0))),normalize(result.add(vec3(.0001,0,0)))).y
+      // Match the 60 Hz roll response even when drawing faster or slower.
+      .mul(float(.6).div(u.dt.max(1/240))).clamp(-.65,.65);
     banks.element(id).addAssign(bank.sub(banks.element(id)).mul(u.dt).mul(4));
     nextVelocities.element(id).assign(result);
   })().compute(FISH_COUNT);

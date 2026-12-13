@@ -25,6 +25,27 @@ export function canInterleave(playing, adaptive, shot, viewDirty) {
   return playing && adaptive && shot === -1 && !viewDirty;
 }
 
+// The steady pond view has two auxiliary world renders. On a slow GPU keep
+// the animated surface live every frame and spread the two maps across four.
+// A camera change still invalidates the corresponding RenderGate immediately.
+export class WorldPassBudget {
+  phase = 0;
+  limited = false;
+  next(steady, averageMs) {
+    if (!steady) {
+      this.phase = 0;
+      this.limited = false;
+      return 'both';
+    }
+    if (averageMs > 65) this.limited = true;
+    else if (averageMs < 45) this.limited = false;
+    const phase = this.phase;
+    this.phase = (phase + 1) % 4;
+    if (this.limited) return phase === 0 ? 'shadow' : phase === 2 ? 'mirror' : 'reuse';
+    return phase % 2 === 0 ? 'shadow' : 'mirror';
+  }
+}
+
 export function postPlan(bloom, clarity) {
   return { down: bloom > 0 ? 7 : clarity !== 0 ? 4 : 0, up: bloom > 0, local: clarity !== 0 };
 }

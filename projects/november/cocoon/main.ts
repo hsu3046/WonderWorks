@@ -50,13 +50,20 @@ function macroLens(renderer: T.WebGLRenderer, camera: T.PerspectiveCamera) {
         float distanceToLens=-perspectiveDepthToViewZ(depth,0.1,40.0);
         float radius=clamp(abs(1.0-focus/distanceToLens)*27.0-.44,0.0,10.5);
         vec3 color=texture2D(colorMap,uv0).rgb;
-        if(radius>.6) {
-        for(int i=0;i<16;i++){
-          float n=float(i)+0.5;
-          vec2 offset=vec2(cos(n*2.39996),sin(n*2.39996))*sqrt(n/16.0)*radius*texel;
-          color+=texture2D(colorMap,uv0+offset).rgb;
-        }
-        color/=17.;
+        // A small circle of confusion fits inside a four-sample cross.
+        // Reserve the full spiral for broad, out-of-focus highlights.
+        if(radius>2.0) {
+          for(int i=0;i<16;i++){
+            float n=float(i)+0.5;
+            vec2 offset=vec2(cos(n*2.39996),sin(n*2.39996))*sqrt(n/16.0)*radius*texel;
+            color+=texture2D(colorMap,uv0+offset).rgb;
+          }
+          color/=17.;
+        } else if(radius>.6) {
+          vec2 stepUV=texel*radius*.79;
+          color+=texture2D(colorMap,uv0+vec2(stepUV.x,0.)).rgb+texture2D(colorMap,uv0-vec2(stepUV.x,0.)).rgb;
+          color+=texture2D(colorMap,uv0+vec2(0.,stepUV.y)).rgb+texture2D(colorMap,uv0-vec2(0.,stepUV.y)).rgb;
+          color/=5.;
         }
         color*=1.-.65*dot(uv0-.5,uv0-.5);
         gl_FragColor=vec4(color,1.);
