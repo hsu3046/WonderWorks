@@ -3,19 +3,19 @@ import { btn, instructions } from '../shared/studio';
 import { studyHidden } from '../shared/reference';
 import { rate, soundtrack } from './ambience';
 import { duration } from './walk';
+import mixUrl from './collision.mp3?url';
 
-// Only the authoring server can load a private mix. The standalone build uses procedural sound.
-const mixes = import.meta.env.DEV
-  ? import.meta.glob<string>('./local-assets/*.wav', { query: '?url', import: 'default' })
-  : {};
 async function track(ctx: AudioContext) {
-  const load = mixes['./local-assets/collision.wav'];
-  if (load) {
-    const response = await fetch(await load());
-    if (!response.ok) throw new Error('Local mix unavailable');
+  try {
+    const response = await fetch(mixUrl, { signal: AbortSignal.timeout(12000) });
+    if (!response.ok) throw new Error('Film mix unavailable');
     const audio = await ctx.decodeAudioData(await response.arrayBuffer());
-    if (Math.abs(audio.duration - duration) > 0.001) throw new Error('Wrong cut length');
+    // Decoders may include MP3 frame padding. The film clock still stops at duration.
+    if (Math.abs(audio.duration - duration) > 0.06) throw new Error('Wrong cut length');
     return audio;
+  } catch (error) {
+    console.warn('Collision unavailable, using station effects.', error);
+    instructions('Music unavailable. Playing station effects only.');
   }
   const samples = soundtrack();
   const output = ctx.createBuffer(2, samples.length / 2, rate);
