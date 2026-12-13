@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { frontTrack, pavilionFloor, pleats, rearTrack } from '../src/drapery.ts';
+import { frontTrack, pavilionFloor, pleats, rearTrack, ritualTrack } from '../src/drapery.ts';
 
-test('the whole prologue fold stays on the room side of the backing walls', () => {
+test('every prologue and ritual bar fold stays on the room side of the backing walls', () => {
   for (const [width, height, clearance] of [
+    [7.22, 3.56, -2.66 + ritualTrack - (-6.36 + 0.093 / 2)],
     [2.02, 4, rearTrack - (-22.78 + 0.15 / 2)],
     [3.78, 3.82, -18.22 - 0.09 / 2 - frontTrack],
     [0.42, 3.82, -18.22 - 0.09 / 2 - frontTrack],

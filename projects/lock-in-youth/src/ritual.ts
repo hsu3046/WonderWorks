@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 import * as T from 'three';
-import { black, brass, bronze, glass, ivory, led, lit, red, solid, surface, trim } from './materials';
-import { ball, bevel, box, contact, cylinder, group, half, label, lathe, mesh, panel, sign, tube } from './model';
+import { black, brass, bronze, ivory, led, lit, red, solid, surface, trim } from './materials';
+import { bevel, box, contact, cylinder, group, half, label, lathe, mesh, panel, sign, tube } from './model';
 import { curtain, garden } from './garden';
+import { desserts } from './dessert';
+import { ritualTrack } from './drapery';
 import { ritualLimit } from './planting';
 import { keychains } from './keychains';
 import { engravingCenter, salonRing } from './plan';
@@ -98,30 +100,17 @@ function barBody(m: T.Material, y: number, h: number, outset: number, parent: T.
   o.rotation.x = -half;
 }
 
-function drink(g: T.Group, x: number, z: number) {
-  const tray = group(g, 'Kombucha and jelly', x, 1.17, z);
-  cylinder(tray, red, 0, 0.022, 0, 0.042, 0.044);
-  mesh(tray, new T.CylinderGeometry(0.052, 0.043, 0.103, 32), ivory, 0, 0.084, 0);
-  cylinder(tray, glass, 0, 0.154, 0, 0.052, 0.058);
-  ball(tray, glass, 0, 0.177, 0, 0.054, 0.024, 0.054);
-  ball(tray, brass, 0.019, 0.19, 0, 0.024);
-  cylinder(tray, bronze, 0.014, 0.218, 0, 0.002, 0.095, 8).rotation.z = -0.25;
-  cylinder(tray, ivory, -0.025, 0.234, 0, 0.004, 0.171, 8).rotation.z = 0.116;
-  label(tray, 'SK-II', 0, 0.093, 0.054, 0.043, 0.023, 0, '#990720', 'bold 100px Times New Roman');
-  label(tray, 'LOCK IN YOUTH', 0, 0.072, 0.054, 0.047, 0.007, 0, '#221e19');
-  contact(tray, 0, 0, 0, 0.167);
-}
-
 function ritualBar(root: T.Group) {
   const g = group(root, '07  Ritual dessert', -2.66, 0, -21.54, half);
-  curtain(g, linen, 0, -3.62, 7.22, 3.56);
-  curtain(g, linen, 3.56, -1.012, 5.192, 3.56, -half);
-  label(g, 'LOCK IN YOUTH', 0, 1.977, -3.51, 2.27, 0.371, 0, '#796655', 'bold 98px Arial');
-  label(g, 'LOCK IN YOUTH', 0, 2.04, -3.431, 2.27, 0.371, 0, '#f1e6cc', 'bold 98px Arial');
+  curtain(g, linen, -0.05, ritualTrack, 7.22, 3.56);
+  const end = 1.584;
+  curtain(g, linen, 3.56, (ritualTrack + end) / 2, end - ritualTrack, 3.56, -half);
+  label(g, 'LOCK IN YOUTH', 0, 1.977, ritualTrack + 0.11, 2.27, 0.371, 0, '#796655', 'bold 98px Arial');
+  label(g, 'LOCK IN YOUTH', 0, 2.04, ritualTrack + 0.189, 2.27, 0.371, 0, '#f1e6cc', 'bold 98px Arial');
   const pelmet = lit(0x14121a);
   box(g, pelmet, 0, 3.997, -3.616, 7.26, 0.94, 0.042);
   // A continuous return hides the tops of the pleats, including at oblique angles.
-  box(g, pelmet, 0, 3.543, -3.62, 7.26, 0.094, 0.21);
+  box(g, pelmet, 0, 3.543, ritualTrack, 7.26, 0.094, 0.21);
   box(g, pelmet, 3.56, 3.543, -0.963, 0.21, 0.094, 5.104);
   box(g, black, 2.24, 3.66, -3.43, 0.14, 0.15, 0.25);
   box(g, led, 2.24, 3.594, -3.43, 0.11, 0.033, 0.19);
@@ -142,10 +131,9 @@ function ritualBar(root: T.Group) {
     const shadow = contact(g, 1.55 * s, 0.017, -1.26, 4.44, 0.674);
     shadow.rotation.z = s * 1.058;
     menu(g, s * 1.28, 1.169, -0.86, 'RITUAL DESSERT', 0.85);
-    drink(g, s * 1.61, -1.52);
   }
   garden(g, 0, 1.171, -0.274, 1.482, 0, 0.1, 384, 0.306);
-  for (let i = 0; i < 5; i++) drink(g, (i - 2) * 0.147, -0.768);
+  desserts(g);
   menu(g, 0.73, 1.167, -0.56, 'LOCK IN YOUTH');
   menu(g, -0.75, 1.167, -0.56, 'PITERA™');
   for (let j = 0; j < 3; j++)

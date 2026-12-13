@@ -2,6 +2,8 @@
 import * as T from 'three';
 
 export const pavilionFloor = 0.138;
+// Leave the deepest folds clear of the plaster behind the serving counter.
+export const ritualTrack = -3.555;
 export const rearTrack = -22.61;
 export const frontTrack = -18.371;
 
