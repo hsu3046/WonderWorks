@@ -16,8 +16,16 @@ function tags(p:Project) {
 function detailTags(p: Project) {
  return groups.map(group=>`<div class="work-tags"><span>${group}</span>${p.tags[group].map(tag).join('')}</div>`).join('');
 }
-export const renderCredits=(projects:Project[])=>projects.map(p=>`<div><dt>${escapeHTML(p.title)}</dt><dd>${attribution(p)}</dd></div>`).join('');
-export const renderIndex=(projects:Project[])=>projects.map(p=>`<a class="quick-work" href="${p.variants[0]!.path}" data-work="${p.id}" target="_blank" rel="noopener noreferrer" aria-label="Open ${escapeHTML(p.title)}"><img src="${p.image}" alt="" width="52" height="42" loading="lazy"><span><small>${p.number} / ${escapeHTML(p.tags.theme.join(' · '))}</small>${escapeHTML(p.title)}</span></a>`).join('');
+const creditRows=(projects:Project[])=>projects.map(p=>`<div><dt>${escapeHTML(p.title)}</dt><dd>${attribution(p)}</dd></div>`).join('');
+export function renderCredits(projects:Project[]) {
+ const limit=10;
+ const first=`<dl class="project-credits" aria-label="Project inspirations and original code credits">${creditRows(projects.slice(0,limit))}</dl>`;
+ if(projects.length<=limit)return first;
+ return first+`<details class="more-credits">
+  <summary><span>Show more credits (${projects.length-limit})</span><span>Show less</span>${icon('arrow-down')}</summary>
+  <dl class="project-credits" aria-label="Additional project credits">${creditRows(projects.slice(limit))}</dl>
+ </details>`;
+}
 export const renderCards=(projects:Project[])=>projects.map(p=>`<article class="project-card reveal" id="project-${p.id}" style="--accent:${p.color}">
  <div class="artwork" data-project="${p.id}"><img src="${p.image}" alt="${escapeHTML(p.title+' — '+p.subtitle)}" loading="lazy" width="1536" height="1024"><div class="artwork-overlay"><div class="artwork-top"><span class="work-number">№ ${p.number}</span>${p.requiresWebGPU?'<span class="format">WebGPU required</span>':''}</div></div><button type="button" class="preview-hint" hidden>${icon('play')}<span class="preview-label">Preview · 0:30</span></button><a class="artwork-open" href="${p.variants[0]!.path}" data-work="${p.id}" target="_blank" rel="noopener noreferrer" aria-label="Open ${escapeHTML(p.title)}">${escapeHTML(p.title)}</a></div>
  <div class="project-heading"><div class="project-title-row"><h3>${escapeHTML(p.title)}</h3><span>${p.year}</span></div>${tags(p)}</div>

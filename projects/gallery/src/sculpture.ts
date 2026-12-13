@@ -70,22 +70,129 @@ export function createSculpture(canvas:HTMLCanvasElement){
  const orbit2=new THREE.Mesh(new THREE.TorusGeometry(2.0,.005,6,180),orbitMaterial);orbit2.rotation.set(-.6,.5,.9);group.add(orbit2);
  const points=new Float32Array(64*3);for(let i=0;i<64;i++){const a=i*2.399;const r=2.2+(Math.sin(i*91.3)*.5+.5)*.9;points[i*3]=Math.cos(a)*r;points[i*3+1]=Math.sin(a)*r*.8;points[i*3+2]=Math.sin(i*1.7)*1.5;}
  const dustGeometry=new THREE.BufferGeometry();dustGeometry.setAttribute('position',new THREE.BufferAttribute(points,3));const dust=new THREE.Points(dustGeometry,new THREE.PointsMaterial({color:'#d7dcef',size:.012,transparent:true,opacity:.5}));group.add(dust);
- let active=true,visible=true,raf=0,last=0,time=0;const target=new THREE.Vector2(),pointer=new THREE.Vector2();
- const draw=(now:number)=>{raf=0;if(!active||!visible||document.hidden)return;const dt=last?Math.min((now-last)/1000,.05):0;last=now;time+=dt;
-  // Pointer input spans ±75° horizontally and ±45° vertically, with a gentle approach to the target.
-  pointer.lerp(target,reduced.matches?1:1-Math.exp(-dt*2.76));group.rotation.y=pointer.x*THREE.MathUtils.degToRad(75);group.rotation.x=-pointer.y*THREE.MathUtils.degToRad(45);
-  if(!reduced.matches){knot.rotation.y=.3+time*.12;knot.rotation.z=.1+Math.sin(time*.18)*.18;sphere.position.y=.9+Math.sin(time*.65)*.12;orange.rotation.y=.7+time*.2;group.position.y=Math.sin(time*.38)*.05;dust.rotation.z=time*.01;}
-  scene.environmentRotation.y=.24*Math.sin(time*.34)+pointer.x*.16;
-  renderer.render(scene,camera);if(!reduced.matches)raf=requestAnimationFrame(draw);
+ let active=true,visible=true,raf=0,last=0,time=0;
+ const draw=(now:number)=>{
+  raf=0;
+  if(!active||!visible||document.hidden)return;
+  const dt=last?Math.min((now-last)/1000,.05):0;
+  last=now;
+  if(!reduced.matches){
+   time+=dt;
+   knot.rotation.y=.3+time*.12;
+   knot.rotation.z=.1+Math.sin(time*.18)*.18;
+   sphere.position.y=.9+Math.sin(time*.65)*.12;
+   orange.rotation.y=.7+time*.2;
+   group.position.y=Math.sin(time*.38)*.05;
+   dust.rotation.z=time*.01;
+   scene.environmentRotation.y=.24*Math.sin(time*.34);
+  }
+  renderer.render(scene,camera);
+  if(!reduced.matches)raf=requestAnimationFrame(draw);
  };
  const wake=()=>{if(!raf&&active&&visible&&!document.hidden){last=0;raf=requestAnimationFrame(draw);}};
- const setActive=(value:boolean)=>{active=value;if(!value){cancelAnimationFrame(raf);raf=0;last=0;}else wake();};
- const resize=()=>{const {width,height}=canvas.getBoundingClientRect();if(!width||!height)return;const ratio=Math.min(devicePixelRatio,1.5);
+ const controls=bindRotation(canvas,group,wake);
+ const pause=()=>{
+  controls.cancel();
+  cancelAnimationFrame(raf);
+  raf=last=0;
+ };
+ const setActive=(value:boolean)=>{active=value;if(value)wake();else pause();};
+ const resize=()=>{
+  controls.cancel();
+  const {width,height}=canvas.getBoundingClientRect();
+  if(!width||!height)return;
+  const ratio=Math.min(devicePixelRatio,1.5);
   if(canvas.width!==Math.floor(width*ratio)||canvas.height!==Math.floor(height*ratio)||ratio!==renderer.getPixelRatio())renderer.setDrawingBufferSize(width,height,ratio);
-  camera.aspect=width/height;camera.updateProjectionMatrix();group.scale.setScalar(width<480?.91:1.08);wake();};
- const move=(event:PointerEvent)=>{const r=canvas.getBoundingClientRect();target.set(THREE.MathUtils.clamp((event.clientX-r.left)/r.width*2-1,-1,1),THREE.MathUtils.clamp((event.clientY-r.top)/r.height*2-1,-1,1));wake();};
- canvas.addEventListener('pointermove',move);const observer=new ResizeObserver(resize);observer.observe(canvas);
- const visibility=new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;if(!visible){cancelAnimationFrame(raf);raf=0;}else wake();},{threshold:.05});visibility.observe(canvas);
- const onVisibility=()=>{if(document.hidden){cancelAnimationFrame(raf);raf=0;last=0;}else wake();};document.addEventListener('visibilitychange',onVisibility);reduced.addEventListener('change',wake);
- resize();wake();return {setActive,dispose(){cancelAnimationFrame(raf);observer.disconnect();visibility.disconnect();canvas.removeEventListener('pointermove',move);document.removeEventListener('visibilitychange',onVisibility);reduced.removeEventListener('change',wake);scene.traverse(o=>{if(o instanceof THREE.Mesh||o instanceof THREE.Points){o.geometry.dispose();const materials=Array.isArray(o.material)?o.material:[o.material];materials.forEach(m=>m.dispose());}});env.dispose();renderer.dispose();}};
+  camera.aspect=width/height;camera.updateProjectionMatrix();group.scale.setScalar(width<480?.91:1.08);wake();
+ };
+ const observer=new ResizeObserver(resize);
+ observer.observe(canvas);
+ const visibility=new IntersectionObserver(([entry])=>{
+  visible=entry.isIntersecting;
+  if(visible)wake();else pause();
+ });
+ visibility.observe(canvas);
+ const onVisibility=()=>{if(document.hidden)pause();else wake();};
+ document.addEventListener('visibilitychange',onVisibility);
+ reduced.addEventListener('change',wake);
+ resize();
+ return {setActive,dispose(){
+  pause();
+  observer.disconnect();
+  visibility.disconnect();
+  controls.dispose();
+  document.removeEventListener('visibilitychange',onVisibility);
+  reduced.removeEventListener('change',wake);
+  scene.traverse(o=>{if(o instanceof THREE.Mesh||o instanceof THREE.Points){o.geometry.dispose();const materials=Array.isArray(o.material)?o.material:[o.material];materials.forEach(m=>m.dispose());}});
+  env.dispose();
+  renderer.dispose();
+ }};
+}
+
+// The camera faces down -Z. Pre-multiply in screen space so each new drag
+// follows the pointer even after turning the sculpture upside down.
+function bindRotation(canvas:HTMLCanvasElement,group:THREE.Group,wake:()=>void){
+ const axis=new THREE.Vector3(),delta=new THREE.Quaternion();
+ const controller=new AbortController();
+ const {signal}=controller;
+ let drag:{id:number;x:number;y:number;scale:number;pending:boolean}|undefined;
+ function rotate(dx:number,dy:number,scale:number){
+  const distance=Math.hypot(dx,dy);
+  if(!distance)return;
+  axis.set(dy,dx,0).normalize();
+  group.quaternion.premultiply(delta.setFromAxisAngle(axis,distance*scale)).normalize();
+  wake();
+ }
+ function cancel(){
+  if(!drag)return;
+  const {id}=drag;
+  drag=undefined;
+  canvas.classList.remove('dragging');
+  if(canvas.hasPointerCapture(id))canvas.releasePointerCapture(id);
+ }
+ function finish(event:PointerEvent){
+  if(event.pointerId===drag?.id)cancel();
+ }
+ window.addEventListener('pointerdown',event=>{
+  if(event.pointerType==='touch'&&!event.isPrimary)cancel();
+ },{capture:true,signal});
+ canvas.addEventListener('pointerdown',event=>{
+  if(!event.isPrimary||event.button!==0||drag)return;
+  const diameter=Math.max(260,Math.min(canvas.clientWidth,canvas.clientHeight)*.8);
+  drag={id:event.pointerId,x:event.clientX,y:event.clientY,scale:Math.PI/diameter,pending:event.pointerType==='touch'};
+  canvas.setPointerCapture(event.pointerId);
+  if(!drag.pending)canvas.classList.add('dragging');
+ },{signal});
+ canvas.addEventListener('pointermove',event=>{
+  if(!drag||drag.id!==event.pointerId)return;
+  const dx=event.clientX-drag.x,dy=event.clientY-drag.y;
+  // Let vertical swipes scroll the gallery. A horizontal start unlocks both axes.
+  if(drag.pending){
+   if(Math.hypot(dx,dy)<6)return;
+   if(Math.abs(dx)<=Math.abs(dy)*1.15){cancel();return;}
+   drag.pending=false;
+   canvas.classList.add('dragging');
+  }
+  rotate(dx,dy,drag.scale);
+  drag.x=event.clientX;
+  drag.y=event.clientY;
+ },{signal});
+ canvas.addEventListener('pointerup',finish,{signal});
+ canvas.addEventListener('pointercancel',finish,{signal});
+ canvas.addEventListener('lostpointercapture',finish,{signal});
+ window.addEventListener('blur',cancel,{signal});
+ canvas.addEventListener('keydown',event=>{
+  if(event.ctrlKey||event.altKey||event.metaKey)return;
+  const step=Math.PI/12;
+  switch(event.key){
+   case 'ArrowLeft':rotate(-1,0,step);break;
+   case 'ArrowRight':rotate(1,0,step);break;
+   case 'ArrowUp':rotate(0,-1,step);break;
+   case 'ArrowDown':rotate(0,1,step);break;
+   case 'Home':group.quaternion.identity();wake();break;
+   default:return;
+  }
+  event.preventDefault();
+ },{signal});
+ return {cancel,dispose:()=>controller.abort()};
 }

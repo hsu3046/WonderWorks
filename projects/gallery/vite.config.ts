@@ -3,7 +3,7 @@ import {defineConfig} from 'vite';
 import {readFileSync,writeFileSync,existsSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {projects} from './src/catalog.ts';
-import {renderCards,renderIndex,renderCredits} from './src/render.ts';
+import {renderCards,renderCredits} from './src/render.ts';
 import {renderIconSprite,icon} from './src/icons.ts';
 import {discovery,siteOrigin} from './src/discovery.ts';
 import {crawlerApi} from '../crawler/server/plugin.mjs';
@@ -17,8 +17,7 @@ export default defineConfig({optimizeDeps:{entries:['index.html']},plugins:[craw
   return site.gallery(html)
    .replace('<!-- phosphor-icons -->',()=>renderIconSprite())
    .replace('<div id="projects" class="project-grid"></div>',()=>`<div id="projects" class="project-grid">${renderCards(projects)}</div>`)
-   .replace('<div class="hero-bottom" id="project-index" role="group" aria-label="Experience index"></div>',()=>`<div class="hero-bottom" id="project-index" role="group" aria-label="Experience index">${renderIndex(projects)}</div>`)
-   .replace('<dl id="project-credits" class="project-credits" aria-label="Project inspirations and original code credits"></dl>',()=>`<dl id="project-credits" class="project-credits" aria-label="Project inspirations and original code credits">${renderCredits(projects)}</dl>`);
+   .replace('<div id="project-credits"></div>',()=>`<div id="project-credits">${renderCredits(projects)}</div>`);
  },
  // writeBundle runs after Vite copies public assets, never on dev server shutdown.
  writeBundle(options){

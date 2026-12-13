@@ -3,13 +3,12 @@ import {mountExplorer} from './explorer';
 import {projects} from './catalog';
 import {createSculpture} from './sculpture';
 import {createPreviews} from './previews';
-import {renderCredits,renderIndex,renderCards} from './render';
+import {renderCredits,renderCards} from './render';
 const query=<T extends HTMLElement>(selector:string)=>{const result=document.querySelector<T>(selector);if(!result)throw new Error(`Missing element: ${selector}`);return result;};
 const hero=createSculpture(query<HTMLCanvasElement>('#sculpture'));
 const grid=query('#projects');
 // The initial HTML includes descriptions, controls, credits and source downloads.
 if(!query('#project-credits').children.length)query('#project-credits').innerHTML=renderCredits(projects);
-if(!query('#project-index').children.length)query('#project-index').innerHTML=renderIndex(projects);
 if(!grid.children.length)grid.innerHTML=renderCards(projects);
 const previews=createPreviews(busy=>hero.setActive(!busy));
 for(const project of projects){
@@ -19,8 +18,7 @@ for(const project of projects){
   const variant=project.variants.find(item=>item.id===button.dataset.variant);
   if(!variant)return;
   previews.select(host,variant);
-  // Keep the card and top index pointed at the selected variation.
-  document.querySelectorAll<HTMLAnchorElement>(`a[data-work="${project.id}"]`).forEach(a=>a.href=variant.path);
+  card.querySelectorAll<HTMLAnchorElement>('a[data-work]').forEach(a=>a.href=variant.path);
   card.querySelectorAll('[data-variant]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));
  }));
 }

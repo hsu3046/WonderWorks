@@ -12,15 +12,16 @@ const published = [
  'whiteout','commerce-globe','cocoon','cd-collection','pendulum','quarantine','membrane','tension',
  'afterglow','koenji','watershed','canopy','christmas','kyoto','gyeongbokgung','aquarium',
 ];
-assert.deepEqual(projects.map(p=>p.id),published,'Published works in menu order');
+assert.deepEqual(projects.map(p=>p.id),published,'Published works in gallery order');
 assert.deepEqual(projects.map(p=>p.number),[...Array.from({length:34},(_,i)=>String(i+1).padStart(2,'0')),'36']);
 assert.ok(html.includes('collection of '+projects.length+' interactive artworks'));
-assert.deepEqual(Array.from(html.matchAll(/class="quick-work" href="([^"]+)" data-work="([^"]+)"/g),m=>[m[2],m[1]]),
- projects.map(p=>[p.id,p.variants[0].path]),'Index destinations and order');
+assert.deepEqual(Array.from(html.matchAll(/class="artwork-open" href="([^"]+)" data-work="([^"]+)"/g),m=>[m[2],m[1]]),
+ projects.map(p=>[p.id,p.variants[0].path]),'Artwork destinations and order');
 assert.deepEqual(Array.from(html.matchAll(/class="project-card reveal" id="project-([^"]+)"/g),m=>m[1]),published,'Card order');
 assert.equal((html.match(/<h1\b/g)||[]).length,1,'One primary heading');
 assert.equal((html.match(/class="project-card /g)||[]).length,projects.length,'Catalog is present in initial HTML');
-assert.equal((html.match(/class="quick-work"/g)||[]).length,projects.length,'Every study is in the top index');
+assert.doesNotMatch(html, /id="project-index"|class="explore"|id="collection-title"/);
+assert.match(html, /<section class="collection"[^>]*>\s*<section id="explorer"/);
 assert.ok(!html.includes('<dialog'),'Collection uses direct navigation and inline information');
 assert.ok(!html.includes('data-open='),'Experience links are not intercepted by a detail dialog');
 assert.equal((html.match(/class="project-specs"/g)||[]).length,projects.length,'Each card includes its experience details');
@@ -32,7 +33,9 @@ for(const link of html.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/g)){
  if(!experience&&!footerCopyright&&(/href="https?:\/\//.test(link[1])||/target="_blank"/.test(link[1])))assert.ok(link[2].includes('#icon-link-simple'),'Other external links use Phosphor link-simple');
 }
 assert.ok(!html.includes('class="open-disc"'),'Artwork navigation has no overlay arrow button');
-const credits=html.match(/<dl id="project-credits"[^>]*>([\s\S]*?)<\/dl>/)?.[1]||'';
+const credits=html.match(/<div id="project-credits">([\s\S]*?<\/(?:dl|details)>)<\/div>/)?.[1]||'';
+assert.deepEqual(Array.from(credits.matchAll(/<dt>(.*?)<\/dt>/g),m=>m[1]),projects.map(p=>escapeHTML(p.title)));
+assert.equal((credits.split('<details')[0].match(/<dt>/g)||[]).length,10);
 assert.equal((credits.match(/#icon-link-simple/g)||[]).length,projects.filter(p=>p.attribution).length,'Detailed creator credits retain external-link icons');
 for(const project of projects)assert.ok(html.includes(`href="${project.source}" download`),`${project.title} source download is on the main page`);
 for(const project of projects)assert.ok(html.includes(`id="project-${project.id}"`),`${project.title} is in the collection`);

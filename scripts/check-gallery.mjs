@@ -19,26 +19,69 @@ try{
   await page.waitForSelector('.preview-hint:not([hidden])');
   assert.equal(await page.$$eval('.preview-hint:not([hidden])',nodes=>nodes.length),projects.length);
   assert.equal(requests.length,0);
-  // Exercise lazy-loaded posters and check that each menu destination is reachable.
+  assert.equal(await page.$('#project-index'),null);
+  assert.ok(await page.$('.hero + #collection > #explorer:first-child'));
+  const canvas=await page.$('#sculpture');
+  const box=await canvas.boundingBox();
+  assert.ok(box,'WebGL sculpture is available');
+  const x=Math.round(box.x+box.width/2),y=Math.round(box.y+box.height/2);
+  const dragging=()=>page.$eval('#sculpture',el=>el.classList.contains('dragging'));
+  if(touch){
+   const finger=await page.touchscreen.touchStart(x,y);
+   await finger.move(x+80,y+3);
+   await finger.move(x+80,y+85);
+   assert.ok(await dragging());
+   await finger.end();
+   assert.equal(await page.evaluate(()=>scrollY),0);
+   // Wait for native momentum to stop before jumping to the credits.
+   const scrolled=page.evaluate(()=>new Promise(resolve=>{
+    document.addEventListener('scrollend',()=>resolve(scrollY),{once:true});
+   }));
+   const swipe=await page.touchscreen.touchStart(x,y);
+   await swipe.move(x,y-100);
+   await swipe.end();
+   assert.ok(await scrolled>0);
+  }else{
+   await page.mouse.move(x,y);
+   assert.equal(await dragging(),false);
+   await page.mouse.down();
+   await page.mouse.move(x+150,y-80,{steps:4});
+   assert.ok(await dragging());
+   await page.mouse.move(10,y);
+   await page.mouse.up();
+   await page.focus('#sculpture');
+   await page.keyboard.press('ArrowRight');
+   await page.keyboard.press('Home');
+   assert.equal(await page.evaluate(()=>scrollY),0);
+  }
+  assert.equal(await dragging(),false);
+  // A closed native disclosure can retain layout boxes under content-visibility.
+  const visibleCredits=()=>page.$$eval('#project-credits dt',nodes=>nodes.filter(n=>n.checkVisibility()).length);
+  assert.equal(await visibleCredits(),10);
+  const summary='.more-credits summary';
+  for(const expected of [projects.length,10]){
+   await page.$eval(summary,e=>e.scrollIntoView({block:'center',behavior:'instant'}));
+   if(touch)await page.tap(summary);else await page.click(summary);
+   assert.equal(await visibleCredits(),expected);
+  }
+  console.log('Sculpture gestures and credit disclosure passed');
+  // Exercise lazy-loaded posters and check both links on each card.
   await page.mouse.move(1,1);
   const order=await page.evaluate(async()=>{
     const result=[];
-    const cards=[...document.querySelectorAll('.project-card')];
-    for(const [i,link] of [...document.querySelectorAll('.quick-work')].entries()){
-      const card=cards[i];
-      for(const item of [link,card]){
-        item.scrollIntoView({block:'center',behavior:'instant'});
-        const img=item.querySelector('img');
-        await img.decode();
-        const {left,right,width,height}=item.getBoundingClientRect();
-        if(!width||!height||left < -1||right > innerWidth+1||!img.naturalWidth)throw Error('Clipped or missing '+item.outerHTML.slice(0,80));
-      }
-      result.push([link.dataset.work,link.pathname,card.id]);
+    for(const card of document.querySelectorAll('.project-card')){
+      card.scrollIntoView({block:'center',behavior:'instant'});
+      const img=card.querySelector('img');
+      await img.decode();
+      const {left,right,width,height}=card.getBoundingClientRect();
+      if(!width||!height||left < -1||right > innerWidth+1||!img.naturalWidth)throw Error('Clipped or missing '+card.id);
+      const link=card.querySelector('.artwork-open');
+      result.push([link.dataset.work,link.pathname,card.querySelector('.solid-button').pathname,card.id]);
     }
     return result;
   });
-  assert.deepEqual(order,projects.map(p=>[p.id,p.variants[0].path,'project-'+p.id]));
-  console.log(order.length,'menu links, cards and posters verified');
+  assert.deepEqual(order,projects.map(p=>[p.id,p.variants[0].path,p.variants[0].path,'project-'+p.id]));
+  console.log(order.length,'cards, links and posters verified');
   const host='[data-project="jelly"]', button=host+' .preview-hint';
   const started=(id,selector=host)=>page.waitForFunction((host,id)=>{const v=document.querySelector(host+' video');
    return document.querySelectorAll('video').length===1&&v?.currentSrc.includes(id)&&!v.paused&&v.duration===30&&v.currentTime>.1;
@@ -60,7 +103,7 @@ try{
   await started('citrus');
   const activate=sel=>touch?page.tap(sel):page.click(sel);
   await activate('[data-variant=melon]');await stopped();
-  assert.ok(await page.$eval('[data-work=jelly]',a=>a.href.includes('melon')));
+  assert.ok(await page.$$eval('[data-work=jelly]',links=>links.length===2&&links.every(a=>a.href.includes('melon'))));
   await activate(button);await started('melon');
   await activate(button);await stopped();
   const count=async n=>assert.equal(await page.$$eval('.project-card:not([hidden])',a=>a.length),n);
