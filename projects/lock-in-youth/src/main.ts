@@ -12,7 +12,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { clock, day } from './materials';
 import { exterior } from './exterior';
 import { streetTextures } from './street';
-import { move, views as shots } from './plan';
+import { essenceView, move, testingView, viewCode, viewIndex, views as shots } from './plan';
 import './style.css';
 
 const find = <E extends HTMLElement = HTMLElement>(s: string) => document.querySelector<E>(s)!;
@@ -22,7 +22,6 @@ const reduce = matchMedia('(prefers-reduced-motion: reduce)');
 const rad = T.MathUtils.degToRad;
 const clamp = T.MathUtils.clamp;
 const settings = new URLSearchParams(location.search);
-const number = (i: number) => String(i + 1).padStart(2, '0');
 const dialog = find<HTMLDialogElement>('dialog');
 const menu = find('aside');
 const veil = find('#veil');
@@ -141,12 +140,12 @@ async function start() {
       shift = s.shift;
       fov = s.fov;
       zoom = 1;
-      find('#current small').textContent = number(index);
+      find('#current small').textContent = viewCode(index);
       find('#current span').textContent = s.name;
       Array.from(menu.children).forEach((e, i) => e.setAttribute('aria-current', String(i === index)));
       veil.classList.remove('cover');
       changed = true;
-      document.body.dataset.shot = String(index + 1);
+      document.body.dataset.shot = viewCode(index).replace(/^0/, '');
     };
     if (immediate || reduce.matches) place();
     else {
@@ -159,7 +158,16 @@ async function start() {
     const offset = index === 0 ? 3 : index === 2 ? 11 : 0;
     camera.rotation.set(pitch, yaw + portrait * rad(offset), 0, 'YXZ');
     // Give portraits more vertical room without bending the facade at the edges.
-    const limit = index === 0 ? 2.27 : index === 2 ? 1.98 : index === 6 ? 2.02 : 1.72;
+    const limit =
+      index === 0
+        ? 2.27
+        : index === 2
+          ? 1.98
+          : shots[index] === essenceView
+            ? 1
+            : shots[index] === testingView
+              ? 2.02
+              : 1.72;
     const k = Math.min(limit, Math.max(1, 1.19 / camera.aspect));
     camera.fov = (2 * Math.atan((Math.tan(rad(fov) * 0.5) * k) / zoom)) / rad(1);
     camera.updateProjectionMatrix();
@@ -301,7 +309,7 @@ async function start() {
       document.body.classList.remove('hidden');
       return;
     }
-    if (/^[0-9]$/.test(k) && !e.repeat) select((Number(k) + 9) % 10);
+    if (/^[0-9]$/.test(k) && !e.repeat) select(viewIndex(k === '0' ? '10' : k));
     else if (k === 'r') select(index, true);
     else if (k === 'h' && !e.repeat) hide();
     else if (k === 'l' && !e.repeat) setDay(!day.value);
@@ -329,7 +337,7 @@ async function start() {
   canvas.addEventListener('webglcontextrestored', () => location.reload());
   shots.forEach((s, i) => {
     const btn = document.createElement('button');
-    btn.innerHTML = `<small>${number(i)}</small>${s.name}`;
+    btn.innerHTML = `<small>${viewCode(i)}</small>${s.name}`;
     btn.onclick = () => select(i);
     menu.append(btn);
   });
@@ -378,7 +386,7 @@ async function start() {
   };
   resize();
   setDay(settings.has('day'));
-  select(clamp(Math.floor(Number(settings.get('view')) || 1), 1, shots.length) - 1, true);
+  select(viewIndex(settings.get('view')), true);
   if (settings.has('clean')) hide();
   find('#tools').hidden = find('nav').hidden = false;
   tick(performance.now());

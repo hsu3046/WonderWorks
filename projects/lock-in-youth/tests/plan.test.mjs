@@ -3,6 +3,11 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   displayPose,
+  essenceView,
+  lockView,
+  lockAngle,
+  viewCode,
+  viewIndex,
   hangingPosition,
   lockCount,
   salonRing,
@@ -18,19 +23,36 @@ import {
 } from '../src/plan.ts';
 
 test('all cameras start clear of walls and furniture', () => {
-  assert.equal(shots.length, 10);
-  assert.equal(views.length, 16);
+  assert.equal(shots.length, 11);
+  assert.equal(views.length, 17);
   for (const { name, x, z, y, fov } of views) {
     assert.ok(walkable(x, z), name);
     assert.ok(y > 1 && y < 2 && fov > 20 && fov < 90);
   }
 });
+test('05A follows the PITERA room without renumbering the other tour stops', () => {
+  const index = viewIndex('5a');
+  assert.equal(views[index], essenceView);
+  assert.equal(viewIndex('05A'), index);
+  assert.equal(viewCode(index), '05A');
+  assert.equal(views[index - 1].name, 'PITERA™ Room');
+  assert.equal(views[index + 1].name, 'Serum Gallery');
+  assert.equal(views[viewIndex('08')], lockView);
+  for (let i = 1; i <= 16; i++) {
+    const code = String(i).padStart(2, '0');
+    assert.equal(viewCode(viewIndex(String(i))), code);
+    assert.equal(viewIndex(code), viewIndex(String(i)));
+  }
+  assert.equal(viewIndex(null), 0);
+  assert.equal(viewIndex('nope'), 0);
+  assert.equal(viewIndex('99'), views.length - 1);
+});
 test('the street panoramas have distinct origins and preserve the original view numbers', () => {
   assert.equal(streetViews.length, 6);
   assert.equal(new Set(streetViews.map(({ x, z }) => [x, z].join(','))).size, streetViews.length);
-  assert.deepEqual(views.slice(0, 10), shots);
+  assert.deepEqual(views.slice(0, shots.length), shots);
   assert.deepEqual(
-    views.slice(10, 12).map((s) => s.name),
+    views.slice(shots.length, shots.length + 2).map((s) => s.name),
     ['Yeonmujang-gil', 'Storefronts'],
   );
 });
@@ -105,10 +127,10 @@ test('both street backdrops clear the full walking area by at least one block', 
 });
 
 test('both front pairs face the close-up position on the rotated island', () => {
-  const shot = shots[7];
+  const shot = lockView;
   for (const side of [-1, 1])
     for (const gap of [-0.039, 0.039]) {
-      const { x, z, angle } = displayPose((side * Math.PI) / 16 + gap);
+      const { x, z, angle } = displayPose(lockAngle + (side * Math.PI) / 16 + gap);
       // In world space, local +Z points along -X, local +X along +Z.
       const dx = shot.x - (salonRing.x - z),
         dz = shot.z - (salonRing.z + x);

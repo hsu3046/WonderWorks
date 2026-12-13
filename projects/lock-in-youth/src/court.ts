@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 import * as T from 'three';
 import { gardenLimit, glazingZ } from './planting';
+import { timberFrame } from './timber';
 import { westWall } from './plan';
 import { black, glass, led, red, solid, surface, trim } from './materials';
 import { ball, box, boxes, ground, group, halo, label, panel, rods, sign, v } from './model';
@@ -75,17 +76,6 @@ const limestone = surface(
   return c*(1.-.14*max(joint.x,joint.y));
 `,
   0xe8e6df,
-);
-const mullion = surface(
-  'Slatted pavilion',
-  `
-  float a=dot(N,normalize(vec3(.53,.66,.3)));
-  float ao=.84-.082*exp(-abs(p.y-2.69)*7.)-.11*exp(-p.y*4.);
-  float wash=.052*pool(p.xy+vec2(5.,-1.62),vec2(2.4,1.7));
-  vec3 ambient=mix(vec3(.89,.862,.87),vec3(1.,.964,.951),day);
-  return ambient*(ao+ .14*a+wash)+.026*rough(p.xy*181.);
-`,
-  0xfaf1ea,
 );
 
 function courtyardEdges(parent: T.Group) {
@@ -187,11 +177,10 @@ export function courtyard(root: T.Scene) {
   box(g, led, 14.5, 0.05, -17.87, 8, 0.061, 0.13);
   const hut = group(g, 'Gabled entrance', -6.5, 0, -15.5);
   const beams = rods(trim, 10);
-  const louvres = boxes(mullion);
+  const frame = timberFrame(hut);
   for (const side of [-1, 1]) {
-    box(hut, mullion, side * 3.37, 2.53, -1.19, 0.28, 5.06, 2.59);
-    const roof = box(hut, mullion, side * 1.75, 5.496, -1.19, 3.68, 0.34, 2.63);
-    roof.rotation.z = -side * 0.273;
+    frame.board(side * 3.37, 2.53, -1.19, 0.28, 5.06, 2.59);
+    frame.board(side * 1.75, 5.496, -1.19, 3.68, 0.34, 2.63, -side * 0.273);
     beams.rod(v(0, 5.88, 0.094), v(side * 3.4, 4.98, 0.094), 0.031);
   }
   beams.finish(hut);
@@ -204,17 +193,17 @@ export function courtyard(root: T.Scene) {
   `,
     0xeee2d8,
   );
-  box(hut, mullion, 0, 2.71, -0.048, 6.84, 0.25, 0.42);
-  box(hut, mullion, 0, 0.069, -1.21, 7, 0.138, 2.68);
+  frame.board(0, 2.71, -0.048, 6.84, 0.25, 0.42);
+  frame.board(0, 0.069, -1.21, 7, 0.138, 2.68);
   box(hut, soffit, 1.91, 1.36, -0.19, 2.76, 2.58, 0.11);
   for (let i = -22; i <= 22; i++) {
     const x = i * 0.143;
     const h = 3.13 - 0.285 * Math.abs(x);
-    louvres.put(x, 2.815 + h / 2, -0.052, 0.042, h, 0.31);
-    if (x >= 0.49) louvres.put(x, 1.36, -0.032, 0.046, 2.48, 0.32);
+    frame.board(x, 2.815 + h / 2, -0.052, 0.042, h, 0.31);
+    if (x >= 0.49) frame.board(x, 1.36, -0.032, 0.046, 2.48, 0.32);
     box(hut, soffit, x, 2.815 + h / 2, -0.23, 0.146, h, 0.049);
   }
-  louvres.finish(hut);
+  frame.finish();
   sign(hut, red, 0.95, 1.68, 0.14, 0.223);
   passage(g, soffit, -7.675, -17.73, 1.76, 2.61);
   curtain(hut, soffit, -2.55, -2.26, 1.17, 2.61);

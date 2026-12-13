@@ -1,21 +1,44 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 // Metres, Y up. Looking down -Z from the street. Shift keeps architectural verticals parallel.
+// A separate stop between the projection room and the gallery. Preserve existing
+// numbered links, access keys and product orientations when the tour grows.
+export const essenceView = {
+  name: 'PITERA™ Essence',
+  x: -9.5,
+  z: -30.48,
+  y: 1.255,
+  yaw: 0,
+  shift: 0.003,
+  fov: 39.7,
+};
+export const salonRing = { x: 4.4, z: -25.9, radius: 4, ceiling: 3.78, insert: 1.73 };
+export const lockAngle = -Math.PI / 4;
+export const lockView = {
+  name: 'Pink Glass Lock',
+  x: salonRing.x - 1.96 * Math.cos(lockAngle),
+  z: salonRing.z + 1.96 * Math.sin(lockAngle),
+  y: 1.24,
+  yaw: (lockAngle * 180) / Math.PI - 90,
+  shift: 0.018,
+  fov: 20.5,
+};
+export const testingView = { name: 'Testing Room', x: 1.32, z: -25.9, y: 1.238, yaw: -90, shift: -0.052, fov: 50 };
 export const shots = [
   { name: 'Street View', x: 24.4, z: 13.1, y: 1.65, yaw: 47.6, shift: 0.301, fov: 56 },
   { name: 'Corner View', x: -29.74, z: 10.5, y: 1.57, yaw: -43, shift: 0.27, fov: 54 },
   { name: 'Courtyard', x: -11.76, z: -7.56, y: 1.74, yaw: -42, shift: 0.162, fov: 54 },
   { name: 'Prologue', x: -11.68, z: -18.73, y: 1.5, yaw: -53, shift: 0.04, fov: 57 },
   { name: 'PITERA™ Room', x: -9.5, z: -23.19, y: 1.54, yaw: 0, shift: 0.144, fov: 65 },
+  essenceView,
   { name: 'Serum Gallery', x: -6.07, z: -31.62, y: 1.48, yaw: -74, shift: 0.18, fov: 60 },
-  { name: 'Testing Room', x: 1.32, z: -25.9, y: 1.238, yaw: -90, shift: -0.052, fov: 50 },
-  { name: 'Bronze Lock', x: 2.84, z: -25.885, y: 1.243, yaw: -89.5, shift: 0.003, fov: 26 },
+  testingView,
+  lockView,
   { name: 'Ritual Bar', x: 0.36, z: -21.54, y: 1.491, yaw: 90, shift: 0.012, fov: 65 },
   { name: 'Engraving Bar', x: 3.96, z: -18.32, y: 1.29, yaw: -10, shift: -0.015, fov: 65 },
 ];
 // Keep the alley projection behind the rear wall, inside the gap between buildings.
 export const westWall = { x: -19.98, thickness: 0.16, rear: -34.71 };
 export const streetEnd = 90;
-export const salonRing = { x: 4.4, z: -25.9, radius: 4, ceiling: 3.78, insert: 1.73 };
 export const lockCount = 53;
 
 // Local to the salon. The bottom crimp and ceiling collet each enclose the cable end.
@@ -41,8 +64,8 @@ export function hangingPosition(i: number) {
 export function displayPose(a: number) {
   const x = Math.sin(a) * 0.949,
     z = Math.cos(a) * 0.949;
-  const shot = shots[7];
-  const angle = Math.cos(a) > 0.9 ? Math.atan2(shot.z - salonRing.z - x, salonRing.x - shot.x - z) : a;
+  const shot = lockView;
+  const angle = Math.cos(a - lockAngle) > 0.9 ? Math.atan2(shot.z - salonRing.z - x, salonRing.x - shot.x - z) : a;
   return { x, z, angle };
 }
 export const engravingCenter = { x: 4.56, z: -21.597 };
@@ -58,6 +81,16 @@ export const streetViews = [
   { name: 'Entrance', x: 14.5, z: -1.75, y: 1.63, yaw: 151, shift: 0.09, fov: 64 },
 ];
 export const views = [...shots, ...streetViews];
+const detailIndex = views.indexOf(essenceView);
+export function viewCode(i: number) {
+  if (i === detailIndex) return '05A';
+  return String(i < detailIndex ? i + 1 : i).padStart(2, '0');
+}
+export function viewIndex(value: string | null) {
+  if (/^0?5a$/i.test(value ?? '')) return detailIndex;
+  const n = Math.max(1, Math.min(views.length - 1, Math.floor(Number(value) || 1)));
+  return n > detailIndex ? n : n - 1;
+}
 type Rect = [number, number, number, number];
 export const spaces: Rect[] = [
   [-34, 0.26, 34, 15],

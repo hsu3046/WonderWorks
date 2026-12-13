@@ -237,7 +237,7 @@ function island(g: T.Group) {
     0xd4bbaa,
   );
   mesh(g, geo, ripples, 0, 1.094, 0).rotation.x = -half;
-  const displayLock = lock(g, 0, 1.097, 0, 0.09);
+  const displayLock = lock(g, 0, 1.097, 0, -0.052);
   hangingLocks(g);
   const bottles = new Products();
   for (let i = 0; i < 16; i++) {

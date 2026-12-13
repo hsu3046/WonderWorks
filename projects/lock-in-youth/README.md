@@ -16,12 +16,12 @@ Open the [local tour](http://127.0.0.1:4194/) in a browser with WebGL 2. After b
 
 ## Tour controls
 
-- Open the grid to choose from 16 views. Keys **1–9** open the first nine, and **0** opens the Engraving Bar. Views 11–16 explore Yeonmujang-gil. Tap the view name or press **R** to reset the camera.
+- Open the grid to choose from 17 views. Select **05A PITERA™ Essence** after the PITERA™ Room to see the bottle on its cast glass pedestal. Keys **1–9** still open views 01–09 and **0** opens the Engraving Bar. Views 11–16 explore Yeonmujang-gil. Tap the view name or press **R** to reset the camera.
 - Drag to look around. Tap the ground or use **WASD** or the arrow keys to walk. Hold **Shift** to move faster. Scroll or pinch to zoom.
 - Press **L** to change between day and night outside. Press **H** or double-tap to hide or show the controls. To stop the light and projection animations, enable reduced motion on your device.
-- Open **?** to download a GLB with the building, furniture and 10 cameras. The interactive tour also includes the neighborhood, animated light, reflections and media projections. The GLB takes its lighting from your 3D viewer.
+- Open **?** to download a GLB with the building, furniture and 11 cameras. The interactive tour also includes the neighborhood, animated light, reflections and media projections. For the glass to transmit light in the GLB, use a viewer that supports glTF transmission and volume, with environment lighting enabled.
 
-For a clean camera view, try the [PITERA™ Room](http://127.0.0.1:4194/?view=5&clean), [Print Shop Alley](http://127.0.0.1:4194/?view=13&clean) or [Leather Studio in daylight](http://127.0.0.1:4194/?view=14&day&clean).
+For a clean camera view, try [PITERA™ Essence](http://127.0.0.1:4194/?view=5a&clean), [Pink Glass Lock](http://127.0.0.1:4194/?view=8&clean), [Print Shop Alley](http://127.0.0.1:4194/?view=13&clean) or [Leather Studio in daylight](http://127.0.0.1:4194/?view=14&day&clean).
 
 [Implementation and validation notes in Korean](../../docs/LOCK-IN-YOUTH.md)
 

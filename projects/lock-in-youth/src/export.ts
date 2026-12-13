@@ -152,7 +152,7 @@ export async function archive(scene: T.Scene, renderer: T.WebGLRenderer) {
     const chart = ['Satin canopy', 'Backlit linen', 'Water catchlights', 'Honed marble'];
     if (o.geometry.type === 'PlaneGeometry' || chart.includes(mat.name)) return bake(renderer, o, mat);
     if (!fallback.has(mat)) {
-      if (mat.name === 'Incandescent glass' || mat.name === 'Clear bulb glass') {
+      if (mat.name === 'Incandescent glass') {
         const lamp = new T.MeshStandardMaterial({
           name: mat.name,
           color: mat.userData.fallback,

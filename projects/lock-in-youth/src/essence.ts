@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 import * as T from 'three';
-import { black, crystal, glow, ivory, led, lit, solid, surface, trim } from './materials';
+import { SimplexNoise } from 'three/addons/math/SimplexNoise.js';
+import { filamentLamps } from './lamps';
+import { black, glow, ivory, led, lit, seed, solid, surface, trim } from './materials';
 import {
-  ball,
+  lathe,
   box,
   boxes,
   contact,
@@ -122,8 +124,12 @@ const wall = surface(
   float corner=1.-.207*exp(-max(0.,edge)*2.25);
   vec3 c=vec3(.676,.561,.487)*top*corner;
   c+=vec3(1.,.967,.926)*light*(.051+caustic*(end?.345:.217));
-  if(end && p.z < -34.)
-    c+=vec3(1.,.916,.809)*(.202*pool(q-vec2(0.,.57),vec2(.68,1.11))+.068*soft(q.x,1.18)*soft(p.y-1.5,1.3));
+  if(end && p.z < -34.){
+    // A broad, neutral wash silhouettes the bottle above the brighter cast glass.
+    float bloom=pool(q-vec2(0.,.81),vec2(.83,.84));
+    c=mix(c,rgb(174.,164.,153.)+.038*(a-.5),.78*soft(q.x,1.47));
+    c+=vec3(1.,.99,.96)*(.116+.23*caustic)*bloom;
+  }
   c+=vec3(.07,.037,.004)*soft(q.y-.27,.47);
   c+=.054*(a-.4)+mineral(q)*.79;
   float sediment=field(q*vec2(4.4,1.7));
@@ -236,35 +242,67 @@ export function essence(root: T.Scene) {
   trims.put(-9.5, 4.13, -34.37, 6, 0.2, 0.092);
   trims.finish(room);
   label(room, 'PITERA™', -9.5, 2.21, -34.388, 1.03, 0.269, 0, '#fffdfb', '500 94px Arial', 1);
-  const glass = surface(
-    'Cast ice',
-    `
-    vec3 refl=reflect(-V,N);
-    float rim=pow(1.-abs(dot(V,N)),2.);
-    vec2 q=vec2(p.x+p.z*.58,p.y);
-    float fracture=field(q*vec2(76.,43.)+.334*refl.xy);
-    float scatter=soft(fracture-.42,.063)+.61*soft(refl.y-.37,.18);
-    vec3 c=vec3(.78,.747,.718)*(.65+.54*fracture)+.163*scatter;
-    c+=vec3(.221,.198,.148)*exp(-3.01*max(0.,p.y-.136));
-    return c+.219*rim+.049*rough(q*274.);
-  `,
-    0xfffdf3,
-  );
-  const column = new T.CylinderGeometry(0.213, 0.229, 1.09, 96, 72);
+  const glass = new T.MeshPhysicalMaterial({
+    name: 'Rippled cast glass',
+    transmission: 0.96,
+    ior: 1.48,
+    thickness: 0.298,
+    roughness: 0.054,
+    clearcoat: 0.72,
+    clearcoatRoughness: 0.056,
+    envMapIntensity: 1.25,
+    attenuationColor: 0xedf4f7,
+    attenuationDistance: 1.01,
+    side: T.DoubleSide,
+  });
+  // Continuous 3D noise forms a cast surface without a seam at the back.
+  const noise = new SimplexNoise({ random: seed(691) });
+  const column = new T.CylinderGeometry(0.203, 0.219, 1.09, 180, 196);
   const a = column.getAttribute('position');
   for (let i = 0; i < a.count; i++) {
-    const k = Math.atan2(a.getX(i), a.getZ(i)) * 11,
-      y = a.getY(i);
-    const d = 1 + 0.031 * Math.sin(k + y * 31) * Math.cos(y * 59) + 0.021 * Math.cos(k * 2 - y * 73);
-    a.setXYZ(i, a.getX(i) * d, y, a.getZ(i) * d);
+    const x = a.getX(i),
+      y = a.getY(i),
+      z = a.getZ(i);
+    const warp = noise.noise3d(x * 8, y * 6, z * 8);
+    const d =
+      1 +
+      0.035 * noise.noise3d(x * 21, y * 14 + warp * 0.45, z * 21) +
+      0.013 * noise.noise3d(x * 40 + 0.7 * warp, y * 28, z * 40);
+    a.setXYZ(i, x * d, y, z * d);
   }
   column.computeVertexNormals();
   mesh(room, column, glass, -9.5, 0.651, -33.28);
+  cylinder(room, glass, -9.5, 1.202, -33.28, 0.126, 0.012, 80);
   cylinder(room, led, -9.5, 0.143, -33.28, 0.265, 0.072);
   halo(room, -9.5, 0.23, -33.01, 0.984);
-  bottle(room, -9.5, 1.201, -33.28, 0, 1.36);
+  bottle(room, -9.5, 1.208, -33.28, 0, 1.36);
   const wires = rods(solid(0x574d43), 6);
-  const discs = crystal('Hanging glass lens', 0xf8ddbc, 0.04);
+  const lamps = filamentLamps();
+  const rim = solid(0xe2c39c, 0.24, 0.84);
+  const shade = new T.MeshPhysicalMaterial({
+    name: 'Clear pendant shade',
+    transparent: true,
+    opacity: 0.19,
+    depthWrite: false,
+    roughness: 0.084,
+    clearcoat: 1,
+    clearcoatRoughness: 0.054,
+    envMapIntensity: 1.3,
+    side: T.DoubleSide,
+  });
+  const disc = lathe(
+    [
+      [0, -0.004],
+      [0.19, -0.004],
+      [0.205, -0.002],
+      [0.21, 0.001],
+      [0.21, 0.004],
+      [0.2, 0.006],
+      [0, 0.006],
+    ],
+    80,
+  );
+  const band = new T.TorusGeometry(0.208, 0.0022, 8, 80);
   for (let i = 0; i < 10; i++) {
     const x = -9.5 + ((i % 2) - 0.5) * 2.26 + 0.43 * Math.sin(i * 3.8),
       z = -24.02 - i * 0.915;
@@ -276,11 +314,15 @@ export function essence(root: T.Scene) {
     }
     cylinder(room, trim, x, y + 0.72, z, 0.041, 0.179);
     cylinder(room, led, x, y + 0.627, z, 0.034, 0.011);
-    ball(room, discs, x, y, z, 0.211, 0.022, 0.211);
-    ball(room, discs, x, y - 0.036, z, 0.062, 0.063, 0.062);
+    mesh(room, disc, shade, x, y, z);
+    mesh(room, band, rim, x, y, z).rotation.x = half;
+    cylinder(room, trim, x, y - 0.012, z, 0.029, 0.04);
+    cylinder(room, rim, x, y - 0.031, z, 0.028, 0.006);
+    const radius = 0.078;
+    lamps.add(x, y - 0.031 - 1.15 * radius, z, radius, i * 1.79, 1.16);
     halo(room, x, y + 0.627, z, 0.49);
-    halo(room, x, y - 0.032, z, 0.39);
   }
+  lamps.finish(room);
   wires.finish(room);
   for (const z of [-25, -29, -32.41])
     for (const dx of [-0.54, 0, 0.54]) {
