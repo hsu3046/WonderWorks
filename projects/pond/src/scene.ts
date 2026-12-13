@@ -4,6 +4,7 @@ import * as T from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {createGarden} from './garden';
+import {loadKoi} from './koi';
 import {createLife} from './life';
 import {disposeObjects,stageObjects} from './scene-resources';
 import {createGpuPreparation} from './gpu-prepare';
@@ -21,6 +22,9 @@ export async function createScene(canvas:HTMLCanvasElement,s:Settings,onError:(m
  const hemi=new T.HemisphereLight('#e2f0ec','#4b5940',2.2);world.add(hemi);const sun=new T.DirectionalLight('#fff0cf',3.8);sun.position.set(-12,20,8);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-20,right:20,top:20,bottom:-20,near:.5,far:65});sun.shadow.normalBias=.035;sun.shadow.bias=-.00018;sun.shadow.radius=3;world.add(sun);
  const skyMat=new T.ShaderMaterial({side:T.BackSide,depthWrite:false,uniforms:{top:{value:new T.Color('#92b8c5')},bottom:{value:new T.Color('#e7e4c9')},uTime},vertexShader:'varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:`varying vec3 vP;uniform vec3 top;uniform vec3 bottom;uniform float uTime;${noiseGLSL}void main(){vec3 d=normalize(vP);float h=max(d.y,0.);vec3 col=mix(bottom,top,pow(h,.5));vec2 p=d.xz/max(.18,d.y)*2.;float clouds=smoothstep(.52,.8,noise2(p*.9+uTime*.005)*.65+noise2(p*2.1)*.35)*smoothstep(0.,.3,h);col=mix(col,vec3(.92,.93,.87),clouds*.52);gl_FragColor=vec4(col,1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>}`});const sky=new T.Mesh(new T.SphereGeometry(110,24,16),skyMat);world.add(sky);
  // Independent essentials share one download window. Wait for all writers on failure.
+ // Start fish downloads alongside the garden. The wildlife job handles failures.
+ const fishModels=loadKoi();
+ void fishModels.catch(()=>{/* Observed again by createKoi after the first render. */});
  const essentials=await Promise.allSettled([createBackdrop(world),createGarden(world)]);
  const failure=essentials.find(r=>r.status==='rejected');
  if(failure?.status==='rejected'){disposeObjects(world);orbit.dispose();env.dispose();renderer.dispose();throw failure.reason;}
@@ -32,7 +36,7 @@ export async function createScene(canvas:HTMLCanvasElement,s:Settings,onError:(m
  let hydrangeas:Awaited<ReturnType<typeof garden.loadHydrangeas>>|undefined;
  let azaleas:Awaited<ReturnType<typeof garden.loadAzaleas>>|undefined;
  const loading={wildlife:'waiting',hydrangeas:'waiting',azaleas:'waiting'};
- let detailsStarted=false,detailsTimer=0,resolveReady:()=>void=()=>{};
+ let firstDraw=true,resolveReady:()=>void=()=>{};
  const ready=new Promise<void>(resolve=>{resolveReady=resolve;});
  let resolveFirstFrame:()=>void=()=>{};const firstFrame=new Promise<void>(resolve=>{resolveFirstFrame=resolve;});
  function changed(){water.invalidateGarden();renderer.shadowMap.needsUpdate=true;invalidate();}
@@ -40,7 +44,7 @@ export async function createScene(canvas:HTMLCanvasElement,s:Settings,onError:(m
  async function startDetails(){
   if(disposed){resolveReady();return;}performance.mark('pond:details-start');
   const jobs=[
-   ['wildlife',()=>stageObjects(world,g=>createLife(g,water.ripple),()=>disposed,value=>{life=value;life.update(0,s.activity,s.breeze);},prepare)],
+   ['wildlife',()=>stageObjects(world,g=>createLife(g,water.ripple,fishModels),()=>disposed,value=>{life=value;life.update(0,s.activity,s.breeze);},prepare)],
    ['hydrangeas',()=>stageObjects(garden.root,g=>garden.loadHydrangeas(g,changed,onDetailError),()=>disposed,value=>{hydrangeas=value;hydrangeas.update(camera);},prepare)],
    ['azaleas',()=>stageObjects(garden.root,g=>garden.loadAzaleas(g,changed,onDetailError),()=>disposed,value=>{azaleas=value;azaleas.update(camera);},prepare)],
   ] as const;
@@ -78,7 +82,7 @@ export async function createScene(canvas:HTMLCanvasElement,s:Settings,onError:(m
  const under=camera.position.y<0;fogColor.setHex(under?(lightAmount>0?0x42684f:0x1c5148):day>.5?0xbbd0c1:0x4b6169);(world.fog as T.FogExp2).color.copy(fogColor);(world.fog as T.FogExp2).density=under?(.025+(1-s.clarity)*.035+lightAmount*.024):s.rain?.023:.009;// Refraction, reflection and final color share one fully updated world pose.
  sunGlow.update(camera,sun.position,day,s.rain,dream.target?s.glow:0);
  hydrangeas?.update(camera);azaleas?.update(camera);world.updateMatrixWorld();dream.render(()=>water.render(s.paused?0:dt,lightAmount),s.glow,day,s.rain,under);frames++;
- if(!detailsStarted){detailsStarted=true;performance.mark('pond:first-frame');resolveFirstFrame();detailsTimer=window.setTimeout(()=>{void startDetails();},0);}
+ if(firstDraw){firstDraw=false;performance.mark('pond:first-frame');resolveFirstFrame();}
  }
  function frame(now:number){raf=0;if(disposed||!active||document.hidden)return;const dt=last?Math.min((now-last)/1000,.05):0;last=now;frameDraw(s.paused&&travel<0?0:dt);
   // OrbitControls can invalidate synchronously during frameDraw. Share its reservation.
@@ -91,5 +95,7 @@ export async function createScene(canvas:HTMLCanvasElement,s:Settings,onError:(m
  const onMove=(e:PointerEvent)=>{if(s.paused||e.buttons||e.pointerType==='touch')return;const rect=canvas.getBoundingClientRect();ray.setFromCamera(new T.Vector2((e.clientX-rect.left)/rect.width*2-1,-(e.clientY-rect.top)/rect.height*2+1),camera);if(life?.frog.react(ray.ray,uTime.value,false))invalidate();};const onLeave=()=>life?.frog.clearHover();canvas.addEventListener('pointermove',onMove);canvas.addEventListener('pointerleave',onLeave);
  let prevW=0,prevH=0;const resize=new ResizeObserver(()=>{const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;const ratio=Math.min(devicePixelRatio,1.6,Math.sqrt(2000000/(w*h)));const pw=Math.round(w*ratio),ph=Math.round(h*ratio);if(pw===prevW&&ph===prevH)return;prevW=pw;prevH=ph;renderer.setDrawingBufferSize(w,h,ratio);camera.aspect=w/h;camera.fov=w/h<.8?60:43;camera.updateProjectionMatrix();water.resize(canvas.width,canvas.height);dream.resize(canvas.width,canvas.height);invalidate();});resize.observe(canvas);
  const hidden=()=>{stop();if(!document.hidden)invalidate();};document.addEventListener('visibilitychange',hidden);const lost=(e:Event)=>{e.preventDefault();active=false;stop();onError('The graphics connection was interrupted. Reload to return to the garden.');};canvas.addEventListener('webglcontextlost',lost);
- return {ready,firstFrame,setView,setCapturePose,update:invalidate,pause(){stop();invalidate();},feed(){if(!life)return false;const p=view==='lilies'?life.lilyTarget:orbit.target;life.feed(T.MathUtils.clamp(p.x,-7,7),T.MathUtils.clamp(p.z,-4,4));invalidate();return true;},setActive(value:boolean){active=value;stop();if(value)invalidate();},snapshot(){frameDraw(0);return new Promise<Blob>((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error('Unable to capture the garden.')),'image/png'));},diagnostics(){return {frames,time:uTime.value,view,fish:life?.positions.length??0,life:life?.diagnostics(),loading:{...loading},drifting:drifting.counts,water:water.diagnostics(),light:{...dream.diagnostics(),setting:s.glow},leaves:garden.leaves,planting:garden.planting,hydrangeas:hydrangeas?.diagnostics(),azaleas:azaleas?.diagnostics(),architecture:garden.architecture.map(a=>({name:a.name,min:a.bounds.min.toArray(),max:a.bounds.max.toArray()})),backdrop:{kind:'painted-panorama',triangles:backdrop.triangles},meadow:garden.meadow,feeding:life?.feedActive??false,paused:s.paused,active,draws:water.diagnostics().passDraws.main,triangles:water.diagnostics().mainTriangles,canvas:[canvas.width,canvas.height],camera:camera.position.toArray(),target:orbit.target.toArray(),pendingFrame:!!raf};},dispose(){disposed=true;stop();resize.disconnect();orbit.dispose();document.removeEventListener('visibilitychange',hidden);canvas.removeEventListener('webglcontextlost',lost);canvas.removeEventListener('pointerdown',onDown);canvas.removeEventListener('pointerup',onUp);canvas.removeEventListener('pointercancel',onCancel);canvas.removeEventListener('pointermove',onMove);canvas.removeEventListener('pointerleave',onLeave);clearTimeout(detailsTimer);resolveReady();hydrangeas?.dispose();azaleas?.dispose();disposeObjects(world);drifting.dispose();dream.dispose();water.dispose();env.dispose();renderer.dispose();}};
+ // Overlap model decoding with the initial garden render.
+ void startDetails();
+ return {ready,firstFrame,setView,setCapturePose,update:invalidate,pause(){stop();invalidate();},feed(){if(!life)return false;const p=view==='lilies'?life.lilyTarget:orbit.target;life.feed(T.MathUtils.clamp(p.x,-7,7),T.MathUtils.clamp(p.z,-4,4));invalidate();return true;},setActive(value:boolean){active=value;stop();if(value)invalidate();},snapshot(){frameDraw(0);return new Promise<Blob>((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error('Unable to capture the garden.')),'image/png'));},diagnostics(){return {frames,time:uTime.value,view,fish:life?.positions.length??0,life:life?.diagnostics(),loading:{...loading},drifting:drifting.counts,water:water.diagnostics(),light:{...dream.diagnostics(),setting:s.glow},leaves:garden.leaves,planting:garden.planting,hydrangeas:hydrangeas?.diagnostics(),azaleas:azaleas?.diagnostics(),architecture:garden.architecture.map(a=>({name:a.name,min:a.bounds.min.toArray(),max:a.bounds.max.toArray()})),backdrop:{kind:'painted-panorama',triangles:backdrop.triangles},meadow:garden.meadow,feeding:life?.feedActive??false,paused:s.paused,active,draws:water.diagnostics().passDraws.main,triangles:water.diagnostics().mainTriangles,canvas:[canvas.width,canvas.height],camera:camera.position.toArray(),target:orbit.target.toArray(),pendingFrame:!!raf};},dispose(){disposed=true;stop();resize.disconnect();orbit.dispose();document.removeEventListener('visibilitychange',hidden);canvas.removeEventListener('webglcontextlost',lost);canvas.removeEventListener('pointerdown',onDown);canvas.removeEventListener('pointerup',onUp);canvas.removeEventListener('pointercancel',onCancel);canvas.removeEventListener('pointermove',onMove);canvas.removeEventListener('pointerleave',onLeave);resolveReady();hydrangeas?.dispose();azaleas?.dispose();disposeObjects(world);drifting.dispose();dream.dispose();water.dispose();env.dispose();renderer.dispose();}};
 }

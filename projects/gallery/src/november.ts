@@ -28,7 +28,7 @@ const entries: Study[] = [
   {
     id: 'last-train',
     number: '19',
-    title: 'Last Train · 01:17 AM',
+    title: 'The Flooded Station',
     subtitle: 'The doors open onto a flooded station.',
     color: '#afbcac',
     author: '@teddyaisi',
@@ -43,7 +43,7 @@ const entries: Study[] = [
   {
     id: 'whiteout',
     number: '20',
-    title: 'WHITEOUT: Snow Chase',
+    title: 'Snowbound Pursuit',
     subtitle: 'One yellow car in a midnight snowstorm.',
     color: '#adc8f2',
     author: '@fuzzwaa',
@@ -73,7 +73,7 @@ const entries: Study[] = [
   {
     id: 'cocoon',
     number: '22',
-    title: 'Cocoon',
+    title: 'Silk Lanterns',
     subtitle: 'Light warms the silk from within.',
     color: '#eaba76',
     author: '@akella',
@@ -88,7 +88,7 @@ const entries: Study[] = [
   {
     id: 'cd-collection',
     number: '23',
-    title: 'CD Collection',
+    title: 'The Listening Shelf',
     subtitle: 'A record shelf you can hold.',
     color: '#d8c7a9',
     author: '@yixiang6688',
@@ -104,7 +104,7 @@ const entries: Study[] = [
   {
     id: 'pendulum',
     number: '24',
-    title: 'Pendulum',
+    title: 'Cathedral Pendulums',
     subtitle: 'Two chrome pendulums in the nave at Amiens.',
     color: '#dfc59b',
     author: '@mrdoob',
@@ -121,7 +121,7 @@ const entries: Study[] = [
   {
     id: 'quarantine',
     number: '25',
-    title: 'Quarantine',
+    title: 'Quarantine Ward',
     subtitle: 'A body camera in a sealed corridor.',
     color: '#a4afa7',
     author: '@BlendiByl',
@@ -136,7 +136,7 @@ const entries: Study[] = [
   {
     id: 'membrane',
     number: '26',
-    title: 'Membrane',
+    title: 'Cell Under Pressure',
     subtitle: 'How far can a cell stretch before it tears?',
     color: '#c5a0d0',
     author: '@grgrdvrt',
@@ -151,7 +151,7 @@ const entries: Study[] = [
   {
     id: 'tension',
     number: '27',
-    title: 'Tension',
+    title: 'Silk and Spiders',
     subtitle: 'A plucked thread calls the spiders.',
     color: '#c3c998',
     author: '@ajc_builds',

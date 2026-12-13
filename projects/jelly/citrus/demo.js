@@ -8,7 +8,7 @@ import {SoftBody,createSkin,STEP} from './physics.js';
 const $=s=>document.querySelector(s),canvas=$('#scene'),status=$('#status');
 let renderer;
 try {renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'});}
-catch(error){status.textContent='이 브라우저에서는 3D 화면을 열 수 없습니다. WebGL을 지원하는 브라우저에서 다시 열어 주세요.';console.error(error);}
+catch(error){status.textContent='Unable to start 3D rendering. Please use a browser with WebGL support.';console.error(error);}
 if(renderer) start();
 function start(){
  const body=new SoftBody(),skin=createSkin(body.mesh),scene=new THREE.Scene();scene.background=new THREE.Color('#f3f1e8');
@@ -78,8 +78,8 @@ function start(){
  $('#nudge').addEventListener('click',()=>{body.nudge();wake();});
  $('#reset').addEventListener('click',()=>{stopGrab();body.reset();wake();});
  $('#mesh').addEventListener('click',e=>{wire.visible=!wire.visible;e.currentTarget.setAttribute('aria-pressed',String(wire.visible));wake();});
- $('#firmness').addEventListener('input',e=>{body.firmness=Number(e.target.value)/100;$('#firmness-value').value=body.firmness<.3?'아주 말랑하게':body.firmness<.7?'말랑하게':'탱탱하게';wake();});
- $('#damping').addEventListener('input',e=>{body.damping=Number(e.target.value)/100;$('#damping-value').value=body.damping<.4?'천천히':body.damping<.75?'적당하게':'빠르게';wake();});
+ $('#firmness').addEventListener('input',e=>{body.firmness=Number(e.target.value)/100;$('#firmness-value').value=body.firmness<.3?'Very soft':body.firmness<.7?'Soft':'Firm';wake();});
+ $('#damping').addEventListener('input',e=>{body.damping=Number(e.target.value)/100;$('#damping-value').value=body.damping<.4?'Slow':body.damping<.75?'Medium':'Fast';wake();});
  const palettes={orange:['#fa6805','#fd9408','#fff3b6'],grapefruit:['#f85e3d','#f99b35','#ffe9a9'],lime:['#b6cf31','#8bac19','#f4ffb8']};
  for(const button of document.querySelectorAll('[data-flavor]'))button.addEventListener('click',()=>{const colors=palettes[button.dataset.flavor];uniforms.flesh.value.set(colors[0]);uniforms.rind.value.set(colors[1]);uniforms.pith.value.set(colors[2]);material.attenuationColor.set(colors[1]);for(const b of document.querySelectorAll('[data-flavor]'))b.setAttribute('aria-pressed',String(b===button));wake();});
  let lastSize;
@@ -95,7 +95,7 @@ function start(){
   while(accumulator>=STEP){body.step();accumulator-=STEP;}physicsMS=physicsMS*.92+(performance.now()-start)*.08;
   start=performance.now();updateSurface();surfaceMS=surfaceMS*.92+(performance.now()-start)*.08;start=performance.now();
   renderer.render(scene,camera);renderMS=renderMS*.92+(performance.now()-start)*.08;
-  if(frameCount++%12===0&&!nativeMode){const metrics=body.metrics();$('#volume').innerHTML=`${(metrics.volume*100).toFixed(1)}<span>%</span>`;$('#motion').textContent=metrics.motion.toFixed(2);$('#lift').textContent=metrics.lift.toFixed(2);$('#diagnostics').textContent=`${body.p.length/3}개 점 · ${body.tets.length}개 사면체 · 뒤집힘 ${metrics.inverted} · 붕괴 방지 ${metrics.guardedSteps}회 · 최대 국소 부피 오차 ${(metrics.maxVolumeError*100).toFixed(1)}% · 물리 ${physicsMS.toFixed(1)}ms · 표면 ${surfaceMS.toFixed(1)}ms · 렌더 제출 ${renderMS.toFixed(1)}ms (GPU 시간 아님)`;}
+  if(frameCount++%12===0&&!nativeMode){const metrics=body.metrics();$('#volume').innerHTML=`${(metrics.volume*100).toFixed(1)}<span>%</span>`;$('#motion').textContent=metrics.motion.toFixed(2);$('#lift').textContent=metrics.lift.toFixed(2);$('#diagnostics').textContent=`${body.p.length/3} nodes · ${body.tets.length} tetrahedra · Inversions ${metrics.inverted} · Guarded steps ${metrics.guardedSteps} · Peak local volume error ${(metrics.maxVolumeError*100).toFixed(1)}% · Physics ${physicsMS.toFixed(1)}ms · Surface ${surfaceMS.toFixed(1)}ms · Render submission ${renderMS.toFixed(1)}ms (excludes GPU time)`;}
   let speed2=0;for(let i=0;i<body.v.length;i++)speed2+=body.v[i]*body.v[i];
   if(!body.grab&&Math.sqrt(speed2/(body.v.length/3))<.004)settled+=elapsed;else settled=0;
   if(settled<1.5){raf=requestAnimationFrame(frame);}else{sleeping=true;last=0;accumulator=0;}
@@ -103,7 +103,7 @@ function start(){
  function wake(){settled=0;sleeping=false;if(!raf&&!document.hidden&&!contextLost&&nativeActive()){last=0;raf=requestAnimationFrame(frame);}}
  function suspend(){stopGrab();cancelAnimationFrame(raf);raf=0;last=0;accumulator=0;}
  document.addEventListener('visibilitychange',()=>document.hidden?suspend():wake());window.addEventListener('blur',stopGrab);window.addEventListener('pagehide',suspend);window.addEventListener('pageshow',wake);
- canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();contextLost=true;suspend();status.hidden=false;status.textContent='3D 화면을 복구하고 있습니다.';});
+ canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();contextLost=true;suspend();status.hidden=false;status.textContent='Restoring the 3D scene…';});
  canvas.addEventListener('webglcontextrestored',()=>{contextLost=false;status.hidden=true;wake();});
  // Read-only diagnostics for repeatable tests; inputs continue through real UI events.
  window.citrusDiagnostics=()=>({...body.metrics(),nodes:body.p.length/3,tets:body.tets.length,held:contacts.size>0,contacts:contacts.size,sleeping,physicsMS,surfaceMS,renderSubmitMS:renderMS,frameCount,center:[...Array(3)].map((_,k)=>body.p.filter((_,i)=>i%3===k).reduce((a,b)=>a+b,0)/(body.p.length/3))});

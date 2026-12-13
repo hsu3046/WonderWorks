@@ -79,6 +79,7 @@ function bind(button) {
   if(work==='lock-in-youth' && button.closest('nav'))return;
   // Aquarium already owns its SVG controls and state labels.
   if(work==='aquarium' && button.closest('#tank-controls'))return;
+  if(button.id==='sound' && button.querySelector('svg'))return;
   if(observed.has(button))return;
   const id=button.id;
   const fixed=byId[id] || (button.hasAttribute('data-ww-close') ? 'x' : null);
@@ -133,4 +134,8 @@ if(work==='golden-temple'&&!document.querySelector('#controls')){
     toolbarObserver.disconnect();
   });
   toolbarObserver.observe(document.body,{childList:true});
+}
+
+if (['canopy','watershed','christmas','kyoto','abduction','last-train','koenji','gyeongbokgung'].includes(work)) {
+  import('./film-controls.js');
 }

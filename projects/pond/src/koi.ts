@@ -5,10 +5,14 @@ import {createFish,loadFish,fishStats} from '../vendor/fish/fish-kit.js';
 import {fishSpecies} from './fish-species';
 import {causticGLSL,waterUniforms} from './water-field';
 
-export async function createKoi(scene:T.Scene,sizes:readonly number[]){
+export async function loadKoi(){
  const ids=fishSpecies.map(s=>s.name);
  await loadFish(import.meta.env.BASE_URL+'fish/',ids);
  for(const id of ids)if(!fishStats(id))throw Error('Missing pond fish: '+id);
+ return ids;
+}
+export async function createKoi(scene:T.Scene,sizes:readonly number[],models:ReturnType<typeof loadKoi>){
+ const ids=await models;
  return ids.map((id,i)=>{
   const actor=createFish(id,sizes[i]!*220);
   actor.setDetail('high');

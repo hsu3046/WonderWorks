@@ -152,7 +152,7 @@ run(async () => {
     6,
     () => playing,
   );
-  if (!capture && !query.has('t') && !matchMedia('(prefers-reduced-motion: reduce)').matches) toggle.click();
+  if (!document.body.dataset.wwWork && !capture && !query.has('t') && !matchMedia('(prefers-reduced-motion: reduce)').matches) toggle.click();
   if (capture)
     Object.assign(window, {
       renderAt: (t: number) => {

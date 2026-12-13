@@ -69,6 +69,7 @@ console.log('Prepared projects with frozen-frame preview adapters.');
 
 // Share one cacheable control layer across all published study variants.
 import {projects,additions} from '../src/catalog.ts';
+import {escapeHTML} from '../src/render.ts';
 import {renderGuide} from '../src/discovery.ts';
 const shared=path.join(root,'shared');
 await cp(path.join(shared,'renderer.js'),path.join(output,'shared/renderer.js'));
@@ -80,23 +81,28 @@ const icons=[...symbols.matchAll(/<symbol viewBox="([^"]+)" id="([^"]+)">(.+?)<\
 if(!icons.length)throw Error('Missing Phosphor controls');
 await writeFile(path.join(output,'shared/work-controls.css'),(await readFile(path.join(shared,'work-controls.css'),'utf8'))+'\n'+icons.join('\n'));
 await cp(path.join(shared,'work-controls.js'),path.join(output,'shared/work-controls.js'));
+await cp(path.join(shared,'film-controls.js'),path.join(output,'shared/film-controls.js'));
 for(const project of projects)for(const variant of project.variants){
  const file=path.join(output,variant.path.slice('/experiments/'.length));
  const source=await readFile(file,'utf8');
  let entry=source;
+ // Keep visible film headings in sync with their gallery cards.
+ if(variant.path.includes('/november/')||variant.id==='afterglow'){
+   entry=entry.replace(/<h1>[^<]+<\/h1>/,()=>'<h1>'+escapeHTML(project.title)+'</h1>');
+ }
  if(project.requiresWebGPU){
    const frame=variant.id==='pendulum';
    const match=source.match(/<script type="module"[^>]* src="([^"]+)"><\/script>/);
    if(!frame&&!match)throw Error('Missing module entry for '+variant.id);
-   entry=frame?source.replace('src="../pendulum-runtime/index.html"','data-scene="../pendulum-runtime/index.html"'):source.replace(match[0],'');
-   if(entry===source)throw Error('Missing renderer entry for '+variant.id);
+   entry=frame?entry.replace('src="../pendulum-runtime/index.html"','data-scene="../pendulum-runtime/index.html"'):entry.replace(match[0],'');
+   if(frame?entry.includes('src="../pendulum-runtime/index.html"'):entry.includes(match[0]))throw Error('Missing renderer entry for '+variant.id);
    const boot=`<script type="module" src="/experiments/shared/renderer.js" data-advanced="${match?.[1]??'frame'}" data-movie="${variant.movie}" data-poster="${variant.image}"></script>`;
    entry=entry.replace('</body>',boot+'</body>');
  }
  const markup=/rel=["']icon["']/i.test(entry)?entry:entry.replace('</head>','<link rel="icon" href="/mark.svg"></head>');
  const label=markup.includes('lang="ko"')?'작품 안내':'Work guide';
- const controls=`<button type="button" id="ww-open" aria-label="${label}" title="${label} (?)" aria-haspopup="dialog" aria-controls="ww-guide"></button>${renderGuide(project,variant)}<script type="module" src="/experiments/shared/work-controls.js"></script>`;
+ const controls=`<a id="ww-brand" href="/#project-${project.id}">WONDERWORKS</a><button type="button" id="ww-open" aria-label="${label}" title="${label} (?)" aria-haspopup="dialog" aria-controls="ww-guide"></button>${renderGuide(project,variant)}<script type="module" src="/experiments/shared/work-controls.js"></script>`;
  await writeFile(file,markup.replace('<body',()=>`<body data-ww-work="${variant.id}"`)
-   .replace('</head>','<link rel="stylesheet" href="/experiments/shared/work-controls.css"></head>')
+   .replace('</head>','<link rel="stylesheet" href="/signature.css"><link rel="stylesheet" href="/experiments/shared/work-controls.css"></head>')
    .replace('</body>',()=>controls+'</body>'));
 }

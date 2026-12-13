@@ -14,11 +14,15 @@ export function createGpuPreparation(renderer:T.WebGLRenderer,compile:(root:T.Ob
     for(const value of Object.values(material))if(value instanceof T.Texture&&!value.isRenderTargetTexture)textures.add(value);
    }
   });
+  let slice=performance.now();
   for(const texture of textures){
    if(cancelled())return;
    if(uploaded.has(texture))continue;
    renderer.initTexture(texture);uploaded.add(texture);
-   await new Promise<void>(resolve=>setTimeout(resolve,0));
+   if(performance.now()-slice>=5){
+    await new Promise<void>(resolve=>setTimeout(resolve,0));
+    slice=performance.now();
+   }
   }
   if(!cancelled())await compile(root);
  });

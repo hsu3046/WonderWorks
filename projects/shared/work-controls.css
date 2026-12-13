@@ -184,3 +184,35 @@ body[data-ww-work=lock-in-youth]:is(.hidden,:has(output:not([hidden]))) #ww-open
 @media(max-width:580px){
  body[data-ww-work=lock-in-youth] #ww-open {left:max(14px,env(safe-area-inset-left));top:max(14px,env(safe-area-inset-top))}
 }
+
+/* Reserve the original header space without duplicating home links. */
+body[data-ww-work] header :is(a.brand,a.wordmark,a.studio-brand,a.collection,a.back,a#back),
+body[data-ww-work=foil] header.brand a {visibility:hidden;pointer-events:none}
+body:is([data-ww-work=citrus],[data-ww-work=melon],[data-ww-work=foil],[data-ww-work=bloom],[data-ww-work=prism],[data-ww-work=origami],[data-ww-work=dearly],[data-ww-work=cassette],[data-ww-work=gyeongbokgung]) #ww-brand {color:#292c28;text-shadow:none}
+body[data-ww-work] #chrome header>div:first-child,
+body[data-ww-work=afterglow] header .identity,
+body[data-ww-work=gyeongbokgung] header .row,
+body[data-ww-work=kyoto] header .brand,
+body[data-ww-work=aquarium] #tank-controls .wordmark {margin-top:44px}
+body[data-ww-work=lock-in-youth] #ww-open {top:max(60px,calc(env(safe-area-inset-top) + 46px))}
+body:is(.preview,.hidden-ui,.hide-ui,.ui-hidden,.cinema,[data-capture=true]) #ww-brand,
+body[data-ww-work=lock-in-youth].hidden #ww-brand {visibility:hidden}
+
+/* Scene-specific actions remain available above the shared transport. */
+body.ww-has-player :is(#chrome footer,#chrome #readout,#start-film,#tools footer #clock) {display:none}
+body.ww-has-player[data-ww-work=watershed] nav {bottom:134px;left:auto;right:4%;width:auto;background:none;padding:0}
+body.ww-has-player[data-ww-work=watershed] nav :is(.title,.track,output,.total,#expand) {display:none}
+body.ww-has-player[data-ww-work=kyoto] #transport {bottom:134px;left:auto;padding:0 4%;background:none}
+body.ww-has-player[data-ww-work=kyoto] #transport :is(.time,#full) {display:none}
+body.ww-has-player[data-ww-work=christmas] #tools footer {bottom:140px;background:none}
+body.ww-has-player[data-ww-work=christmas] #tools header {margin-right:190px}
+body.ww-has-player[data-ww-work=kyoto] #stats {margin-right:140px}
+
+body[data-ww-work=pond] #loading {
+  background:linear-gradient(#0a211c66,#0a211c88),url('/media/previews/pond-dream-light-v2.jpg') center/cover #193f36;
+}
+body.ww-has-player[data-ww-work=christmas] #tools footer {display:none}
+@media(max-width:620px){
+ body.ww-has-player[data-ww-work=kyoto] #stats {margin-right:66px}
+ body.ww-has-player[data-ww-work=christmas] #tools header {margin-right:128px}
+}

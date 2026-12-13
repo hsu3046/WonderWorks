@@ -27,7 +27,7 @@ function start() {
   scene.add(camera, woods.group);
   camera.add(owl.root);
   let elapsed = Number.isFinite(Number(frame)) ? Number(frame) : 0;
-  let paused = frame !== null || matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let paused = !!document.body.dataset.wwWork || frame !== null || matchMedia('(prefers-reduced-motion: reduce)').matches;
   const music = sound(
     () => elapsed,
     () => !paused && !document.hidden,
@@ -36,8 +36,23 @@ function start() {
     size = 0,
     request = 0;
 
+  // Use the same clock for manual seeks, the owl and the soundtrack.
+  const timeline = document.createElement('input');
+  timeline.type = 'range';
+  timeline.id = 'canopy-time';
+  timeline.max = String(duration);
+  timeline.step = 'any';
+  timeline.hidden = true;
+  timeline.oninput = () => {
+    elapsed = timeline.valueAsNumber;
+    previous = 0;
+    music.sync();
+    draw();
+  };
+  document.body.append(timeline);
   function draw() {
     const t = ((elapsed % duration) + duration) % duration;
+    timeline.value = String(t);
     const distance = (t * travel) / duration;
     const pose = flight(t);
     camera.rotation.set(

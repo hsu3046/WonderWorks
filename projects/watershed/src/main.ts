@@ -18,9 +18,9 @@ const view = { yaw: 0, tilt: 0, zoom: 1 }
 const pointers = new Map<number, { x: number; y: number }>()
 const reduced = matchMedia('(prefers-reduced-motion: reduce)')
 let renderer: Awaited<ReturnType<typeof createRenderer>> | undefined
-let time = startTime(query.get('t'))
+let time = startTime(query.get('t') ?? (document.body.dataset.wwWork ? '0' : null))
 let previous: { time: number; look: typeof view; elapsed: number; weight: number } | undefined
-let playing = !query.has('still') && !reduced.matches
+let playing = !document.body.dataset.wwWork && !query.has('still') && !reduced.matches
 let request = 0,
   rate = 1,
   lastShot = -1,

@@ -5,3 +5,15 @@
 .sliders label{display:grid;grid-template-columns:1fr auto;gap:0;font-size:11px;opacity:1}
 .sliders input{grid-column:1/-1}
 .sliders output{color:#f4deaa}
+
+/* Keep the trunk clear and let short screens scroll inside the panel. */
+.console{left:auto;right:max(20px,env(safe-area-inset-right));bottom:max(56px,env(safe-area-inset-bottom));transform:none;width:280px;padding:18px;max-height:calc(100dvh - 130px);overflow:auto;overscroll-behavior:contain}
+.weather-options,.actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+.weather-options button,.actions button{font-size:11px;min-height:31px;text-align:left;padding:4px 7px}
+.sliders{display:grid;gap:12px;margin:15px 0}
+.sliders label{width:100%}
+.timeline{gap:10px}
+.season-ticks button{font-size:9px}
+.statistics{top:76px;right:24px}
+@media(max-height:700px){.statistics{display:none}}
+@media(max-width:700px){.console{right:12px;bottom:40px;max-height:39dvh;width:min(270px,90vw);padding:12px}.statistics{display:none}}

@@ -7,13 +7,21 @@ import {projects} from '../projects/gallery/src/catalog.ts';
 const root=resolve(import.meta.dirname,'../projects/gallery/dist'),html=await readFile(resolve(root,'index.html'),'utf8');
 // Lock the public order independently of the catalog so a merge cannot silently drop a work.
 const published = [
- 'shabon','ocean','jelly','chroma','harbor','foliage','pond','lightning','crawler','skyglider',
- 'foil','bloom','prism','dearly','cassette','golden-temple','origami','abduction','last-train',
- 'whiteout','commerce-globe','cocoon','cd-collection','pendulum','quarantine','membrane','tension',
- 'afterglow','koenji','watershed','canopy','christmas','kyoto','gyeongbokgung','lock-in-youth','aquarium',
+  'ocean', 'lightning', 'pendulum',
+  'harbor', 'aquarium', 'pond',
+  'watershed', 'foliage', 'golden-temple',
+  'skyglider', 'canopy', 'tension',
+  'cocoon', 'membrane', 'crawler',
+  'jelly', 'bloom', 'shabon',
+  'foil', 'prism', 'chroma',
+  'origami', 'christmas', 'dearly',
+  'gyeongbokgung', 'kyoto', 'lock-in-youth',
+  'koenji', 'cassette', 'cd-collection',
+  'commerce-globe', 'afterglow', 'whiteout',
+  'abduction', 'quarantine', 'last-train',
 ];
 assert.deepEqual(projects.map(p=>p.id),published,'Published works in gallery order');
-assert.deepEqual(projects.map(p=>p.number),Array.from({length:36},(_,i)=>String(i+1).padStart(2,'0')));
+assert.deepEqual(projects.map(p=>p.number).sort(),Array.from({length:36},(_,i)=>String(i+1).padStart(2,'0')));
 assert.match(html,/anyone can use AI to create a masterpiece of their own/);
 assert.deepEqual(Array.from(html.matchAll(/class="artwork-open" href="([^"]+)" data-work="([^"]+)"/g),m=>[m[2],m[1]]),
  projects.map(p=>[p.id,p.variants[0].path]),'Artwork destinations and order');
@@ -128,3 +136,13 @@ for (const path of ['404.html', 'experiments/november/pendulum-runtime/index.htm
  assert.match(await artifact(path), /<meta name="robots" content="noindex"/);
 }
 console.log(`Static SEO and asset checks passed for ${projects.length} works, ${variants.length} guides and ${pages.length} canonical pages.`);
+
+for(const path of ['/', ...projects.flatMap(p=>p.variants.map(v=>v.path))]){
+ const document=path==='/'?html:await readFile(resolve(root,'.'+path),'utf8');
+ assert.equal(document.match(/id="ww-brand"/g)?.length,1,path);
+ assert.ok(document.includes('/signature.css'),path);
+ if(path.includes('/jelly/')){
+   assert.match(document,/<html lang="en"/);
+   assert.doesNotMatch(document,/dani-wordmark|[가-힣]/);
+ }
+}

@@ -4,12 +4,12 @@ import {readdir} from 'node:fs/promises';
 import {projects,additions} from '../projects/gallery/src/catalog.ts';
 import {tagsById,validateTags} from '../projects/gallery/src/tags.ts';
 
-assert.deepEqual(Object.keys(tagsById),projects.slice(0,projects.length-additions.length).map(w=>w.id));
+assert.deepEqual(Object.keys(tagsById),projects.filter(p=>!additions.includes(p)).sort((a,b)=>Number(a.number)-Number(b.number)).map(w=>w.id));
 const ids=new Set(projects.map(p=>p.id)),variants=projects.flatMap(p=>p.variants);
 for(const key of ['id','path','movie'])assert.equal(new Set(variants.map(v=>v[key])).size,variants.length,key);
 const numbers=new Set();
-for(const [i,p] of projects.entries()){
- assert.ok(Number(p.number)>Number(projects[i-1]?.number??0),'Work numbers must increase');
+for(const p of projects){
+ assert.ok(!numbers.has(p.number),'Duplicate work number '+p.number);
  numbers.add(p.number);
  assert.ok(p.variants.length>0);
  if(p.requiresWebGPU)assert.deepEqual(p.tags.environment,['WebGPU'],p.id);

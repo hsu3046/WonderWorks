@@ -11,11 +11,6 @@ const localized: Record<string, { name: string; description: string; specs: Proj
     description: '물고기 한 마리를 따라 수초 사이를 헤엄치거나 나만의 수조를 꾸며 보세요. 돌과 유목을 배치하고 물살과 조명을 바꿀 수 있습니다.',
     specs: [['수조', '시작 시 82마리 · 최대 160마리'], ['꾸미기', '물고기 모델 180개 · 장식 27개 · 조명 4종'], ['관찰', '물고기를 눌러 추적 · 드래그로 이동 · 휠이나 핀치로 확대']],
   },
-  citrus: {
-    name: 'Fruit Jelly · 말랑한 귤 한 조각',
-    description: '귤 젤리의 한쪽을 잡아당겼다 놓아 보세요. 젤리의 단단함과 흔들림을 바꾸며 모양과 부피가 어떻게 달라지는지 살펴볼 수 있습니다.',
-    specs: [['조작', '드래그로 당기기 · 스페이스바로 튕기기'], ['관찰', '구조 보기 · 부피 유지율 · 들린 높이']],
-  },
   crawler: {
     name: 'Web Crawler · 문장을 먹는 거미',
     description: '샘플 문서나 공개 웹페이지를 열고 단어를 눌러 거미에게 건네보세요. 거미가 글줄을 타고 움직이며 단어나 문장을 먹습니다.',
@@ -24,6 +19,12 @@ const localized: Record<string, { name: string; description: string; specs: Proj
 };
 
 function details(project: Project, variant: Variant) {
+  if (variant.id === 'citrus') return {
+    name: 'Fruit Jelly · Citrus',
+    lang: 'en',
+    description: 'Pull the citrus slice and release it. Adjust the firmness and damping to change how it springs back.',
+    specs: [['Controls', 'Drag to stretch or press Space to bounce.'], ['Inspect', 'Show the mesh and track volume and lift.']],
+  };
   if (variant.id === 'melon') return {
     name: 'Fruit Jelly · Watermelon',
     lang: 'en',

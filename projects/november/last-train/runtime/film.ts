@@ -206,7 +206,7 @@ export function film(
   composer.addPass(lens);
   const reducedMotion = matchMedia('(prefers-reduced-motion:reduce)');
   let time = 0,
-    playing = !reducedMotion.matches,
+    playing = !document.body.dataset.wwWork && !reducedMotion.matches,
     soundOn = false;
   const sound = ambience();
   let savedFrame = -1;

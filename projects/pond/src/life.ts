@@ -1,18 +1,18 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 import * as T from 'three';
-import {createKoi} from './koi';
+import {createKoi,type loadKoi} from './koi';
 import {createFrog} from './frog';
 import {fishSpecies} from './fish-species';
 import {createFishMotion} from './fish-motion';
 import {createInsects} from './insects';
 import {createLilies} from './lilies';
 import {rng,tau,uTime} from './shared';
-export async function createLife(scene:T.Scene,ripple:(x:number,z:number,strength?:number)=>void){
+export async function createLife(scene:T.Scene,ripple:(x:number,z:number,strength?:number)=>void,models:ReturnType<typeof loadKoi>){
  const r=rng(928),count=fishSpecies.length,seeds=new Float32Array(count);
  for(let i=0;i<count;i++){seeds[i]=r()*tau;}
  const sizes=Array.from({length:count},(_,i)=>{const [min,max]=fishSpecies[i%fishSpecies.length]!.scale;return T.MathUtils.lerp(min,max,r());});
  const pads=createLilies(scene);
- const loaded=await Promise.allSettled([createKoi(scene,sizes),createFrog(scene,pads,ripple),createInsects(scene,pads)]);
+ const loaded=await Promise.allSettled([createKoi(scene,sizes,models),createFrog(scene,pads,ripple),createInsects(scene,pads)]);
  const failed=loaded.find(r=>r.status==='rejected');if(failed?.status==='rejected')throw failed.reason;
  const fish=(loaded[0] as PromiseFulfilledResult<Awaited<ReturnType<typeof createKoi>>>).value;
  const frog=(loaded[1] as PromiseFulfilledResult<Awaited<ReturnType<typeof createFrog>>>).value;
