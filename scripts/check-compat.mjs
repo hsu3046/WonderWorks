@@ -67,6 +67,7 @@ try {
   }
   // Adapter rejection after the authored renderer has started should not loop.
   const page=await browser.newPage();
+  page.on('pageerror',e=>issues.push(['adapter rejection',e.message]));
   const work=works.find(w=>w.id==='afterglow');
   await page.evaluateOnNewDocument(()=>Object.defineProperty(navigator,'gpu',{value:{requestAdapter:async()=>null}}));
   await page.emulateMediaFeatures([{name:'prefers-reduced-motion',value:'reduce'}]);
