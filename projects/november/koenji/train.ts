@@ -121,9 +121,30 @@ async function vestibule(k: Kit) {
     map.colorSpace = T.SRGBColorSpace;
     map.anisotropy = 8;
   }
-  const height = 1.78;
-  const figure = new T.MeshBasicMaterial({ map: passenger, alphaTest: 0.35 });
-  k.face(figure, -6.07, 0.009 + height / 2, 2.105, (height * 2) / 3, height, 1.33);
+  // Shallow, fixed relief in metres. The raised hand and front boot are closest,
+  // while the ponytail and coat trail behind. Keep the heels on the floor.
+  const height = 1.735;
+  const relief = new T.PlaneGeometry((height * 2) / 3, height, 80, 120);
+  const vertices = relief.getAttribute('position');
+  const uv = relief.getAttribute('uv');
+  for (let i = 0; i < vertices.count; i++) {
+    const u = uv.getX(i),
+      v = 1 - uv.getY(i);
+    const oval = (x: number, y: number, w: number, h: number) =>
+      Math.exp(-(((u - x) / w) ** 2 + ((v - y) / h) ** 2));
+    const head = oval(0.47, 0.088, 0.092, 0.104);
+    const hand = oval(0.278, 0.188, 0.071, 0.111);
+    const body = oval(0.48, 0.34, 0.23, 0.32);
+    const boot = oval(0.42, 0.936, 0.057, 0.154);
+    const scarf = oval(0.735, 0.206, 0.11, 0.15);
+    vertices.setZ(i, 0.094 * head + 0.176 * hand + 0.086 * body + 0.137 * boot - 0.067 * scarf);
+  }
+  const figure = new T.MeshBasicMaterial({
+    map: passenger,
+    alphaTest: 0.4,
+    alphaToCoverage: true,
+  });
+  k.put(relief, figure, -6.07, 0.018 + height / 2, 2.075, 1, 1, 1, new T.Euler(0, 1.33, 0));
   // Floor contact and the soft pool of shade cast toward the threshold.
   const shadow = art(256, 256, (c) => {
     const fade = c.createRadialGradient(128, 128, 0, 128, 128, 125);
@@ -135,7 +156,7 @@ async function vestibule(k: Kit) {
   });
   shadow.transparent = true;
   shadow.depthWrite = false;
-  k.face(shadow, -6.04, 0.023, 2.15, 0.49, 0.29, 0, -Math.PI / 2);
+  k.face(shadow, -5.98, 0.023, 2.17, 0.49, 0.29, 0, -Math.PI / 2);
   k.face(shadow, -5.77, 0.021, 2.04, 1.37, 0.48, 0.31, -Math.PI / 2);
   k.box(steel, -4.52, 0.017, 2.5, 0.19, 0.023, 1.31);
   for (const dx of [-0.061, -0.025, 0.011, 0.047]) k.box(coal, -4.52 + dx, 0.03, 2.5, 0.009, 0.005, 1.31);

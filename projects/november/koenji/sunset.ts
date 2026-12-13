@@ -239,7 +239,7 @@ function dust(world: T.Scene, direction: T.Vector3) {
   };
 }
 
-export function sunset(world: T.Scene) {
+export function sunset(world: T.Scene, capture = false) {
   const direction = point(0.745, 0.354, -1).normalize();
   const sun = new T.DirectionalLight(0xffc687, 15.2);
   sun.target.position.set(0, 1, -37);
@@ -260,7 +260,11 @@ export function sunset(world: T.Scene) {
       depthWrite: false,
       uniforms: { sun: { value: direction } },
       vertexShader: `varying vec3 ray;
-  void main(){ray=position-cameraPosition;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+  void main(){
+    // Both the moving film camera and the stationary reflection probe use world-space rays.
+    ray=(modelMatrix*vec4(position,1.)).xyz-cameraPosition;
+    gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+  }`,
       fragmentShader: heaven,
     }),
   );
@@ -349,7 +353,10 @@ export function sunset(world: T.Scene) {
       shutter.set(pan / 150, tilt / 150, Math.tan((fov * Math.PI) / 360));
     },
     setDrawingBufferSize(w: number, h: number, ratio: number) {
-      const scale = Math.min(ratio, Math.sqrt(2100000 / (w * h)));
+      // A capture viewport specifies output pixels directly, up to QHD.
+      const scale = capture
+        ? Math.min(1, Math.sqrt((2560 * 1440) / (w * h)))
+        : Math.min(ratio, Math.sqrt(2100000 / (w * h)));
       renderer.setDrawingBufferSize(w, h, scale);
       frame.setSize(canvas.width, canvas.height);
       for (const target of [bright, mid, bloom])

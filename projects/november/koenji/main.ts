@@ -16,7 +16,10 @@ import { view, duration, leadIn } from './walk';
 run(async () => {
   const world = new T.Scene(),
     camera = new T.PerspectiveCamera(58, 1, 0.04, 160);
-  const lens = sunset(world);
+  const query = new URLSearchParams(location.search);
+  const capture = query.has('capture');
+  if (capture) document.body.dataset.capture = 'true';
+  const lens = sunset(world, capture);
   const k = new Kit();
   const platformDoors = platform(k).mount(world, 1.214, -0.118);
   signs(k);
@@ -25,9 +28,6 @@ run(async () => {
   k.build(world);
   district(world);
   const approach = await train(world);
-  const query = new URLSearchParams(location.search);
-  const capture = query.has('capture');
-  if (capture) document.body.dataset.capture = 'true';
   let time = clamp(Number(query.get('t')) || 0, 0, duration),
     playing = false,
     requested = false;
