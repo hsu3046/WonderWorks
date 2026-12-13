@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// © 2026 KnowAI. CPU reference solver; no rendering or browser dependencies.
+// © 2026 AIB Inc. CPU reference solver; no rendering or browser dependencies.
 export const STEP = 1 / 240;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const dot = (a,b) => a[0]*b[0]+a[1]*b[1]+a[2]*b[2];

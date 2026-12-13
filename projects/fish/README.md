@@ -1,4 +1,4 @@
-# Ocean Shoal · WebGPU
+# Silver Current
 
 6,144마리 물고기가 수중에서 유영하는 독립 작품. [참조 사이트](https://threejs-fish.vercel.app/)와 사용자 녹화를 바탕으로 새로 작성했습니다. 물고기·바위·해초·수면·굴절광은 코드로 생성하며 외부 모델, 이미지, API를 사용하지 않습니다.
 
@@ -50,10 +50,10 @@ npm run preview
 - 렌더 버퍼는 최대 약 180만 픽셀, DPR 1.5로 제한합니다. 숨김·일시정지 시 프레임 루프를 중단하도록 구성합니다.
 - 원본 소스가 없는 영상 기반 재구현입니다. 원본과 동일한 알고리즘·궤적·픽셀 결과를 보장하지 않습니다. 집광 무늬와 빛줄기는 실시간 근사입니다.
 
-검증: [빛·군집·카메라 개선 검증](../../docs/validation/fish/v2/RESULTS.md), [초기 상세 기록](../../docs/validation/fish/RESULTS.md), [참조 분석](../../docs/REFERENCE_FISH_ANALYSIS.md).
+[참조 분석](../../docs/REFERENCE_FISH_ANALYSIS.md) · [배경 음악 출처](../gallery/SOURCE_NOTICE.md#music-and-sound)
 
 ## 라이선스
 
-새로 작성한 코드와 절차적 에셋: GNU GPL v3, Copyright © 2026 KnowAI (https://knowai.space). [LICENSE](LICENSE).
+새로 작성한 코드와 절차적 에셋: GNU GPL v3, Copyright © 2026 AIB Inc. (https://www.aib.vote). [LICENSE](LICENSE).
 
 Three.js는 MIT, TypeScript는 Apache-2.0, Vite는 MIT이며 각 패키지의 라이선스를 따릅니다. 참조 사이트의 원본 코드·모델·이미지는 포함하지 않습니다.

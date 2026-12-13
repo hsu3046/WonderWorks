@@ -22,4 +22,4 @@ Integration changes are limited to import-map, asset and test vendor paths and t
 node --test citrus/physics.test.mjs melon/geometry.test.mjs melon/activity.test.mjs jelly-shared/grabs.test.mjs jelly-shared/surface.test.mjs jelly-shared/native.test.mjs
 ```
 
-GNU GPL v3. Copyright © 2026 KnowAI (https://knowai.space). Three.js and fonts retain their bundled licenses.
+GNU GPL v3. Copyright © 2026 AIB Inc. (https://www.aib.vote). Three.js and fonts retain their bundled licenses.

@@ -1,4 +1,26 @@
-# A Day at Gyeongbokgung (경복궁)
+# Gyeongbokgung in 1889
+
+## Interactive gallery
+
+The Wonderworks gallery renders the palace in Three.js and WebGL 2. START begins a 60-second tour, synchronized to the original soundtrack. The ten archive plates open independently of playback. Play Scene moves the camera and score to the selected chapter.
+
+Drag to look around, scroll or pinch to zoom, or use the arrow keys and +/−. The tour pauses when you take control. Use WASD to move within the current scene, R to reset the view, and Play to resume the camera path. Each exterior shot limits the field of view to its mountain panorama, including the sky reflected in the pond. Zooming in gives you more room to pan. Each chapter has a limited travel radius. The sets are built for the ten viewpoints and have no collision system.
+
+With Web Audio, pausing freezes the view immediately and lets the score fade out over 0.55 seconds. Resuming fades the music back in from the paused position.
+
+The gallery uses the checked-in files in `realtime/`. It loads the MP4 only if WebGL 2, floating-point render targets or gzip decompression are unavailable, or if scene initialization fails. Append `?film=1` to test the recording. The original offline viewer still works without a server.
+
+To refresh the web assets after editing the master, run this command from the repository root with Blender 5.2 and cwebp on PATH.
+
+```sh
+blender --background --factory-startup --disable-autoexec projects/gyeongbokgung/watch/Gyeongbokgung.blend --python-exit-code 1 -P projects/gyeongbokgung/export_web.py
+node projects/gallery/scripts/prepare-works.mjs
+npm run build --prefix projects/gallery
+```
+
+The exporter stores quantized mesh data, shared geometry, per-object transforms and the camera path in a gzip stream. Textures come from the packed master. The runtime interpolates camera poses between cuts, uses a reflection pass for the pond and shades contact shadows from depth. Materials, lighting, water and cloth simulation differ from the offline render. The gallery supplies the local Three.js modules and shared transport.
+
+## Offline film
 
 Open index.html in this directory after cloning the repository, or open the top-level index.html after extracting the offline ZIP. The repository includes a smaller 1080p encode in watch/ with the original audio, along with the packed Blender scene, stereo mix and research plates. The build below creates the higher-bitrate master and a self-contained archive in a fresh output directory.
 
@@ -8,9 +30,9 @@ The master runs for 60 seconds at 1920 × 1080 and 24 fps. It contains 1,440 ind
 
 ## Scene and music
 
-Gyeongbokgung.blend has a 24 fps camera, animated lights, four layered landscape views and packed textures. The viewer loops after playback starts. During the last two seconds, dusk dissolves into 48 extra frames that lead directly into the morning camera move. The wind, opening resonance and tail of the room reverb continue across the join. The music and dissolve are applied in postproduction. To repeat the standalone MP4, enable repeat in your player. Soundtrack.wav contains the 48 kHz stereo mix. Courtyard.wav contains the ambience alone. The instrument recordings and Hong Chang-nam’s (홍창남) voice are in source/music.
+Gyeongbokgung.blend has a 24 fps camera, animated lights, four layered landscape views and packed textures. The viewer loops after playback starts. During the last two seconds, dusk dissolves into 48 extra frames that lead directly into the morning camera move. The wind, opening resonance and tail of the room reverb continue across the join. The music and dissolve are applied in postproduction. To repeat the standalone MP4, enable repeat in your player. Soundtrack.wav contains the 48 kHz stereo mix. Courtyard.wav contains the ambience alone. The instrument recordings and Hong Chang-nam’s (홍창남) voice are in [music](music/).
 
-See docs/gyeongbokgung/REFERENCE.md in the repository or REFERENCE.md in the archive for the archival evidence and the interpretive choices, PROMPTS.md for the landscape and decorative artwork, and SOURCE_NOTICE.md for permissions and credits.
+See the [research notes](../../docs/gyeongbokgung/REFERENCE.md), [artwork prompts](PROMPTS.md) and [source credits](SOURCE_NOTICE.md).
 
 ## The crossing
 
@@ -31,7 +53,7 @@ python3 master.py "$OUT"
 python3 sound.py "$OUT"
 python3 score.py "$OUT"
 python3 finish.py "$OUT"
-tsc --strict --target ES2021 --lib ES2021,DOM --module preserve --moduleDetection legacy --outDir "$OUT/release" viewer.ts
+tsc --strict --target ES2021 --lib ES2021,DOM --module preserve --moduleDetection legacy --outDir "$OUT/release" chapters.ts viewer.ts
 python3 bundle.py "$OUT"
 ```
 

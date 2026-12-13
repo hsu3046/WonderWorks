@@ -1,5 +1,5 @@
 import { nativeShader } from './native-shader';
-// SPDX-License-Identifier: GPL-3.0-only — Copyright 2026 KnowAI
+// SPDX-License-Identifier: GPL-3.0-only — Copyright 2026 AIB Inc.
 import { Fn, If, Loop, cross, dot, float, instanceIndex, instancedArray, length, normalize, uint, vec3 } from 'three/tsl';
 import { FISH_COUNT, randomGenerator, type OceanUniforms } from './shared';
 

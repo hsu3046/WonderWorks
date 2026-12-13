@@ -18,14 +18,14 @@ try{
   const motion=value=>page.emulateMediaFeatures([{name:'prefers-reduced-motion',value}]);
   await motion('reduce');
   await page.goto('http://127.0.0.1:'+Number(process.argv[2]||4175)+'/',{waitUntil:'load'});
-  await page.waitForSelector('.preview-hint:not([hidden])');
-  assert.equal(await page.$$eval('.preview-hint:not([hidden])',nodes=>nodes.length),projects.length);
+  await page.waitForSelector('.artwork-open');
+  assert.equal(await page.$$eval('.artwork-open',nodes=>nodes.length),projects.length);
   assert.equal(requests.length,0);
   assert.ok(await page.$$eval('.solid-button,.outline-button',links=>links.every(link=>link.getBoundingClientRect().height===36)));
   assert.equal(await page.$('.artwork .format'),null);
   assert.equal(await page.$$eval('.work-detail .format',nodes=>nodes.length),projects.filter(p=>p.requiresWebGPU).length);
   assert.equal(await page.$('#explorer :is(input,output,small,[data-view],[data-match])'),null);
-  assert.ok(await page.$$eval('.preview-label',nodes=>nodes.every(n=>n.textContent==='Preview')));
+  assert.equal(await page.$('.preview-hint,.preview-label'),null);
   assert.deepEqual(await page.$eval('#projects',grid=>{
     const style=getComputedStyle(grid);
     return [style.gridTemplateColumns.split(' ').length,style.rowGap];
@@ -100,13 +100,17 @@ try{
   });
   assert.deepEqual(order,projects.map(p=>[p.id,p.variants[0].path,p.variants[0].path,'project-'+p.id]));
   console.log(order.length,'cards, links and posters verified');
-  const host='[data-project="jelly"]', button=host+' .preview-hint';
+  const host='[data-project="jelly"]', button=host+' .artwork-open';
   const started=(id,selector=host)=>page.waitForFunction((host,id)=>{const v=document.querySelector(host+' video');
    return document.querySelectorAll('video').length===1&&v?.currentSrc.includes(id)&&!v.paused&&v.duration===({'fruit-jelly':6,melon:3,aquarium:12,'lock-in-youth':16})[id]&&v.currentTime>.1;
   },{timeout:8000},selector,id);
   const stopped=()=>page.waitForFunction(()=>!document.querySelector('.artwork video'),{timeout:3000});
   await page.$eval(host,e=>e.scrollIntoView({block:'center',behavior:'instant'}));
   const activate=sel=>touch?page.tap(sel):page.click(sel);
+  const toggle=async sel=>{
+   await page.focus(sel);
+   await page.keyboard.press('Space');
+  };
   const scrollTo=sel=>page.$eval(sel,e=>e.scrollIntoView({block:'start',behavior:'instant'}));
   const visiblePlaying=()=>page.waitForFunction(()=>{
    const visible=[...document.querySelectorAll('.artwork')].filter(el=>{
@@ -122,28 +126,34 @@ try{
   assert.equal(requests.length,0);
   await motion('no-preference');
   await visiblePlaying();
-  const first='[data-project="watershed"]';
-  await activate(first+' .preview-hint');
+  const first='[data-project="'+projects[0].id+'"]';
+  const second='[data-project="'+projects[1].id+'"]';
+  await toggle(first+' .artwork-open');
   assert.ok(await page.$eval(first+' video',v=>v.paused));
-  assert.ok(await page.$eval('[data-project="kyoto"] video',v=>!v.paused));
-  await scrollTo('#project-cassette');
+  assert.ok(await page.$eval(second+' video',v=>!v.paused));
+  await scrollTo('#project-'+projects.at(-3).id);
   await visiblePlaying();
   assert.equal(await page.$(first+' video'),null);
   await scrollTo('#projects');
-  await page.waitForSelector('[data-project="kyoto"].video-ready');
+  await page.waitForSelector(second+'.video-ready');
   assert.equal(await page.$(first+' video'),null);
-  await activate(first+' .preview-hint');
+  await toggle(first+' .artwork-open');
   await visiblePlaying();
   await scrollTo('#credits');await stopped();
   await motion('reduce');
   await page.$eval(host,e=>e.scrollIntoView({block:'center',behavior:'instant'}));
   console.log('Visible previews play together, pause separately and unload offscreen');
-  if(touch)await page.tap(button);
+  if(touch){
+   const {x,y}=await page.$eval(button,el=>{const r=el.getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2}});
+   await page.touchscreen.touchStart(x,y);
+   await new Promise(r=>setTimeout(r,550));
+   await page.touchscreen.touchEnd();
+  }
   else{
     await page.hover(host);
     await new Promise(r=>setTimeout(r,350));
     assert.equal(await page.$('.artwork video'),null);
-    await page.focus(button);await page.keyboard.press('Enter');
+    await toggle(button);
   }
   await started('fruit-jelly');
   assert.ok(await page.$$eval('.work-tags .expand',nodes=>nodes.every(b=>b.textContent==='More')));
@@ -155,8 +165,8 @@ try{
   assert.equal(await page.$eval('#project-jelly .expand',b=>b.textContent),'More');
   assert.equal(await page.$eval('.variant-picker',el=>el.checkVisibility()),false);
   assert.ok(await page.$$eval('[data-work=jelly]',links=>links.length===2&&links.every(a=>a.href.includes('melon'))));
-  await activate(button);await started('melon');
-  await activate(button);await stopped();
+  await toggle(button);await started('melon');
+  await toggle(button);await stopped();
   const count=async n=>assert.equal(await page.$$eval('.project-card:not([hidden])',a=>a.length),n);
   const tag=t=>activate('#options [data-tag="'+t+'"]');
   const group=n=>activate('.tag-tabs button:nth-child('+n+')');
@@ -166,7 +176,7 @@ try{
   await tag('Water');await group(2);await tag('Observe');await count(matches('Water','Observe'));
   await tag('Create');await count(matches('Water','Observe','Create'));
   assert.equal(await page.$eval('#project-aquarium',card=>card.hidden),false);
-  await activate('#project-aquarium .preview-hint');
+  await toggle('#project-aquarium .artwork-open');
   await started('aquarium','[data-project="aquarium"]');
   await activate('#picked [data-remove="Create"]');await stopped();
   await count(matches('Water','Observe'));
@@ -184,7 +194,7 @@ try{
   await group(1);await tag('Architecture');await tag('Materials');await tag('Light');
   await count(matches('Architecture','Materials','Light'));
   assert.equal(await page.$eval('#project-lock-in-youth',card=>card.hidden),false);
-  await activate('#project-lock-in-youth .preview-hint');
+  await toggle('#project-lock-in-youth .artwork-open');
   await started('lock-in-youth','[data-project="lock-in-youth"]');
   await activate('#explorer [data-clear]');await stopped();
   await tag('Food');await count(matches('Food'));

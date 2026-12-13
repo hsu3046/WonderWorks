@@ -1,7 +1,7 @@
 import {GrabContacts} from '../jelly-shared/grabs.js';
 import {updateNormals} from '../jelly-shared/surface.js';
 // SPDX-License-Identifier: GPL-3.0-only
-// © 2026 KnowAI. Original citrus surface + CPU XPBD prototype.
+// © 2026 AIB Inc. Original citrus surface + CPU XPBD prototype.
 import * as THREE from 'three';
 import {nativeMode,nativeActive,connectNative} from '../jelly-shared/native.js';
 import {SoftBody,createSkin,STEP} from './physics.js';

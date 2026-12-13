@@ -2,7 +2,7 @@
   "name": "golden-temple",
   "version": "1.0.0",
   "description": "A photoreal golden-hour Japanese temple complex built entirely in code with Three.js (no models, textures or HDRIs), rendered offline into a 70-second 1080p60 film.",
-  "license": "MIT",
+  "license": "(MIT AND GPL-3.0-only)",
   "author": "Leon Lin",
   "private": true,
   "type": "module",

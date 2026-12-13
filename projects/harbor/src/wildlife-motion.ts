@@ -1,16 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // © 2026 AIB Inc. https://www.aib.vote
 export const WHALE_PERIOD=36;
-export const WHALE_SCALE=2.5;
-export const WHALE_IMPACT_PHASE=28.6;
+export const WHALE_SCALE=3.75;
 const smooth=(x:number)=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);};
 /** A long surface passage, then a head-first dive with the flukes raised last. */
 export function whaleMotion(time:number){
  const phase=((time+5)%WHALE_PERIOD+WHALE_PERIOD)%WHALE_PERIOD;
  const emergence=smooth(phase/5),descent=smooth((phase-22)/9);
+ // The back rolls below the water before the tail reaches full extension.
+ const arch=.52*smooth((phase-18)/5)*(1-smooth((phase-25)/4));
  const a=time*.014;
  const breathStart=phase>=14?14:5,breathAge=phase-breathStart;
- return {phase,x:14+Math.sin(a)*4,z:-30+Math.cos(a)*2,y:-11+emergence*10.35-descent*10.35,
+ return {phase,x:8+Math.sin(a)*4,z:-40+Math.cos(a)*2,y:WHALE_SCALE*(-4.4+(emergence-descent)*4.14-arch),
   heading:Math.atan2(4*Math.cos(a),-2*Math.sin(a)),pitch:.025+smooth((phase-18)/7)*.94,
   spout:breathAge>0&&breathAge<5?breathAge/5:-1,
   tailLift:Math.sin(smooth((phase-20)/9)*Math.PI)*.5,visible:phase>.1&&phase<31.5};

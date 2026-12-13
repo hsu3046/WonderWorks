@@ -1,4 +1,4 @@
-# Foil Studio
+# Gilded Invitations
 
 A picture, a little shimmer, a letter inside. Independent Wonderworks study inspired by [Ann Nguyen (@ann_nnng)](https://x.com/ann_nnng)'s supplied Foil Studio recording.
 
@@ -17,7 +17,7 @@ Links contain the card data in the URL fragment, including a JPEG preview up to 
 
 Source, artwork and documentation: GNU GPL v3, © 2026 [AIB Inc.](https://www.aib.vote). Original implementation and procedurally drawn botanical samples; no original source, fonts or artwork were copied from the recording. Three.js retains its MIT license.
 
-See [implementation and validation](../../docs/foil/ARCHITECTURE.md). Registered as study 11 in the Wonderworks gallery; the root build packages its experience and source ZIP.
+See [implementation and validation](../../docs/foil/ARCHITECTURE.md).
 
 ## Wedding collection
 

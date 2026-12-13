@@ -6,7 +6,7 @@ type Study = Pick<
   'id' | 'number' | 'title' | 'subtitle' | 'description' | 'color' | 'tech' | 'specs'
 > & {
   author?: string;
-  originalCode?: boolean;
+  credit?: 'Original code by' | 'Web simulation by';
   licenseText?: string;
 };
 const entries: Study[] = [
@@ -22,7 +22,7 @@ const entries: Study[] = [
       'Walk through a rain-dark filling station. A white van sits outside the shop. Across the road, a ring of lights stops over the pasture.',
     specs: [
       ['Running time', '76 seconds'],
-      ['Playback', 'Scrub · Pause · Sound'],
+      ['Playback', 'Drag to look · R to center · Scrub · Pause · Sound'],
     ],
   },
   {
@@ -37,7 +37,7 @@ const entries: Study[] = [
       'Ride in an empty Japanese train under fluorescent lights. Follow the camera to the sliding doors and the second carriage suspended over the water.',
     specs: [
       ['Running time', '53.5 seconds'],
-      ['Playback', 'Scrub · Pause · Sound'],
+      ['Playback', 'Drag to look · R to center · Scrub · Pause · Sound'],
     ],
   },
   {
@@ -64,7 +64,7 @@ const entries: Study[] = [
     color: '#aed7f2',
     tech: ['Three.js', 'WebGPU / WebGL2', 'Inverse kinematics'],
     description:
-      'Carve the quarter-pipes, roll over the painted mound and line up an ollie with the rails. Land on the concrete for 100 points or lock into a grind for 250.',
+      'Carve the quarter-pipes, roll over the painted mound and line up an ollie with the rails.',
     specs: [
       ['Controls', 'Arrow keys or WASD · Space to jump · Drag to steer'],
       ['Skating', 'Steer · Push · Brake · Ollie · Grind'],
@@ -79,10 +79,10 @@ const entries: Study[] = [
     author: '@akella',
     tech: ['Three.js', 'Procedural fibres', 'Additive light'],
     description:
-      'Tap one of nine silk cocoons to kindle an amber glow. Watch the threads take its weight and snap one by one, or scrub through the fall in macro view.',
+      'Tap one of nine silk cocoons to kindle an amber glow. Watch the threads take its weight and snap one by one, or scroll closer to inspect the falling silk.',
     specs: [
       ['Sequence', '26-second loop'],
-      ['Interaction', 'Tap to release · Drag to look · Macro · Scrub'],
+      ['Interaction', 'Tap to release · Drag to look · Scroll to zoom · Scrub'],
     ],
   },
   {
@@ -108,7 +108,7 @@ const entries: Study[] = [
     subtitle: 'Two chrome pendulums in the nave at Amiens.',
     color: '#dfc59b',
     author: '@mrdoob',
-    originalCode: true,
+    credit: 'Original code by',
     licenseText: 'Original code: MIT · mrdoob. Wonderworks integration: GPL v3 · AIB Inc.',
     tech: ['Three.js', 'WebGPU', 'GPU radiosity'],
     description:
@@ -126,12 +126,11 @@ const entries: Study[] = [
     subtitle: 'A body camera in a sealed corridor.',
     color: '#a4afa7',
     author: '@BlendiByl',
-    tech: ['Three.js', 'WebRTC data channels', 'First-person controls'],
+    tech: ['Three.js', 'First-person controls'],
     description:
-      'Hold out against waves in an abandoned building. Play solo or exchange room codes with up to three guests.',
+      'Hold out against waves in an abandoned building.',
     specs: [
-      ['Room', '1–4 players · Host-authoritative waves'],
-      ['Controls', 'Walk · Look · Fire'],
+      ['Controls', 'Drag or use WASD to look · Arrow keys to walk'],
     ],
   },
   {
@@ -156,6 +155,7 @@ const entries: Study[] = [
     subtitle: 'A plucked thread calls the spiders.',
     color: '#c3c998',
     author: '@ajc_builds',
+    credit: 'Web simulation by',
     licenseText:
       'Web physics, weather and garden geometry © Adam Chernick (MIT). Local rendering © AIB Inc. (GPL v3).',
     tech: ['Three.js', 'Position-based dynamics', 'Instanced dew'],
@@ -168,7 +168,7 @@ const entries: Study[] = [
   },
 ];
 export const novemberStudies: Project[] = entries.map(
-  ({ author, originalCode, licenseText, ...entry }) => {
+  ({ author, credit, licenseText, ...entry }) => {
     const account = author?.slice(1).split(' ')[0];
     const image = '/media/previews/' + entry.id + '.jpg';
     const path = '/experiments/november/' + entry.id + '/index.html';
@@ -179,7 +179,7 @@ export const novemberStudies: Project[] = entries.map(
       attribution:
         author
           ? {
-              label: originalCode ? 'Original code by' : 'Inspired by',
+              label: credit ?? 'Inspired by',
               name: author,
               url: 'https://x.com/' + account,
             }

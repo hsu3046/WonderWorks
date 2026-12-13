@@ -2,11 +2,10 @@
 body[data-ww-work=lightning] #app :is(header,.stage-label,footer,.fineprint),
 body[data-ww-work=pond] #ui :is(header,footer),
 body[data-ww-work=harbor] :is(header.hud,footer.hud),
-body[data-ww-work=skyglider] #ui :is(header,footer,.place,.flight-actions,.flight-progress),
+body[data-ww-work=skyglider] #ui :is(header,footer,.place,.flight-actions,.flight-progress,.tools,.telemetry),
 body[data-ww-work=foliage] #app :is(header,.botanical,.year-label,footer),
 body[data-ww-work=shabon] :is(#snd,#menuBtn),
 body[data-ww-work=lock-in-youth] #tools,
-body[data-ww-work=gyeongbokgung] main :is(header,footer),
 body[data-ww-work=golden-temple]>:is(#controls,#hud),
 body[data-ww-work] #chrome header :is(#number,#byline),
 body.ww-studio :is(body>header,#app>header,.world-bottom,.scene-caption,.specimen,.collection-caption,.card-caption,.stage-top,.stage-bottom,.desk-footer,.vertical,.reader-metadata,.reader-end,.scene-label,.browser-bar),
@@ -19,7 +18,7 @@ body[data-ww-work] #ww-guide :is(.instrument-heading,.panel-heading:not(:has(but
 body[data-ww-work] #ww-guide [hidden] {display:none!important}
 
 #ww-guide .ww-scene {display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:0 0 20px;min-width:0;pointer-events:auto}
-body[data-ww-work] #ww-guide .ww-scene>:not([hidden]),
+body[data-ww-work] #ww-guide .ww-scene>:not([hidden],input[type=range]),
 body[data-ww-work] #ww-guide .ww-scene :is(#dock,#tank-controls header,#tabs,#panel,#watch,.card,.studio-scroll,.studio-actions,.studio-footer,.send-area,.panel-actions,.actions):not([hidden]){
   position:static!important;inset:auto!important;transform:none!important;opacity:1!important;visibility:visible!important;
   pointer-events:auto!important;box-sizing:border-box;min-width:0;max-width:100%;height:auto;max-height:none;overflow:visible;
@@ -28,7 +27,7 @@ body[data-ww-work] #ww-guide .ww-scene :is(#dock,#tank-controls header,#tabs,#pa
 body[data-ww-work] #ww-guide .ww-scene>:not(button,input,[hidden]) {width:100%;background:none;border:0;color:inherit}
 body[data-ww-work] #ww-guide .ww-scene>:is(button,a):not([hidden]) {padding:8px 12px;min-height:36px;width:auto}
 body[data-ww-work] #ww-guide .ww-scene :is(button,a,input,label,nav) {pointer-events:auto;max-width:100%;box-sizing:border-box}
-body[data-ww-work] #ww-guide .ww-scene :is(#controls,#session,.actions,.tools,nav,.journey-controls,.chips,.surface,.weather-options,.season-ticks,.moods,#weather,.view-actions,.stage-tools,.pill,.bottom-nav):not([hidden]){
+body[data-ww-work] #ww-guide .ww-scene :is(#controls,#session,.actions,.tools,nav,.journey-controls,.chips,.surface,.weather-options,.season-ticks,.moods,#weather,.view-actions,.stage-tools,.bottom-nav):not([hidden]){
   display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:flex-start;white-space:normal;
 }
 body[data-ww-work] #ww-guide .ww-scene :is(.instruments,.console,#settings,#menu,#menu .card,#tank-controls,#dock,.transport):not([hidden]){
@@ -44,19 +43,17 @@ body[data-ww-work] #ww-guide .ww-scene button[aria-pressed=true]:not(.ww-editor 
 #ww-guide .ww-cathedral label div {display:flex;flex-wrap:wrap;gap:5px}
 #ww-guide .ww-cathedral output {color:#ffb68c}
 body[data-ww-work=lightning] #ww-guide .instruments .surface {justify-content:space-between}
-body[data-ww-work=lightning] #ww-guide .instruments :is(label,input,.surface,.readout) {position:static;margin:0;padding:0;width:100%;height:auto}
-body[data-ww-work=lightning] #ww-guide .instruments input {height:22px}
+body[data-ww-work=lightning] #ww-guide .instruments :is(label,.surface,.readout) {position:static;margin:0;padding:0;width:100%;height:auto}
+body[data-ww-work=lightning] #ww-guide .instruments input[type=range] {position:static;margin:0;width:100%;height:var(--hit)}
 body[data-ww-work=lightning] #ww-guide .actions {display:contents}
 body[data-ww-work=lightning] #ww-guide #strike {height:38px;padding:6px 12px}
 body[data-ww-work=lightning] #ww-guide #strike :is(span,kbd) {display:none}
+body[data-ww-work=tension] #ww-guide #controls button {width:100%}
 body[data-ww-work=lightning] #ww-guide .instruments button {width:auto;height:auto;min-width:0}
-body[data-ww-work=lock-in-youth] #ww-guide aside {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+body[data-ww-work=lock-in-youth] #ww-guide aside {display:grid;grid-template-columns:minmax(0,1fr);gap:6px}
 body[data-ww-work=lock-in-youth] #ww-guide aside button {white-space:normal}
-body[data-ww-work=lock-in-youth] #ww-guide :is(#prev,#next,#current,#day,#download) {position:static;transform:none}
-body[data-ww-work=gyeongbokgung] main,body[data-ww-work=gyeongbokgung] #stage {display:block;width:100%;height:100dvh;max-width:none;margin:0;padding:0}
+body[data-ww-work=gyeongbokgung] #stage {display:block;width:100%;height:100dvh;max-width:none;margin:0;padding:0}
 body[data-ww-work=gyeongbokgung] video#film {width:100%;height:100%;object-fit:contain}
-#ww-guide #chapters button {white-space:normal;text-align:left;display:flex;gap:8px;flex-wrap:wrap;width:100%}
-#ww-guide #plate img {max-width:100%}
 body.ww-studio :is(main,.workspace,.world,.app-shell,#app,.studio:not(aside)) {grid-template-columns:minmax(0,1fr);max-width:none}
 body.ww-studio:not([data-ww-work=crawler]) :is(main,.world,.workspace) {height:100dvh;min-height:0;margin:0;padding:0;display:block;width:100%;position:relative}
 body.ww-studio:not([data-ww-work=crawler]) #stage {position:absolute;inset:0;transform:none;width:100%;height:100%;max-width:none;max-height:none;margin:0;aspect-ratio:auto}
@@ -73,3 +70,202 @@ body[data-ww-work=crawler] :is(#ww-title,#ww-brand,#ww-back){color:#fff;text-sha
 body[data-ww-work=crawler] .app-shell {padding-top:122px}
 body[data-ww-work=crawler] #ww-guide .ww-editor {color:#eee;background:#171a17}
 body[data-ww-work=origami] footer {display:none!important}
+
+/* Common actions stay reachable in long editing panels. */
+body[data-ww-work] #ww-guide #ww-actions {
+  position:sticky;top:calc(-1 * var(--ww-guide-top));z-index:20;background:#191b20;
+  padding:12px 0;margin:-12px 0 12px;align-items:center;gap:8px;
+}
+body[data-ww-work] #ww-guide #ww-actions button {
+  display:inline-grid;place-content:center;width:var(--ww-size);height:var(--ww-size);
+  min-width:0;min-height:0;border-radius:50%;padding:0;flex:0 0 var(--ww-size);
+}
+body[data-ww-work] #ww-guide #ww-actions button::before {width:20px;height:20px;margin:0}
+body[data-ww-work] #ww-guide #ww-actions button:disabled {opacity:.4}
+body[data-ww-work] #ww-guide #ww-description {font-size:14px;line-height:1.5;margin:0 0 14px}
+body[data-ww-work] #ww-guide #ww-description:last-of-type:has(+ #ww-content:last-child) {margin-bottom:0}
+body[data-ww-work] #ww-guide :is([data-ww-delegated],.telemetry,.ww-jelly .readout,#technical,.meal-log,.counter,.panel-head,.instrument-heading,.studio-intro,.box-foot,.readout:not(#readout)),
+body[data-ww-work] #ww-guide #ww-actions button[hidden],
+body[data-ww-work] #ww-guide .ww-scene:not(:has(> :not([data-ww-delegated],[hidden]))),
+body[data-ww-work=chroma] #ww-guide #reset,
+body[data-ww-work=skyglider] #ww-guide #pause,
+body[data-ww-work=crawler] #ww-guide .discovered,
+body[data-ww-work=afterglow] :is(#repeat,#rate),
+body[data-ww-work=origami] #about,
+body[data-ww-work=dearly] #desk-note,
+body[data-ww-work=kyoto] #stats {display:none!important}
+@media(max-width:600px){body[data-ww-work] #ww-guide #ww-actions{gap:5px}}
+#ww-guide nav.ww-variants {position:static;display:flex;gap:4px;margin:0 0 16px;padding:4px;border-radius:24px;background:#ffffff0d;width:auto;transform:none}
+#ww-guide nav.ww-variants :is(a,span) {flex:1;text-align:center;text-decoration:none;padding:9px 0;border-radius:20px;font:600 14px/1.3 var(--ww-type);color:#eee}
+#ww-guide nav.ww-variants [aria-current] {color:#211913;background:#ffe6d4}
+#ww-guide nav.ww-variants a:hover {background:#ffffff14}
+body[data-ww-work=prism] #ww-guide .ww-scene .view-actions {display:grid;grid-template-columns:var(--ww-size) 1fr var(--ww-size);gap:12px;align-items:center}
+body[data-ww-work=prism] #ww-guide .view-actions .card-nav {position:static;transform:none;opacity:1;visibility:visible;display:inline-grid;place-content:center;padding:0;width:var(--ww-size);height:var(--ww-size)}
+body[data-ww-work=prism] #ww-guide #compare {justify-self:center}
+
+body[data-ww-work=cassette] #ww-guide .ww-scene .deck {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;width:100%}
+body[data-ww-work=cassette] #ww-guide .ww-scene .deck .pill {display:contents}
+body[data-ww-work=cassette] #ww-guide .deck .pill button:not([data-ww-delegated]) {display:flex;align-items:center;justify-content:center;width:100%;min-width:0;height:38px;padding:0;gap:4px;font-size:11px}
+body[data-ww-work=cassette] #ww-guide .deck .pill button::before {width:14px;height:14px;margin:0}
+body[data-ww-work=cassette] #ww-guide .ww-scene aside.panel {padding:0;background:none;color:inherit;border:0;box-shadow:none;height:auto}
+body[data-ww-work=cassette] #ww-guide .panel section {padding:15px 0;margin:0;border-color:#ffffff20}
+body[data-ww-work=cassette] #ww-guide .panel :is(.row,label,output,#shell-name) {color:inherit;font:500 14px var(--ww-type)}
+body[data-ww-work=cassette] #ww-guide .panel #title {width:100%;color:inherit;background:#ffffff0a;border:1px solid #ffffff30;padding:10px;font-size:16px}
+body[data-ww-work=cassette] #ww-guide .panel .swatch[aria-pressed=true] {outline:2px solid #ffb68c;outline-offset:2px}
+
+body[data-ww-work=gyeongbokgung] {margin:0;background:black;overflow:hidden}
+body[data-ww-work=gyeongbokgung] #stage canvas:not(#palace-view) {
+  position:absolute;inset:0;pointer-events:none;width:100%;height:100%;object-fit:contain;opacity:0;
+}
+body[data-ww-work=gyeongbokgung] #error {position:fixed;top:30%;width:100%;color:white;text-align:center}
+body[data-ww-work=gyeongbokgung] #error a {color:inherit}
+body[data-ww-work=gyeongbokgung] #ww-signature :is(#ww-title,#ww-brand,#ww-back) {color:white;text-shadow:0 1px 6px #000b}
+
+/* Give multi-section editors room for their asset grids and longer setting lists. */
+body[data-ww-work] #ww-guide.ww-wide {
+  inset:0;margin:auto;max-width:none;width:min(880px,calc(100vw - 32px));max-height:calc(100dvh - 32px);border-radius:20px;
+}
+body[data-ww-work=aquarium] #ww-guide #tank-controls header {display:none}
+body[data-ww-work=aquarium] #ww-guide #tank-controls #dock {width:100%;gap:16px}
+body[data-ww-work=aquarium] #ww-guide #dock :is(#tabs,#panel,#watch) {
+  width:100%;background:none;border:none;min-width:0;
+}
+body[data-ww-work=aquarium] #ww-guide #dock #tabs {
+  order:-1;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;
+}
+body[data-ww-work=aquarium] #ww-guide #tabs button {
+  margin:0;padding:6px 2px;min-width:0;white-space:nowrap;height:auto;gap:6px;
+}
+body[data-ww-work=aquarium] #ww-guide #tabs button:not([aria-pressed=true]) {background:#ffffff06;color:#eee}
+body[data-ww-work=aquarium] #ww-guide #panel .row {flex-wrap:wrap;gap:8px}
+body[data-ww-work=aquarium] #ww-guide #panel .row h2 {margin:0 auto 0 0;font:600 16px/1.4 var(--ww-type)}
+body[data-ww-work=aquarium] #ww-guide #panel .row button.close {display:none}
+body[data-ww-work=aquarium] #ww-guide #panel .row input[type=search] {min-width:0;width:min(220px,45%)}
+body[data-ww-work=aquarium] #ww-guide #panel .grid {
+  grid-template-columns:repeat(auto-fill,minmax(min(132px,100%),1fr));gap:10px;
+  max-height:clamp(180px,48dvh,540px);overflow:auto;padding:4px;
+}
+body[data-ww-work=aquarium] #ww-guide #panel .card {padding:8px;background:#ffffff08;border-radius:14px}
+body[data-ww-work=aquarium] #ww-guide #panel .card>button {
+  background:transparent;border:0;border-radius:8px;padding:0 0 6px;gap:4px;word-break:keep-all;
+}
+body[data-ww-work=aquarium] #ww-guide #panel .card>button:hover {background:#ffffff0d}
+body[data-ww-work=aquarium] #ww-guide #panel .qty button {min-width:0;width:34px;min-height:34px;padding:0;font-size:16px}
+body[data-ww-work=aquarium] #ww-guide #panel .swatch {border-radius:12px;min-width:90px}
+body[data-ww-work=aquarium] #ww-guide #panel .setting {display:flex;flex-wrap:nowrap;gap:10px}
+body[data-ww-work=aquarium] #ww-guide #panel .setting input {margin:0}
+body[data-ww-work=aquarium] #ww-guide #dock #watch {justify-content:center;flex-wrap:wrap;gap:10px}
+@media(max-width:760px){
+ body[data-ww-work] #ww-guide.ww-wide {
+   width:calc(100vw - 16px);max-height:calc(100dvh - 16px);padding-inline:16px;
+ }
+ body[data-ww-work=aquarium] #ww-guide #dock #tabs {grid-template-columns:repeat(3,minmax(0,1fr))}
+ body[data-ww-work=aquarium] #ww-guide #panel .grid {grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+}
+
+/* Keep the original editors' colour schemes, with readable grids at modal width. */
+body[data-ww-work] #ww-guide.ww-wide .ww-scene > .ww-editor:not([hidden]) {padding:clamp(12px,2vw,22px)}
+body:is([data-ww-work=chroma],[data-ww-work=prism]) #ww-guide.ww-wide .ww-editor:not([hidden]) {
+  color:#eee;background:#121416;
+}
+body[data-ww-work=prism] #ww-guide.ww-wide .ww-scene .view-actions:not([hidden]) {
+  display:grid;width:max-content;margin-inline:auto;grid-template-columns:var(--ww-size) auto var(--ww-size);
+}
+/* Keep foil stars, paper samples and their selection rings concentric. */
+body[data-ww-work=foil] #ww-guide .swatches {
+  display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;justify-items:center;padding:6px 2px;
+}
+body[data-ww-work=foil] #ww-guide .swatches .swatch {
+  width:min(100%,32px);height:auto;aspect-ratio:1;padding:0;min-width:0;box-sizing:border-box;
+}
+body[data-ww-work=foil] #ww-guide .foil-swatches .swatch::before {font-size:clamp(22px,6vw,31px);line-height:1}
+body[data-ww-work=foil] #ww-guide .swatches .swatch[aria-pressed=true]::after {display:none}
+body[data-ww-work=foil] #ww-guide .swatches .swatch[aria-pressed=true] {box-shadow:0 0 0 2px #f7f5ef,0 0 0 3px #4e5147}
+body[data-ww-work=chroma] #ww-guide.ww-wide .swatch {flex:0 1 34px;aspect-ratio:1;height:auto}
+body[data-ww-work=pendulum] #ww-guide .ww-cathedral {display:grid;grid-template-columns:minmax(0,1fr);width:100%}
+#ww-guide.ww-wide .model-grid {grid-template-columns:repeat(auto-fit,minmax(min(185px,100%),1fr))}
+body[data-ww-work=origami] #ww-guide .transport-bottom {flex-wrap:wrap;gap:8px}
+@media(min-width:740px){
+ body[data-ww-work=origami] #ww-guide.ww-wide .ww-editor:not([hidden]) {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 24px}
+ body[data-ww-work=foil] #ww-guide.ww-wide .studio-scroll {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px}
+ body[data-ww-work=foil] #ww-guide.ww-wide .studio-scroll .letter-section {grid-column:1/-1}
+ #ww-guide.ww-wide .templates {grid-template-columns:repeat(4,minmax(0,1fr))}
+ #ww-guide.ww-wide .mode-grid {grid-template-columns:repeat(3,minmax(0,1fr))}
+ #ww-guide.ww-wide .finishes {grid-template-columns:repeat(3,minmax(0,1fr))}
+ body[data-ww-work=pendulum] #ww-guide .ww-cathedral {grid-template-columns:repeat(2,minmax(0,1fr));column-gap:32px}
+ #ww-guide .ww-cathedral h3 {grid-column:1/-1}
+}
+
+/* Keep the paper editor and the dark reader legible after reparenting. */
+body[data-ww-work=crawler] #ww-guide .ww-scene > .ww-editor:not([hidden]) {
+  background:#141812;color:#e5e8dc;border:1px solid #363d30;padding:14px;
+}
+body[data-ww-work=crawler] #ww-guide .url-form {
+  display:grid;height:auto;grid-template-columns:auto minmax(0,1fr);gap:6px;
+}
+body[data-ww-work=crawler] #ww-guide .url-form input {font-size:16px}
+body[data-ww-work=crawler] #ww-guide .url-actions {
+  grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:6px;
+}
+body[data-ww-work=crawler] #ww-guide .url-actions button {
+  width:100%;min-width:0;justify-content:center;padding:6px;gap:6px;
+}
+body[data-ww-work=crawler] #ww-guide .source-shortcuts {flex-wrap:wrap;gap:14px}
+body[data-ww-work=crawler] #ww-guide :is(.source-shortcuts span,.habitat-footer,#colony-label) {display:none}
+body[data-ww-work=crawler] #ww-guide :is(.source-shortcuts button,.control-group legend,.control-group label,.control-group output,.control-group legend span) {
+  font:500 12px/1.5 var(--ww-type);color:#ccd8bf;letter-spacing:0;
+}
+body[data-ww-work=crawler] #ww-guide .control-group:first-of-type {margin-top:0}
+body[data-ww-work=crawler] #ww-guide .control-group+.control-group {margin-top:18px}
+body[data-ww-work=crawler] #ww-guide .control-group button {min-height:36px;flex:1;font-size:13px}
+body[data-ww-work=crawler] #ww-guide .silk-control {margin-top:20px}
+body[data-ww-work=dearly] #ww-guide .stationery .section-title span {display:none}
+body[data-ww-work=dearly] #ww-guide .stationery :is(input,textarea) {font-size:16px}
+body[data-ww-work=dearly] #ww-guide .stationery .name-fields {flex-wrap:wrap;gap:12px}
+body[data-ww-work=dearly] #ww-guide .stationery .paper-picker {flex-wrap:wrap;gap:12px}
+body[data-ww-work=dearly] #ww-guide {transform:none}
+body[data-ww-work=dearly] #ww-guide #letter-form .send-area:not([hidden]) {padding-top:18px}
+body[data-ww-work=pendulum] #ww-guide .ww-cathedral {--range-color:var(--ww-accent);accent-color:var(--ww-accent)}
+
+body:is([data-ww-work=whiteout],[data-ww-work=cocoon],[data-ww-work=membrane],[data-ww-work=commerce-globe]) #chrome footer,
+body[data-ww-work=lock-in-youth]>nav {display:none!important}
+body[data-ww-work=lightning] #ww-guide .ww-scene #strike {width:100%;flex:1 0 100%;justify-content:center}
+body[data-ww-work=pond] #ww-guide .ww-scene nav[aria-label="Camera viewpoints"]:not([hidden]) {display:grid!important;order:-1;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}
+body[data-ww-work=pond] #ww-guide .ww-scene nav button {width:100%;justify-content:center;padding-inline:6px;min-width:0}
+body[data-ww-work=pond] #ww-guide .ww-scene .moods button {flex:1 1 0;padding-inline:5px}
+body[data-ww-work=foliage] #ww-guide .ww-scene :is(nav,.season-ticks,.weather-options):not([hidden]) {display:flex;flex-wrap:wrap;width:100%;gap:7px}
+body[data-ww-work=foliage] #ww-guide .ww-scene :is(nav,.season-ticks,.weather-options) button {
+  flex:1 1 86px;min-width:0;justify-content:center;padding-inline:6px;height:auto;white-space:normal;
+}
+body[data-ww-work=foliage] #ww-guide .ww-scene nav button {flex-basis:115px}
+body[data-ww-work=foliage] #ww-guide .ww-scene .season-ticks button {flex-basis:60px}
+body[data-ww-work=lock-in-youth] #ww-guide .ww-scene aside button {width:100%;justify-content:flex-start;white-space:normal}
+body[data-ww-work=lock-in-youth] #ww-guide #ww-actions #day {display:flex;align-items:center;justify-content:center;border-radius:50%;padding:0}
+body[data-ww-work=lock-in-youth] #ww-guide #day svg {width:19px;height:19px}
+body[data-ww-work] #ww-guide .ww-jelly :is(.tools,.minor-actions) {display:flex;gap:8px;background:none;box-shadow:none;border:0;padding:0}
+body[data-ww-work] #ww-guide .ww-jelly :is(.tools button,#mesh,#nudge) {flex:1 1 0;display:flex;align-items:center;justify-content:center;gap:8px;min-height:40px;width:100%;box-shadow:none}
+body[data-ww-work] #ww-guide .ww-jelly :is(.tools button,#mesh)[aria-pressed=true] {background:#ffe6d4;color:#241e1b;outline:none}
+
+/* Lay out choices as rows, with one common action strip above them. */
+body[data-ww-work] #ww-guide .ww-scene:has(> :not([data-ww-delegated],[hidden])) {margin-bottom:0}
+body[data-ww-work] #ww-guide .ww-scene :is(#transform,#toggle-card,#browse,#flight):not([hidden]) {width:100%;justify-content:center}
+body[data-ww-work] #ww-guide .ww-scene :is(.bottom-nav,#controls) button:not([data-ww-delegated]) {flex:1 1 0;justify-content:center}
+body[data-ww-work=tension] #ww-guide .ww-scene #controls button:not([data-ww-delegated]) {flex-basis:100%}
+body[data-ww-work=cd-collection] #ww-guide .ww-scene #controls button:not([data-ww-delegated]) {padding-inline:4px;min-width:0}
+body[data-ww-work=origami] #ww-guide .ww-scene .fold-guidance nav:not([hidden]),
+body[data-ww-work=foil] #ww-guide #shape-options {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+body[data-ww-work=origami] #ww-guide .ww-scene .fold-guidance nav:not([hidden]) {display:grid!important}
+body[data-ww-work=origami] #ww-guide :is(.stage-tools>span,.stage-tools:not(:has(#flight:not([hidden])))),
+body[data-ww-work=chroma] #ww-guide .panel-heading,
+body[data-ww-work=foliage] #ww-guide .actions {display:none!important}
+body[data-ww-work=origami] #ww-guide .transport-bottom #play {flex:1;justify-content:center}
+body[data-ww-work=dearly] #ww-guide .ww-scene .bottom-nav button {flex:1;min-width:0}
+body[data-ww-work=foliage] #ww-guide .ww-scene :is(nav,.season-ticks,.weather-options) button {text-align:center;display:flex;align-items:center;gap:5px}
+body[data-ww-work=foliage] #ww-guide .ww-scene [data-weather] {text-transform:capitalize}
+body[data-ww-work=foliage] #ww-guide .ww-scene [data-weather] svg {width:16px;height:16px;flex:none}
+body[data-ww-work=foliage] #ww-guide .ww-scene nav button {min-height:44px}
+body[data-ww-work=pond] #ww-guide .ww-scene #settings label,
+body[data-ww-work=harbor] #ww-guide .ww-scene #settings label {margin:0;gap:4px}
+body[data-ww-work=pond] #ww-guide .ww-scene #settings input,
+body[data-ww-work=harbor] #ww-guide .ww-scene #settings input {margin:0}
+body[data-ww-work] #ww-guide .ww-scene .ww-editor .section-title {flex-wrap:wrap;gap:6px}

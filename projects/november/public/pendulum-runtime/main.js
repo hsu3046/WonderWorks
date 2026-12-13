@@ -342,7 +342,9 @@ export async function startExperiment(initialLight) {
   // browsers require; M or the panel turns it off and on.
   const soundscape = createSoundscape();
   soundscape.setEnabled(settings.sound);
-  const listen = () => soundscape.start(undefined, pendulums.length);
+  const listen = () => {
+    if (!document.body.classList.contains('loading') && status.hidden) soundscape.start(undefined, pendulums.length);
+  };
   for (const type of ['pointerdown', 'keydown']) window.addEventListener(type, listen, { capture: true });
   panel = createSettingsPanel(settings, {
     resolution: resetResolution,

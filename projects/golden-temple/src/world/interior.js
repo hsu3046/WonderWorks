@@ -596,7 +596,7 @@ function finalizeInterior(ctx, M, S, root) {
   root.traverse((o) => { if ((o.isPoints || /interior-(shafts|smoke)/.test(o.name)) && o.visible) { o.visible = false; hidden.push(o); } });
   try {
     for (let pass = 0; pass < (ctx.realtime?.enabled ? 1 : 2); pass++) {
-      const env = ctx.captureEnv(S.probe, { size: ctx.realtime?.enabled ? 128 : 256, near: 0.1 });
+      const env = ctx.modules.interior.bakedLight ?? ctx.captureEnv(S.probe, { size: ctx.realtime?.enabled ? 128 : 256, near: 0.1 });
       const old = new Set();
       for (const m of M.envList) { if (m.envMap && m.envMap !== env) old.add(m.envMap); m.envMap = env; m.envMapIntensity = (m.userData.envK ?? 1) * (S.envBoost || 2.2); m.needsUpdate = true; }
       old.forEach((t) => t.dispose());

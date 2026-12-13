@@ -40,7 +40,7 @@ On entry the renderer settles on a still frame. A click, tap or Space resumes th
 
 ## Gallery
 
-The web player uses the project TypeScript and Vite toolchain. `npm run build` from the repository root consumes the rendered assets without running Metal. A standalone source ZIP includes the live player, soundtrack, native renderer and build instructions. As with other studies, packaging inlines the shared slider CSS. The local master and binary under `out/` stay outside Git and the ZIP.
+The web player uses the project TypeScript and Vite toolchain. `npm run build` from the repository root consumes the rendered assets without running Metal. The gallery links to the project on GitHub. Use the repository root for builds that include the shared slider CSS. The local master and binary under `out/` stay outside Git.
 
 The gallery card uses a separate short preview. Offline recordings and their poster stay under `projects/afterglow/out/`.
 

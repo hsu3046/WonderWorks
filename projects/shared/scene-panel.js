@@ -1,36 +1,74 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 // Reparent live nodes so each scene keeps its state, input handlers and outputs.
+import {bindMusic} from './music.js';
 const layouts={
-  lightning:['#sound','.instruments','.actions','#reset'],
-  harbor:['#pause','footer.hud nav','#settings'],
-  pond:['#feed','footer nav','#settings','#observation'],
+  lightning:['.instruments','.actions'],
+  harbor:['#settings'],
+  pond:['nav[aria-label="Camera viewpoints"]','#settings'],
   aquarium:['#tank-controls'],
   foliage:['.botanical nav','.console'],
-  skyglider:['.journey-controls','#home','.tools','.telemetry','#guide .speed-label','#guide #speed'],
-  'golden-temple':['#controls','#hud'],
-  afterglow:['#lighting','#reset','#repeat','#rate'],
-  kyoto:['#center','#speed','#reset','#stats'],
-  watershed:['#prev','#next','#speed'],
-  christmas:['#language'],
-  shabon:['#menu'],
-  'lock-in-youth':['#day','body>nav','body>aside','#download'],
-  gyeongbokgung:['#chapters','#stage aside'],
-  'cd-collection':['#browse','#controls','#readout','#byline'],
-  'commerce-globe':['#session','#controls','#readout'],
-  tension:['#controls','#readout'],cocoon:['#controls','#readout'],membrane:['#controls','#readout'],
-  whiteout:['#controls','#readout'], quarantine:['#controls','#readout'],
+  'golden-temple':['#controls'],
+  'lock-in-youth':['body>aside'],
+  'cd-collection':['#browse','#controls'],
+  tension:['#readout','#controls'],
+  quarantine:['#controls'],
   crawler:['.input-section','.habitat-footer','.field-panel','.discovered'],
   foil:['#toggle-card','#reset-view','aside.studio'],
   bloom:['#transform','#reset','main>aside'],
   prism:['#card-prev','#card-next','.view-actions','main>aside'],
   chroma:['#pause','#restart','#snapshot','main>aside'],
   cassette:['.deck','main>aside'],
-  origami:['#about','.stage-tools','.transport','main>aside'],
-  dearly:['#desk-note','#sound','#remove-stamp','.bottom-nav','.stationery']
+  origami:['.stage-tools','.transport','main>aside'],
+  dearly:['#remove-stamp','.bottom-nav','.stationery']
 };
 const studios=new Set(['foil','bloom','prism','chroma','cassette','origami','dearly','crawler']);
+// Keep each scene's audio engine and shortcuts as the source of truth.
+export function soundControl(toggle){
+  const button=document.createElement('button');
+  button.id='ww-sound';
+  button.type='button';
+  button.onclick=toggle;
+  const work=document.body.dataset.wwWork;
+  if(['harbor','aquarium','ocean','pendulum','shabon'].includes(work) && document.body.dataset.wwMode!=='recording') bindMusic(work,button);
+  document.querySelector('#ww-open').before(button);
+  return on=>{
+    button.dataset.wwIcon=on?'speaker-high':'speaker-slash';
+    button.ariaLabel=button.title=on?'Mute sound':'Enable sound';
+    button.ariaPressed=String(on);
+  };
+}
+
+function bindSound(work){
+  const selector={afterglow:'#sound',lightning:'#sound',dearly:'#sound',foliage:'#sound',shabon:'[data-act=sound]',quarantine:'#controls button'}[work];
+  if(!selector)return;
+  function bind(){
+    const original=[...document.querySelectorAll(selector)].find(b=>work!=='quarantine'||/^Sound (on|off)$/.test(b.textContent.trim()));
+    if(!original)return false;
+    original.style.setProperty('display','none','important');
+    const set=soundControl(()=>original.click());
+    const state=work==='shabon'?document.querySelector('#snd'):original;
+    const sync=()=>set(work==='shabon'?state.ariaPressed==='false':work==='quarantine'?state.textContent.trim()==='Sound on':state.ariaPressed==='true');
+    new MutationObserver(sync).observe(state,{attributes:true,attributeFilter:['aria-pressed'],childList:true,subtree:true,characterData:true});
+    sync();
+    return true;
+  }
+  if(!bind()){
+    const observer=new MutationObserver(()=>{if(bind())observer.disconnect()});
+    observer.observe(document.body,{subtree:true,childList:true});
+  }
+}
+
 export function mountPanel(work,guide){
+  if(['harbor','aquarium','ocean'].includes(work) && document.body.dataset.wwMode!=='recording'){
+    let enabled=true;
+    const set=soundControl(()=>set(enabled=!enabled));
+    set(enabled);
+  }
+  bindSound(work);
   if(work==='pendulum'){
+    // The settings API arrives asynchronously from the scene iframe.
+    const opener=document.getElementById('ww-open');
+    opener.hidden=true;
     window.addEventListener('ww-cathedral-ready',event=>{
       if(event.detail?.frame!==document.querySelector('iframe')?.contentWindow)return;
       cathedralPanel(guide,event.detail.gui);
@@ -38,12 +76,29 @@ export function mountPanel(work,guide){
     const gui=document.querySelector('iframe')?.contentWindow?.cathedral?.gui;
     if(gui)cathedralPanel(guide,gui);
   }
+  // Keep live status separate from the fixed signature, even with a wrapped title.
+  if(['cocoon','membrane'].includes(work)){
+    // The original animation still writes to this status node.
+    const status=document.querySelector('#readout');
+    status.hidden=true;
+    document.body.append(status);
+  }
+  if(['whiteout','cd-collection'].includes(work)){
+    document.body.append(document.querySelector('#readout'));
+  }
+  if(['aquarium','prism','bloom','pendulum','dearly','chroma','foil','origami'].includes(work)){
+    guide.classList.add('ww-wide');
+  }
+  if(work==='lock-in-youth'){
+    const day=document.querySelector('#day');
+    guide.querySelector('[data-ww-close]').before(day);
+  }
   const selectors=layouts[work];
   if(!selectors)return;
   const panel=document.createElement('div');
   panel.className='ww-scene';
   if(studios.has(work))document.body.classList.add('ww-studio');
-  guide.querySelector('#ww-description').after(panel);
+  guide.querySelector('#ww-content').before(panel);
   function mount(){
     for(const selector of selectors){
       const el=document.querySelector(selector);
@@ -54,18 +109,27 @@ export function mountPanel(work,guide){
     }
   }
   if(work==='golden-temple'&&!document.querySelector('#controls')){
+    const opener=document.getElementById('ww-open');
+    opener.hidden=true;
     const observer=new MutationObserver(()=>{
-      if(document.querySelector('#controls')){mount();observer.disconnect()}
+      if(document.querySelector('#controls')){mount();opener.hidden=false;observer.disconnect()}
     });
     observer.observe(document.body,{childList:true});
   }
   mount();
+  if(work==='prism'){
+    const row=panel.querySelector('.view-actions');
+    row.prepend(panel.querySelector('#card-prev'));
+    row.append(panel.querySelector('#card-next'));
+  }
   // Some modules build their controls only after the first GPU frame.
   window.addEventListener('load',mount,{once:true});
   guide.addEventListener('beforetoggle',e=>{
     if(e.newState!=='open')return;
     mount();
-    if(work==='shabon')panel.querySelector('#menu').hidden=false;
+    if(work==='aquarium'&&panel.querySelector('#panel[hidden]')){
+      panel.querySelector('#tabs:not([hidden]) button')?.click();
+    }
     if(work==='lock-in-youth')panel.querySelector('aside').hidden=false;
     if(work==='pond'||work==='harbor')panel.querySelector('#settings').hidden=false;
   });
@@ -73,19 +137,8 @@ export function mountPanel(work,guide){
     const button=event.target.closest('button');
     if(!button)return;
     if(button.matches('[data-act=restart]')||work==='lock-in-youth'&&button.closest('aside'))guide.close();
-    if(button.matches('#takeoff,#land,#feed,#strike,#browse,#transform,#toggle-card,#write-tab,#box-tab,[data-view],[data-camera]')||
-       (['whiteout','quarantine'].includes(work)&&button.closest('#controls')))guide.close();
+    if(button.matches('#strike,#browse,#transform,#toggle-card,#write-tab,#box-tab,[data-view],[data-camera]'))guide.close();
   });
-  if(work==='aquarium'){
-    const reset=panel.querySelector('#reset');
-    if(reset)reset.textContent='정면으로 돌아가기';
-  }
-  if(work==='shabon'){
-    window.addEventListener('keydown',e=>{
-      if(e.key==='Escape'&&!guide.open){e.stopImmediatePropagation();document.querySelector('#ww-open').click();}
-    },true);
-    guide.addEventListener('close',()=>window.__app?.openMenu?.(false));
-  }
 }
 
 // lil-gui lives inside the renderer's iframe. Its controllers own validation,
@@ -94,9 +147,23 @@ function cathedralPanel(guide,gui){
   if(guide.querySelector('.ww-cathedral'))return;
   const box=document.createElement('div');
   box.className='ww-scene ww-cathedral';
+  document.getElementById('ww-open').hidden=false;
   const readers=[];
   function add(group){
     for(const controller of group.controllers){
+      if(controller._name==='Sound'){
+        const set=soundControl(()=>{
+          controller.setValue(!controller.getValue());
+          controller._callOnFinishChange();
+          set(controller.getValue());
+        });
+        document.querySelector('iframe').contentWindow.addEventListener('keyup',event=>{
+          if(event.code==='KeyM')set(controller.getValue());
+        });
+        set(controller.getValue());
+        continue;
+      }
+      if(!['radius','amplitude','earth','daylight','sunElevation','glass','reflections'].includes(controller.property))continue;
       const row=document.createElement('label');
       const title=document.createElement('span');
       title.textContent=controller._name;
@@ -131,17 +198,75 @@ function cathedralPanel(guide,gui){
       box.append(row);
     }
     for(const folder of group.folders){
+      if(!['Pendulum','Light','Materials'].includes(folder._title))continue;
       const heading=document.createElement('h3');heading.textContent=folder._title;box.append(heading);
       add(folder);
     }
   }
   function refresh(){for(const read of readers)read()}
   add(gui);refresh();
-  guide.querySelector('dl').before(box);
+  guide.querySelector('#ww-content').before(box);
   let timer;
   function sync(){
     clearInterval(timer);
     if(guide.open){refresh();timer=setInterval(refresh,500)}
   }
   guide.addEventListener('toggle',sync);sync();
+}
+
+// Forward common actions through their original buttons. This preserves scene
+// shortcuts, delegated events, export formats and the native disabled state.
+export function mountActions(work,guide,korean){
+  const bar=guide.querySelector('#ww-actions');
+  const close=bar.querySelector('[data-ww-close]');
+  const names={
+    reset:['Reset view','보기 초기화','arrow-counter-clockwise'],
+    restart:['Restart','다시 시작','arrow-counter-clockwise'],
+    pause:['Pause','일시 정지','pause'],
+    play:['Resume','계속 재생','play'],
+    capture:['Save frame','화면 저장','camera'],
+  };
+  const special={
+    foil:'#reset-view',
+    chroma:'#restart'
+  };
+  const restart=['chroma','citrus','melon','crawler'];
+  const slots=new Map();
+  function mount(){
+    const buttons=[...guide.querySelectorAll('button:not(#ww-actions button)')];
+    const match=re=>buttons.find(b=>re.test(b.textContent.trim()));
+    const reset=guide.querySelector(special[work]||'#reset')||match(/^(Restart|Replay|New cell)$/i);
+    const pause=guide.querySelector('#pause')||match(/^(Pause|Resume)$/i);
+    const capture=guide.querySelector('#capture,#snapshot')||(['foliage','cassette'].includes(work)&&guide.querySelector('#save'));
+    for(const [key,source] of [['pause',pause],['capture',capture],['reset',reset]]){
+      if(!source||slots.has(key))continue;
+      // Preserve native shortcuts and preview hooks without mirroring utility
+      // buttons into simple viewing panels. Keep essential editing actions.
+      if (['foliage','ocean','cassette'].includes(work) ||
+          (key==='reset' && ['bloom','foil','prism'].includes(work))) {
+        source.dataset.wwDelegated=key;
+        continue;
+      }
+      const button=document.createElement('button');
+      button.type='button';
+      button.dataset.action=key;
+      source.dataset.wwDelegated=key;
+      const sync=()=>{
+        const stopped=/^(play|resume|continue|재생|계속|▷|▶)/i.test(source.ariaLabel||source.innerText.trim());
+        const action=key==='pause'&&stopped?'play':key==='reset'&&restart.includes(work)?'restart':key;
+        const [en,ko,icon]=names[action];
+        button.title=button.ariaLabel=korean?ko:en;
+        button.dataset.wwIcon=icon;
+        button.disabled=source.disabled;
+        button.hidden=source.hidden;
+      };
+      button.onclick=()=>{source.click();sync()};
+      new MutationObserver(sync).observe(source,{attributes:true,attributeFilter:['disabled','hidden','aria-label'],childList:true,characterData:true,subtree:true});
+      bar.insertBefore(button,close);
+      slots.set(key,button);
+      sync();
+    }
+  }
+  guide.addEventListener('beforetoggle',e=>{if(e.newState==='open')mount()});
+  guide.addEventListener('toggle',()=>{if(guide.open)mount()});
 }

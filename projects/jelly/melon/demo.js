@@ -1,6 +1,6 @@
 import {GrabContacts} from '../jelly-shared/grabs.js';
 // SPDX-License-Identifier: GPL-3.0-only
-// © 2026 KnowAI. Original interactive watermelon cutting study.
+// © 2026 AIB Inc. Original interactive watermelon cutting study.
 import * as THREE from 'three';
 import {nativeMode,nativeActive,connectNative} from '../jelly-shared/native.js';
 import {SoftBody,createSkin} from '../citrus/physics.js';

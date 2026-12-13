@@ -1,10 +1,10 @@
 # Through the Seasons
 
-A procedural tree and weather study for Wonderworks. © 2026 [AIB Inc.](https://www.aib.vote). GNU GPL v3; see LICENSE.
+A procedural tree and weather study inspired by [Pete (@_re_pete)](https://x.com/_re_pete). © 2026 [AIB Inc.](https://www.aib.vote). GNU GPL v3; see LICENSE.
 
 ## Run
 
-Node.js 24 or newer. `npm install`, then `npm run dev` (http://127.0.0.1:4178). `npm run build` produces a standalone relative-path Vite build. `npm test` runs deterministic seasonal-state tests. The development workspace shares existing dependencies with the fish project; an extracted source download installs its own declared dependencies normally.
+Node.js 24 or newer. `npm install`, then `npm run dev` (http://127.0.0.1:4178). `npm run build` produces a standalone relative-path Vite build. `npm test` runs deterministic seasonal-state tests. The gallery uses the shared toolchain from the root setup.
 
 ## Controls
 

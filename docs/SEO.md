@@ -1,23 +1,27 @@
-# 검색과 AI 답변을 위한 공개 정보
+# Wonderworks 검색과 제작 가이드
 
-Wonderworks는 AIB Inc.의 작품 36개를 모은 갤러리다. Fruit Jelly는 귤과 수박을 독립적으로 열 수 있어 메인을 포함한 대표 URL이 38개다.
+메인 1개, 작품 화면 37개, 제작 가이드 목록 1개, 개별 가이드 36개를 합쳐 대표 URL은 75개다. Fruit Jelly는 두 화면에서 같은 탄성 원리를 다뤄 가이드 하나를 공유한다.
 
-## 어떤 내용을 검색할 수 있나
+## 독자가 따라가는 경로
 
-- 메인 HTML에 작품명, 설명, 사용 기술, 조작 정보, 작품 링크와 소스 다운로드가 들어간다. 창작자 정보는 Credits and licenses에 모은다.
-- 개별 화면은 캔버스 초기화 전에 작품 설명과 조작 안내를 제공한다. 귤과 Web Crawler는 한국어로 제공한다. JavaScript를 끄면 간단한 소개와 갤러리 링크가 남는다.
-- About은 Three.js 렌더링과 일부 에셋의 Blender 작업, 개발 과정에서 사용한 OpenAI GPT Astra와 Anthropic Claude Fable을 구분해 설명한다. 각 모델의 버전이나 개별 작품의 사용 여부는 제작 기록이 확인된 범위에서만 추가한다. 모델 명칭은 [OpenAI](https://openai.com/index/introducing-gpt-6-3-astra/)와 [Anthropic](https://www.anthropic.com/claude/fable)에서 확인할 수 있다.
-- [Google의 AI 검색 안내](https://developers.google.com/search/docs/appearance/ai-features)에 따라 독자가 읽을 수 있는 본문과 크롤링 가능한 링크를 우선한다. 검색 순위나 AI 인용 빈도는 이 빌드에서 측정하지 않는다.
+- 메인에 작품명, 설명, 기술, 조작 정보, 미리보기, GitHub 소스 링크와 Prompts 링크를 정적 HTML로 제공한다. 창작자 정보는 Credits and licenses에 모은다.
+- 작품 화면에는 캔버스가 열리기 전부터 제목과 갤러리 복귀 링크가 있다. Aquarium과 Web Crawler는 한국어다. JavaScript가 꺼져 있으면 소개와 제작 가이드 링크를 표시한다.
+- [제작 가이드 목록](../projects/gallery/src/workshop.ts)은 초보자가 한 가지 효과부터 실습할 수 있게 안내한다. [작품별 원고](../projects/gallery/src/lessons.ts)에 질문, 원리, 세 단계의 프롬프트와 결과 확인법이 있다. 예제는 전체 작품을 그대로 만드는 과정을 기록한 제작 로그와 구분한다.
+- 각 가이드는 원작 체험, 코드, 출처와 관련 실습으로 이어진다. 텍스트와 링크는 JavaScript 없이도 읽을 수 있다. 복사 버튼은 권한이 없으면 해당 문장을 선택해 둔다.
+- 공통 스킬은 `/make/wonderworks-motion/SKILL.md`, 전체 프롬프트는 `/make/prompts.md`, 개별 실습은 `/make/{id}.md`로 제공한다.
 
-## 구현과 확인
+## 검색과 공유
 
-[discovery.ts](../projects/gallery/src/discovery.ts)는 카탈로그에서 canonical, Open Graph, Twitter 카드, JSON-LD, sitemap.xml, robots.txt와 보조 색인 llms.txt를 생성한다. 메인에는 Organization, WebSite, CollectionPage와 ItemList가 들어간다. 작품은 WebPage의 mainEntity로 CreativeWork를 연결한다. 쿼리로 지정한 미리보기나 설정은 새 대표 URL을 만들지 않는다.
+[discovery.ts](../projects/gallery/src/discovery.ts)가 대표 URL과 Open Graph, Twitter 카드, JSON-LD, sitemap.xml, robots.txt, 보조 색인 llms.txt를 생성한다. 컬렉션에는 CollectionPage와 ItemList, 작품에는 CreativeWork, 가이드에는 LearningResource를 연결한다. AIB Inc.는 사이트 발행자다. 외부 창작자의 표기와 원본 코드의 권리는 각 항목에 따로 표시한다.
 
-실제 공개 도메인을 PUBLIC_SITE_URL로 지정한다. 지정하지 않으면 Vercel 프로덕션 도메인, 로컬 개발 주소 순으로 선택한다. [빌드 검증](../scripts/check-site.mjs)은 HTML과 공개 파일을 다시 읽어 카탈로그 순서, 자산 경로, 메타데이터와 색인 일치 여부를 확인한다.
+[Google AI 검색 가이드](https://developers.google.com/search/docs/appearance/ai-features)와 [구조화 데이터 정책](https://developers.google.com/search/docs/appearance/structured-data/sd-policies)을 참고해 독자가 볼 수 있는 본문, 내부 링크, 실제 페이지와 일치하는 구조화 데이터를 우선했다. 검색 순위와 AI 답변 인용 여부는 로컬 테스트로 확인할 수 없다.
+
+## 검증
+
+기본 공개 주소는 https://wonderworks.aib.vote 이며 다른 도메인을 쓸 때는 빌드 환경의 PUBLIC_SITE_URL을 바꾼다. 호스트별 설정은 [배포 문서](DEPLOYMENT.md)를 참고한다.
 
 ```sh
-PUBLIC_SITE_URL=https://wonderworks.aib.vote npm run build
-node scripts/check-site.mjs
+npm run check:release
 ```
 
-배포 후에는 Search Console의 URL 검사와 사이트맵 보고서에서 크롤링과 실제 대표 URL 선택을 확인할 수 있다.
+[정적 검사](../scripts/check-site.mjs)가 대표 URL과 메타데이터, 실습 원고, 다운로드, 사이트맵을 비교한다. [브라우저 검사](../scripts/check-workshop.mjs)는 모바일 줄바꿈, 복사 성공과 권한 거부, JavaScript 비활성화를 확인한다.

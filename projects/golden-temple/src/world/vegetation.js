@@ -1,4 +1,5 @@
-import { cachedAtlas } from '../core/atlas-cache.js';
+import { textureFromAtlas } from '../core/atlas-cache.js';
+import { buildAtlases } from '../core/vegetation-atlases.js';
 // ---------------------------------------------------------------------------
 // VEGETATION — hero trees (black pine niwaki, Japanese maples green/red,
 // cherries), framing canopies for the shots, clipped azalea / boxwood mounds,
@@ -7,7 +8,6 @@ import { cachedAtlas } from '../core/atlas-cache.js';
 // canvas-drawn atlases, wind sway, backlit translucency, crown AO and bent
 // canopy normals.
 // ---------------------------------------------------------------------------
-import { makeMapleAtlas, makeMapleHeroAtlas, makeSamaraTexture, makePineAtlas, makeBlossomAtlas, makeShrubAtlas, makeFernTexture } from './vegetation-tex.js';
 import { heroLeafGeo, samaraGeo, buildHeroSpray } from './vegetation-hero.js';
 import { CushionAccum, spow } from './vegetation-core.js';
 import { SHOTS } from '../shots.js';
@@ -733,13 +733,11 @@ function makeSite(L) {
 // ===========================================================================
 // BUILD
 // ===========================================================================
-export async function build(ctx) {
+function plantingSite(ctx) {
   const { THREE, L } = ctx;
-  const t0 = performance.now();
   const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
   const UP = V3(0, 1, 0);
   const SUN = (ctx.sunDir ? ctx.sunDir.clone() : V3(-0.93, 0.12, 0.34)).normalize();
-  const R = ctx.rng('vegetation');
   const site = makeSite(L);
   // keep-out volumes (absolute y): the pavilion box (hero lantern of shot 1) and the east side of the
   // pond island, low enough that the grazing WSW sun reaches the lotus bed of shot 2
@@ -763,87 +761,6 @@ export async function build(ctx) {
     return 0;
   };
 
-  // ---------------------------------------------------------------- textures
-  const mapleTex = await cachedAtlas('veg-maple-tex', () => makeMapleAtlas(ctx.rng('veg-maple-tex'), 2048), !!ctx.realtime?.enabled);
-  const samaraTex = await cachedAtlas('veg-samara-tex', () => makeSamaraTexture(ctx.rng('veg-samara-tex'), 512), !!ctx.realtime?.enabled);
-  const pineTex = await cachedAtlas('veg-pine-tex', () => makePineAtlas(ctx.rng('veg-pine-tex'), 1024), !!ctx.realtime?.enabled);
-  const blossomTex = await cachedAtlas('veg-blossom-tex', () => makeBlossomAtlas(ctx.rng('veg-blossom-tex'), 1024), !!ctx.realtime?.enabled);
-  const shrubTex = await cachedAtlas('veg-shrub-tex', () => makeShrubAtlas(ctx.rng('veg-shrub-tex'), 1024), !!ctx.realtime?.enabled);
-  const fernTex = await cachedAtlas('veg-fern-tex', () => makeFernTexture(ctx.rng('veg-fern-tex')), !!ctx.realtime?.enabled);
-  const aniso = Math.min(8, ctx.renderer.capabilities.getMaxAnisotropy ? ctx.renderer.capabilities.getMaxAnisotropy() : 4);
-  for (const t of [mapleTex, samaraTex, pineTex, blossomTex, shrubTex, fernTex]) t.anisotropy = aniso;
-  if (typeof location !== 'undefined' && /vegnomip=1/.test(location.search)) for (const t of [mapleTex, pineTex, blossomTex, shrubTex, fernTex]) { t.minFilter = THREE.LinearFilter; t.needsUpdate = true; }
-  const tTex = performance.now();
-
-  // --------------------------------------------------------------- materials
-  const bark = { pine: barkMaterial(ctx, 'pine'), maple: barkMaterial(ctx, 'maple'), cherry: barkMaterial(ctx, 'cherry') };
-  const folMaple = foliageMaterial(ctx, 'maple', mapleTex, { transTint: [1.9, 1.9, 0.75], transBack: 1.0, transFwd: 2.2, bend: 0.4, roughness: 0.55, accent: [0.55, 0.2, 0.025], petiole: [0.2, 0.05, 0.025], flutter: 0.03, fatten: 0.38, spec: 0.6 });
-  // close-up hero canopies (shot 1 veranda): shallower light leak -> leaves behind leaves stay dark,
-  // the sunward layer glows gold-green; little waxy glare
-  const folMapleHero = foliageMaterial(ctx, 'maple', mapleTex, { transTint: [1.95, 1.4, 0.55], transBack: 1.15, transFwd: 2.8, transDepth: 0.9, leak: 0.35, leakDiffuse: 0.15, bend: 0.3, roughness: 0.6, accent: [0.55, 0.26, 0.02], petiole: [0.2, 0.05, 0.025], flutter: 0.03, fatten: 0.38, spec: 0.35, ao: 1.0, name: 'hero' });
-  // background / aerial maples: light does not leak through whole crowns -> dark interiors and
-  // undersides, sunlit outer sprays; canopy-shaped normals so each tier shades as one clean form
-  const folMapleFar = foliageMaterial(ctx, 'maple', mapleTex, { transTint: [1.5, 1.5, 0.6], transBack: 0.55, transFwd: 1.6, transDepth: 1.1, leak: 0.25, leakDiffuse: 0.08, bend: 0.62, roughness: 0.6, accent: [0.55, 0.2, 0.025], petiole: [0.2, 0.05, 0.025], flutter: 0.03, fatten: 0.38, spec: 0.45, skyTrans: 0.35, name: 'far' });
-  // pine needles: dense, nearly light-tight pads; cushion-shaped normals, low sheen
-  const folPine = foliageMaterial(ctx, 'pine', pineTex, { transTint: [1.5, 1.7, 0.8], transBack: 0.4, transFwd: 0.8, transDepth: 1.0, leak: 0.2, leakDiffuse: 0.06, bend: 0.72, roughness: 0.58, spec: 0.55, flutter: 0.008, fatten: 0.18, skyTrans: 0.32 });
-  const folBlossom = foliageMaterial(ctx, 'rgb', blossomTex, { transTint: [1.0, 0.85, 0.9], transBack: 0.75, transFwd: 1.3, bend: 0.5, roughness: 0.6, flutter: 0.015, fatten: 0.25, name: 'blossom', skyTrans: 0.35 });
-  const folShrub = foliageMaterial(ctx, 'rgb', shrubTex, { transTint: [1.4, 1.5, 0.8], transBack: 0.5, transFwd: 0.7, transDepth: 0.6, leak: 0.2, leakDiffuse: 0.05, bend: 0.85, roughness: 0.6, spec: 0.5, flutter: 0.004, fatten: 0.12, name: 'shrub', skyTrans: 0.3 });
-  const folFern = foliageMaterial(ctx, 'rgb', fernTex, { transTint: [1.6, 1.7, 0.8], transBack: 0.9, transFwd: 1.6, bend: 0.3, roughness: 0.55, flutter: 0.02, name: 'fern' });
-  // fern texture is not an atlas: neutralise the cell offset by using cell 0 and full-uv geometry
-  // (frond uvs are 0..1 so we scale them into the 0..0.5 cell and keep aFol.w = 0)
-
-  // mound base (inner leaf mass of clipped shrubs)
-  const moundMat = ctx.mat.std({ color: 0xffffff, roughness: 0.75, metalness: 0 }, {
-    vertexHead: /* glsl */ `attribute vec3 aTint; varying vec3 vTint;`,
-    vertexWorld: /* glsl */ `vTint = aTint;`,
-    fragHead: /* glsl */ `varying vec3 vTint; float g_h;`,
-    fragColor: /* glsl */ `
-    {
-      vec3 wp = vWPos;
-      vec2 w = n_worley3(wp * 38.0);
-      float aa = 1.0 - smoothstep(0.15, 0.5, length(fwidth(wp)) * 38.0);
-      float leaf = mix(0.55, smoothstep(0.0, 0.35, w.y - w.x), aa);
-      float n = n_fbm3(wp * 4.0, 3) * 0.5 + 0.5;
-      vec3 col = vTint * (0.45 + 0.75 * leaf) * (0.75 + 0.5 * n);
-      diffuseColor.rgb *= col;
-      g_h = leaf * 0.7 * aa + n * 0.3;
-    }`,
-    fragNormal: /* glsl */ `normal = n_bumpView(-vViewPosition, normal, g_h, 0.012);`,
-  });
-  moundMat.name = 'mound';
-
-  // pine pad cores: opaque, dark needle mass under the tufts (crisp pad silhouettes + self-shadowing)
-  const coreHooks = {
-    vertexHead: VEG_WIND + /* glsl */ `attribute vec3 aTint; attribute float aFlex; varying vec3 vTint;`,
-    vertexWorld: /* glsl */ `vTint = aTint; wPos4.xyz += vegWind(wPos4.xyz, aFlex);`,
-  };
-  const padCoreMat = ctx.mat.std({ color: 0xffffff, roughness: 0.82, metalness: 0 }, {
-    ...coreHooks,
-    fragHead: /* glsl */ `varying vec3 vTint; float g_h;`,
-    fragColor: /* glsl */ `
-    {
-      vec3 wp = vWPos;
-      vec2 w = n_worley3(wp * vec3(24.0, 30.0, 24.0));
-      float aa = 1.0 - smoothstep(0.15, 0.5, length(fwidth(wp)) * 30.0);
-      float clump = mix(0.6, smoothstep(0.0, 0.4, w.y - w.x), aa);
-      float n = n_fbm3(wp * 2.6, 3) * 0.5 + 0.5;
-      diffuseColor.rgb *= vTint * (0.45 + 0.75 * clump) * (0.8 + 0.4 * n);
-      g_h = clump * 0.8 * aa + n * 0.2;
-    }`,
-    fragNormal: /* glsl */ `normal = n_bumpView(-vViewPosition, normal, g_h, 0.025);`,
-  });
-  padCoreMat.name = 'pine_core';
-  const padCoreDm = depthMat(ctx, coreHooks);
-  const NO_CORE = typeof location !== 'undefined' && /vegcore=0/.test(location.search);
-
-  // -------------------------------------------------------------- accumulators
-  const acc = { pine: new BarkAccum(), maple: new BarkAccum(), cherry: new BarkAccum() };
-  const cores = new CushionAccum();
-  const fol = { maple: new InstAccum(), mapleHero: new InstAccum(), mapleFar: new InstAccum(), pine: new InstAccum(), blossom: new InstAccum(), shrub: new InstAccum(), fern: new InstAccum() };
-  const stats = { trees: 0 };
-  const showcase = [];
-
-  const tmpX = V3(), tmpY = V3(), tmpZ = V3();
   const orthoBasis = (Y, Zhint) => {
     // returns X,Y,Z orthonormal with Y fixed and Z close to Zhint
     const y = Y.clone().normalize();
@@ -853,6 +770,22 @@ export async function build(ctx) {
     const x = V3().crossVectors(y, z).normalize();
     return [x, y, z];
   };
+
+  return {V3, UP, SUN, site, KEEP, inKeep, groundY, orthoBasis};
+}
+
+// No GPU objects cross the worker boundary. Keep the exact same placement,
+// branch, canopy and hero-spray code for interactive and offline rendering.
+export function buildTrees(ctx, placement = plantingSite(ctx)) {
+  const {THREE, L} = ctx;
+  const {V3, UP, SUN, site, KEEP, inKeep, groundY, orthoBasis} = placement;
+  const NO_CORE = typeof location !== 'undefined' && /vegcore=0/.test(location.search);
+
+  // -------------------------------------------------------------- accumulators
+  const acc = { pine: new BarkAccum(), maple: new BarkAccum(), cherry: new BarkAccum() };
+  const cores = new CushionAccum();
+  const fol = { maple: new InstAccum(), mapleHero: new InstAccum(), mapleFar: new InstAccum(), pine: new InstAccum(), blossom: new InstAccum(), shrub: new InstAccum(), fern: new InstAccum() };
+  const stats = { trees: 0 };
 
   // ------------------------------------------------------------- tree builders
   const flexFn = (maxPd, k) => (pd) => k * Math.pow(Math.min(1, pd / Math.max(maxPd, 0.1)), 1.6);
@@ -1366,7 +1299,7 @@ export async function build(ctx) {
   for (const s of specs) buildTree(s);
 
   // ------------------------------------------------------------ macro hero spray (shot 9 opening)
-  const heroParts = [];
+  let hero = null;
   {
     const S9 = SHOTS[9];
     const k0 = S9 && S9.keys && S9.keys[0];
@@ -1402,27 +1335,123 @@ export async function build(ctx) {
       });
       while (occA.length < HN) { occA.push(new THREE.Vector4()); occX.push(new THREE.Vector4()); occY.push(new THREE.Vector4()); }
       for (const Sm of hs.samaras) samAcc.push(Sm.X.clone(), Sm.Y.clone(), Sm.Z.clone(), Sm.p, [Sm.flex, 1.0, Sm.acc, 0], Sm.Z.clone().normalize(), Sm.col);
-      const tHT = performance.now();
-      const heroTex = await cachedAtlas('veg-maple-hero-tex', () => makeMapleHeroAtlas(ctx.rng('veg-maple-hero-tex'), 1536), !!ctx.realtime?.enabled);
-      const heroTexMs = performance.now() - tHT;
-      heroTex.anisotropy = mapleTex.anisotropy;
-      const folMacro = foliageMaterial(ctx, 'mapleHero', heroTex, {
-        hero: { n: HN, A: occA, X: occX, Y: occY, trans: [0.3, 0.032, 0.016] },
-        uniforms: { uFlushB: { value: new THREE.Vector3(0.25, 0.2, 0.008) } },
-        transTint: [1.75, 1.2, 0.75], transBack: 1.1, transFwd: 2.0, transPow: 5.0, transDepth: 0.4, leak: 0.25, leakDiffuse: 0.1,
-        bend: 0.12, roughness: 0.5, accent: [0.62, 0.17, 0.018], accent2: [0.085, 0.01, 0.006], petiole: [0.2, 0.04, 0.02],
-        flutter: 0.0, fatten: 0.0, spec: 0.45, ao: 0.0, skyTrans: 0.55, fwd2: 0.6, name: 'macro',
-      });
-      const folSamara = foliageMaterial(ctx, 'maple', samaraTex, {
-        transTint: [1.35, 0.8, 0.5], transBack: 0.65, transFwd: 1.1, transDepth: 0.4, leak: 0.25, bend: 0.1, roughness: 0.55,
-        accent: [0.42, 0.1, 0.02], accent2: [0.2, 0.03, 0.01], petiole: [0.25, 0.06, 0.03], flutter: 0.0, fatten: 0.0, spec: 0.4, ao: 0.0, name: 'samara',
-      });
-      const lm = leafAcc.build(THREE, heroLeafGeo(), folMacro.m, folMacro.dm, 'leaves_maple_macro', { castShadow: false });
-      const sm = samAcc.build(THREE, samaraGeo(), folSamara.m, folSamara.dm, 'samaras_macro', { castShadow: false });
-      if (lm) heroParts.push(lm);
-      if (sm) heroParts.push(sm);
-      stats.hero = `heroTex=${heroTexMs.toFixed(0)}ms heroLeaves=${hs.leaves.length} samaras=${hs.samaras.length} twigs=${hs.branches.length}`;
+
+      stats.hero = `heroLeaves=${hs.leaves.length} samaras=${hs.samaras.length} twigs=${hs.branches.length}`;
+      hero = { HN, occA, occX, occY, leafAcc, samAcc };
     }
+  }
+  return {acc, cores, fol, stats, soloM, hero};
+}
+
+// The cloned records contain typed arrays. Only shrubs and ferns still grow
+// on the main thread, so leave their arrays mutable.
+function unpackTrees(data, THREE) {
+  for (const k of Object.keys(data.acc)) data.acc[k] = Object.assign(new BarkAccum(), data.acc[k]);
+  for (const k of Object.keys(data.fol)) data.fol[k] = Object.assign(new InstAccum(), data.fol[k]);
+  data.cores = Object.assign(new CushionAccum(), data.cores);
+  if (data.hero) {
+    for (const k of ['leafAcc','samAcc']) data.hero[k] = Object.assign(new InstAccum(), data.hero[k]);
+    for (const k of ['occA','occX','occY']) data.hero[k] = data.hero[k].map(v => new THREE.Vector4().copy(v));
+  }
+  return data;
+}
+
+export async function build(ctx) {
+  const { THREE, L } = ctx;
+  const t0 = performance.now();
+  const placement = plantingSite(ctx);
+  const {V3, UP, site, inKeep, groundY, orthoBasis} = placement;
+  const inner = site.inner;
+
+  // ---------------------------------------------------------------- textures
+  const bytes = await ctx.jobs?.atlases || await buildAtlases(!!ctx.realtime?.enabled);
+  const [mapleTex,samaraTex,pineTex,blossomTex,shrubTex,fernTex,heroTex] = bytes.map(textureFromAtlas);
+  const aniso = Math.min(8, ctx.renderer.capabilities.getMaxAnisotropy ? ctx.renderer.capabilities.getMaxAnisotropy() : 4);
+  for (const t of [mapleTex, samaraTex, pineTex, blossomTex, shrubTex, fernTex]) t.anisotropy = aniso;
+  if (typeof location !== 'undefined' && /vegnomip=1/.test(location.search)) for (const t of [mapleTex, pineTex, blossomTex, shrubTex, fernTex]) { t.minFilter = THREE.LinearFilter; t.needsUpdate = true; }
+  const tTex = performance.now();
+
+  // --------------------------------------------------------------- materials
+  const bark = { pine: barkMaterial(ctx, 'pine'), maple: barkMaterial(ctx, 'maple'), cherry: barkMaterial(ctx, 'cherry') };
+  const folMaple = foliageMaterial(ctx, 'maple', mapleTex, { transTint: [1.9, 1.9, 0.75], transBack: 1.0, transFwd: 2.2, bend: 0.4, roughness: 0.55, accent: [0.55, 0.2, 0.025], petiole: [0.2, 0.05, 0.025], flutter: 0.03, fatten: 0.38, spec: 0.6 });
+  // close-up hero canopies (shot 1 veranda): shallower light leak -> leaves behind leaves stay dark,
+  // the sunward layer glows gold-green; little waxy glare
+  const folMapleHero = foliageMaterial(ctx, 'maple', mapleTex, { transTint: [1.95, 1.4, 0.55], transBack: 1.15, transFwd: 2.8, transDepth: 0.9, leak: 0.35, leakDiffuse: 0.15, bend: 0.3, roughness: 0.6, accent: [0.55, 0.26, 0.02], petiole: [0.2, 0.05, 0.025], flutter: 0.03, fatten: 0.38, spec: 0.35, ao: 1.0, name: 'hero' });
+  // background / aerial maples: light does not leak through whole crowns -> dark interiors and
+  // undersides, sunlit outer sprays; canopy-shaped normals so each tier shades as one clean form
+  const folMapleFar = foliageMaterial(ctx, 'maple', mapleTex, { transTint: [1.5, 1.5, 0.6], transBack: 0.55, transFwd: 1.6, transDepth: 1.1, leak: 0.25, leakDiffuse: 0.08, bend: 0.62, roughness: 0.6, accent: [0.55, 0.2, 0.025], petiole: [0.2, 0.05, 0.025], flutter: 0.03, fatten: 0.38, spec: 0.45, skyTrans: 0.35, name: 'far' });
+  // pine needles: dense, nearly light-tight pads; cushion-shaped normals, low sheen
+  const folPine = foliageMaterial(ctx, 'pine', pineTex, { transTint: [1.5, 1.7, 0.8], transBack: 0.4, transFwd: 0.8, transDepth: 1.0, leak: 0.2, leakDiffuse: 0.06, bend: 0.72, roughness: 0.58, spec: 0.55, flutter: 0.008, fatten: 0.18, skyTrans: 0.32 });
+  const folBlossom = foliageMaterial(ctx, 'rgb', blossomTex, { transTint: [1.0, 0.85, 0.9], transBack: 0.75, transFwd: 1.3, bend: 0.5, roughness: 0.6, flutter: 0.015, fatten: 0.25, name: 'blossom', skyTrans: 0.35 });
+  const folShrub = foliageMaterial(ctx, 'rgb', shrubTex, { transTint: [1.4, 1.5, 0.8], transBack: 0.5, transFwd: 0.7, transDepth: 0.6, leak: 0.2, leakDiffuse: 0.05, bend: 0.85, roughness: 0.6, spec: 0.5, flutter: 0.004, fatten: 0.12, name: 'shrub', skyTrans: 0.3 });
+  const folFern = foliageMaterial(ctx, 'rgb', fernTex, { transTint: [1.6, 1.7, 0.8], transBack: 0.9, transFwd: 1.6, bend: 0.3, roughness: 0.55, flutter: 0.02, name: 'fern' });
+  // fern texture is not an atlas: neutralise the cell offset by using cell 0 and full-uv geometry
+  // (frond uvs are 0..1 so we scale them into the 0..0.5 cell and keep aFol.w = 0)
+
+  // mound base (inner leaf mass of clipped shrubs)
+  const moundMat = ctx.mat.std({ color: 0xffffff, roughness: 0.75, metalness: 0 }, {
+    vertexHead: /* glsl */ `attribute vec3 aTint; varying vec3 vTint;`,
+    vertexWorld: /* glsl */ `vTint = aTint;`,
+    fragHead: /* glsl */ `varying vec3 vTint; float g_h;`,
+    fragColor: /* glsl */ `
+    {
+      vec3 wp = vWPos;
+      vec2 w = n_worley3(wp * 38.0);
+      float aa = 1.0 - smoothstep(0.15, 0.5, length(fwidth(wp)) * 38.0);
+      float leaf = mix(0.55, smoothstep(0.0, 0.35, w.y - w.x), aa);
+      float n = n_fbm3(wp * 4.0, 3) * 0.5 + 0.5;
+      vec3 col = vTint * (0.45 + 0.75 * leaf) * (0.75 + 0.5 * n);
+      diffuseColor.rgb *= col;
+      g_h = leaf * 0.7 * aa + n * 0.3;
+    }`,
+    fragNormal: /* glsl */ `normal = n_bumpView(-vViewPosition, normal, g_h, 0.012);`,
+  });
+  moundMat.name = 'mound';
+
+  // pine pad cores: opaque, dark needle mass under the tufts (crisp pad silhouettes + self-shadowing)
+  const coreHooks = {
+    vertexHead: VEG_WIND + /* glsl */ `attribute vec3 aTint; attribute float aFlex; varying vec3 vTint;`,
+    vertexWorld: /* glsl */ `vTint = aTint; wPos4.xyz += vegWind(wPos4.xyz, aFlex);`,
+  };
+  const padCoreMat = ctx.mat.std({ color: 0xffffff, roughness: 0.82, metalness: 0 }, {
+    ...coreHooks,
+    fragHead: /* glsl */ `varying vec3 vTint; float g_h;`,
+    fragColor: /* glsl */ `
+    {
+      vec3 wp = vWPos;
+      vec2 w = n_worley3(wp * vec3(24.0, 30.0, 24.0));
+      float aa = 1.0 - smoothstep(0.15, 0.5, length(fwidth(wp)) * 30.0);
+      float clump = mix(0.6, smoothstep(0.0, 0.4, w.y - w.x), aa);
+      float n = n_fbm3(wp * 2.6, 3) * 0.5 + 0.5;
+      diffuseColor.rgb *= vTint * (0.45 + 0.75 * clump) * (0.8 + 0.4 * n);
+      g_h = clump * 0.8 * aa + n * 0.2;
+    }`,
+    fragNormal: /* glsl */ `normal = n_bumpView(-vViewPosition, normal, g_h, 0.025);`,
+  });
+  padCoreMat.name = 'pine_core';
+  const padCoreDm = depthMat(ctx, coreHooks);
+
+  const prepared = await ctx.jobs?.trees;
+  const {acc, cores, fol, stats, soloM, hero} = prepared ? unpackTrees(prepared, THREE) : buildTrees(ctx, placement);
+  const heroParts = [];
+  if (hero) {
+    const {HN, occA, occX, occY, leafAcc, samAcc} = hero;
+    heroTex.anisotropy = mapleTex.anisotropy;
+    const folMacro = foliageMaterial(ctx, 'mapleHero', heroTex, {
+      hero: { n: HN, A: occA, X: occX, Y: occY, trans: [0.3, 0.032, 0.016] },
+      uniforms: { uFlushB: { value: new THREE.Vector3(0.25, 0.2, 0.008) } },
+      transTint: [1.75, 1.2, 0.75], transBack: 1.1, transFwd: 2.0, transPow: 5.0, transDepth: 0.4, leak: 0.25, leakDiffuse: 0.1,
+      bend: 0.12, roughness: 0.5, accent: [0.62, 0.17, 0.018], accent2: [0.085, 0.01, 0.006], petiole: [0.2, 0.04, 0.02],
+      flutter: 0.0, fatten: 0.0, spec: 0.45, ao: 0.0, skyTrans: 0.55, fwd2: 0.6, name: 'macro',
+    });
+    const folSamara = foliageMaterial(ctx, 'maple', samaraTex, {
+      transTint: [1.35, 0.8, 0.5], transBack: 0.65, transFwd: 1.1, transDepth: 0.4, leak: 0.25, bend: 0.1, roughness: 0.55,
+      accent: [0.42, 0.1, 0.02], accent2: [0.2, 0.03, 0.01], petiole: [0.25, 0.06, 0.03], flutter: 0.0, fatten: 0.0, spec: 0.4, ao: 0.0, name: 'samara',
+    });
+    const lm = leafAcc.build(THREE, heroLeafGeo(), folMacro.m, folMacro.dm, 'leaves_maple_macro', { castShadow: false });
+    const sm = samAcc.build(THREE, samaraGeo(), folSamara.m, folSamara.dm, 'samaras_macro', { castShadow: false });
+    if (lm) heroParts.push(lm);
+    if (sm) heroParts.push(sm);
   }
 
   // ------------------------------------------------------------ drifting leaves (per-shot volumes)

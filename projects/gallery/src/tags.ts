@@ -39,7 +39,7 @@ export const tagsById: Record<string, Tags> = {
   "cocoon": { theme: ["Materials", "Light", "Motion"], experience: ["Inspect", "Interact"], technology: ["Three.js"], environment: ["WebGL 2"] },
   "cd-collection": { theme: ["Music", "Print"], experience: ["Browse", "Inspect", "Interact"], technology: ["Three.js"], environment: ["WebGL 2"] },
   "pendulum": { theme: ["Motion", "Architecture", "Light"], experience: ["Observe", "Physics"], technology: ["Three.js"], environment: ["WebGPU"] },
-  "quarantine": { theme: ["Night", "Story"], experience: ["Play", "Co-op"], technology: ["Three.js", "WebRTC"], environment: ["WebGL 2"] },
+  "quarantine": { theme: ["Night", "Story"], experience: ["Play"], technology: ["Three.js"], environment: ["WebGL 2"] },
   "membrane": { theme: ["Materials", "Living things"], experience: ["Interact", "Physics"], technology: ["Three.js"], environment: ["WebGL 2"] },
   "tension": { theme: ["Nature", "Motion"], experience: ["Interact", "Physics"], technology: ["Three.js", "PBD"], environment: ["WebGL 2"] },
   "afterglow": { theme: ["Transit", "Music"], experience: ["Drive", "Watch", "Explore"], technology: ["WGSL", "Web Audio"], environment: ["WebGPU"] },
@@ -48,5 +48,5 @@ export const tagsById: Record<string, Tags> = {
   "canopy": { theme: ["Nature", "Living things"], experience: ["Watch", "Observe"], technology: ["Three.js", "Web Audio"], environment: ["WebGL 2"] },
   "christmas": { theme: ["Paper", "Story"], experience: ["Watch", "Interact", "Step by step"], technology: ["Three.js"], environment: ["WebGL 2"] },
   "kyoto": { theme: ["Architecture", "Night", "Light"], experience: ["Flight", "Watch", "Explore"], technology: ["WGSL", "Blender"], environment: ["WebGPU"] },
-  "gyeongbokgung": { theme: ["Architecture", "History"], experience: ["Watch", "Browse", "Step by step"], technology: ["Blender"], environment: ["HTML Video"] },
+  "gyeongbokgung": { theme: ["Architecture", "History"], experience: ["Explore", "Watch", "Browse"], technology: ["Three.js", "Blender"], environment: ["WebGL 2", "HTML Video"] },
 };

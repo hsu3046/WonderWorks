@@ -76,7 +76,6 @@ export function spawn() {
     impact: 0,
     grounded: true,
     air: 0,
-    points: 0,
     jumped: false,
     buffer: 0,
     grinding: false,
@@ -250,7 +249,6 @@ function integrate(b: Rider, input: Inputs, palms: readonly PalmTrunk[]) {
       const forward = b.vx * dx + b.vz * dz;
       b.speed = clamp((forward + slope * incoming) / Math.sqrt(1 + slope * slope), 1, 13.5);
       b.impact = clamp((slope * forward - incoming) / 9, 0, 1);
-      if (b.jumped) b.points += rail ? 250 : 100;
     }
     b.y = ground;
     b.vy = 0;

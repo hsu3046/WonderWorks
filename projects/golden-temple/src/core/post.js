@@ -561,6 +561,9 @@ export class Pipeline {
   }
 
   setSize(w, h) {
+    this.baseRT?.dispose();
+    this.baseRT = null;
+    this.baseKey = null;
     this.w = w; this.h = h;
     const dispose = (t) => t && t.dispose();
     [this.sceneRT, this.aoRT, this.aoRT2, this.accRT, this.workA, this.workB, this.godA, this.godB, this.outRT, this.volRT, this.localMip].forEach(dispose);
@@ -612,6 +615,67 @@ export class Pipeline {
     this.subCount = 0;
   }
 
+  // Cache opaque architecture in linear HDR, before grading and grain.
+  // Layer zero remains the complete world for shadows, reflections and motion.
+  prepareLayers(scene) {
+    const buildings = new Set(['buildings','pagoda','hall','bridge']);
+    for (const root of scene.children) root.traverse(o=>{
+      if (o.isLight) { o.layers.enable(1); o.layers.enable(2); return; }
+      if (!o.isMesh && !o.isPoints && !o.isLine && !o.isSprite) return;
+      const solid = buildings.has(root.name) || /^(landscape|courtyardGround|paving|pondRock|pondWall|stoneLantern|mossClumps|pebbles)/.test(o.name);
+      const opaque = !Array.isArray(o.material) && !o.material.transparent && o.material.depthWrite;
+      o.layers.enable(solid && opaque ? 1 : 2);
+    });
+    this.replay = mat(`
+      varying vec2 vUv;
+      uniform sampler2D tColor, tDepth;
+      void main() {
+        gl_FragColor = texture2D(tColor, vUv);
+        gl_FragDepth = texture2D(tDepth, vUv).r;
+      }`, {tColor:{value:null},tDepth:{value:null}},
+      {depthTest:true, depthWrite:true, depthFunc:THREE.AlwaysDepth});
+  }
+
+  drawWorld(scene, camera) {
+    const r = this.r;
+    // A shadow refresh needs every caster. Never reuse pixels across a
+    // camera cut, zoom, resize, moving shot or detail-mode switch.
+    const key = this.cacheStill && !r.shadowMap.needsUpdate
+      ? camera.matrixWorld.elements.join(',') + ':' + camera.projectionMatrix.elements.join(',')
+      : null;
+    if (!key) {
+      this.baseKey = null;
+      r.render(scene,camera);
+      return;
+    }
+    if (!this.replay) this.prepareLayers(scene);
+    const mask = camera.layers.mask;
+    try {
+      if (key !== this.baseKey) {
+        this.baseRT ??= new THREE.WebGLRenderTarget(this.w,this.h,{
+          // Resolve roof tiles and railings once per stationary view.
+          samples:4,type:THREE.HalfFloatType,depthTexture:new THREE.DepthTexture(this.w,this.h,THREE.FloatType)
+        });
+        camera.layers.set(1);
+        r.setRenderTarget(this.baseRT);
+        r.render(scene,camera);
+        this.baseKey = key;
+      }
+      // Replaying depth lets moving leaves, fish and water pass behind
+      // the bridge and in front of it without a compositing fringe.
+      r.autoClear = false;
+      this.replay.uniforms.tColor.value = this.baseRT.texture;
+      this.replay.uniforms.tDepth.value = this.baseRT.depthTexture;
+      this._pass(this.replay,this.sceneRT,false);
+      camera.layers.set(2);
+      r.render(scene,camera);
+    } finally {
+      camera.layers.mask = mask;
+      r.setRenderTarget(this.sceneRT);
+      r.autoClear = true;
+    }
+  }
+
   // Render one sub-frame and add it (weighted) into the accumulation buffer.
   subframe(scene, camera, weight, P, frameIndex = 0) {
     const r = this.r;
@@ -620,7 +684,7 @@ export class Pipeline {
     r.setRenderTarget(this.sceneRT);
     r.setClearColor(0x000000, 1);
     r.clear(true, true, true);
-    r.render(scene, camera);
+    this.drawWorld(scene, camera);
     r.autoClear = false;
     if(this.direct) { this.subCount++; r.autoClear=prevAuto; return; }
     const useAO = P.aoStrength > 0.001;

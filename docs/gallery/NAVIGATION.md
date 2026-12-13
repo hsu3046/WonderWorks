@@ -2,12 +2,12 @@
 
 2026-10-03 — AIB Inc.
 
-- Artwork and Launch links open their selected experience directly in a new tab with noopener/noreferrer. The gallery stays available; there is no project or credits dialog and no gallery live iframe.
-- Each main card includes its description, technology tags, concise specifications, Launch, View source and license. The GitHub repository and detailed attribution are in the inline Credits and licenses section.
+- Artwork and Launch links open their selected experience in the same tab. Back to Collection returns to the gallery.
+- Each main card includes its description, technology tags, concise specifications, Launch, Download and license. The GitHub repository and detailed attribution are in the inline Credits and licenses section.
 - Expand Fruit Jelly details to switch between Citrus and Watermelon. The selection updates the poster and both experience links. Each project shares one GitHub folder across its variants.
-- Cards play muted recordings together while visible. Pause and resume are independent. The gallery releases the video when a card leaves the viewport or the tab is hidden. Reduced motion uses manual playback.
-- Card creator names and the footer copyright intentionally have no icon. Other external creator/publisher/license links and links opening a separate document use Phosphor link-simple. The full artwork remains clickable without an overlay arrow; the Launch button uses arrow-right; section navigation uses arrow-down; GitHub folders use download-simple. Five regular SVGs are pinned with the original MIT notice and provenance in gallery/src/icons.
-- Descriptions use two short sentences, clear verbs and consistent punctuation. Primary actions are Launch and View source. Specifications use consistent subject labels and separators. Stillwater copy now reflects the existing five-fish scene; no artwork simulation or geometry changed.
+- Visible cards loop muted recordings without overlay buttons. Hold a thumbnail or focus its link and press Space to pause or resume just that card. The gallery releases the video when a card leaves the viewport or the tab is hidden. Reduced motion uses manual playback.
+- Card creator names and the footer copyright intentionally have no icon. Other external creator/publisher/license links and links opening a separate document use Phosphor link-simple. The full artwork remains clickable without an overlay arrow; the Launch button uses rocket-launch; section navigation uses arrow-down; GitHub folders use download-simple. Five regular SVGs are pinned with the original MIT notice and provenance in gallery/src/icons.
+- Descriptions use two short sentences, clear verbs and consistent punctuation. Launch and Download have equal widths. Download opens the work’s GitHub folder. Specifications use consistent subject labels and separators. Stillwater copy now reflects the existing five-fish scene; no artwork simulation or geometry changed.
 - Static HTML includes all actions and information before JavaScript. The shared renderer runs in Vite and in the browser; noEmit TypeScript permits explicit .ts imports so the same renderer is also readable by Node during build validation.
 
 ## Layout and naming feedback

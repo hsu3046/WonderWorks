@@ -9,7 +9,7 @@ import {icon} from './icons'
 const get=<T extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id) as T
 const status=get('status'),panel=get('panel'),tabs=get('tabs'),controls=get('tank-controls'),watch=get('watch')
 const modes=['fish','rock','leaf','sand','light','look'] as const
-const titles=['물고기','돌과 유목','수초','모래','환경','관찰']
+const titles=['Fish','Hardscape','Plants','Sand','Tank','Observe']
 let dismiss=0
 function message(text:string){
   status.hidden=false
@@ -39,10 +39,10 @@ async function boot(){
   const app=new Water()
   const {renderer,school,garden}=app
   const canvas=renderer.domElement
-  canvas.setAttribute('aria-label','열대어 수조. 물고기를 선택하면 따라갑니다.')
+  canvas.setAttribute('aria-label','Aquarium. Select a fish to follow it.')
   canvas.addEventListener('webglcontextlost',e=>{
     e.preventDefault()
-    fail('그래픽 연결이 끊겼습니다.')
+    fail('Graphics connection lost.')
   })
   await Promise.all([garden.setup(),...Object.entries(initial).map(([id,n])=>school.add(id,n,true))])
   school.settle(garden.floor)
@@ -54,7 +54,7 @@ async function boot(){
   let last=performance.now()
   let scheduled:number|undefined
   let countsChanged:(()=>void)|undefined
-  const suspended=()=>document.hidden || !!document.querySelector('#ww-guide[open]')
+  const suspended=()=>document.hidden
   function redraw(){
     if(scheduled===undefined && !suspended())scheduled=requestAnimationFrame(frame)
   }
@@ -81,22 +81,17 @@ async function boot(){
   controls.hidden=false
   status.hidden=true
   setTimeout(()=>get('hint').style.opacity='0',5500)
-  function pause(){
-    button('pause',app.paused?'play':'pause',app.paused?'재생':'일시 정지')
-  }
-  pause()
-  get('pause').onclick=()=>{app.paused=!app.paused;pause();last=performance.now();redraw()}
   button('hide','hide')
-  get('hide').onclick=()=>{controls.hidden=true;message('화면을 누르면 메뉴가 돌아옵니다')}
+  get('hide').onclick=()=>{controls.hidden=true;message('Tap the screen to show the menu.')}
   button('full','full')
   get('full').hidden=!document.fullscreenEnabled
   get('full').onclick=async()=>{
     try {
       if(document.fullscreenElement)await document.exitFullscreen()
       else await document.documentElement.requestFullscreen()
-    }catch{message('이 브라우저에서는 전체 화면을 열 수 없습니다.')}
+    }catch{message('Fullscreen unavailable.')}
   }
-  document.onfullscreenchange=()=>button('full',document.fullscreenElement?'shrink':'full',document.fullscreenElement?'전체 화면 종료':'전체 화면')
+  document.onfullscreenchange=()=>button('full',document.fullscreenElement?'shrink':'full',document.fullscreenElement?'Exit fullscreen':'Fullscreen')
   function exitPanel(){
     mode=-1
     selected=undefined
@@ -119,7 +114,7 @@ async function boot(){
   }
   function switchFish(direction:number){
     const pool=school.members
-    if(!pool.length){message('먼저 물고기를 추가하세요.');return}
+    if(!pool.length){message('Add a fish first.');return}
     const i=app.focus?pool.indexOf(app.focus):-1
     follow(i<0?pool.find(s=>s.fish.length>.07 && Math.abs(s.point.x)<.35 && s.point.z>0)??pool[0]:
       pool[(i+direction+pool.length)%pool.length])
@@ -128,14 +123,14 @@ async function boot(){
   button('next','next')
   get('previous').onclick=()=>switchFish(-1)
   get('next').onclick=()=>switchFish(1)
-  get('reset').onclick=get('back').onclick=()=>follow()
+  get('back').onclick=()=>follow()
   function heading(title:string,extra=''){
-    panel.innerHTML=`<div class="row"><h2>${title}</h2>${extra}<button class="close" aria-label="닫기">${icon('close')}</button></div>`
+    panel.innerHTML=`<div class="row"><h2>${title}</h2>${extra}<button class="close" aria-label="Close">${icon('close')}</button></div>`
     panel.querySelector('button.close')!.addEventListener('click',exitPanel)
     panel.scrollTop=0
   }
   function fishList(){
-    heading('물고기','<input type="search" id="query" autocomplete="off" placeholder="이름 검색" aria-label="물고기 이름 검색">')
+    heading('Fish','<input type="search" id="query" autocomplete="off" placeholder="Search by name" aria-label="Search fish by name">')
     const query=get<HTMLInputElement>('query')
     const grid=document.createElement('div')
     grid.className='grid'
@@ -144,7 +139,7 @@ async function boot(){
     const update=()=>{
       counts.clear()
       for(const s of school.members)counts.set(s.fish.info.id,(counts.get(s.fish.info.id)??0)+1)
-      panel.querySelector('h2')!.textContent='물고기 · '+school.members.length+'마리'
+      panel.querySelector('h2')!.textContent='Fish · '+school.members.length
       for(const node of grid.querySelectorAll<HTMLElement>('.card')){
         const n=counts.get(node.dataset.id!)??0
         node.querySelector('output')!.value=String(n)
@@ -160,8 +155,8 @@ async function boot(){
         const item=document.createElement('div')
         item.className='card'
         item.dataset.id=id
-        item.innerHTML=`<button title="${f.en}" aria-label="${name} 추가">${thumb(FISH.indexOf(f))}${name}</button>
-          <div class="qty"><button class="minus" aria-label="${name} 한 마리 빼기">−</button><output></output><button aria-label="${name} 한 마리 추가">+</button></div>`
+        item.innerHTML=`<button title="${f.en}" aria-label="Add ${name}">${thumb(FISH.indexOf(f))}${name}</button>
+          <div class="qty"><button class="minus" aria-label="Remove one ${name}">−</button><output></output><button aria-label="Add one ${name}">+</button></div>`
         item.onclick=async e=>{
           const b=(e.target as Element).closest('button')
           if(!b || b.disabled)return
@@ -171,7 +166,7 @@ async function boot(){
           }else{
             b.disabled=true
             try{await school.add(id,1)}
-            catch(error){message(error instanceof RangeError?'최대 160마리까지 넣을 수 있습니다.':name+' 모델을 읽을 수 없습니다.')}
+            catch(error){message(error instanceof RangeError?'This tank holds up to 160 fish.':name+' could not be loaded.')}
             finally{b.disabled=false}
           }
           redraw()
@@ -179,7 +174,7 @@ async function boot(){
         }
         grid.append(item)
       }
-      if(!grid.children.length)grid.innerHTML='<p class="empty">검색 결과가 없습니다.</p>'
+      if(!grid.children.length)grid.innerHTML='<p class="empty">No matching fish.</p>'
       grid.scrollTop=0
       update()
     }
@@ -192,12 +187,12 @@ async function boot(){
     marker.hidden=false
     redraw()
     const model=item.model
-    heading(decorNames[decor.indexOf(item.id)],'<button class="action" id="list">목록</button><button class="action" id="remove">삭제</button>')
+    heading(decorNames[decor.indexOf(item.id)],'<button class="action" id="list">Browse</button><button class="action" id="remove">Remove</button>')
     const position=()=>{garden.position(item,model.position.x,model.position.z,item.scale,model.userData.angle);garden.contact();invalidate()}
-    setting('크기',25,175,item.scale*100,'%',v=>{item.scale=v/100;position()})
-    setting('회전',-180,180,(MathUtils.radToDeg(model.userData.angle)+540)%360-180,'°',v=>{model.userData.angle=MathUtils.degToRad(v);position()})
-    setting('깊이',-28,28,model.position.z*100,'㎝',v=>{model.position.z=v/100;position()})
-    panel.insertAdjacentHTML('beforeend','<p>수조에서 드래그해 위치를 바꿀 수 있습니다.</p>')
+    setting('Size',25,175,item.scale*100,'%',v=>{item.scale=v/100;position()})
+    setting('Rotation',-180,180,(MathUtils.radToDeg(model.userData.angle)+540)%360-180,'°',v=>{model.userData.angle=MathUtils.degToRad(v);position()})
+    setting('Depth',-28,28,model.position.z*100,' cm',v=>{model.position.z=v/100;position()})
+    panel.insertAdjacentHTML('beforeend','<p>Drag in the tank to move it.</p>')
     get('list').onclick=()=>open(mode)
     get('remove').onclick=()=>{garden.remove(item);invalidate();open(mode)}
   }
@@ -227,20 +222,20 @@ async function boot(){
             if(grid.isConnected && ticket===request)edit(item)
           }
           invalidate()
-        }catch{message('장식 모델을 불러오지 못했습니다.')}
+        }catch{message('Could not load this decoration.')}
         finally{b.disabled=false}
       }
       grid.append(card)
     })
-    if(index!==3)panel.insertAdjacentHTML('beforeend','<p>목록에서 추가하거나 수조 안의 장식을 눌러 편집하세요.</p>')
+    if(index!==3)panel.insertAdjacentHTML('beforeend','<p>Tap to add a decoration or select one in the tank to edit it.</p>')
   }
   function environment(){
-    heading('수조 환경')
+    heading('Tank settings')
     const row=document.createElement('div')
     row.className='row'
     panel.append(row)
     const colors=['#19498b','#128077','#ae7239','#282c71']
-    ;['푸른 물','청록빛','노을','달빛'].forEach((name,i)=>{
+    ;['Blue water','Turquoise','Sunset','Moonlight'].forEach((name,i)=>{
       const b=document.createElement('button')
       b.className='swatch'
       b.setAttribute('aria-pressed',String(i===app.mood))
@@ -252,11 +247,11 @@ async function boot(){
       }
       row.append(b)
     })
-    setting('밝기',30,200,app.uniforms.intensity.value*100,'%',v=>{app.uniforms.intensity.value=v/100;redraw()})
-    setting('유영 속도',20,200,app.speed*100,'%',v=>app.speed=v/100)
-    setting('물살',0,150,app.flow.value*100,'%',v=>{app.flow.value=v/100;redraw()})
-    setting('기포',0,100,app.bubbles.geometry.drawRange.count/3.4,'%',v=>{app.bubbles.geometry.setDrawRange(0,Math.round(v*3.4));redraw()})
-    setting('부유물',0,100,app.particles.geometry.drawRange.count/21,'%',v=>{app.particles.geometry.setDrawRange(0,v*21);redraw()})
+    setting('Brightness',30,200,app.uniforms.intensity.value*100,'%',v=>{app.uniforms.intensity.value=v/100;redraw()})
+    setting('Swim speed',20,200,app.speed*100,'%',v=>app.speed=v/100)
+    setting('Current',0,150,app.flow.value*100,'%',v=>{app.flow.value=v/100;redraw()})
+    setting('Bubbles',0,100,app.bubbles.geometry.drawRange.count/3.4,'%',v=>{app.bubbles.geometry.setDrawRange(0,Math.round(v*3.4));redraw()})
+    setting('Particles',0,100,app.particles.geometry.drawRange.count/21,'%',v=>{app.particles.geometry.setDrawRange(0,v*21);redraw()})
   }
   app.particles.geometry.setDrawRange(0,2100)
   function open(index:number){
@@ -352,7 +347,7 @@ async function boot(){
       if(row){
         const v=Math.round(position.z*100)
         row.querySelector('input')!.value=String(v)
-        row.querySelector('output')!.value=v+'㎝'
+        row.querySelector('output')!.value=v+' cm'
       }
       invalidate()
     }else if(contacts.size===1&&!app.focus){
@@ -387,10 +382,6 @@ async function boot(){
       return
     }
     if(e.target instanceof HTMLInputElement || e.metaKey || e.ctrlKey || e.altKey)return
-    if(e.code==='Space' && !(e.target instanceof HTMLButtonElement)){
-      e.preventDefault()
-      get('pause').click()
-    }
     if(e.key==='ArrowLeft')switchFish(-1)
     if(e.key==='ArrowRight')switchFish(1)
     if(e.key.toLowerCase()==='r')follow()
@@ -403,12 +394,12 @@ function fail(text:string){
   clearTimeout(dismiss)
   status.textContent=text
   const retry=document.createElement('button')
-  retry.textContent='다시 시도'
+  retry.textContent='Retry'
   retry.className='action'
   retry.onclick=()=>location.reload()
   status.append(retry)
 }
 boot().catch(error=>{
   console.error(error)
-  fail('수조를 열 수 없습니다. WebGL 2 지원 여부와 모델 파일을 확인하세요.')
+  fail('Could not open the aquarium. Check WebGL 2 support and model files.')
 })

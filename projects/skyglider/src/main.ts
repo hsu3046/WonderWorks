@@ -13,7 +13,9 @@ function syncPause(){
   $('#takeoff span').textContent=grounded?'Back to the oak':flying?(settings.paused?'Continue journey':'Pause journey'):'Take flight';
   $('#takeoff kbd').textContent=grounded?'R':'SPACE';
 }
+const start=document.createElement('button');
 function onStatus(state:Readout){
+  start.hidden=state.mode!=='perched';
   flying=state.flying;grounded=state.mode==='grounded';document.body.classList.toggle('flying',flying);document.body.classList.toggle('grounded',grounded);
   $('#speed-label').textContent=flying?'M/S · AIRSPEED':'M/S · WALKING';$('#location').textContent=state.phase;$('#altitude').textContent=String(Math.round(state.altitude));$('#airspeed').textContent=String(state.speed);$('#progress').style.width=`${state.progress*100}%`;
   $('#home').hidden=!flying;$('#land').hidden=!state.canLand&&state.mode!=='landing';$<HTMLButtonElement>('#land').disabled=state.mode==='landing';
@@ -28,6 +30,12 @@ try{
   $('#loading').hidden=true;document.body.classList.add('ready');syncPause();
   const pause=()=>{settings.paused=!settings.paused;world.pause();syncPause();};
   $('#takeoff').onclick=()=>{if(grounded)world.home();else if(flying)pause();else{world.depart();syncPause();}};
+  if(document.body.dataset.wwWork&&!preview){
+    start.id='ww-game-start';
+    start.textContent='START';
+    start.onclick=()=>{ $('#takeoff').click(); $('#world').focus({preventScroll:true}); };
+    document.body.append(start);
+  }
   const land=()=>{if(world.land())notify('Finding a quiet clearing. Your paws will do the rest.');};$('#land').onclick=land;
   $('#pause').onclick=pause;$('#home').onclick=()=>world.home();
   $('#light').onclick=()=>{settings.golden=!settings.golden;$('#light').setAttribute('aria-pressed',String(settings.golden));world.mood();notify(settings.golden?'The last golden light.':'A clear, sunlit morning.');};

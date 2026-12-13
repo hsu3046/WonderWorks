@@ -24,9 +24,9 @@ export function snapshotDocument(html: string): string {
 }
 
 export async function mountSnapshot(page: PageContent, viewport: HTMLElement, signal: AbortSignal): Promise<{ frame: HTMLIFrameElement; words: Word[] }> {
-  if (!page.snapshot) throw new Error('원본 화면이 없습니다.');
+  if (!page.snapshot) throw new Error('Original view unavailable.');
   const frame = document.createElement('iframe');
-  frame.className = 'original-page'; frame.title = `${page.title} — 원본 디자인`;
+  frame.className = 'original-page'; frame.title = `${page.title} — Original layout`;
   // allow-scripts is deliberately absent; the parent only reads static DOM.
   frame.setAttribute('sandbox', 'allow-same-origin');
   frame.referrerPolicy = 'no-referrer';
@@ -39,7 +39,7 @@ export async function mountSnapshot(page: PageContent, viewport: HTMLElement, si
   try {
     signal.throwIfAborted();
     await new Promise<void>((resolve, reject) => {
-      const timer = window.setTimeout(() => finish(new Error('원본 화면을 표시하는 데 시간이 오래 걸립니다.')), 6000);
+      const timer = window.setTimeout(() => finish(new Error('The original page took too long to load.')), 6000);
       const onAbort = () => finish(signal.reason);
       const finish = (error?: unknown) => {
         window.clearTimeout(timer); signal.removeEventListener('abort', onAbort);
@@ -54,9 +54,9 @@ export async function mountSnapshot(page: PageContent, viewport: HTMLElement, si
     signal.throwIfAborted();
     const doc = frame.contentDocument!;
     const scope = frame.contentWindow as Window & typeof globalThis;
-    if (!scope.Highlight || !scope.CSS.highlights) throw new Error('이 브라우저는 원본 화면의 단어 효과를 지원하지 않습니다.');
+    if (!scope.Highlight || !scope.CSS.highlights) throw new Error('This browser cannot animate words in the original layout.');
     await new Promise<void>((resolve, reject) => {
-      const timer = window.setTimeout(() => finish(new Error('원본 글꼴을 표시하는 데 시간이 오래 걸립니다.')), 4000);
+      const timer = window.setTimeout(() => finish(new Error('The original fonts took too long to load.')), 4000);
       const onAbort = () => finish(signal.reason);
       const finish = (error?: unknown) => {
         window.clearTimeout(timer); signal.removeEventListener('abort', onAbort);
@@ -121,7 +121,7 @@ export async function mountSnapshot(page: PageContent, viewport: HTMLElement, si
         sentence++;
       }
     }
-    if (!words.length) throw new Error('원본 화면에서 먹을 수 있는 단어를 찾지 못했습니다.');
+    if (!words.length) throw new Error('No readable words in the original layout.');
     return { frame, words };
   } catch (error) { frame.remove(); throw error; }
   finally { signal.removeEventListener('abort', abort); }

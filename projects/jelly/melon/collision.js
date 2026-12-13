@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// © 2026 KnowAI. Bounded 2.5D piece contact, not general deformable self-collision.
+// © 2026 AIB Inc. Bounded 2.5D piece contact, not general deformable self-collision.
 const cross=(a,b,c)=>(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);
 function outline(b){const p=[];let lo=Infinity,hi=-Infinity,cx=0,cz=0;for(let i=0;i<b.p.length;i+=3){p.push([b.p[i],b.p[i+2]]);lo=Math.min(lo,b.p[i+1]);hi=Math.max(hi,b.p[i+1]);cx+=b.p[i];cz+=b.p[i+2];}p.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);const lower=[],upper=[];for(const q of p){while(lower.length>1&&cross(lower.at(-2),lower.at(-1),q)<=0)lower.pop();lower.push(q);}for(const q of [...p].reverse()){while(upper.length>1&&cross(upper.at(-2),upper.at(-1),q)<=0)upper.pop();upper.push(q);}lower.pop();upper.pop();return{p:lower.concat(upper),lo,hi,center:[cx/(b.p.length/3),cz/(b.p.length/3)]};}
 export function separatePieces(bodies,{isSleeping=()=>false,onContact=()=>{}}={}){

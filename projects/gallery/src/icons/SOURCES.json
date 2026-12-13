@@ -114,6 +114,14 @@
     "house": {
       "source": "https://github.com/phosphor-icons/core/blob/2b75f3ad12b420c9504ef05df8d2564a28f8500e/assets/regular/house.svg",
       "sha256": "180e9259e99e23da197b59b19394d006d6a5d33e384cc2b9c8381cb0214a5716"
+    },
+    "rocket-launch": {
+      "source": "https://github.com/phosphor-icons/core/blob/2b75f3ad12b420c9504ef05df8d2564a28f8500e/assets/regular/rocket-launch.svg",
+      "sha256": "83241f02490c371837069a89c6c1a59966b5cb2d5c20f5847d98b3924465fef6"
+    },
+    "github-logo": {
+      "source": "https://github.com/phosphor-icons/core/blob/2b75f3ad12b420c9504ef05df8d2564a28f8500e/assets/regular/github-logo.svg",
+      "sha256": "eec5e2120017580de1e12f638488a0231478c02f1f404cfee8b4ff9e6bcce7ac"
     }
   }
 }

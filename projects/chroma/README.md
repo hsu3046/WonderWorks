@@ -1,4 +1,4 @@
-# Chroma Motion
+# Chroma in Motion
 
 A configurable motion study for Wonderworks. Soft gradient cylinders, twisting ribbons and floating discs are reconstructed from a user-supplied visual reference; orbital and wave arrangements extend the idea.
 

@@ -1,8 +1,12 @@
 # ✳ Wonderworks
 
-[Play the collection](https://wonderworks.aib.vote) · [Collection and runtime](docs/COLLECTION.md) · [Setup](docs/SETUP.md) · [Rendering](docs/RENDERING.md) · [November and Golden Temple](docs/NOVEMBER-RENDERING.md) · [Controls](docs/CONTROLS.md) · [Recordings](docs/VIDEO-PREVIEWS.md) · [Search](docs/SEO.md)
+[Play the collection](https://wonderworks.aib.vote) · [Collection and runtime](docs/COLLECTION.md) · [Setup](docs/SETUP.md) · [Rendering](docs/RENDERING.md) · [November and Golden Temple](docs/NOVEMBER-RENDERING.md) · [Controls](docs/CONTROLS.md) · [Recordings](docs/VIDEO-PREVIEWS.md) · [Search](docs/SEO.md) · [Release checks](docs/FULL-AUDIT-REPORT.md)
 
-**36 works and 37 scenes.** AIB Inc. uses Three.js for real-time rendering, Blender for selected models and OpenAI’s GPT Astra and Anthropic’s Claude Fable in development. Each work lists its own techniques. The gallery needs no model API key.
+I believe anyone can use AI to create a masterpiece of their own. I share the code, prompts and experiments behind Wonderworks so you can follow the artists who inspired me and try your own ideas.
+
+## Make your first sketch
+
+Open **Prompts** on a gallery card or browse [the beginner guides](https://wonderworks.aib.vote/make/). Start a fresh chat with a coding assistant. Send the three prompts one at a time and preview each result. Each exercise isolates one effect in a single HTML file. You can also attach the [shared motion skill](projects/gallery/public/make/wonderworks-motion/SKILL.md) or read [the lesson source](projects/gallery/src/lessons.ts).
 
 ## Tagline-en
 
@@ -31,7 +35,7 @@ A beautiful animation often leaves you wondering how it works. Wonderworks turns
 ## ✨ What It Does
 
 - **Explore living worlds** — Open each experiment as a full-screen interactive scene.
-- **Preview the movement** — Visible cards loop muted 30-second recordings. Pause any card independently. With reduced motion enabled, choose Preview to play.
+- **Preview the movement** — Visible cards loop muted previews. Hold a thumbnail or focus it and press Space to pause or resume. With reduced motion enabled, use the same gesture to start.
 - **Play with materials** — Pull and slice fruit jelly, stir fish shoals and remix flowing geometric forms.
 - **Change the atmosphere** — Adjust sunlight, seasons, rain, snow and wind in the landscape studies.
 - **Look under the surface** — Read the rendering techniques and browse each experiment's source on GitHub.
@@ -39,42 +43,42 @@ A beautiful animation often leaves you wondering how it works. Wonderworks turns
 
 | Experiment | Explore | Main techniques |
 | --- | --- | --- |
-| Bubble Day | Blow bubbles and drift through a spring landscape | Three.js, WebGL, GLSL |
-| Ocean Shoal | Move through a responsive school of 6,144 fish | WebGPU, TSL/WGSL, GPU compute |
-| Fruit Jelly | Stretch citrus and cut a watermelon into soft pieces | WebGL2, XPBD, tetrahedral constraints |
-| Chroma Motion | Remix continuously morphing shapes | Parametric geometry, GLSL, procedural motion |
+| Gyeongbokgung in 1889 | Watch a day unfold at the late Joseon palace | Blender, real-time 3D, historical archive |
+| When the Maples Burn | Change camera positions around a pond | Reflections, mesh LOD |
 | Tidelight Harbor | Steer a boat and watch a whale in changing weather | Blender, glTF, water reflection |
-| Through the Seasons | Watch foliage, weather and daylight change | GPU instancing, procedural botany, Web Audio |
-| Stillwater | Explore a garden pond, feed fish and startle a leaping frog | Blender morphs, PBR, reflection/refraction |
-| Fulgur | Direct branching lightning beneath a drifting thundercloud | Volumetric GLSL, seeded growth, HDR bloom |
-| Web Crawler | Give wireframe spiders a website and watch them eat its words | Canvas 2D, inverse kinematics, public HTML reader |
-| Skyglider | Take off from a treetop and glide along a coast | Flight physics, procedural terrain |
-| Foil Studio | Open and tilt a folded invitation | Paper folds, foil shading |
-| Bloom Studio | Turn a bouquet into a scannable QR code | Instancing, QR encoding |
-| Prism Studio | Inspect nine holographic finishes | GLSL, image textures |
-| Dearly | Stamp a letter and reopen it in a local letterbox | SVG, browser storage |
-| Cassette | Turn a translucent holographic cassette and watch the reels rewind | Three.js, original GLSL, physical materials |
-| Golden Temple | Change camera positions around a pond | Reflections, mesh LOD |
-| ORI | Fold and inspect a paper crane in 52 steps | Three.js, TypeScript, origami geometry |
-| The Abduction | Scrub through a rainy roadside encounter | Camera animation, wet asphalt |
-| Last Train · 01:17 AM | Follow a train into a flooded station | Mirrored views, water ripples |
-| WHITEOUT | Drift through snow | Vehicle physics, GPU snowfall |
-| Seaside Skate | Ride ramps by the sea | Board physics, ocean shading |
-| Cocoon | Turn a suspended silk form in the light | Depth of field, fibre rendering |
-| CD Collection | Leaf through 100 classic records | Hinged cases, iridescent discs |
-| Pendulum | Watch a pair of pendulums swing under stained glass | WebGPU, baked lighting |
-| Quarantine | Survive waves in a worn corridor | Instancing, optional WebRTC |
-| Membrane | Stretch a cell until it ruptures | Spring constraints, area recovery |
-| Tension | Move a dew-covered spiderweb | Breakable strands, refraction |
-| Afterglow | Watch the sun set on a lakeside drive | WebGPU, WGSL |
-| Kōenji · 17:23 | Follow the train along the platform | Three.js, Web Audio |
-| Watershed | Fly from the mountains to the sea | WebGL2, procedural terrain |
+| Seeing Her Again | Follow the train along the platform | Three.js, Web Audio |
+| Silk and Spiders | Move a dew-covered spiderweb | Breakable strands, refraction |
 | Under the Canopy | Follow an owl through the forest | Three.js, spatial audio |
-| The Night Before Christmas | Open a paper Christmas village | Three.js, bilingual captions |
-| 京都夜行 · Kyoto After Rain | Fly over the city after dark | WebGPU, PLATEAU |
-| A Day at Gyeongbokgung | Explore a palace through ten chapters and reference plates | Blender, 1080p film |
-| [SK-II Lock in Youth](docs/LOCK-IN-YOUTH.md) | Walk through a Seongsu pop-up and inspect its lighting and glass displays from 17 viewpoints | Three.js, WebGL 2, GLSL |
+| A Storm in Miniature | Direct branching lightning beneath a drifting thundercloud | Volumetric GLSL, seeded growth, HDR bloom |
+| Seaside Skate | Ride ramps by the sea | Board physics, ocean shading |
+| Before the Last Light Fades | Watch the sun set on a lakeside drive | WebGPU, WGSL |
+| Snowbound Pursuit | Drift through snow | Vehicle physics, GPU snowfall |
+| The Abduction | Scrub through a rainy roadside encounter | Camera animation, wet asphalt |
+| Zombie Ward | Survive waves in a worn corridor | Instancing, single-player waves |
+| The Train That Came Back Empty | Follow a train into a flooded station | Mirrored views, water ripples |
+| Dreaming of the Amazon | Fly from the mountains to the sea | WebGL2, procedural terrain |
+| Midnight Rush over Kyoto | Fly over the city after dark | WebGPU, PLATEAU |
+| Silver Current | Move through a responsive school of 6,144 fish | WebGPU, TSL/WGSL, GPU compute |
+| A Bubble’s Journey | Blow bubbles and drift through a spring landscape | Three.js, WebGL, GLSL |
+| Cathedral Pendulums | Watch a pair of pendulums swing under stained glass | WebGPU, baked lighting |
+| Santa’s Visit — A Pop-Up Book | Open a paper Christmas village | Three.js, bilingual captions |
 | [Aquarium](docs/aquarium/README.md) | Follow individual fish and design a planted tank with adjustable lighting and currents | Three.js, WebGL 2, glTF |
+| Koi Pond | Explore a garden pond, feed fish and startle a leaping frog | Blender morphs, PBR, reflection/refraction |
+| Through the Seasons | Watch foliage, weather and daylight change | GPU instancing, procedural botany, Web Audio |
+| Flying Squirrel | Take off from a treetop and glide along a coast | Flight physics, procedural terrain |
+| Silk Lanterns | Turn a suspended silk form in the light | Depth of field, fibre rendering |
+| Cell Under Pressure | Stretch a cell until it ruptures | Spring constraints, area recovery |
+| Web Crawler | Give wireframe spiders a website and watch them eat its words | Canvas 2D, inverse kinematics, public HTML reader |
+| Fruit Jelly | Stretch citrus and cut a watermelon into soft pieces | WebGL2, XPBD, tetrahedral constraints |
+| Bouquet in Code | Turn a bouquet into a scannable QR code | Instancing, QR encoding |
+| Gilded Invitations | Open and tilt a folded invitation | Paper folds, foil shading |
+| Holographic Cards | Inspect nine holographic finishes | GLSL, image textures |
+| Chroma in Motion | Remix continuously morphing shapes | Parametric geometry, GLSL, procedural motion |
+| A Wish in Every Fold | Fold and inspect a paper crane in 52 steps | Three.js, TypeScript, origami geometry |
+| Letters in a Box | Stamp a letter and reopen it in a local letterbox | SVG, browser storage |
+| [Night Pop-Up in Seongsu](docs/LOCK-IN-YOUTH.md) | Walk through a Seongsu pop-up and inspect its lighting and glass displays from 17 viewpoints | Three.js, WebGL 2, GLSL |
+| Mixtape | Turn a translucent holographic cassette and watch the reels rewind | Three.js, original GLSL, physical materials |
+| The Listening Shelf | Leaf through 100 classic records | Hinged cases, iridescent discs |
 
 ## 🚀 Try It Now
 
@@ -92,7 +96,7 @@ A beautiful animation often leaves you wondering how it works. Wonderworks turns
 | Search & sharing | Prerendered collection, canonical URLs, sitemap, Open Graph and JSON-LD |
 | Hosting | Vercel static gallery + bounded Node reader API for Web Crawler; no API keys required |
 
-Ocean Shoal, Pendulum, Afterglow and Kyoto After Rain require WebGPU and HTTPS or localhost. The other 3D studies require WebGL2. Actual performance varies with GPU and scene complexity. Bubble Day uses external Google Fonts.
+Silver Current, Cathedral Pendulums, Before the Last Light Fades and Midnight Rush over Kyoto require WebGPU and HTTPS or localhost. The other 3D studies require WebGL2. Actual performance varies with GPU and scene complexity. A Bubble’s Journey uses external Google Fonts.
 
 ## 📦 Installation
 
@@ -114,7 +118,7 @@ npm run build       # All experiments, static SEO and production gallery
 npm run preview     # Serve the production gallery locally
 ```
 
-For an individual study, run `npm run dev --prefix projects/pond` (or `fish`, `chroma`, `harbor`, `foliage`, `crawler`). Web Crawler runs at [http://127.0.0.1:4183](http://127.0.0.1:4183) and includes a local public-page reader endpoint. An optional existing Playwright/Chromium runtime enables original-design capture; see its [setup instructions](projects/crawler/README.md). Its sample works offline; live URLs require the reader API. Bubble Day and Fruit Jelly are plain static projects. See their own README files for controls.
+For an individual study, run `npm run dev --prefix projects/pond` (or `fish`, `chroma`, `harbor`, `foliage`, `crawler`). Web Crawler runs at [http://127.0.0.1:4183](http://127.0.0.1:4183) and includes a local public-page reader endpoint. An optional existing Playwright/Chromium runtime enables original-design capture; see its [setup instructions](projects/crawler/README.md). Its sample works offline; live URLs require the reader API. A Bubble’s Journey and Fruit Jelly are plain static projects. See their own README files for controls.
 
 No secrets are required. To build for a custom public URL, use `PUBLIC_SITE_URL=https://your-domain.example npm run build`. Vercel builds otherwise derive the canonical origin from `VERCEL_PROJECT_PRODUCTION_URL`.
 
@@ -123,16 +127,16 @@ No secrets are required. To build for a custom public URL, use `PUBLIC_SITE_URL=
 ```text
 ├── projects/                  # Independent experiments and the gallery
 │   ├── gallery/               # Catalog, sculpture, previews and static SEO
-│   ├── shabon/                # Bubble Day, adapted from supplied original code
-│   ├── fish/                  # Ocean Shoal and the shared local toolchain
+│   ├── shabon/                # A Bubble’s Journey, adapted from supplied original code
+│   ├── fish/                  # Silver Current and the shared local toolchain
 │   ├── jelly/                 # Citrus and Watermelon from AIB's Dani project
 │   ├── chroma/                # Parametric motion playground
 │   ├── harbor/                # Blender-authored island and boat scene
 │   ├── foliage/               # Seasons, weather and procedural vegetation
-│   ├── pond/                  # Stillwater, animal models and garden rendering
+│   ├── pond/                  # Koi Pond, animal models and garden rendering
 │   └── crawler/               # Text-eating spiders and a safe public-page reader
 ├── api/crawl.mjs              # Vercel adapter for Web Crawler's shared reader
-├── scripts/                   # Reproducible builds, source archives and checks
+├── scripts/                   # Reproducible builds and release checks
 ├── docs/                      # Architecture, decisions, setup and SEO findings
 ├── vercel.json                # Static deployment and response headers
 ├── SOURCE_NOTICE.md           # Supplied-code provenance and license boundaries
@@ -161,12 +165,6 @@ Do not commit generated `dist`, prepared gallery experiments, source ZIPs, API k
 
 ## 📄 License
 
-Original implementation code, gallery, tools and documentation: [GNU GPL v3](LICENSE), © 2026 **[AIB Inc.](https://www.aib.vote)**.
+Original code, tools and documentation © 2026 [AIB Inc.](https://www.aib.vote), [GPL-3.0-only](LICENSE). External code, models, images, recordings and data retain their own terms. Some supplied assets have no documented license.
 
-**This license does not automatically cover everything in the repository.** Bubble Day adapts supplied original code by [@akakuma0219](https://x.com/akakuma0219); its original archive did not specify a license. See [SOURCE_NOTICE.md](SOURCE_NOTICE.md). Do not infer an additional license grant for that supplied code.
-
-Stillwater fish models/textures are by [somitsu](https://sketchfab.com/somitsu), and the frog model/textures are by [ffish.asia / floraZia.com](https://sketchfab.com/ffishAsia-and-floraZia), under **CC BY 4.0**. Poly Haven textures are **CC0**; Three.js is **MIT**. Attribution and modifications are documented in the individual model/texture directories.
-
-Visual inspiration is credited separately from code and asset ownership. See the complete [creator credits](projects/gallery/CREDITS.md).
-
-*Built by [AIB Inc.](https://www.aib.vote) · © 2026 AIB Inc.*
+[License scope](SOURCE_NOTICE.md) · [Project credits](projects/gallery/CREDITS.md) · [Code and media notices](projects/gallery/SOURCE_NOTICE.md)

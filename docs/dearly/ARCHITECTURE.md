@@ -32,7 +32,7 @@ The compact 84/62px layout had also become the native scroll distance per letter
 User requested less perfect, faded stamp lines. A date-seeded SVG luminance mask combines pressure variation, fine paper-grain voids and larger breaks on the cancellation rings. Wave lines vary in thickness/opacity; lettering has tiny alignment differences. Warm faded-grey ink is shared by dispatch and saved envelopes. Unique mask IDs avoid collisions in the letterbox; seeded wear stays consistent for a letter across renders. Browser visual inspection and build passed.
 
 ### Gallery release preparation — 2026-10-11
-Study 14 is registered in the main index, gallery, creator credits, root toolchain/check/build, experiment copy and source ZIP packaging. Inspiration: @raffiki_art. Gallery thumbnail is cropped from the implemented desk; MP4 is a four-second still preview. No supplied reference video is redistributed. Root checks (106 tests), build, and 14-study/16-canonical-page validation passed. The integrated path opens its letterbox and reports no browser console errors. Local development storage on port 4187 does not transfer to the gallery origin or production. Publication has not been performed.
+Study 14 is registered in the main index, gallery, creator credits, root toolchain/check/build, experiment copy and GitHub source links. The gallery preview shows the letterbox without the surrounding controls. Inspiration by @raffiki_art. Letters saved on port 4187 stay on that origin.
 
 
 ### PR6 storage reconciliation

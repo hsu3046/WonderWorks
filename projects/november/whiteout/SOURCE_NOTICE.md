@@ -1,4 +1,4 @@
-# WHITEOUT: Snow Chase
+# Snowbound Pursuit
 
 Reference by [fuzzwaa on X](https://x.com/fuzzwaa/status/2125844722510160135).
 

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-3.0-only — Copyright 2026 KnowAI
+// SPDX-License-Identifier: GPL-3.0-only — Copyright 2026 AIB Inc.
 import { HalfFloatType, RenderPipeline, type PerspectiveCamera, type Scene, type WebGPURenderer } from 'three/webgpu';
 import { getViewPosition, pass, rtt, uniform, uv, vec4 } from 'three/tsl';
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';

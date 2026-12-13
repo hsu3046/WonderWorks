@@ -44,7 +44,7 @@ function showRecording() {
   });
   video.src = config.dataset.movie;
   document.body.prepend(host);
-  guide.querySelector('dl').textContent = 'Use the video controls for playback and fullscreen. The interactive work requires WebGPU.';
+  guide.querySelector('#ww-description').textContent = 'Use the video controls for playback and fullscreen. The interactive work requires WebGPU.';
   let resume = false;
   document.addEventListener('study-visibility', () => {
     if (guide.open) {

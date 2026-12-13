@@ -9,10 +9,8 @@ const canvas=document.querySelector('canvas')!;
 const controls=document.querySelector('footer')!;
 const button=(id:string)=>document.querySelector<HTMLButtonElement>('#'+id)!;
 const start=button('start'),toggle=button('toggle');
-const reset=button('reset'),screenButton=button('screen'),rate=button('rate');
+const screenButton=button('screen'),rate=button('rate');
 const sound=button('sound'),repeat=button('repeat');
-const light=document.querySelector<HTMLInputElement>('#elevation')!;
-const angle=document.querySelector<HTMLOutputElement>('#lighting output')!;
 const timeline=document.querySelector<HTMLInputElement>('#timeline')!;
 const elapsed=document.querySelector<HTMLElement>('#elapsed')!;
 const status=document.querySelector<HTMLElement>('#status')!;
@@ -24,7 +22,7 @@ let position=Math.min(duration,Math.max(0,Number(query.get('t'))||0));
 let playing=false,loop=true,resumeAfterDrag=false;
 let multiplier=1,idleTimer=0,noticeTimer=0,hintTimer=0;
 let starting=false,playRequest=0;
-const startLabel=matchMedia('(pointer:coarse)').matches?'Tap to start':'Click to start';
+const startLabel='START';
 const startText=start.querySelector('span')!;
 startText.textContent=startLabel;
 const audio=soundtrack(error=>{
@@ -62,7 +60,7 @@ function message(text='',timeout=0) {
 function reveal() {
   clearTimeout(idleTimer);
   player.classList.remove('idle');
-  if(!playing||!status.hidden)return;
+  if(!playing||!status.hidden||(document.body.dataset.wwWork&&document.fullscreenElement))return;
   idleTimer=window.setTimeout(()=>{
     if(playing&&!player.querySelector(':focus-visible, input:active'))player.classList.add('idle');
   },2800);
@@ -145,9 +143,7 @@ async function prepare(){
     drive=scene;
     const sun=query.get('sun');
     if(sun?.trim()&&Number.isFinite(Number(sun))){
-      light.valueAsNumber=Number(sun);
-      drive.light(light.valueAsNumber);
-      angle.value=drive.angle.toFixed(1)+'°';
+      drive.light(Number(sun));
     }
     drive.show(position,false,multiplier);
     player.dataset.mode='live';
@@ -192,24 +188,13 @@ rate.addEventListener('click',()=>{
   rate.setAttribute('aria-label','Playback speed '+rate.textContent);
   reveal();
 });
-light.addEventListener('input',()=>{
-  angle.value=light.valueAsNumber.toFixed(1)+'°';
-  drive?.light(light.valueAsNumber);
-  reveal();
-});
-function recenter(){
-  if(!drive)return;
-  drive.reset();
-  light.valueAsNumber=drive.angle;
-  angle.value=drive.angle.toFixed(1)+'°';
-}
-reset.addEventListener('click',recenter);
+function recenter(){drive?.reset();}
 
 let drag:{id:number;x:number;y:number;travel:number;revealOnly:boolean}|undefined;
 canvas.addEventListener('pointerdown',event=>{
   if(!drive||!event.isPrimary||event.button!==0)return;
   drag={id:event.pointerId,x:event.clientX,y:event.clientY,travel:0,
-    revealOnly:player.classList.contains('idle')&&event.pointerType!=='mouse'};
+    revealOnly:(player.classList.contains('idle')||document.documentElement.classList.contains('ww-full-idle'))&&event.pointerType!=='mouse'};
   canvas.setPointerCapture(event.pointerId);
   reveal();
 });
@@ -230,7 +215,7 @@ canvas.addEventListener('lostpointercapture',()=>{drag=undefined;});
 async function fullscreen(){
   try {
     if(document.fullscreenElement)await document.exitFullscreen();
-    else if(document.fullscreenEnabled)await player.requestFullscreen();
+    else if(document.fullscreenEnabled)await (document.body.dataset.wwWork?document.documentElement:player).requestFullscreen();
   } catch { message('Full screen is unavailable in this browser.',3000); }
 }
 screenButton.addEventListener('click',()=>void fullscreen());

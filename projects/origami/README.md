@@ -1,4 +1,4 @@
-# ORI · 折り鶴
+# A Wish in Every Fold
 
 A 52-step crane lesson: precreasing, connected square-base closure, petal folds and inside reverse folds for the neck, beak and tail. Same colour/pattern on both sides, reversible timeline, chapter jumps, 1/2/5/10× playback, orbit and PNG export.
 

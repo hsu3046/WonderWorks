@@ -1,4 +1,4 @@
-# The Night Before Christmas
+# Santa’s Visit — A Pop-Up Book
 
 A four-spread pop-up book set to an English Christmas song. © 2026 [AIB Inc.](https://www.aib.vote). The original code is licensed under GNU GPL v3. See [credits and media notes](SOURCE_NOTICE.md).
 
@@ -22,7 +22,7 @@ The recording enters 2.10 seconds after the cover appears. Page turns pass throu
 
 ## Build and inspect
 
-Use Node 24 or newer. For a standalone source archive, run `npm install` in this directory. In the original Wonderworks workspace the project shares the existing toolchain in `projects/fish/node_modules`.
+Use Node 24 or newer. Run `npm run setup` at the repository root. The project shares the existing toolchain in `projects/fish/node_modules`.
 
 - `npm run dev` serves the player on localhost port 4192.
 - `npm test` checks the two directions of travel, leaf angles, V-fold geometry, hinge clearance, stack heights and captions.

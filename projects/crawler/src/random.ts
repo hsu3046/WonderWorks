@@ -14,7 +14,7 @@ export function createRandomPicker(pages: readonly ReadingPage[]): (excluded: re
     // Draw without replacement. Refill only after the available pages run out.
     if (!choices.length) { remaining = [...pages]; choices = remaining.filter(page => !skip.has(address(page.url))); }
     const selected = choices[Math.floor(Math.random() * choices.length)];
-    if (!selected) throw new Error('랜덤으로 탐색할 페이지가 없습니다. 주소를 직접 입력해 주세요.');
+    if (!selected) throw new Error('No pages available. Enter a web address instead.');
     remaining.splice(remaining.indexOf(selected), 1);
     return selected;
   };

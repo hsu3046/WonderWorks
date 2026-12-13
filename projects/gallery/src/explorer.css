@@ -26,7 +26,7 @@
 #projects .project-heading{padding:15px 0 0}
 #projects .project-title-row h3{font-size:clamp(19px,1.5vw,25px);letter-spacing:-.55px}
 #projects .project-title-row span{display:none}
-#projects .project-actions{margin:9px 0 0;gap:6px}
+#projects .project-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));max-width:226px;margin:9px 0 0;gap:12px}
 #projects .project-actions a{font-size:11px;gap:6px;padding:6px 10px;border-radius:5px}
 #projects .project-actions .icon{width:15px;height:15px}
 #projects .variant-picker{margin:5px 0}
@@ -40,7 +40,19 @@
 @media(max-width:760px){
  #projects{grid-template-columns:1fr;gap:48px}
  #projects .project-title-row h3{font-size:22px}
- #projects .project-actions a{flex:1;font-size:12px}
+ #projects .project-actions{max-width:none}
+ #projects .project-actions a{font-size:12px}
 }
 @media(pointer:coarse){#explorer button,.work-tags button,#no-results button{min-height:44px}}
 @media(max-width:560px){.tag-tabs{display:grid;grid-template-columns:1fr 1fr;text-align:left}.tag-tabs button{text-align:left}}
+
+/* Keep Launch and Download equal, with a quieter route into the lesson. */
+.learn-link{display:inline-flex;align-items:center;gap:6px;color:var(--orange);font-weight:600;pointer-events:auto}
+.learn-link:hover,.learn-link:focus-visible{color:#ffbb97}
+.hero-description .learn-link{margin-top:6px;font-size:14px;min-height:36px}
+.hero-description .icon{width:17px}
+#projects .project-actions{grid-template-columns:repeat(2,minmax(0,1fr)) auto;max-width:332px}
+#projects .project-actions a{padding-inline:5px;white-space:nowrap}
+#projects .project-actions .learn-link{padding:0 0 0 8px}
+@media(max-width:760px){#projects .project-actions{max-width:100%}}
+@media(max-width:355px){#projects .project-actions{gap:9px}#projects .project-actions a{font-size:11px;gap:3px;padding-inline:2px}}

@@ -44,7 +44,7 @@ export function parsePage(html: string, url: string): PageContent {
     if (text.length > 30) { blocks.push({ kind: 'p', text: text.slice(0, 20_000) }); truncated = text.length > 20_000; }
   }
   if (blocks.length === 0 || blocks.reduce((sum, block) => sum + block.text.length, 0) < 30) {
-    throw new Error('읽을 수 있는 본문이 없습니다. 로그인이나 JavaScript가 필요한 페이지일 수 있습니다. 다른 글의 주소를 입력해 주세요.');
+    throw new Error('No readable text found. Try a public page that does not require a login.');
   }
   if (blocks[0]?.kind !== 'h1') blocks.unshift({ kind: 'h1', text: title });
   return { title, url, blocks, links, source: 'live', truncated };

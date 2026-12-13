@@ -25,7 +25,13 @@ function start() {
   woods.update(0, 0);
   shadow.bake(renderer, woods.group);
   scene.add(camera, woods.group);
-  camera.add(owl.root);
+  // Keep the owl and light in the authored moving frame, independent of the viewer.
+  const path = new T.Group();
+  scene.add(path);
+  path.add(owl.root);
+  const sun = new T.Vector3();
+  const offset = new T.Quaternion();
+  const rotation = new T.Euler(0, 0, 0, 'YXZ');
   let elapsed = Number.isFinite(Number(frame)) ? Number(frame) : 0;
   let paused = !!document.body.dataset.wwWork || frame !== null || matchMedia('(prefers-reduced-motion: reduce)').matches;
   const music = sound(
@@ -50,6 +56,12 @@ function start() {
     draw();
   };
   document.body.append(timeline);
+  const look = new T.Vector2();
+  canvas.addEventListener('ww-look', (event) => {
+    const { yaw, pitch } = (event as CustomEvent<{yaw: number; pitch: number}>).detail;
+    look.set(yaw, pitch);
+    if (paused) draw();
+  });
   function draw() {
     const t = ((elapsed % duration) + duration) % duration;
     timeline.value = String(t);
@@ -61,18 +73,24 @@ function start() {
       0,
       'YXZ',
     );
+    path.quaternion.copy(camera.quaternion);
+    offset.setFromEuler(rotation.set(look.y, look.x, 0));
+    camera.quaternion.multiply(offset);
+    sun.set(pose.sx - .5, .5 - pose.sy, -focal).applyQuaternion(offset.invert());
     camera.position.x = 0.28 * Math.sin(phase(t) - 0.5);
+    path.position.copy(camera.position);
     woods.update(distance, phase(t));
     owl.update(t);
     light.dust.update(distance, phase(t), size);
-    light.render(scene, camera, pose.sx, pose.sy, distance, -owl.root.position.z);
+    const projection = focal / -sun.z;
+    light.render(scene, camera, .5 + sun.x * projection, .5 - sun.y * projection, distance, -owl.root.position.z);
   }
   function resize() {
     // Preserve the vertical field of view and reveal the forest on both sides.
-    const units = Math.min(120, Math.max(1, Math.round((canvas.clientWidth * devicePixelRatio) / 16)));
-    const w = 16 * units;
-    const h = 9 * units;
-    if (size === h) return;
+    const ratio = Math.min(devicePixelRatio, 1080 / Math.max(1, canvas.clientHeight));
+    const w = Math.max(1, Math.round(canvas.clientWidth * ratio));
+    const h = Math.max(1, Math.round(canvas.clientHeight * ratio));
+    if (size === h && canvas.width === w) return;
     size = h;
     renderer.setSize(w, h, false);
     camera.aspect = w / h;

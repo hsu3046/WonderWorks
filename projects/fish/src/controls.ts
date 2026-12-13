@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-3.0-only — Copyright 2026 KnowAI
+// SPDX-License-Identifier: GPL-3.0-only — Copyright 2026 AIB Inc.
 import { PerspectiveCamera, Plane, Raycaster, Vector2, Vector3 } from 'three/webgpu';
 import type { OceanUniforms } from './shared';
 

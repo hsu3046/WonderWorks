@@ -1,4 +1,4 @@
-# Prism Studio
+# Holographic Cards
 
 A holographic card atelier for Wonderworks. Upload a card image or enter a direct image URL, then explore nine original foil finishes. © 2026 [AIB Inc.](https://www.aib.vote), GNU GPL v3.
 
@@ -13,7 +13,7 @@ npm run test --prefix projects/prism
 npm run build --prefix projects/prism
 ```
 
-Local studio: http://127.0.0.1:4186/. No separate runtime dependency installation is needed in this checkout. The gallery build includes this study at `/experiments/prism/index.html` and packages its source archive.
+Local studio: http://127.0.0.1:4186/. No separate runtime dependency installation is needed in this checkout. The gallery build includes this study at `/experiments/prism/index.html` and links to this source folder on GitHub.
 
 - Cosmos, Spectrum, Starlight, Crystalline, Contour, Gilded, Swirl, Bursts and Glitter materials.
 - Thirty original fantasy cards, with previous/next navigation and a live card name/number. Navigation wraps and preserves the selected foil settings; uploads remain supported.

@@ -82,4 +82,4 @@ Tulip leaf directional fix: XYZ Euler composition applied pitch after radial yaw
 Tulip density correction: reduce foliage from 17 blades to eight, rooted at evenly spaced rim positions, with wider outward arcs. This removes the dense central tuft while preserving tall curved leaves.
 
 ## Gallery integration
-Study 12 is registered in the shared catalog. Root setup installs Bloom independently (qrcode/jsQR are not in the shared fish toolchain). Build copies the experiment, packages its source ZIP and validates its canonical page and preview assets. Root check includes QR decode tests across all palettes. `?preview=1` hides studio chrome for gallery recording.
+Study 12 is registered in the shared catalog. Root setup installs Bloom independently (qrcode/jsQR are not in the shared fish toolchain). The gallery links to the source directory. Release checks validate its canonical page and preview assets. Root check includes QR decode tests across all palettes. `?preview=1` hides studio chrome for gallery recording.

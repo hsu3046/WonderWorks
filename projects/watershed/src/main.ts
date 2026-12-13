@@ -22,7 +22,6 @@ let time = startTime(query.get('t') ?? (document.body.dataset.wwWork ? '0' : nul
 let previous: { time: number; look: typeof view; elapsed: number; weight: number } | undefined
 let playing = !document.body.dataset.wwWork && !query.has('still') && !reduced.matches
 let request = 0,
-  rate = 1,
   lastShot = -1,
   lastSecond = -1
 let resizeNeeded = true,
@@ -52,7 +51,7 @@ function invalidate() {
   schedule()
 }
 function syncMusic() {
-  score.sync(time, rate, !!renderer && playing && !scrubbing && !document.hidden)
+  score.sync(time, 1, !!renderer && playing && !scrubbing && !document.hidden)
 }
 function suspend() {
   score.pause()
@@ -67,7 +66,7 @@ function render(now: number) {
   const resolution = pacing.scale
   const dt = pacing.frame(now, changed)
   if (dt !== null) {
-    const advance = running ? dt * rate * 0.001 : 0
+    const advance = running ? dt * 0.001 : 0
     time = (time + advance) % duration
     // Direct shot selection also dissolves when paused. Only the blend
     // advances in that case, leaving the selected frame exactly at its mark.
@@ -170,13 +169,6 @@ music.onclick = () => {
   show()
 }
 button('toggle').onclick = toggle
-button('prev').onclick = () => go(shotAt(time) - 1)
-button('next').onclick = () => go(shotAt(time) + 1)
-button('speed').onclick = () => {
-  rate = rate === 1 ? 0.5 : rate === 0.5 ? 0.25 : rate === 0.25 ? 2 : 1
-  syncMusic()
-  button('speed').textContent = rate + '×'
-}
 button('reset').onclick = resetView
 button('expand').hidden = !document.fullscreenEnabled
 button('expand').onclick = fullscreen

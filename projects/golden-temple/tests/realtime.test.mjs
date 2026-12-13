@@ -1,8 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {gunzipSync} from 'node:zlib';
 import * as THREE from 'three';
 import {RenderGate,realtimeOptions,postPlan,ResolutionBudget,resizePreview} from '../src/core/realtime.js';
-import {clusterIndex,splitFoliage} from '../src/core/geometry-lod.js';
+import {clusterIndex,splitFoliage,prepareGeometryLOD} from '../src/core/geometry-lod.js';
 import {encodeSDF,decodeSDF,sdfKey} from '../src/core/sdf-cache.js';
 
 test('offline and original preview retain full quality path',()=>{
@@ -60,13 +62,14 @@ test('adaptive resolution has bounded scale and cooldown rather than frame-by-fr
   assert.equal(b.scale,.65);assert.equal(b.observe(NaN,80000),.65);
 });
 
-test('responsive preview preserves aspect within one pixel and stays within the 720p budget', async () => {
+test('responsive preview preserves aspect within one pixel and stays within the 1080p budget', async () => {
   const {previewSize} = await import('../src/core/realtime.js');
   for(const [w,h,dpr] of [[390,844,3],[844,390,2],[1280,720,1],[3840,2160,2],[320,480,1]]) {
     const [x,y] = previewSize(w,h,dpr);
-    assert.ok(x*y<=1280*720 && x<=2*w && y<=2*h);
+    assert.ok(x*y<=1920*1080 && x<=2*w && y<=2*h);
     assert.ok(Math.abs(x*h-y*w) <= Math.max(w,h));
   }
+  assert.deepEqual(previewSize(1352,695,2),[2008,1032]);
   assert.deepEqual(previewSize(0,0,2),[2,2]);
 });
 
@@ -135,4 +138,51 @@ test('a viewport change updates the canvas once and uses the current scale for o
   // A new viewport can already match the previous internal resolution.
   assert.equal(resize(587, 1271, 1), false);
   assert.deepEqual(events.slice(3), [['canvas', 587, 1271, false]]);
+});
+
+test('repeated non-indexed meshes save work at distance and recover near the camera',async()=>{
+  const scene=new THREE.Scene();
+  const source=new THREE.SphereGeometry(.2,10,7).toNonIndexed();
+  const tiles=new THREE.InstancedMesh(source,new THREE.MeshBasicMaterial(),1000);
+  scene.add(tiles);
+  const camera=new THREE.PerspectiveCamera(45,1,.1,1000);
+  const lod=await prepareGeometryLOD(scene);
+  camera.position.z=100;
+  lod.update(camera,720,false,true);
+  assert.ok(tiles.geometry.index.count<source.attributes.position.count);
+  assert.equal(tiles.geometry.attributes.position,source.attributes.position);
+  camera.position.z=.4;
+  lod.update(camera,720,false,true);
+  assert.equal(tiles.geometry,source);
+  assert.equal(source.index,null);
+  lod.dispose();
+});
+
+test('distant hall fittings and small reflection details restore without losing lights',async()=>{
+  const scene=new THREE.Scene(),interior=new THREE.Group();
+  interior.name='interior';
+  const fitting=new THREE.Mesh(new THREE.BoxGeometry()),lamp=new THREE.PointLight();
+  const moss=fitting.clone();moss.name='mossClumps';
+  scene.add(interior,moss);interior.add(fitting,lamp);
+  const camera=new THREE.PerspectiveCamera();
+  camera.position.z=100;
+  const lod=await prepareGeometryLOD(scene);
+  lod.update(camera,360,true,true);
+  assert.ok(!fitting.visible && !moss.visible && lamp.visible);
+  lod.update(camera,720,false,true);
+  assert.ok(!fitting.visible && moss.visible);
+  lod.update(camera,720,false,false);
+  assert.ok(fitting.visible && moss.visible);
+  lod.dispose();
+});
+
+test('preview probes contain two distinct RGBA16F light maps',()=>{
+  const buffers=['hall','interior'].map(name=>{
+    const path=new URL('../public/generated/probes/'+name+'.bin.gz',import.meta.url);
+    const raw=gunzipSync(readFileSync(path));
+    assert.equal(raw.length,384*512*8);
+    assert.ok(raw.some(v=>v!==0));
+    return raw;
+  });
+  assert.ok(!buffers[0].equals(buffers[1]));
 });

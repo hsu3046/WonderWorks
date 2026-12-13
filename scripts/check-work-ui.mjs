@@ -21,16 +21,100 @@ try{
   try{
    for(const [width,height] of [[1200,800],[390,844]]){
     await page.setViewport({width,height,deviceScaleFactor:width===390?2:1});
+    const passive=['watershed','kyoto','canopy','koenji','last-train','abduction','quarantine','gyeongbokgung','shabon','afterglow','whiteout','christmas','skyglider','cocoon','membrane'].includes(id);
     if(width===1200){
      await page.goto('http://127.0.0.1:'+port+path,{waitUntil:'domcontentloaded',timeout:60000});
      if(id==='lock-in-youth')await page.waitForSelector('output[hidden]',{timeout:60000});
      if(id==='aquarium')await page.waitForSelector('#tank-controls:not([hidden])',{timeout:60000});
      if(id==='golden-temple')await page.waitForFunction(()=>window.__READY&&document.querySelector('#controls button'),{timeout:180000});
      if(['harbor','shabon','skyglider','ocean'].includes(id))await page.waitForFunction(()=>document.getElementById('loading')?.hidden||!!document.querySelector('[data-ww-mode=recording] video'),{timeout:60000});
-     await page.waitForSelector('#ww-open',{visible:true,timeout:9000});
+     await page.waitForFunction(passive=>document.body.dataset.wwMode==='recording' ||
+       (!!document.querySelector('#ww-open') && (passive || !!document.querySelector('#ww-open').getClientRects().length)),
+       {timeout:id==='pendulum'?90000:9000},passive);
     }
     await new Promise(r=>setTimeout(r,width===390?330:780));
+    await page.waitForFunction(()=>![...document.querySelectorAll('[data-ww-loading],#loading')].some(el=>
+      el.checkVisibility({opacityProperty:true,visibilityProperty:true}) && el.getBoundingClientRect().height>innerHeight*.75
+    ),{timeout:60000});
+    if(id==='pendulum')await page.waitForFunction(()=>
+      document.body.dataset.wwMode==='recording' || document.querySelector('iframe')?.contentDocument?.body?.classList.contains('loading')===false,
+      {timeout:60000});
     if(dir)await page.screenshot({path:dir+'/'+id+width+'.jpg',quality:88});
+    if(['tension','cocoon','membrane','cd-collection','whiteout'].includes(id)){
+      assert.equal(await page.$('#chrome header #readout'),null,'Scene status overlaps the signature');
+    }
+    if(['whiteout','shabon','quarantine','skyglider'].includes(id)){
+      await page.waitForSelector('#ww-game-start',{visible:true,timeout:5000});
+      assert.ok(await page.$eval('#ww-game-start',el=>{
+        const r=el.getBoundingClientRect();
+        return el.textContent==='START'&&Math.abs(r.left+r.width/2-innerWidth/2)<2&&Math.abs(r.top+r.height/2-innerHeight/2)<2;
+      }),'Start must be centered');
+    }
+    if(id==='gyeongbokgung'){
+      await page.waitForSelector('#ww-player >>> .start',{visible:true});
+      assert.equal(await page.$eval('#stage',el=>el.dataset.renderer),'webgl');
+      assert.ok(await page.$eval('#palace-view',el=>el.width>0&&el.height>0));
+      assert.equal(await page.$('video'),null,'The recording is only a fallback');
+      assert.equal(await page.$eval('#ww-player >>> .start',button=>button.textContent.trim()),'START');
+      await page.waitForSelector('#palace-archive button',{visible:true});
+      const thumbs=await page.$$eval('#palace-archive button',async buttons=>{
+        await Promise.all(buttons.map(b=>b.querySelector('img').decode()));
+        return buttons.filter(b=>getComputedStyle(b).textAlign==='center').length;
+      });
+      assert.equal(thumbs,10);
+      await page.click('#palace-archive button');
+      assert.match(await page.$eval('.plate-index',el=>el.textContent),/북악산/);
+      assert.equal(await page.$eval('#plate-place',el=>el.textContent),'Below Bugaksan');
+      assert.equal(await page.$eval('#palace-reader footer button:nth-child(2)',el=>el.textContent.includes('Play Scene')),true);
+      await page.keyboard.press('Escape');
+      await page.waitForSelector('#palace-reader:not([open])');
+      assert.ok(await page.$eval('#film',video=>video.paused),'Reading before START must not start playback');
+      if(width===390){
+        await page.click('#ww-player >>> .start');
+        await page.waitForFunction(()=>document.querySelector('#film').currentTime>0);
+        await page.click('#palace-archive button');
+        const before=await page.$eval('#film',video=>video.currentTime);
+        await page.keyboard.press('ArrowRight');
+        await page.waitForFunction(t=>document.querySelector('#film').currentTime>t+.2,{timeout:5000},before);
+        assert.match(await page.$eval('#palace-reader[open] .plate-index',el=>el.textContent),/근정문/);
+        await page.click('.plate-play');
+        await page.waitForFunction(()=>{
+          const video=document.querySelector('#film');
+          return !video.paused&&!video.seeking&&video.currentTime>=6&&video.currentTime<9;
+        },{timeout:5000});
+        await page.mouse.move(140,330);
+        await page.mouse.down();
+        await page.mouse.move(195,350,{steps:5});
+        await page.mouse.up();
+        await page.waitForSelector('#palace-view[data-exploring]');
+        assert.ok(await page.$eval('#film',el=>el.paused));
+        const paused=await page.$eval('#film',el=>el.currentTime);
+        await page.keyboard.press('r');
+        assert.equal(await page.$('#palace-view[data-exploring]'),null);
+        await page.mouse.wheel({deltaY:-120});
+        await page.waitForSelector('#palace-view[data-exploring]');
+        await page.click('#ww-player >>> .toggle');
+        await page.waitForFunction(t=>document.querySelector('#film').currentTime>t+.1,{},paused);
+        assert.equal(await page.$('#palace-view[data-exploring]'),null);
+      }
+      assert.ok(await page.evaluate(()=>!document.getElementById('film').controls&&
+        ['ww-title','ww-brand','ww-back'].every(key=>getComputedStyle(document.getElementById(key)).color==='rgb(255, 255, 255)')));
+    }
+    if (id==='christmas') {
+      const language = await page.$('#language');
+      assert.ok(await language.evaluate(el => {
+        const rect=el.getBoundingClientRect();
+        return el.querySelector('svg') && Math.abs(rect.x+rect.width/2-innerWidth/2)<2 && rect.y>innerHeight/2;
+      }), 'Language switch must be centered near the bottom');
+      for(const label of ['EN','KO']){
+        await language.click();
+        assert.equal(await language.evaluate(el=>el.textContent.trim()),label);
+      }
+    }
+    if(passive || await page.$('[data-ww-mode=recording]')){
+      assert.equal(await page.$eval('#ww-open',el=>el.getClientRects().length),0);
+      continue;
+    }
     const errors=await page.evaluate(()=>{
       const list=[],opener=document.querySelector('#ww-open'),r=opener.getBoundingClientRect();
       if(document.body.dataset.wwWork==='golden-temple'&&!document.querySelector('#controls [data-ww-icon]'))list.push('missing dynamic icon');
@@ -40,10 +124,16 @@ try{
       if(!getComputedStyle(opener,'::before').maskImage.includes('svg'))list.push('missing icon');
       if(document.querySelector('a[href*="x.com/"],a[href*="patch.gg"],.original-view'))list.push('outgoing original');
       if(!opener.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)))list.push('guide covered');
+      const sound=document.querySelector('#ww-sound');
+      if(sound){
+        const b=sound.getBoundingClientRect();
+        if(Math.abs(b.x+b.width/2-r.x-r.width/2)>1||b.y>50||!b.width)list.push('sound alignment');
+        if(!getComputedStyle(sound,'::before').maskImage.includes('svg'))list.push('missing speaker');
+      }
       // Test the closed scene, not just the gear's own hit area.
       for(const node of document.querySelectorAll('button,input,textarea,summary,a')){
-        if(node.closest('#ww-signature,#ww-open,#ww-guide,dialog,.ww-screening,[role=alert],#restore-ui,.touch-steer,.helm-pad'))continue;
-        if(document.body.dataset.wwWork==='afterglow'&&node.closest('#sound,#start,footer.chrome'))continue;
+        if(node.closest('#ww-signature,#ww-open,#ww-sound,#ww-game-start,#ww-guide,dialog,.ww-screening,[role=alert],#restore-ui,.touch-steer'))continue;
+        if(document.body.dataset.wwWork==='afterglow'&&node.closest('#start,footer.chrome'))continue;
         if(node.checkVisibility({opacityProperty:true,visibilityProperty:true})&&node.getBoundingClientRect().width)
           list.push('outside panel: '+(node.id||node.outerHTML.slice(0,70)));
       }
@@ -58,9 +148,97 @@ try{
     await page.click('#ww-open');
     await page.waitForSelector('#ww-guide[open]',{timeout:1600});
     assert.ok(await page.evaluate(()=>document.querySelector('#ww-title').textContent.trim()&&document.querySelector('#ww-guide').scrollWidth<=document.querySelector('#ww-guide').clientWidth));
-    if(dir&&['commerce-globe','citrus','origami','chroma'].includes(id))await page.screenshot({path:dir+'/'+id+'-dialog-'+width+'.jpg',quality:90});
-    if(width===390)await page.click('[data-ww-close]');else await page.keyboard.press('Escape');
-    await page.waitForFunction(()=>!document.querySelector('#ww-guide').open&&document.activeElement.id==='ww-open',{timeout:1800});
+    assert.ok(await page.evaluate(()=>{
+      const backdrop=getComputedStyle(document.querySelector('#ww-guide'),'::backdrop');
+      return backdrop.backgroundColor==='rgba(0, 0, 0, 0)'&&backdrop.backdropFilter==='none';
+    }),'Settings should leave the scene unobscured');
+    if(['aquarium','crawler'].includes(id)){
+      assert.doesNotMatch(await page.$eval('#ww-guide',el=>el.innerText),/[가-힣]/u,'Settings should default to English');
+    }
+    if(['pond','aquarium','lightning','commerce-globe','lock-in-youth','foliage','harbor'].includes(id)){
+      assert.equal(await page.$('#ww-actions [data-action]'),null,'Unexpected utility action');
+    }
+    if(id==='lock-in-youth'){
+      assert.ok(await page.$('#ww-actions #day'));
+      assert.equal(await page.$('#prev,#next,#download'),null);
+      assert.ok(await page.$$eval('#ww-guide aside button',buttons=>buttons.length===17 &&
+        buttons.every(b=>b.scrollWidth<=b.clientWidth+1 && Math.abs(b.offsetWidth-buttons[0].offsetWidth)<=1)));
+    }
+    if(id==='lightning'){
+      assert.equal(await page.$('[data-ground],[data-time]'),null);
+      assert.ok(await page.$eval('#strike',b=>Math.abs(b.offsetWidth-b.parentElement.clientWidth)<=1));
+    }
+    if(id==='pond'){
+      const views=await page.$$eval('#ww-guide [data-view]',buttons=>buttons.map(b=>b.getBoundingClientRect().toJSON()));
+      assert.ok(views.length===4 && views[0].y===views[1].y && views[2].y===views[3].y && views[2].y>views[0].y &&
+        views.every(b=>Math.abs(b.width-views[0].width)<1),'Pond views should have two equal columns');
+    }
+    if(id==='pendulum'){
+      assert.ok(await page.$('#ww-guide .ww-cathedral input'),'Cathedral settings are ready');
+      assert.equal(await page.$('#ww-actions [data-action=pause]'),null);
+    }
+    if(id==='tension'){
+      await page.waitForSelector('#ww-guide #controls button');
+      assert.equal(await page.$('#ww-actions [data-action=reset]'),null);
+      assert.ok(await page.$eval('#ww-guide #controls',row=>row.children.length===4&&Array.from(row.children).every(button=>
+        Math.abs(button.getBoundingClientRect().width-row.clientWidth)<1
+      )));
+      // The canvas itself must update even with the settings dialog still open.
+      const sample=()=>page.$eval('#scene',canvas=>new Promise(resolve=>requestAnimationFrame(()=> {
+        const probe=document.createElement('canvas');
+        probe.width=probe.height=24;
+        const ctx=probe.getContext('2d');
+        ctx.drawImage(canvas,0,0,24,24);
+        resolve(ctx.getImageData(0,0,24,24).data.reduce((sum,n,i)=>sum+(i%4===3?0:n),0));
+      })));
+      const light=[];
+      let mid;
+      for(const i of [1,3,2,4]){
+        const selector='#ww-guide #controls button:nth-child('+i+')';
+        await page.click(selector);
+        await page.waitForSelector(selector+'[aria-pressed=true]',{timeout:1500});
+        // Dawn to Moonlit must pass through an intermediate frame.
+        if(i===3){
+          await new Promise(r=>setTimeout(r,390));
+          mid=await sample();
+        }
+        await new Promise(r=>setTimeout(r,i===3?600:980));
+        light[i-1]=await sample();
+      }
+      if(!await page.evaluate(()=>matchMedia('(prefers-reduced-motion: reduce)').matches)){
+        assert.ok(mid>light[2]+.12*(light[0]-light[2]) && mid<light[0]-.12*(light[0]-light[2]),'Weather should crossfade while settings are open: '+[...light,mid]);
+      }
+      assert.ok(light[0]>light[2]*1.4 && light[3]>light[2]*1.2,'Changing light must update the web with settings open');
+    }
+    if(id==='harbor'){
+      assert.equal(await page.$('#helm,[data-helm]'),null);
+      assert.equal(await page.$('#ww-description'),null);
+      assert.ok(await page.$eval('#weather',row=>row.children.length===5&&Array.from(row.children).every(button=>
+        Math.abs(button.getBoundingClientRect().width-row.clientWidth)<1&&button.querySelector('svg[aria-hidden=true]')?.getBoundingClientRect().width>0
+      )));
+      assert.equal(await page.$('#ww-guide :is([data-camera],#pause,[data-action=pause],#reset,[data-action=reset])'),null);
+      assert.equal(await page.$$eval('#harbor-cameras button img',images=>images.filter(image=>image.naturalWidth>0).length),4);
+    }
+    if(id==='aquarium'){
+      await page.waitForSelector('#panel .grid .card',{visible:true,timeout:3000});
+      assert.ok(await page.evaluate(()=>{
+        const dialog=document.querySelector('#ww-guide').getBoundingClientRect();
+        const grid=document.querySelector('#panel .grid');
+        return Math.abs(dialog.left+dialog.width/2-innerWidth/2)<2&&dialog.width>=Math.min(800,innerWidth-40)&&grid.scrollWidth<=grid.clientWidth;
+      }),'Aquarium should open on a centered, unclipped fish grid');
+    }
+    if(dir)await page.screenshot({path:dir+'/'+id+'-dialog-'+width+'.jpg',quality:90});
+    if(width===390)await page.click('[data-ww-close]');
+    else {
+      const box=await page.$eval('#ww-guide',el=>el.getBoundingClientRect().toJSON());
+      if(box.left>2)await page.mouse.click(1,Math.round(height/2));
+      else await page.keyboard.press('Escape');
+    }
+    await page.waitForFunction(()=>!document.querySelector('#ww-guide').open&&document.activeElement.id===(document.body.dataset.wwWork==='commerce-globe'?'scene':'ww-open'),{timeout:1800});
+    if(id==='commerce-globe'){
+      await page.keyboard.press('Space');
+      assert.equal(await page.$eval('#ww-guide',el=>el.open),false);
+    }
    }
   }catch(e){issues.push([id,e.message])}
   finally{console.log(id,JSON.stringify(issues.filter(v=>v[0]===id)));await page.close()}

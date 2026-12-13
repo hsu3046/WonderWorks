@@ -201,7 +201,8 @@ function barkTube(
     for (let j = 0; j < sides; j++) {
       const a = i * (sides + 1) + j;
       const b = a + sides + 1;
-      index.push(a, b, a + 1, b, b + 1, a + 1);
+      // Match outward bark normals so the near wall hides the inside of each branch.
+      index.push(a, a + 1, b, b, a + 1, b + 1);
     }
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(position, 3));

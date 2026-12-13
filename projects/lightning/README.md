@@ -1,4 +1,4 @@
-# Fulgur
+# A Storm in Miniature
 
 A small storm, held in wonder. An original interactive lightning study.
 **Inspired by [Jason Key (@key_vfx)](https://x.com/key_vfx)**, credited by the

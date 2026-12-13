@@ -85,7 +85,7 @@ export function buildWater(ctx, site, U) {
   const depthTex = new THREE.DepthTexture(rw, rh, THREE.FloatType);
   depthTex.format = THREE.DepthFormat;
   const reflRT = new THREE.WebGLRenderTarget(rw, rh, {
-    type: THREE.HalfFloatType, samples: ctx.realtime?.enabled ? 2 : 4, depthBuffer: true, depthTexture: depthTex,
+    type: THREE.HalfFloatType, samples: ctx.realtime?.enabled ? 0 : 4, depthBuffer: true, depthTexture: depthTex,
     minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: true,
   });
 
@@ -410,7 +410,9 @@ export function buildWater(ctx, site, U) {
   const bounds = new THREE.Box3(), frustum = new THREE.Frustum(), vp = new THREE.Matrix4();
   ctx.resizeTargets?.push((width,height)=>{
     dbs.set(width,height);
-    const w=Math.max(256,Math.round(width*scale)),h=Math.max(144,Math.round(height*scale));
+    // Ripples blur the pond reflection. Spend the extra pixels on the main view.
+    const ratio=ctx.balanced ? Math.min(scale,Math.sqrt(640*360/(width*height))) : scale;
+    const w=Math.max(256,Math.round(width*ratio)),h=Math.max(144,Math.round(height*ratio));
     if(reflRT.width===w&&reflRT.height===h)return;
     reflRT.setSize(w,h);RU.uReflRes.value.set(w,h);gate.invalidate();
   });
@@ -425,7 +427,10 @@ export function buildWater(ctx, site, U) {
       bounds.copy(geo.boundingBox).applyMatrix4(mesh.matrixWorld);
       if (!frustum.intersectsBox(bounds)) return;
       if (ctx.isInteractiveFrame) {
-        const key = camera.matrixWorld.elements.join(',') + ':' + camera.projectionMatrix.elements.join(',');
+        // Reprojection keeps ripples live on every frame. Sample the world
+        // less often while still, but refresh promptly during orbit and cuts.
+        gate.intervalMs = ctx.orbitBudget ? (ctx.moving ? 115 : 200) : ctx.realtime.reflectionMs;
+        const key = ctx.orbitBudget ? 'orbit' : camera.matrixWorld.elements.join(',') + ':' + camera.projectionMatrix.elements.join(',');
         if (!gate.needs(performance.now(), ctx.frameTime, key, ctx.worldPass === 'both' || ctx.worldPass === 'mirror')) return;
       }
     }
@@ -442,7 +447,8 @@ export function buildWater(ctx, site, U) {
     reflCam.fov = camera.fov; reflCam.aspect = camera.aspect;
     reflCam.updateMatrixWorld();
     reflCam.projectionMatrix.copy(camera.projectionMatrix);
-    reflCam.layers.mask = camera.layers.mask;
+    // The main camera may be drawing only the animated layer.
+    reflCam.layers.set(0);
     // oblique near plane = water plane (Lengyel)
     plane.setFromNormalAndCoplanarPoint(normal, planePt);
     plane.applyMatrix4(reflCam.matrixWorldInverse);

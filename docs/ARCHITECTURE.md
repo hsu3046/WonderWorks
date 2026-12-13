@@ -1,6 +1,6 @@
 # 구조
 
-36개 작품을 별도로 실행하고 갤러리에서 통합 소개한다. Fruit Jelly는 두 화면을 제공해 작품 경로는 총 37개다. 루트 빌드는 작품 빌드, 갤러리용 복사본 생성, 소스 ZIP 생성, 정적 페이지 생성과 검증 순서로 진행한다.
+36개 작품을 별도로 실행하고 갤러리에서 통합 소개한다. Fruit Jelly는 두 화면을 제공해 작품 경로는 총 37개다. 루트 빌드는 작품 빌드, 갤러리용 복사본 생성, 제작 가이드와 프롬프트 생성, 정적 페이지 생성과 검증 순서로 진행한다.
 
 - 작품 목록과 URL은 `projects/gallery/src/catalog.ts`와 `november.ts`에서 관리한다. [태그와 신규 작품 등록 절차](COLLECTION.md)는 `tags.ts`와 `published.ts`를 참고한다.
 - `prepare-works.mjs`는 [공통 조작 UI](CONTROLS.md)를 복사본에만 넣는다. 단독 작품의 의존성은 그대로 유지한다.
@@ -53,8 +53,8 @@ docs/
 - `projects/jelly`: Dani의 citrus/melon/jelly-shared 및 사용 vendor/assets 복사본. 원본 Dani 수정 없음.
 - `prepare-works.mjs`: gallery/public/experiments에 독립 실행 복사본을 생성. preview 쿼리에서만 UI를 숨기고 준비 메시지 전송; 젤리는 주기적 nudge, fish는 가까운 프리뷰 시점 적용.
 - 화면 안의 조형물과 미리보기 영상은 각각 독립적으로 재생된다. 실제 3D 작품은 개별 페이지에서 실행한다.
-- 갤러리 작품 링크는 별도 설명창 없이 해당 독립 페이지로 직접 이동한다. 조작/기술 정보·소스 ZIP·라이선스는 메인 카드에, 전체 출처는 메인 Credits 섹션에 표시한다. 반응형·키보드 탐색·reduced-motion을 유지한다.
-- `public/downloads`: 프로젝트별 소스 ZIP과 갤러리 소스. 신규 코드 GPL과 원본 출처 예외를 구분.
+- 갤러리 작품 링크는 별도 설명창 없이 해당 독립 페이지로 직접 이동한다. 조작/기술 정보·GitHub 소스·프롬프트·라이선스는 메인 카드에, 전체 출처는 메인 Credits 섹션에 표시한다. 반응형·키보드 탐색·reduced-motion을 유지한다.
+- `public/make`에 공통 스킬과 스타일을 두고, `src/workshop.ts`에서 작품별 가이드와 Markdown을 생성한다.
 - 포트: Shabon 4173 / Fish 4174 / Gallery 4175. 각 기존 서버와 원본은 유지.
 
 ### 미리보기
@@ -63,7 +63,7 @@ docs/
 
 ## Chroma Motion
 
-A separate strict TypeScript/WebGL2 effect studio lives in projects/chroma (4176). It uses procedural cylinders/ribbons/caps and a shared shader to recreate the supplied gradient-motion reference, with configurable movement/palette/shape and URL presets. Details: docs/chroma/ARCHITECTURE.md. Gallery integrates its static build, source ZIP and recorded MP4 through the existing one-video preview controller.
+A separate strict TypeScript/WebGL2 effect studio lives in projects/chroma (4176). It uses procedural cylinders/ribbons/caps and a shared shader to recreate the supplied gradient-motion reference, with configurable movement/palette/shape and URL presets. Details: docs/chroma/ARCHITECTURE.md. Gallery integrates its static build, GitHub source link and recorded MP4 through the shared preview controller.
 
 ## Tidelight Harbor
 
@@ -71,7 +71,7 @@ A separate strict TypeScript/WebGL2 effect studio lives in projects/chroma (4176
 
 ## Through the Seasons (2026-09-29)
 
-`projects/foliage` (4178): 사용자 영상 하단의 단풍나무를 기준으로 확장한 사계절 관찰 장면. 절차적 가지·GPU 잎/잔디·날씨 입자, 계절·시간·오디오 제어. `docs/foliage/ARCHITECTURE.md` 참조. 갤러리06에 영상 프리뷰와 소스 다운로드로 연결. Chroma 다섯 효과 모핑은 사용자 최종 확정본으로 유지.
+`projects/foliage` (4178): 사용자 영상 하단의 단풍나무를 기준으로 확장한 사계절 관찰 장면. 절차적 가지·GPU 잎/잔디·날씨 입자, 계절·시간·오디오 제어. `docs/foliage/ARCHITECTURE.md` 참조. 갤러리06에 영상 프리뷰와 GitHub 소스 링크로 연결. Chroma 다섯 효과 모핑은 사용자 최종 확정본으로 유지.
 
 ## Stillwater (2026-09-29)
 
@@ -82,7 +82,7 @@ A separate strict TypeScript/WebGL2 effect studio lives in projects/chroma (4176
 `projects/lightning` (4180) is an independent lightning chamber with ray-marched
 cloud, seeded branching discharge, local atmospheric light and an orbitable dome.
 Desktop/mobile controls and opt-in thunder. Root build includes the standalone
-route and source ZIP, plus study 08 in the gallery index and collection.
+route and GitHub source link, plus study 08 in the gallery index and collection.
 See `docs/lightning/ARCHITECTURE.md`.
 
 ## Web Crawler (2026-10-02)
@@ -95,17 +95,17 @@ Web Crawler now requests a bounded Playwright/Chromium capture before reader fal
 
 ## Foil Studio — Study11
 
-`projects/foil` (4184) adds a foil card studio with wedding covers, an interior photograph, adjustable gloss and URL-fragment sharing. The gallery build publishes `/experiments/foil/index.html`, preview media and a source ZIP. Inspired by [@ann_nnng](https://x.com/ann_nnng). See `docs/foil/ARCHITECTURE.md`.
+`projects/foil` (4184) adds a foil card studio with wedding covers, an interior photograph, adjustable gloss and URL-fragment sharing. The gallery build publishes `/experiments/foil/index.html`, preview media and a GitHub source link. Inspired by [@ann_nnng](https://x.com/ann_nnng). See `docs/foil/ARCHITECTURE.md`.
 
 ## Prism Studio (study 13)
-`projects/prism` (4186) adds nine original foil shaders with local/URL image input and PNG export. The gallery publishes its experiment, preview and source ZIP. See `docs/prism/ARCHITECTURE.md`.
+`projects/prism` (4186) adds nine original foil shaders with local/URL image input and PNG export. The gallery publishes its experiment, preview and GitHub source link. See `docs/prism/ARCHITECTURE.md`.
 
 ## Dearly (study 14)
-`projects/dearly` (4187) is the local stationery and letterbox study. Root setup/check/build and source packaging include it at `/experiments/dearly/index.html`. See `docs/dearly/ARCHITECTURE.md`.
+`projects/dearly` (4187) is the local stationery and letterbox study. The gallery build publishes it at `/experiments/dearly/index.html`. See `docs/dearly/ARCHITECTURE.md`.
 
 ## Cassette (study 15)
-`projects/cassette` (4188) is a procedural translucent cassette with an original holographic label shader, reel mechanics and free 360° rotation. Root setup/check/build and source packaging include it at `/experiments/cassette/index.html`. See `docs/cassette/ARCHITECTURE.md`.
+`projects/cassette` (4188) is a procedural translucent cassette with an original holographic label shader, reel mechanics and free 360° rotation. The gallery build publishes it at `/experiments/cassette/index.html`. See `docs/cassette/ARCHITECTURE.md`.
 
 ## November Three.js studies
 
-The November entries share one strict TypeScript/Vite multipage build in `projects/november`. Each study has its own page, scene, catalog entry, capture and downloadable source bundle. The gallery serves the relative build under `/experiments/november/`. Original authors, source revisions, controls and implementation differences are recorded in [the reference notes](NOVEMBER-STUDIES.md).
+The November entries share one strict TypeScript/Vite multipage build in `projects/november`. Each study has its own page, scene, catalog entry, capture, GitHub source link and beginner guide. The gallery serves the relative build under `/experiments/november/`. Original authors, source revisions, controls and implementation differences are recorded in [the reference notes](NOVEMBER-STUDIES.md).

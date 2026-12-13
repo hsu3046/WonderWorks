@@ -1,4 +1,4 @@
-# 京都夜行 · Kyoto After Rain
+# Midnight Rush over Kyoto
 
 © 2026 [AIB Inc.](https://www.aib.vote) · Original code under GNU GPL v3.
 

@@ -1,4 +1,4 @@
-# Dearly — a little post office
+# Letters in a Box
 
 A tactile correspondence study for Wonderworks. Choose an original illustrated stamp, stick it on an envelope, write a note, and watch it get folded, postmarked and tucked into a dimensional letterbox.
 

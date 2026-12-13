@@ -3,7 +3,6 @@ import * as T from 'three';
 import {
   animate,
   box,
-  btn,
   canvas,
   clamp,
   daylight,
@@ -13,7 +12,6 @@ import {
   material,
   mesh,
   point,
-  setReadout,
   rod,
   run,
   tex,
@@ -250,56 +248,21 @@ run(async () => {
     const lead = 1.45;
     camera.lookAt(rider.x + lead * dx, rider.y + 0.94, rider.z + lead * dz);
   }
-  const session = document.querySelector<HTMLElement>('#session')!;
   function release() {
     steer = 0;
     pointer = undefined;
     keys.clear();
     rider.buffer = 0;
-    for (const button of holds) button.setAttribute('aria-pressed', 'false');
   }
-  const holds: HTMLButtonElement[] = [];
-  function hold(label: string) {
-    const button = btn(label, () => {});
-    button.className = 'touch-ride';
-    holds.push(button);
-    const reset = () => button.setAttribute('aria-pressed', 'false');
-    reset();
-    button.onpointerdown = (e) => {
-      button.setPointerCapture(e.pointerId);
-      button.setAttribute('aria-pressed', 'true');
-    };
-    button.onlostpointercapture = button.onpointerup = button.onpointercancel = reset;
-    return () => button.getAttribute('aria-pressed') === 'true';
-  }
-  const pushing = hold('Push'),
-    braking = hold('Brake');
   function leap() {
     if (!paused) rider.buffer = 0.14;
   }
-  const ollie = btn('Ollie', leap);
-  ollie.className = 'ollie';
   function pause(value: boolean) {
     paused = value;
     release();
-    pauseButton.textContent = paused ? 'Resume' : 'Pause';
-    for (const button of [...holds, ollie]) button.disabled = paused;
     canvas.focus({ preventScroll: true });
     invalidate();
   }
-  const pauseButton = btn('Pause', () => pause(!paused), session);
-  btn(
-    'Restart',
-    () => {
-      tracks.clear();
-      Object.assign(rider, spawn());
-      time = 0;
-      pose(rider, 0, 0, input);
-      aimChase();
-      pause(false);
-    },
-    session,
-  );
   window.addEventListener('keydown', (e) => {
     if (e.repeat || e.altKey || e.metaKey || e.ctrlKey) return;
     if (e.code === 'KeyP' || e.code === 'Escape') pause(!paused);
@@ -309,17 +272,20 @@ run(async () => {
   });
   window.addEventListener('blur', release);
   document.addEventListener('visibilitychange', release);
+  let startY = 0;
   drag({
-    start: (x, _y, id) => {
+    start: (x, y, id) => {
       if (paused || pointer !== undefined) return;
       pointer = id;
       startX = x;
+      startY = y;
     },
     move: (x, _y, _dx, _dy, id) => {
       if (pointer === id) steer = clamp((startX - x) / 65, -1, 1);
     },
-    end: (_x, _y, id) => {
+    end: (x, y, id) => {
       if (pointer === id) {
+        if (touch.matches && Math.hypot(x - startX, y - startY) < 7) leap();
         pointer = undefined;
         steer = 0;
       }
@@ -334,8 +300,8 @@ run(async () => {
     (dt, seconds) => {
       if (!paused) {
         time += dt;
-        input.push = pushing() || keys.has('w') || keys.has('arrowup');
-        input.brake = braking() || keys.has('s') || keys.has('arrowdown');
+        input.push = keys.has('w') || keys.has('arrowup');
+        input.brake = keys.has('s') || keys.has('arrowdown');
         input.steer =
           steer +
           Number(keys.has('a') || keys.has('arrowleft')) -
@@ -363,26 +329,11 @@ run(async () => {
           'ZXY',
         );
       }
-      setReadout(
-        rider.points +
-          ' pts  /  ' +
-          Math.round(3.6 * rider.speed) +
-          ' km/h' +
-          (paused
-            ? '  /  Paused'
-            : rider.splash > 0
-              ? '  /  Splash!'
-              : rider.grinding
-                ? '  /  Grind'
-                : rider.jumped
-                  ? '  /  Ollie'
-                  : ''),
-      );
       instructions(
         paused
           ? 'Resume to keep skating'
           : touch.matches
-            ? 'Drag to steer'
+            ? 'Drag to steer · Tap to jump'
             : '← → Steer   ↑ Push   ↓ Brake   Space Ollie',
       );
     },

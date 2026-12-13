@@ -86,10 +86,10 @@ export class ResolutionBudget {
   }
 }
 
-// Fit the original 720p pixel budget to the live viewport, independent of capture settings.
+// Fit a 1080p pixel budget to the live viewport, independent of capture settings.
 export function previewSize(width, height, dpr) {
   const w = Math.max(1, width), h = Math.max(1, height);
-  const ratio = Math.min(dpr || 1, 2, Math.sqrt(1280 * 720 / (w * h)));
+  const ratio = Math.min(dpr || 1, 2, Math.sqrt(1920 * 1080 / (w * h)));
   return [Math.max(1, Math.floor(w * ratio)), Math.max(1, Math.floor(h * ratio))];
 }
 

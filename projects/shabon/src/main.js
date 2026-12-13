@@ -297,13 +297,16 @@ async function boot() {
   app.pops = [];
   // ---- 音 ----
   const audio = new Ambient();
+  const loadingEl = document.getElementById('loading');
+  const gallery = document.body.dataset.wwWork === 'shabon';
+  let waiting = gallery && !CAPTURE && !params.has('preview');
   app.audio = audio;
   const sndBtn = document.getElementById('snd');
   let muted = false;
   try { muted = localStorage.getItem('shabon-muted') === '1'; } catch {}
   const setMuted = (m) => {
     muted = m;
-    audio.setMuted(m);
+    audio.setMuted(m || waiting || !!(loadingEl && !loadingEl.hidden));
     try { localStorage.setItem('shabon-muted', m ? '1' : '0'); } catch {}
     if (sndBtn) {
       sndBtn.classList.toggle('muted', m);
@@ -330,7 +333,7 @@ async function boot() {
   };
   app.paused = false;
   const openMenu = (open) => {
-    if (!menuEl) return;
+    if (!menuEl || gallery) return;
     app.paused = open;
     menuEl.hidden = !open;
     syncSound();
@@ -381,7 +384,7 @@ async function boot() {
   let drag = null;
   canvas.addEventListener('pointerdown', (e) => {
     audio.unlock();
-    if (app.paused) return;
+    if (app.paused || waiting) return;
     if (e.pointerType === 'touch') showMenuBtn();
     drag = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: 0 };
     try { canvas.setPointerCapture(e.pointerId); } catch {}
@@ -406,7 +409,7 @@ async function boot() {
   window.addEventListener('keydown', (e) => {
     audio.unlock();
     if (e.code === 'Escape') { e.preventDefault(); openMenu(!app.paused); return; }
-    if (app.paused) return;
+    if (app.paused || waiting) return;
     if ((e.code === 'Space' || e.code === 'Enter') && e.target !== sndBtn) director.click();
     if (e.code === 'KeyF') document.documentElement.requestFullscreen?.().catch(() => {});
     if (e.code === 'KeyM') setMuted(!muted);
@@ -481,7 +484,12 @@ async function boot() {
     if (Math.abs(ns - q.scale) > 0.01) { if (ns < q.scale && (q.downs || 0) > 2) q.maxScale = Math.min(q.maxScale || 1, q.scale); q.scale = ns; q.lastChange = now; q.ema = 1 / 60; resize(); }
   };
   app.quality = () => ({ scale: +q.scale.toFixed(2), w: app.w, h: app.h, samples: q.samples, ema: +(q.ema * 1000).toFixed(1) });
-  window.addEventListener('resize', resize);
+  window.addEventListener('resize', () => {
+    resize();
+    // Changing the drawing buffer clears the frame behind START. Redraw
+    // the same instant without advancing the story or unlocking the audio.
+    if (!CAPTURE && app.paused && app.frames) render();
+  });
 
   status('Adding the finishing touches');
   await tick();
@@ -495,7 +503,6 @@ async function boot() {
   status('');
   app.ready = true;
   // 最初の数フレームを描いてから読み込み画面を消す
-  const loadingEl = document.getElementById('loading');
   let loadingT = 0;
   app.debugView = ({ pos, look, fov, rel }) => {
     app.useDirector = false;
@@ -642,7 +649,25 @@ async function boot() {
       loadingT += Math.min(rawDt,.05);
       loadingEl.style.transition = 'none';
       loadingEl.style.opacity = String(Math.max(0, 1 - loadingT / .28));
-      if (loadingT >= .28) loadingEl.hidden = true;
+      if (loadingT >= .28) {
+        loadingEl.hidden = true;
+        if (waiting) {
+          app.paused = true;
+          const start = document.createElement('button');
+          start.id = 'ww-game-start';
+          start.textContent = 'START';
+          start.onclick = () => {
+            start.remove();
+            waiting = false;
+            audio.unlock();
+            audio.setMuted(muted);
+            director.click();
+            app.paused = false;
+            document.dispatchEvent(new Event('ww-start'));
+          };
+          document.body.append(start);
+        } else audio.setMuted(muted);
+      }
     }
     app.frames++;
     if (canFrame() && !frameRaf) frameRaf = requestAnimationFrame(frame);

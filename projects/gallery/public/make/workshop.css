@@ -1,0 +1,83 @@
+/* SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc. */
+:root{color-scheme:dark;--accent:#ff9465;--line:#ffffff26;--paper:#f5f3ef;background:#111215;color:var(--paper);font:16px/1.65 "Avenir Next","Helvetica Neue",sans-serif}
+*{box-sizing:border-box}
+body{width:min(1110px,90%);margin:auto}
+header,footer,.prompt>div,nav,.actions{display:flex;align-items:center;gap:12px 24px;flex-wrap:wrap}
+header,footer,.prompt>div{justify-content:space-between}
+header{min-height:80px;border-bottom:1px solid var(--line)}
+header #ww-brand{position:static}
+nav,footer,.actions{font-size:14px}
+footer{padding:30px 0 44px}
+header a,footer a,.guides a{color:inherit}
+a,button,span,.kicker,em{color:var(--accent)}
+a{text-decoration:none}
+a:hover,button:hover{color:#fff2e9}
+:focus-visible{outline:2px solid #acdaff;outline-offset:4px}
+p{color:#bfbdc4;margin:.8em 0 0}
+.kicker{font-size:12px;text-transform:uppercase;font-weight:600;letter-spacing:.16em;margin:0 0 16px}
+h1,h2,h3{line-height:1.09;margin:0;text-wrap:balance;font-weight:550;letter-spacing:-.045em}
+h1{font-size:clamp(36px,4.5vw,65px)}
+h2{font-size:clamp(28px,3vw,38px)}
+h3,.guides h2{font-size:21px;letter-spacing:-.025em}
+em{font-family:Georgia,serif;font-weight:400}
+.intro{max-width:720px;padding:clamp(52px,7vw,100px) 0}
+.intro h1{font-size:clamp(48px,6vw,84px)}
+.intro p:not(.kicker),.lead p:not(.kicker){font-size:18px}
+.actions{margin-top:24px;font-weight:600}
+.button,button{padding:10px 17px;border:1px solid #ffffff45;border-radius:6px;background:transparent;color:var(--paper);font:inherit;font-size:14px;cursor:pointer}
+.button:hover,button:hover{background:#ffffff12}
+.lead .button,.intro .button:not([download]){background:#ff641f;border-color:transparent;color:white}
+.lead .button:hover,.intro .button:not([download]):hover{background:#df4a09}
+.lead,.lesson,.toolkit,.guides{display:grid;align-items:start;gap:clamp(32px,5vw,80px)}
+.lead{align-items:center;grid-template-columns:1fr 1fr;padding:clamp(42px,6vw,88px) 0}
+img{display:block;width:100%;height:auto;aspect-ratio:3/2;object-fit:cover;border-radius:10px}
+.guides{grid-template-columns:repeat(3,minmax(0,1fr));gap:46px 24px;padding:0 0 74px}
+.guides a:hover h2{color:var(--accent)}
+.guides h2{margin-top:18px}
+.guides p{font-size:15px;margin-top:6px}
+.lesson,.toolkit,.credit,.next{border-top:1px solid var(--line);padding:clamp(36px,5vw,68px) 0}
+.lesson{grid-template-columns:1fr 1.7fr}
+.toolkit{grid-template-columns:1.7fr 1fr;align-items:center}
+.prompt+.prompt{margin-top:30px;border-top:1px solid var(--line);padding-top:26px}
+.prompt>div{flex-wrap:nowrap;gap:8px}
+[data-copy]{flex:0 0 44px;height:44px;padding:0;border:0;color:#d6d5da}
+[data-copy]:not([hidden]){display:grid;place-items:center}
+[data-copy]:hover,[data-copy].copied{color:var(--accent)}
+[data-copy]:not(.copied) .copy-check,[data-copy].copied .copy-sheets{display:none}
+.prompt p{color:#e1dfe3}
+h3 span{font-size:14px;letter-spacing:.04em;margin-right:10px}
+.check{border-left:2px solid var(--accent);padding-left:18px;margin-top:36px}
+.check strong{display:block;color:var(--paper)}
+.status:not(:empty){position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#28282b;padding:8px 18px;border-radius:6px;max-width:90%}
+.next{padding-bottom:12px;gap:24px 36px}
+.next a{display:flex;align-items:center;gap:14px;font-weight:600}
+.next img{width:90px;flex:none;border-radius:6px}
+.next a:hover img,.next a:focus-visible img{outline:2px solid var(--accent);outline-offset:3px}
+@media(max-width:820px){
+ .next{display:grid;align-items:start;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 24px}
+ .next strong{grid-column:1/-1}
+}
+@media(max-width:540px){
+ .next a{flex-direction:column;align-items:flex-start;gap:8px;line-height:1.35}
+ .next img{width:min(100%,132px)}
+}
+@media(max-width:820px){
+ .guides{grid-template-columns:1fr 1fr}
+ .lesson,.toolkit,.lead{grid-template-columns:1fr}
+ .toolkit .actions{margin-top:0}
+ .lead img{max-width:580px}
+}
+@media(max-width:540px){
+ header{padding:10px 0;gap:4px}
+ header nav{gap:12px;font-size:12px}
+ .guides{grid-template-columns:1fr;gap:36px}
+ .intro p:not(.kicker),.lead p:not(.kicker){font-size:16px}
+ .actions{gap:14px}
+}
+
+.icon-sprite{position:absolute;width:0;height:0;overflow:hidden}
+.icon{width:1.25em;height:1.25em;vertical-align:-.24em;fill:currentColor}
+.actions .icon,.credit .icon{margin-left:4px}
+.actions .button[download]{display:inline-flex;align-items:center;justify-content:center;gap:6px;border-color:#ffffff35;color:#dedee3}
+.actions .button[download]:hover{background:#ffffff0c;border-color:#ffffff70}
+.actions .button[download] .icon{margin:0}

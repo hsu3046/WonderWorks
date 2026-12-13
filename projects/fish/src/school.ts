@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-3.0-only — Copyright 2026 KnowAI
+// SPDX-License-Identifier: GPL-3.0-only — Copyright 2026 AIB Inc.
 import { DoubleSide, InstancedMesh, NodeMaterial } from 'three/webgpu';
 import { Fn, attribute, cameraProjectionMatrix, cameraViewMatrix, cos, cross, float, instanceIndex, normalize, normalLocal, positionLocal, sin, varyingProperty, vec3, vec4 } from 'three/tsl';
 import { fishGeometry } from './geometry';

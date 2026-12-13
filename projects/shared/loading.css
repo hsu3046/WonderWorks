@@ -23,3 +23,7 @@ body [data-ww-loading]:not([hidden],.hidden,.error,:empty)::after {
 }
 @keyframes ww-loading-spin {to {transform:translate(-50%,-50%) rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){body [data-ww-loading]::before{animation:none!important}}
+/* A tap on the loading screen must not start the player behind it. */
+body:has([data-ww-loading]:not([hidden],.hidden,.error,:empty)) :is(#ww-player,#ww-sound,#ww-game-start) {
+  visibility:hidden!important;
+}
