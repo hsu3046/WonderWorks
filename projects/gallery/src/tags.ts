@@ -16,7 +16,7 @@ export function validateTags(id: string, tags: Tags) {
 // The existing collection keeps its stable IDs, independent of its folder names.
 export const tagsById: Record<string, Tags> = {
   "shabon": { theme: ["Nature", "Light"], experience: ["Explore", "Interact"], technology: ["Three.js", "GLSL"], environment: ["WebGL 2"] },
-  "ocean": { theme: ["Water", "Living things", "Nature"], experience: ["Observe", "Explore"], technology: ["Three.js", "WGSL", "TSL"], environment: ["WebGPU", "WebGL 2"] },
+  "ocean": { theme: ["Water", "Living things", "Nature"], experience: ["Observe", "Explore"], technology: ["Three.js", "WGSL", "TSL"], environment: ["WebGPU"] },
   "jelly": { theme: ["Materials", "Food"], experience: ["Interact", "Physics"], technology: ["Three.js", "XPBD"], environment: ["WebGL 2"] },
   "chroma": { theme: ["Motion", "Light"], experience: ["Create", "Customize", "Interact"], technology: ["Three.js", "GLSL"], environment: ["WebGL 2"] },
   "harbor": { theme: ["Water", "Architecture"], experience: ["Explore", "Play"], technology: ["Three.js", "Blender", "GLSL", "glTF"], environment: ["WebGL 2"] },
@@ -38,15 +38,15 @@ export const tagsById: Record<string, Tags> = {
   "commerce-globe": { theme: ["Water", "Motion"], experience: ["Play", "Physics", "Explore"], technology: ["Three.js", "Inverse kinematics"], environment: ["WebGPU", "WebGL 2"] },
   "cocoon": { theme: ["Materials", "Light", "Motion"], experience: ["Inspect", "Interact"], technology: ["Three.js"], environment: ["WebGL 2"] },
   "cd-collection": { theme: ["Music", "Print"], experience: ["Browse", "Inspect", "Interact"], technology: ["Three.js"], environment: ["WebGL 2"] },
-  "pendulum": { theme: ["Motion", "Architecture", "Light"], experience: ["Observe", "Physics"], technology: ["Three.js"], environment: ["WebGPU", "WebGL 2"] },
+  "pendulum": { theme: ["Motion", "Architecture", "Light"], experience: ["Observe", "Physics"], technology: ["Three.js"], environment: ["WebGPU"] },
   "quarantine": { theme: ["Night", "Story"], experience: ["Play", "Co-op"], technology: ["Three.js", "WebRTC"], environment: ["WebGL 2"] },
   "membrane": { theme: ["Materials", "Living things"], experience: ["Interact", "Physics"], technology: ["Three.js"], environment: ["WebGL 2"] },
   "tension": { theme: ["Nature", "Motion"], experience: ["Interact", "Physics"], technology: ["Three.js", "PBD"], environment: ["WebGL 2"] },
-  "afterglow": { theme: ["Transit", "Music"], experience: ["Drive", "Watch", "Explore"], technology: ["Three.js", "WGSL", "Web Audio"], environment: ["WebGPU", "WebGL 2"] },
+  "afterglow": { theme: ["Transit", "Music"], experience: ["Drive", "Watch", "Explore"], technology: ["WGSL", "Web Audio"], environment: ["WebGPU"] },
   "koenji": { theme: ["Transit", "Story"], experience: ["Watch", "Explore"], technology: ["Three.js", "Web Audio"], environment: ["WebGL 2"] },
   "watershed": { theme: ["Nature", "Water"], experience: ["Watch", "Flight", "Explore"], technology: ["GLSL"], environment: ["WebGL 2"] },
   "canopy": { theme: ["Nature", "Living things"], experience: ["Watch", "Observe"], technology: ["Three.js", "Web Audio"], environment: ["WebGL 2"] },
   "christmas": { theme: ["Paper", "Story"], experience: ["Watch", "Interact", "Step by step"], technology: ["Three.js"], environment: ["WebGL 2"] },
-  "kyoto": { theme: ["Architecture", "Night", "Light"], experience: ["Flight", "Watch", "Explore"], technology: ["Three.js", "WGSL", "Blender"], environment: ["WebGPU", "WebGL 2"] },
+  "kyoto": { theme: ["Architecture", "Night", "Light"], experience: ["Flight", "Watch", "Explore"], technology: ["WGSL", "Blender"], environment: ["WebGPU"] },
   "gyeongbokgung": { theme: ["Architecture", "History"], experience: ["Watch", "Browse", "Step by step"], technology: ["Blender"], environment: ["HTML Video"] },
 };

@@ -24,7 +24,7 @@ try{
     if(width===1200){
      await page.goto('http://127.0.0.1:'+port+path,{waitUntil:'domcontentloaded',timeout:60000});
      if(id==='golden-temple')await page.waitForFunction(()=>window.__READY&&document.querySelector('#controls button'),{timeout:180000});
-     if(['harbor','shabon','skyglider','ocean'].includes(id))await page.waitForFunction(()=>document.getElementById('loading')?.hidden||!!document.querySelector('.ww-dock:not([hidden])'),{timeout:60000});
+     if(['harbor','shabon','skyglider','ocean'].includes(id))await page.waitForFunction(()=>document.getElementById('loading')?.hidden||!!document.querySelector('[data-ww-mode=recording] video'),{timeout:60000});
      await page.waitForSelector('#ww-open',{visible:true,timeout:9000});
     }
     await new Promise(r=>setTimeout(r,width===390?330:780));

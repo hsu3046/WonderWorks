@@ -71,11 +71,6 @@ console.log('Prepared projects with frozen-frame preview adapters.');
 import {projects,additions} from '../src/catalog.ts';
 import {renderGuide} from '../src/discovery.ts';
 const shared=path.join(root,'shared');
-import {build} from 'vite';
-await build({configFile:false,publicDir:false,logLevel:'error',build:{
-  target:'es2022',outDir:path.join(output,'shared'),emptyOutDir:false,
-  lib:{entry:path.join(shared,'compat/start.ts'),formats:['es'],fileName:()=> 'compat.js',cssFileName:'compat'}
-}});
 await cp(path.join(shared,'renderer.js'),path.join(output,'shared/renderer.js'));
 const symbols=await readFile(path.join(shared,'controls.svg'),'utf8');
 const icons=[...symbols.matchAll(/<symbol viewBox="([^"]+)" id="([^"]+)">(.+?)<\/symbol>/g)].map(([,box,id,paths])=>{
@@ -89,13 +84,13 @@ for(const project of projects)for(const variant of project.variants){
  const file=path.join(output,variant.path.slice('/experiments/'.length));
  const source=await readFile(file,'utf8');
  let entry=source;
- if(project.compat){
+ if(project.requiresWebGPU){
    const frame=variant.id==='pendulum';
    const match=source.match(/<script type="module"[^>]* src="([^"]+)"><\/script>/);
    if(!frame&&!match)throw Error('Missing module entry for '+variant.id);
    entry=frame?source.replace('src="../pendulum-runtime/index.html"','data-scene="../pendulum-runtime/index.html"'):source.replace(match[0],'');
    if(entry===source)throw Error('Missing renderer entry for '+variant.id);
-   const boot=`<script type="module" src="/experiments/shared/renderer.js" data-advanced="${match?.[1]??'frame'}" data-movie="${variant.movie}"></script>`;
+   const boot=`<script type="module" src="/experiments/shared/renderer.js" data-advanced="${match?.[1]??'frame'}" data-movie="${variant.movie}" data-poster="${variant.image}"></script>`;
    entry=entry.replace('</body>',boot+'</body>');
  }
  const markup=/rel=["']icon["']/i.test(entry)?entry:entry.replace('</head>','<link rel="icon" href="/mark.svg"></head>');

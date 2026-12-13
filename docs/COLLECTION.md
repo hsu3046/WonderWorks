@@ -1,6 +1,6 @@
 # Wonderworks collection
 
-The gallery presents one collection of simulations. Themes, actions, technologies and runtime environments are independent tag sets. One work can belong to many searches. The menu preserves the public order. Filters affect the collection below it. The credits, original links in the attribution list and licensed downloads stay available.
+Wonderworks is a browser exhibition for practitioners. Preserve the authored rendering, controls and visual quality of each simulation. If the required graphics path cannot run, show its recording and label it clearly. Themes, actions, technologies and runtime environments are independent tag sets. One work can belong to many searches. The menu preserves the public order. Filters affect the collection below it. The credits, original links in the attribution list and licensed downloads stay available.
 
 ## Browse
 
@@ -24,9 +24,9 @@ The starter uses TypeScript, Vite, Three.js and WebGL 2. It shares the gallery's
 
 `projects/shared/runtime/stage.ts` owns the draw loop, adaptive resolution, pointer and keyboard input, speed, reset, reduced motion, visibility, guide suspension and resource cleanup. The artwork receives a scene, camera, renderer and abort signal. It returns an update function taking elapsed seconds, delta seconds and input. Listen for abort to release artwork-specific resources. The gallery supplies shared Phosphor controls, guide, fullscreen and focus restoration. Standalone pages keep accessible text labels. The optional assets and effects modules provide model and texture loading, scene-local caching, atmospheric light, fog and particles.
 
-Ocean Shoal, Pendulum, Afterglow and Kyoto retain the full WebGPU version in their own source folders. The gallery entry loads a separate lightweight Three.js scene when WebGPU is unavailable or initialization fails. Append `?renderer=webgl2` to exercise that route. These simplified scenes share the stage controls. They use fewer objects and effects, without the full simulations' soundtracks and specialized tools. Kyoto decodes the original district mesh and flight track. Afterglow follows the original centerline. The work guide links to the original preview and the other renderer where available. Without WebGL 2 the gallery offers the recording.
+Ocean Shoal, Pendulum, Afterglow and Kyoto require WebGPU for live rendering. The gallery starts their original code by default. If WebGPU is missing or the renderer reports failure, it plays the existing silent 30-second recording with native controls and the original aspect ratio. The guide links to the recording. Use `?renderer=recording` on the work URL to check playback. Never record this fallback as the source of a new preview.
 
-The other legacy works retain their native rendering paths, including Canvas, CSS and film. The shared gallery control layer adapts their existing buttons. Do not move legacy solver code into the gallery or make WebGPU a requirement for a new template.
+Keep the required renderer explicit in the registry. The environment tags describe live capabilities. A recording does not imply that another 3D backend is supported. For these four works the standalone source archives retain the native WebGPU requirement. Seaside Skate keeps its authored WebGL 2 and WebGPU paths. Other works retain their own rendering, including Canvas, CSS and film. Select the graphics API for the work's fidelity requirements. The shared template is a starting point. Do not create reduced-detail replacement scenes for unsupported devices.
 
 ## Local checks
 

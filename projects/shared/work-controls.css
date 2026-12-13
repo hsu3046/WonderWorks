@@ -144,3 +144,20 @@ body[data-ww-work=gyeongbokgung] header {padding-right:calc(var(--ww-size) + 12p
 body[data-ww-work=gyeongbokgung] header .row {min-width:0}
 body:is([data-ww-work=afterglow],[data-ww-work=canopy],[data-ww-work=christmas],[data-ww-work=kyoto],[data-ww-work=watershed]) button[data-ww-icon] > svg {display:none}
 body:is([data-ww-work=afterglow],[data-ww-work=canopy],[data-ww-work=christmas],[data-ww-work=kyoto],[data-ww-work=watershed]) button[data-ww-icon]::before {margin:0}
+
+/* Screen the original capture without cropping its 3:2 composition. */
+body[data-ww-mode=recording] {margin:0;background:#0b0c0e;color:var(--ww-ink)}
+.ww-screening {
+  height:100vh;height:100dvh;box-sizing:border-box;
+  display:grid;grid-template-rows:auto minmax(0,1fr) auto;
+  padding:env(safe-area-inset-top) max(16px,3vw) env(safe-area-inset-bottom);
+  font:13px/1.4 var(--ww-type);
+}
+.ww-screening video {display:block;width:100%;height:100%;object-fit:contain;background:#08090b}
+.ww-film-title,.ww-film-note {display:flex;gap:6px 20px;flex-wrap:wrap;align-items:center;min-height:62px;padding:6px 0;color:#b7b9c0}
+.ww-film-title {padding-right:56px;align-content:center}
+.ww-film-title strong {color:var(--ww-ink);font-size:16px;letter-spacing:-.025em}
+.ww-film-title span {font-size:12px;color:var(--ww-accent)}
+.ww-film-note {justify-content:space-between;min-height:48px}
+.ww-film-note :is(a,button) {background:none;border:0;font:inherit;color:var(--ww-ink);cursor:pointer;display:inline-flex;align-items:center;min-height:44px;text-underline-offset:4px;text-decoration:underline}
+@media(max-width:480px){.ww-film-note{font-size:11px;column-gap:8px}}

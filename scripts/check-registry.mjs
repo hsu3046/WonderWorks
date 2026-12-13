@@ -12,7 +12,7 @@ for(const [i,p] of projects.entries()){
  assert.equal(p.number,String(i+1).padStart(2,'0'));
  numbers.add(p.number);
  assert.ok(p.variants.length>0);
- assert.ok(!p.compat||['WebGPU','WebGL 2'].every(t=>p.tags.environment.includes(t)));
+ if(p.requiresWebGPU)assert.deepEqual(p.tags.environment,['WebGPU'],p.id);
 }
 const drafts=new URL('../drafts/',import.meta.url);
 let folders=[];

@@ -24,6 +24,7 @@ async function record(page,{id,path,movie}) {
  page.on('response',r=>{if(r.status()>=400)errors.push(r.status()+' '+r.url().split('?')[0])});
  await page.setViewport({width:1200,height:800,deviceScaleFactor:1});
  await page.goto('http://127.0.0.1:'+Number(port)+path,{waitUntil:'domcontentloaded',timeout:60000});
+ if(await page.$('[data-ww-mode=recording]'))throw Error('Capture requires the live renderer for '+id);
  await page.evaluate(()=>document.fonts.ready);
  const run=await direct(id,page,wait);
  const cdp=await page.createCDPSession();
@@ -59,6 +60,7 @@ async function record(page,{id,path,movie}) {
    ff.stdin.end();
    const [code]=await finished;
    if(code||errors.length||n!==900||distinct<85)throw Error(JSON.stringify({code,n,distinct,errors}));
+   if(await page.$('[data-ww-mode=recording]'))throw Error('Live renderer stopped during capture: '+id);
    await rename(tmp,file);
    console.log(id,distinct,'unique sample times, longest hold',maxGap,'frames');
  }finally{

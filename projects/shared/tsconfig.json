@@ -1,4 +1,4 @@
 {
   "extends":"../gallery/tsconfig.json",
-  "include":["runtime","compat"]
+  "include":["runtime"]
 }

@@ -37,6 +37,10 @@ try {
       await page.goto(origin+path,{waitUntil:'domcontentloaded'});
       await page.waitForFunction(() => !document.querySelector('#loading:not([hidden]):not(.hidden)') &&
         (!document.querySelector('#chrome') || document.body.dataset.state === 'ready'), {timeout:60000});
+      if (name==='ocean' && await page.$('[data-ww-mode=recording] video')) {
+        console.log('ocean recording active, live sliders unavailable on this device');
+        continue;
+      }
       if (idle) {
         const press = async label => page.evaluate(text => [...document.querySelectorAll('button')]
           .find(button => button.textContent === text)?.click(), label);

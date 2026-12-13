@@ -7,37 +7,62 @@ const require=createRequire(new URL('../projects/golden-temple/package.json',imp
 const {default:puppeteer}=await import(require.resolve('puppeteer-core'));
 const browser=await puppeteer.launch({executablePath:findChrome(),args:['--enable-gpu','--mute-audio']});
 const site='http://127.0.0.1:'+Number(process.argv[2]||4175);
+const works=projects.filter(p=>p.requiresWebGPU);
 const issues=[];
-try{
- for(const work of projects.filter(p=>p.compat)){
+async function recording(page,work) {
+  await page.waitForFunction(()=>{
+    const v=document.querySelector('[data-ww-mode="recording"] video');
+    return v?.readyState>=2 && v.duration===30;
+  },{timeout:20000});
+  const v=await page.$eval('video',e=>({
+    src:new URL(e.currentSrc).pathname, width:e.videoWidth, height:e.videoHeight,
+    controls:e.controls, inline:e.playsInline, muted:e.muted
+  }));
+  assert.deepEqual(v,{src:work.variants[0].movie,width:1200,height:800,controls:true,inline:true,muted:true});
+  assert.equal(await page.$('canvas, iframe, .ww-dock'),null);
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth && document.documentElement.scrollHeight<=innerHeight+1));
+}
+try {
+  assert.deepEqual(works.map(p=>p.id),['ocean','pendulum','afterglow','kyoto']);
+  for(const work of works) {
+    const page=await browser.newPage();
+    const requests=[];
+    page.on('pageerror',e=>issues.push([work.id,e.message]));
+    page.on('request',r=>requests.push(r.url()));
+    page.on('response',r=>{if(r.status()>=400)issues.push([work.id,r.url()])});
+    try {
+      await page.evaluateOnNewDocument(()=>Object.defineProperty(navigator,'gpu',{value:undefined}));
+      await page.setViewport({width:1200,height:800});
+      await page.goto(site+work.variants[0].path);
+      await recording(page,work);
+      await page.waitForFunction(()=>document.querySelector('video').currentTime>.05);
+      await page.click('#ww-open');
+      assert.ok(await page.$eval('video',v=>v.paused));
+      await page.keyboard.press('Escape');
+      await page.waitForFunction(()=>!document.querySelector('video').paused);
+      await page.$eval('video',v=>v.pause());
+      await page.click('#ww-open');
+      await page.keyboard.press('Escape');
+      assert.ok(await page.$eval('video',v=>v.paused));
+      await page.setViewport({width:375,height:785});
+      await recording(page,work);
+      const modulePath=await page.$eval('script[data-advanced]',s=>new URL(s.dataset.advanced,document.baseURI).href);
+      assert.ok(!requests.some(url=>url===modulePath||url.includes('/pendulum-runtime/')||url.includes('/shared/compat.')));
+      console.log(work.id,'recording, guide and playback checked without WebGPU');
+    }finally{await page.close()}
+  }
+  // Adapter rejection after the authored renderer has started should not loop.
   const page=await browser.newPage();
-  page.on('pageerror',e=>issues.push(e.message));
-  page.on('console',m=>{if(['error','warning'].includes(m.type()))issues.push(m.text().slice(0,160))});
-  page.on('response',r=>{if(r.status()>=400)issues.push(r.url())});
-  try{
-   await page.setViewport({width:1120,height:720});
-   await page.evaluateOnNewDocument(()=>Object.defineProperty(navigator,'gpu',{value:undefined}));
-   await page.goto(site+work.variants[0].path);
-   await page.waitForSelector('.ww-dock:not([hidden])',{timeout:15000});
-   await page.waitForFunction(()=>document.querySelector('canvas')?.width===1120);
-   await page.click('[data-action=play]');
-   const action=()=>page.$eval('[data-action=play]',b=>b.innerText);
-   assert.equal(await action(),'Play');
-   await page.click('#ww-open');
-   await page.keyboard.press('Escape');
-   assert.equal(await action(),'Play');
-   await page.focus('.ww-stage input');await page.keyboard.press('ArrowRight');
-   assert.equal(await page.$eval('.ww-dock output',el=>el.textContent),'1.05×');
-   await page.click('[data-action=reset]');
-   assert.equal(await page.$eval('.ww-dock output',el=>el.textContent),'1.00×');
-   await page.focus('canvas');await page.keyboard.press('ArrowLeft');
-   if(process.env.WW_SCREENSHOTS)await page.screenshot({path:process.env.WW_SCREENSHOTS+'/'+work.id+'-lite.jpg',quality:80});
-   await page.setViewport({width:375,height:785});
-   await page.waitForFunction(()=>document.querySelector('canvas').width<=375);
-   assert.ok(await page.$eval('.ww-dock',d=>d.scrollWidth<=d.clientWidth));
-   await page.click('[data-action=play]');assert.equal(await action(),'Pause');
-   console.log(work.id,'WebGL 2 fallback checked');
-  }catch(e){issues.push([work.id,e.message]);console.log(issues.slice(-4))}finally{await page.close()}
- }
-}finally{await browser.close()}
+  const work=works.find(w=>w.id==='afterglow');
+  await page.evaluateOnNewDocument(()=>Object.defineProperty(navigator,'gpu',{value:{requestAdapter:async()=>null}}));
+  await page.emulateMediaFeatures([{name:'prefers-reduced-motion',value:'reduce'}]);
+  await page.goto(site+work.variants[0].path,{waitUntil:'domcontentloaded'});
+  await page.waitForSelector('[data-ww-mode="recording"] video');
+  await recording(page,work);
+  assert.equal(new URL(page.url()).searchParams.get('renderer'),'recording');
+  assert.ok(await page.$eval('video',v=>v.paused&&!v.autoplay));
+  assert.equal(await page.$eval('.ww-film-note a',a=>a.href),site+work.variants[0].path);
+  console.log('Adapter failure, retry link and reduced motion checked');
+  await page.close();
+} finally {await browser.close()}
 assert.deepEqual(issues,[]);

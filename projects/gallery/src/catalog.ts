@@ -37,7 +37,7 @@ const original:Project[]=[
   year:'2026', color:'#ffc58e', image:'/media/previews/afterglow.jpg',
   description:'Start a lakeside drive with a piano score and the sound of the road. Look across the lake or lower the sun to stretch shadows through the pines.',
   tech:['WebGPU','WGSL','Web Audio','Volumetric lighting'],
-  specs:[['Drive','40-second loop · WebGPU · WebGL 2 lite'],['Controls','Click to start · Drag to look around · R to reset'],['Playback','Adjust sunlight · Scrub · Change speed · M to mute']],
+  specs:[['Drive','40-second loop · WebGPU required'],['Controls','Click to start · Drag to look around · R to reset'],['Playback','Adjust sunlight · Scrub · Change speed · M to mute']],
   attribution:{label:'Inspired by',name:'Dominik Kundel (@dkundel)',url:'https://x.com/dkundel'},
   license:'Code: GNU GPL v3 · AIB Inc.', source:'/downloads/afterglow-source.zip',
   variants:[{id:'afterglow',name:'Afterglow',image:'/media/previews/afterglow.jpg',movie:'/media/previews/afterglow.mp4',path:'/experiments/afterglow/index.html',preview:'/experiments/afterglow/index.html'}]
@@ -97,7 +97,7 @@ const original:Project[]=[
     color:'#afadf5',
     description:'Fly above the wet streets of Kyoto. Pause the flight to look between buildings modeled from the city’s PLATEAU data.',
     tech:['WebGPU','WGSL','PLATEAU'],
-    specs:[['Flight','37 seconds per lap · WebGPU · WebGL 2 lite'],['Controls','Pause · Drag to look around']],
+    specs:[['Flight','37 seconds per lap · WebGPU required'],['Controls','Pause · Drag to look around']],
     attribution:{label:'Inspired by',name:'にく (@29meat_ai)',url:'https://x.com/29meat_ai'},
     license:'Code: GNU GPL v3 · AIB Inc. · PLATEAU Kyoto City · See source notices',
   }),
@@ -121,10 +121,10 @@ function study(entry: Omit<Project, 'year' | 'source' | 'image' | 'variants'>): 
     variants:[{id, name:title, image, movie:media + '.mp4', path, preview:path}]};
 }
 
-export type Work = Project & {tags: Tags; compat?:boolean};
+export type Work = Project & {tags: Tags; requiresWebGPU?:boolean};
 export const additions = published(original.length);
 export const projects: Work[] = [
-  ...original.map(project => ({...project, compat:['ocean','afterglow','pendulum','kyoto'].includes(project.id), tags: tagsById[project.id]!})),
+  ...original.map(project => ({...project, requiresWebGPU:['ocean','afterglow','pendulum','kyoto'].includes(project.id), tags: tagsById[project.id]!})),
   ...additions,
 ];
 const ids = new Set<string>();
