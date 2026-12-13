@@ -1,12 +1,12 @@
 # Wonderworks collection
 
-Wonderworks is a browser exhibition for practitioners. Preserve the authored rendering, controls and visual quality of each simulation. If the required graphics path cannot run, show its recording and label it clearly. Themes, actions, technologies and runtime environments are independent tag sets. One work can belong to many searches. The gallery lists 36 works in exhibition order. SK-II Lock in Youth is 35 and Aquarium is 36. Exhibition numbers are permanent. A reserved number can leave a gap in the public sequence. The collection uses a responsive grid. The credits, original links in the attribution list and licensed downloads stay available.
+Wonderworks is a browser exhibition for practitioners. Preserve the authored rendering, controls and visual quality of each simulation. If the required graphics path cannot run, show its recording and label it clearly. Themes, actions, technologies and runtime environments are independent tag sets. One work can have multiple tags in each group. The gallery lists 36 works in exhibition order. SK-II Lock in Youth is 35 and Aquarium is 36. Exhibition numbers are permanent. A reserved number can leave a gap in the public sequence. The collection uses a responsive grid. The credits, original links in the attribution list and licensed downloads stay available.
 
 ## Browse
 
 - Each work receives four nonempty arrays. Use concise established labels from `projects/gallery/src/tags.ts`. Add a new tag only for a useful distinction. A tag describes a capability and never loads a module.
-- Selected tags narrow the grid to works with all of those tags. Search also matches titles, aliases, numbers and variant names. Tag order follows frequency, then alphabetical order.
-- A local example is `/?tag=Water&tag=Observe#collection`. The URL also supports `q` and `group`. Legacy `match` and `view` settings are removed. Use More for details and Fruit Jelly variations. The experience and source download remain direct links.
+- Selected tags narrow the grid to works with all of those tags. Tag order follows frequency, then alphabetical order.
+- A local example is `/?tag=Water&tag=Observe#collection`. Use `group` to open a category. Legacy `q`, `match` and `view` settings are removed. Use More for details and Fruit Jelly variations. The experience and source download remain direct links.
 - Pointer hover starts a single delayed preview. Touch and keyboard users activate the preview button. Reduced motion suppresses automatic playback. Filtering releases the current video. Fruit Jelly keeps two variants under one stable ID.
 
 ## Add a work

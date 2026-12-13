@@ -4,22 +4,19 @@ import {groups, flatten, type Group} from './tags.ts';
 
 export function mountExplorer(works: Work[], grid: HTMLElement, stop: () => void) {
   const root = document.querySelector<HTMLElement>('#explorer')!;
-  const search = root.querySelector('input')!;
   const choices = root.querySelector<HTMLElement>('#options')!;
   const picked = root.querySelector<HTMLElement>('#picked')!;
   const empty = document.querySelector<HTMLElement>('#no-results')!;
-  const cards = works.map(work => {
-    const tags = flatten(work.tags);
-    const text = [work.id, work.number, work.title, ...(work.aliases ?? []), ...work.variants.map(v=>v.name), ...tags].join(' ').toLowerCase();
-    return {el:document.getElementById('project-'+work.id)!, tags, text};
-  });
+  const cards = works.map(work => ({
+    el:document.getElementById('project-'+work.id)!,
+    tags:flatten(work.tags),
+  }));
   const valid = new Set(cards.flatMap(card => card.tags));
   const url = new URL(location.href);
   const params = url.searchParams;
   const selected = new Set(params.getAll('tag').filter(t=>valid.has(t)));
   let active:Group | undefined = groups.find(g=>g===params.get('group')) ?? 'theme';
   if (params.get('group')==='none') active=undefined;
-  search.value = params.get('q') || '';
   function button(text:string) {
     const b=document.createElement('button');
     b.type='button';
@@ -45,31 +42,22 @@ export function mountExplorer(works: Work[], grid: HTMLElement, stop: () => void
     const current=new URL(location.href);
     const p=current.searchParams;
     for(const name of ['q','match','view','tag','group'])p.delete(name);
-    if(search.value)p.set('q',search.value);
     for(const t of selected)p.append('tag',t);
     if(active!=='theme')p.set('group',active??'none');
     if(current.hash.startsWith('#project-') && document.getElementById(current.hash.slice(1))?.hidden)current.hash='collection';
     if(location.href!==current.href)history.replaceState(history.state,'',current);
   }
   function draw() {
-    const q=search.value.trim().toLowerCase().replace(/^#/,'');
     const filters=[...selected];
-    const available=new Set<string>();
     let hasResults=false;
     for(const card of cards) {
-      const matches=card.text.includes(q);
-      if(matches)for(const tag of card.tags)available.add(tag);
-      card.el.hidden=!matches||!filters.every(t=>card.tags.includes(t));
+      card.el.hidden=!filters.every(t=>card.tags.includes(t));
       if(!card.el.hidden)hasResults=true;
     }
     for(const {group,tab,items} of panels) {
       tab.setAttribute('aria-expanded',String(group===active));
       if(group!==active)continue;
       if(choices.firstChild!==items[0])choices.replaceChildren(...items);
-      for(const b of items) {
-        const tag=b.dataset.tag!;
-        b.disabled=!available.has(tag)&&!selected.has(tag);
-      }
     }
     choices.hidden=!active;
     for(const b of document.querySelectorAll<HTMLElement>('[data-tag]'))pressed(b,selected.has(b.dataset.tag!));
@@ -79,11 +67,10 @@ export function mountExplorer(works: Work[], grid: HTMLElement, stop: () => void
       b.setAttribute('aria-label','Remove '+t);
       return b;
     }));
-    root.querySelector<HTMLElement>('[data-clear]')!.hidden=!filters.length&&!search.value;
+    root.querySelector<HTMLElement>('[data-clear]')!.hidden=!filters.length;
     empty.hidden=hasResults;
     save();
   }
-  search.oninput=()=>{stop();draw()};
   document.querySelector('#collection')!.addEventListener('click',event=>{
     const b=event.target instanceof Element?event.target.closest('button'):null;
     if(!b)return;
@@ -100,15 +87,14 @@ export function mountExplorer(works: Work[], grid: HTMLElement, stop: () => void
     if(tag) {
       if(selected.has(tag))selected.delete(tag);else selected.add(tag);
     } else if(d.clear!==undefined) {
-      selected.clear(); search.value='';
+      selected.clear();
     } else return;
     stop();draw();
-    if(d.clear!==undefined)search.focus({preventScroll:true});
-    if(d.remove||b.closest('article')) {
-      (picked.querySelector('button')??search).focus({preventScroll:true});
-      if(!d.remove)root.scrollIntoView({block:'start',behavior:'instant'});
+    if(d.clear!==undefined||d.remove||b.closest('article')) {
+      const activeTab=panels.find(panel=>panel.group===active)?.tab??panels[0].tab;
+      (picked.querySelector('button')??activeTab).focus({preventScroll:true});
+      if(b.closest('article')||empty.contains(b))root.scrollIntoView({block:'start',behavior:'instant'});
     }
-    if(empty.contains(b))root.scrollIntoView({behavior:'instant'});
   });
 
   // Keep full descriptions available in the static HTML until controls are ready.

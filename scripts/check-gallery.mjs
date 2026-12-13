@@ -19,16 +19,16 @@ try{
   await page.waitForSelector('.preview-hint:not([hidden])');
   assert.equal(await page.$$eval('.preview-hint:not([hidden])',nodes=>nodes.length),projects.length);
   assert.equal(requests.length,0);
-  assert.equal(await page.$('#explorer :is(output,small,[data-view],[data-match])'),null);
+  assert.equal(await page.$('#explorer :is(input,output,small,[data-view],[data-match])'),null);
   assert.ok(await page.$$eval('.preview-label',nodes=>nodes.every(n=>n.textContent==='Preview')));
   assert.deepEqual(await page.$eval('#projects',grid=>{
     const style=getComputedStyle(grid);
     return [style.gridTemplateColumns.split(' ').length,style.rowGap];
   }),touch?[1,'48px']:[3,'66px']);
-  assert.ok(await page.$eval('.work-search',label=>{
-    const input=label.querySelector('input').getBoundingClientRect();
-    const icon=label.querySelector('svg').getBoundingClientRect();
-    return input.width>300&&icon.left>input.left&&icon.right<input.right;
+  assert.ok(await page.$eval('#explorer',el=>{
+    const style=getComputedStyle(el);
+    const tab=getComputedStyle(el.querySelector('.tag-tabs button'));
+    return style.borderTopWidth==='0px'&&parseFloat(style.paddingTop)>=32&&parseFloat(tab.fontSize)>=16;
   }));
   assert.ok(await page.$$eval('#options button',nodes=>nodes.every(b=>getComputedStyle(b).borderWidth==='0px')));
   assert.equal(await page.$eval('.variant-picker',el=>el.checkVisibility()),false);
@@ -141,25 +141,28 @@ try{
   await activate('#explorer [data-clear]');
   await group(3);await tag('Three.js');await tag('Blender');await count(matches('Three.js','Blender'));
   const legacy=new URL(page.url());
+  legacy.searchParams.set('q','old search');
   legacy.searchParams.set('view','index');legacy.searchParams.set('match','any');
   await page.goto(legacy.href,{waitUntil:'load'});await count(matches('Three.js','Blender'));
-  assert.ok(!new URL(page.url()).searchParams.has('view')&&!new URL(page.url()).searchParams.has('match'));
+  assert.ok(['q','match','view'].every(key=>!new URL(page.url()).searchParams.has(key)));
   assert.ok(await page.$eval('.work-detail',el=>el.hidden));
   await activate('#explorer [data-clear]');
   await group(4);await tag('WebGPU');await tag('WebGL 2');await count(matches('WebGPU','WebGL 2'));
   await activate('#explorer [data-clear]');
-  await page.type('#explorer input','SK2');await count(1);
+  await group(1);await tag('Architecture');await tag('Materials');await tag('Light');
+  await count(matches('Architecture','Materials','Light'));
   assert.equal(await page.$eval('#project-lock-in-youth',card=>card.hidden),false);
   await activate('#project-lock-in-youth .preview-hint');
   await started('lock-in-youth','[data-project="lock-in-youth"]');
   await activate('#explorer [data-clear]');await stopped();
-  await page.type('#explorer input','jelly');await count(1);
+  await tag('Food');await count(matches('Food'));
   await activate('#project-jelly .expand');await page.waitForSelector('#detail-jelly:not([hidden])');
   await activate('#project-jelly .work-detail [data-tag="XPBD"]');
-  await page.type('#explorer input','no results');await count(0);
+  await tag('Snow');await count(0);
   await activate('#no-results [data-clear]');await count(projects.length);
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
-  console.log('Search, multi-tag filters, URL restoration and details passed');
+  assert.ok(await page.evaluate(()=>document.activeElement.matches('.tag-tabs [aria-expanded=true]')));
+  console.log('Category layout, multi-tag filters, URL restoration and details passed');
   await page.close();
   console.log(touch?'Touch':'Mouse and keyboard','preview playback, variant switch and stop passed');
  }
