@@ -1,0 +1,107 @@
+[
+  {
+    "file": "inputs/screen.jpg",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/d/d1/Irworobongdo.jpg",
+    "sha256": "0ab6d9066087cf111fd2d938db7c531872df4afe75253050108ec3b812d4a01a"
+  },
+  {
+    "file": "inputs/49596.jpg",
+    "url": "https://images.metmuseum.org/CRDImages/as/web-large/LC_51_40-001.jpg",
+    "sha256": "32fab28eb99eab99ed0f4f587c0f493f1c0a79342bc3a9670f1be2668c5c7e46"
+  },
+  {
+    "file": "inputs/49599.jpg",
+    "url": "https://images.metmuseum.org/CRDImages/as/web-large/DP109338.jpg",
+    "sha256": "5fa1b090928c2c068d401b642b600a5405b524f49c0987659c7c1bf69a55187f"
+  },
+  {
+    "file": "research/Gyeonghoeru_1884.jpg",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/e/ef/Gyeonghoeru_1884.jpg",
+    "sha256": "f903c704e7860caf404437d839c0febe4a38a322c59640bb3a305f2de3120d75"
+  },
+  {
+    "file": "research/Gyeongbokgung_(1886).png",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/f/f1/Gyeongbokgung_%281886%29.png",
+    "sha256": "3aa64a50b5dbaafdcd22b5ca93b99900b6254f1383c4c8328027503d2eef72f9"
+  },
+  {
+    "file": "research/court.jpg",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/1/15/B004543_%EA%B2%BD%EB%B3%B5%EA%B6%81%EA%B7%BC%EC%A0%95%EC%A0%84%EC%9D%BC%EA%B3%BD%ED%8F%89%EB%A9%B4%EB%8F%84.jpg",
+    "sha256": "dc203b37a3ff0f5a85d0e38df636dbd2867eb1eb235bd0b23e895eb27c1f7ce5"
+  },
+  {
+    "file": "research/hall.jpg",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/d/dc/B004580_%EA%B2%BD%EB%B3%B5%EA%B6%81%EA%B7%BC%EC%A0%95%EC%A0%84%ED%8F%89%EB%A9%B4%EB%8F%84.jpg",
+    "sha256": "d1833c7fb5e64b890f3e8714c7f737688c3ffca4a80b92a1bc3319d3a5314083"
+  },
+  {
+    "file": "research/5675.jpg",
+    "url": "https://royal.khs.go.kr/afile/preview/5675",
+    "sha256": "b97db07b47119a181a0450b295f3b8a357f5e805db57b1b7aa5995f1092aaf3c"
+  },
+  {
+    "file": "research/5718.jpg",
+    "url": "https://royal.khs.go.kr/afile/preview/5718",
+    "sha256": "6f91025494d8e9b260a626427a0a89c6520bdebba63625312cd85c2c028faf54"
+  },
+  {
+    "file": "research/5721.jpg",
+    "url": "https://royal.khs.go.kr/afile/preview/5721",
+    "sha256": "4b940e821082eff6a8591edac04e8bbc6ecf6c07264b1df437aa36ef1b99b0de"
+  },
+  {
+    "file": "research/5717.jpg",
+    "url": "https://royal.khs.go.kr/afile/preview/5717",
+    "sha256": "aa168ad19b25810b8f5517f4ecad46e6758fb41dc093312582a9f0ae522b35b3"
+  },
+  {
+    "file": "inputs/wood_table_001_diff_2k.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/wood_table_001/wood_table_001_diff_2k.jpg",
+    "sha256": "63ae5cd186197b40f18bc020fe2b652bb08df4d9fc6240c6cbf8a7e3bc32c096"
+  },
+  {
+    "file": "inputs/rock_face_03_diff_2k.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rock_face_03/rock_face_03_diff_2k.jpg",
+    "sha256": "644ee79df7ffbf5f6afc330b64dd3f33794bab8820915fe61ffe0c88ecfd7ece"
+  },
+  {
+    "file": "research/ceiling.jpg",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/f/f0/B004610_%EA%B2%BD%EB%B3%B5%EA%B6%81%EA%B7%BC%EC%A0%95%EC%A0%84%EC%A1%B0%EC%A0%95.jpg",
+    "sha256": "0dadc32b7bc8abfe42d2155bb9e5cc1c1b33daeadd84d70c8d3d1980cc6991fb"
+  },
+  {
+    "file": "research/interior.jpg",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/f/f4/B004609_%EA%B2%BD%EB%B3%B5%EA%B6%81%EA%B7%BC%EC%A0%95%EC%A0%84%EB%82%B4%EB%B6%80.jpg",
+    "sha256": "174c6485d8af1eab90051f6d3b89b5ad7cc6aff76b905bec87219d007b4ab4a9"
+  },
+  {
+    "file": "research/canopy.jpg",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/d/de/B004613_%EA%B2%BD%EB%B3%B5%EA%B6%81%EA%B7%BC%EC%A0%95%EC%A0%84%EB%B3%B4%EC%A2%8C%EC%B2%9C%EC%A0%95.jpg",
+    "sha256": "cd1aca63c1df96dc0ec342740f0ce88b1750efc6d381d53c61124592d8b3c782"
+  },
+  {
+    "file": "research/brackets.jpg",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/3/32/B004607_%EA%B2%BD%EB%B3%B5%EA%B6%81%EA%B7%BC%EC%A0%95%EC%A0%84%EB%82%B4%EB%B6%80%EB%91%90%EA%B3%B5_%EA%B8%B0%EC%9D%BC.jpg",
+    "sha256": "6d8383d1b2b8667f76c5c8d6c4b748c783d5872ed5ffbafa63336c4bc7031cfd"
+  },
+  {
+    "file": "research/brackets2.jpg",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/b/b1/B004608_%EA%B2%BD%EB%B3%B5%EA%B6%81%EA%B7%BC%EC%A0%95%EC%A0%84%EB%82%B4%EB%B6%80%EB%91%90%EA%B3%B5_%EA%B8%B0%EC%9D%B4.jpg",
+    "sha256": "ce5a9070762ded593b385b03383ebd6743a8091fc09db0e107595b4a17200870"
+  },
+  {
+    "file": "inputs/kloofendal_48d_partly_cloudy_puresky_1k.hdr",
+    "url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/kloofendal_48d_partly_cloudy_puresky_1k.hdr",
+    "sha256": "fd94c84997b8a3c353b62c2125a9b44e19509956986a126e472684432a02d798"
+  },
+  {
+    "file": "inputs/kloppenheim_01_puresky_1k.hdr",
+    "url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/kloppenheim_01_puresky_1k.hdr",
+    "sha256": "2d9eb00b9b359402366baad8e150e80717cee55367c93386c0f8dd3b0d4c8448"
+  },
+  {
+    "file": "research/View_of_Palace_Section_of_Seoul_looking_East_(c._1884).jpg",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/e/e6/View_of_Palace_Section_of_Seoul_looking_East_%28c._1884%29.jpg",
+    "sha256": "0fd13ab685f7b0efec3e24aee5798ccf7cc00527f7603c22f86d26e99f841531"
+  }
+]

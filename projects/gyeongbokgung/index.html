@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<base href="./watch/">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>A Day at Gyeongbokgung (경복궁) · Joseon (조선), c. 1889</title>
+<style>
+:root{--ink:#282823;--paper:#f5f1e7;--grey:#66645c;--red:#962e22;--line:#cec7b7;--serif:"AppleMyungjo","Nanum Myeongjo","Batang","Noto Serif CJK KR",serif}
+*{box-sizing:border-box}
+body{background:var(--paper);color:var(--ink);font:15px/1.65 "Apple SD Gothic Neo","Malgun Gothic",sans-serif;margin:0}
+main{width:min(94%,1800px);margin:auto;padding:clamp(20px,4vh,52px) 0}
+a{color:inherit;text-underline-offset:.3em;text-decoration-thickness:1px}
+a:hover,button:hover{color:var(--red)}
+button{cursor:pointer;color:inherit;background:none;padding:0;border:none;font:inherit}
+:focus-visible{outline:3px solid var(--red);outline-offset:3px}
+header,footer,.eyebrow,.row,.links{display:flex;align-items:center;justify-content:space-between;gap:1em}
+header{padding-bottom:1.25em;border-bottom:2px solid var(--ink)}
+h1,h2,p,figure{margin:0}
+h1{font:500 clamp(26px,3vw,48px)/1 var(--serif);letter-spacing:-.045em}
+.seal{font:18px/.98 var(--serif);color:#fff5e2;background:var(--red);border:1px solid var(--paper);outline:1px solid var(--red);padding:3px}
+.date{font-size:14px;letter-spacing:.04em;color:var(--grey)}
+.links{font-size:14px;gap:1.7em}
+.links a,.links button{text-decoration:none;line-height:32px;border-bottom:1px solid var(--line)}
+#stage{display:grid;grid-template-columns:minmax(0,2.32fr) minmax(284px,1fr);gap:clamp(22px,2.7vw,55px);padding:clamp(20px,3vh,36px) 0}
+video{width:100%;aspect-ratio:16/9;background:#141710;display:block;object-fit:contain}
+article{min-width:0}
+aside{display:flex;flex-direction:column}
+.eyebrow{font:12px/1.45 ui-monospace,monospace;font-variant-numeric:tabular-nums;color:var(--red);letter-spacing:.075em}
+h2{font:normal clamp(24px,2.2vw,38px)/1.26 var(--serif);margin:clamp(9px,1.4vh,20px) 0 .38em;letter-spacing:-.025em}
+#description{font-size:clamp(15px,1.06vw,18px);line-height:1.73;word-break:normal;overflow-wrap:anywhere;margin-bottom:1.15em}
+#plate{display:block;width:100%;position:relative;text-align:left;margin-top:auto;cursor:zoom-in}
+#plate img{width:100%;height:clamp(138px,14vw,282px);object-fit:contain;background:#eae4d7;display:block}
+#plate span{position:absolute;bottom:0;right:0;display:grid;place-items:center;width:36px;height:36px;color:white;font:24px/1 var(--serif);background:#2e2c25dd}
+#citation{font-size:12px;line-height:1.54;color:var(--grey);margin-top:9px}
+#chapters{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));border-top:1px solid var(--line);gap:.83vw;padding:0 0 24px}
+#chapters button{display:flex;flex-direction:column;border-top:3px solid transparent;position:relative;margin-top:-1px;padding-top:12px;gap:5px;text-align:left;line-height:1.4;transition:border-color .15s ease}
+#chapters [aria-current=true]{border-color:var(--red);color:var(--red)}
+#chapters img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;filter:saturate(.68);margin-bottom:4px}
+#chapters button:hover img,#chapters [aria-current=true] img{filter:none}
+#chapters time{font:11px/1.25 ui-monospace,monospace;color:var(--grey)}
+#chapters b{font-size:clamp(13px,1vw,18px);font-weight:500;word-break:normal}
+footer{border-top:1px solid var(--line);color:var(--grey);font-size:12px;padding-top:16px;align-items:start;flex-wrap:wrap}
+small{font-size:12px;max-width:82ch}
+footer a{text-decoration:none}
+dialog{color:var(--ink);border:0;background:var(--paper);width:min(96vw,1320px);max-height:95dvh;padding:17px}
+dialog::backdrop{background:#12120feb}
+dialog img{width:100%;max-height:76dvh;object-fit:contain;display:block}
+dialog button{font-size:24px;line-height:1.2;padding:7px 12px}
+dialog .row{padding-bottom:8px;gap:.6em}
+#zoom-label{font-size:14px;word-break:normal}
+#error{color:var(--red);padding:.65em 0}
+@media(max-width:1100px){#stage{grid-template-columns:minmax(0,1.98fr) minmax(260px,1fr);gap:22px}.date{font-size:12px}#description{line-height:1.54}#plate img{height:136px}}
+@media(max-width:890px){main{width:92%}#stage{display:flex;flex-direction:column;gap:20px}#chapters{grid-template-columns:repeat(5,1fr);gap:14px 9px}aside{display:grid;grid-template-columns:1fr 36%;align-items:start;column-gap:18px}#plate{grid-column:2;grid-row:1/4;align-self:stretch;margin:0}#plate img{height:100%;position:absolute;inset:0}#citation{grid-column:1/-1}#description{margin-bottom:0}header{gap:.5em}.row{gap:.75em}.date{display:none}}
+@media(max-width:540px){#stage{gap:18px}#chapters{grid-template-columns:repeat(5,minmax(0,1fr));gap:13px 6px}#chapters b{font-size:12px}#chapters button{gap:2px;padding-top:7px}.links{gap:.72em;font-size:12px}.seal{font-size:13px}h1{font-size:23px}header{padding-bottom:14px}aside{grid-template-columns:1fr}#plate{grid-column:1;grid-row:4;margin:14px 0 0}#plate img{height:auto;position:static;max-height:215px}#description{font-size:15px;line-height:1.61}.eyebrow{font-size:11px}footer{font-size:11px}#zoom-label{font-size:12px}}
+@media(max-width:890px){header .row{display:grid;grid-template-columns:auto 1fr;gap:.28em .68em}header .seal{grid-row:1/3}.date{display:block;font-size:11px;line-height:1.4}}
+h1,h2{font-family:Georgia,'Times New Roman',AppleMyungjo,serif}h1{font-size:clamp(21px,2.6vw,44px)}.links{white-space:nowrap}#description{font-size:clamp(14px,1.03vw,18px);line-height:1.52}
+@media(max-width:625px){header{flex-wrap:wrap}h1{font-size:clamp(18px,5.1vw,25px)}header .links{width:100%;justify-content:flex-end;gap:20px}.links a{line-height:24px}#chapters b{font-size:11px;overflow-wrap:anywhere}.seal{font-size:14px}}
+</style>
+<main>
+  <header>
+    <div class="row">
+      <span aria-hidden="true" class="seal">경<br>복</span>
+      <h1>A Day at Gyeongbokgung (경복궁)</h1>
+      <span class="date">Joseon (조선) · c. 1889</span>
+    </div>
+    <nav class="links" aria-label="Download files"><a href="Gyeongbokgung.mp4" download>Film ↓</a><a href="Gyeongbokgung.blend" download>Blender ↓</a></nav>
+  </header>
+  <div id="stage">
+    <article>
+      <video id="film" controls playsinline loop preload="metadata" poster="plates/cover.jpg" aria-label="A day at Gyeongbokgung Palace (경복궁) with Huimun (희문), ritual singing, bells, stone chimes and ambient sound" src="Gyeongbokgung.mp4"></video>
+      <p hidden id="error" role="alert">Could not load the film. <a href="Gyeongbokgung.mp4">Open the MP4</a> · Extract the full ZIP before opening index.html.</p>
+    </article>
+    <aside aria-label="Scene notes">
+      <div class="eyebrow"><span id="count"></span><span>Sources</span></div>
+      <h2 id="place"></h2><p id="description"></p>
+      <button id="plate" aria-label="Enlarge source image"><img id="source" alt=""><span aria-hidden="true">+</span></button>
+      <p id="citation"><a id="origin" target="_blank" rel="noopener"></a> ↗</p>
+    </aside>
+  </div>
+  <nav id="chapters" aria-label="Choose a scene"></nav>
+  <footer>
+    <small><a href="research.html#music">Huimun (희문) · Hong Chang-nam (홍창남) · National Gugak Center (국립국악원)</a><br>
+    Jongmyo Jeryeak (종묘제례악) · KOGL Type 1 · <a href="Soundtrack.wav" download>Soundtrack ↓</a></small>
+    <span><a href="research.html">Research ↗</a>　<a href="research.html#stills">Image gallery ↗</a></span>
+    <a href="https://www.aib.vote" rel="noopener">© 2026 AIB Inc.</a>
+  </footer>
+</main>
+<dialog id="zoom">
+  <div class="row"><span id="zoom-label"></span><button id="close" aria-label="Close">×</button></div>
+  <img id="detail" alt="">
+</dialog>
+<script defer src="viewer.js" onerror="document.getElementById('error').hidden=false"></script>
+</html>
