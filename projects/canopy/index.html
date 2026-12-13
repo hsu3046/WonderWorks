@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#031619" />
+    <link rel="icon" href="data:," />
+    <title>Under the Canopy · Wonderworks</title>
+    <style>
+      body {
+        margin: 0;
+        display: grid;
+        place-items: center;
+        place-content: center;
+        height: 100dvh;
+        background: #010506;
+        color: #fff2d4;
+        font: 16px system-ui;
+      }
+      canvas,
+      #opening {
+        grid-area: 1 / 1;
+        display: block;
+        width: min(100vw, 177.777778dvh);
+        height: auto;
+        aspect-ratio: 16 / 9;
+        touch-action: manipulation;
+      }
+      #opening {
+        pointer-events: none;
+        z-index: 1;
+      }
+      #sound {
+        grid-area: 1 / 1;
+        place-self: end;
+        margin: clamp(6px, 1.5vw, 22px);
+        width: 44px;
+        height: 44px;
+        z-index: 2;
+        border: 1px solid #fff2d429;
+        border-radius: 50%;
+        background: #0419168c;
+        color: inherit;
+        cursor: pointer;
+        touch-action: manipulation;
+      }
+      #sound:hover,
+      #sound:focus-visible {
+        background: #14312cdb;
+      }
+      #sound svg {
+        display: block;
+        margin: auto;
+      }
+      #sound[aria-pressed='false'] .waves,
+      #sound[aria-pressed='true'] .mute {
+        display: none;
+      }
+      output {
+        position: fixed;
+        top: 50%;
+        width: 100%;
+        text-align: center;
+        pointer-events: none;
+      }
+    </style>
+  </head>
+  <body>
+    <canvas
+      tabindex="0"
+      role="button"
+      aria-label="A bird gliding through sunbeams. Tap or press Space to pause and resume. Press R to replay."
+    ></canvas>
+    <img id="opening" src="./src/opening.webp?inline" fetchpriority="high" alt="" />
+    <button
+      id="sound"
+      type="button"
+      hidden
+      aria-label="Sound"
+      aria-pressed="true"
+      aria-keyshortcuts="M"
+      title="Mute (M)"
+    >
+      <svg
+        width="22"
+        height="22"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.65"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M3 9h4l5-4v14l-5-4H3z" />
+        <path class="mute" d="m16 10 5 5m0-5-5 5" />
+        <path class="waves" d="M16 9a4.5 4.5 0 0 1 0 6m3-9a8.5 8.5 0 0 1 0 12" />
+      </svg>
+    </button>
+    <output role="status"></output>
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>
