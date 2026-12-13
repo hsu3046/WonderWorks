@@ -21,6 +21,7 @@ try{
   await page.waitForSelector('.preview-hint:not([hidden])');
   assert.equal(await page.$$eval('.preview-hint:not([hidden])',nodes=>nodes.length),projects.length);
   assert.equal(requests.length,0);
+  assert.ok(await page.$$eval('.solid-button,.outline-button',links=>links.every(link=>link.getBoundingClientRect().height===36)));
   assert.equal(await page.$('.artwork .format'),null);
   assert.equal(await page.$$eval('.work-detail .format',nodes=>nodes.length),projects.filter(p=>p.requiresWebGPU).length);
   assert.equal(await page.$('#explorer :is(input,output,small,[data-view],[data-match])'),null);
