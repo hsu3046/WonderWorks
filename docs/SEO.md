@@ -16,7 +16,7 @@ Wonderworks는 AIB Inc.의 작품 34개를 모은 갤러리다. Fruit Jelly는 �
 실제 공개 도메인을 PUBLIC_SITE_URL로 지정한다. 지정하지 않으면 Vercel 프로덕션 도메인, 로컬 개발 주소 순으로 선택한다. [빌드 검증](../scripts/check-site.mjs)은 HTML과 공개 파일을 다시 읽어 카탈로그 순서, 자산 경로, 메타데이터와 색인 일치 여부를 확인한다.
 
 ```sh
-PUBLIC_SITE_URL=https://wonderworks.vercel.app npm run build
+PUBLIC_SITE_URL=https://wonderworks.aib.vote npm run build
 node scripts/check-site.mjs
 ```
 

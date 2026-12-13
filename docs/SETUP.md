@@ -7,7 +7,7 @@ Node.js 24 이상과 npm이 필요하다. 새 체크아웃이나 전체 소스 Z
 ```sh
 npm run setup
 npm run check
-PUBLIC_SITE_URL=https://wonderworks.vercel.app npm run build
+PUBLIC_SITE_URL=https://wonderworks.aib.vote npm run build
 npm run preview
 ```
 

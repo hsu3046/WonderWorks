@@ -1,6 +1,6 @@
 # Deployment
 
-Wonderworks deploys as one static Vercel site at https://wonderworks.vercel.app. Source repository: https://github.com/hsu3046/WonderWorks.
+Wonderworks deploys as one static Vercel site at https://wonderworks.aib.vote. Source repository: https://github.com/hsu3046/WonderWorks.
 
 ## Reproducible build
 
@@ -15,7 +15,7 @@ Vercel settings are in the root `vercel.json`:
 - Build command: `npm run build`.
 - Output: `projects/gallery/dist`.
 - Node: 24.x.
-- Canonical origin: `PUBLIC_SITE_URL`, falling back to Vercel's `VERCEL_PROJECT_PRODUCTION_URL`.
+- Set `PUBLIC_SITE_URL=https://wonderworks.aib.vote` at build time to keep canonical URLs and the sitemap on the public domain.
 
 ## Publication boundaries
 
