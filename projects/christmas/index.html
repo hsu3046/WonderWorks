@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0c2025" />
+    <meta name="color-scheme" content="dark" />
+    <!-- Paint the loading sheet before the module graph or audio arrives. -->
+    <style>
+      * {
+        margin: 0;
+        box-sizing: border-box;
+      }
+      :root {
+        color-scheme: dark;
+        color: #fff4db;
+        background: #0c2025;
+        font:
+          16px Georgia,
+          AppleMyungjo,
+          serif;
+        --gold: #f9cf80;
+      }
+      body {
+        overflow: hidden;
+        user-select: none;
+      }
+      canvas,
+      main,
+      #loading {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+      }
+      #loading:not([hidden]) {
+        display: grid;
+        align-content: center;
+        text-align: center;
+        z-index: 3;
+        gap: 18px;
+        background: radial-gradient(ellipse, #1c4541, #08171e);
+      }
+      #loading div {
+        color: var(--gold);
+        font-size: 42px;
+        animation: breathe 1.8s ease-in-out infinite;
+      }
+      @keyframes breathe {
+        50% {
+          transform: rotate(90deg);
+          opacity: 0.56;
+        }
+      }
+      #loading:not([hidden]) + main {
+        visibility: hidden;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #loading div {
+          animation: none;
+        }
+      }
+    </style>
+    <meta name="description" content="Sing along as four handmade paper scenes unfold on Christmas Eve." />
+    <link rel="icon" href="data:," />
+    <title>The Night Before Christmas — Wonderworks</title>
+  </head>
+  <body>
+    <div id="loading" role="status">
+      <div>✦</div>
+      <p>Opening the book…</p>
+    </div>
+    <main>
+      <canvas id="stage" aria-label="The Night Before Christmas, a pop-up book"></canvas>
+      <canvas id="captions" aria-hidden="true"></canvas>
+      <p id="narration" class="sr" aria-live="polite"></p>
+      <div id="tools">
+        <header>
+          <button id="language" aria-label="Switch to Korean">KO</button>
+          <button id="sound" aria-label="Mute" aria-pressed="true">
+            <svg viewBox="0 0 24 24">
+              <path d="M3 9h4l5-4v14l-5-4H3z" />
+              <path class="on" d="M16 8q4 4 0 8M19 5q7 7 0 14" />
+              <path class="off" d="m17 10 5 5m0-5-5 5" />
+            </svg>
+          </button>
+        </header>
+        <footer>
+          <button id="restart" aria-label="Restart">
+            <svg viewBox="0 0 24 24"><path d="M4 9a8.3 8.3 0 1 1 .6 7M4 4v5h5" /></svg>
+          </button>
+          <button id="prev" aria-label="Previous scene">
+            <svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7" /></svg>
+          </button>
+          <button id="play" aria-label="Play">
+            <svg viewBox="0 0 24 24">
+              <path class="on" d="M9 5v14M15 5v14" />
+              <path class="off" d="M7 4v16l12-8z" />
+            </svg>
+          </button>
+          <button id="next" aria-label="Next scene">
+            <svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7" /></svg>
+          </button>
+          <input id="progress" type="range" min="0" step="0.01" value="0" aria-label="Playback time" />
+          <output id="clock">0:00</output>
+        </footer>
+      </div>
+      <p id="message" role="status"></p>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
