@@ -9,7 +9,7 @@ await rm(output,{recursive:true,force:true});
 await mkdir(output,{recursive:true});
 const standalone=new Set(['Watershed.html','Under-the-Canopy.html','The-Night-Before-Christmas.html']);
 for(const [source,destination] of [['shabon','shabon'],['jelly','jelly'],['fish/dist','ocean'],['chroma/dist','chroma'],['harbor/dist','harbor'],['foliage/dist','foliage'],['pond/dist','pond'],['lightning/dist','lightning'],['crawler/dist','crawler'],['skyglider/dist','skyglider'],['foil/dist','foil'],['bloom/dist','bloom'],['prism/dist','prism'],['dearly/dist','dearly'],['cassette/dist','cassette'],['golden-temple/dist','golden-temple'],['origami/dist','origami'],['november/dist','november'],
- ...['afterglow','watershed','canopy','christmas','kyoto'].map(id=>[id+'/dist',id]) ]){
+ ...['afterglow','watershed','canopy','christmas','kyoto',...additions.map(work=>work.id)].map(id=>[id+'/dist',id]) ]){
   await cp(path.join(root,source),path.join(output,destination),{recursive:true,filter:p=>!standalone.has(path.basename(p))&&!p.includes('node_modules')&&!p.endsWith('.DS_Store')});
 }
 // Keep the film's relative watch/ URLs, with explicit insertion points for gallery metadata.
@@ -68,9 +68,15 @@ for(const rel of ['shabon/index.html','ocean/index.html','jelly/citrus/index.htm
 console.log('Prepared projects with frozen-frame preview adapters.');
 
 // Share one cacheable control layer across all published study variants.
-import {projects} from '../src/catalog.ts';
+import {projects,additions} from '../src/catalog.ts';
 import {renderGuide} from '../src/discovery.ts';
 const shared=path.join(root,'shared');
+import {build} from 'vite';
+await build({configFile:false,publicDir:false,logLevel:'error',build:{
+  target:'es2022',outDir:path.join(output,'shared'),emptyOutDir:false,
+  lib:{entry:path.join(shared,'compat/start.ts'),formats:['es'],fileName:()=> 'compat.js',cssFileName:'compat'}
+}});
+await cp(path.join(shared,'renderer.js'),path.join(output,'shared/renderer.js'));
 const symbols=await readFile(path.join(shared,'controls.svg'),'utf8');
 const icons=[...symbols.matchAll(/<symbol viewBox="([^"]+)" id="([^"]+)">(.+?)<\/symbol>/g)].map(([,box,id,paths])=>{
  const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="'+box+'">'+paths+'</svg>';
@@ -82,7 +88,17 @@ await cp(path.join(shared,'work-controls.js'),path.join(output,'shared/work-cont
 for(const project of projects)for(const variant of project.variants){
  const file=path.join(output,variant.path.slice('/experiments/'.length));
  const source=await readFile(file,'utf8');
- const markup=/rel=["']icon["']/i.test(source)?source:source.replace('</head>','<link rel="icon" href="/mark.svg"></head>');
+ let entry=source;
+ if(project.compat){
+   const frame=variant.id==='pendulum';
+   const match=source.match(/<script type="module"[^>]* src="([^"]+)"><\/script>/);
+   if(!frame&&!match)throw Error('Missing module entry for '+variant.id);
+   entry=frame?source.replace('src="../pendulum-runtime/index.html"','data-scene="../pendulum-runtime/index.html"'):source.replace(match[0],'');
+   if(entry===source)throw Error('Missing renderer entry for '+variant.id);
+   const boot=`<script type="module" src="/experiments/shared/renderer.js" data-advanced="${match?.[1]??'frame'}" data-movie="${variant.movie}"></script>`;
+   entry=entry.replace('</body>',boot+'</body>');
+ }
+ const markup=/rel=["']icon["']/i.test(entry)?entry:entry.replace('</head>','<link rel="icon" href="/mark.svg"></head>');
  const label=markup.includes('lang="ko"')?'작품 안내':'Work guide';
  const controls=`<button type="button" id="ww-open" aria-label="${label}" title="${label} (?)" aria-haspopup="dialog" aria-controls="ww-guide"></button>${renderGuide(project,variant)}<script type="module" src="/experiments/shared/work-controls.js"></script>`;
  await writeFile(file,markup.replace('<body',()=>`<body data-ww-work="${variant.id}"`)

@@ -1,0 +1,65 @@
+/* SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc. */
+#explorer{border-top:1px solid var(--line);padding:16px 0 24px;font-size:13px;scroll-margin-top:10px}
+#explorer button,.work-tags button,#no-results button{background:none;border:none;color:#c3c3c9;padding:0;min-height:36px}
+#explorer button:is(:hover,[aria-pressed=true],[aria-expanded=true]),.work-tags button:is(:hover,[aria-pressed=true]),#no-results button{color:var(--orange)}
+.filter-head,.tag-tabs,#options,.filter-foot,.filter-foot div,.selection,#picked,.work-tags{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.filter-head,.filter-foot{justify-content:space-between;gap:16px}
+.filter-head input{border:1px solid #ffffff36;border-radius:28px;font:inherit;padding:11px 17px;width:250px;background:none;color:inherit;outline-color:var(--orange)}
+.tag-tabs{gap:24px}
+.tag-tabs button{text-transform:capitalize;font-weight:550}
+.tag-tabs button::after{content:' +';padding-left:3px}
+.tag-tabs button[aria-expanded=true]::after{content:' −'}
+#options{padding:15px 0 0}
+#explorer #options button,#explorer #picked button{padding:0 12px;border:1px solid #ffffff24;border-radius:26px;transition:background .15s,border-color .15s}
+#explorer #options button[aria-pressed=true],#explorer #picked button{border-color:#ff784290;background:#ff784211;color:#ff996e}
+#options small{padding-left:8px;opacity:.7;font-variant-numeric:tabular-nums}
+#options button:disabled{opacity:.38;cursor:default}
+#picked:not(:empty){margin-top:15px}
+#explorer [data-clear]{margin:15px 8px 0;text-decoration:underline;text-underline-offset:4px}
+.filter-foot{border-top:1px solid var(--line);padding-top:15px;margin-top:20px}
+.filter-foot div{gap:2px}
+.filter-foot div:last-child{margin-left:auto}
+#explorer .filter-foot button{color:#ababb2;padding:0 12px;font-size:12px;border-radius:5px}
+#explorer .filter-foot button[aria-pressed=true]{color:white;background:#ffffff15}
+.filter-foot output{font-variant-numeric:tabular-nums;font-weight:600}
+.work-tags{gap:0 10px;font-size:12px;margin-top:6px}
+.work-tags span{text-transform:uppercase;font-size:10px;letter-spacing:1px;color:var(--muted);min-width:82px}
+.work-tags .expand{font-weight:600;min-width:36px}
+.work-tags .expand[aria-expanded=true]{font-size:0}
+.work-tags .expand[aria-expanded=true]::after{content:'Less';font-size:12px}
+#explorer[hidden] ~ #projects .expand{display:none}
+.work-detail{padding:10px 0 6px}
+.work-detail .work-tags{border-top:1px solid var(--line);padding:4px 0}
+#projects.compact{grid-template-columns:repeat(3,minmax(0,1fr));gap:50px 22px;align-items:start}
+#projects.compact .project-card{display:block;padding:0;border:0}
+#projects.compact .artwork{aspect-ratio:1.5;border-radius:9px}
+#projects.compact .project-heading{padding:15px 0 0}
+#projects.compact .project-title-row h3{font-size:clamp(19px,1.5vw,25px);letter-spacing:-.55px}
+#projects.compact .project-title-row span{display:none}
+#projects.compact .project-actions{margin:9px 0 0;gap:6px}
+#projects.compact .project-actions a{font-size:11px;gap:6px;padding:6px 10px;border-radius:5px}
+#projects.compact .project-actions .icon{width:15px;height:15px}
+#projects.compact .artwork-overlay{padding:14px}
+#projects.compact .format{letter-spacing:.5px}
+#projects.compact .variant-picker{margin:5px 0}
+@media(max-width:1120px){#projects.compact{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){
+ .filter-head input{order:-1;width:100%;font-size:16px}
+ .tag-tabs{justify-content:space-between;width:100%;gap:4px 8px}
+ .filter-head{gap:10px}
+ .filter-foot{gap:6px}
+ #options{gap:6px;padding-top:6px}
+ #explorer #options button{padding-inline:10px;font-size:12px}
+ .filter-foot div:first-of-type{order:3;width:100%}
+ .filter-foot div:first-of-type button{flex:1}
+ #projects.compact{grid-template-columns:1fr;gap:36px}
+ #projects.compact .project-title-row h3{font-size:22px}
+ #projects.compact .project-actions a{flex:1;font-size:12px}
+}
+@media(pointer:coarse){#explorer button,.work-tags button,#no-results button{min-height:44px}}
+@media(max-width:370px){.tag-tabs{display:grid;grid-template-columns:1fr 1fr;text-align:left}.tag-tabs button{text-align:left}}
+
+
+#projects:not(.compact) .project-card{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+#projects:not(.compact) .project-card .artwork{grid-row:1 / span 2;position:sticky;top:22px}
+@media(max-width:760px){#projects:not(.compact) .project-card .artwork{position:relative;top:auto}}

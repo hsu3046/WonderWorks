@@ -2,7 +2,7 @@
 
 34개 작품을 별도로 실행하고 갤러리에서 통합 소개한다. Fruit Jelly는 두 화면을 제공해 작품 경로는 총 35개다. 루트 빌드는 작품 빌드, 갤러리용 복사본 생성, 소스 ZIP 생성, 정적 페이지 생성과 검증 순서로 진행한다.
 
-- 작품 목록과 URL은 `projects/gallery/src/catalog.ts`와 `november.ts`에서 관리한다.
+- 작품 목록과 URL은 `projects/gallery/src/catalog.ts`와 `november.ts`에서 관리한다. [태그와 신규 작품 등록 절차](COLLECTION.md)는 `tags.ts`와 `published.ts`를 참고한다.
 - `prepare-works.mjs`는 [공통 조작 UI](CONTROLS.md)를 복사본에만 넣는다. 단독 작품의 의존성은 그대로 유지한다.
 - `discovery.ts`는 [검색 정보](SEO.md)와 안내문을 만든다. 메인 페이지의 [30초 영상](VIDEO-PREVIEWS.md)은 작품 렌더러를 실행하지 않는다.
 

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc. https://www.aib.vote
-import type { Project, Variant } from './catalog.ts';
+import type { Work as Project, Variant } from './catalog.ts';
+import {flatten} from './tags.ts';
 import { escapeHTML as escape } from './render.ts';
 
 // These pages have Korean controls. Keep the two Fruit Jelly interactions distinct
@@ -46,7 +47,7 @@ export function renderGuide(project: Project, variant: Variant) {
     <h2 id="ww-title">${escape(name)}</h2>
     <p>${escape(description)}</p>
     <dl>${rows}</dl>
-    <p class="ww-tech">${escape(project.tech.join(' · '))}</p>
+    <p class="ww-tech">${escape(flatten(project.tags).join(' · '))}</p>
     ${other}<a href="/#project-${escape(project.id)}">${lang === 'ko' ? 'Wonderworks로 돌아가기' : 'Back to Wonderworks'}</a>
   </dialog>`;
 }
@@ -127,8 +128,8 @@ export function discovery(projects: Project[], origin: string) {
     const image = canonical(variant.image);
     const work = {
       '@type': 'CreativeWork', '@id': url + '#work', url, name, image,
-      description, inLanguage: lang, genre: project.category.toLowerCase(),
-      keywords: project.tech, publisher: { '@id': publisher['@id'] },
+      description, inLanguage: lang, genre: project.tags.experience,
+      keywords: [...new Set([...flatten(project.tags), ...project.tech])], publisher: { '@id': publisher['@id'] },
       isPartOf: { '@id': collection['@id'] },
     };
     const page = {
@@ -136,7 +137,7 @@ export function discovery(projects: Project[], origin: string) {
       isPartOf: { '@id': website['@id'] }, mainEntity: { '@id': work['@id'] },
     };
     const metadata = {
-      name: lang === 'ko' ? `${name} | Wonderworks` : `${name} — ${work.genre} | Wonderworks`,
+      name: lang === 'ko' ? `${name} | Wonderworks` : `${name} — ${work.genre.join(' · ')} | Wonderworks`,
       description, lang, url, image, graph: [publisher, website, collection, page, work],
     };
     return { project, variant, metadata, work };
@@ -186,8 +187,8 @@ ${urls.map(url => `  <url><loc>${escape(url)}</loc></url>`).join('\n')}
     '- [Source repository](https://github.com/hsu3046/WonderWorks) – Build instructions and implementation notes',
     `- [Creator credits and licenses](${home}#credits) – Inspiration and source attribution`,
     '', '## Experiences', '',
-    ...pages.map(({ project, work }) =>
-      `- [${work.name}](${work.url}) – ${work.description} (${project.tech.join(', ')})`),
+    ...pages.map(({ work }) =>
+      `- [${work.name}](${work.url}) – ${work.description} (${work.keywords.join(', ')})`),
     '',
   ].join('\n');
   return { gallery, experiment, pages, sitemap, robots, llms };

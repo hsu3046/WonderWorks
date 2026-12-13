@@ -118,7 +118,7 @@ body[data-ww-work] #ww-guide:not([open]) {display:none}
 #ww-guide [data-ww-close] {position:absolute;top:18px;right:18px}
 #ww-fullscreen {margin-top:14px}
 @media (pointer:coarse),(max-width:700px) {
-  :root {--ww-size:42px}
+  :root {--ww-size:44px}
   body[data-ww-work] #ww-open {top:max(10px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right))}
   body[data-ww-work] :is(#chrome button,#controls button,#settings-toggle) {padding:8px 10px;font-size:12px}
   body[data-ww-work] :is(input:not([type=range],[type=checkbox],[type=color]),textarea) {font-size:16px}
@@ -126,7 +126,7 @@ body[data-ww-work] #ww-guide:not([open]) {display:none}
   body[data-ww-work] :is(#chrome,#controls) button[data-ww-icon]::before {display:none}
   body[data-ww-work] #ww-guide {padding:24px}
   body[data-ww-work=harbor] #back span {display:none}
-  body[data-ww-work=harbor] #pause {font-size:0;width:42px;padding:0}
+  body[data-ww-work=harbor] #pause {font-size:0;width:var(--ww-size);padding:0}
   body[data-ww-work=harbor] #pause::before {margin:0}
 }
 @media(max-width:440px){

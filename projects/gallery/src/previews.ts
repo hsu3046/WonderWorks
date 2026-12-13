@@ -57,6 +57,7 @@ export function createPreviews(onBusy:(busy:boolean)=>void){
  document.addEventListener('visibilitychange',visibility);
  reduced.addEventListener('change',motion);
  return {
+  stop,
   add(host:HTMLElement,variant:Variant){
    const button=host.querySelector<HTMLButtonElement>('.preview-hint')!;
    const e:Entry={host,variant,button};entries.push(e);

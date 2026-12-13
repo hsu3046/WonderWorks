@@ -147,7 +147,9 @@ async function boot(){
 }
 
 boot().catch(error=>{
-  dispose?.();loading.hidden=false;status.textContent='Unable to load the ocean';
+  dispose?.();
+  if(document.querySelector('script[data-advanced]')){window.dispatchEvent(new Event('ww-renderer-failed'));return}
+  loading.hidden=false;status.textContent='Unable to load the ocean';
   detail.textContent=error instanceof Error?error.message:String(error);retry.hidden=false;loading.classList.add('error');console.error(error);
 });
 if(import.meta.hot)import.meta.hot.dispose(()=>dispose?.());

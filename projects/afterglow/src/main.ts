@@ -129,6 +129,7 @@ function unavailable(error:unknown) {
   drive=undefined;
   player.classList.remove('intro');
   controls.hidden=start.hidden=sound.hidden=hint.hidden=true;
+  if(document.querySelector('script[data-advanced]')){window.dispatchEvent(new Event('ww-renderer-failed'));return}
   message('Live driving requires WebGPU. Check hardware acceleration and reload the page.');
   console.warn('Afterglow live rendering unavailable',error);
 }

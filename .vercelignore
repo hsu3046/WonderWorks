@@ -26,3 +26,6 @@ projects/golden-temple/assets_audio
 **/.env.*.local
 
 /projects/november/koenji/local-assets/
+
+# Unpublished work metadata and standalone authoring folders
+/drafts/

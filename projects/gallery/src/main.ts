@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
+import {mountExplorer} from './explorer';
 import {projects} from './catalog';
 import {createSculpture} from './sculpture';
 import {createPreviews} from './previews';
@@ -23,6 +24,7 @@ for(const project of projects){
   card.querySelectorAll('[data-variant]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));
  }));
 }
+mountExplorer(projects,grid,previews.stop);
 const observers=new IntersectionObserver(entries=>entries.forEach(entry=>{if(entry.isIntersecting){entry.target.classList.add('visible');observers.unobserve(entry.target);}}),{threshold:.08});
 document.querySelectorAll('.reveal').forEach(e=>observers.observe(e));
 // Standard links open experiences in a new tab and preserve native modifier clicks.

@@ -17,6 +17,7 @@ function fail(error:unknown) {
   if(failed) return
   failed=true
   cleanup()
+  if(document.querySelector('script[data-advanced]')){window.dispatchEvent(new Event('ww-renderer-failed'));return}
   console.error(error)
   loading.hidden=false
   message.textContent=error instanceof Error ? error.message : 'The scene could not load. Please try again.'

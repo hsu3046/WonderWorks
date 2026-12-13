@@ -96,7 +96,7 @@ for (const p of projects) for (const v of p.variants) {
  const work = entities.get('CreativeWork'), webPage = entities.get('WebPage');
  assert.equal(work.url, url(v.path));
  assert.equal(work.image, url(v.image));
- assert.deepEqual(work.keywords, p.tech);
+ assert.deepEqual(work.keywords, [...new Set([...Object.values(p.tags).flat(), ...p.tech])]);
  assert.equal(webPage.url, work.url);
  assert.equal(webPage.mainEntity['@id'], work['@id']);
  assert.equal(page.match(/<html\s+lang="([^"]+)"/)?.[1], work.inLanguage, v.path);

@@ -1,6 +1,6 @@
 # ✳ Wonderworks
 
-[Play the collection](https://wonderworks.aib.vote) · [Setup](docs/SETUP.md) · [Rendering](docs/RENDERING.md) · [November and Golden Temple](docs/NOVEMBER-RENDERING.md) · [Controls](docs/CONTROLS.md) · [Recordings](docs/VIDEO-PREVIEWS.md) · [Search](docs/SEO.md)
+[Play the collection](https://wonderworks.aib.vote) · [Collection and runtime](docs/COLLECTION.md) · [Setup](docs/SETUP.md) · [Rendering](docs/RENDERING.md) · [November and Golden Temple](docs/NOVEMBER-RENDERING.md) · [Controls](docs/CONTROLS.md) · [Recordings](docs/VIDEO-PREVIEWS.md) · [Search](docs/SEO.md)
 
 **34 works and 35 scenes.** AIB Inc. uses Three.js for real-time rendering, Blender for selected models and OpenAI’s GPT Astra and Anthropic’s Claude Fable in development. Each work lists its own techniques. The gallery needs no model API key.
 
