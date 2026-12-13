@@ -106,7 +106,8 @@ export const projects:Project[]=[
     description:'Spend a day in the courtyards and gardens of Gyeongbokgung. Explore the reference plates behind this interpretation of the Joseon palace.',
     tech:['Blender','3D reconstruction','1080p film'],
     specs:[['Film','60 seconds · Ten chapters'],['Controls','Play or seek · Inspect reference plates · Download the Blender scene']],
-    attribution:null, license:'Code: GNU GPL v3 · AIB Inc. · Music: National Gugak Center · KOGL Type 1',
+    attribution:{label:'Inspired by',name:'@sharifshameem',url:'https://x.com/sharifshameem'},
+    license:'Code: GNU GPL v3 · AIB Inc. · Music: National Gugak Center · KOGL Type 1',
   }),
 ];
 

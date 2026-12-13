@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
-import {readFile,access} from 'node:fs/promises';
+import {readFile,access,readdir} from 'node:fs/promises';
 import {resolve} from 'node:path';
 import assert from 'node:assert/strict';
 import {escapeHTML} from '../projects/gallery/src/render.ts';
@@ -107,7 +107,11 @@ for (const p of projects) for (const v of p.variants) {
  assert.ok(guide.includes(`href="/#project-${p.id}"`), v.path);
  for (const sibling of p.variants) if (sibling !== v) assert.ok(guide.includes(`href="${sibling.path}"`), v.path);
  assert.ok(llms.includes(`[${work.name}](${work.url})`), v.path);
- assert.doesNotMatch(page, /href="https:\/\/(?:x|twitter)\.com\/[^"]*\/status\//i);
+}
+// Include linked research pages and standalone companion documents in the link audit.
+for(const file of await readdir(resolve(root,'experiments'),{recursive:true})){
+ if(!file.endsWith('.html'))continue;
+ assert.doesNotMatch(await artifact('experiments/'+file),/href=["']https?:\/\/(?:x|twitter)\.com\/[^/"']+\/status\//i,file);
 }
 assert.equal(titles.size, pages.length, 'Unique title for each page');
 assert.equal(descriptions.size, pages.length, 'Unique description for each page');

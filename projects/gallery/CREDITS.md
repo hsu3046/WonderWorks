@@ -92,4 +92,4 @@ The Night Before Christmas (32) — Inspired by [Shikhar (@xikhar)](https://x.co
 
 京都夜行 · Kyoto After Rain (33) — Inspired by [にく (@29meat_ai)](https://x.com/29meat_ai). [City data and source credits](../kyoto/SOURCE_NOTICE.md).
 
-A Day at Gyeongbokgung (34) — AIB Inc. Music from the National Gugak Center under KOGL Type 1. [Performers and reference images](../gyeongbokgung/SOURCE_NOTICE.md).
+A Day at Gyeongbokgung (34) — AIB Inc. Camera movement inspired by [@sharifshameem](https://x.com/sharifshameem). Music from the National Gugak Center under KOGL Type 1. [Performers and reference images](../gyeongbokgung/SOURCE_NOTICE.md).

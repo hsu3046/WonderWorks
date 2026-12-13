@@ -38,7 +38,7 @@ The model places the pavilion 99 m west and 126 m north of the main hall. The 34
 
 ## 55–60 s · Inwangsan (인왕산)
 
-Two small islands appear as the camera rises. The sunset is staged. The last two seconds dissolve into a new view of the morning court so the film can repeat. The [reference film](https://x.com/sharifshameem/status/2131470229683548483/video/1) suggested the rhythm of moving from an exterior to an interior and out again. The model focuses on the filmed areas. Outlying buildings, sculptures, joinery and human anatomy are simplified. This scene is unsuitable for conservation measurements.
+Two small islands appear as the camera rises. The sunset is staged. The last two seconds dissolve into a new view of the morning court so the film can repeat. The camera moves from the courtyard into the hall and back outside. The model focuses on the filmed areas. Outlying buildings, sculptures, joinery and human anatomy are simplified. This scene is unsuitable for conservation measurements.
 
 ## Music · Huimun (희문)
 
