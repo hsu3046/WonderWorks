@@ -21,3 +21,5 @@ const temple=spawnSync('npm',['test','--prefix','projects/golden-temple'],{cwd:r
 const origami=spawnSync('npm',['test','--prefix','projects/origami'],{cwd:root,stdio:'inherit'});if(origami.status!==0)process.exit(origami.status||1);
 
 const watershed=spawnSync('npm',['test','--prefix','projects/watershed'],{cwd:root,stdio:'inherit'});if(watershed.status!==0)process.exit(watershed.status||1);
+
+const canopy=spawnSync('npm',['test','--prefix','projects/canopy'],{cwd:root,stdio:'inherit'});if(canopy.status!==0)process.exit(canopy.status||1);
