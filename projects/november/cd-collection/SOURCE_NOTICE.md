@@ -1,4 +1,4 @@
-# CD Collection
+# The Listening Shelf
 
 Reference by [yixiang6688 on X](https://x.com/yixiang6688/status/2127591909258584370).
 

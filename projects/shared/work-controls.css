@@ -5,6 +5,8 @@
   --ww-glass: rgb(21 23 27 / .88);
   --ww-line: rgb(255 255 255 / .22);
   --ww-accent: #ffab80;
+  --ww-start-bg: rgb(255 246 234 / .76);
+  --ww-start-font: 650 14px/1 var(--ww-type);
   --ww-size: 38px;
 }
 body[data-ww-work] :is(button, input, summary, select, output, textarea) {
@@ -40,7 +42,7 @@ body[data-ww-work] :is(button[data-ww-icon],button[data-ww-close])::before {
   margin-inline-end:6px;
   pointer-events:none;
 }
-body[data-ww-work] :is(#chrome button,#controls button,#menu button,#ww-open,#ww-guide button:not(.ww-editor *),#settings-toggle,button.ww-compact) {
+body[data-ww-work] :is(#chrome button,#controls button,#menu button,#ww-open,#ww-sound,#ww-guide button:not(.ww-editor *),#settings-toggle,button.ww-compact) {
   box-sizing:border-box;
   min-height:var(--ww-size);
   border:1px solid var(--ww-line);
@@ -58,10 +60,10 @@ body[data-ww-work] :is(#chrome button,#controls button,#menu button,#ww-open,#ww
   transition:background-color .15s, color .15s, border-color .15s;
 }
 body[data-ww-work] :is(#chrome button,#controls button,#menu button,button.ww-compact)[aria-pressed=true],
-body[data-ww-work] :is(#ww-open,#ww-guide button:not(.ww-editor *),button.ww-compact):hover {
+body[data-ww-work] :is(#ww-open,#ww-sound,#ww-guide button:not(.ww-editor *),button.ww-compact):hover {
   color:#17191e;background:#fcf8ee;border-color:#17191e30;
 }
-body[data-ww-work] :is(#ww-open,button.ww-compact,#ww-guide #ww-actions button) {
+body[data-ww-work] :is(#ww-open,#ww-sound,button.ww-compact,#ww-guide #ww-actions button) {
   display:inline-grid;
   place-content:center;
   min-width:0;
@@ -72,19 +74,20 @@ body[data-ww-work] :is(#ww-open,button.ww-compact,#ww-guide #ww-actions button) 
   flex:none;
   gap:0;
 }
-body[data-ww-work] :is(#ww-open,button.ww-compact,#ww-guide #ww-actions button)::before {
+body[data-ww-work] :is(#ww-open,#ww-sound,button.ww-compact,#ww-guide #ww-actions button)::before {
   width:20px;height:20px;margin:0;
 }
 body[data-ww-work] :is(.ww-compact > svg,#play > span,#save > span,#sound > span,#download > span,
  #write-tab > span,#box-tab > span,#pause-symbol,#random-button svg,#guide-open .icon,#snapshot span,
  [data-ww-work=pond] #settings-toggle span,[data-ww-work=lightning] #reset span,
  [data-ww-work=crawler] #reset span[aria-hidden]) { display:none }
-body[data-ww-work] #ww-open {
+body[data-ww-work] :is(#ww-open,#ww-sound,body>#ww-fullscreen) {
   position:fixed;right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));
   z-index:991;pointer-events:auto;box-shadow:0 2px 8px #0002;
 }
-body:is(.preview,.hidden-ui,.hide-ui,.ui-hidden,.cinema,[data-capture=true]) #ww-open,
-body:has(dialog[open]) #ww-open {visibility:hidden}
+body[data-ww-work] #ww-sound {top:max(16px,env(safe-area-inset-top));bottom:auto}
+body:is(.preview,.hidden-ui,.hide-ui,.ui-hidden,.cinema,[data-capture=true]) :is(#ww-open,#ww-sound,body>#ww-fullscreen),
+body:has(dialog[open]) :is(#ww-open,#ww-sound,body>#ww-fullscreen) {visibility:hidden}
 body[data-ww-work] #chrome header {padding-right:46px}
 body[data-ww-work] :is(header.hud,header.topbar) {padding-right:43px;gap:8px}
 body:is([data-ww-work=pond],[data-ww-work=foliage],[data-ww-work=lightning]) header {padding-right:46px;gap:10px}
@@ -103,10 +106,10 @@ body[data-ww-work] #ww-guide {
   color:var(--ww-ink);background:#191b20;
   text-align:left;text-transform:none;letter-spacing:0;word-break:normal;
   font:400 15px/1.55 var(--ww-type);
-  box-shadow:0 30px 90px #0006;
+  box-shadow:none;
 }
 body[data-ww-work] #ww-guide:not([open]) {display:none}
-#ww-guide::backdrop {background:#06070b85}
+#ww-guide::backdrop {background:transparent;backdrop-filter:none;-webkit-backdrop-filter:none}
 #ww-guide h2 {font:600 28px/1.08 var(--ww-type);letter-spacing:-.04em;color:inherit;margin:0 39px 18px 0}
 #ww-guide p {font:inherit;letter-spacing:inherit;color:#dddfe5;white-space:normal;margin:0 0 20px}
 #ww-guide dl {margin:0;padding:0}
@@ -119,7 +122,9 @@ body[data-ww-work] #ww-guide:not([open]) {display:none}
 #ww-guide details > summary {display:none!important}
 @media (pointer:coarse),(max-width:700px) {
   :root {--ww-size:44px}
-  body[data-ww-work] #ww-open {bottom:max(10px,env(safe-area-inset-bottom));right:max(10px,env(safe-area-inset-right))}
+  body[data-ww-work] #ww-sound {top:max(10px,env(safe-area-inset-top));bottom:auto}
+  body[data-ww-work] :is(#ww-open,#ww-sound,body>#ww-fullscreen) {right:max(10px,env(safe-area-inset-right))}
+  body[data-ww-work] :is(#ww-open,body>#ww-fullscreen) {bottom:max(10px,env(safe-area-inset-bottom))}
   body[data-ww-work] :is(#chrome button,#controls button,#settings-toggle) {padding:8px 10px;font-size:12px}
   body[data-ww-work] :is(input:not([type=range],[type=checkbox],[type=color]),textarea) {font-size:16px}
   body[data-ww-work] #chrome footer #controls {max-width:100%}
@@ -136,12 +141,9 @@ body[data-ww-work] #ww-guide:not([open]) {display:none}
 @media (prefers-reduced-motion:reduce){body[data-ww-work] button {transition:none!important}}
 
 /* Keep the guide clear of controls in each film's top right corner. */
-body[data-ww-work=afterglow] #sound,
 body[data-ww-work=christmas] #tools header {margin-right:calc(var(--ww-size) + 12px)}
 body[data-ww-work=watershed] #music {right:calc(24px + var(--ww-size) + env(safe-area-inset-right))}
 body[data-ww-work=kyoto] header.ui {padding-right:calc(var(--side) + var(--ww-size) + 10px)}
-body[data-ww-work=gyeongbokgung] header {padding-right:calc(var(--ww-size) + 12px)}
-body[data-ww-work=gyeongbokgung] header .row {min-width:0}
 body:is([data-ww-work=afterglow],[data-ww-work=canopy],[data-ww-work=christmas],[data-ww-work=kyoto],[data-ww-work=watershed]) button[data-ww-icon] > svg {display:none}
 body:is([data-ww-work=afterglow],[data-ww-work=canopy],[data-ww-work=christmas],[data-ww-work=kyoto],[data-ww-work=watershed]) button[data-ww-icon]::before {margin:0}
 
@@ -165,7 +167,7 @@ body[data-ww-mode=recording] {margin:0;background:#0b0c0e;color:var(--ww-ink)}
 /* Align the guide with the tank's existing glass toolbar. */
 body[data-ww-work=aquarium] #tank-controls header {right:max(68px,calc(env(safe-area-inset-right) + 58px))}
 
-body[data-ww-work=aquarium]:has(#tank-controls[hidden]) #ww-open {display:none}
+body[data-ww-work=aquarium]:has(#tank-controls[hidden]) :is(#ww-open,#ww-sound,body>#ww-fullscreen) {display:none}
 
 @media(max-width:370px) {
   body[data-ww-work=aquarium] .wordmark {font-size:0;gap:0}
@@ -173,16 +175,15 @@ body[data-ww-work=aquarium]:has(#tank-controls[hidden]) #ww-open {display:none}
 
 
 
-body[data-ww-work=lock-in-youth]:is(.hidden,:has(output:not([hidden]))) #ww-open {display:none}
+body[data-ww-work=lock-in-youth]:is(.hidden,:has(output:not([hidden]))) :is(#ww-open,#ww-sound,body>#ww-fullscreen) {display:none}
 
 
 /* Reserve the original header space without duplicating home links. */
 body[data-ww-work] header :is(a.brand,a.wordmark,a.studio-brand,a.collection,a.back,a#back),
 body[data-ww-work=foil] header.brand a {visibility:hidden;pointer-events:none}
-body:is([data-ww-work=citrus],[data-ww-work=melon],[data-ww-work=foil],[data-ww-work=bloom],[data-ww-work=prism],[data-ww-work=origami],[data-ww-work=dearly],[data-ww-work=cassette],[data-ww-work=gyeongbokgung]) :is(#ww-brand,#ww-back,#ww-title) {color:#292c28;text-shadow:none}
+body:is([data-ww-work=citrus],[data-ww-work=melon],[data-ww-work=foil],[data-ww-work=bloom],[data-ww-work=prism],[data-ww-work=origami],[data-ww-work=dearly],[data-ww-work=cassette]) :is(#ww-brand,#ww-back,#ww-title) {color:#292c28;text-shadow:none}
 body[data-ww-work] #chrome header>div:first-child,
 body[data-ww-work=afterglow] header .identity,
-body[data-ww-work=gyeongbokgung] header .row,
 body[data-ww-work=kyoto] header .brand,
 body[data-ww-work=aquarium] #tank-controls .wordmark {margin-top:64px}
 body:is(.preview,.hidden-ui,.hide-ui,.ui-hidden,.cinema,[data-capture=true]) :is(#ww-brand,#ww-back,#ww-title),
@@ -217,14 +218,13 @@ body[data-ww-work=bloom] :is(.world-heading,.edition),
 body[data-ww-work=shabon] #title,
 body[data-ww-work=kyoto] header .brand,
 body[data-ww-work=foliage] :is(.poem,.botanical .eyebrow,header>span) {display:none!important}
-body[data-ww-work] #ww-guide {padding-top:max(26px,env(safe-area-inset-top));padding-bottom:max(24px,env(safe-area-inset-bottom))}
+body[data-ww-work] #ww-guide {--ww-guide-top:max(26px,env(safe-area-inset-top));padding-top:var(--ww-guide-top);padding-bottom:max(24px,env(safe-area-inset-bottom))}
 body[data-ww-work=ocean] #ww-guide #settings {position:static;width:auto;max-width:none;max-height:none;overflow:visible;margin:12px 0;background:none}
 body[data-ww-work=ocean] #ww-guide .settings-body {padding-inline:0}
 body[data-ww-work=ocean] #ww-guide summary {padding-inline:0}
 body:is([data-ww-work=pond],[data-ww-work=harbor]) #settings,
 body[data-ww-work=foliage] .console,
-body:is([data-ww-work=citrus],[data-ww-work=melon]) .controls,
-body[data-ww-work=shabon] #menu {
+body:is([data-ww-work=citrus],[data-ww-work=melon]) .controls {
  position:fixed;inset:0 0 auto auto;transform:none;margin:0;border-radius:0 0 0 16px;
  max-height:calc(100dvh - 74px);overflow:auto;z-index:24;
 }
@@ -243,7 +243,6 @@ body[data-ww-work=dearly] .bottom-nav .creator-credit {right:74px}
 body[data-ww-work=foil] .studio-actions {padding-right:74px}
 body[data-ww-work=cassette] .panel .actions {padding-right:54px}
 body[data-ww-work=chroma] main aside {padding-right:74px}
-body[data-ww-work=gyeongbokgung] #chapters {margin-right:64px}
 @media(max-width:700px){
  body[data-ww-work=aquarium] #dock {bottom:66px}
  body:is([data-ww-work=commerce-globe],[data-ww-work=whiteout]) #chrome footer {margin-bottom:56px}
@@ -261,9 +260,49 @@ body[data-ww-work] h1:not(dialog h1) {display:none!important}
 #ww-guide .ww-jelly .controls {display:flex;flex-direction:column;gap:10px}
 #ww-guide .ww-jelly .panel-title {display:none}
 #ww-guide .ww-jelly .flavors {justify-content:flex-start;margin:6px 4px}
-#ww-guide .ww-jelly button.flavor {padding:0;min-height:26px;width:26px;height:26px;background:var(--color)}
+body[data-ww-work] #ww-guide .ww-jelly button.flavor[data-flavor] {display:block;padding:0;min-height:30px;width:30px;height:30px;flex:0 0 30px;border-radius:50%;border:2px solid #ffffff38;background:var(--color)}
 #ww-guide .ww-jelly button[aria-pressed=true] {outline:2px solid #ffb68c;outline-offset:2px}
 #ww-guide .ww-jelly :is(label,output,small,strong,summary) {font:500 13px/1.5 var(--ww-type);color:inherit}
 #ww-guide .ww-jelly .readout {display:flex;gap:18px;align-items:center}
 #ww-guide .ww-jelly .readout strong {display:block;font-size:16px}
 #ww-guide .ww-jelly #technical[open] {width:100%;background:none}
+
+body[data-ww-work] #ww-open[hidden],body[data-ww-mode=recording] #ww-open {display:none!important}
+body[data-ww-work] #ww-game-start,body[data-ww-work=afterglow] #start {
+  position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:20;
+  background:var(--ww-start-bg);backdrop-filter:blur(10px);color:#211913;border:0;
+  height:50px;padding:0 24px;border-radius:40px;font:var(--ww-start-font);letter-spacing:.08em;
+  box-shadow:0 3px 18px #0003;cursor:pointer;white-space:nowrap;
+}
+body[data-ww-work] #ww-game-start:hover,body[data-ww-work=afterglow] #start:hover {background:#fff6ea}
+#ww-game-start::before {content:"";display:inline-block;width:12px;height:14px;vertical-align:-2px;clip-path:polygon(0 0,100% 50%,0 100%);background:currentColor;margin-right:10px}
+#ww-game-start[hidden],body[data-ww-work=quarantine] > #readout:empty {display:none!important}
+body[data-ww-work=quarantine] > #readout {position:fixed;bottom:20px;left:50%;transform:translateX(-50%);color:white;text-shadow:0 1px 4px black;white-space:nowrap;pointer-events:none}
+
+body:is([data-ww-work=whiteout],[data-ww-work=cd-collection]) > #readout {
+  position:fixed;inset:auto auto max(24px,env(safe-area-inset-bottom)) 50%;
+  transform:translateX(-50%);width:max-content;max-width:calc(100vw - 128px);
+  color:white;text-align:center;pointer-events:none;text-shadow:0 1px 4px #000;z-index:5;
+}
+
+html.ww-full-idle body[data-ww-work] :is(#ww-signature,#ww-signature *,#ww-open,#ww-sound,#ww-fullscreen,#ww-player,#readout),
+html.ww-full-idle body[data-ww-work=afterglow] .chrome {
+  visibility:hidden!important;opacity:0!important;pointer-events:none!important;
+}
+
+/* End the run on its last live frame. Keep restart outside the animation. */
+body[data-outcome] #ww-outcome {
+  --edge:#092a56;--tint:#9de3ff;
+  pointer-events:none;position:fixed;inset:0;z-index:14;display:flex!important;flex-direction:column;
+  align-items:center;justify-content:center;box-sizing:border-box;padding-bottom:min(13vh,110px);
+  background:radial-gradient(ellipse at 50% 48%,#07111dab 10%,#08102170 44%,var(--edge) 100%);
+  color:white;text-shadow:0 3px 20px #0009;font-family:var(--ww-type);animation:ww-stop .7s ease-out;
+}
+body[data-outcome=lost] #ww-outcome {--edge:#620d16;--tint:#ff9684;background-color:#180a10aa}
+#ww-outcome span {color:var(--tint);font-weight:700;font-size:12px;letter-spacing:.28em;text-transform:uppercase}
+#ww-outcome strong {font-size:min(13vw,16vh,110px);line-height:1.17;letter-spacing:-.045em;font-weight:900;animation:ww-impact .6s ease-out}
+body[data-ww-work][data-outcome] #ww-game-start {top:calc(50% + min(14vh,74px))}
+body[data-ww-work][data-outcome] > #readout {z-index:16}
+@keyframes ww-stop {from{opacity:.15}to{opacity:1}}
+@keyframes ww-impact {from{transform:scale(1.24);opacity:0}to{transform:none;opacity:1}}
+@media(prefers-reduced-motion:reduce){body[data-outcome] #ww-outcome,#ww-outcome strong {animation:none}}

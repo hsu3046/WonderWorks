@@ -14,12 +14,13 @@ import {
   pointerRay,
   random,
   setReadout,
-  rod,
   run,
   smooth,
   tex,
   webgl,
 } from '../shared/studio';
+import { createLegs } from './legs';
+import { walker, approach, repair, advance } from './travel';
 import { Web } from './vendor/web';
 import { grow } from './vendor/garden';
 import { LOOKS, VERSIONS } from './vendor/versions';
@@ -32,13 +33,16 @@ run(async () => {
     scene = new T.Scene(),
     camera = new T.PerspectiveCamera(40, 1, 0.03, 35);
   const sun = daylight(scene, 0xffe9cf, 0x483927, 1.45);
+  const fill=new T.DirectionalLight(0xfff3df,1.25);
+  fill.position.set(3,4,4);
+  scene.add(fill);
   const silk = new T.LineBasicMaterial({ color: 0xf6e8c7, transparent: true, opacity: 0.34 });
   const lines = new T.LineSegments(new T.BufferGeometry(), silk);
   lines.frustumCulled = false;
   scene.add(lines);
   // Droplets only translate and scale uniformly. Pack each pose into
   // four floats so no rotation matrix has to cross the bus per bead.
-  const bead = new T.SphereGeometry(1, 8, 6);
+  const bead = new T.SphereGeometry(1, 12, 9);
   const geometry = new T.InstancedBufferGeometry();
   geometry.setIndex(bead.index);
   geometry.setAttribute('position', bead.attributes.position!);
@@ -53,16 +57,54 @@ run(async () => {
         sunlight: { value: new T.Vector3() },
         tint: { value: new T.Color() },
       },
+      transparent: true,
+      depthWrite: false,
       vertexShader: `attribute vec4 beadPose;
-        varying vec3 n, eye; void main(){vec4 w=modelMatrix*vec4(beadPose.xyz+beadPose.w*position,1.);
-        n=normalize(mat3(modelMatrix)*normal); eye=w.xyz-cameraPosition;
-        gl_Position=projectionMatrix*viewMatrix*w;}`,
-      fragmentShader: `uniform sampler2D garden;uniform vec3 sunlight,tint;varying vec3 n,eye;
-        vec2 sampleSky(vec3 p){return vec2(atan(p.x,p.z)/6.283+.5,clamp(p.y*.5+.5,0.,1.));}
-        void main(){vec3 N=normalize(n),I=normalize(eye),b=refract(I,N,.751),r=reflect(I,N);
-          float facing=max(dot(-I,N),0.); vec3 c=mix(texture2D(garden,sampleSky(b)).rgb,texture2D(garden,sampleSky(r)).rgb,.05+.72*pow(1.-facing,4.));
-          c*=.15+.85*smoothstep(.07,.5,facing); c+=tint*(pow(max(dot(b,sunlight),0.),90.)*6.+pow(max(dot(r,sunlight),0.),140.)*9.);
-          gl_FragColor=vec4(c,1.);
+        varying vec3 n,eye;
+        varying vec2 center;
+        varying float weight;
+        void main(){
+          vec4 origin=modelViewMatrix*vec4(beadPose.xyz,1.);
+          vec4 clip=projectionMatrix*origin;
+          center=clip.xy/clip.w*.5+.5;
+          weight=smoothstep(.003,.013,beadPose.w);
+          // Gravity elongates larger drops below the point where silk holds them.
+          float stretch=1.+.26*weight;
+          float taper=.98-.18*weight*position.y;
+          vec3 shape=position*vec3(taper,stretch,taper);
+          vec3 grad=normal/vec3(taper,stretch,taper);
+          grad.y+=.18*weight*dot(normal.xz,normal.xz)/(taper*stretch);
+          n=normalMatrix*grad;
+          vec4 w=origin+modelViewMatrix*vec4(shape*beadPose.w,0.);
+          eye=w.xyz;
+          gl_Position=projectionMatrix*w;
+        }`,
+      fragmentShader: `uniform sampler2D garden;
+        uniform vec3 sunlight,tint;
+        varying vec3 n,eye;
+        varying vec2 center;
+        varying float weight;
+        void main(){
+          vec3 N=normalize(n),I=normalize(eye);
+          vec3 L=normalize(mat3(viewMatrix)*sunlight);
+          float facing=clamp(dot(-I,N),0.,1.);
+          float fresnel=.02+.98*pow(1.-facing,5.);
+          // The garden is a screen backdrop. Sample through both water interfaces
+          // instead of reflecting a spherical map with a seam at grazing angles.
+          vec3 inside=refract(I,N,1./1.333);
+          vec3 exitNormal=normalize(N-2.*dot(N,inside)*inside);
+          vec3 through=refract(inside,exitNormal,1.333);
+          vec3 reflected=reflect(I,N);
+          vec3 gardenLight=texture2D(garden,center+(through.xy-I.xy)*.19).rgb;
+          vec3 sky=texture2D(garden,center+reflected.xy*.29).rgb;
+          float glint=pow(max(0.,dot(reflected,L)),180.);
+          float highlight=pow(max(0.,dot(reflected,normalize(vec3(.38,.75,.53)))),44.);
+          float glimmer=pow(max(0.,dot(through,L)),110.);
+          float crescent=smoothstep(.4,.91,-N.y)*(1.-smoothstep(.92,1.,-N.y));
+          vec3 c=mix(gardenLight,sky+tint*.29,fresnel);
+          c+=tint*(highlight*1.5+glint*2.6+glimmer*.65+crescent*.15);
+          float alpha=clamp(.27+.22*weight+.34*fresnel+.48*highlight+.72*glint+.4*glimmer+.19*crescent,0.,.98);
+          gl_FragColor=vec4(c,alpha);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
         }`,
@@ -83,7 +125,7 @@ run(async () => {
   }
   bark.map = grain;
   bark.normalMap = normals;
-  bark.normalScale.set(1.15, 1.15);
+  bark.normalScale.set(.76, .76);
   const garden = grow(innerWidth < 620 ? 0.48 : 0.72);
   twigs.add(new T.Mesh(garden.merged, bark));
   leaf.side = T.DoubleSide;
@@ -113,36 +155,57 @@ run(async () => {
     oval(group, chitin, 0, 0.02, 0.019, 0.018, 0.017, 0.015);
     for (let j = 0; j < 6; j++)
       oval(group, material('#bc8b52'), 0.013 * Math.sin(j), -0.051 + j * 0.009, 0.038, 0.007, 0.003, 0.002);
-    const legs: T.Group[] = [];
-    const joint = material(i ? "#ba8750" : "#92643f", .48);
-    for (const s of [-1, 1])
-      for (let j = 0; j < 4; j++) {
-        const leg = new T.Group();
-        group.add(leg);
-        const y = .016 - j * .008, reach = [.125,.062,-.038,-.123][j]!;
-        const a = point(s*.012,y,.019);
-        const b = point(s*.029,y+reach*.13,.031);
-        const c = point(s*(j===1||j===2?.081:.066),y+reach*.57,.064);
-        const d = point(s*(j===1||j===2?.112:.091),y+reach*.88,.021);
-        const foot = point(d.x+s*.016,y+reach,0);
-        rod(leg,chitin,a,b,.0046,.004);
-        rod(leg,chitin,b,c,.004,.0033);
-        rod(leg,chitin,c,d,.0032,.002);
-        rod(leg,chitin,d,foot,.002,.0008);
-        oval(leg,joint,c.x,c.y,c.z,.0044,.005,.0044);
-        oval(leg,chitin,d.x,d.y,d.z,.0027,.003,.0027);
-        legs.push(leg);
-      }
-    return { group, legs, node: 0, path: [] as number[], stride: 0, speed: 0 };
+    return { ...walker(group), poseLegs: createLegs(group,chitin,i===1) };
   });
+  // Each preset has a different web topology. Dissolve the last composite over
+  // the live scene, so even a second click mid-transition starts at the visible frame.
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  const duration = .9;
+  let fadeTime = 0;
+  const frame = { value: null as T.FramebufferTexture | null };
+  const opacity = { value: 0 };
+  const dissolve = new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({
+    uniforms: { frame, opacity },
+    transparent: true,
+    depthTest: false,
+    depthWrite: false,
+    // Framebuffer pixels already include tone mapping and display encoding.
+    vertexShader: `varying vec2 vUv;
+      void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}`,
+    fragmentShader: `uniform sampler2D frame;
+      uniform float opacity;
+      varying vec2 vUv;
+      void main(){gl_FragColor=vec4(texture2D(frame,vUv).rgb,opacity);}`,
+  }));
+  dissolve.visible = dissolve.frustumCulled = false;
+  dissolve.renderOrder = 100;
+  scene.add(dissolve);
+
+  function finishFade() {
+    dissolve.visible = false;
+    frame.value?.dispose();
+    frame.value = null;
+  }
+  function beginFade() {
+    if (reducedMotion.matches) return finishFade();
+    renderer.render(scene, camera);
+    const snapshot = new T.FramebufferTexture(canvas.width, canvas.height);
+    renderer.copyFramebufferToTexture(snapshot);
+    frame.value?.dispose();
+    frame.value = snapshot;
+    fadeTime = 0;
+    opacity.value = 1;
+    dissolve.visible = true;
+  }
+
+  const seed = 32;
   let version: Version = 'dawn',
-    seed = 32,
     web: Web,
     buffer: T.BufferAttribute,
     yaw = 0,
     pitch = 0,
     distance = 3.08,
-    reveal = !matchMedia('(prefers-reduced-motion: reduce)').matches,
+    reveal = !reducedMotion.matches,
     orbitTime = 0,
     focusX = 0,
     focusZ = 0,
@@ -156,20 +219,27 @@ run(async () => {
     web = new Web(look, seed, 1);
     const randomDrop = random(seed);
     beads = [];
-    const length = web.spiral.reduce((sum, i) => {
-      const { a, b } = web.segments[i]!,
-        p = web.position;
-      return sum + Math.hypot(p[a * 3]! - p[b * 3]!, p[a * 3 + 1]! - p[b * 3 + 1]!);
-    }, 0);
-    const count = Math.min(poses.count, Math.round(length * look.dew));
-    for (let i = 0; i < count; i++) {
-      const index = web.spiral[Math.floor(randomDrop() * web.spiral.length)]!;
-      const size = look.dropSize[0] + (look.dropSize[1] - look.dropSize[0]) * randomDrop() ** 3;
-      const part = 0.1 + randomDrop() * 0.8,
-        seg = web.segments[index]!;
-      beads.push({ index, size, part });
-      web.load[seg.a]! += size ** 3 * (1 - part);
-      web.load[seg.b]! += size ** 3 * part;
+    // Distribute dew by available silk length. Short segments near the hub
+    // cannot hold the same number of drops as the long outer turns.
+    const [small,large]=look.dropSize;
+    const spacing=1/look.dew;
+    let gap=randomDrop()*spacing;
+    for (const index of web.spiral) {
+      const seg=web.segments[index]!;
+      if(!seg.alive)continue;
+      const length=seg.rest;
+      while(gap<length && beads.length<poses.count){
+        const size=(small+(large-small)*randomDrop()**3)*.75;
+        if(gap>size && length-gap>size){
+          const part=gap/length;
+          beads.push({index,size,part});
+          web.load[seg.a]!+=size**3*(1-part);
+          web.load[seg.b]!+=size**3*part;
+        }
+        gap+=spacing*(.66+randomDrop()*.94);
+      }
+      if(beads.length===poses.count)break;
+      gap-=length;
     }
     web.weigh();
     web.settle();
@@ -183,8 +253,10 @@ run(async () => {
     silk.color.set(look.silk);
     sun.color.set(look.light);
     sun.intensity = look.lightPower;
+    fill.color.set(look.light);
+    fill.intensity=.63*look.lightPower;
     leaf.color.set(look.leaf);
-    bark.color.set(look.bark).lerp(new T.Color(0xffe8c9), 0.67);
+    bark.color.set(look.bark).lerp(new T.Color(0xeac39d), 0.51);
     backdrop?.dispose();
     backdrop = tex(800, 600, (c) => {
       const g = c.createLinearGradient(0, 0, 0, 600);
@@ -214,17 +286,17 @@ run(async () => {
       s.node = i ? web.segments[web.spiral[Math.floor(web.spiral.length * 0.6)]!]!.a : home;
       s.group.position.fromArray(web.position, s.node * 3);
       s.path = [];
+      s.part = 0;
       s.speed = 0;
+      s.group.rotation.z = 0;
+      s.poseLegs(web,0,0,true);
       s.group.visible = !!look.spider;
     });
   }
   const choices = VERSIONS.map((v) =>
     btn(v.label, () => {
-      reveal = false;
-      focusX = 0;
-      focusZ = 0;
-      yaw = 0;
-      pitch = 0;
+      if (version === v.value) return;
+      beginFade();
       version = v.value;
       weave();
       mark();
@@ -233,10 +305,6 @@ run(async () => {
   function mark() {
     choices.forEach((b, i) => b.setAttribute('aria-pressed', String(VERSIONS[i]!.value === version)));
   }
-  btn('New web', () => {
-    seed++;
-    weave();
-  });
   instructions('Pluck the silk to call the spiders · Pull harder to snap a thread');
   weave();
   mark();
@@ -244,15 +312,13 @@ run(async () => {
     target = new T.Vector3();
   drag({
     start: (x, y) => {
+      finishFade();
       reveal = false;
       const r = pointerRay(camera, x, y).ray,
         hit = web.pick(r.origin.x, r.origin.y, r.origin.z, r.direction.x, r.direction.y, r.direction.z, 0.02);
       if (!hit) return;
       web.grabbed = hit.node;
-      for (const s of spiders) {
-        s.path = web.path(s.node, hit.node);
-        if (s.path.length > 1) s.path.shift();
-      }
+      approach(web,spiders,hit.node);
       target.fromArray(web.position, hit.node * 3);
       plane.constant = -target.z;
       web.target.set([target.x, target.y, target.z + 0.095]);
@@ -274,50 +340,23 @@ run(async () => {
     'wheel',
     (e) => {
       e.preventDefault();
+      finishFade();
       reveal = false;
       distance = clamp(distance * Math.exp(e.deltaY * 0.001), 2.5, 5.9);
     },
     { passive: false },
   );
   const dst = new T.Vector3(),
-    beadPosition = new T.Vector3(),
-    delta = new T.Vector3();
-  // Recheck support only when silk breaks. A loose fragment can retain live edges.
-  function recoverFooting() {
-    const supported = web.pinned.slice();
-    const queue: number[] = [];
-    supported.forEach((pin, i) => { if (pin) queue.push(i); });
-    for (const i of queue) {
-      for (const edge of web.around[i]!) {
-        const link = web.segments[edge]!;
-        if (!link.alive) continue;
-        const j = link.a === i ? link.b : link.a;
-        if (supported[j]) continue;
-        supported[j] = 1;
-        queue.push(j);
-      }
-    }
-    for (const spider of spiders) {
-      const goal = spider.path.at(-1);
-      if (!supported[spider.node]) {
-        let nearest = Infinity;
-        for (const i of queue) {
-          const distance = dst.fromArray(web.position, i * 3).distanceToSquared(spider.group.position);
-          if (distance < nearest) {
-            spider.node = i;
-            nearest = distance;
-          }
-        }
-      }
-      // A route may cross a broken link even if both endpoints still have support.
-      spider.path = goal !== undefined && supported[goal] ? web.path(spider.node, goal).slice(1) : [];
-    }
-  }
+    beadPosition = new T.Vector3();
   animate(renderer, scene, camera, (dt, seconds) => {
     elapsed += dt;
     web.wind = LOOKS[version].wind * (0.8 + 0.3 * Math.sin(elapsed * 0.78));
     web.step(dt, 7);
-    if (web.snapped.length) recoverFooting();
+    if (web.snapped.length) {
+      const goal=web.grabbed>=0 ? web.grabbed : spiders.find(s=>s.path.length)?.path.at(-1);
+      repair(web,spiders);
+      if(goal!==undefined)approach(web,spiders,goal);
+    }
     damage += web.snapped.length;
     web.snapped.length = 0;
     let k = 0;
@@ -332,42 +371,27 @@ run(async () => {
     beads.forEach((d, i) => {
       const s = web.segments[d.index]!;
       beadPosition.fromArray(web.position, s.a * 3).lerp(dst.fromArray(web.position, s.b * 3), d.part);
-      poses.setXYZW(i, beadPosition.x, beadPosition.y - d.size * 0.57, beadPosition.z, s.alive ? d.size : 0);
+      poses.setXYZW(i, beadPosition.x, beadPosition.y - d.size * .68, beadPosition.z, s.alive ? d.size : 0);
     });
     if (geometry.instanceCount) {
       poses.clearUpdateRanges();
       poses.addUpdateRange(0, geometry.instanceCount * 4);
       poses.needsUpdate = true;
     }
-    for (const s of spiders) {
-      const next = s.path[0] ?? s.node;
-      dst.fromArray(web.position, next * 3);
-      dst.z += 0.008;
-      delta.copy(dst).sub(s.group.position);
-      const length = delta.length();
-      const moving = s.path.length > 0;
-      if (moving && length < .006) {
-        s.node = next;
-        s.path.shift();
-      }
-      const angle = Math.atan2(-delta.x,delta.y)-s.group.rotation.z;
-      const turn = Math.atan2(Math.sin(angle), Math.cos(angle));
-      if (moving && length > .006) s.group.rotation.z += turn * (1-Math.exp(-dt*13));
-      const pace = moving ? .38 * (1-.55*Math.abs(turn)/Math.PI) : 0;
-      s.speed = T.MathUtils.damp(s.speed,pace,8,dt);
-      // Newly detached nodes can fall. Never teleport the body to an idle anchor.
-      const travel = Math.min(length,dt*(moving ? s.speed : Math.min(.46,length*14)));
-      if(length>0) s.group.position.addScaledVector(delta,travel/length);
-      s.stride += travel*63;
-      s.legs.forEach((leg,i)=>{
-        const side=i<4?-1:1;
-        const phase=s.stride+Math.PI*((i+Math.floor(i/4))%2)+(i%4)*.29;
-        const amount=s.speed/.38;
-        leg.rotation.z=side*.125*Math.sin(phase)*amount;
-        leg.rotation.y=-side*.11*Math.max(0,Math.cos(phase))*amount;
-      });
+    spiders.forEach((s,i)=>{
+      const travel=advance(web,s,spiders[1-i]!,dt);
+      s.poseLegs(web,dt,travel);
+    });
+    // Keep the view registered while the two webs overlap. Release the
+    // snapshot on a camera gesture or resize so it never stretches or trails.
+    if (frame.value) {
+      // Don't count time spent settling the new web against the visible fade.
+      fadeTime += dt;
+      opacity.value = 1 - smooth(0, duration, fadeTime);
+      if (fadeTime >= duration || reducedMotion.matches ||
+          canvas.width !== frame.value.image.width || canvas.height !== frame.value.image.height) finishFade();
     }
-    if (reveal) {
+    if (reveal && !dissolve.visible) {
       orbitTime += seconds;
       const turn = smooth(0, 12, orbitTime);
       yaw = -1.32 * (1 - turn) - 0.12 * turn;

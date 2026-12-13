@@ -1,4 +1,4 @@
-# Cassette — a little tape, endless light
+# Mixtape
 
 A translucent holographic cassette for Wonderworks. Turn it through a full 360°, watch the reels rewind behind the window, name the label and save a picture.
 

@@ -1,5 +1,5 @@
-// SPDX-License-Identifier: GPL-3.0-only — Copyright 2026 KnowAI
-import { BufferGeometry, Float32BufferAttribute, SphereGeometry, Vector3 } from 'three/webgpu';
+// SPDX-License-Identifier: GPL-3.0-only — Copyright 2026 AIB Inc.
+import { BufferGeometry, Float32BufferAttribute, SphereGeometry, Vector3 } from 'three';
 
 type V3 = readonly [number, number, number];
 

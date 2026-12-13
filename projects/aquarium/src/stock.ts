@@ -6,13 +6,12 @@ export const initial: Record<string, number> = {
   neonrainbow: 17, cardinal: 22, congotetra: 9, oikawa_male2: 3, germanram: 3,
   kakurekumanomi: 3, angelfish: 2, cherrybarb: 9, ramynose: 14,
 }
-export const names: Record<string,string> = {
-  cardinal:'카디널 테트라', neontetra:'네온테트라', congotetra:'콩고 테트라', neonrainbow:'네온 레인보우',
-  oikawa_male2:'피라미', germanram:'저먼 블루 램', kakurekumanomi:'흰동가리', angelfish:'엔젤피시',
-  cherrybarb:'체리 바브', ramynose:'러미노즈 테트라', guppy:'구피', nanyouhagi:'블루탱', kiirohagi:'옐로탱',
-  discus_blue:'블루 다이아몬드 디스커스', discus_red:'레드 멜론 디스커스', koi_kohaku:'홍백 비단잉어',
-  oranda:'오란다 금붕어', zebradanio:'제브라다니오', pandacory:'팬더 코리', medaka:'송사리',
-}
+const featured = new Set([
+  'cardinal', 'neontetra', 'congotetra', 'neonrainbow', 'oikawa_male2',
+  'germanram', 'kakurekumanomi', 'angelfish', 'cherrybarb', 'ramynose',
+  'guppy', 'nanyouhagi', 'kiirohagi', 'discus_blue', 'discus_red',
+  'koi_kohaku', 'oranda', 'zebradanio', 'pandacory', 'medaka',
+])
 const sizes: Record<string,number> = {
   neonrainbow:7.4, cardinal:5, congotetra:10.5, oikawa_male2:15, kakurekumanomi:8,
   germanram:8.4, angelfish:10, ramynose:4.3, cherrybarb:5.2,
@@ -23,8 +22,8 @@ const levels: Record<string,number> = {
   neonrainbow:.544, cardinal:.332, congotetra:.493, oikawa_male2:.455,
   germanram:.272, kakurekumanomi:.362, angelfish:.389, cherrybarb:.435, ramynose:.546,
 }
-export const catalog = [...FISH].sort((a,b)=>Number(b.id in names)-Number(a.id in names))
-export const label = (id:string) => names[id] ?? FISH.find(f=>f.id===id)?.en ?? id
+export const catalog = [...FISH].sort((a,b)=>Number(featured.has(b.id))-Number(featured.has(a.id)))
+export const label = (id:string) => FISH.find(f=>f.id===id)?.en ?? id
 const loaded = new Map<string,Promise<void>>()
 function prepare(id:string) {
   if (!loaded.has(id)) {

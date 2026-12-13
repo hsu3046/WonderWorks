@@ -3,10 +3,10 @@ import type {Variant} from './catalog';
 
 type Entry = {
  host:HTMLElement;
- button:HTMLButtonElement;
  variant:Variant;
  visible:boolean;
  paused:boolean;
+ failures:number;
  video?:HTMLVideoElement;
  timer?:number;
 };
@@ -15,12 +15,6 @@ export function createPreviews(){
  const entries=new Map<Element,Entry>();
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
  let suspended=false;
- function label(e:Entry,state:'idle'|'loading'|'playing'|'paused'|'failed'){
-  const text={idle:'Preview',loading:'Loading…',playing:reduced.matches?'Stop':'Pause',paused:'Resume',failed:'Retry preview'}[state];
-  e.button.querySelector('.preview-label')!.textContent=text;
-  e.button.setAttribute('aria-label',text+' · '+e.variant.name);
-  e.button.dataset.state=state;
- }
  function release(e:Entry){
   clearTimeout(e.timer);
   const video=e.video;
@@ -31,47 +25,40 @@ export function createPreviews(){
   video.load();
   video.remove();
   e.host.classList.remove('video-ready');
-  label(e,'idle');
  }
  function play(e:Entry){
-  if(suspended||document.hidden||!e.variant.movie)return;
+  if(suspended||document.hidden||e.paused||!e.variant.movie)return;
   clearTimeout(e.timer);
   const video=e.video??document.createElement('video');
   function fail(){
-   // A previous variant or a detached decoder may finish after a fast scroll.
+   // A decoder failure isn't a manual pause. Retry only while in view.
    if(e.video!==video||e.paused)return;
    release(e);
-   e.paused=true;
-   label(e,'failed');
+   if(e.visible&&e.failures<3)e.timer=window.setTimeout(()=>play(e),1000*2**e.failures++);
   }
   if(!e.video){
    e.video=video;
    video.muted=true;
    video.defaultMuted=true;
    video.playsInline=true;
-   video.loop=!reduced.matches;
+   video.loop=true;
    video.setAttribute('aria-hidden','true');
    video.tabIndex=-1;
    video.addEventListener('error',fail);
-   video.addEventListener('ended',()=>{if(e.video===video)release(e)});
    video.addEventListener('playing',()=>{
     if(e.video!==video||e.paused)return;
     clearTimeout(e.timer);
+    e.failures=0;
     e.host.classList.add('video-ready');
-    label(e,'playing');
    });
    video.src=e.variant.movie;
    e.host.append(video);
   }
-  label(e,'loading');
-  e.timer=window.setTimeout(fail,10000);
+  e.timer=window.setTimeout(fail,15000);
   void video.play().catch(error=>{
    if(e.video!==video||error.name==='AbortError')return;
-   if(error.name==='NotAllowedError'){
-    // Autoplay can be blocked by the device. Keep the manual control available.
-    release(e);
-    e.paused=true;
-   }else fail();
+   if(error.name==='NotAllowedError')release(e);
+   else fail();
   });
  }
  function sync(e:Entry){
@@ -79,6 +66,7 @@ export function createPreviews(){
   if(e.video||e.paused||reduced.matches||!e.variant.movie)return;
   // Skip cards that pass through the viewport during a flick.
   clearTimeout(e.timer);
+  e.failures=0;
   e.timer=window.setTimeout(()=>play(e),100);
  }
  const observer=new IntersectionObserver(changes=>{
@@ -98,22 +86,45 @@ export function createPreviews(){
  reduced.addEventListener('change',motion);
  return {
   add(host:HTMLElement,variant:Variant){
-   const button=host.querySelector<HTMLButtonElement>('.preview-hint')!;
-   const e:Entry={host,variant,button,visible:false,paused:false};
+   const link=host.querySelector<HTMLAnchorElement>('.artwork-open')!;
+   const e:Entry={host,variant,visible:false,paused:false,failures:0};
    entries.set(host,e);
-   button.hidden=!variant.movie;
-   label(e,'idle');
    observer.observe(host);
-   button.addEventListener('click',()=>{
+   function toggle(){
     if(e.video&&!e.paused){
      e.paused=true;
      clearTimeout(e.timer);
      if(reduced.matches||!e.host.classList.contains('video-ready'))release(e);
-     else {e.video.pause();label(e,'paused');}
+     else e.video.pause();
     }else{
      e.paused=false;
+     e.failures=0;
      play(e);
     }
+   }
+   // A normal tap or Enter still opens the work.
+   link.addEventListener('keydown',event=>{
+    if(event.code!=='Space')return;
+    event.preventDefault();
+    if(!event.repeat)toggle();
+   });
+   let hold:number|undefined,held=false,x=0,y=0;
+   const cancel=()=>{clearTimeout(hold);hold=undefined};
+   link.addEventListener('pointerdown',event=>{
+    cancel();
+    held=false;
+    if(!event.isPrimary||event.button!==0)return;
+    x=event.clientX;y=event.clientY;
+    hold=window.setTimeout(()=>{held=true;toggle()},450);
+   });
+   link.addEventListener('pointermove',event=>{
+    if(Math.hypot(event.clientX-x,event.clientY-y)>8)cancel();
+   });
+   for(const type of ['pointerup','pointercancel','pointerleave','dragstart'])link.addEventListener(type,cancel);
+   link.addEventListener('contextmenu',event=>{if(held||hold!==undefined)event.preventDefault()});
+   link.addEventListener('click',event=>{
+    if(held&&event.detail){event.preventDefault();event.stopImmediatePropagation()}
+    held=false;
    });
   },
   select(host:HTMLElement,variant:Variant){
@@ -122,11 +133,9 @@ export function createPreviews(){
    release(e);
    e.variant=variant;
    e.paused=false;
-   e.button.hidden=!variant.movie;
    const image=host.querySelector('img')!;
    image.src=variant.image;
    image.alt=variant.name;
-   label(e,'idle');
    sync(e);
   },
   filtersChanged(){if(reduced.matches)entries.forEach(release)},

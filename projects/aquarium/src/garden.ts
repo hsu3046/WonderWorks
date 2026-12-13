@@ -9,9 +9,9 @@ export const decor = [
   'coral_sand','river_sand',
 ]
 export const decorNames = [
-  '현무암','판석','둥근 바위','각진 돌','화산석 Ⅰ','화산석 Ⅱ','화산석 Ⅲ','화산석 Ⅳ','화산석 Ⅴ','가지 유목','갈래 유목','굽은 유목',
-  '아마존 소드','소드 플랜트','발리스네리아','로탈라','루드위지아','하이그로필라','크립토코리네','아누비아스','자바 펀','자바 모스','헤어그래스','쿠바 펄','몬테카를로',
-  '산호 모래','강모래',
+  'Basalt','Slate','Round rock','Angular stone','Lava rock I','Lava rock II','Lava rock III','Lava rock IV','Lava rock V','Branchwood','Forked wood','Curved wood',
+  'Amazon sword','Sword plant','Vallisneria','Rotala','Ludwigia','Hygrophila','Cryptocoryne','Anubias','Java fern','Java moss','Hairgrass','Dwarf baby tears','Monte Carlo',
+  'Coral sand','River sand',
 ]
 const loader=new GLTFLoader()
 const assets=new Map<string,Promise<T.Group>>()

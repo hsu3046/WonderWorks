@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 import * as T from 'three';
 import { random, tex } from '../shared/studio';
-import type { Sight } from './room';
+import type { Sight } from './pose';
 
 function chippedPaint() {
   const rng = random(271);

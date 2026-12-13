@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 // A WebGPU work always starts its authored scene unless the recording is requested.
 const config = document.querySelector('script[data-advanced]');
-const guide = document.querySelector('#ww-guide');
 const url = new URL(location.href);
 const requested = url.searchParams.get('renderer') === 'recording';
 const recording = new URL(url);
@@ -44,17 +43,6 @@ function showRecording() {
   });
   video.src = config.dataset.movie;
   document.body.prepend(host);
-  guide.querySelector('dl').textContent = 'Use the video controls for playback and fullscreen. The interactive work requires WebGPU.';
-  let resume = false;
-  document.addEventListener('study-visibility', () => {
-    if (guide.open) {
-      resume = !video.paused;
-      video.pause();
-    } else if (resume) {
-      resume = false;
-      video.play().catch(() => { message.textContent = 'Press play to resume the recording.'; });
-    }
-  });
 }
 
 function startLive() {

@@ -23,6 +23,12 @@ The gallery links directly to project folders on GitHub main. Remove old generat
 
 A CLI deployment publishes the selected local snapshot. Check that the revision contains the complete catalog before redeploying from another branch.
 
+## Credits and rights
+
+Run `node scripts/credits.mjs --write` after a catalog change and review the generated project index. Run `npm run check:release` to verify the sources, gallery and built `/experiments/licenses.txt` together. The build reads notices from the installed dependencies and the project folders.
+
+The checks verify attribution data and links in the checkout. They cannot confirm permission to publish supplied material. Review the [exceptions](../SOURCE_NOTICE.md) and [music terms](../projects/gallery/SOURCE_NOTICE.md#music-and-sound) for both public playback and GitHub redistribution. Match the GitHub main revision to the deployed work.
+
 ## Validation
 
 Run `npm run check` and `npm run build`. `scripts/check-site.mjs` verifies static catalog coverage, each declared image/video/source asset, metadata, structured data and sitemap URLs. Verify the deployed site in a browser; avoid repeated scripted requests that could trigger production firewall protection.

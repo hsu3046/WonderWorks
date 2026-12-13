@@ -1,4 +1,4 @@
-# Skyglider — asset credits
+# Flying Squirrel — asset credits
 
 Original code, procedural glider, terrain, architecture and interface: **© 2026 AIB Inc. (https://www.aib.vote)**, GNU GPL v3. The license does not replace the licenses of third-party assets.
 

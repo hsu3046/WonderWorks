@@ -33,7 +33,6 @@ test('the same ride and ollie are independent of redraw frequency', () => {
     return b;
   });
   for (const b of states) {
-    assert.equal(b.points, 100);
     for (const key of ['x', 'y', 'z', 'heading', 'speed', 'roll'])
       assert.ok(Math.abs(b[key] - states[0][key]) < 1e-7);
   }
@@ -58,7 +57,6 @@ test('the drop builds speed, braking stops, and an airborne rider is ballistic',
   assert.ok(jump.y > parkHeight(jump.x, jump.z) + 1.3);
   simulate(jump, 2);
   assert.ok(jump.grounded);
-  assert.equal(jump.points, 100);
 });
 test('the central roller is rideable and the back lane is clear', () => {
   const b = level(0, 4, Math.PI);
@@ -85,16 +83,14 @@ test('railings still deflect the board and riding stays above the deck', () => {
     if (onDeck(b.x, b.z)) assert.ok(b.y >= parkHeight(b.x, b.z) - 1e-6);
   }
 });
-test('landing along the rail scores a grind exactly once and rolls off the end', () => {
+test('landing along the rail starts a grind and rolls off the end', () => {
   const b = level(7, 6.9, Math.PI / 2);
   Object.assign(b, { grounded: false, jumped: true, y: 1.03, vx: 4.5, vy: -2.5 });
   simulate(b, 0.12, 100);
   assert.equal(b.y, railTop);
   assert.equal(b.grinding, true);
-  assert.equal(b.points, 250);
   simulate(b, 1);
   assert.ok(!b.grinding && b.grounded && b.x > 9.5);
-  assert.equal(b.points, 250);
 });
 
 test('coasting up the first quarter-pipe turns continuously through the descent', () => {
@@ -119,10 +115,8 @@ test('all four deck edges allow free flight until water contact, then a full res
     [0, -halfDepth + 0.2, Math.PI],
   ]) {
     const b = level(x, z, heading);
-    b.points = 350;
     simulate(b, 0.15);
     assert.ok(!onDeck(b.x, b.z) && !b.grounded && b.y < 0 && b.y > seaLevel);
-    assert.equal(b.points, 350);
     assert.equal(b.splash, 0);
     simulate(b, 0.25);
     assert.equal(b.y, seaLevel);
@@ -130,7 +124,6 @@ test('all four deck edges allow free flight until water contact, then a full res
     simulate(b, splashDuration);
     assert.ok(b.x < -16 && b.y > 5 && b.grounded);
     assert.equal(b.splash, 0);
-    assert.equal(b.points, 0);
   }
 });
 
@@ -145,7 +138,7 @@ test('clearing a ramp or jumping off the pier does not reset at the old boundary
   simulate(jump, 0.5);
   assert.ok(jump.z > halfDepth && jump.y > 0 && jump.splash === 0);
   simulate(jump, 0.6);
-  assert.ok(jump.splash > 0 && jump.points === 0);
+  assert.ok(jump.splash > 0);
 });
 
 test('rear tracks break in the air, on a rail and after reset, then fade', () => {

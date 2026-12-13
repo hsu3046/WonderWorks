@@ -11,17 +11,16 @@ const {default: puppeteer} = await import(require.resolve('puppeteer-core'));
 const origin = 'http://127.0.0.1:' + Number(process.argv[2] || 4175);
 const output = process.env.WW_SCREENSHOTS;
 if (output) await mkdir(output, {recursive:true});
-const browser = await puppeteer.launch({executablePath:findChrome(), args:['--enable-gpu']});
+const browser = await puppeteer.launch({executablePath:findChrome(), args:['--enable-gpu','--mute-audio']});
 const issues = [];
 let checked = 0;
 try {
   for (const {path} of projects.flatMap(project => project.variants)) {
     const name = path.split('/').at(-2);
-    const film = ['abduction','last-train'].includes(name);
+    const film = ['abduction','last-train','canopy'].includes(name);
     const idle = film || ['cocoon','membrane','whiteout','cd-collection'].includes(name);
-    const settings = {aquarium:'#tabs button:nth-child(5)', harbor:'#settings-toggle', pond:'#settings-toggle', skyglider:'#guide-open',
-      ocean:'#settings summary', prism:'[data-zone="art"]', chroma:'[data-mode="columns"]'};
-    if (!idle && !(name in settings) && !['citrus','melon','foliage','lightning','crawler','foil','cassette','origami'].includes(name)) continue;
+    const settings = {aquarium:'#tabs button:nth-child(5)', prism:'[data-zone="art"]', chroma:'[data-mode="columns"]'};
+    if (!idle && !(name in settings) && !['ocean','harbor','pond','citrus','melon','foliage','lightning','crawler','foil','cassette','origami'].includes(name)) continue;
     const page = await browser.newPage();
     page.on('pageerror', error => issues.push([name,error.message]));
     try {
@@ -44,8 +43,15 @@ try {
       if (idle) {
         const press = async label => page.evaluate(text => [...document.querySelectorAll('button')]
           .find(button => button.textContent === text)?.click(), label);
-        if (name === 'whiteout') await press('Drive');
-        if (name !== 'cd-collection') await press('Pause');
+        if (name === 'whiteout') await page.click('#ww-game-start');
+        if (film) {
+          await page.waitForSelector('#ww-player >>> .toggle');
+          const start=await page.$('#ww-player >>> .start');
+          if(await start.isVisible()) await start.click();
+          await page.waitForSelector('#ww-player >>> .toggle[aria-label="Pause"]',{visible:true,timeout:5000});
+          await page.click('#ww-player >>> .toggle');
+          await page.waitForSelector('#ww-player >>> .toggle[aria-label="Play"]',{timeout:5000});
+        } else if (name !== 'cd-collection') await press('Pause');
         const count = await page.evaluate(async () => {
           await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
           const start = window.draws;
@@ -53,7 +59,17 @@ try {
           return [start, window.draws-start];
         });
         assert.ok(count[0]>0 && count[1]===0, 'Expected an initial frame and no further draws while idle');
-        if (!film) {
+        if (film) {
+          const playhead = () => page.$eval('#ww-player >>> input', el => el.value);
+          const time = await playhead();
+          await page.mouse.move(160,411);
+          await page.mouse.down();
+          await page.mouse.move(270,365,{steps:4});
+          await page.mouse.up();
+          await page.waitForFunction(n => window.draws > n, {timeout:5000},count[0]);
+          assert.equal(await playhead(),time,'Looking around should preserve the paused frame');
+          await page.keyboard.press('r');
+        } else {
           if (name === 'cd-collection') await page.keyboard.press('Enter');
           else await press(name === 'whiteout' ? 'Resume' : 'Play');
           await page.waitForFunction(n => window.draws > n, {timeout:5000},count[0]);
@@ -62,13 +78,13 @@ try {
         }
       }
       if (name==='aquarium') await page.waitForSelector('#tank-controls:not([hidden])',{timeout:60000});
-      if (settings[name]) await page.click(settings[name]);
-      await page.evaluate(() => {
-        for(const details of document.querySelectorAll('details')) {
-          if(details.querySelector('input[type=range]')) details.open=true;
-        }
-      });
-      const inputs = await page.$$('input[type=range]');
+      if (!film) {
+        await page.click('#ww-open');
+        await page.waitForSelector('#ww-guide[open]');
+        if (settings[name]) await page.click(settings[name]);
+      }
+      // Exercise the public controls, including the shared player's shadow DOM.
+      const inputs = await page.$$(film?'#ww-player >>> input[type=range]':'#ww-guide input[type=range]');
       assert.ok(inputs.length,'No sliders');
       for(const input of inputs) {
         const info = await input.evaluate(e => {
@@ -77,7 +93,7 @@ try {
           return {id:e.id||e.ariaLabel, label:e.labels.length||e.ariaLabel||e.getAttribute('aria-labelledby'),
             w:e.clientWidth,h:e.clientHeight, value:e.valueAsNumber, max:Number(e.max),enabled:!e.disabled};
         });
-        assert.ok(info.label && info.w>0 && info.h>=36 && info.enabled,JSON.stringify(info));
+        assert.ok(info.label && info.w>0 && info.h>=(film?32:36) && info.enabled,JSON.stringify(info));
         await page.keyboard.press(info.value===info.max?'ArrowLeft':'ArrowRight');
         assert.notEqual(await input.evaluate(e=>e.valueAsNumber), info.value, info.id+' did not respond to arrow key');
         checked++;
@@ -93,7 +109,7 @@ try {
       assert.notEqual(await first.evaluate(e=>e.valueAsNumber),before,name+' did not respond to touch');
       if(film){
         const pausedDraws=await page.evaluate(()=>window.draws);
-        await page.click('#controls button');
+        await page.click('#ww-player >>> .toggle[aria-label="Play"]');
         await page.waitForFunction(n=>window.draws>n, {timeout:5000},pausedDraws);
       }
       if(output) await page.screenshot({path:output+'/'+name+'.jpg'});

@@ -17,7 +17,8 @@ export class Viewer{
   private keys=new Set<string>();private motion=false;private hovering=false;private reduced=matchMedia('(prefers-reduced-motion: reduce)');
   private resize:ResizeObserver;private controller=new AbortController();private frame=0;private last=0;private time=0;private dirty=true;private disposed=false;private failed=false;
   private pointers=new Set<number>();private pointer:number|null=null;private startX=0;private startY=0;private startPose=new THREE.Vector2();private dragging=false;private aspect=5/7;
-  constructor(private host:HTMLElement,private report:(message:string)=>void){
+  private tapped=false;
+  constructor(private host:HTMLElement,private report:(message:string)=>void,private advance:()=>void){
     this.renderer=new THREE.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true});
     this.renderer.setClearColor(0x000000,0);this.renderer.outputColorSpace=THREE.LinearSRGBColorSpace;
     this.camera.position.z=8;
@@ -53,24 +54,29 @@ export class Viewer{
     if(this.pointers.size||this.hit(e.clientX,e.clientY)){
       this.pointers.add(e.pointerId);this.host.setPointerCapture(e.pointerId);
       if(this.pointers.size>1){this.pointer=null;this.dragging=false;this.hovering=false;return;}
-      this.pointer=e.pointerId;this.startX=e.clientX;this.startY=e.clientY;this.startPose.copy(this.pose);this.target.copy(this.pose);this.dragging=e.pointerType!=='touch';this.hovering=true;
+      this.tapped=true;this.pointer=e.pointerId;this.startX=e.clientX;this.startY=e.clientY;this.startPose.copy(this.pose);this.target.copy(this.pose);this.dragging=e.pointerType!=='touch';this.hovering=true;
     }
   };
   private move=(e:PointerEvent)=>{
     if(this.pointers.size>1)return;
     if(this.pointer===e.pointerId){
       const dx=e.clientX-this.startX,dy=e.clientY-this.startY;
+      if(Math.hypot(dx,dy)>=8)this.tapped=false;
       if(!this.dragging){if(Math.hypot(dx,dy)<8)return;if(Math.abs(dx)<Math.abs(dy)*1.2){this.pointer=null;this.hovering=false;return;}this.dragging=true;}
       this.target.set(clamp(this.startPose.x+dx*.003,-.58,.58),clamp(this.startPose.y-dy*.003,-.5,.5));this.wake();
     }else if(!this.pointers.size&&e.pointerType!=='touch'&&this.hit(e.clientX,e.clientY)){
       this.hovering=true;this.target.set(clamp(this.ndc.x*.675,-.5,.5),clamp(this.ndc.y*.55,-.42,.42));this.wake();
     }else if(!this.pointers.size&&this.hovering)this.leave();
   };
-  private up=(e:PointerEvent)=>{this.pointers.delete(e.pointerId);if(this.host.hasPointerCapture(e.pointerId))this.host.releasePointerCapture(e.pointerId);if(this.pointer===e.pointerId){this.pointer=null;this.dragging=false;}if(!this.pointers.size){this.hovering=false;this.wake();}};
+  private up=(e:PointerEvent)=>{
+    if(e.type==='pointerup'&&this.pointer===e.pointerId&&this.tapped&&
+       Math.hypot(e.clientX-this.startX,e.clientY-this.startY)<8&&this.hit(e.clientX,e.clientY))this.advance();
+    this.tapped=false;
+    this.pointers.delete(e.pointerId);if(this.host.hasPointerCapture(e.pointerId))this.host.releasePointerCapture(e.pointerId);if(this.pointer===e.pointerId){this.pointer=null;this.dragging=false;}if(!this.pointers.size){this.hovering=false;this.wake();}};
   private lost=(e:PointerEvent)=>{if(e.target===this.host&&this.pointers.has(e.pointerId))this.up(e);};
   private leave=()=>{if(this.pointers.size)return;this.hovering=false;this.target.set(.12,-.1);this.wake();};
   private cancel=()=>{this.keys.clear();this.pointer=null;this.dragging=false;this.hovering=false;const pointers=[...this.pointers];this.pointers.clear();for(const id of pointers)if(this.host.hasPointerCapture(id))this.host.releasePointerCapture(id);};
-  private key=(e:KeyboardEvent)=>{const k=e.key;if(k.toLowerCase()==='r'){e.preventDefault();this.reset();return;}if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(k))return;e.preventDefault();this.keys.add(k);if(k==='ArrowLeft')this.target.x-=.08;if(k==='ArrowRight')this.target.x+=.08;if(k==='ArrowUp')this.target.y+=.08;if(k==='ArrowDown')this.target.y-=.08;this.target.x=clamp(this.target.x,-.58,.58);this.target.y=clamp(this.target.y,-.5,.5);this.wake();};
+  private key=(e:KeyboardEvent)=>{const k=e.key;if(k==='Enter'){if(!e.repeat)this.advance();return;}if(k.toLowerCase()==='r'){e.preventDefault();this.reset();return;}if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(k))return;e.preventDefault();this.keys.add(k);if(k==='ArrowLeft')this.target.x-=.08;if(k==='ArrowRight')this.target.x+=.08;if(k==='ArrowUp')this.target.y+=.08;if(k==='ArrowDown')this.target.y-=.08;this.target.x=clamp(this.target.x,-.58,.58);this.target.y=clamp(this.target.y,-.5,.5);this.wake();};
   private keyUp=(e:KeyboardEvent)=>{if(this.keys.delete(e.key))this.wake();};
   private releaseKeys=()=>{this.keys.clear();this.wake();};
   private visibility=()=>{this.cancel();if(document.hidden){cancelAnimationFrame(this.frame);this.frame=0;this.last=0;}else this.wake();};

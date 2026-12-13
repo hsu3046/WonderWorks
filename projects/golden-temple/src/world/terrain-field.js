@@ -85,7 +85,7 @@ export function segInfo(from, to, width) {
 // ---------------------------------------------------------------------------
 // createField(L): everything the terrain needs to know about the site.
 // ---------------------------------------------------------------------------
-export function createField(L) {
+export function createField(L, grid) {
   const R = L.corridor.rect;
   const C = [(R.minX + R.maxX) / 2, (R.minZ + R.maxZ) / 2];
   const HX = (R.maxX - R.minX) / 2, HZ = (R.maxZ - R.minZ) / 2;
@@ -531,8 +531,12 @@ export function createField(L) {
   // ---- gridded fields for fast sampling + GPU mask -----------------------
   const CELL = 0.2;
   const NX = Math.round((DOM.maxX - DOM.minX) / CELL) + 1, NZ = Math.round((DOM.maxZ - DOM.minZ) / CELL) + 1;
-  const gPath = new Float32Array(NX * NZ), gPond = new Float32Array(NX * NZ), gMoss = new Float32Array(NX * NZ), gSoil = new Float32Array(NX * NZ), gRake = new Float32Array(NX * NZ), gH = new Float32Array(NX * NZ);
-  for (let j = 0; j < NZ; j++) {
+  const {gPath,gPond,gMoss,gSoil,gRake,gH} = grid ?? {
+    gPath:new Float32Array(NX*NZ), gPond:new Float32Array(NX*NZ),
+    gMoss:new Float32Array(NX*NZ), gSoil:new Float32Array(NX*NZ),
+    gRake:new Float32Array(NX*NZ), gH:new Float32Array(NX*NZ),
+  };
+  if(!grid) for (let j = 0; j < NZ; j++) {
     const z = DOM.minZ + j * CELL;
     for (let i = 0; i < NX; i++) {
       const x = DOM.minX + i * CELL;
@@ -555,7 +559,7 @@ export function createField(L) {
   const inDom = (x, z) => x >= DOM.minX && x <= DOM.maxX && z >= DOM.minZ && z <= DOM.maxZ;
   const mossAt = (x, z) => (inDom(x, z) ? sampleGrid(gMoss, x, z) : sdMoss(x, z));
   const soilAt = (x, z) => (inDom(x, z) ? sampleGrid(gSoil, x, z) : sdSoil(x, z));
-  for (let j = 0; j < NZ; j++) {
+  if(!grid) for (let j = 0; j < NZ; j++) {
     const z = DOM.minZ + j * CELL;
     for (let i = 0; i < NX; i++) { const x = DOM.minX + i * CELL; gH[j * NX + i] = groundHeight(x, z, gMoss[j * NX + i], gPond[j * NX + i]); }
   }

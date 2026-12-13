@@ -1,5 +1,5 @@
 import { nativeShader } from './native-shader';
-// SPDX-License-Identifier: GPL-3.0-only — Copyright 2026 KnowAI
+// SPDX-License-Identifier: GPL-3.0-only — Copyright 2026 AIB Inc.
 import { BackSide, DataTexture, LinearFilter, RedFormat, DoubleSide, IcosahedronGeometry, InstancedMesh, Mesh, MeshBasicNodeMaterial, Object3D, PlaneGeometry, Scene, SphereGeometry } from 'three/webgpu';
 import { Fn, float, instanceIndex, normalWorld, positionLocal, positionWorld, sin, smoothstep, texture, uv, vec3 } from 'three/tsl';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';

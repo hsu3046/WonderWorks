@@ -1,4 +1,4 @@
-# Skyglider
+# Flying Squirrel
 
 A flying-squirrel journey through an alpine fantasy valley. Original browser study inspired by the supplied `halJf1qJTKzrYRpJ.mp4` reference.
 
@@ -12,7 +12,7 @@ npm ci
 npm run dev
 ```
 
-Open **http://127.0.0.1:4182/**. This worktree already has an APFS copy of the existing project dependencies; no packages were installed for this implementation. Standalone build: `npm run build`; numerical safety checks: `npm test`.
+Open **http://127.0.0.1:4182/**. Standalone build: `npm run build`; numerical safety checks: `npm test`.
 
 ## Explore
 
@@ -35,7 +35,7 @@ The initial state respects reduced motion. Hidden tabs and explicit pause stop t
 
 This is a focused visual flight experience. Manual climbing controls, collecting items, combat, a complete game physics system, physical fur simulation and the reference's original assets are not implemented. Water uses approximate reflections and procedural flow, rather than a full fluid simulation.
 
-The project is standalone and is not added to the production gallery. Research, design decisions and validation: `../../docs/skyglider/`.
+The gallery lists this project as Flying Squirrel. Research, design decisions and validation: `../../docs/skyglider/`.
 
 ## Assets
 

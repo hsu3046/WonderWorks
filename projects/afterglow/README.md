@@ -1,4 +1,4 @@
-# Afterglow
+# Before the Last Light Fades
 
 A 40-second drive along a mountain lake. The interactive scene requires a WebGPU-capable browser and a hardware adapter.
 

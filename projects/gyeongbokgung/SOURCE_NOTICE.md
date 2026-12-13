@@ -13,6 +13,6 @@ Huimun (희문) from Jongmyo Jeryeak (종묘제례악). All four recordings are 
 
 - The Metropolitan Museum of Art, public domain. [Tiger insignia](https://www.metmuseum.org/art/collection/search/49596) and [cranes](https://www.metmuseum.org/art/collection/search/49599).
 - Royal Palaces and Tombs Center, KOGL Type 1. [Geunjeongjeon (근정전)](https://royal.khs.go.kr/user/board/R101020000_view_storyBoard.ajax?id=20231025073425298233&siteCode=ROYAL) 5675 and [Gyeonghoeru (경회루)](https://royal.khs.go.kr/user/board/R101020000_view_storyBoard.ajax?id=20231025073255005504&siteCode=ROYAL) 5717, 5718 and 5721.
-- See [research notes](REFERENCE.md) for the 1930 records B004543, B004580, B004607–610 and B004613, the photographs by Ogawa and Lowell, and the Irworobongdo (일월오봉도) screen.
+- See [research notes](../../docs/gyeongbokgung/REFERENCE.md) for the 1930 records B004543, B004580, B004607–610 and B004613, the photographs by Ogawa and Lowell, and the Irworobongdo (일월오봉도) screen.
 - [Poly Haven](https://polyhaven.com), CC0. Kloofendal 48d Partly Cloudy Pure Sky, Kloppenheim 01 Pure Sky, Rock Face 03 and Wood Table 001.
-- The four wide panoramas, two closer ridge views, two woodland layers and painted material samples are generated interpretations. See source/PROMPTS.md.
+- The four wide panoramas, two closer ridge views, two woodland layers and painted material samples are generated interpretations. See [artwork prompts](PROMPTS.md).

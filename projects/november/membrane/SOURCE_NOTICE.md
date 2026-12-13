@@ -1,4 +1,4 @@
-# Membrane
+# Cell Under Pressure
 
 Reference by [grgrdvrt on X](https://x.com/grgrdvrt/status/2123708110942650431).
 

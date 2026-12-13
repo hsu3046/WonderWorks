@@ -1,4 +1,4 @@
-# Local realtime optimizations
+# When the Maples Burn · Local realtime optimizations
 
 Original Golden Temple © Leon Lin, MIT. See LICENSE. Original attribution and source are preserved.
 
@@ -15,7 +15,7 @@ Default dev/preview enables realtime optimizations. `?opt=0` selects the origina
 - `core/metrics.js`: optional `?bench=1` diagnostic; no measurements uploaded.
 - Existing main, sky, post, lighting and world modules: realtime integration, ownership/cleanup and hot-loop allocation improvements.
 
-Controls: Pause/Play, Free camera, Balanced/High detail; 1–0 selects shots, Space pauses, drag orbits. High detail fixes rendering resolution at 100%; it does not disable LOD or sky caches. Balanced adjusts 65–100% during playback and returns to full resolution on pause. Eight consecutive 100–500 ms frame intervals trigger the existing 65% floor, subject to the four-second resize cooldown. Recovery stays gradual. Balanced alternates sun shadows and planar reflections only while playing with a stationary free camera. High detail disables this alternation. The pond overview opens in free camera mode and key 1 retains the lantern close-up. `?opt=0` is the full original comparison path.
+Controls: Pause/Play, Free camera, Balanced/High detail; 1–0 selects shots, Space pauses, drag orbits. High detail fixes rendering resolution at 100%; it does not disable LOD or sky caches. Balanced adjusts the stationary camera between 65% and 100% of the preview buffer during playback. and returns to full resolution on pause. Eight consecutive 100–500 ms frame intervals trigger the existing 65% floor, subject to the four-second resize cooldown. Recovery stays gradual. Balanced alternates sun shadows and planar reflections only while playing with a stationary free camera. High detail disables this alternation. The pond overview opens in free camera mode and key 1 retains the lantern close-up. `?opt=0` is the full original comparison path.
 
 Only viewport changes resize the canvas. Adaptive playback adjusts the internal scene and reflection targets, and the existing final pass draws to the stable canvas. LOD and indoor particle sizes follow the internal height.
 
@@ -25,3 +25,21 @@ Validation and limitations: ../../docs/golden-temple/OPTIMIZATION_RESULTS.md.
 
 
 Golden Temple — Original code by [@LexnLin](https://x.com/LexnLin) (Leon Lin), as identified by the project owner. Upstream: https://github.com/Leonxlnx/golden-temple. Original MIT license retained. Local realtime adaptations © 2026 AIB Inc., GNU GPL v3. Gallery poster captured from the locally rendered scene.
+
+## Gallery orbit update
+
+Balanced starts at 85% of a viewport-sized buffer capped at 1920 × 1080 pixels in total. The stationary architecture pass resolves 4× MSAA before reuse. Dragging caps the world pass at 530,000 pixels and playing a moving shot caps it at 620,000. The free camera returns to its adaptive budget 350 ms after input stops. Load with `?detail=high` for the 2048px map and 4x MSAA. The live detail switch changes resolution, geometry density and refresh policy without recreating the renderer. Eligible indexed meshes use the MeshoptSimplifier bundled with Three.js. A free orbit reuses the previous reflection with its stored projection between refreshes. Shot playback and paused inspection still invalidate on view changes.
+
+In a local 1352×695 Chromium run, 36 moving frame intervals averaged 124 ms before and 60 ms after the orbit and geometry changes. This is a short local sample, not a frame rate guarantee.
+
+## December 2026 · Interactive preview
+
+The live viewer groups distant forest instances by direction and builds bounded meshoptimizer index variants for repeated tiles and merged surfaces. Balanced mode reduces reflection-only details and schedules shadow refreshes independently of water animation. For a stationary free camera the preview caches opaque architecture with its depth buffer. Animated geometry, post-processing and water remain live. Camera and projection changes, resizing, full-detail mode and shadow refreshes invalidate reuse. Capture paths retain the authored renderer.
+
+Run `node scripts/measure-maples.mjs 4175` from the repository root against the built gallery. The [local audit](../../docs/FULL-AUDIT-REPORT.md) records viewport, timing method, startup cost and camera movement results.
+
+## Preview startup
+
+The preview computes terrain, vegetation and geometry simplification in workers when supported. Low-core machines and blocked workers retain local builders. Only fixed indoor reflections use the compressed RGBA16F maps in public/generated/probes. Each comes from the project's own hall or interior and has 384 × 512 texels. Missing maps or unsupported decompression trigger live generation. The sky and pond still use the active world.
+
+After changing indoor lighting or architecture, rebuild the local gallery and serve it on port 4175. Run `node projects/golden-temple/tools/bake-probes.mjs /tmp/wonderworks-new-probes` from the root, using a fresh output directory. The script opens the live probe path with `?liveprobes`. Inspect both images in the scene before replacing the shipped files. Run `npm test --prefix projects/golden-temple` to check the binary layout.

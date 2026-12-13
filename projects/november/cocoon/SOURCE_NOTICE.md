@@ -1,4 +1,4 @@
-# Cocoon
+# Silk Lanterns
 
 Reference by [akella on X](https://x.com/akella/status/2125917117526540700).
 

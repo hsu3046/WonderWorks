@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-3.0-only — Copyright 2026 KnowAI
+// SPDX-License-Identifier: GPL-3.0-only — Copyright 2026 AIB Inc.
 import type { Node } from 'three/webgpu';
 import type { CodeNodeInclude } from 'three/src/nodes/code/CodeNode.js';
 import { wgslFn } from 'three/tsl';

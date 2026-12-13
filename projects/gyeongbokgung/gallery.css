@@ -1,0 +1,63 @@
+/* SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc. */
+#palace-archive {
+  max-width:1080px;margin:0 auto 6px;color:#fff;pointer-events:auto;
+  font:500 12px/1.3 var(--ww-type);text-shadow:0 1px 5px #000;
+}
+#palace-archive .archive-strip {
+  display:grid;grid-auto-flow:column;grid-auto-columns:minmax(85px,1fr);
+  overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;gap:10px;padding:4px;
+}
+#palace-archive .archive-strip::-webkit-scrollbar {display:none}
+#palace-archive button {
+  padding:0;border:0;background:transparent;color:inherit;font:inherit;text-shadow:inherit;
+  text-align:center;cursor:pointer;white-space:nowrap;
+}
+#palace-archive img {
+  display:block;width:100%;height:clamp(48px,7.5vh,72px);object-fit:cover;margin-bottom:7px;
+  border-radius:6px;box-shadow:inset 0 0 0 1px #fff4,0 2px 12px #0003;
+  opacity:.77;transition:opacity .18s;
+}
+#palace-archive :is(button:hover,button:focus-visible,[aria-current]) img {opacity:1;outline:2px solid #fff;outline-offset:1px}
+#palace-archive button[aria-current] img {outline-color:#ff9460}
+#palace-reader {
+  width:min(940px,94vw);max-width:none;max-height:92dvh;margin:auto;padding:0;
+  background:#1b1c1e;color:#f9f3ea;border:1px solid #ffffff30;border-radius:16px;
+  font:400 15px/1.58 var(--ww-type);box-shadow:0 24px 90px #0008;overscroll-behavior:contain;
+}
+#palace-reader::backdrop {background:#0c0b0ac2;backdrop-filter:blur(7px)}
+#palace-reader .plate-layout {display:grid;grid-template-columns:1.2fr 1fr}
+#palace-reader .plate-image {display:grid;place-items:center;background:#101113;cursor:zoom-in}
+#palace-reader img {display:block;width:100%;height:auto;max-height:68dvh;object-fit:contain}
+#palace-reader section {padding:24px 28px 28px;display:flex;flex-direction:column;min-width:0}
+#palace-reader header,#palace-reader footer {display:flex;align-items:center;gap:9px}
+#palace-reader header {justify-content:space-between}
+#palace-reader .plate-index {color:#ffb38a;font-size:11px;font-weight:600;letter-spacing:.12em;text-transform:uppercase}
+#palace-reader h2 {font:500 clamp(23px,2.4vw,32px)/1.2 Georgia,serif;margin:24px 0 12px;letter-spacing:-.025em}
+#palace-reader p {margin:0 0 18px;color:#e3dfd9}
+#palace-reader .plate-source {color:#c3bdb5;font-size:12px;text-underline-offset:3px}
+#palace-reader footer {margin-top:auto;padding-top:32px;justify-content:space-between}
+#palace-reader button {
+  display:grid;place-content:center;flex:none;width:40px;height:40px;padding:0;background:none;color:inherit;
+  cursor:pointer;border-radius:30px;border:1px solid #ffffff40;font:400 24px/1 var(--ww-type);
+}
+#palace-reader .plate-play {width:auto;padding:0 clamp(8px,3vw,16px);background:#fff1e4;color:#211913;font:600 13px var(--ww-type);white-space:pre}
+#palace-reader button:hover {color:#1b1c1e;background:#ffb38a}
+#palace-reader :focus-visible {outline:2px solid #ffb38a;outline-offset:2px}
+@media(max-width:700px){
+  #palace-reader .plate-layout {grid-template-columns:1fr}
+  #palace-reader img {max-height:32dvh}
+  #palace-reader section {padding:14px 18px 20px}
+  #palace-reader h2 {margin:12px 0}
+  #palace-reader footer {padding-top:20px}
+}
+@media(max-height:500px){
+  #palace-archive img {height:36px;margin-bottom:4px}
+  #palace-archive {font-size:11px;margin-bottom:0}
+}
+
+#palace-view {
+  display:block;position:absolute;inset:0;width:100%;height:100%;touch-action:none;
+  cursor:grab;user-select:none;-webkit-user-select:none;
+}
+#palace-view:active {cursor:grabbing}
+#stage #error {z-index:100;background:#181819de;padding:14px 0}

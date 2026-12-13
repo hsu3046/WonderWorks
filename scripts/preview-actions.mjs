@@ -58,7 +58,7 @@ export async function direct(id,page,wait){
    move(.2,540,390,62,6,3000);
    at(3.6,press,'3');move(4.2,610,400,-70,-10,2800);
    at(7.4,press,'5');move(8.2,600,400,36,5,2400);
-   select(11,'#next');move(11.9,600,400,-17,0,2400);
+   select(11,'aside button',5);move(11.9,600,400,-17,0,2400);
    at(14.9,press,'6');move(15.6,600,400,-86,-8,2700);
    at(18.6,press,'7');move(19.3,605,405,52,4,2300);
    at(22,press,'8');move(22.8,610,400,-14,0,2600);
@@ -84,9 +84,9 @@ export async function direct(id,page,wait){
      await click('#panel .close');
    };
    await wait(1000);
-   at(3,follow,'흰동가리');at(8.5,light,1);
-   at(12,follow,'엔젤피시');at(17.5,light,2);
-   at(21,follow,'피라미');at(26,light,0);
+   at(3,follow,'Ocellaris clownfish');at(8.5,light,1);
+   at(12,follow,'Freshwater angelfish');at(17.5,light,2);
+   at(21,follow,'Pale Chub (male, blue-green)');at(26,light,0);
    break;
  }
  case 'afterglow':
@@ -103,7 +103,8 @@ export async function direct(id,page,wait){
  case 'christmas': case 'kyoto':
    await ready();await page.click('#play');await hide('.ui,#tools,#toast,#transport');break;
  case 'gyeongbokgung':
-   await page.addStyleTag({content:'#film{position:fixed;inset:0;z-index:100;width:100vw;height:100vh;object-fit:contain;background:black}'});
+   await page.waitForSelector('#stage[data-renderer="webgl"]',{timeout:60000});
+   await hide('#ww-player,#ww-signature,#ww-sound');
    await page.evaluate(async()=>{
      const film=document.querySelector('#film');
      film.muted=true;film.controls=false;film.currentTime=19;await film.play();
@@ -129,10 +130,10 @@ export async function direct(id,page,wait){
      at(t+7.4,press,'Space');hold(t+8.4,'ArrowRight',.88);
    }break;
  case 'cocoon':
-   await click('#controls button',2);
-   select(3,'#controls button',1);select(8,'#controls button',1);
-   at(10,()=>page.mouse.click(600,410));move(13,540,420,234,90,3000);
-   select(19,'#controls button',1);select(25,'#controls button',1);break;
+   await click('#controls button',1);
+   await page.mouse.move(600,410);
+   for(const t of [3,8,19,25])at(t,()=>page.mouse.wheel({deltaY:t===3||t===19?-600:600}));
+   at(10,()=>page.mouse.click(600,410));move(13,540,420,234,90,3000);break;
  case 'cd-collection':
    for(const [i,k] of [0,1,2,3].entries()){
      const t=i*7.5;select(t,'#controls button',k);
@@ -166,7 +167,6 @@ export async function direct(id,page,wait){
    for(let i=0;i<4;i++){
      const t=i*7.5;select(t,'#controls button',i);move(t+.4,600,390,126,-80,860);
      move(t+2,645,445,-275,143,850);move(t+4,455,335,341,-180,1100);
-     select(t+6.8,'#controls button',4);
    }break;
 
  case 'shabon':
@@ -203,12 +203,12 @@ export async function direct(id,page,wait){
    break;
  case 'lightning':
    await hide('header,.identity,.instruments,.stage-label,footer,.actions,.gesture,.instructions');
-   at(0,input,'#branching',.93);select(9,'[data-ground]',1);select(18,'[data-ground]',0);
+   at(0,input,'#branching',.93);
    for(const t of [.2,2,5,8,10,13,16,18.4,22,24,26,28.5])select(t,'#strike');
    move(2.5,600,400,240,110,2100);move(10.5,660,420,-340,-100,2200);
    move(19,480,400,210,-120,2000);break;
  case 'foliage':
-   await click('#hide');await click('#orbit');
+   await click('#hide');
    select(0,'[data-season]',3);at(2,input,'#wind',.9);
    for(let i=0;i<100;i++)at(3+i*.055,input,'#year',.73+i*.002);
    select(9,'[data-season]',0);at(11,input,'#hour',17.5);
@@ -216,15 +216,15 @@ export async function direct(id,page,wait){
    select(22,'[data-season]',2);select(23,'[data-weather]',2);
    select(27,'[data-weather]',0);select(27.4,'[data-season]',3);break;
  case 'harbor':
-   await ready();await hide('header,footer,aside,.hud,.helm-pad,#show-ui');
+   await ready();await hide('header,footer,aside,.hud,#show-ui');
    select(.4,'[data-camera=wildlife]');select(10,'[data-weather=rain]');
    select(11,'[data-camera=pier]');select(16,'[data-weather=moon]');
    select(17,'[data-camera=drift]');select(22,'[data-weather=dawn]');
    select(23,'[data-camera=overview]');break;
  case 'pond':
    await ready();await wait(4300);await hide('#ui,#notice');
-   select(.4,'#feed');select(3,'[data-view=waterline]');select(8,'[data-view=dive]');
-   select(10,'#feed');select(16,'[data-view=lilies]');select(20,'[data-mood=rain]');
+   select(3,'[data-view=waterline]');select(8,'[data-view=dive]');
+   select(16,'[data-view=lilies]');select(20,'[data-mood=rain]');
    select(23,'[data-view=garden]');select(26,'[data-mood=dusk]');break;
  case 'skyglider':
    await ready();await hide('#notice');await click('#takeoff');await click('#cinema');

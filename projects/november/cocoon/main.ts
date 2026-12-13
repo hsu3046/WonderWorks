@@ -163,7 +163,7 @@ run(() => {
     paused = matchMedia('(prefers-reduced-motion:reduce)').matches;
   let offsetX = 0,
     offsetY = 0,
-    macro = false,
+    magnification = 0,
     travel = 0,
     selected = cocoons[0]!;
   const target = new T.Vector3();
@@ -174,13 +174,12 @@ run(() => {
     play.textContent = paused ? 'Play' : 'Pause';
     invalidate();
   }
-  const lens = btn('Macro', () => {
-    macro = !macro;
-    cut = true;
-    lens.setAttribute('aria-pressed', String(macro));
+  canvas.addEventListener('wheel', (event) => {
+    event.preventDefault();
+    const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? canvas.clientHeight : 1;
+    magnification = clamp(magnification - event.deltaY * unit / 650, -0.35, 1);
     invalidate();
-  });
-  lens.setAttribute('aria-pressed', 'false');
+  }, { passive: false });
   function seek(value: number) {
     time = value;
     cut = true;
@@ -190,7 +189,7 @@ run(() => {
     invalidate();
   }
   btn('Replay', () => {
-    offsetX = offsetY = 0;
+    offsetX = offsetY = magnification = 0;
     selected = cocoons[0]!;
     seek(0);
     pause(false);
@@ -315,10 +314,11 @@ run(() => {
       const ease = cut ? 1 : paused ? 0 : 1 - Math.exp(-3.8 * frameTime);
       cut = false;
       target.lerp(focus.support.position, ease);
-      const zoom = macro ? 1 : 0.11 + 0.63 * portrait;
-      const z = macro ? target.z + 3.18 + portrait * 1.26 : 5.18 + portrait * 1.8;
-      const panX = offsetX * (macro ? 0.48 : 1.4),
-        panY = offsetY * (macro ? 0.46 : 1.16);
+      const mix = (wide: number, close: number) => T.MathUtils.lerp(wide, close, magnification);
+      const zoom = mix(0.11 + 0.63 * portrait, 1);
+      const z = mix(5.18 + portrait * 1.8, target.z + 3.18 + portrait * 1.26);
+      const panX = offsetX * mix(1.4, 0.48),
+        panY = offsetY * mix(1.16, 0.46);
       const aimX = target.x * zoom,
         aimY = target.y * zoom;
       camera.position.set(aimX + panX + 0.27 * Math.sin(turns), aimY + panY + 0.12 * Math.cos(turns), z);

@@ -22,7 +22,7 @@ run(() => {
   const renderer = webgl(),
     scene = new T.Scene(),
     camera = new T.OrthographicCamera();
-  scene.background = new T.Color('#e5e4e2');
+  scene.background = new T.Color('#051019');
   camera.position.z = 12;
   let seed = 1937,
     rng = random(seed),
@@ -47,12 +47,12 @@ run(() => {
     tiltX = 0.08,
     tiltY = 0.08;
   const N = 88,
-    S = 896,
+    S = 1280,
     half = S / 2;
   const underlay = tex(S, S, (c) => {
-    const grad = c.createRadialGradient(400, 400, 20, 445, 445, 595);
-    grad.addColorStop(0, '#f0efed');
-    grad.addColorStop(1, '#d9d9d8');
+    const grad = c.createRadialGradient(half, half, 20, half, half, half);
+    grad.addColorStop(0, '#163942');
+    grad.addColorStop(1, '#051019');
     c.fillStyle = grad;
     c.fillRect(0, 0, S, S);
     for (let i = 0; i < 43; i++) {
@@ -64,9 +64,9 @@ run(() => {
       c.rotate(rng() * 6);
       c.scale(1, 0.32 + rng() * 0.4);
       const haze = c.createRadialGradient(0, 0, r * 0.2, 0, 0, r);
-      haze.addColorStop(0, '#73636a14');
-      haze.addColorStop(0.76, '#75636855');
-      haze.addColorStop(1, '#71676a00');
+      haze.addColorStop(0, '#73ece914');
+      haze.addColorStop(0.76, '#86dbda25');
+      haze.addColorStop(1, '#71e8fa00');
       c.fillStyle = haze;
       c.fillRect(-r, -r, r * 2, r * 2);
       c.restore();
@@ -75,7 +75,7 @@ run(() => {
       const x = rng() * S,
         y = rng() * S,
         r = rng() ** 4 * 3.4 + 0.26;
-      c.strokeStyle = 'rgba(87,73,85,' + (0.08 + rng() * 0.22) + ')';
+      c.strokeStyle = 'rgba(117,202,213,' + (0.03 + rng() * 0.10) + ')';
       c.beginPath();
       c.ellipse(x, y, r * (1 + rng()), r, rng() * 6, 0, Math.PI * 2);
       c.stroke();
@@ -83,12 +83,12 @@ run(() => {
   });
   const tissue = tex(600, 440, (c) => {
     const r = random(902);
-    c.fillStyle = '#b573be';
+    c.fillStyle = '#155863';
     c.fillRect(0, 0, 600, 440);
     for (let i = 0; i < 40000; i++) {
       const a = r(),
         w = 0.4 + r() ** 4 * 13;
-      c.fillStyle = a < 0.55 ? 'rgba(83,33,104,.11)' : 'rgba(249,197,245,.15)';
+      c.fillStyle = a < 0.55 ? 'rgba(0,27,50,.15)' : 'rgba(111,242,202,.11)';
       c.beginPath();
       c.ellipse(r() * 600, r() * 440, w, w * (0.24 + r() * 0.71), r() * 6, 0, Math.PI * 2);
       c.fill();
@@ -97,7 +97,7 @@ run(() => {
       const x = r() * 600,
         y = r() * 440,
         w = 2 + r() ** 2 * 20;
-      c.strokeStyle = 'rgba(93,36,103,.28)';
+      c.strokeStyle = 'rgba(99,222,202,.28)';
       c.lineWidth = 0.5 + r();
       c.beginPath();
       c.ellipse(x, y, w, w * 0.6, r() * 6, 0, Math.PI * 2);
@@ -109,7 +109,8 @@ run(() => {
   const ctx = output.getContext('2d')!;
   const map = new T.CanvasTexture(output);
   map.colorSpace = T.SRGBColorSpace;
-  map.anisotropy = 4;
+  map.generateMipmaps = false;
+  map.minFilter = T.LinearFilter;
   const slide = mesh(
     scene,
     new T.PlaneGeometry(10, 10),
@@ -163,11 +164,22 @@ run(() => {
   }
   function split(i: number) {
     if (tear >= 0) return;
+    demonstrate = false;
     tear = (i + N) % N;
     held = -1;
     deadTime = 0;
   }
+  // One short, reversible stretch teaches the interaction without overlay text.
+  let demonstrate = !matchMedia('(prefers-reduced-motion: reduce)').matches;
   function physics(dt: number) {
+    if (demonstrate && tear < 0) {
+      const u = clamp((age - 0.35) / 2.4, 0, 1);
+      held = u > 0 && u < 1 ? 8 : -1;
+      stretch = 0.79 * Math.sin(Math.PI * u) ** 2;
+      tx = nodes[8]!.ox + stretch * 1.25;
+      ty = nodes[8]!.oy + stretch * 0.88;
+      if (u === 1) demonstrate = false;
+    }
     const h = dt / 3, dragFactor = Math.exp(-3.3 * h);
     for (let step = 0; step < 3; step++) {
       const pressure = tear < 0 ? (restArea - area()) * 1.8 : 0;
@@ -186,6 +198,11 @@ run(() => {
           n.vy += dy * k * h;
           b.vx -= dx * k * h;
           b.vy -= dy * k * h;
+        }
+        if (tear >= 0 && (i === tear || i === (tear + 1) % N)) {
+          const impulse=(i === tear ? -1 : 1)*Math.exp(-deadTime*4)*18;
+          n.vx -= n.oy*impulse*h;
+          n.vy += n.ox*impulse*h;
         }
         const wobble = 0.033 * Math.sin(age * 1.6 + i * 0.26),
           loss = tear < 0 ? 1 : Math.exp(-deadTime * 0.24);
@@ -227,7 +244,7 @@ run(() => {
     const tint = tear < 0 ? 1 : Math.max(0.23, 1 - deadTime * 0.11);
     ctx.globalAlpha = tint;
     curve(0.981);
-    ctx.fillStyle = '#ad71b5';
+    ctx.fillStyle = '#15464d';
     ctx.fill();
     ctx.save();
     ctx.clip();
@@ -248,6 +265,16 @@ run(() => {
       0,
     );
     ctx.drawImage(tissue.image, -S / 2, -S / 2, S, S);
+    ctx.save();
+    ctx.scale(1,0.51);
+    const body=ctx.createRadialGradient(-80,-88,0,0,0,325);
+    body.addColorStop(0,'#9dffe54a');
+    body.addColorStop(.7,'#0e30384a');
+    body.addColorStop(.92,'#04182792');
+    body.addColorStop(1,'#82fbdd80');
+    ctx.fillStyle=body;
+    ctx.fillRect(-640,-1280,1280,2560);
+    ctx.restore();
     ctx.restore();
     const flow = Math.sin(age * 0.8) * 0.09;
     for (const [i, o] of organelles.entries()) {
@@ -263,12 +290,12 @@ run(() => {
       if (o.kind === 0) {
         ctx.beginPath();
         ctx.ellipse(0, 0, size, size * 0.64, 0, 0, 6.283);
-        ctx.fillStyle = '#db9fdb99';
+        ctx.fillStyle = '#9affda60';
         ctx.fill();
-        ctx.strokeStyle = '#8c579e';
+        ctx.strokeStyle = '#81edd995';
         ctx.stroke();
       } else if (o.kind === 1) {
-        ctx.strokeStyle = '#713b81';
+        ctx.strokeStyle = '#0b3545';
         ctx.beginPath();
         for (let j = 0; j < 30; j++) {
           const u = j / 29;
@@ -279,7 +306,7 @@ run(() => {
         }
         ctx.stroke();
       } else {
-        ctx.fillStyle = '#723f8c99';
+        ctx.fillStyle = '#a4ffe6ac';
         ctx.beginPath();
         ctx.ellipse(0, 0, size * 0.4, size * 0.23, 0, 0, 6.28);
         ctx.fill();
@@ -293,27 +320,33 @@ run(() => {
     ctx.save();
     ctx.translate(nx, ny);
     ctx.rotate(0.19);
-    ctx.scale(1, 0.78);
+    ctx.scale(1.38, 1.12);
+    ctx.shadowColor='#ff9f56';
+    ctx.shadowBlur=24;
     const g = ctx.createRadialGradient(-9, -6, 0, 0, 0, 41);
-    g.addColorStop(0, '#ad74b1');
-    g.addColorStop(0.8, '#9663a4');
-    g.addColorStop(1, '#4d2a64');
+    g.addColorStop(0, '#ffc679');
+    g.addColorStop(0.8, '#da694a');
+    g.addColorStop(1, '#71264b');
     ctx.fillStyle = g;
     ctx.beginPath();
     ctx.arc(0, 0, 39, 0, 6.283);
     ctx.fill();
+    ctx.shadowBlur=0;
+    ctx.strokeStyle='#ffe1a6';
+    ctx.lineWidth=1.6;
+    ctx.stroke();
     for (const [x, y, r] of [
       [9, 5, 8],
       [-15, -7, 6],
       [-1, -17, 4.8],
     ]) {
       ctx.beginPath();
-      ctx.fillStyle = '#572b67';
+      ctx.fillStyle = '#672442';
       ctx.ellipse(x!, y!, r!, r! * 0.84, 0.4, 0, 2 * Math.PI);
       ctx.fill();
     }
     for (let i = 0; i < 36; i++) {
-      ctx.fillStyle = i % 3 ? '#703e866e' : '#542560ad';
+      ctx.fillStyle = i % 3 ? '#ffcd8699' : '#8f3349ad';
       ctx.beginPath();
       ctx.arc(Math.sin(i * 61) * 26, Math.cos(i * 14) * 19, 0.8 + (i % 3), 0, 6.283);
       ctx.fill();
@@ -321,11 +354,14 @@ run(() => {
     ctx.restore();
     ctx.restore();
     curve(1, tear < 0);
-    ctx.strokeStyle = '#8c6c929e';
+    ctx.shadowColor='#41f3cf';
+    ctx.shadowBlur=16;
+    ctx.strokeStyle = '#29ad9caa';
     ctx.lineWidth = 12;
     ctx.stroke();
+    ctx.shadowBlur=0;
     curve(0.992, tear < 0);
-    ctx.strokeStyle = '#dbbfdc';
+    ctx.strokeStyle = '#baffed';
     ctx.lineWidth = 7;
     ctx.stroke();
     for (let i = 0; i < N; i++) {
@@ -333,6 +369,7 @@ run(() => {
         next = nodes[(i + 1) % N]!,
         dx = next.x - n.x,
         dy = next.y - n.y;
+      if (i === tear) continue;
       const len = Math.hypot(dx, dy) || 1,
         ax = dy / len,
         ay = -dx / len;
@@ -342,9 +379,9 @@ run(() => {
       ctx.rotate(Math.atan2(-dy, dx));
       ctx.beginPath();
       ctx.ellipse(0, 0, Math.max(1.7, (len * S) / 21), 3.1, 0, 0, Math.PI * 2);
-      ctx.fillStyle = '#efe3ef69';
+      ctx.fillStyle = '#60daca85';
       ctx.fill();
-      ctx.strokeStyle = '#6f4f7469';
+      ctx.strokeStyle = '#074454ad';
       ctx.lineWidth = 0.85;
       ctx.stroke();
       ctx.restore();
@@ -352,7 +389,7 @@ run(() => {
         const l = 0.1 + 0.2 * (0.5 + 0.5 * Math.sin(i * 42 + j * 11)),
           s = Math.sin(age * 1.3 + i + j) * 0.085;
         ctx.lineWidth = 0.72;
-        ctx.strokeStyle = '#64426b9e';
+        ctx.strokeStyle = '#95efd8ac';
         ctx.beginPath();
         ctx.moveTo(at(n.x), at(-n.y));
         ctx.quadraticCurveTo(
@@ -364,22 +401,28 @@ run(() => {
         ctx.stroke();
       }
     }
-    if (held >= 0 || tear >= 0) {
-      const grip = nodes[held >= 0 ? held : tear]!;
-      ctx.beginPath();
-      ctx.arc(at(grip.x), at(-grip.y), 16 + 9 * stretch, 0, Math.PI * 2);
-      ctx.strokeStyle = tear >= 0 || stretch > .8 ? '#a73550' : '#522d65';
-      ctx.lineWidth = 3;
-      ctx.stroke();
+    if (held >= 0) {
+      // Highlight just the loaded arc, keeping the rest of the membrane cool.
+      ctx.lineCap='round';
+      for(let k=-12;k<=12;k++){
+        const n=nodes[(held+k+N)%N]!, b=nodes[(held+k+1+N)%N]!;
+        const load=stretch*Math.exp(-k*k/55);
+        ctx.beginPath();
+        ctx.moveTo(at(n.x),at(-n.y));
+        ctx.lineTo(at(b.x),at(-b.y));
+        ctx.strokeStyle='rgba(255,165,57,'+Math.min(1,load*1.6)+')';
+        ctx.lineWidth=6+load*6;
+        ctx.stroke();
+      }
     }
     if (tear >= 0) {
       const n = nodes[tear]!,
         a = (2 * Math.PI * tear) / N,
-        d = Math.min(2.7, deadTime * 0.53);
+        d = Math.min(2.7, deadTime * 1.25);
       for (let i = 0; i < 125; i++) {
         const f = (i * 0.618) % 1,
           s = Math.sin(i * 792.26);
-        ctx.fillStyle = i % 3 ? '#a76aaf77' : '#774c8c91';
+        ctx.fillStyle = i % 3 ? '#77f7dbbb' : '#ffbc69dd';
         ctx.beginPath();
         ctx.ellipse(
           at(n.x + Math.cos(a) * d * f + s * 0.29 * d),
@@ -422,6 +465,7 @@ run(() => {
     pinch = 0;
   drag({
     start: (x, y, id) => {
+      demonstrate = false;
       fingers.set(id, [x, y]);
       if (fingers.size > 1) {
         held = -1;
@@ -462,7 +506,7 @@ run(() => {
         const p = local(x, y);
         tx = p.x + grabOffsetX;
         ty = p.y + grabOffsetY;
-        stretch = Math.min(1,Math.hypot(p.x - grabStartX, p.y - grabStartY) / 2.95);
+        stretch = Math.min(1,Math.hypot(p.x - grabStartX, p.y - grabStartY) / 1.55);
         if (stretch >= 1) split(held);
       }
     },
@@ -481,6 +525,7 @@ run(() => {
     { passive: false },
   );
   const newCell = () => {
+    demonstrate = false;
     seed = 1 + ((seed * 37) % 98999);
     reset();
     draw();
@@ -515,7 +560,7 @@ run(() => {
         age += dt;
         if (tear >= 0) deadTime += dt;
         physics(dt);
-        if (deadTime > 16) newCell();
+        if (deadTime > 5) newCell();
       }
       budget += dt;
       if (paused || budget >= 1 / 30) {

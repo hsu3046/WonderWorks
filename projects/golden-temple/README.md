@@ -1,4 +1,8 @@
-# Golden Temple
+# When the Maples Burn
+
+The Wonderworks edition adapts Leon Lin’s [Golden Temple](https://github.com/Leonxlnx/golden-temple). See the [local changes](LOCAL_CHANGES.md) for the live renderer and license scope. The upstream film and its soundtrack are described below.
+
+## Golden Temple
 
 A golden-hour Japanese temple complex built entirely in code with three.js, rendered offline into a 70-second 1080p60 film.
 
@@ -221,4 +225,4 @@ See [CREDITS.txt](CREDITS.txt).
 
 ## License
 
-The code is released under the MIT License. See [LICENSE](LICENSE). The music is not covered by this license; it is licensed separately under CC BY 4.0, as listed in [Credits](#credits).
+Leon Lin’s upstream code retains the [MIT license](LICENSE). Wonderworks changes are [GPL-3.0-only](../../LICENSE), © 2026 AIB Inc. See [local changes](LOCAL_CHANGES.md). The music is not covered by this license; it is licensed separately under CC BY 4.0, as listed in [Credits](#credits).

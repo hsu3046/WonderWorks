@@ -7,7 +7,11 @@ indexed mesh and vertex pigment from Kiboon, copied to `src/data/momiji-v7.json`
 AIB adapted axes, size, wind coordinates and blade vein shading for the garden.
 © 2026 AIB Inc. https://www.aib.vote — GPL v3. No third-party model/photo texture.
 
-## Imported fish
+## Fish in the live pond
+
+The [five species](../../src/fish-species.ts) use Kohaku, Showa, Ogon, Oranda and Shubunkin models, textures and motion from [Nachat Aquarium](https://cda-social.github.io/aquarium/models-gallery.html) by [@nachat_dayo](https://x.com/nachat_dayo). The [kit dedication](../../vendor/fish/LICENSE.txt) is CC0 1.0. AIB adjusted scale and pond behavior. Three.js has its own MIT license.
+
+## Earlier fish retained in the asset library
 
 The four imported Jikin, Tosakin, Ryukin and Shubunkin fish models and textures are by **somitsu**, licensed separately from the application under **Creative Commons Attribution 4.0 International (CC BY 4.0)**.
 
@@ -16,7 +20,7 @@ The four imported Jikin, Tosakin, Ryukin and Shubunkin fish models and textures 
 - Creator: https://sketchfab.com/somitsu
 - License: https://creativecommons.org/licenses/by/4.0/
 
-Source: the locally licensed Kiboon USDZ assets. Kiboon reduced the texture sizes to 1024 pixels. For Stillwater, AIB Inc. imported them into Blender, evaluated the rest meshes, normalized their axes and scale, and exported GLB. The original rig animation is not included in these web exports. Stillwater supplies its own GPU body/fin deformation and swimming paths, adjusts material normal strength/lighting/alpha, and omits the outer cornea during web rendering. No endorsement is implied.
+Source: the locally licensed Kiboon USDZ assets. Kiboon reduced the texture sizes to 1024 pixels. For Koi Pond, AIB Inc. imported them into Blender, evaluated the rest meshes, normalized their axes and scale, and exported GLB. The original rig animation is not included in these web exports. Stillwater supplies its own GPU body/fin deformation and swimming paths, adjusts material normal strength/lighting/alpha, and omits the outer cornea during web rendering. No endorsement is implied.
 
 The fish assets retain CC BY 4.0. Application code remains GNU GPL v3 © 2026 AIB Inc. https://www.aib.vote.
 
@@ -25,7 +29,7 @@ asset: neutralized the baked lateral body/head rig pose, rebaked the weighted
 meshes, normalized orientation/size, and recalculated normals. Original texture
 bytes are preserved. This derivative also retains CC BY 4.0.
 
-## Newly supplied fish
+## Earlier Ryukin and Shubunkin source models
 
 Ryukin and Shubunkin meshes/textures: **somitsu**, CC BY 4.0. Supplied locally as `Ryukin goldfish.blend` and `Shubunkin  Common goldfish.blend`; author and license are explicitly stated in each file's `Text` block. Creator: https://sketchfab.com/somitsu. The original model files are not claimed as AIB work.
 

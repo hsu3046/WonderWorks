@@ -81,7 +81,7 @@ try {
   await page.locator('#url').fill('http://127.0.0.1'); await page.locator('#crawl-button').click();
   await page.locator('#error').waitFor({ state: 'visible' });
   assert.equal(await page.locator('#article').innerText(), beforeError);
-  assert.match(await page.locator('#error').innerText(), /공개 웹사이트/);
+  assert.match(await page.locator('#error').innerText(), /public website/);
   passed.push('Blocked URL shows an actionable error and preserves the current page');
 
   // Force a slow request, then restore the sample. A late response cannot win.
@@ -136,7 +136,7 @@ try {
   await reduced.goto(base);
   await reduced.waitForFunction(() => window.__crawler?.words > 0);
   assert.equal((await reduced.evaluate(() => window.__crawler)).running, false);
-  assert.equal(await reduced.locator('#pause-label').innerText(), '계속 탐색');
+  assert.equal(await reduced.locator('#pause-label').innerText(), 'Resume');
   await reduced.locator('#pause').click();
   await reduced.waitForFunction(() => window.__crawler?.eaten > 0);
   await reduced.emulateMedia({ reducedMotion: 'no-preference' });
@@ -145,7 +145,7 @@ try {
   await reduced.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
   await reduced.emulateMedia({ reducedMotion: 'reduce' });
   await reduced.waitForFunction(() => !window.__crawler.running);
-  assert.equal(await reduced.locator('#pause-label').innerText(), '계속 탐색');
+  assert.equal(await reduced.locator('#pause-label').innerText(), 'Resume');
   passed.push('Reduced motion starts paused and follows live preference changes');
   await reduced.locator('#pause').click();
   await reduced.waitForFunction(() => window.__crawler?.running);

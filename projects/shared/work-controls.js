@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 // This layer is mounted only by the gallery. Each work owns its input handlers,
 // playback state and simulation. Never replace buttons or their event targets.
-import {mountPanel} from './scene-panel.js';
+import {mountPanel,mountActions} from './scene-panel.js';
 const guide = document.querySelector('#ww-guide');
 const opener = document.querySelector('#ww-open');
 // Use browser restoration for gallery visits, and a real card anchor for direct links.
@@ -22,26 +22,21 @@ const work = document.body.dataset.wwWork;
 if(['citrus','melon'].includes(work)){
   const section=document.createElement('div');
   section.className='ww-jelly';
+  const alternate=guide.querySelector('.ww-variants a');
+  document.querySelector('#scene')?.addEventListener('dblclick',event=>{
+    if(event.button===0&&alternate)location.assign(alternate.href);
+  });
   section.append(...document.querySelectorAll('#lab .controls,#lab .readout,#lab #technical'));
-  guide.querySelector('dl').before(section);
+  guide.querySelector('#ww-content').before(section);
 }
 const hidden = () => document.dispatchEvent(new Event('study-visibility'));
 
 // Keep live instructions in their original DOM for scene updates.
 const hints='#hint,.hint,#gesture-hint,.instructions,.observations small,.stage-bottom>span:first-child,body[data-ww-work=foliage] footer>span:first-child';
-const tips=document.createElement('p');
-guide.querySelector('dl').before(tips);
 function collectHints(){
-  const lines=new Set();
   for(const node of document.querySelectorAll(hints)){
-    if(node.closest('dialog')||node.querySelector('button,input,a'))continue;
-    node.classList.add('ww-instruction');
-    const text=node.innerText.trim().replace(/\s*\n+\s*/g,' · ');
-    if(text && !node.closest('[data-ww-work=lightning]'))lines.add(text);
+    if(!node.closest('dialog')&&!node.querySelector('button,input,a'))node.classList.add('ww-instruction');
   }
-  if(work==='ocean' && document.body.dataset.wwMode!=='recording')lines.add('Move or swipe to scatter fish. Click for ripples. Drag to orbit. Scroll or use + / − to zoom. R resets the view and Space pauses.');
-  tips.textContent=[...lines].join(' · ');
-  tips.hidden=!lines.size;
 }
 collectHints();
 mountPanel(work,guide);
@@ -50,7 +45,7 @@ if(work==='ocean' && document.body.dataset.wwMode!=='recording'){
   const settings=document.querySelector('details#settings');
   if(settings){
     settings.querySelector('small')?.remove();
-    guide.querySelector('dl').before(settings);
+    guide.querySelector('#ww-content').before(settings);
     window.addEventListener('keydown',event=>{
       if(event.code!=='KeyH'||event.repeat)return;
       event.stopImmediatePropagation();
@@ -69,6 +64,7 @@ for(const details of guide.querySelectorAll('details')){
   }
 }
 function showGuide() {
+  if (opener.hidden || document.body.dataset.wwMode === 'recording') return;
   if (document.querySelector('dialog[open]') || document.pointerLockElement) return;
   collectHints();
   guide.showModal();
@@ -92,7 +88,8 @@ if(!('closedBy' in guide)){
 guide.querySelector('[data-ww-close]').addEventListener('click', () => guide.close());
 guide.addEventListener('close', () => {
   hidden();
-  opener.focus({preventScroll:true});
+  const target=work==='commerce-globe'?document.querySelector('#scene'):opener;
+  target.focus({preventScroll:true});
 });
 // Keep shortcuts out of the underlying simulation while reading the guide.
 window.addEventListener('keydown', event => {
@@ -127,8 +124,14 @@ if (document.fullscreenEnabled) {
   });
   document.addEventListener('fullscreenchange',update);
   update();
-  guide.querySelector('#ww-actions').prepend(toggle);
+  // Games and freeform scenes have no transport bar or settings dialog.
+  if (['whiteout','quarantine','skyglider','shabon','cocoon','membrane'].includes(work)) {
+    toggle.classList.add('ww-compact');
+    opener.after(toggle);
+  } else guide.querySelector('#ww-actions').prepend(toggle);
 }
+
+mountActions(work,guide,korean);
 
 // Observe only controls that change state, never the scene's counters or frames.
 const byId = {
@@ -216,3 +219,27 @@ if(work==='golden-temple'&&!document.querySelector('#controls')){
 if (['canopy','watershed','christmas','kyoto','abduction','last-train','koenji','gyeongbokgung'].includes(work)) {
   import('./film-controls.js');
 }
+
+// In fullscreen the signature, sound and transport share one visibility clock.
+// Leave the artwork and any open dialogs interactive while the chrome is idle.
+const root=document.documentElement;
+let idleTimer;
+function revealFullscreen(){
+  if(!document.fullscreenElement)return;
+  root.classList.remove('ww-full-idle');
+  clearTimeout(idleTimer);
+  idleTimer=setTimeout(()=>{
+    if(document.fullscreenElement&&!document.querySelector('dialog[open],input:active')&&
+       !document.querySelector('#ww-player')?.shadowRoot.querySelector('input:active')){
+      root.classList.add('ww-full-idle');
+    }
+  },2400);
+}
+document.addEventListener('fullscreenchange',()=>{
+  clearTimeout(idleTimer);
+  root.classList.toggle('ww-full-idle',!!document.fullscreenElement);
+});
+for(const event of ['pointermove','pointerup','keydown']){
+  window.addEventListener(event,revealFullscreen,{passive:true,capture:true});
+}
+document.addEventListener('close',revealFullscreen,true);

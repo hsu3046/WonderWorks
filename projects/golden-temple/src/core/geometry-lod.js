@@ -1,6 +1,8 @@
 // Bounded-error index LOD and spatial foliage batches. © 2026 AIB Inc. GPL-3.0-only.
+import { MeshoptSimplifier } from 'three/addons/libs/meshopt_simplifier.module.js';
 import * as THREE from 'three';
 import { readDerived, writeDerived } from './atlas-cache.js';
+import { L } from '../layout.js';
 const sourceGeometries=new WeakMap();
 
 // Retain original vertex attributes (UV/normal/procedural data). Only the index changes.
@@ -70,12 +72,16 @@ function sliceInstances(attr, ids) {
 // Shader-animated foliage has immutable instance matrices; fish/drifting leaves are excluded.
 export function splitFoliage(root, cellSize=16) {
   const candidates=[];
-  root.traverse(o=>{if(o.isInstancedMesh && /^(leaves_maple_far|needles_pine|blossom_cherry|leaves_shrub)$/.test(o.name) && o.count>8)candidates.push(o);});
+  root.traverse(o=>{if(o.isInstancedMesh && /^(leaves_maple_far|needles_pine|blossom_cherry|leaves_shrub|forest_.*)$/.test(o.name) && o.count>8)candidates.push(o);});
   const cells=[];
   for(const source of candidates) {
     const bins=new Map(), a=source.instanceMatrix.array;
     for(let i=0;i<source.count;i++) {
-      const key=`${Math.floor(a[i*16+12]/cellSize)},${Math.floor(a[i*16+14]/cellSize)}`;
+      // Bucket the distant tree cards by azimuth. A single forest-wide
+      // sphere would submit even the mountainside behind the camera.
+      const key=source.name.startsWith('forest_')
+        ? Math.floor(Math.atan2(a[i*16+12],a[i*16+14])*8/Math.PI)
+        : `${Math.floor(a[i*16+12]/cellSize)},${Math.floor(a[i*16+14]/cellSize)}`;
       if(!bins.has(key)) bins.set(key,[]); bins.get(key).push(i);
     }
     const group=new THREE.Group(); group.name=source.name+'-cells'; group.copy(source,false); group.name=source.name+'-cells';
@@ -99,54 +105,119 @@ export function splitFoliage(root, cellSize=16) {
   return cells;
 }
 
-export async function prepareGeometryLOD(scene, status) {
-  const cells=splitFoliage(scene), entries=[], variants=new Map(), p=new THREE.Vector3();
-  scene.updateMatrixWorld(true);
+// Meshoptimizer uses only positions, triangle indices and the error policy.
+// Hash those inputs on the worker, without copying unrelated UV and color data.
+export async function simplifyIndex({positions,indices,cell,repeated,tagged,slot}) {
+  await MeshoptSimplifier.ready;
+  const count=indices?.length ?? positions.length/3;
+  const fingerprint=await geometryFingerprint(positions,indices,cell,repeated,tagged);
+  if(fingerprint){
+    const saved=await readDerived(slot);
+    if(saved?.fingerprint===fingerprint && saved.indices?.length && saved.indices.length%3===0 &&
+       !saved.indices.some(i=>i>=positions.length/3))return {indices:saved.indices,hit:true};
+  }
+  const source=indices ?? new Uint32Array(count);
+  if(!indices)for(let i=0;i<count;i++)source[i]=i;
+  const target=Math.max(12,Math.floor(count*(repeated && !tagged ? .09 : .16)/3)*3);
+  const [result]=MeshoptSimplifier.simplify(source,positions,3,target,cell,
+    tagged ? ['ErrorAbsolute'] : ['ErrorAbsolute','Permissive']);
+  if(fingerprint)await writeDerived(slot,{fingerprint,indices:result});
+  return {indices:result,hit:false};
+}
+
+function candidates(root){
   const objects=[];
-  scene.traverse(o=>{if(o.isMesh && !o.isSkinnedMesh && !Array.isArray(o.material) && o.geometry.attributes.position && !o.geometry.morphAttributes.position && !/sky|water|landscape|leaves_|needles_|blossom_|smoke|shaft|dust/.test(o.name))objects.push(o);});
+  root.traverse(o=>{if(o.isMesh && !o.isSkinnedMesh && !Array.isArray(o.material) && o.geometry.attributes.position && !o.geometry.morphAttributes.position && !/sky|water|landscape|forest_|leaves_|needles_|blossom_|smoke|shaft|dust/.test(o.name))objects.push(o);});
+  return objects;
+}
+
+// Start preparing indices as each module finishes. Original vertex buffers
+// remain owned by the renderer. Foliage batches share their source's result.
+export function queueGeometry(jobs){
+  const pending=new WeakMap();
+  let serial=0;
+  function enqueue(mesh){
+    const g=sourceGeometries.get(mesh.geometry) || mesh.geometry;
+    if(pending.has(g))return pending.get(g);
+    const count=g.index?.count ?? g.attributes.position.count;
+    const repeated=mesh.isInstancedMesh && mesh.count*count>=30000;
+    if(g.groups.length || (!repeated && g.attributes.position.count<600) || count<36 ||
+        g.attributes.position.count>4000000 || g.drawRange.count!==Infinity)return;
+    if(!g.boundingBox)g.computeBoundingBox();
+    if(!g.boundingSphere)g.computeBoundingSphere();
+    const span=g.boundingBox.getSize(new THREE.Vector3()).length();
+    const tagged=!!(g.attributes.aTag || g.attributes.aPart || g.attributes.aRel);
+    const simplify=MeshoptSimplifier.supported && count%3===0 &&
+      (!g.index || g.index.array instanceof Uint16Array || g.index.array instanceof Uint32Array) &&
+      g.attributes.position.array instanceof Float32Array &&
+      g.attributes.position.itemSize===3 && !g.attributes.position.isInterleavedBufferAttribute;
+    const cell=simplify ? Math.min(.045,span/(repeated && !tagged ? 17 : 48)) : Math.min(.10,span/96);
+    if(cell<=0)return;
+    const input={positions:g.attributes.position.array,indices:g.index?.array,cell,repeated,tagged,slot:'lod-'+(++serial)};
+    const result=simplify && jobs ? jobs.simplify(input) : null;
+    const task={cell,simplify,result,input};
+    pending.set(g,task);
+    return task;
+  }
+  return {start(root){for(const mesh of candidates(root))enqueue(mesh);},enqueue};
+}
+
+export async function prepareGeometryLOD(scene,status,queue=queueGeometry()) {
+  const cells=splitFoliage(scene), entries=[], variants=new Map();
+  await MeshoptSimplifier.ready;
+  scene.updateMatrixWorld(true);
+  const objects=candidates(scene);
   let processed=0, hits=0;
   for(const mesh of objects) {
     const g=mesh.geometry;
-    if(g.groups.length || g.attributes.position.count<600 || g.attributes.position.count>4000000) continue;
+    const task=queue.enqueue(mesh);
+    if(!task)continue;
     const base=sourceGeometries.get(g)||g;
     if(!variants.has(base)) {
-      g.computeBoundingBox();g.computeBoundingSphere();
-      const span=g.boundingBox.getSize(p).length();
-      const cell=Math.min(.10,span/96);
-      if(cell<=0)continue;
+      const {simplify,cell,input,result}=task;
       status?.(`preparing detail ${++processed}...`);
-      const fingerprint=await geometryFingerprint(g,cell);
-      const slot=`lod-${processed}`;
-      const saved=await readDerived(slot);
       let index;
-      if(saved?.fingerprint===fingerprint && saved.indices?.length && saved.indices.length%3===0 && !saved.indices.some(i=>i>=g.attributes.position.count)) {
-        index=new THREE.BufferAttribute(saved.indices,1);hits++;
-      }else{
-        index=clusterIndex(g,cell);
-        void writeDerived(slot,{fingerprint,indices:index.array});
-      }
+      if(simplify){
+        const output=await result || await simplifyIndex(input);
+        index=new THREE.BufferAttribute(output.indices,1);
+        if(output.hit)hits++;
+      }else index=clusterIndex(g,cell);
       const original=g.index?.count??g.attributes.position.count;
       if(index.count<original*.85 && index.count>0) {
         const low=new THREE.BufferGeometry();
         for(const [k,a] of Object.entries(g.attributes))low.setAttribute(k,a);
-        low.setIndex(index);low.boundingBox=g.boundingBox.clone();low.boundingSphere=g.boundingSphere.clone();
-        variants.set(base,{low,cell});
+        low.setIndex(index);low.boundingBox=base.boundingBox.clone();low.boundingSphere=base.boundingSphere.clone();
+        variants.set(base,{low,cell,simplify});
       } else variants.set(base,null);
       // Yield between meshes so input/loading status remains responsive.
-      if(processed%3===0) await new Promise(resolve=>setTimeout(resolve,0));
+      if(!result && processed%3===0) await new Promise(resolve=>setTimeout(resolve,0));
     }
     const v=variants.get(base);
     if(v) {
       let low=v.low;
       if(base!==g){low=new THREE.BufferGeometry();for(const [k,a] of Object.entries(g.attributes))low.setAttribute(k,a);low.setIndex(v.low.index);low.boundingBox=v.low.boundingBox.clone();low.boundingSphere=v.low.boundingSphere.clone();}
-      entries.push({mesh,high:g,low,cell:v.cell});
+      entries.push({mesh,high:g,low,cell:v.cell,simplify:v.simplify});
     }
   }
 
   const sphere=new THREE.Sphere(), cam=new THREE.Vector3();
-  function update(camera, height, reflection=false) {
+  // Do not hide the hall's lights. Changing the light count recompiles every
+  // material. Only skip the small fittings behind the walls in distant views.
+  const fittings=[], mirrorDetails=[];
+  scene.getObjectByName('interior')?.traverse(o=>{
+    if(o.isMesh && !/statue|figure/i.test(o.name+' '+o.parent?.name) && o.visible)fittings.push(o);
+  });
+  scene.traverse(o=>{
+    if(o.isMesh && o.visible && /^(grassTufts|jointTufts|pebbles|mossClumps|pondPebbles|lotusStems|koi|lilyPad|lotusLeaf|lotusFlower|lotusBud|lotusHalf|lotusHero|ferns)/.test(o.name))mirrorDetails.push(o);
+  });
+  function update(camera, height, reflection=false, balanced=false, moving=false) {
     camera.getWorldPosition(cam);
-    const factor = height * camera.projectionMatrix.elements[5] * .5;
+    const showInterior=!balanced || Math.hypot(cam.x-L.hall.center[0],cam.z-L.hall.center[2])<32;
+    for(const mesh of fittings)mesh.visible=showInterior;
+    for(const mesh of mirrorDetails)mesh.visible=!balanced || !reflection;
+    // Preserve the previous triangle budget when increasing raster density.
+    const lodHeight=balanced && !reflection ? Math.min(height,moving ? 520 : 688) : height;
+    const factor = lodHeight * camera.projectionMatrix.elements[5] * .5;
     // The reflection has its own pixel budget. Its LOD must not change the
     // main view's hysteresis when the water pass returns.
     const levelKey = reflection ? 'mirrorLevel' : 'level';
@@ -159,9 +230,11 @@ export async function prepareGeometryLOD(scene, status) {
       const world=e.mesh.matrixWorld;
       const scale=world.getMaxScaleOnAxis();
       sphere.center.applyMatrix4(world);
-      const distance=Math.max(.1,cam.distanceTo(sphere.center)-sphere.radius*scale);
+      const centerDistance=cam.distanceTo(sphere.center);
+      const distance=Math.max(.1,centerDistance-sphere.radius*scale,
+        balanced && e.simplify ? centerDistance*.65 : 0);
       const error=e.cell*Math.sqrt(3)*scale*factor/distance;
-      const threshold=reflection?2:1.2;
+      const threshold=balanced ? (reflection ? 5 : moving ? 3.6 : 2.4) : reflection ? 2 : 1.2;
       e[levelKey] = error < threshold * (e[levelKey] ? 1.15 : .85);
       e.mesh.geometry = e[levelKey] ? e.low : e.high;
     }
@@ -170,20 +243,22 @@ export async function prepareGeometryLOD(scene, status) {
       const d=Math.max(0,cam.distanceTo(sphere.center)-sphere.radius);
       // Conservative far-only density reduction; close leaves retain every original instance.
       const level=d>(c[levelKey]?65:75)?1:0;
-      c[levelKey]=level;c.mesh.count=Math.ceil(c.total*(level?.8:1));
+      c[levelKey]=level;
+      // A stable subset avoids random shimmer while orbiting the pond.
+      const density=balanced ? (reflection ? .22 : d>28 ? .45 : .72) : level ? .8 : 1;
+      c.mesh.count=Math.ceil(c.total*density);
     }
   }
   return {update,stats:{meshes:entries.length,foliageCells:cells.length,cacheHits:hits,cacheCandidates:processed},dispose(){const geometries=new Set();for(const e of entries){geometries.add(e.high);geometries.add(e.low);}for(const v of variants.values())if(v)geometries.add(v.low);for(const g of geometries)g.dispose();}};
 }
 
 
-async function geometryFingerprint(g,cell) {
-  const parts=['cluster-v2',cell];
-  for(const [name,attr] of Object.entries(g.attributes).concat(g.index?[['index',g.index]]:[])) {
-    if(attr.isInstancedBufferAttribute)continue;
-    const bytes=new Uint8Array(attr.array.buffer,attr.array.byteOffset,attr.array.byteLength);
-    const hash=await crypto.subtle.digest('SHA-256',bytes);
-    parts.push(name,attr.itemSize,Array.from(new Uint8Array(hash),v=>v.toString(16).padStart(2,'0')).join(''));
+async function geometryFingerprint(positions,indices,cell,repeated,tagged) {
+  if(!globalThis.crypto?.subtle)return null;
+  const parts=['meshopt-v3',cell,repeated,tagged,positions.length];
+  for(const data of indices?[positions,indices]:[positions]) {
+    const hash=await crypto.subtle.digest('SHA-256',data);
+    parts.push(data.constructor.name,Array.from(new Uint8Array(hash),v=>v.toString(16).padStart(2,'0')).join(''));
   }
   return parts.join(':');
 }

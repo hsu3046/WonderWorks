@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// © 2026 KnowAI. Convex polygon cutting and conforming volumetric remeshing.
+// © 2026 AIB Inc. Convex polygon cutting and conforming volumetric remeshing.
 import {signedVolume} from '../citrus/physics.js';
 export const area=p=>Math.abs(p.reduce((s,a,i)=>{const b=p[(i+1)%p.length];return s+a[0]*b[1]-b[0]*a[1];},0))*.5;
 export function watermelon(){const p=[[0,-1.15]];for(let i=0;i<=16;i++){const a=-.66+i/16*1.32;p.push([Math.sin(a)*2.65,-1.15+Math.cos(a)*2.65]);}return p;}

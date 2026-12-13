@@ -13,7 +13,7 @@ import { buildCover } from './terrain-cover.js';
 export async function build(ctx) {
   const { THREE } = ctx;
   const t0 = performance.now();
-  const F = createField(ctx.L);
+  const F = createField(ctx.L, await ctx.jobs?.terrain);
   const tField = performance.now() - t0;
   const group = new THREE.Group();
   group.name = 'terrain';

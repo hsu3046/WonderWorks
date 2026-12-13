@@ -1,10 +1,12 @@
-# Pendulum
+# Cathedral Pendulums
 
 Reference by [mrdoob on X](https://x.com/mrdoob/status/2126203332708721102).
 
 The runtime in `public/pendulum-runtime` is the [upstream program](https://github.com/mrdoob/codevember-2026/tree/1734037193f4383c0478cf0f5d84955de599e9b1/18), pinned to `1734037193f4383c0478cf0f5d84955de599e9b1`. Original implementation © 2026 mrdoob, MIT. The upstream LICENSE and README accompany the source. The original import map loads its pinned Three.js and three-mesh-bvh modules from jsDelivr, so first use needs a network connection and a WebGPU-capable browser.
 
 The gallery adds adaptive drawing-buffer resolution and lower-cost lighting defaults, splits the vertex bake into smaller dispatches, skips empty stone meshes and stops drawing unchanged paused views. The touch panel retains the original lighting controls and adds Adaptive, Performance and Native resolution modes. For the upstream quality settings, select Native and set the sun shadow map to 8192, reflection resolution to 1 and rays per point to 16. The original geometry and pendulum simulation are preserved.
+
+The gallery adds a separate [soundtrack](../../gallery/SOURCE_NOTICE.md#music-and-sound). The upstream import map also references [three-mesh-bvh 0.9.18](https://cdn.jsdelivr.net/npm/three-mesh-bvh@0.9.18/LICENSE).
 
 Gallery integration © 2026 [AIB Inc.](https://www.aib.vote), GNU GPL v3. External code and artwork retain their accompanying licenses. The gallery poster and silent preview are recordings of the locally running scene.
 

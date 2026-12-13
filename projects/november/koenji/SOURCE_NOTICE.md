@@ -1,4 +1,4 @@
-# Kōenji · 17:23
+# Seeing Her Again
 
 The station draws on the 20.15-second [film by @norio](https://x.com/norio/status/2131707015533871262/video/1). The original recording, its audio and the reference photographs are excluded. The local geometry, canvas graphics, synthesized effects and gallery recording are original work by [AIB Inc.](https://www.aib.vote), © 2026, GNU GPL v3.
 
@@ -17,4 +17,4 @@ Drag the view to look around. Press Escape to face the filmed direction, Space t
 
 The 30.35-second reunion edit uses two original AI-generated illustrations in the leading car. The passenger stands in the aisle between the opening doors and the separate sunset view through the far window.
 
-The gallery player and source download include the 30.35-second film mix of “Collision” with the author’s permission. The music remains the property of its owner and is excluded from the code license. The full song and original master are not included.
+The gallery player and repository include the 30.35-second film mix of “Collision” with the author’s permission. The music remains the property of its owner and is excluded from the code license. The full song and original master are not included.

@@ -111,30 +111,20 @@ canvas:active { cursor: grabbing; }
   font-size: 15px;
   font-weight: 600;
 }
-#start svg { width: 18px; height: 18px; fill: currentColor; stroke: none; }
+#start svg { width: 12px; height: 14px; fill: currentColor; stroke: none; }
 #start:hover { background: #ffcf9f; }
 #start:focus-visible { outline-offset: 4px; }
 #hint { text-align: center; top: 85px; color: #fff3de; font-size: 13px; pointer-events: none; }
 #status { pointer-events: none; }
-#lighting { display: flex; align-items: center; gap: 9px; margin-left: clamp(12px,2.5vw,54px); }
-#lighting label { display: flex; align-items: center; }
-#lighting svg { stroke: var(--range-color); stroke-width: 1.65; stroke-linecap: round; fill: none; width: 19px; height: 19px; }
-#lighting output { min-width: 40px; color: #fff5e9; }
-#elevation { width: clamp(65px,9vw,180px); margin: 0; --hit: 40px; --knob: 12px; }
-.row>output, #lighting { grid-area: 1/1; }
-#lighting { margin-left: 116px; }
+.row>output { grid-area: 1/1; }
 .transport { grid-area: 1/2; }
 .tools { grid-area: 1/3; }
 @media (max-width: 950px) {
   #sound span { display: none; }
-  #lighting { margin-left: 97px; gap: 6px; }
   .transport, .tools { gap: 0; }
-  #elevation { width: 70px; }
 }
 @media (max-width: 735px) {
-  #lighting { position: absolute; right: var(--gutter); top: 0; margin: 0; }
   #hint { top: 63px; }
-  #elevation { width: 110px; }
   .row>output { font-size: 11px; }
   .identity .sun { display: none; }
 }
@@ -144,19 +134,14 @@ canvas:active { cursor: grabbing; }
   .tools button { min-width: 39px; }
   .row>output { font-size: 0; }
   #elapsed { font-size: 13px; }
-  #reset { position: absolute; left: var(--gutter); top: 35px; }
   #repeat { position: absolute; left: calc(var(--gutter) + 43px); top: 0; }
 }
 @media (orientation:portrait) {
   #hint { top: calc(69px + env(safe-area-inset-top)); }
-  #lighting { position: absolute; right: var(--gutter); top: 0; margin: 0; }
-  #elevation { width: min(34vw,185px); }
   footer { padding-top: 40px; }
-  #reset { position: absolute; left: var(--gutter); top: 0; }
   #repeat { position: absolute; left: calc(var(--gutter) + 44px); top: 0; }
   canvas { cursor: grab; }
 }
 @media (max-width:735px) and (orientation:landscape) {
   footer { padding-top: 35px; }
-  #reset { top: 0; }
 }

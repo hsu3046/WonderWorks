@@ -62,3 +62,38 @@ test('only a slow steady view reuses both maps and a cut restores them immediate
   assert.equal(passes.next(false,90),'both');
   assert.equal(passes.next(true,55),'shadow');
 });
+
+test('stationary architecture replays only at the same view and keeps all lights',async()=>{
+  const {Pipeline}=await import('../src/core/post.js');
+  const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera();
+  const hall=new THREE.Mesh(new THREE.BoxGeometry()),leaf=new THREE.Mesh(),sun=new THREE.DirectionalLight();
+  hall.name='hall';scene.add(hall,leaf,sun);
+  const calls=[];
+  const pipeline=Object.create(Pipeline.prototype);
+  pipeline.cacheStill=true;
+  pipeline.w=pipeline.h=32;
+  pipeline.r={shadowMap:{needsUpdate:false},autoClear:true,setRenderTarget(){},render(s,c){
+    assert.ok(sun.layers.test(c.layers));
+    calls.push([hall,leaf].filter(o=>o.layers.test(c.layers)).map(o=>o===hall?'hall':'leaf').join('+'));
+  }};
+  pipeline._pass=()=>calls.push('depth');
+  const draw=()=>{
+    calls.length=0;
+    pipeline.drawWorld(scene,camera);
+    assert.equal(camera.layers.mask,1);
+    assert.equal(pipeline.r.autoClear,true);
+    return calls.slice();
+  };
+  assert.deepEqual(draw(),['hall','depth','leaf']);
+  assert.deepEqual(draw(),['depth','leaf']);
+  camera.zoom=2;camera.updateProjectionMatrix();
+  assert.deepEqual(draw(),['hall','depth','leaf']);
+  camera.position.x=1;camera.updateMatrixWorld();
+  assert.deepEqual(draw(),['hall','depth','leaf']);
+  pipeline.r.shadowMap.needsUpdate=true;
+  assert.deepEqual(draw(),['hall+leaf']);
+  pipeline.r.shadowMap.needsUpdate=false;
+  pipeline.cacheStill=false;
+  assert.deepEqual(draw(),['hall+leaf']);
+  pipeline.baseRT.dispose();pipeline.replay.dispose();
+});

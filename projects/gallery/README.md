@@ -1,37 +1,7 @@
 # Wonderworks gallery
 
-A growing collection of interactive worlds and motion studies.
+Run `npm run setup`, `npm run build` and `npm run preview` from the repository root using Node.js 24 or later. The full build compiles the works, prepares gallery copies and assembles license notices. A gallery-only rebuild requires those files to exist already.
 
-## Run
+The gallery renders cards and creator credits from [the catalog](src/catalog.ts). Launch opens the work in the same tab. Download opens its GitHub source directory. The site hosts no per-work ZIP archives. Prompts opens a static [three-step lesson](src/lessons.ts) for the chosen effect. The [workshop](src/workshop.ts) also publishes individual Markdown files, a combined prompt set and a [shared skill](public/make/wonderworks-motion/SKILL.md). Visible previews play muted unless reduced motion is enabled.
 
-Requires Node.js compatible with Vite 8. The existing workspace reuses `../fish/node_modules` through a local symlink; no new dependencies were installed for this gallery.
-
-For a fresh repository or full-source download, run `npm run setup` and `npm run build` from the repository root. Then run `npm run dev` to open http://127.0.0.1:4175/.
-
-The root build compiles every study, prepares gallery copies, generates downloads and builds the static site. `npm run build --prefix projects/gallery` alone is suitable only when those generated experiment copies already exist. `npm run preview` in this directory serves its production build locally.
-
-## Search and sharing
-
-`vite.config.ts` uses `src/render.ts` to prerender the catalog into the initial HTML. Real links open the experiences directly, with or without JavaScript. Specifications, source downloads, licenses and credits are included in the main page. The build adds canonical URLs, Open Graph/Twitter metadata, Organization/WebSite/CollectionPage structured data, robots.txt, llms.txt and sitemap.xml for all 38 public URLs. The canonical origin comes from `PUBLIC_SITE_URL` or Vercel's production domain environment variable.
-
-## Design and behavior
-
-- Real Three.js chrome/glass sculpture, physical materials, environment lighting and free drag rotation.
-- Visible cards play muted 30-second recordings on desktop and touch screens. Each card can be paused independently. Scrolling offscreen or hiding the tab releases the media source. The interactive scenes run only on their own pages.
-- With reduced motion enabled, use Preview to play a single pass. Open More to see live rendering requirements and to select the Citrus or Watermelon variation of Fruit Jelly.
-- Main cards include an experience description, technologies, specifications, direct Open experience link, license and Download source link.
-- Citrus and Watermelon share one project with two variations.
-- Credits and licenses appear inline on the main page. Links preserve normal keyboard navigation, modifier clicks and browser history. Reduced-motion preferences disable autoplay and continuous hero motion.
-- Actual screenshots provide thumbnails and loading fallbacks. Ocean Shoal requires WebGPU.
-
-## Source
-
-`src/catalog.ts` is the project catalog. `src/main.ts` owns previews and variation selection. `src/sculpture.ts` renders the hero. `src/style.css` defines responsive layouts. `scripts/prepare-works.mjs` packages the experiment copies.
-
-New gallery code: GNU GPL v3, Copyright © 2026 AIB Inc. (https://www.aib.vote). See `SOURCE_NOTICE.md` for artwork and vendor exceptions. The gallery hero is procedural; individual experiments include Blender assets with their own documented provenance.
-
-Card playback lives in `src/previews.ts`. `src/catalog.ts` contains movie/poster paths. `public/media/previews` holds H.264 MP4 clips and matching high-resolution JPEG posters, captured from the actual implementations. The iframe protocol in `scripts/preview-runtime.js` is retained for capture tooling; gallery cards do not use it.
-
-Creator profiles appear in the inline Credits and licenses section, driven by `src/catalog.ts`. See [CREDITS.md](CREDITS.md): visual recreations use Inspired by, while Bubble Day uses Original code by.
-
-Phosphor regular SVG icons are bundled as local inline symbols. Experience links open directly in a new tab; artwork links have no overlay arrow. The shared study toolbar uses the same weight and glyphs. See [Controls](../../docs/CONTROLS.md). Pinned upstream sources and the original MIT license are in `src/icons/`. No icon font or package installation is required.
+See [creator credits](CREDITS.md), [media and library notices](SOURCE_NOTICE.md) and [shared controls](../../docs/CONTROLS.md). After a catalog change, run `node scripts/credits.mjs --write` from the repository root and check the generated index before committing.

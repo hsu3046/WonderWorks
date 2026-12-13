@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 import { finish } from './finish';
-import { archive } from './export';
 import { courtyard } from './court';
 import { essence, drawCurtains } from './essence';
 import { serum } from './serum';
@@ -60,7 +59,7 @@ async function start() {
   main.position.set(-5, 7, 4);
   scene.add(main, new T.HemisphereLight(0xfffaff, 0xc28b69, 0.52));
   const dayButton = find('#day');
-  const { street, updateExterior, prepareEntry } = exterior(scene, await streetTextures(renderer));
+  const { street, updateExterior } = exterior(scene, await streetTextures(renderer));
   const court = courtyard(scene);
   const { intro, room, door } = essence(scene);
   const { hall, resizeMirrors } = serum(scene, hdr);
@@ -74,7 +73,7 @@ async function start() {
     const inHall = z < -30.96 && !west;
     const inCircle = Math.hypot(x - 4.4, z + 25.9) < 3.96;
     const deep = inWater || inHall;
-    dayButton.hidden = z < -18;
+    dayButton.hidden = !document.body.dataset.wwWork && z < -18;
     hall.visible = z < -29.97 || (!west && z < -27.82 && x > 2.75);
     room.visible = inWater || inHall;
     intro.visible = west && z > -26.1 && z < -14.25;
@@ -353,8 +352,6 @@ async function start() {
     btn.onclick = () => select(i);
     menu.append(btn);
   });
-  find('#prev').onclick = () => select(index - 1);
-  find('#next').onclick = () => select(index + 1);
   find('#current').onclick = () => select(index, true);
   dayButton.onclick = () => setDay(!day.value);
   find('#help').onclick = () => {
@@ -364,28 +361,6 @@ async function start() {
   };
   find('#close').onclick = () => dialog.close();
   find('#list').onclick = () => toggleMenu(!!menu.hidden);
-  const download = find<HTMLButtonElement>('#download');
-  download.onclick = async () => {
-    download.disabled = true;
-    download.textContent = 'Preparing your 3D model…';
-    await new Promise((resolve) => setTimeout(resolve, 36));
-    try {
-      prepareEntry(renderer);
-      const url = URL.createObjectURL(await archive(scene, renderer));
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = 'Lock-in-Youth.glb';
-      link.click();
-      setTimeout(() => URL.revokeObjectURL(url), 60000);
-      download.textContent = 'Download 3D model (.glb)';
-    } catch (error) {
-      console.error(error);
-      download.textContent = 'Download failed · Try again';
-    } finally {
-      download.disabled = false;
-      changed = true;
-    }
-  };
   find('#full').hidden = !document.fullscreenEnabled;
   find('#full').onclick = async () => {
     try {

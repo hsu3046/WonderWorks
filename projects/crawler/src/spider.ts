@@ -49,7 +49,7 @@ export class SpiderWorld {
     private onMeal: (meal: Meal, total: number) => void,
     private onState: (state: 'hunting' | 'paused' | 'complete' | 'waiting') => void) {
     const ctx = canvas.getContext('2d');
-    if (!ctx) throw new Error('이 브라우저에서 Canvas를 사용할 수 없습니다.');
+    if (!ctx) throw new Error('Canvas is unavailable in this browser.');
     this.ctx = ctx;
     this.wanted = !this.reduced.matches;
     const signal = this.listeners.signal;

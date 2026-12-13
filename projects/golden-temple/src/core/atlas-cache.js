@@ -26,14 +26,11 @@ export async function cachedAtlas(key,factory,enabled) {
     db=await Promise.race([open(),new Promise((_,reject)=>setTimeout(()=>reject(new Error('Atlas cache timeout')),1000))]);
     const v=await Promise.race([operation(db,key),new Promise((_,reject)=>setTimeout(()=>reject(new Error('Atlas read timeout')),1000))]);
     if(v?.revision===REVISION && v.data?.length===v.width*v.height*4 && v.mipmaps?.length) {
-      const t=new THREE.DataTexture(v.data,v.width,v.height,THREE.RGBAFormat,THREE.UnsignedByteType);
-      t.mipmaps=v.mipmaps;t.generateMipmaps=false;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;
-      t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping;t.colorSpace=v.colorSpace;t.anisotropy=v.anisotropy;t.flipY=false;t.needsUpdate=true;
-      console.log('[cache] atlas hit',key);return t;
+      console.log('[cache] atlas hit',key);return textureFromAtlas(v);
     }
   }catch(error){console.warn('[cache] Atlas cache unavailable; generating locally:',error.message);}
   const t=factory();
-  if(db)void operation(db,key,{revision:REVISION,width:t.image.width,height:t.image.height,data:t.image.data,mipmaps:t.mipmaps,colorSpace:t.colorSpace,anisotropy:t.anisotropy}).catch(error=>console.warn('[cache] Atlas not stored:',error.message));
+  if(db)void operation(db,key,atlasBytes(t)).catch(error=>console.warn('[cache] Atlas not stored:',error.message));
   return t;
 }
 
@@ -44,4 +41,12 @@ export async function readDerived(key) {
 }
 export async function writeDerived(key,value) {
   try{await operation(await open(),key,value);}catch(error){console.warn('[cache] Derived cache write unavailable:',error.message);}
+}
+
+export function atlasBytes(t){return {revision:REVISION,width:t.image.width,height:t.image.height,data:t.image.data,mipmaps:t.mipmaps,colorSpace:t.colorSpace,anisotropy:t.anisotropy};}
+export function textureFromAtlas(v){
+  const t=new THREE.DataTexture(v.data,v.width,v.height,THREE.RGBAFormat,THREE.UnsignedByteType);
+  t.mipmaps=v.mipmaps;t.generateMipmaps=false;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;
+  t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping;t.colorSpace=v.colorSpace;t.anisotropy=v.anisotropy;t.flipY=false;t.needsUpdate=true;
+  return t;
 }

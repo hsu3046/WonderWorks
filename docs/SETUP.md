@@ -11,7 +11,7 @@ PUBLIC_SITE_URL=https://wonderworks.aib.vote npm run build
 npm run preview
 ```
 
-[로컬 갤러리](http://127.0.0.1:4175/)를 열어 확인한다. 다른 도메인으로 배포할 때는 PUBLIC_SITE_URL을 해당 주소로 바꾼다. 개발 중에는 루트 빌드 후 `npm run dev`를 사용한다. 작품을 수정하면 해당 작품을 빌드하고 `npm run prepare:works --prefix projects/gallery`로 복사본을 갱신한다. 전체 배포 산출물과 소스 ZIP은 루트에서 다시 빌드한다.
+[로컬 갤러리](http://127.0.0.1:4175/)를 열어 확인한다. 다른 도메인으로 배포할 때는 PUBLIC_SITE_URL을 해당 주소로 바꾼다. 개발 중에는 루트 빌드 후 `npm run dev`를 사용한다. 작품을 수정하면 해당 작품을 빌드하고 `npm run prepare:works --prefix projects/gallery`로 복사본을 갱신한다. 전체 배포 산출물은 루트에서 다시 빌드한다. Download는 각 작품의 GitHub 폴더를 연다.
 
 별도 터미널에서 다음을 실행한다. 첫 검사는 ffprobe, 브라우저 검사는 Chrome과 GPU 가속이 필요하다. Ocean Shoal과 Pendulum은 WebGPU를 사용한다.
 
@@ -76,7 +76,7 @@ npm run dev
 
 ## Web Crawler
 
-`npm run dev --prefix projects/crawler` → [http://127.0.0.1:4183](http://127.0.0.1:4183). Reuses the repository's shared Vite/TypeScript installation; no added runtime package or API key. `npm run preview --prefix projects/crawler` also serves the reader API. The root build/check/source packaging includes the new study.
+`npm run dev --prefix projects/crawler` → [http://127.0.0.1:4183](http://127.0.0.1:4183). Reuses the repository's shared Vite/TypeScript installation; no added runtime package or API key. `npm run preview --prefix projects/crawler` also serves the reader API. The root build and checks include the study.
 
 User checks: open the sample, click a word, switch to sentence mode, add two more spiders, change speed, pause/resume, scroll to Korean text, restore the page, enter a public article URL, follow a discovered link, and open the original with ↗. Invalid/blocked addresses should show an error and retain the current page. Check touch scrolling, pause and portrait/landscape changes on a physical phone; desktop Chromium touch emulation does not verify native iOS behavior.
 
@@ -87,4 +87,4 @@ Original-view checks: load a styled public page, inspect its image/font/layout, 
 Bloom Studio (study 12) uses its own local dependencies: root `npm run setup` runs `npm ci --prefix projects/bloom` alongside the shared toolchain. For standalone development use `npm run dev --prefix projects/bloom` (port 4185).
 
 ## Prism and Dearly
-Root `npm run setup` links the shared toolchain for both. `npm run dev --prefix projects/prism` serves 4186; `npm run dev --prefix projects/dearly` serves 4187; `npm run dev --prefix projects/cassette` serves 4188. Root `npm run check` includes their model/input tests; `npm run build` builds both, prepares gallery routes and source ZIPs, and verifies the complete catalog. Deploy the generated `projects/gallery/dist` through the existing Vercel configuration after publication is authorized.
+Root `npm run setup` links the shared toolchain for all three. `npm run dev --prefix projects/prism` serves 4186; `npm run dev --prefix projects/dearly` serves 4187; `npm run dev --prefix projects/cassette` serves 4188. Root `npm run check` includes their model/input tests; `npm run build` builds all three and prepares gallery routes and prompt guides. Run `npm run check:release` to verify the complete catalog. Deploy the generated `projects/gallery/dist` through the existing Vercel configuration after publication is authorized.

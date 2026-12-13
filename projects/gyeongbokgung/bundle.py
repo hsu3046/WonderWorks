@@ -96,7 +96,8 @@ viewer_index(dest, './')
 for name in ['SOURCE_NOTICE.md','LICENSE']:
     copy(src/name,dest/name)
 copy(reference,dest/reference.name)
-if not (dest/'viewer.js').exists():raise FileNotFoundError("Compile viewer.ts to release/viewer.js first")
+for script in ['chapters.js','viewer.js']:
+    if not (dest/script).exists():raise FileNotFoundError(f'Missing compiled viewer file {script}')
 for name,rel in materials.items():copy(root/rel,plates/name)
 if not (dest/'research.html').exists():
     (dest/'research.html').write_text(page(reference.read_text(encoding='utf-8')), encoding='utf-8')
@@ -130,7 +131,7 @@ assert (dest/'Gyeongbokgung.mp4').is_file()
 code=dest/'source'
 code.mkdir(exist_ok=True)
 viewer_index(code, '../')
-for name in [*src.glob('*.py'),src/'viewer.ts',src/'sources.json',
+for name in [*src.glob('*.py'),src/'chapters.ts',src/'viewer.ts',src/'sources.json',
              src/'LICENSE',src/'README.md',src/'SOURCE_NOTICE.md',reference]:
     copy(name,code/name.name)
 (code/'art').mkdir(exist_ok=True)

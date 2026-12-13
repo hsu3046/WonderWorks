@@ -19,6 +19,11 @@
  .masthead nav{font-size:11px;gap:10px!important;margin-top:23px}
 }
 
+@media(max-width:380px){
+ .masthead nav{width:100%;justify-content:space-between;margin-top:50px}
+ .masthead nav a{font-size:12px}
+}
+
 #ww-signature {
   all:initial; position:fixed; z-index:990; display:grid; justify-items:start;
   top:max(12px,env(safe-area-inset-top)); left:max(20px,env(safe-area-inset-left));

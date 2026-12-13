@@ -2,23 +2,26 @@
 import {readFile,access,readdir} from 'node:fs/promises';
 import {resolve} from 'node:path';
 import assert from 'node:assert/strict';
+import {fishSpecies} from '../projects/pond/src/fish-species.ts';
+import {notices} from '../projects/gallery/scripts/notices.mjs';
+import {exercise,guidePath,skillPath} from '../projects/gallery/src/workshop.ts';
 import {escapeHTML} from '../projects/gallery/src/render.ts';
 import {projects,sourceFolder,sourceURL} from '../projects/gallery/src/catalog.ts';
 const root=resolve(import.meta.dirname,'../projects/gallery/dist'),html=await readFile(resolve(root,'index.html'),'utf8');
 // Lock the public order independently of the catalog so a merge cannot silently drop a work.
 const published = [
-  'watershed', 'kyoto', 'ocean',
-  'shabon', 'pendulum', 'christmas',
-  'aquarium', 'gyeongbokgung', 'tension',
-  'golden-temple', 'harbor', 'lightning',
-  'pond', 'foliage', 'skyglider',
-  'canopy', 'cocoon', 'membrane',
-  'crawler', 'jelly', 'bloom',
-  'foil', 'prism', 'chroma',
-  'origami', 'dearly', 'lock-in-youth',
-  'koenji', 'cassette', 'cd-collection',
-  'commerce-globe', 'afterglow', 'whiteout',
-  'abduction', 'quarantine', 'last-train',
+  'gyeongbokgung', 'golden-temple', 'harbor',
+  'koenji', 'tension', 'canopy',
+  'lightning', 'commerce-globe', 'afterglow',
+  'whiteout', 'abduction', 'quarantine',
+  'last-train', 'watershed', 'kyoto',
+  'ocean', 'shabon', 'pendulum',
+  'christmas', 'aquarium', 'pond',
+  'foliage', 'skyglider', 'cocoon',
+  'membrane', 'crawler', 'jelly',
+  'bloom', 'foil', 'prism',
+  'chroma', 'origami', 'dearly',
+  'lock-in-youth', 'cassette', 'cd-collection',
 ];
 assert.deepEqual(projects.map(p=>p.id),published,'Published works in gallery order');
 assert.deepEqual(projects.map(p=>p.number).sort(),Array.from({length:36},(_,i)=>String(i+1).padStart(2,'0')));
@@ -40,14 +43,30 @@ for(const link of html.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/g)){
  const experience=/data-work=/.test(link[1]);
  if(experience)assert.doesNotMatch(link[1],/target=/,'Open experiences in this tab');
  const footerCopyright=/class="credit-link"/.test(link[1]);
- if(!experience&&!footerCopyright&&(/href="https?:\/\//.test(link[1])||/target="_blank"/.test(link[1])))assert.ok(link[2].includes('#icon-link-simple'),'Other external links use Phosphor link-simple');
+ if(link[1].includes('href="https://github.com/hsu3046/WonderWorks/tree/main/projects/'))assert.match(link[2],/Download .*#icon-download-simple/);
+ else if(link[1].includes('href="https://github.com/hsu3046/WonderWorks"'))assert.match(link[2],/GitHub .*#icon-github-logo/);
+ else if(!experience&&!footerCopyright&&(/href="https?:\/\//.test(link[1])||/target="_blank"/.test(link[1])))assert.ok(link[2].includes('#icon-link-simple'),'Other external links use Phosphor link-simple');
 }
 assert.ok(!html.includes('class="open-disc"'),'Artwork navigation has no overlay arrow button');
+assert.equal((html.match(/href="#icon-github-logo"/g)||[]).length,1);
+assert.doesNotMatch(html,/View repository/i);
 const credits=html.match(/<div id="project-credits">([\s\S]*?<\/(?:dl|details)>)<\/div>/)?.[1]||'';
 assert.deepEqual(Array.from(credits.matchAll(/<dt>(.*?)<\/dt>/g),m=>m[1]),projects.map(p=>escapeHTML(p.title)));
 assert.equal((credits.split('<details')[0].match(/<dt>/g)||[]).length,10);
 assert.equal((credits.match(/#icon-link-simple/g)||[]).length,projects.filter(p=>p.attribution).length,'Detailed creator credits retain external-link icons');
 assert.ok(!html.includes('/downloads/'));
+assert.ok(html.includes('href="/experiments/licenses.txt"'));
+// The kit silently falls back to untextured heads when either WebP is absent.
+for(const {name} of fishSpecies){
+ for(const suffix of ['.glb','_lo.glb','_head.webp','_cover.webp']){
+  const file=name+suffix;
+  const data=await readFile(resolve(root,'experiments/pond/fish',file));
+  assert.ok(data.equals(await readFile(resolve(root,'experiments/aquarium/fish',file))),file+' differs from the credited Aquarium kit');
+ }
+}
+const terms=await readFile(resolve(root,'experiments/licenses.txt'),'utf8');
+assert.ok(terms===await notices(),'Stale license notices. Rebuild the gallery copies.');
+for(const name of ['Apache License','Arseny Kapoulkine','Adam Chernick','Phosphor Icons','Tjwlgns','National Gugak Center','ffish.asia','Leon Lin','mrdoob','fold-spec contributors'])assert.ok(terms.includes(name),name);
 for(const project of projects){
  await access(resolve(import.meta.dirname,'..',sourceFolder(project)));
  assert.ok(html.includes(`href="${sourceURL(project)}"`),`${project.title} has a GitHub source link`);
@@ -57,7 +76,7 @@ assert.doesNotMatch(html.replace(credits, ''), /href="https:\/\/(?:x|twitter)\.c
 assert.doesNotMatch(credits, /\/status\/\d+/, 'Credits use profiles, not original films');
 
 const variants = projects.flatMap(p => p.variants);
-assert.equal((html.match(/class="preview-hint"/g)||[]).length,projects.length,'Every work has a preview control');
+assert.doesNotMatch(html,/preview-hint|preview-label/);
 assert.ok(variants.every(v=>v.movie?.endsWith('.mp4')),'Every published variant has its own recording');
 assert.equal(new Set(variants.map(v=>v.movie)).size,variants.length);
 for(const asset of ['work-controls.js','work-controls.css','ranges.css'])await access(resolve(root,'experiments/shared',asset));
@@ -75,7 +94,7 @@ if (process.env.VERCEL || process.env.PUBLIC_SITE_URL) {
  assert.ok(!['127.0.0.1', 'localhost', '[::1]'].includes(new URL(home).hostname), 'Production canonical must be public');
 }
 const url = path => new URL(path, home).href;
-const pages = [home, ...variants.map(v => url(v.path))];
+const pages = [home, ...variants.map(v => url(v.path)),url('/make/'),...projects.map(p=>url(guidePath(p)))];
 const titles = new Set(), descriptions = new Set();
 function checkMetadata(page, canonical, image) {
  const head = page.match(/<head\b[^>]*>([\s\S]*?)<\/head>/i)?.[1];
@@ -99,7 +118,7 @@ function checkMetadata(page, canonical, image) {
  const entities = new Map(data['@graph'].map(entity => [entity['@type'], entity]));
  assert.equal(entities.get('WebSite')?.url, home);
  assert.equal(entities.get('Organization')?.name, 'AIB Inc.');
- assert.equal(entities.get('CollectionPage')?.url, home);
+ if(entities.has('CollectionPage'))assert.equal(entities.get('CollectionPage').url, canonical===url('/make/')?canonical:home);
  return entities;
 }
 const list = checkMetadata(html, home, '/media/og-wonderworks-v2.jpg').get('CollectionPage').mainEntity;
@@ -120,12 +139,39 @@ for (const p of projects) for (const v of p.variants) {
  assert.equal((page.match(/id="ww-guide"/g) ?? []).length, 1, v.path);
  const guide = page.match(/<dialog id="ww-guide"[^>]*>([\s\S]*?)<\/dialog>/)?.[1];
  assert.ok(guide?.includes('data-ww-close') && !guide.includes('id="ww-title"') && page.includes('id="ww-title"'), v.path);
- assert.ok(guide.includes(escapeHTML(work.description)), v.path);
- assert.ok(guide.includes('id="ww-actions"') && guide.includes('id="ww-description"'), v.path);
+ if(page.includes('id="ww-open" hidden') || ['harbor','bloom','foil','chroma','dearly','cassette'].includes(v.id))
+   assert.doesNotMatch(guide, /id="ww-description"/, v.path);
+ else assert.match(guide, /id="ww-description">[^<]{1,150}<\/p>/, v.path);
+ assert.doesNotMatch(guide, /<dl>|<dt>/, v.path);
+ assert.ok(guide.includes('id="ww-actions"') && guide.includes('id="ww-content"'), v.path);
  assert.doesNotMatch(guide, /href="\/#project-|ww-tech|Watch recorded preview/, v.path);
  for (const sibling of p.variants) if (sibling !== v) assert.ok(guide.includes(`href="${sibling.path}"`), v.path);
  assert.ok(llms.includes(`[${work.name}](${work.url})`), v.path);
 }
+const learn=await artifact('make/index.html');
+const guides=checkMetadata(learn,url('/make/'),'/media/og-wonderworks-v2.jpg').get('CollectionPage').mainEntity;
+assert.equal(guides.numberOfItems,projects.length);
+assert.match(await artifact('.'+skillPath),/^---\nname: wonderworks-motion\ndescription:/);
+const bundle=await artifact('make/prompts.md');
+const prompts=new Set();
+for(const p of projects){
+ const path=guidePath(p);
+ const page=await artifact('.'+path);
+ const {question,answer,text,prompts:steps}=exercise(p);
+ const data=checkMetadata(page,url(path),p.image);
+ const lesson=data.get('LearningResource');
+ assert.equal(lesson.url,url(path));
+ assert.equal(lesson.name,question);
+ assert.equal(lesson.description,answer);
+ assert.equal(data.get('WebPage').mainEntity['@id'],lesson['@id']);
+ for(const doc of [learn,html])assert.ok(doc.includes('href="'+path+'"'),path);
+ assert.ok(llms.includes(url(path))&&bundle.includes(text));
+ assert.equal(await artifact('make/'+p.id+'.md'),text);
+ for(const href of [skillPath,sourceURL(p),...p.variants.map(v=>v.path)])assert.ok(page.includes('href="'+href+'"'),href);
+ assert.equal((page.match(/data-copy="/g)||[]).length,3);
+ for(const step of steps){assert.ok(page.includes(escapeHTML(step)));prompts.add(step);}
+}
+assert.equal(prompts.size,projects.length*3);
 // Include linked research pages and standalone companion documents in the link audit.
 for(const file of await readdir(resolve(root,'experiments'),{recursive:true})){
  if(!file.endsWith('.html'))continue;
@@ -137,10 +183,13 @@ assert.equal(new Set(pages).size, pages.length, 'Unique canonical for each page'
 const sitemap = await artifact('sitemap.xml');
 assert.deepEqual([...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => match[1]), pages);
 assert.ok((await artifact('robots.txt')).includes(`Sitemap: ${url('/sitemap.xml')}`));
-for (const path of ['404.html', 'experiments/november/pendulum-runtime/index.html']) {
+for (const path of [
+ '404.html', 'experiments/november/pendulum-runtime/index.html',
+ 'experiments/skyglider/character.html', 'experiments/gyeongbokgung/watch/research.html'
+]) {
  assert.match(await artifact(path), /<meta name="robots" content="noindex"/);
 }
-console.log(`Static SEO and asset checks passed for ${projects.length} works, ${variants.length} guides and ${pages.length} canonical pages.`);
+console.log(`Static SEO and asset checks passed for ${projects.length} works, ${variants.length} experiences, ${projects.length} prompt guides and ${pages.length} canonical pages.`);
 
 for(const path of ['/', ...projects.flatMap(p=>p.variants.map(v=>v.path))]){
  const document=path==='/'?html:await readFile(resolve(root,'.'+path),'utf8');

@@ -158,7 +158,7 @@ export function player(canvas: HTMLCanvasElement, paint: (t: number) => void, re
   button('language').onclick = () => {
     english = !english
     document.documentElement.lang = english ? 'en' : 'ko'
-    button('language').textContent = english ? 'KO' : 'EN'
+    button('language').querySelector('span')!.textContent = english ? 'KO' : 'EN'
     button('language').ariaLabel = english ? 'Switch to Korean' : 'Switch to English'
     canvas.ariaLabel = english
       ? 'The Night Before Christmas, a pop-up book'

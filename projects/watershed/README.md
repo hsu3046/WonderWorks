@@ -1,4 +1,4 @@
-# Watershed · Wonderworks
+# Dreaming of the Amazon
 
 빌드로 생성한 `dist/Watershed.html`을 WebGL 2를 지원하는 브라우저에서 열면 28초의 해안 상공에서 시작한다. 40초에 일몰이 끝나면 눈 덮인 계곡으로 돌아간다. 시스템에서 동작 줄이기를 선택했다면 첫 화면이 멈춰 있다. 원본 영상과 음원, 네트워크 연결은 필요 없다.
 

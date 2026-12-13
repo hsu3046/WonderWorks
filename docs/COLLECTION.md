@@ -1,13 +1,13 @@
 # Wonderworks collection
 
-Wonderworks is a browser exhibition for practitioners. Preserve the authored rendering, controls and visual quality of each simulation. If the required graphics path cannot run, show its recording and label it clearly. Themes, actions, technologies and runtime environments are independent tag sets. One work can have multiple tags in each group. The gallery lists 36 works in exhibition order. SK-II Lock in Youth is 35 and Aquarium is 36. Exhibition numbers are permanent. A reserved number can leave a gap in the public sequence. The collection uses a responsive grid. The credits, original links in the attribution list and licensed downloads stay available.
+Wonderworks is a browser gallery and motion workshop for beginners and experienced creators. Preserve the authored rendering, controls and visual quality of each simulation. If the required graphics path cannot run, show its recording and label it clearly. Themes, actions, technologies and runtime environments are independent tag sets. One work can have multiple tags in each group. The gallery lists 36 works in exhibition order. SK-II Lock in Youth is 35 and Aquarium is 36. Exhibition numbers are permanent. A reserved number can leave a gap in the public sequence. The collection uses a responsive grid. The credits, original links in the attribution list and licensed downloads stay available.
 
 ## Browse
 
 - Each work receives four nonempty arrays. Use concise established labels from `projects/gallery/src/tags.ts`. Add a new tag only for a useful distinction. A tag describes a capability and never loads a module.
 - Selected tags narrow the grid to works with all of those tags. Tag order follows frequency, then alphabetical order.
-- A local example is `/?tag=Water&tag=Observe#collection`. Use `group` to open a category. Legacy `q`, `match` and `view` settings are removed. Use More for details and Fruit Jelly variations. The experience and source download remain direct links.
-- Every visible card loops its muted recording. Pausing a card keeps it paused across scrolling. Cards release their videos when hidden or offscreen. With reduced motion, use Preview to play on demand. More reveals WebGPU requirements and the Fruit Jelly variation controls.
+- A local example is `/?tag=Water&tag=Observe#collection`. Use `group` to open a category. Legacy `q`, `match` and `view` settings are removed. Use More for details and Fruit Jelly variations. Launch opens the work, Download opens its GitHub folder and Prompts opens its beginner guide.
+- Every visible card loops its muted recording. Pausing a card keeps it paused across scrolling. Cards release their videos when hidden or offscreen. Hold a preview or press Space on its link to toggle playback, including with reduced motion. More reveals WebGPU requirements and the Fruit Jelly variation controls.
 
 ## Add a work
 
@@ -18,7 +18,7 @@ The starter uses TypeScript, Vite, Three.js and WebGL 2. It shares the gallery's
 1. Confirm the work is ready to list and the destination under `projects/` is unused. Move the finished directory there. The runtime and dependency links work under both parents. Mark the entry in `work.ts` as published and fill in subtitle, description, controls, license and attribution. The public ID is the folder name for new works.
 2. Import the default entry in `projects/gallery/src/published.ts` from `../../paper-sun/work.ts` and append it to entries. Record the verified ID separately at the end of the release baseline in `scripts/check-site.mjs`. Do not reorder or renumber existing works.
 3. Place the reviewed 3:2 JPEG poster and 30-second silent MP4 at `projects/gallery/public/media/previews/paper-sun.{jpg,mp4}`. Follow [recording instructions](VIDEO-PREVIEWS.md). A new recorded interaction needs its own shot plan in `scripts/preview-actions.mjs`.
-4. Run `npm run check:registry` and `npm run check:release`. Build and source packaging, cards, guides, metadata, sitemap and search index consume the same registration. Extract the standalone ZIP and verify the runtime is present. The full source ZIP and deployment inputs exclude drafts. Changes in the gallery tree are local until separately released.
+4. Add the effect question, explanation, three prompts and a visual check to `projects/gallery/src/lessons.ts` before running `npm run check:registry` and `npm run check:release`. Cards, guides, metadata, sitemap and search index consume the same registration. Confirm the linked source directory is present. Changes in the gallery tree are local until separately released.
 
 ## Runtime
 
@@ -26,10 +26,10 @@ The starter uses TypeScript, Vite, Three.js and WebGL 2. It shares the gallery's
 
 Ocean Shoal, Pendulum, Afterglow and Kyoto require WebGPU for live rendering. The gallery starts their original code by default. If WebGPU is missing or the renderer reports failure, it plays the existing silent 30-second recording with native controls and the original aspect ratio. The guide links to the recording. Use `?renderer=recording` on the work URL to check playback. Never record this fallback as the source of a new preview.
 
-Keep the required renderer explicit in the registry. The environment tags describe live capabilities. A recording does not imply that another 3D backend is supported. For these four works the standalone source archives retain the native WebGPU requirement. Seaside Skate keeps its authored WebGL 2 and WebGPU paths. Other works retain their own rendering, including Canvas, CSS and film. Select the graphics API for the work's fidelity requirements. The shared template is a starting point. Do not create reduced-detail replacement scenes for unsupported devices.
+Keep the required renderer explicit in the registry. The environment tags describe live capabilities. A recording does not imply that another 3D backend is supported. For these four works the source projects retain the native WebGPU requirement. Seaside Skate keeps its authored WebGL 2 and WebGPU paths. Other works retain their own rendering, including Canvas, CSS and film. Select the graphics API for the work's fidelity requirements. The shared template is a starting point. Do not create reduced-detail replacement scenes for unsupported devices.
 
 ## Local checks
 
-`npm run check:release` runs registry, type and unit checks, the full build, static metadata, source ZIP and ffprobe checks, then desktop and mobile Chrome checks on a temporary loopback server. Use `npm run check:release -- --built` to repeat the output checks after checking and building the same revision. The command does not upload or deploy. Project skills in `.agents/skills` document creation, preview and release checks.
+`npm run check:release` runs registry, type and unit checks, the full build, static metadata, guide, GitHub source path and ffprobe checks, then desktop and mobile Chrome checks on a temporary loopback server. Use `npm run check:release -- --built` to repeat the output checks after checking and building the same revision. The command does not upload or deploy. Project skills in `.agents/skills` document creation, preview and release checks.
 
 © 2026 AIB Inc. (https://www.aib.vote) · GNU GPL v3. Retain third-party notices.

@@ -1,6 +1,6 @@
 # Tidelight Harbor
 
-An original, interactive harbor study, inspired by a user-supplied video. A Blender-built timber tea house, dock and boats sit on reflective water, surrounded by a procedural archipelago.
+An original, interactive harbor study, inspired by [@chetanankola](https://x.com/chetanankola). A Blender-built timber tea house, dock and boats sit on reflective water, surrounded by a procedural archipelago.
 
 ## Run
 
@@ -12,13 +12,16 @@ npm run dev
 npm run build
 ```
 
-Development: http://127.0.0.1:4177 . Production output: `dist/` (relative asset paths). In the authoring workspace, `node_modules` links to the existing Fish dependencies; the source download declares its own exact dependencies for independent installation.
+The fish mesh comes from [Silver Current](../fish/src/geometry.ts). Keep the sibling `projects/fish` directory when building the gallery.
+
+Development: http://127.0.0.1:4177 . Production output: `dist/` (relative asset paths). In the authoring workspace, `node_modules` links to the existing Fish dependencies. See [credits](SOURCE_NOTICE.md).
 
 ## Explore
 
 - Drag / pinch / wheel: orbit and zoom; takes over from the automatic camera.
+- Move the pointer or tap the scene to reveal four camera thumbnails in the gallery.
 - 1 / 2 / 3 / 4: overview, follow the rowboat, guided pier promenade, whale watch.
-- WASD: take the helm, accelerate, brake/reverse and turn. Q: speed mode. Touch arrows work independently.
+- WASD: take the helm, accelerate, brake/reverse and turn. Q: speed mode. In Drift, drag on the left third of the screen to steer by touch.
 - 18 gulls flap and glide; three shoals of 20 fish avoid the boat and occasionally leap. A humpback surfaces, breathes and dives offshore. Whale watch follows it and indicates the next surfacing.
 - Atmosphere: Golden hour, First light, Sea mist, Moonrise, Passing rain.
 - Breeze, haze and lantern brightness are individually adjustable.

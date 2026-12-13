@@ -58,7 +58,7 @@ function onMeal(meal: Meal, total: number): void {
 
 function updatePause(): void {
   pauseButton.setAttribute('aria-pressed', String(!world.running));
-  required('#pause-label').textContent = world.running ? '일시정지' : '계속 탐색';
+  required('#pause-label').textContent = world.running ? 'Pause' : 'Resume';
   required('#pause-symbol').textContent = world.running ? 'Ⅱ' : '▷';
   document.body.classList.toggle('paused', !world.running);
 }
@@ -75,14 +75,14 @@ function showPage(next: PageContent, original?: { frame: HTMLIFrameElement; word
   world.setWords(words);
   updateCounts(0);
   bites.replaceChildren();
-  const empty = document.createElement('span'); empty.className = 'empty-bites'; empty.textContent = '첫 번째 한 입을 기다리는 중…'; bites.append(empty);
+  const empty = document.createElement('span'); empty.className = 'empty-bites'; empty.textContent = 'Waiting for the first bite…'; bites.append(empty);
   required('#source-address').textContent = next.source === 'demo' ? next.url : new URL(next.url).host + new URL(next.url).pathname;
   required('#source-kind').textContent = next.source === 'demo' ? 'SAMPLE' : original ? 'ORIGINAL VIEW' : 'READER VIEW';
   const viewToggle = required<HTMLButtonElement>('#view-toggle');
   viewToggle.hidden = !next.snapshot;
-  viewToggle.textContent = original ? '본문 보기' : '원본 보기';
+  viewToggle.textContent = original ? 'Reader view' : 'Original view';
   required('#document-label').textContent = next.source === 'demo' ? 'FIELD NOTES / NO. 001' : new URL(next.url).hostname.toUpperCase();
-  required('#document-detail').textContent = next.source === 'demo' ? 'A PAGE FOR THE CURIOUS' : 'READER VIEW / 본문 재구성';
+  required('#document-detail').textContent = next.source === 'demo' ? 'A PAGE FOR THE CURIOUS' : 'READER VIEW';
   const originalLink = required<HTMLAnchorElement>('#original-link');
   originalLink.hidden = next.source !== 'live';
   if (next.source === 'live') originalLink.href = next.url; else originalLink.removeAttribute('href');
@@ -104,20 +104,20 @@ function busy(value: boolean): void {
   pauseButton.disabled = value;
   resetButton.disabled = value;
   required<HTMLButtonElement>('#view-toggle').disabled = value;
-  crawlButton.replaceChildren(document.createTextNode(value ? '읽는 중…' : '탐색 시작 ↗'));
+  crawlButton.replaceChildren(document.createTextNode(value ? 'Reading…' : 'Explore ↗'));
   required('#scene-loader').hidden = !value;
   required('#scene').setAttribute('aria-busy', String(value));
 }
 
 async function loadPage(input: string, cached?: PageContent, preferOriginal = true): Promise<void> {
-  if (!input.trim()) { errorMessage.textContent = '거미가 탐색할 웹사이트 주소를 입력해 주세요.'; errorMessage.hidden = false; urlInput.focus(); return; }
+  if (!input.trim()) { errorMessage.textContent = 'Enter a website address.'; errorMessage.hidden = false; urlInput.focus(); return; }
   if (!controller) resumeAfterLoad = world.running;
   controller?.abort();
   const request = new AbortController();
   controller = request;
   world.setRunning(false);
   errorMessage.hidden = true;
-  loadStatus.textContent = cached ? '화면을 다시 준비하고 있습니다…' : '원본 페이지의 배치·이미지·폰트를 불러오고 있습니다…';
+  loadStatus.textContent = cached ? 'Preparing the page…' : 'Loading layout, images and fonts…';
   loadStatus.hidden = false;
   busy(true);
   try {
@@ -129,13 +129,13 @@ async function loadPage(input: string, cached?: PageContent, preferOriginal = tr
         signal: AbortSignal.any([request.signal, AbortSignal.timeout(38_000)]),
         headers: { Accept: 'application/json' },
       });
-      if (!response.headers.get('content-type')?.includes('application/json')) throw new Error('본문을 가져오는 서버에 연결되지 않았습니다. 샘플 페이지를 사용하거나 개발 서버를 실행해 주세요.');
+      if (!response.headers.get('content-type')?.includes('application/json')) throw new Error('Page reader unavailable. Try the sample page.');
       const data: unknown = await response.json();
-      if (!data || typeof data !== 'object') throw new Error('페이지 응답을 읽을 수 없습니다.');
-      if ('error' in data && typeof data.error === 'string') throw new Error(data.error);
-      if (!response.ok || !('html' in data) || typeof data.html !== 'string' || !('url' in data) || typeof data.url !== 'string') throw new Error('페이지를 가져오지 못했습니다. 다른 주소를 입력해 주세요.');
+      if (!data || typeof data !== 'object') throw new Error('Invalid page response.');
+      if ('error' in data && typeof data.error === 'string') throw new Error(/[가-힣]/.test(data.error) ? 'Unable to read this page. Try another public website.' : data.error);
+      if (!response.ok || !('html' in data) || typeof data.html !== 'string' || !('url' in data) || typeof data.url !== 'string') throw new Error('Could not open this page. Try another address.');
       next = parsePage(data.html, data.url);
-      if ('notice' in data && typeof data.notice === 'string') notice = data.notice;
+      if ('notice' in data && typeof data.notice === 'string') notice = /[가-힣]/.test(data.notice) ? 'Showing the page in reader view.' : data.notice;
       if ('view' in data && data.view === 'original' && 'width' in data && typeof data.width === 'number' && Number.isFinite(data.width) && data.width >= 360 && data.width <= 1600) {
         next.snapshot = { html: data.html, width: data.width, height: viewport.clientHeight, partial: 'partial' in data && data.partial === true };
         if ('links' in data && Array.isArray(data.links)) next.links = data.links.flatMap((link: unknown) => {
@@ -148,18 +148,18 @@ async function loadPage(input: string, cached?: PageContent, preferOriginal = tr
     let original: Awaited<ReturnType<typeof mountSnapshot>> | undefined;
     if (next.snapshot && preferOriginal) {
       try { original = await mountSnapshot(next, viewport, request.signal); }
-      catch (error) { request.signal.throwIfAborted(); notice = error instanceof Error ? `${error.message} 본문 보기로 표시합니다.` : '원본 화면을 표시하지 못해 본문 보기로 전환했습니다.'; }
+      catch (error) { request.signal.throwIfAborted(); notice = error instanceof Error ? `${error.message} Showing reader view.` : 'Original layout unavailable. Showing reader view.'; }
     }
     if (controller !== request) { original?.frame.remove(); return; }
     showPage(next, original);
     loadStatus.textContent = notice || (original
-      ? `원본 디자인으로 ${words.length.toLocaleString()}개의 단어를 찾았습니다.${next.snapshot?.partial ? ' 일부 미디어나 긴 콘텐츠는 생략되었습니다.' : ''}`
-      : `${words.length.toLocaleString()}개의 단어를 찾았습니다. 새로운 탐색을 시작합니다.`);
+      ? `Original view · ${words.length.toLocaleString()} words found.${next.snapshot?.partial ? ' Some content was omitted.' : ''}`
+      : `${words.length.toLocaleString()} words found.`);
   } catch (error) {
     if (controller !== request || request.signal.aborted) return;
     errorMessage.textContent = error instanceof Error && error.name === 'TimeoutError'
-      ? '페이지가 오래 응답하지 않습니다. 다른 주소나 샘플을 사용해 주세요.'
-      : error instanceof Error ? error.message : '페이지를 불러오지 못했습니다.';
+      ? 'Page timed out. Try another address or the sample.'
+      : error instanceof Error ? error.message : 'Could not load the page.';
     errorMessage.hidden = false;
     loadStatus.hidden = true;
   } finally {
@@ -182,14 +182,14 @@ try {
   showPage(sample);
   if (previewMode) world.setCount(2);
   const signal = lifetime.signal;
-  randomButton.title = `글이 많은 ${readingPages.length}개 페이지 중 하나를 골라 바로 탐색합니다.`;
+  randomButton.title = `Choose one of ${readingPages.length} pages from the reading list.`;
   randomButton.addEventListener('click', () => {
     try {
       const next = pickRandomPage([page.url, urlInput.value]);
       urlInput.value = next.url;
       void loadPage(next.url);
     } catch (error) {
-      errorMessage.textContent = error instanceof Error ? error.message : '랜덤 페이지를 고르지 못했습니다. 다시 시도해 주세요.';
+      errorMessage.textContent = error instanceof Error ? error.message : 'Could not choose a page. Try again.';
       errorMessage.hidden = false;
     }
   }, { signal });
@@ -236,7 +236,7 @@ try {
   // Read-only diagnostics are local-development only, never in the public build.
   if (import.meta.env.DEV) Object.defineProperty(window, '__crawler', { configurable: true, get: () => ({ words: words.length, eaten: world.consumed, frames: world.frameCount, running: world.running, source: page.source, view: originalFrame ? 'original' : 'reader' }) });
 } catch (error) {
-  errorMessage.textContent = error instanceof Error ? error.message : '실험을 시작할 수 없습니다.';
+  errorMessage.textContent = error instanceof Error ? error.message : 'Unable to start Web Crawler.';
   errorMessage.hidden = false;
   crawlButton.disabled = true; randomButton.disabled = true; pauseButton.disabled = true; resetButton.disabled = true;
 }

@@ -9,6 +9,7 @@ export async function loadDrive(canvas:HTMLCanvasElement, signal:AbortSignal, fa
   const view:View={time:0,yaw:0,pitch:0,sun:elevation};
   let paused=true,active=false,request=0,last=0,scale=1,rate=1,repeat=true;
   let deadline=0;
+  let fixedSun:number|undefined;
   let reset=true,settle=0,measured=0,samples=0;
   const target=matchMedia('(pointer:coarse)').matches?1000/30:1000/60;
   function schedule() {
@@ -40,6 +41,7 @@ export async function loadDrive(canvas:HTMLCanvasElement, signal:AbortSignal, fa
       }
     }
     try {
+      view.sun=fixedSun ?? elevation+4.1*Math.sin(2*Math.PI*view.time/duration);
       gpu.draw(view,scale,reset);
     } catch(error) {
       fail(error);
@@ -79,12 +81,12 @@ export async function loadDrive(canvas:HTMLCanvasElement, signal:AbortSignal, fa
     seek(seconds:number){view.time=clamp(seconds,0,duration);reset=true;last=0;invalidate();},
     speed(value:number){rate=value;},
     loop(value:boolean){repeat=value;},
-    light(value:number){view.sun=clamp(value,2,15);invalidate();},
+    light(value:number){fixedSun=clamp(value,2,15);invalidate();},
     look(x:number,y:number){
       view.yaw=clamp(view.yaw+x,-.58,.58);
       view.pitch=clamp(view.pitch+y,-.105,.18);
       invalidate();
     },
-    reset(){view.yaw=view.pitch=0;view.sun=elevation;reset=true;invalidate();},
+    reset(){view.yaw=view.pitch=0;fixedSun=undefined;reset=true;invalidate();},
   };
 }

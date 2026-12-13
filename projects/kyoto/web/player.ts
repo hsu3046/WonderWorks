@@ -8,7 +8,7 @@ import {createRenderer,samples} from './renderer.js'
 const element = <T extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id) as T
 const canvas=document.querySelector('canvas')!
 const stage=element('stage'), loading=element('loading'), message=element('message')
-const play=element('play'), volume=element('volume'), speed=element('speed'), meter=element('meter')
+const play=element('play'), volume=element('volume'), meter=element('meter')
 const seek=element<HTMLInputElement>('seek'), elapsed=element('elapsed')
 const bar=document.querySelector<HTMLElement>('.bar div')!
 let failed=false,toastId=0
@@ -69,7 +69,8 @@ async function init() {
   document.querySelectorAll<HTMLElement>('.ui').forEach(el=>el.hidden=false)
 
   let audio:AudioContext|undefined, output:GainNode|undefined, source:AudioBufferSourceNode|undefined
-  let intent=false, dragging=false, muted=false, dramatic=!matchMedia('(prefers-reduced-motion: reduce)').matches
+  let intent=false, dragging=false, muted=false
+  const dramatic=false
   let position=0, origin=0, raf=0, lastUI=-Infinity, lastMove=0
   let next=0, previous=0, quality=1, frames=0, lastCount=0, missed=0, good=0, hz=0
   const camera=new CameraControl(renderer.view)
@@ -80,8 +81,6 @@ async function init() {
     hints.hidden=!open
     help.setAttribute('aria-expanded',String(open))
   }
-  const syncDrama=()=>speed.setAttribute('aria-pressed',String(dramatic))
-  syncDrama()
   const now=()=>source && audio ? (audio.currentTime-origin+duration)%duration : position
   const reveal=()=>{stage.classList.remove('idle');lastMove=performance.now()}
   function update(time:number,level:number) {
@@ -193,8 +192,6 @@ async function init() {
     else camera.pause()
     sync()
   }
-  function restart() {jump(0)}
-  function center() {camera.center();invalidate();notify('View reset')}
   function mute() {
     muted=!muted
     if(output && audio) output.gain.setTargetAtTime(muted?0:1,audio.currentTime,.009)
@@ -208,24 +205,15 @@ async function init() {
       else await stage.requestFullscreen()
     } catch {notify('Full screen is unavailable in this browser.')}
   }
-  function effect() {
-    dramatic=!dramatic
-    syncDrama()
-    notify(dramatic?'Speed ramps on':'Speed ramps off')
-    invalidate()
-  }
   function stats() {
     meter.hidden=!meter.hidden
     element('stats').setAttribute('aria-pressed',String(!meter.hidden))
     reveal();update(now(),source?quality:2)
   }
   help.onclick=()=>toggleHints(!!hints.hidden)
-  element('center').onclick=center
   play.onclick=toggle
   volume.onclick=mute
-  speed.onclick=effect
   element('full').onclick=fullscreen
-  element('reset').onclick=restart
   element('stats').onclick=stats
   document.onfullscreenchange=()=>{label(element('full'),document.fullscreenElement?'Exit full screen':'Full screen','F');invalidate()}
   document.onvisibilitychange=sync
@@ -248,10 +236,7 @@ async function init() {
       case 'KeyF':void fullscreen();break
       case 'KeyI':stats();break
       case 'KeyM':mute();break
-      case 'KeyD': case 'KeyV':effect();break
-      case 'KeyC':center();break
       case 'Escape':toggleHints(false);break
-      case 'KeyR':restart();break
       case 'ArrowRight':jump(now()+3);break
       case 'ArrowLeft':jump(now()-3);break
       default:return

@@ -1,22 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc. https://www.aib.vote
 import type { Work as Project, Variant } from './catalog.ts';
+import { sourceURL } from './catalog.ts';
+import { exercise, guidePath, guideTitle, intro, skillPath, workshopIndex, workshopPage } from './workshop.ts';
 import {flatten} from './tags.ts';
 import { escapeHTML as escape } from './render.ts';
-
-// These pages have Korean controls. Keep the two Fruit Jelly interactions distinct
-// even though they share a collection card and source folder.
-const localized: Record<string, { name: string; description: string; specs: Project['specs'] }> = {
-  aquarium: {
-    name: 'Aquarium',
-    description: '물고기 한 마리를 따라 수초 사이를 헤엄치거나 나만의 수조를 꾸며 보세요. 돌과 유목을 배치하고 물살과 조명을 바꿀 수 있습니다.',
-    specs: [['수조', '시작 시 82마리 · 최대 160마리'], ['꾸미기', '물고기 모델 180개 · 장식 27개 · 조명 4종'], ['관찰', '물고기를 눌러 추적 · 드래그로 이동 · 휠이나 핀치로 확대']],
-  },
-  crawler: {
-    name: 'Web Crawler · 문장을 먹는 거미',
-    description: '샘플 문서나 공개 웹페이지를 열고 단어를 눌러 거미에게 건네보세요. 거미가 글줄을 타고 움직이며 단어나 문장을 먹습니다.',
-    specs: [['시작', '공개 웹 주소 입력 또는 샘플 페이지 열기'], ['조작', '거미 수와 속도 조절 · 일시 정지 · 본문 복원']],
-  },
-};
 
 function details(project: Project, variant: Variant) {
   if (variant.id === 'citrus') return {
@@ -31,8 +18,7 @@ function details(project: Project, variant: Variant) {
     description: 'Stretch a slice of watermelon jelly and let it spring back. Cut it into pieces and adjust how quickly each one settles.',
     specs: [['Grab', 'Drag a piece and release it.'], ['Slice', 'Draw a line from one side to the other.'], ['Damping', 'Increase to settle faster.']],
   };
-  const local = localized[variant.id];
-  return local ? { ...local, lang: 'ko' } : {
+  return {
     name: variant.name,
     description: project.description,
     specs: project.specs,
@@ -40,24 +26,55 @@ function details(project: Project, variant: Variant) {
   };
 }
 
-// A single copy of the guide is available to players and to readers of the HTML.
-// Keep alternative variants reachable through real links, even without the picker.
+// Keep the button, keyboard shortcut and accessible description in sync.
+const withoutSettings = new Set([
+  'watershed','kyoto','canopy','koenji','last-train','abduction','gyeongbokgung','christmas',
+  'quarantine','shabon','afterglow','whiteout','skyglider','cocoon','membrane',
+]);
+export const hasSettings = (id: string) => !withoutSettings.has(id);
+
+// Gallery cards carry the full description and specs. Only gestures belong here.
+const instructions: Record<string,string> = {
+  ocean: 'Move to scatter the school. Tap for ripples.',
+  pendulum: 'Drag to look. Walk with WASD or the arrow keys. R restarts the tour.',
+  aquarium: 'Tap a fish to follow it. Pinch or scroll to zoom.',
+  tension: 'Pluck a strand to attract the spiders. Pull harder to break it.',
+  'golden-temple': 'Drag to orbit. Press 1–9 or 0 to switch views.',
+  harbor: '', // Drift shows its instructions above the camera cards.
+  lightning: 'Tap for lightning. This scene contains flashing lights.',
+  pond: 'Tap for ripples. Drag to look around.',
+  foliage: 'Drag to orbit. Scroll to zoom.',
+  crawler: 'Tap a word to feed a spider.',
+  citrus: 'Drag to stretch. Double-click to switch fruit.',
+  melon: 'Drag to stretch or slice. Double-click to switch fruit.',
+  bloom: '',
+  foil: '',
+  prism: 'Click the card to advance. Drag to tilt.',
+  chroma: '',
+  origami: 'Drag to rotate. Pinch or scroll to zoom.',
+  dearly: '',
+  'lock-in-youth': 'Drag to look. Tap the floor or use WASD to walk. Scroll or pinch to zoom.',
+  cassette: '',
+  'cd-collection': 'Select an album to inspect its case. Drag to rotate it.',
+  'commerce-globe': 'Steer with WASD, arrow keys or a drag. Press Space or tap on mobile to jump.',
+};
+
 export function renderGuide(project: Project, variant: Variant) {
-  const { name, description, specs, lang } = details(project, variant);
-  const rows = specs.map(([term, value]) =>
-    `<div><dt>${escape(term)}</dt><dd>${escape(value)}</dd></div>`).join('');
-  const other = project.variants.filter(v => v.path !== variant.path).map(v =>
-    `<a href="${escape(v.path)}">${escape(lang === 'en' ? v.name : details(project, v).name)}</a>`).join('');
+  const { name, lang } = details(project, variant);
+  const instruction = hasSettings(variant.id) ? instructions[variant.id] : undefined;
+  const variants = project.variants.length > 1 ? '<nav class="ww-variants" aria-label="Fruit">' +
+    project.variants.map(v=>v.path===variant.path ? `<span aria-current="page">${escape(v.name)}</span>` :
+      `<a href="${escape(v.path)}">${escape(v.name)}</a>`).join('') + '</nav>' : '';
   return `<div id="ww-signature">
     <a id="ww-brand" href="/#project-${escape(project.id)}">WONDERWORKS</a>
     <div id="ww-title" role="heading" aria-level="1">${escape(name)}</div>
     <a id="ww-back" href="/#project-${escape(project.id)}">← Back to Collection</a>
   </div>
-  <dialog id="ww-guide" closedby="any" aria-label="${lang === 'ko' ? '설정' : 'Settings'}" aria-describedby="ww-description">
+  <dialog id="ww-guide" closedby="any" aria-label="${lang === 'ko' ? '설정' : 'Settings'}" ${instruction ? 'aria-describedby="ww-description"' : ''}>
     <div id="ww-actions"><button type="button" data-ww-close aria-label="${lang === 'ko' ? '설정 닫기' : 'Close settings'}"></button></div>
-    <p id="ww-description">${escape(description)}</p>
-    <dl>${rows}</dl>
-    ${other}
+    ${variants}
+    ${instruction ? `<p id="ww-description">${escape(instruction)}</p>` : ''}
+    <div id="ww-content"></div>
   </dialog>`;
 }
 
@@ -121,8 +138,8 @@ function inject(html: string, { name, description, url, image, lang, graph }: Me
 export function discovery(projects: Project[], origin: string) {
   const canonical = (path: string) => new URL(path, origin).href;
   const home = canonical('/');
-  const title = 'Wonderworks — Interactive Three.js Art and Browser Games';
-  const description = `Explore ${projects.length} interactive works from AIB Inc. Play browser games, watch video previews and explore source code on GitHub for Three.js scenes with Blender assets.`;
+  const title = 'Wonderworks — Interactive Art, Motion Graphics & AI Prompts';
+  const description = `Explore ${projects.length} interactive works and learn how to make motion graphics with AI. Start with copyable prompts, a reusable skill and project code from AIB Inc.`;
   const website = {
     '@type': 'WebSite', '@id': canonical('/#website'), name: 'Wonderworks',
     url: home, publisher: { '@id': publisher['@id'] },
@@ -140,6 +157,7 @@ export function discovery(projects: Project[], origin: string) {
       description, inLanguage: lang, genre: project.tags.experience,
       keywords: [...new Set([...flatten(project.tags), ...project.tech])], publisher: { '@id': publisher['@id'] },
       isPartOf: { '@id': collection['@id'] },
+      subjectOf: { '@id': canonical(guidePath(project)) + '#lesson' },
     };
     const page = {
       '@type': 'WebPage', '@id': url + '#page', url, name, description, inLanguage: lang,
@@ -173,12 +191,52 @@ export function discovery(projects: Project[], origin: string) {
     const fallback = `<noscript><style>body > :not(noscript){display:none!important}body{overflow:auto!important}</style>
       <section style="padding:2rem;background:#111215;color:white;font:16px/1.5 system-ui">
         <h1>${escape(metadata.name)}</h1><p>${escape(metadata.description)}</p>
-        <p>${instructions}</p><a href="/#project-${escape(project.id)}" style="color:inherit">Wonderworks</a>
+        <p>${instructions}</p><p><a style="color:inherit" href="${guidePath(project)}">AI prompts and tutorial</a></p><a href="/#project-${escape(project.id)}" style="color:inherit">Wonderworks</a>
       </section></noscript>`;
-    return inject(html, metadata).replace('</body>', () => guide + fallback + '</body>');
+    const lessonLink = `<link rel="help" href="${guidePath(project)}">`;
+    return inject(html, metadata).replace('</head>',lessonLink+'</head>').replace('</body>', () => guide + fallback + '</body>');
   }
 
-  const urls = [home, ...pages.map(({ metadata }) => metadata.url)];
+  const workshop = new Map<string, string>();
+  const learn = canonical('/make/');
+  const indexList = projects.map((p,i)=>({
+    '@type':'ListItem', position:i+1, name:exercise(p).question, url:canonical(guidePath(p)),
+  }));
+  workshop.set('/make/index.html', inject(workshopIndex(projects), {
+    name: guideTitle + ' | Wonderworks', description:intro, url:learn, lang:'en',
+    image:canonical('/media/og-wonderworks-v2.jpg'),
+    graph:[publisher, website, {
+      '@type':'CollectionPage', '@id':learn+'#guides', name:guideTitle, url:learn,
+      description:intro, isPartOf:{'@id':website['@id']}, inLanguage:'en',
+      mainEntity:{'@type':'ItemList',numberOfItems:indexList.length,itemListElement:indexList},
+    }],
+  }));
+  for(const p of projects){
+    const { question, answer, text } = exercise(p);
+    const url=canonical(guidePath(p)), image=canonical(p.image);
+    const themes = new Set(p.tags.theme);
+    const score = (w:Project)=>w.tags.theme.filter(tag=>themes.has(tag)).length*2+
+      w.tags.experience.filter(tag=>p.tags.experience.includes(tag)).length;
+    const related=projects.filter(w=>w!==p).sort((a,b)=>score(b)-score(a)).slice(0,2);
+    const lesson = {
+      '@type':'LearningResource','@id':url+'#lesson',url,name:question,description:answer,
+      image,inLanguage:'en',learningResourceType:'Tutorial',educationalLevel:'Beginner',
+      publisher:{'@id':publisher['@id']},isPartOf:{'@id':learn+'#guides'},
+      about:p.variants.map(v=>({'@id':canonical(v.path)+'#work',name:v.name,url:canonical(v.path)})),
+      citation:[sourceURL(p),...(p.attribution?[p.attribution.url]:[])],
+    };
+    workshop.set(guidePath(p),inject(workshopPage(p,related),{
+      name:question+' | Wonderworks',description:answer,url,image,lang:'en',
+      graph:[publisher,website,lesson,{
+        '@type':'WebPage','@id':url+'#page',url,name:question,inLanguage:'en',
+        isPartOf:{'@id':website['@id']},mainEntity:{'@id':lesson['@id']},
+      }],
+    }));
+    workshop.set('/make/'+p.id+'.md',text);
+  }
+  workshop.set('/make/prompts.md',projects.map(p=>exercise(p).text).join('\n---\n\n'));
+
+  const urls = [home, ...pages.map(({ metadata }) => metadata.url), learn, ...indexList.map(entry=>entry.url)];
   const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${urls.map(url => `  <url><loc>${escape(url)}</loc></url>`).join('\n')}
@@ -189,16 +247,21 @@ ${urls.map(url => `  <url><loc>${escape(url)}</loc></url>`).join('\n')}
   // server-rendered catalog remain the primary discovery paths.
   const llms = [
     '# Wonderworks', '', '> ' + description, '',
-    'AIB Inc. uses Three.js, Blender, OpenAI GPT Astra and Anthropic Claude Fable in its creative workflow. Individual works use different tools.',
-    'Use a browser with JavaScript. Each project includes its own credits, controls and source notice. Asset licenses vary by work.',
+    'Wonderworks is published by AIB Inc. The beginner exercises use one local HTML file. They teach one effect at a time. The full gallery works have separate source code and asset credits.',
+    'Use a browser with JavaScript. See the gallery credits for creators, code licenses and separate asset terms.',
     '', '## Collection', '',
     `- [Wonderworks](${home}) – Catalog, previews and source links on GitHub`,
     '- [Source repository](https://github.com/hsu3046/WonderWorks) – Build instructions and implementation notes',
     `- [Creator credits and licenses](${home}#credits) – Inspiration and source attribution`,
+    '', '## Make your own', '',
+    `- [Beginner guides](${learn}) – Three copyable prompts per project`,
+    `- [Shared motion skill](${canonical(skillPath)}) – Teaching workflow for coding assistants`,
+    `- [All prompts](${canonical('/make/prompts.md')})`,
+    ...projects.map(p=>`- [${p.title}](${canonical(guidePath(p))}) – ${exercise(p).question}`),
     '', '## Experiences', '',
     ...pages.map(({ work }) =>
       `- [${work.name}](${work.url}) – ${work.description} (${work.keywords.join(', ')})`),
     '',
   ].join('\n');
-  return { gallery, experiment, pages, sitemap, robots, llms };
+  return { gallery, experiment, pages, workshop, sitemap, robots, llms };
 }

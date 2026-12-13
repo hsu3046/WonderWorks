@@ -24,6 +24,21 @@ async function recording(page,work) {
 }
 try {
   assert.deepEqual(works.map(p=>p.id).sort(),['afterglow','kyoto','ocean','pendulum']);
+  const palace=await browser.newPage();
+  try {
+    await palace.evaluateOnNewDocument(()=>{
+      const context=HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext=function(type,...args){
+        return type==='webgl2'?null:context.call(this,type,...args);
+      };
+    });
+    await palace.goto(site+'/experiments/gyeongbokgung/index.html');
+    await palace.waitForSelector('#stage[data-renderer=video] #ww-player >>> .start',{visible:true});
+    assert.equal(await palace.$('#palace-view'),null);
+    await palace.click('#ww-player >>> .start');
+    await palace.waitForFunction(()=>document.querySelector('video#film').currentTime>.2);
+    console.log('Palace video fallback checked without WebGL 2');
+  } finally {await palace.close()}
   for(const work of works) {
     const page=await browser.newPage();
     const requests=[];
@@ -36,23 +51,23 @@ try {
       await page.goto(site+work.variants[0].path);
       await recording(page,work);
       await page.waitForFunction(()=>document.querySelector('video').currentTime>.05);
-      await page.click('#ww-open');
-      assert.ok(await page.$eval('video',v=>v.paused));
-      await page.keyboard.press('Escape');
-      await page.waitForFunction(()=>!document.querySelector('video').paused);
+      // Recorded fallbacks expose native playback controls and no scene settings.
+      assert.equal(await page.$eval('#ww-open',el=>el.getClientRects().length),0);
       await page.$eval('video',v=>v.pause());
-      await page.click('#ww-open');
       await page.keyboard.press('Escape');
       assert.ok(await page.$eval('video',v=>v.paused));
+      await page.$eval('video',v=>v.play());
+      await page.waitForFunction(()=>!document.querySelector('video').paused);
       await page.setViewport({width:375,height:785});
       await recording(page,work);
       const modulePath=await page.$eval('script[data-advanced]',s=>new URL(s.dataset.advanced,document.baseURI).href);
       assert.ok(!requests.some(url=>url===modulePath||url.includes('/pendulum-runtime/')||url.includes('/shared/compat.')));
-      console.log(work.id,'recording, guide and playback checked without WebGPU');
+      console.log(work.id,'recording, hidden gear and playback checked without WebGPU');
     }finally{await page.close()}
   }
   // Adapter rejection after the authored renderer has started should not loop.
   const page=await browser.newPage();
+  page.on('pageerror',e=>issues.push(['adapter rejection',e.message]));
   const work=works.find(w=>w.id==='afterglow');
   await page.evaluateOnNewDocument(()=>Object.defineProperty(navigator,'gpu',{value:{requestAdapter:async()=>null}}));
   await page.emulateMediaFeatures([{name:'prefers-reduced-motion',value:'reduce'}]);

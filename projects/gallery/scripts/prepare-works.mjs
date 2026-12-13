@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
+import { notices } from './notices.mjs';
 import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
@@ -7,17 +8,29 @@ const output=path.join(root,'gallery/public/experiments');
 // Recreate the generated tree so removed studies cannot survive a local rebuild.
 await rm(output,{recursive:true,force:true});
 await mkdir(output,{recursive:true});
+await writeFile(path.join(output,'licenses.txt'),await notices());
 const standalone=new Set(['Lock-in-Youth.html','Watershed.html','Under-the-Canopy.html','The-Night-Before-Christmas.html']);
 for(const [source,destination] of [['shabon','shabon'],['jelly','jelly'],['fish/dist','ocean'],['chroma/dist','chroma'],['harbor/dist','harbor'],['foliage/dist','foliage'],['pond/dist','pond'],['lightning/dist','lightning'],['crawler/dist','crawler'],['skyglider/dist','skyglider'],['foil/dist','foil'],['bloom/dist','bloom'],['prism/dist','prism'],['dearly/dist','dearly'],['cassette/dist','cassette'],['golden-temple/dist','golden-temple'],['origami/dist','origami'],['november/dist','november'],
  ...['afterglow','watershed','canopy','christmas','kyoto',...additions.map(work=>work.id)].map(id=>[id+'/dist',id]) ]){
   await cp(path.join(root,source),path.join(output,destination),{recursive:true,filter:p=>!standalone.has(path.basename(p))&&!p.includes('node_modules')&&!p.endsWith('.DS_Store')});
 }
-// Keep the film's relative watch/ URLs, with explicit insertion points for gallery metadata.
+// Share the original archival research with the gallery transport.
 const palace=path.join(output,'gyeongbokgung');
 await cp(path.join(root,'gyeongbokgung/watch'),path.join(palace,'watch'),{recursive:true});
-const film=await readFile(path.join(root,'gyeongbokgung/index.html'),'utf8');
-await writeFile(path.join(palace,'index.html'),film.replace('<html lang="en">','<html lang="en"><head>')
- .replace('</style>','</style></head><body>').replace('</html>','</body></html>'));
+for(const file of ['gallery.js','gallery.css','player.js','realtime'])await cp(path.join(root,'gyeongbokgung',file),path.join(palace,file),{recursive:true});
+await writeFile(path.join(palace,'index.html'),`<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Gyeongbokgung</title>
+<link rel="stylesheet" href="./gallery.css">
+<script type="importmap">{"imports":{"three":"../vendor/three.module.js","three/addons/":"../vendor/addons/"}}</script>
+<script defer src="./watch/chapters.js"></script></head>
+<body><main id="stage">
+<div id="loading" role="status">Loading</div>
+<canvas id="palace-view" aria-label="Gyeongbokgung. Drag to look around, scroll or pinch to zoom, WASD to move, R to reset."></canvas>
+<video id="film" hidden playsinline loop preload="auto" aria-label="Gyeongbokgung Palace with ritual singing, bells and stone chimes"></video>
+<p hidden id="error" role="alert">Playback interrupted. <a href="./watch/Gyeongbokgung.mp4">Open video</a></p>
+</main></body></html>`);
 // Jelly is copied as plain HTML/CSS rather than bundled by Vite.
 await cp(path.join(root,'shared/ranges.css'),path.join(output,'shared/ranges.css'));
 const ocean=path.join(output,'ocean/index.html');
@@ -34,6 +47,10 @@ async function patch(relative, before, after) {
  const file=path.join(output,relative),source=await readFile(file,'utf8');
  if(source.split(before).length!==2)throw new Error(`Preview patch anchor changed: ${relative}`);
  await writeFile(file,source.replace(before,()=>after));
+}
+// Keep supporting documents reachable without listing them as separate works.
+for(const file of ['skyglider/character.html','gyeongbokgung/watch/research.html']){
+ await patch(file,'<title>','<meta name="robots" content="noindex"><title>');
 }
 await cp(new URL('./preview-runtime.js',import.meta.url),path.join(output,'preview-runtime.js'));
 await patch('shabon/src/main.js',
@@ -70,9 +87,10 @@ console.log('Prepared projects with frozen-frame preview adapters.');
 // Share one cacheable control layer across all published study variants.
 import {projects,additions} from '../src/catalog.ts';
 import {escapeHTML} from '../src/render.ts';
-import {renderGuide} from '../src/discovery.ts';
+import {hasSettings, renderGuide} from '../src/discovery.ts';
 const shared=path.join(root,'shared');
-for(const file of ['loading.css','loading.js','scene-panel.js','scene-panel.css'])await cp(path.join(shared,file),path.join(output,'shared',file));
+await cp(path.join(shared,'music'),path.join(output,'shared/music'),{recursive:true});
+for(const file of ['music.js','loading.css','loading.js','scene-panel.js','scene-panel.css'])await cp(path.join(shared,file),path.join(output,'shared',file));
 function withLoader(html,id){
  const marker=id==='lock-in-youth'?'<output role="status"':id==='crawler'?'id="scene-loader"':
     html.includes('id="loading"')?'id="loading"':html.includes('id="status"')&&
@@ -111,6 +129,7 @@ for(const project of projects)for(const variant of project.variants){
  }
  if(project.requiresWebGPU){
    const frame=variant.id==='pendulum';
+   if(frame)entry=entry.replace('</head>','<link rel="stylesheet" href="/experiments/shared/ranges.css"></head>');
    const match=source.match(/<script type="module"[^>]* src="([^"]+)"><\/script>/);
    if(!frame&&!match)throw Error('Missing module entry for '+variant.id);
    entry=frame?entry.replace('src="../pendulum-runtime/index.html"','data-scene="../pendulum-runtime/index.html"'):entry.replace(match[0],'');
@@ -120,7 +139,7 @@ for(const project of projects)for(const variant of project.variants){
  }
  const markup=/rel=["']icon["']/i.test(entry)?entry:entry.replace('</head>','<link rel="icon" href="/mark.svg"></head>');
  const label=markup.includes('lang="ko"')?'설정':'Settings';
- const controls=`<button type="button" id="ww-open" aria-label="${label}" title="${label} (?)" aria-haspopup="dialog" aria-controls="ww-guide"></button>${renderGuide(project,variant)}<script type="module" src="/experiments/shared/work-controls.js"></script>`;
+ const controls=`<button type="button" id="ww-open"${!hasSettings(variant.id)?" hidden":""} aria-label="${label}" title="${label} (?)" aria-haspopup="dialog" aria-controls="ww-guide"></button>${renderGuide(project,variant)}<script type="module" src="/experiments/shared/work-controls.js"></script>`;
  await writeFile(file,withLoader(markup,variant.id).replace('<body',()=>`<body data-ww-work="${variant.id}"`)
    .replace('</head>','<link rel="stylesheet" href="/signature.css"><link rel="stylesheet" href="/experiments/shared/work-controls.css"><link rel="stylesheet" href="/experiments/shared/scene-panel.css"></head>')
    .replace('</body>',()=>controls+'</body>'));

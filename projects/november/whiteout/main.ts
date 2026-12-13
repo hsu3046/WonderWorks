@@ -53,7 +53,16 @@ run(() => {
     } else restart();
     invalidate();
   });
-  btn('Restart', restart);
+  const reset = btn('Restart', restart);
+  const center = document.createElement('button');
+  const inGallery = document.body.dataset.wwWork === 'whiteout';
+  if (inGallery) {
+    center.id = 'ww-game-start';
+    center.textContent = 'START';
+    center.onclick = restart;
+    document.body.append(center);
+    start.hidden = reset.hidden = true;
+  }
   const drift = btn('Drift', () => {});
   drift.setAttribute('aria-label', 'Hold to drift');
   function release() {
@@ -62,8 +71,11 @@ run(() => {
     keys.clear();
   }
   function restart() {
+    delete document.body.dataset.outcome;
     release();
     game = chase();
+    center.hidden = true;
+    start.hidden = reset.hidden = false;
     tracks.clear();
     elapsed = remainder = pullback = lookX = lookZ = 0;
     state = 'playing';
@@ -148,7 +160,12 @@ run(() => {
           remainder -= step;
           if (game.pressure >= 1) {
             state = 'over';
-            start.textContent = 'Drive again';
+            if (inGallery) {
+              start.hidden = reset.hidden = true;
+              document.body.dataset.outcome = 'caught';
+              center.textContent = 'RESTART';
+              center.hidden = false;
+            } else start.textContent = 'Drive again';
             release();
             break;
           }
@@ -157,7 +174,7 @@ run(() => {
       const p = game.cars[0];
       const report = state === 'over' ? 'Caught · ' : state === 'paused' ? 'Paused · ' : '';
       setReadout(
-        report +
+        state === 'ready' && inGallery ? '' : report +
           Math.floor(game.ticks * step) +
           ' s · ' +
           Math.round(game.distance) +

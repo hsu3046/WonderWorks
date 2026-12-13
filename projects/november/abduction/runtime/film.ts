@@ -49,7 +49,10 @@ export function track(camera: T.PerspectiveCamera, shots: readonly Shot[]) {
     camera.rotateZ(0.004 * Math.sin(time * 2.21));
   };
 }
+import { createScore } from '../../shared/score';
+
 function ambience() {
+  const score = createScore(new URL('../score.mp3', import.meta.url).href);
   let context: AudioContext | undefined,
     gain: GainNode | undefined,
     bass: OscillatorNode | undefined,
@@ -86,6 +89,7 @@ function ambience() {
     },
     update(time: number, playing: boolean) {
       if (!context || !bass || !gain || !hiss) return;
+      score(context, time, playing);
       const now = context.currentTime,
         pressure = Math.max(0, 1 - Math.abs(time - 57) / 9);
       gain.gain.setTargetAtTime(playing ? 0.065 : 0, now, 0.12);
@@ -114,8 +118,19 @@ export function film(
   // Reflectors draw the same scene again from a second camera. Update the
   // hierarchy once per sampled pose, including the incoming dissolve frame.
   scene.matrixWorldAutoUpdate = false;
+  // Apply the viewer's offset after the authored pose, including both loop frames.
+  const look = new T.Vector2();
+  canvas.addEventListener('ww-look', (event) => {
+    const { yaw, pitch } = (event as CustomEvent<{yaw: number; pitch: number}>).detail;
+    look.set(yaw, pitch);
+    renderedTime = undefined;
+    invalidate();
+  });
   const renderPose = (t: number) => {
     paint(t);
+    const sensitivity = Math.min(1, camera.fov / 54);
+    camera.rotateY(look.x * sensitivity);
+    camera.rotateX(look.y * sensitivity);
     scene.updateMatrixWorld();
   };
   const renderer = webgl();

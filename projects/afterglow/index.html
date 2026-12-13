@@ -28,8 +28,8 @@
       </button>
     </header>
     <button id="start" hidden>
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.9v16.2a1 1 0 0 0 1.5.87l14-8.1a1 1 0 0 0 0-1.74l-14-8.1A1 1 0 0 0 6 3.9Z"/></svg>
-      <span>Click to start</span>
+      <svg viewBox="0 0 12 14" aria-hidden="true"><path d="M0 0v14l12-7z"/></svg>
+      <span>START</span>
     </button>
     <span id="hint" class="chrome" hidden>Drag to look around</span>
     <p id="status" role="status" hidden></p>
@@ -37,14 +37,6 @@
       <input id="timeline" type="range" min="0" max="959" value="0" step="1" aria-label="Drive position">
       <div class="row">
         <output for="timeline" aria-live="off"><span id="elapsed">00:00</span> <span class="divider">/</span> 00:40</output>
-        <div id="lighting">
-          <label for="elevation" title="Sun elevation">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/></svg>
-            <span class="sr">Sun elevation</span>
-          </label>
-          <input id="elevation" type="range" min="2" max="15" step=".1" value="6.4">
-          <output for="elevation">6.4°</output>
-        </div>
         <div class="transport">
           <button id="previous" title="Previous frame (,)" aria-label="Previous frame">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5v14M19 5 9 12l10 7Z"/></svg>
@@ -60,9 +52,6 @@
           </button>
         </div>
         <div class="tools">
-          <button id="reset" title="Reset view and light (R)" aria-label="Reset view and light">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10a9 9 0 1 1 2 8M3 4v6h6"/></svg>
-          </button>
           <button id="repeat" title="Loop drive" aria-label="Loop drive" aria-pressed="true">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m16 2 3.5 3.5L16 9M4 11V9a3.5 3.5 0 0 1 3.5-3.5h12M8 22l-3.5-3.5L8 15m12-2v2a3.5 3.5 0 0 1-3.5 3.5h-12"/></svg>
           </button>

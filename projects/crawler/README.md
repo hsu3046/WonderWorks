@@ -14,7 +14,7 @@ Open http://127.0.0.1:4183. The sample and text reader need no API keys or addit
 
 For original-design capture, supply an existing Playwright installation with Chromium available. Copy `.env.example` to `.env.local` in this project and set `CRAWLER_PLAYWRIGHT_MODULE=/absolute/path/to/playwright/index.mjs`, or set that server environment variable before starting Vite. The optional renderer runs on the server; its path is never sent to the browser. If unavailable, the same address opens in reader view. Installing Playwright/Chromium is a separate operator step; no package or browser is automatically downloaded.
 
-For the standalone source download, install this directory's declared local development dependencies (`npm install`), then run `npm run dev`. Node.js 24+ is required. `npm run build` creates a static frontend; `npm run preview` serves it with the same local reader API.
+From the Wonderworks checkout, run `npm run setup` at the root, then `npm run dev` in this directory. Node.js 24+ is required. `npm run build` creates a static frontend; `npm run preview` serves it with the same local reader API.
 
 ## Play
 
@@ -62,4 +62,4 @@ The snapshot suite captures an original AIB fixture through the real renderer, c
 
 Inspired by [༺ཧคlคฝคཊ༻ (@rybinfx)](https://x.com/rybinfx), identified by the project owner on 2026-10-03. Visual reference: user-supplied `KAW8qq-EfhNOR8AM.mp4` (16.7 seconds). The reference recording is not included in releases. All geometry, code, sample prose, and gallery recordings are original AIB implementation. No source or assets were copied from the reference.
 
-See `docs/crawler/ARCHITECTURE.md` in the repository, or `docs/ARCHITECTURE.md` in the standalone source archive.
+See [architecture](../../docs/crawler/ARCHITECTURE.md).

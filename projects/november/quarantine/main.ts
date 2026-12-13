@@ -32,8 +32,7 @@ import { infectedFactory, settledBodies } from './infected';
 import { firstPerson } from './view';
 import { debris, soundscape } from './feedback';
 import './game.css';
-import { rooms } from './room';
-import type { Pose, Target, Sight } from './room';
+import type { Pose, Sight } from './pose';
 
 run(() => {
   const renderer = webgl(),
@@ -316,7 +315,6 @@ run(() => {
     footprints.length = players.length = 0;
     for (const e of enemies.values()) footprints.push(e.model.position);
     players.push(self);
-    for (const p of peers.values()) players.push(p);
     separateCrowd(footprints, players, passes);
   }
   let marker = 0;
@@ -346,14 +344,8 @@ run(() => {
     clock = 0,
     cooldown = 0,
     wait = 0,
-    sync = 0,
-    running = false,
-    hadRoom = false;
-  const vest = material('#364954');
-  const peers = new Map<string, Pose>(),
-    avatars = new Map<string, T.Group>();
-  let room: ReturnType<typeof rooms>;
-  function fire(p: Sight, player: string) {
+    running = false;
+  function fire(p: Sight) {
     const surface = environment.trace(p);
     let best: number | undefined,
       dist = Math.min(24, (surface?.distance ?? Infinity) * Math.cos(p.pitch));
@@ -378,12 +370,10 @@ run(() => {
     if (best !== undefined) {
       const e = enemies.get(best)!;
       const down = --e.hp <= 0;
-      impact(best, down, player === room.id);
+      impact(best, down, true);
       if (down) score += 100;
-      if (room.role === 'host') room.send({ type: 'impact', id: best, down, player });
     } else if (surface) {
       environment.show(surface);
-      if (room.role === 'host') room.send({ type: 'surface', view: p });
     }
   }
   function removeEnemy(id: number) {
@@ -393,70 +383,6 @@ run(() => {
       enemies.delete(id);
     }
   }
-  function projectSnapshot(targets: Target[]) {
-    const alive = new Set(targets.map((v) => v.id));
-    for (const id of enemies.keys()) if (!alive.has(id)) removeEnemy(id);
-    for (const t of targets) {
-      if (!enemies.has(t.id)) creature(t.id, t.x, t.z);
-      const e = enemies.get(t.id)!;
-      e.model.position.set(t.x, 0, t.z);
-      e.hp = t.hp;
-    }
-  }
-  room = rooms(
-    (id, msg) => {
-      if (room.role === 'host') {
-        if (msg.type === 'pose')
-          peers.set(id, {
-            x: clamp(msg.pose.x, -2.25, 2.25),
-            z: clamp(msg.pose.z, -22.9, 22.9),
-            angle: msg.pose.angle,
-          });
-        if (msg.type === 'fire' && running) {
-          const p = peers.get(id);
-          if (p)
-            fire(
-              {
-                ...p,
-                angle: msg.angle,
-                pitch: clamp(msg.pitch, -0.95, 0.95),
-                height: clamp(msg.height, 1.48, 1.54),
-              },
-              id,
-            );
-        }
-      } else if (room.role === 'guest' && msg.type === 'surface') {
-        environment.show(environment.trace(msg.view));
-      } else if (room.role === 'guest' && msg.type === 'impact') {
-        impact(msg.id, msg.down, msg.player === room.id);
-      } else if (room.role === 'guest' && msg.type === 'world') {
-        if ((!running && msg.running) || msg.wave < wave) clearEffects();
-        wave = msg.wave;
-        health = msg.health;
-        score = msg.score;
-        running = msg.running;
-        projectSnapshot(msg.targets);
-        peers.clear();
-        for (const [peerId, p] of msg.players) if (peerId !== room.id) peers.set(peerId, p);
-      }
-    },
-    () => {
-      if (room.role === 'host') for (const id of peers.keys()) if (!room.ids.includes(id)) peers.delete(id);
-      if (room.role === 'solo') {
-        peers.clear();
-        if (hadRoom) {
-          running = false;
-          hadRoom = false;
-        }
-      } else {
-        if (!hadRoom && room.role === 'guest') {
-          self.x = 0.85;
-          self.z = -6.9;
-        }
-        hadRoom = true;
-      }
-    },
-  );
   function freshWave() {
     wave++;
     for (let i = 0; i < Math.min(3 + wave, 18); i++) {
@@ -474,7 +400,9 @@ run(() => {
     environment.clear();
   }
   function begin() {
-    if (room.role === 'guest') return;
+    delete document.body.dataset.outcome;
+    keys.clear();
+    canvas.focus({preventScroll:true});
     for (const id of enemies.keys()) removeEnemy(id);
     audio.unlock();
     clearEffects();
@@ -490,9 +418,9 @@ run(() => {
     running = true;
     freshWave();
   }
-  const beginButton = btn('Begin wave', begin);
-  btn('Co-op room', () => room.show());
-  const fireButton = btn('Fire', shoot);
+  const beginButton = btn('START', begin, document.body);
+  beginButton.id = 'ww-game-start';
+  document.body.append(document.querySelector('#readout')!);
   const audio = soundscape();
   const cross = document.createElement('span');
   cross.className = 'reticle';
@@ -538,8 +466,7 @@ run(() => {
     audio.unlock();
     audio.play('shot');
     const sight = { angle: self.angle, pitch, height: camera.position.y };
-    if (room.role === 'guest') room.send({ type: 'fire', ...sight });
-    else fire({ ...self, ...sight }, room.id);
+    fire({ ...self, ...sight });
   }
   window.addEventListener('keydown', (e) => {
     if (
@@ -554,7 +481,7 @@ run(() => {
   instructions(
     matchMedia('(pointer: coarse)').matches
       ? 'Left drag to walk · Right drag to look · Tap to fire'
-      : 'WASD to walk · Drag to look · Tap or Space to fire',
+      : 'Arrow keys to walk · WASD or drag to look · Tap or Space to fire',
   );
   const composer = new EffectComposer(renderer);
   composer.addPass(new RenderPass(scene, camera));
@@ -590,14 +517,11 @@ run(() => {
       if (marker > 0 && (marker -= dt) <= 0) delete cross.dataset.hit;
       dust.tick(dt);
       const modal = !!document.querySelector('dialog[open]'),
-        step = running && (room.role !== 'solo' || !modal) ? dt : 0;
-      const f = modal
-        ? 0
-        : moveForward +
-          Number(keys.has('w') || keys.has('arrowup')) -
-          Number(keys.has('s') || keys.has('arrowdown'));
-      const s = modal ? 0 : moveSide + Number(keys.has('d')) - Number(keys.has('a'));
-      if (!modal) self.angle += (Number(keys.has('arrowleft')) - Number(keys.has('arrowright'))) * 2 * dt;
+        step = running && !modal ? dt : 0;
+      const f = moveForward + Number(keys.has('arrowup')) - Number(keys.has('arrowdown'));
+      const s = moveSide + Number(keys.has('arrowright')) - Number(keys.has('arrowleft'));
+      self.angle += (Number(keys.has('a')) - Number(keys.has('d'))) * step * 1.7;
+      pitch = clamp(pitch + (Number(keys.has('w')) - Number(keys.has('s'))) * step * 1.15, -0.91, 0.91);
       self.x = clamp(
         self.x + (s * Math.cos(self.angle) - f * Math.sin(self.angle)) * step * 3.5,
         -2.22,
@@ -629,35 +553,30 @@ run(() => {
       if (running) {
         for (const e of enemies.values()) {
           const ep = e.model.position;
-          let closest = self,
+          const closest = self,
             d = Math.hypot(ep.x - self.x, ep.z - self.z);
-          for (const p of peers.values()) {
-            const dd = Math.hypot(ep.x - p.x, ep.z - p.z);
-            if (dd < d) {
-              closest = p;
-              d = dd;
-            }
-          }
-          if (room.role !== 'guest' && d > 0.68) {
+          if (d > 0.68) {
             ep.x += ((closest.x - ep.x) / d) * step * (0.62 + wave * 0.065);
             ep.z += ((closest.z - ep.z) / d) * step * (0.81 + wave * 0.095);
-          } else if (room.role !== 'guest') health = Math.max(0, health - step * 10);
+          } else health = Math.max(0, health - step * 10);
           e.model.rotation.y = Math.atan2(closest.x - ep.x, closest.z - ep.z);
         }
-        if (room.role !== 'guest' && step) spaceEnemies(10);
+        if (step) spaceEnemies(10);
         for (const e of enemies.values()) {
           const ep = e.model.position;
-          // Co-op movement follows the closest player. Detail depends on this camera.
           e.pose(step, wave * 0.09 + 0.8, Math.hypot(ep.x - self.x, ep.z - self.z));
         }
-        if (!enemies.size && room.role !== 'guest') {
+        if (!enemies.size) {
           wait += step;
           if (wait > 1.3) {
             wait = 0;
             freshWave();
           }
         }
-        if (health === 0) running = false;
+        if (health === 0) {
+          running = false;
+          document.body.dataset.outcome = 'lost';
+        }
       }
       for (const [enemy, fall] of falling) {
         const { age, start, landing } = fall;
@@ -675,56 +594,12 @@ run(() => {
           fall.age += dt;
         }
       }
-      for (const [id, g] of avatars)
-        if (!peers.has(id)) {
-          scene.remove(g);
-          avatars.delete(id);
-        }
-      for (const [id, p] of peers) {
-        let g = avatars.get(id);
-        if (!g) {
-          g = new T.Group();
-          scene.add(g);
-          oval(g, vest, 0, 0.96, 0, 0.25, 0.44, 0.15);
-          oval(g, vest, 0, 1.54, 0, 0.18, 0.2, 0.17);
-          avatars.set(id, g);
-        }
-        g.position.set(p.x, 0, p.z);
-        g.rotation.y = p.angle;
-      }
-      if ((sync += dt) > 0.08) {
-        sync = 0;
-        if (room.role === 'guest') room.send({ type: 'pose', pose: self });
-        if (room.role === 'host')
-          room.send({
-            type: 'world',
-            targets: [...enemies].map(([id, e]) => ({
-              id,
-              x: e.model.position.x,
-              z: e.model.position.z,
-              hp: e.hp,
-            })),
-            players: [['host', self], ...peers.entries()],
-            wave,
-            health,
-            score,
-            running,
-          });
-      }
-      const hideStart = running || room.role === 'guest';
-      const action = wave ? 'Try again' : 'Begin wave';
+      const hideStart = running;
+      const action = wave ? 'RESTART' : 'START';
       if (beginButton.hidden !== hideStart) beginButton.hidden = hideStart;
       if (beginButton.textContent !== action) beginButton.textContent = action;
-      if (fireButton.hidden !== !running) fireButton.hidden = !running;
       if (cross.hidden !== !running) cross.hidden = !running;
-      setReadout(
-        (room.role === 'guest' ? 'Guest · ' : room.role === 'host' ? 'Host · ' : '') +
-          (wave
-            ? 'Wave ' + wave + ' · ' + Math.ceil(health) + ' health · ' + score + ' pts'
-            : room.role === 'guest'
-              ? 'Waiting for host'
-              : 'Body camera · Standby'),
-      );
+      setReadout(wave ? 'Wave ' + wave + ' · ' + Math.ceil(health) + ' health · ' + score + ' pts' : '');
     },
   );
 });

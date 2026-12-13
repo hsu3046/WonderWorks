@@ -3,9 +3,9 @@
 Standalone `projects/lightning`, package `vote.aib.wonderworks-lightning`, port
 4180. Built in the managed `codex/lightning-simulation` worktree. Existing artwork
 source and the primary checkout's uncommitted Stillwater repair are not modified.
-The root build creates `/experiments/lightning/index.html` and a Fulgur source ZIP.
+The root build creates `/experiments/lightning/index.html` and links to the source on GitHub.
 Fulgur is gallery study 08, including the top index, a poster/video card, live
-detail preview, source download and sitemap metadata. Visual inspiration:
+detail preview, GitHub source link and sitemap metadata. Visual inspiration:
 [Jason Key (@key_vfx)](https://x.com/key_vfx), supplied by the project owner.
 
 ## Reference evidence

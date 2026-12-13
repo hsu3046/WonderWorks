@@ -1,5 +1,7 @@
 import { WorldPassBudget, canInterleave, previewSize, resizePreview, realtimeOptions, RenderGate, ResolutionBudget } from './core/realtime.js';
-import { prepareGeometryLOD } from './core/geometry-lod.js';
+import { indoorLight } from './core/indoor-light.js';
+import { previewJobs } from './core/preview-jobs.js';
+import { prepareGeometryLOD, queueGeometry } from './core/geometry-lod.js';
 import { createMetrics } from './core/metrics.js';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -70,9 +72,9 @@ scene.add(camera);
 
 const sky = createSky(RT.sky);
 scene.add(sky);
-const sun = createSun(scene, { mapSize: Q.has('smap') ? +Q.get('smap') : (QUALITY === 'preview' ? 2048 : 8192) });
+const sun = createSun(scene, { mapSize: Q.has('smap') ? +Q.get('smap') : (RT.enabled && Q.get('detail') !== 'high' ? 1024 : QUALITY === 'preview' ? 2048 : 8192) });
 
-const pipeline = new Pipeline(renderer, { width: W, height: H, msaa: 4, aoSamples: QUALITY === 'preview' ? 10 : 16, dofQuality: QUALITY === 'preview' ? 0 : 1, realtime: RT.enabled });
+const pipeline = new Pipeline(renderer, { width: W, height: H, msaa: RT.enabled && Q.get('detail') !== 'high' ? 0 : 4, aoSamples: QUALITY === 'preview' ? 10 : 16, dofQuality: QUALITY === 'preview' ? 0 : 1, realtime: RT.enabled });
 pipeline.setSun(sun, sunDir, G.uSunColor.value);
 
 // ---------------------------------------------------------------------------
@@ -91,7 +93,7 @@ const ctx = {
   },
   modules: {}, realtime: RT, worldPass: 'both', isInteractiveFrame: false, resizeTargets: [],
   get renderHeight() { return pipeline.h; },
-  updateLOD: (cam, height, reflection = false) => detailLOD?.update(cam,height,reflection),
+  updateLOD: (cam, height, reflection = false) => detailLOD?.update(cam,height,reflection,ctx.balanced,ctx.moving),
 };
 window.__ctx = ctx;
 
@@ -101,7 +103,7 @@ function normalizeResult(res) {
   return res;
 }
 
-async function buildWorld(names) {
+async function buildWorld(names,queue) {
   const results = {};
   for (const name of names) {
     const t0 = performance.now();
@@ -111,6 +113,7 @@ async function buildWorld(names) {
       const res = normalizeResult(await mod.build(ctx));
       res.module = mod;
       if (res.object) { res.object.name = res.object.name || name; scene.add(res.object); }
+      if(res.object)queue?.start(res.object);
       if (res.update) updates.push(res.update);
       results[name] = res;
       ctx.modules[name] = res;
@@ -218,6 +221,11 @@ function postFor(c, q = Q) {
   if (q.has('sharpen')) P.sharpen = +q.get('sharpen');
   if (q.has('vold')) P.volDensity = +q.get('vold');
   if (q.has('volbox')) { const b = q.get('volbox').split(',').map(Number); P.volBox = { min: b.slice(0, 3), max: b.slice(3, 6), density: b[6] }; }
+  if (RT.enabled) {
+    // At display resolution an optical RGB split fringes rooflines and thin rails.
+    P.chromAb=0;
+    if(!q.has('sharpen'))P.sharpen=.08;
+  }
   if (QUALITY === 'preview') P.dof = P.dof && q.get('dof') === '1';
   return P;
 }
@@ -276,12 +284,15 @@ function renderFrame({ getCam, T, tLocal, dt = 1 / 60, spp = 1, shutter = 0.5, f
     applyCamera(camera, c, spp > 1 ? k : -1);
     let j = null;
     if (spp > 1) { const r = Math.sqrt((k + 0.5) / spp), th = k * 2.39996323 + 0.7; j = [r * Math.cos(th), r * Math.sin(th)]; }
+    // The fixed sun and stationary camera can retain the shadow projection
+    // with the cached buildings. Refresh on camera motion, cuts and resize.
+    shadowGate.intervalMs = pipeline.cacheStill ? Infinity : ctx.balanced ? 250 : RT.shadowMs;
     const shadowKey = `${shadow.center.join(',')}:${shadow.radius}:${_shadowKey}`;
     if (!RT.enabled || shadowGate.needs(performance.now(), T, shadowKey, ctx.worldPass === 'both' || ctx.worldPass === 'shadow')) {
       fitSunShadow(sun, shadowCenter.fromArray(shadow.center), shadow.radius, j ? new THREE.Vector2(j[0] * 0.0065, j[1] * 0.0065) : null);
       renderer.shadowMap.needsUpdate = true;
     }
-    detailLOD?.update(camera,ctx.renderHeight);
+    detailLOD?.update(camera,ctx.renderHeight,false,ctx.balanced,ctx.moving);
     ctx.frameTime=T;
     pipeline.subframe(scene, camera, W8[k], P, frameIndex);
   }
@@ -299,11 +310,17 @@ async function main() {
 
   const names = Q.has('modules') ? Q.get('modules').split(',').filter(Boolean) : ALL_MODULES;
   const t0 = performance.now();
-  const built = await buildWorld(names);
-  if(RT.lod) {
-    detailLOD = await prepareGeometryLOD(scene,status);
-    console.log('[lod]', JSON.stringify(detailLOD.stats));
-  }
+  // The buildings are independent of terrain. Build it while the grid and
+  // canopy textures are being generated, before the pond requests heights.
+  const standard=RT.enabled && !Q.has('modules');
+  const lighting=standard && !Q.has('liveprobes') ? {hall:indoorLight('hall'),interior:indoorLight('interior')} : {};
+  ctx.jobs=standard ? previewJobs() : null;
+  const queue=ctx.jobs && RT.lod ? queueGeometry(ctx.jobs) : null;
+  const order=ctx.jobs ? ['hall','buildings',...names.filter(n=>n!=='hall' && n!=='buildings')] : names;
+  const built = await buildWorld(order,queue);
+  // Resolve background index buffers while the GPU links programs. Foliage
+  // partitioning runs before compiling the scene to keep its hierarchy stable.
+  const levels=RT.lod ? prepareGeometryLOD(scene,status,queue ?? undefined) : null;
   status('preparing sky...');
   if(RT.sky) skyCache=prepareSkyCache(renderer);
 
@@ -333,6 +350,11 @@ async function main() {
     try { await renderer.compileAsync(scene, camera); } catch (e) { console.warn('compileAsync failed', e); }
     console.log('[info] parallel compile ms', Math.round(performance.now() - tp));
   }
+  if(levels){
+    detailLOD=await levels;
+    console.log('[lod]', JSON.stringify(detailLOD.stats));
+  }
+  ctx.jobs?.dispose();ctx.jobs=null;
   if (QUALITY !== 'preview' && !Q.has('noenvcap') && names.length > 3) {
     const prevEnv = scene.environment;
     fitSunShadow(sun, new THREE.Vector3(6, 0, 0), 90);
@@ -343,6 +365,7 @@ async function main() {
     prevEnv.dispose();
   }
   for (const [name, r] of Object.entries(ctx.modules)) {
+    if(lighting[name])r.bakedLight=await lighting[name];
     if (r.finalize) { status(`lighting ${name}...`); const tf = performance.now(); try { await r.finalize(ctx); if(!RT.enabled) renderer.getContext().finish(); console.log('[info] finalize', name, Math.round(performance.now() - tf), 'ms'); } catch (e) { console.error(`[world] finalize ${name} FAILED:`, e.stack || e); } }
   }
   skyClone.geometry.dispose(); skyClone.material.dispose();
@@ -478,6 +501,7 @@ function runDev() {
 
 main().catch((e) => {
   console.error('[fatal]', e.stack || e);
+  ctx.jobs?.dispose();
   status('Scene failed to load. Reload to try again.');
   window.__ERROR = String(e); window.__READY = true;
 });
@@ -498,12 +522,12 @@ function runRealtime() {
   if(Q.has('bench')){shot=Number(Q.get('benchshot')||0);tLocal=Number(Q.get('bencht')||5);playing=Q.has('benchplay');}
   const free = {pos:new THREE.Vector3(), look:new THREE.Vector3(), focal:c0.focal,
     overview:c0.overview, fov:c0.fov, near:c0.near, focusDist:20, fstop:8, post:{}};
-  let viewDirty = true;
+  let viewDirty = true, motionUntil = 0;
   const passes = new WorldPassBudget();
   const toolbar=document.createElement('div');toolbar.id='controls';
   const pause=document.createElement('button'),orbit=document.createElement('button'),detail=document.createElement('button');orbit.textContent='Free camera';
   let adaptive=Q.get('detail')!=='high';
-  const budget=new ResolutionBudget();
+  const budget=new ResolutionBudget(adaptive ? .85 : 1);
   detail.textContent=adaptive?'Balanced':'High detail';
   detail.setAttribute('aria-pressed',String(!adaptive));
   detail.setAttribute('aria-label','High detail');
@@ -560,10 +584,19 @@ function runRealtime() {
       }
       // A paused frame can afford the full budget. Keep the learned playing
       // scale for resume instead of relearning it after every inspection.
-      const scale = playing && adaptive && !metrics ? budget.observe(interval, now) : 1;
+      ctx.balanced = adaptive && !metrics;
+      // Only reduce the moving world pass. Leave the output canvas and HUD stable.
+      if (viewDirty && window.__READY) motionUntil = now + 350;
+      const moving = shot >= 0 || now < motionUntil;
+      const motionScale = Math.min(budget.scale, Math.sqrt((shot >= 0 ? 620000 : 530000) / (W * H)));
+      const scale = playing && ctx.balanced ? (moving ? motionScale : budget.observe(interval, now)) : 1;
       if (resizePreview(ctx, pipeline, W, H, scale)) shadowGate.invalidate();
       if(playing){if(shot>=0){tLocal+=dt;if(tLocal>SHOT_DUR){shot=(shot+1)%SHOTS.length;tLocal=0;shadowGate.invalidate();}}else freeTime+=dt;}
-      ctx.worldPass = passes.next(canInterleave(playing, adaptive, shot, viewDirty), budget.average);
+      // Orbiting does not move the sun. Keep the last projected pond map between refreshes.
+      ctx.moving = viewDirty && shot === -1 && playing;
+      ctx.orbitBudget = playing && ctx.balanced && shot === -1;
+      pipeline.cacheStill = ctx.orbitBudget && !viewDirty && RT.enabled;
+      ctx.worldPass = passes.next(ctx.orbitBudget || canInterleave(playing, adaptive, shot, viewDirty), budget.average);
       viewDirty = false;
       if(shot>=0){
         const view = evalShot(shot, tLocal);

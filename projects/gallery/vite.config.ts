@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
-import {defineConfig} from 'vite';
-import {readFileSync,writeFileSync,existsSync} from 'node:fs';
+import {defineConfig, type Connect} from 'vite';
+import {readFileSync,writeFileSync,existsSync,mkdirSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {projects} from './src/catalog.ts';
 import {renderCards,renderCredits} from './src/render.ts';
@@ -8,11 +8,32 @@ import {renderIconSprite,icon} from './src/icons.ts';
 import {discovery,siteOrigin} from './src/discovery.ts';
 import {crawlerApi} from '../crawler/server/plugin.mjs';
 
+// Static Markdown and text otherwise inherit the browser's fallback encoding.
+const textEncoding: Connect.NextHandleFunction = (req,res,next)=>{
+ const path=req.url?.split('?')[0] || '';
+ if(path.endsWith('.md'))res.setHeader('Content-Type','text/markdown; charset=utf-8');
+ if(path.endsWith('.txt'))res.setHeader('Content-Type','text/plain; charset=utf-8');
+ next();
+};
+
 const origin=siteOrigin(process.env.PUBLIC_SITE_URL ||
- (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : 'http://127.0.0.1:4175'));
+ 'https://wonderworks.aib.vote');
 const site=discovery(projects,origin);
 export default defineConfig({optimizeDeps:{entries:['index.html']},plugins:[crawlerApi(),{
  name:'wonderworks-static-seo',
+ configurePreviewServer(server){
+  server.middlewares.use(textEncoding);
+ },
+ configureServer(server){
+  server.middlewares.use(textEncoding);
+  server.middlewares.use((req,res,next)=>{
+   const path=req.url?.split('?')[0] || '';
+   const content=site.workshop.get(path==='/make/'?'/make/index.html':path);
+   if(!content)return next();
+   res.setHeader('Content-Type',(path.endsWith('.md')?'text/markdown':'text/html')+'; charset=utf-8');
+   res.end(content);
+  });
+ },
  transformIndexHtml(html){
   return site.gallery(html)
    .replace('<!-- phosphor-icons -->',()=>renderIconSprite())
@@ -22,6 +43,8 @@ export default defineConfig({optimizeDeps:{entries:['index.html']},plugins:[craw
  // writeBundle runs after Vite copies public assets, never on dev server shutdown.
  writeBundle(options){
   const directory=resolve(options.dir || 'dist');
+  mkdirSync(resolve(directory,'make'),{recursive:true});
+  for(const [path,content] of site.workshop)writeFileSync(resolve(directory,'.'+path),content);
   for(const page of site.pages){
    const file=resolve(directory,'.'+page.variant.path);
    if(!existsSync(file))throw Error(`Missing published experiment: ${page.variant.path}. Run npm run build from the repository root first.`);

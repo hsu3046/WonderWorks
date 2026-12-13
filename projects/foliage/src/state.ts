@@ -5,7 +5,7 @@ export const weatherNames=['clear','cloudy','rain','storm','snow'] as const;
 export type Weather=typeof weatherNames[number];
 export const trees={maple:{name:'Sugar Maple',latin:'Acer saccharum',hue:.27},ginkgo:{name:'Ginkgo',latin:'Ginkgo biloba',hue:.25},cherry:{name:'Cherry Blossom',latin:'Prunus serrulata',hue:.3},aspen:{name:'Quaking Aspen',latin:'Populus tremuloides',hue:.26},japanese:{name:'Japanese Maple',latin:'Acer palmatum',hue:.02}};
 export interface Settings{year:number;hour:number;wind:number;weather:Weather;species:Species;auto:boolean;dayCycle:boolean;orbit:boolean;paused:boolean;sound:boolean;speed:number;}
-export const defaults:Settings={year:.72,hour:16,wind:.28,weather:'clear',species:'maple',auto:true,dayCycle:false,orbit:false,paused:false,sound:false,speed:1};
+export const defaults:Settings={year:.72,hour:16,wind:.28,weather:'clear',species:'maple',auto:true,dayCycle:true,orbit:true,paused:false,sound:false,speed:1};
 export const clamp=(x:number,a=0,b=1)=>Math.max(a,Math.min(b,x));
 export function smooth(a:number,b:number,x:number){const t=clamp((x-a)/(b-a));return t*t*(3-2*t);}
 export function seasonAt(year:number){return year<.23?'Winter':year<.46?'Spring':year<.69?'Summer':year<.9?'Autumn':'Winter';}

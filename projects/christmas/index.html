@@ -76,7 +76,7 @@
       <p id="narration" class="sr" aria-live="polite"></p>
       <div id="tools">
         <header>
-          <button id="language" aria-label="Switch to Korean">KO</button>
+
           <button id="sound" aria-label="Mute" aria-pressed="true">
             <svg viewBox="0 0 24 24">
               <path d="M3 9h4l5-4v14l-5-4H3z" />
@@ -108,5 +108,10 @@
       <p id="message" role="status"></p>
     </main>
     <script type="module" src="/src/main.ts"></script>
+    <button id="language" aria-label="Switch to Korean">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+        <circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4" ry="9.5"/><path d="M3 12h18"/>
+      </svg><span>KO</span>
+    </button>
   </body>
 </html>
