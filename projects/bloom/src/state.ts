@@ -39,8 +39,18 @@ export function fragment(state:StudioState):string {return new URLSearchParams({
 
 // A continuous botanical ink gradient stays dark enough for QR thresholding.
 export function qrColour(palette:number,x:number,y:number,size:number):number[] {
-  const p=palettes[palette]!,t=(x+y)/Math.max(1,2*(size-1));
-  const rgb=[1,3,5].map(i=>Math.round(parseInt(p.dark.slice(i,i+2),16)*(1-t)+parseInt(p.qrLight.slice(i,i+2),16)*t));
+  const p=palettes[palette]!;
+  // Interpolate saturated petals before limiting brightness for scanners.
+  const stops=[p.colours[6],p.colours[3],p.colours[4]];
+  const t=2*(.64*x+.36*y)/Math.max(1,size-1);
+  const k=t<1?0:1,f=t-k;
+  const rgb=[1,3,5].map(i=>{
+    const lo=parseInt(stops[k]!.slice(i,i+2),16);
+    const hi=parseInt(stops[k+1]!.slice(i,i+2),16);
+    return lo+(hi-lo)*f;
+  });
+  const peak=Math.max(...rgb);
+  rgb.forEach((c,i)=>rgb[i]=Math.max(0,peak-(peak-c)*1.36));
   // Leave headroom for the export emboss under local adaptive thresholding.
   const luminance=(77*rgb[0]!+150*rgb[1]!+29*rgb[2]!)/256;
   return rgb.map(c=>Math.round(c*Math.min(1,108/luminance)));

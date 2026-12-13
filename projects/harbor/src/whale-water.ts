@@ -16,13 +16,18 @@ export function createWhaleWater(scene:T.Scene,water:T.ShaderMaterial){
  vertexShader:`attribute vec4 seed;uniform float time,phase,breath,heading;uniform vec3 blow,fluke,impact;varying float opacity;varying float softness;
  void main(){float angle=seed.y*6.2831853;vec3 p;float size;float alpha;float age;
   if(seed.w<.5){
-   age=breath*5.-seed.x*1.55;float a=max(age,0.);float life=2.1+seed.z*1.05;
-   // A narrow jet opens into a wind-carried plume; fine spray outlives the core.
-   float fan=.07+a*(.21+seed.z*.62);
-   p=blow+vec3(cos(angle)*fan+a*a*.19,(3.4+seed.z*3.4)*(1.-exp(-a*2.35))-.27*a*a,sin(angle)*fan+a*.35);
-   alpha=step(0.,age)*(1.-smoothstep(life*.55,life,a))*step(0.,breath);
-   softness=step(.26,seed.z);size=mix(.045+seed.z*.08,.21+a*.44,softness);
-   opacity=alpha*mix(.35,.052,softness)*(1.-smoothstep(.55,2.6,a));
+   age=breath*5.-seed.x*1.32;float a=max(age,0.);
+   // Coarse droplets fall back through the expanding windblown mist.
+   softness=step(.36,seed.z);
+   float speed=fract(seed.z*8.31+seed.y*3.7);
+   float fan=.055+a*(.22+speed*1.65)*smoothstep(.0,.65,a);
+   float jet=(5.1+speed*3.4)*(1.-exp(-a*3.1))-.39*a*a;
+   float arc=a*(8.+speed*4.2)-4.9*a*a;
+   p=blow+vec3(cos(angle)*fan+a*a*.27,mix(arc,jet,softness),sin(angle)*fan+a*.42);
+   float life=mix(2.45,3.45,softness);
+   alpha=step(0.,age)*smoothstep(.0,.34,p.y)*(1.-smoothstep(life*.38,life,a));
+   size=mix(.055+speed*.085,.24+a*.53,softness);
+   opacity=alpha*mix(.65,.098,softness)*(1.-smoothstep(.64,life,a));
   }else if(seed.w<1.5){
    age=fract(time*.63+seed.x)*1.58;
    vec3 spread=vec3(cos(heading),0.,-sin(heading))*(seed.y-.5)*9.4;

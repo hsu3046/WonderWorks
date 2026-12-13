@@ -10,21 +10,45 @@ const variants=projects.flatMap(p=>p.variants);
 const clips=[...variants.map(v=>v.movie),...projects.flatMap(p=>p.highlight?[p.highlight]:[])];
 const files=clips.map(path=>path.split('/').pop());
 const formats=new Map([
-  ['fruit-jelly.mp4',[6,60]],
-  ['bubble-day.mp4',[9,60]],
-  ['harbor-hq.mp4',[15,60]],
-  ['lock-in-youth.mp4',[20,60]],
-  ['pond-dream-light-v2.mp4',[22,30]],
-  ['koenji.mp4',[20,30]],
-  ['skyglider.mp4',[19,30]],
-  ['quarantine.mp4',[9,30]],
-  ['tension.mp4',[15,30]],
-  ['cd-collection.mp4',[15,30]],
-  ['membrane.mp4',[12,30]],
-  ['foliage-winter-hq.mp4',[10,30]],
-  ['lightning-hq.mp4',[12,30]],
-  ['prism.mp4',[18,30]],
+  ['abduction.mp4',[12,30]],
+  ['afterglow.mp4',[12,30]],
+  ['aquarium.mp4',[12,30]],
   ['bloom.mp4',[18,30]],
+  ['bubble-day.mp4',[9,60]],
+  ['canopy.mp4',[12,30]],
+  ['cassette.mp4',[10,60]],
+  ['cd-collection.mp4',[15,30]],
+  ['christmas.mp4',[12,30]],
+  ['chroma-hq.mp4',[12,30]],
+  ['citrus-motion-hq.mp4',[3,60]],
+  ['cocoon.mp4',[12,30]],
+  ['commerce-globe.mp4',[12,30]],
+  ['crawler.mp4',[12,30]],
+  ['dearly.mp4',[8,60]],
+  ['foil.mp4',[12,60]],
+  ['foliage-winter-hq.mp4',[12,30]],
+  ['fruit-jelly.mp4',[6,60]],
+  ['golden-temple.mp4',[16,30]],
+  ['gyeongbokgung.mp4',[30,30]],
+  ['harbor-hq.mp4',[15,60]],
+  ['koenji.mp4',[20,30]],
+  ['kyoto.mp4',[12,30]],
+  ['last-train.mp4',[12,30]],
+  ['lightning-hq.mp4',[12,30]],
+  ['lock-in-youth.mp4',[16,60]],
+  ['melon-motion-hq.mp4',[3,60]],
+  ['membrane.mp4',[12,30]],
+  ['ocean-hq.mp4',[12,30]],
+  ['origami.mp4',[26,30]],
+  ['pendulum.mp4',[12,30]],
+  ['pond-dream-light-v2.mp4',[22,30]],
+  ['prism.mp4',[18,30]],
+  ['quarantine.mp4',[9,30]],
+  ['shabon-hq.mp4',[3,60]],
+  ['skyglider.mp4',[12,30]],
+  ['tension.mp4',[15,30]],
+  ['watershed.mp4',[12,30]],
+  ['whiteout.mp4',[12,30]],
 ]);
 assert.deepEqual(readdirSync(dir).filter(f=>f.endsWith('.mp4')).sort(),files.toSorted());
 let size=0;
@@ -35,7 +59,7 @@ for(const name of files){
   const {codec_name,width,height,pix_fmt,avg_frame_rate,nb_frames,duration}=streams[0];
   // FFprobe names full-range JPEG input yuvj420p and limited-range yuv420p.
   assert.match(pix_fmt,/^yuvj?420p$/,name);
-  const [seconds,fps]=formats.get(name)??[30,30];
+  const [seconds,fps]=formats.get(name);
   assert.deepEqual([codec_name,width,height,avg_frame_rate,+nb_frames,+duration],
     ['h264',1200,800,fps+'/1',fps*seconds,seconds],name);
   const data=readFileSync(file);

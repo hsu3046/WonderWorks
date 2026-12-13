@@ -45,7 +45,7 @@
 .icon{display:inline-block;width:20px;height:20px;fill:currentColor;flex:none;vertical-align:-.18em}
 .preview-hint{display:inline-flex;align-items:center;gap:8px;text-transform:uppercase}
 .preview-hint .icon{width:14px;height:14px}
-.project-specs{margin:22px 0 0;font-size:12px;line-height:1.65}
+.project-specs{margin:6px 0 0;font-size:12px;line-height:1.65}
 .project-specs>div{display:grid;grid-template-columns:84px minmax(0,1fr);gap:14px;padding:10px 0;border-top:1px solid var(--line)}
 .project-specs dt{color:#90929a}
 .project-specs dd{margin:0;color:#d4d4d8;overflow-wrap:anywhere}

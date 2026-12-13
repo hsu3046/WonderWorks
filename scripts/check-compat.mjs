@@ -12,7 +12,7 @@ const issues=[];
 async function recording(page,work) {
   await page.waitForFunction(()=>{
     const v=document.querySelector('[data-ww-mode="recording"] video');
-    return v?.readyState>=2 && v.duration===30;
+    return v?.readyState>=2 && v.duration===12;
   },{timeout:20000});
   const v=await page.$eval('video',e=>({
     src:new URL(e.currentSrc).pathname, width:e.videoWidth, height:e.videoHeight,

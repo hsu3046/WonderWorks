@@ -84,6 +84,11 @@ function usePigmentGradient(material:T.MeshPhysicalMaterial){
     shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvPetalDepth = petalDepth; vCentrePigment = centrePigment;');
     shader.fragmentShader='varying float vPetalDepth; varying vec3 vCentrePigment;\n'+shader.fragmentShader;
     shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb = mix(diffuseColor.rgb, vCentrePigment, smoothstep(0.0, 1.0, vPetalDepth) * 0.88);');
+    // Tint the rib relief as well as shading it, including under diffuse light.
+    shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+      float fibre = texture2D(bumpMap, vBumpMapUv).r - 0.5;
+      diffuseColor.rgb *= 1.0 + fibre * vec3(0.36, 0.57, 0.44);
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.0,0.89,0.8), 0.13*smoothstep(0.78,1.0,vBumpMapUv.y));`);
   };
   material.customProgramCacheKey=()=> 'botanical-pigment-v1';
 }
@@ -92,7 +97,11 @@ function petalGrain():T.CanvasTexture {
   const canvas=document.createElement('canvas');canvas.width=128;canvas.height=256;
   const ctx=canvas.getContext('2d')!;const data=ctx.createImageData(128,256);
   for(let y=0;y<256;y++)for(let x=0;x<128;x++){
-    const value=128+Math.sin(x*.87+Math.sin(y*.025)*.65)*17+Math.sin(x*2.4+y*.018)*5+(rand(x+y*128)-.5)*7;
+    const u=(x-64)/64,t=1-y/255;
+    const axis=u*(1.1-.23*t)+.025*Math.sin(t*6+u*5);
+    const ribs=Math.pow(.5+.5*Math.cos(axis*25),8);
+    const fibres=Math.sin(axis*106+2*Math.sin(axis*29+t*7));
+    const value=121+72*ribs+fibres*20+24*Math.exp(-u*u*180)+(rand(x+y*128)-.5)*32;
     const j=(y*128+x)*4;data.data[j]=data.data[j+1]=data.data[j+2]=value;data.data[j+3]=255;
   }
   ctx.putImageData(data,0,0);const texture=new T.CanvasTexture(canvas);return texture;
@@ -171,7 +180,7 @@ export class Garden {
   private pointer:{x:number;y:number;id:number}|null=null;
   private material=new T.MeshPhysicalMaterial({roughness:.72,side:T.DoubleSide,vertexColors:true,sheen:.3,sheenColor:'#ffe9df',sheenRoughness:.8,transmission:0,thickness:.025,ior:1.32});
   private grain=petalGrain();
-  private tulipMaterial=new T.MeshPhysicalMaterial({roughness:.67,metalness:0,side:T.DoubleSide,vertexColors:true,transmission:.16,thickness:.035,ior:1.35,sheen:.25,sheenColor:'#fff2e5',sheenRoughness:.85,bumpMap:this.grain,bumpScale:.012});
+  private tulipMaterial=new T.MeshPhysicalMaterial({roughness:.67,metalness:0,side:T.DoubleSide,vertexColors:true,transmission:.16,thickness:.035,ior:1.35,sheen:.25,sheenColor:'#fff2e5',sheenRoughness:.85,bumpMap:this.grain,bumpScale:.026});
   private centerMaterial=new T.MeshStandardMaterial({vertexColors:true,roughness:.83});
   private stemMaterial=new T.MeshStandardMaterial({color:'#496145',roughness:.88});
   private leafMaterial=new T.MeshPhysicalMaterial({color:'#466835',roughness:.53,side:T.DoubleSide,sheen:.18});
@@ -186,7 +195,7 @@ export class Garden {
     this.renderer.outputColorSpace=T.SRGBColorSpace;this.renderer.toneMapping=T.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.05;
     const pmrem=new T.PMREMGenerator(this.renderer),room=new RoomEnvironment();
     this.environment=pmrem.fromScene(room,.08);this.scene.environment=this.environment.texture;this.scene.environmentIntensity=.40;room.dispose();pmrem.dispose();
-    this.material.bumpMap=this.grain;this.material.bumpScale=.006;this.leafMaterial.bumpMap=this.grain;this.leafMaterial.bumpScale=.008;
+    this.material.bumpMap=this.grain;this.material.bumpScale=.022;this.leafMaterial.bumpMap=this.grain;this.leafMaterial.bumpScale=.008;
     this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=T.PCFShadowMap;host.append(this.renderer.domElement);
     this.camera.position.copy(this.viewPosition);this.camera.lookAt(this.viewTarget);
     this.controls=new OrbitControls(this.camera,this.renderer.domElement);this.controls.target.copy(this.viewTarget);this.controls.enableDamping=true;this.controls.dampingFactor=.07;this.controls.enablePan=false;this.controls.enableZoom=false;this.controls.minPolarAngle=.25;this.controls.maxPolarAngle=Math.PI*.52;this.controls.rotateSpeed=.6;
@@ -308,7 +317,7 @@ export class Garden {
   reset(){if(this.target)return;this.camera.position.set(5,3.3,8);this.controls.target.set(0,-.1,0);this.controls.update();}
   private writeInstances(){
     const t=this.progress,s=t*t*(3-2*t),step=5.6/this.size;
-    // Uniform dark ink avoids local light/shadow contrast confusing QR thresholding.
+    // Unlit gradient ink avoids local light/shadow contrast confusing QR thresholding.
     this.flowers.material=t>.94?this.qrFlowerMaterial:this.state.template===2?this.tulipMaterial:this.material;
     // At rest only the actual bouquet is visible. The remaining QR points
     // grow from zero scale only during the transition, never in idle wind.
