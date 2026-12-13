@@ -1,0 +1,44 @@
+# Afterglow
+
+A 40-second drive along a mountain lake. The interactive scene requires a WebGPU-capable browser and a hardware adapter.
+
+## Watch
+
+To run the player in the Wonderworks checkout, use `npm run dev --prefix projects/afterglow` from the repository root after the usual project setup. In the standalone ZIP, use Node 24 or newer, run `npm install` in the extracted project, then `npm run dev`. Open http://127.0.0.1:4218/.
+
+Click the opening scene or press Space to start. Drag or use WASD to look around. Move the sun slider between 2° and 15°. R restores the original gaze and lighting. Append `?t=14&paused` to inspect the lake with the controls visible.
+
+Space toggles playback. Comma and period step backward and forward by a frame. Left and right seek five seconds when the slider is unfocused. F toggles full screen on supported browsers. The rate button cycles through 1×, 1.5×, 2×, 0.5× and 0.25×.
+
+## Sound
+
+The scene waits for a click or tap. The score and the driving sound start together once both tracks have loaded. Click the speaker or press M to toggle sound. The loop control toggles continuous playback.
+
+The instrumental was generated with ElevenLabs Music v2.5 through Higgsfield. A 7.6-second crossfade carries the closing strings into the opening piano. The road layer adapts [Highway drive interior by gecop](https://freesound.org/people/gecop/sounds/521766/) under [CC0](https://creativecommons.org/publicdomain/zero/1.0/). Its low frequencies respond to the same axle spacing and route distances as the suspension. To rebuild that layer with Node 24 and FFmpeg, save the source recording as `out/audio/521766-gecop.mp3` and run
+
+```sh
+ffmpeg -v error -i out/audio/521766-gecop.mp3 -ar 44100 -ac 2 -f f32le pipe:1 | node renderer/road-sound.mjs | ffmpeg -f f32le -ar 44100 -ac 2 -i pipe:0 -codec:a libmp3lame -b:a 192k public/road.mp3
+```
+
+## Optional offline render
+
+Run these commands from this directory on a Metal-capable Mac with the macOS SDK, Apple Clang, Make, FFmpeg with libx264, and ffprobe.
+
+- `make` builds the renderer. The executable loads the Metal source at runtime from this directory.
+- `bash render.sh` renders 960 frames at 3840 × 1608, 32 shutter samples each. It writes the master, smaller copy, poster and preview to `out/`. `bash render.sh --encode-only` reuses an existing master.
+- `node tests/verify-film.mjs out/Afterglow-4K.mp4 out/afterglow.mp4` checks metadata and decodes every frame.
+- `npm test` checks frame addressing, camera geometry, tree placement and instance bounds. `npm run build` creates the static player.
+
+The web player uses `public/valley.bin`, `public/dusk.mp3` and `public/road.mp3`. Use `make public/valley.bin` to regenerate the tree positions and masks on macOS. The website builds directly from these assets on any platform. To inspect the reference time without encoding a movie, run
+
+```sh
+out/render 1920 804 16 336 1 1 | ffmpeg -f rawvideo -pixel_format rgba -video_size 1920x804 -i - -frames:v 1 out/frame-14.png
+```
+
+Arguments are width, height, samples per frame, first frame, number of frames, and stride. Frames are zero-based. Redirect binary standard output to a file or pipe. Diagnostics go to standard error.
+
+## Credit
+
+Inspired by [Dominik Kundel’s sunset drive](https://x.com/dkundel/status/2131537806073684464). No footage, code, or textures from that post are included. All scene geometry, procedural materials, render code and player are original to this project.
+
+© 2026 [AIB Inc.](https://www.aib.vote) · GNU GPL v3

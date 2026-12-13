@@ -1,0 +1,271 @@
+// SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
+import shader from './drive.wgsl?raw';
+import {forest, maskBytes, maskMipLevels, treeVisibility, vertexFloats, type Batch} from './forest';
+import {camera, canopyLight, halton, instruments, lap, renderSize, speed, steering, suspension, type View} from './route';
+import {duration} from '../time';
+
+const layouts: GPUVertexBufferLayout[] = [
+  {arrayStride:vertexFloats*4, attributes:[
+    {shaderLocation:0,offset:0,format:'float32x4'},
+    {shaderLocation:1,offset:16,format:'float32x4'},
+    {shaderLocation:2,offset:32,format:'float32x2'},
+    {shaderLocation:5,offset:40,format:'float32x3'},
+  ]},
+  {arrayStride:32,stepMode:'instance',attributes:[
+    {shaderLocation:3,offset:0,format:'float32x4'},
+    {shaderLocation:4,offset:16,format:'float32x4'},
+  ]},
+];
+// The pinned DOM lib declares WebGPU descriptors, but omits the flag namespaces.
+declare const GPUTextureUsage: Readonly<Record<'TEXTURE_BINDING'|'RENDER_ATTACHMENT'|'COPY_DST'|'STORAGE_BINDING', GPUTextureUsageFlags>>;
+declare const GPUBufferUsage: Readonly<Record<'VERTEX'|'INDEX'|'UNIFORM'|'COPY_DST', GPUBufferUsageFlags>>;
+const sample = GPUTextureUsage.TEXTURE_BINDING;
+const render = GPUTextureUsage.RENDER_ATTACHMENT;
+const colour: GPUTextureFormat = 'rgba16float';
+const depth: GPUTextureFormat = 'depth24plus';
+const compact = matchMedia('(pointer:coarse)').matches;
+
+function upload(device:GPUDevice, data:Float32Array|Uint32Array, usage:number) {
+  const buffer=device.createBuffer({size:data.byteLength,usage,mappedAtCreation:true});
+  new Uint8Array(buffer.getMappedRange()).set(new Uint8Array(data.buffer,data.byteOffset,data.byteLength));
+  buffer.unmap();
+  return buffer;
+}
+function mesh(device:GPUDevice,{vertices,indices,instances,fine,far,casts,radius,tree}:Batch) {
+  const vb=upload(device,vertices,GPUBufferUsage.VERTEX);
+  const ib=upload(device,indices,GPUBufferUsage.INDEX);
+  const transforms=upload(device,instances,GPUBufferUsage.VERTEX);
+  const count=indices.length;
+  const length=instances.length/8;
+  function firstAt(z:number) {
+    let lo=0,hi=length;
+    while(lo<hi){
+      const mid=(lo+hi)>>>1;
+      if(instances[mid*8+2]<z)lo=mid+1;
+      else hi=mid;
+    }
+    return lo;
+  }
+  return (pass:GPURenderPassEncoder,z:number,back:boolean,visible?:ReturnType<typeof treeVisibility>)=>{
+    // The light pass needs every caster, including trees behind the camera.
+    if((!visible&&!casts)||(back&&fine))return;
+    let first=0,last=length;
+    if(visible&&Number.isFinite(far)){
+      first=firstAt(z-(back?Math.min(88,far):radius));
+      last=firstAt(z+(back?radius:far));
+    }
+    if(first>=last)return;
+    pass.setVertexBuffer(0,vb);
+    pass.setVertexBuffer(1,transforms);
+    pass.setIndexBuffer(ib,'uint32');
+    if(tree&&visible){
+      // Submit contiguous runs directly from the static instance buffer.
+      for(let i=first;i<last;i++){
+        if(visible(tree,instances,i))continue;
+        if(i>first)pass.drawIndexed(count,i-first,0,0,first);
+        first=i+1;
+      }
+    }
+    if(first<last)pass.drawIndexed(count,last-first,0,0,first);
+  };
+}
+
+type Pipeline = GPURenderPipeline | GPUComputePipeline;
+function bind(device:GPUDevice,pipeline:Pipeline,entries:Record<number,GPUBindingResource>) {
+  return device.createBindGroup({layout:pipeline.getBindGroupLayout(0),
+    entries:Object.entries(entries).map(([key,resource])=>({binding:Number(key),resource}))});
+}
+function begin(encoder:GPUCommandEncoder,target?:GPUTextureView,z?:GPUTextureView){
+  return encoder.beginRenderPass({
+    colorAttachments:target?[{view:target,loadOp:'clear',storeOp:'store',clearValue:[0,0,0,0]}]:[],
+    depthStencilAttachment:z?{view:z,depthClearValue:1,depthLoadOp:'clear',depthStoreOp:'store'}:undefined,
+  });
+}
+function fullscreen(encoder:GPUCommandEncoder,target:GPUTextureView,pipeline:GPURenderPipeline,group:GPUBindGroup){
+  const pass=begin(encoder,target);
+  pass.setPipeline(pipeline);pass.setBindGroup(0,group);
+  pass.draw(3);pass.end();
+}
+async function pipelines(device:GPUDevice,format:GPUTextureFormat){
+  const module=device.createShaderModule({code:shader});
+  const errors=(await module.getCompilationInfo()).messages.filter(m=>m.type==='error');
+  if(errors.length)throw Error(errors.map(e=>e.lineNum+' '+e.message).join('\n'));
+  function pipeline(fragment:string,vertex='screen',z=false,pixel:GPUTextureFormat=colour){
+    return device.createRenderPipelineAsync({
+      label:fragment, layout:'auto',
+      vertex:{module,entryPoint:vertex,buffers:vertex==='screen'?[]:layouts},
+      fragment:{module,entryPoint:fragment,targets:vertex==='shadow'?[]:[{format:pixel}]},
+      depthStencil:z?{format:depth,depthWriteEnabled:true,depthCompare:'less'}:undefined,
+    });
+  }
+  const [terrain,panorama,shadow,scene,sky,resolve,optics,down,masks,geology,detailMip]=await Promise.all([
+    device.createComputePipelineAsync({layout:'auto',compute:{module,entryPoint:'peaks'}}),
+    pipeline('panorama'),pipeline('shadowMask','shadow',true),pipeline('surface','scene',true),
+    pipeline('sky','screen',true),pipeline('resolve'),pipeline('optics','screen',false,format),
+    pipeline('downsample'),pipeline('downsample','screen',false,'r8unorm'),
+    pipeline('geology','screen',false,'rgba8unorm'),pipeline('downsample','screen',false,'rgba8unorm'),
+  ]);
+  return {terrain,panorama,shadow,scene,sky,resolve,optics,down,masks,geology,detailMip};
+}
+
+async function prepare(canvas:HTMLCanvasElement,device:GPUDevice,signal:AbortSignal) {
+  const context=canvas.getContext('webgpu');
+  if(!context||!('configure' in context))throw Error('WebGPU canvas unavailable');
+  const display:GPUCanvasContext=context;
+  const format=navigator.gpu.getPreferredCanvasFormat();
+  context.configure({device,format,alphaMode:'opaque'});
+  const [pipes,data]=await Promise.all([
+    pipelines(device,format),
+    fetch(new URL('valley.bin',document.baseURI),{signal}).then(response=>{
+      if(!response.ok)throw Error('Forest data HTTP '+response.status);
+      return response.arrayBuffer();
+    }),
+  ]);
+  if(data.byteLength<=maskBytes||(data.byteLength-maskBytes)%16)throw Error('Incomplete forest data');
+  const trees=new Float32Array(data,maskBytes);
+  const light=canopyLight(trees);
+  const drawList=forest(trees,compact).map(batch=>mesh(device,batch));
+  const sampler=device.createSampler({minFilter:'linear',magFilter:'linear',mipmapFilter:'linear'});
+  const pcf=device.createSampler({compare:'less-equal',minFilter:'linear',magFilter:'linear'});
+  const texture=(width:number,height:number,fmt=colour,mipLevelCount=1,usage=sample|render,layers=1)=>
+    device.createTexture({size:[width,height,layers],format:fmt,usage,mipLevelCount});
+  function chain(tex:GPUTexture,pipe=pipes.down,layer=0) {
+    const view=(level:number)=>tex.createView({dimension:'2d',baseMipLevel:level,mipLevelCount:1,baseArrayLayer:layer,arrayLayerCount:1});
+    const levels=Array.from({length:tex.mipLevelCount-1},(_,i)=>({
+      target:view(i+1), group:bind(device,pipe,{1:sampler,6:view(i)}),
+    }));
+    return (encoder:GPUCommandEncoder)=>{
+      for(const {target,group} of levels)fullscreen(encoder,target,pipe,group);
+    };
+  }
+  const leaves=texture(512,512,'r8unorm',maskMipLevels,sample|render|GPUTextureUsage.COPY_DST,2);
+  device.queue.writeTexture({texture:leaves},new Uint8Array(data,0,maskBytes),
+    {bytesPerRow:512,rowsPerImage:512},[512,512,2]);
+  const atlas=texture(compact?4096:8192,compact?1536:2560,depth).createView();
+  const ridgeWidth=compact?2048:4096;
+  const ridges=texture(ridgeWidth,compact?256:512,colour,1,sample|GPUTextureUsage.STORAGE_BINDING).createView();
+  const environment=texture(ridgeWidth,compact?768:1024).createView();
+  const rearWidth=compact?192:320;
+  const rear=texture(rearWidth,rearWidth/2).createView();
+  const rearZ=texture(rearWidth,rearWidth/2,depth).createView();
+  const gravel=texture(1024,1024,'rgba8unorm',11);
+  const repeat=device.createSampler({addressModeU:'repeat',addressModeV:'repeat',
+    minFilter:'linear',magFilter:'linear',mipmapFilter:'linear',maxAnisotropy:compact?2:4});
+  const init=device.createCommandEncoder();
+  const bake=begin(init,gravel.createView({baseMipLevel:0,mipLevelCount:1}));
+  bake.setPipeline(pipes.geology);bake.draw(3);bake.end();
+  chain(gravel,pipes.detailMip)(init);
+  chain(leaves,pipes.masks,0)(init);chain(leaves,pipes.masks,1)(init);
+  const peaks=init.beginComputePass();
+  peaks.setPipeline(pipes.terrain);
+  peaks.setBindGroup(0,bind(device,pipes.terrain,{9:ridges}));
+  peaks.dispatchWorkgroups(ridgeWidth/64);peaks.end();
+  device.queue.submit([init.finish()]);
+  // The two needle angles extend Frame to 216 bytes, padded to a 16-byte boundary.
+  const uniform=()=>({buffer:device.createBuffer({size:224,usage:GPUBufferUsage.UNIFORM|GPUBufferUsage.COPY_DST})});
+  const front=uniform(),mirror=uniform();
+  const sprays=leaves.createView({dimension:'2d-array'});
+  const shadowGroup=bind(device,pipes.shadow,{0:front,1:sampler,2:sprays});
+  const panoramaGroup=bind(device,pipes.panorama,{0:front,1:sampler,10:ridges});
+  const groups=[front,mirror].map(camera=>({
+    sky:bind(device,pipes.sky,{0:camera,1:sampler,5:environment}),
+    scene:bind(device,pipes.scene,{0:camera,1:sampler,2:sprays,3:atlas,4:pcf,5:environment,11:gravel.createView(),12:repeat}),
+  }));
+  function targets(w:number,h:number){
+    canvas.width=w;canvas.height=h;
+    const raw=texture(w,h),z=texture(w,h,depth,1,render);
+    const frames=[texture(w,h,colour,6),texture(w,h,colour,6)];
+    const source=raw.createView();
+    const views=frames.map((tex,index)=>({
+      target:tex.createView({baseMipLevel:0,mipLevelCount:1}),
+      mip:chain(tex),
+      resolve:bind(device,pipes.resolve,{0:front,1:sampler,3:atlas,4:pcf,5:environment,6:source,7:frames[1-index].createView()}),
+      optics:bind(device,pipes.optics,{0:front,1:sampler,6:source,7:tex.createView(),8:rear}),
+    }));
+    return {source,depth:z.createView(),views,destroy(){for(const tex of [raw,z,...frames])tex.destroy();}};
+  }
+  let surfaces:ReturnType<typeof targets>|undefined;
+  let previous:number[]|undefined;
+  let sunAngle=-1,sequence=0,oldTime=-1;
+  function draw(view:View,scale:number,reset:boolean){
+    const w=canvas.clientWidth,h=canvas.clientHeight;
+    if(!w||!h)return;
+    const [width,height]=renderSize(w,h,devicePixelRatio,scale,compact);
+    if(!surfaces||canvas.width!==width||canvas.height!==height){
+      surfaces?.destroy();
+      surfaces=targets(width,height);
+      reset=true;
+    }
+    const lightChanged=sunAngle!==view.sun;
+    // Rebase history across a lap. Preserve the shutter and temporal samples
+    // at this boundary just like any two consecutive frames.
+    const wrapped=oldTime>view.time&&view.time+duration-oldTime<.15;
+    if(reset||lightChanged||(!wrapped&&Math.abs(view.time-oldTime)>.15)){previous=undefined;sequence=0;}
+    if(wrapped&&previous){previous[2]-=lap;previous[3]-=duration;}
+    const theta=view.sun*Math.PI/180;
+    const ride=suspension(view.time);
+    const params=[-.4116*Math.cos(theta),Math.sin(theta),.911*Math.cos(theta),Math.tan(theta),
+      width,height,previous?1:0,compact?10:18,light(view.time),steering(view.time),lap,duration,...instruments(view.time,ride)];
+    const current=camera(view,false,w/h,ride);
+    const j=sequence%8+1;
+    current[18]=(halton(j,2)-.5)*2*current[16]/width;
+    current[19]=(halton(j,3)-.5)*2*current[17]/height;
+    current[7]=view.yaw*.39+ride.bank*.18;
+    current[11]=-view.pitch*1.1+ride.pitch*.57-ride.heave*.082;
+    const back=camera(view,true,2,ride);
+    device.queue.writeBuffer(front.buffer,0,new Float32Array([...current,...(previous??current),...params]));
+    device.queue.writeBuffer(mirror.buffer,0,new Float32Array([...back,...back,...params]));
+    const encoder=device.createCommandEncoder();
+    const z=speed*view.time;
+    if(lightChanged){
+      fullscreen(encoder,environment,pipes.panorama,panoramaGroup);
+      const pass=begin(encoder,undefined,atlas);
+      pass.setPipeline(pipes.shadow);pass.setBindGroup(0,shadowGroup);
+      for(const draw of drawList)draw(pass,z,false);
+      pass.end();
+    }
+    function renderView(target:GPUTextureView,zbuffer:GPUTextureView,rearView:boolean){
+      const pass=begin(encoder,target,zbuffer);
+      const group=groups[Number(rearView)];
+      const visible=treeVisibility(rearView?back:current);
+      pass.setPipeline(pipes.scene);pass.setBindGroup(0,group.scene);
+      for(const draw of drawList)draw(pass,z,rearView,visible);
+      pass.setPipeline(pipes.sky);pass.setBindGroup(0,group.sky);
+      pass.draw(3);pass.end();
+    }
+    if(view.time!==oldTime||lightChanged||!previous)renderView(rear,rearZ,true);
+    renderView(surfaces.source,surfaces.depth,false);
+    const frame=surfaces.views[sequence%2];
+    fullscreen(encoder,frame.target,pipes.resolve,frame.resolve);
+    frame.mip(encoder);
+    fullscreen(encoder,display.getCurrentTexture().createView(),pipes.optics,frame.optics);
+    device.queue.submit([encoder.finish()]);
+    previous=current;sunAngle=view.sun;oldTime=view.time;sequence++;
+  }
+  return {draw};
+}
+
+export async function createDrive(canvas:HTMLCanvasElement,signal:AbortSignal,onFailure:(reason:unknown)=>void) {
+  const adapter=await navigator.gpu?.requestAdapter({powerPreference:'high-performance'});
+  if(!adapter||adapter.info?.isFallbackAdapter)throw Error('No hardware WebGPU adapter');
+  const device=await adapter.requestDevice();
+  const dispose=()=>device.destroy();
+  if(signal.aborted){dispose();signal.throwIfAborted();}
+  signal.addEventListener('abort',dispose,{once:true});
+  device.lost.then(info=>{if(!signal.aborted&&info.reason!=='destroyed')onFailure(info.message);});
+  device.addEventListener('uncapturederror',event=>{
+    event.preventDefault();
+    if(!signal.aborted)onFailure(event.error.message);
+  });
+  try {
+    device.pushErrorScope('validation');
+    const drive=await prepare(canvas,device,signal);
+    const error=await device.popErrorScope();
+    if(error)throw Error(error.message);
+    signal.throwIfAborted();
+    return drive;
+  } catch(error) {
+    dispose();
+    throw error;
+  }
+}

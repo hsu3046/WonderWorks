@@ -30,6 +30,16 @@ export const projects:Project[]=[
   variants:[{id:'origami', name:'ORI', image:'/media/previews/origami.jpg', movie:'', path:'/experiments/origami/index.html', preview:'/experiments/origami/index.html'}]
  },
  ...novemberStudies,
+ {
+  id:'afterglow', number:'28', title:'Afterglow', subtitle:'Forty seconds before dusk.',
+  category:'CINEMATIC DRIVE', year:'2026', color:'#ffc58e', image:'/media/previews/afterglow.jpg',
+  description:'Start a lakeside drive with a piano score and the sound of the road. Look across the lake or lower the sun to stretch shadows through the pines.',
+  tech:['WebGPU','WGSL','Web Audio','Volumetric lighting'],
+  specs:[['Drive','40-second loop · WebGPU required'],['Controls','Click to start · Drag to look around · R to reset'],['Playback','Adjust sunlight · Scrub · Change speed · M to mute']],
+  attribution:{label:'Inspired by',name:'Dominik Kundel (@dkundel)',url:'https://x.com/dkundel/status/2131537806073684464'},
+  license:'Code: GNU GPL v3 · AIB Inc.', source:'/downloads/afterglow-source.zip',
+  variants:[{id:'afterglow',name:'Afterglow',image:'/media/previews/afterglow.jpg',movie:'/media/previews/afterglow.mp4',path:'/experiments/afterglow/index.html',preview:'/experiments/afterglow/index.html'}]
+ },
   {
     id: 'koenji',
     number: '29',
