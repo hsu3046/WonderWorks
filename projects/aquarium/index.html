@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#060e1b">
+  <title>Aquarium · Wonderworks</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./src/style.css">
+</head>
+<body>
+  <main id="controls" hidden>
+    <header>
+      <button class="wordmark" id="reset" title="정면으로 돌아가기" aria-label="Aquarium · 정면으로 돌아가기">
+        <svg width="41" height="32" viewBox="0 0 45 32" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M2 18C12 3 24 9 33 16L42 8Q39 16 42 23L33 16C22 24 12 28 2 18Z M14 10Q20 4 26 4L25 11M14 23Q19 29 24 28L23 22M13 11Q20 17 14 23"/>
+          <circle cx="9.5" cy="16" r="1" fill="currentColor" stroke="none"/>
+        </svg>Aquarium
+      </button>
+      <div class="glass tools">
+        <button id="pause" aria-label="일시 정지"></button>
+        <button id="hide" aria-label="메뉴 숨기기"></button>
+        <button id="full" aria-label="전체 화면"></button>
+      </div>
+    </header>
+    <div id="dock">
+      <p id="hint">물고기를 누르면 가까이에서 따라갑니다</p>
+      <section id="panel" class="glass" hidden></section>
+      <nav class="glass" id="tabs" aria-label="수조 꾸미기"></nav>
+      <div class="glass" id="watch" hidden>
+        <button id="previous" aria-label="이전 물고기"></button>
+        <strong id="species"></strong>
+        <button id="next" aria-label="다음 물고기"></button>
+        <button id="back">전체 수조</button>
+      </div>
+    </div>
+  </main>
+  <div id="status" role="status">수조를 준비하고 있습니다</div>
+  <script type="module" src="./src/main.ts"></script>
+</body>
+</html>
