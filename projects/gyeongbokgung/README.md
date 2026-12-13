@@ -1,0 +1,59 @@
+# A Day at Gyeongbokgung (경복궁)
+
+Open index.html in this directory after cloning the repository, or open the top-level index.html after extracting the offline ZIP. The repository includes a smaller 1080p encode in watch/ with the original audio, along with the packed Blender scene, stereo mix and research plates. The build below creates the higher-bitrate master and a self-contained archive in a fresh output directory.
+
+The film plays locally in a browser with H.264 and AAC support. Select a chapter to jump to its first shot. Select a reference image to pause playback and open the full resolution plate, then press Escape to return.
+
+The master runs for 60 seconds at 1920 × 1080 and 24 fps. It contains 1,440 independently rendered frames. Ten chapter markers correspond to ten camera moves. The gallery contains seven stills before the color grade and final dissolve.
+
+## Scene and music
+
+Gyeongbokgung.blend has a 24 fps camera, animated lights, four layered landscape views and packed textures. The viewer loops after playback starts. During the last two seconds, dusk dissolves into 48 extra frames that lead directly into the morning camera move. The wind, opening resonance and tail of the room reverb continue across the join. The music and dissolve are applied in postproduction. To repeat the standalone MP4, enable repeat in your player. Soundtrack.wav contains the 48 kHz stereo mix. Courtyard.wav contains the ambience alone. The instrument recordings and Hong Chang-nam’s (홍창남) voice are in source/music.
+
+See docs/gyeongbokgung/REFERENCE.md in the repository or REFERENCE.md in the archive for the archival evidence and the interpretive choices, PROMPTS.md for the landscape and decorative artwork, and SOURCE_NOTICE.md for permissions and credits.
+
+## The crossing
+
+At 00:37–00:43 four officials walk west toward Gyeonghoeru Pavilion (경회루). The bridge camera descends to reveal the steps between the stone balusters. Each walker has a separate stride length and cadence. The shoulders turn against the hips, the head balances above them and the robe follows the stepping leg. Each shoe stays on its slab during the planted part of the stride.
+
+In the Blender project, frames 889–1032 contain the walk. The four root objects are Official 56 through Official 59. Their head, shoulder and boot transforms are keyed. The shin and hem deformations use shape keys. The walks are authored for these six seconds only. The court scene uses individual head and shoulder poses with a staggered bow. The source file figures.py controls both sequences.
+
+## Rebuild the master
+
+Run the commands from the source directory. Set OUT to the absolute path of a new, empty directory outside the source tree. Use Blender 5.2.2, Python with Pillow and NumPy, FFmpeg with libx264, FFprobe and TypeScript. The geometry build also uses AppleMyungjo on macOS to prepare the inscription atlas. The first two commands can be skipped when using the supplied Blender scene, cached inputs and research files.
+
+```sh
+python3 fetch.py "$OUT"
+python3 prepare.py "$OUT"
+blender -b --factory-startup --python-exit-code 1 -P build.py -- "$OUT"
+blender -b --factory-startup "$OUT/Gyeongbokgung.blend" --python-exit-code 1 -P verify.py
+python3 master.py "$OUT"
+python3 sound.py "$OUT"
+python3 score.py "$OUT"
+python3 finish.py "$OUT"
+tsc --strict --target ES2021 --lib ES2021,DOM --module preserve --moduleDetection legacy --outDir "$OUT/release" viewer.ts
+python3 bundle.py "$OUT"
+```
+
+Use `python3 master.py "$OUT" --blender "/path/to/blender"` to specify the executable. For a picture-only rerender, copy the supplied Blender scene to OUT and run master.py directly. For a score-only revision, prepare the new mix then pass `--picture "/path/to/previous.mp4"` to finish.py to copy the encoded picture. Use a new release directory for each version.
+
+## Performance
+
+The camera travels between fully modeled buildings and trees. The landscape uses eight image files. Only one pair of meshes is active for a given direction. The nearer foothills and more distant granite ridges have different depths, so they shift against one another as the camera moves. The four textile materials share one 512 × 512 weave map. Its object coordinates move with the officials as they bow.
+
+The render driver uses four master ranges and one short pass for the loop. Each process keeps its scene data resident and exits before the next loads. The same camera time and image size apply across cuts.
+
+| Frames | Samples | Work saved |
+| --- | ---: | --- |
+| 1–144 | 9 | Skip the reflection plane, water, internal lights and throne decor |
+| 145–600 | 9 | Skip the pond, western boundary and ray tracing |
+| 601–888 | 11 | Omit exterior galleries, attendance and landscape passes, limit rough reflections |
+| 889–1440 | 8 | Keep the animated water and mirror while skipping court, gate and throne details |
+
+The extra pass writes lead/f0001.jpg through lead/f0048.jpg. Keep these files alongside frames when re-encoding.
+
+Restart master.py after an interruption to render missing frames. It checks existing image dimensions and JPEG end markers. Move incomplete files aside before resuming. Use a clean output directory after any change to lighting, camera or geometry.
+
+The viewer uses native video playback. The MP4 index comes first, with a keyframe at every chapter and a maximum two-second gap between keyframes. Reference previews fit within 800 × 540. Only opening a plate or the research page requests its original.
+
+© 2026 [AIB Inc.](https://www.aib.vote) · Original code under GNU GPL v3.
