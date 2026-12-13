@@ -48,11 +48,14 @@ export function renderGuide(project: Project, variant: Variant) {
     `<div><dt>${escape(term)}</dt><dd>${escape(value)}</dd></div>`).join('');
   const other = project.variants.filter(v => v.path !== variant.path).map(v =>
     `<a href="${escape(v.path)}">${escape(lang === 'en' ? v.name : details(project, v).name)}</a>`).join('');
-  return `<dialog id="ww-guide" aria-labelledby="ww-title" aria-describedby="ww-description">
-    <button type="button" data-ww-close aria-label="${lang === 'ko' ? '설정 닫기' : 'Close settings'}"></button>
-    <h2 id="ww-title">${escape(name)}</h2>
+  return `<div id="ww-signature">
+    <a id="ww-brand" href="/#project-${escape(project.id)}">WONDERWORKS</a>
+    <div id="ww-title" role="heading" aria-level="1">${escape(name)}</div>
+    <a id="ww-back" href="/#project-${escape(project.id)}">← Back to Collection</a>
+  </div>
+  <dialog id="ww-guide" closedby="any" aria-label="${lang === 'ko' ? '설정' : 'Settings'}" aria-describedby="ww-description">
+    <div id="ww-actions"><button type="button" data-ww-close aria-label="${lang === 'ko' ? '설정 닫기' : 'Close settings'}"></button></div>
     <p id="ww-description">${escape(description)}</p>
-    <div id="ww-actions"></div>
     <dl>${rows}</dl>
     ${other}
   </dialog>`;

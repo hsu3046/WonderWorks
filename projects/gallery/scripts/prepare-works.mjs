@@ -117,7 +117,7 @@ for(const project of projects)for(const variant of project.variants){
  }
  const markup=/rel=["']icon["']/i.test(entry)?entry:entry.replace('</head>','<link rel="icon" href="/mark.svg"></head>');
  const label=markup.includes('lang="ko"')?'설정':'Settings';
- const controls=`<a id="ww-brand" href="/#project-${project.id}">WONDERWORKS</a><a id="ww-back" href="/#project-${project.id}">← Back to Collection</a><button type="button" id="ww-open" aria-label="${label}" title="${label} (?)" aria-haspopup="dialog" aria-controls="ww-guide"></button>${renderGuide(project,variant)}<script type="module" src="/experiments/shared/work-controls.js"></script>`;
+ const controls=`<button type="button" id="ww-open" aria-label="${label}" title="${label} (?)" aria-haspopup="dialog" aria-controls="ww-guide"></button>${renderGuide(project,variant)}<script type="module" src="/experiments/shared/work-controls.js"></script>`;
  await writeFile(file,withLoader(markup,variant.id).replace('<body',()=>`<body data-ww-work="${variant.id}"`)
    .replace('</head>','<link rel="stylesheet" href="/signature.css"><link rel="stylesheet" href="/experiments/shared/work-controls.css"></head>')
    .replace('</body>',()=>controls+'</body>'));

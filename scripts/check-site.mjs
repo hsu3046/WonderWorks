@@ -115,7 +115,7 @@ for (const p of projects) for (const v of p.variants) {
  assert.equal(page.match(/<html\s+lang="([^"]+)"/)?.[1], work.inLanguage, v.path);
  assert.equal((page.match(/id="ww-guide"/g) ?? []).length, 1, v.path);
  const guide = page.match(/<dialog id="ww-guide"[^>]*>([\s\S]*?)<\/dialog>/)?.[1];
- assert.ok(guide?.includes('data-ww-close') && guide.includes('id="ww-title"'), v.path);
+ assert.ok(guide?.includes('data-ww-close') && !guide.includes('id="ww-title"') && page.includes('id="ww-title"'), v.path);
  assert.ok(guide.includes(escapeHTML(work.description)), v.path);
  assert.ok(guide.includes('id="ww-actions"') && guide.includes('id="ww-description"'), v.path);
  assert.doesNotMatch(guide, /href="\/#project-|ww-tech|Watch recorded preview/, v.path);

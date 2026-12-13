@@ -24,7 +24,7 @@ async function boot(){
   await renderer.init();
   if(!('isWebGPUBackend' in renderer.backend))throw new Error('WebGPU could not start. Check your browser’s hardware acceleration settings.');
   status.textContent='Gathering the shoal';detail.textContent='6,144 fish · GPU simulation and underwater light';
-  const scene=new Scene(),camera=new PerspectiveCamera(58,1,.08,240),u=createUniforms();
+  const scene=new Scene(),camera=new PerspectiveCamera(64,1,.08,240),u=createUniforms();
   const sim=createSimulation(u);scene.add(createSchool(sim,u));
   const environment=createEnvironment(scene,u);
   const postprocessing=createPostprocessing(renderer,scene,camera,u);
@@ -32,12 +32,8 @@ async function boot(){
   let paused=false,disposed=false,failed=false,last=0,frames=0,elapsed=0,frameSum=0,measuredFps=0,pendingFrame=0;
   const abort=new AbortController(),options={signal:abort.signal};
   const controls=new OceanControls(canvas,camera,u,()=>{
-    if(paused&&!pendingFrame&&!document.hidden)pendingFrame=requestAnimationFrame(()=>{pendingFrame=0;controls.update(1,false);renderScene();});
+    if(paused&&!pendingFrame&&!document.hidden)pendingFrame=requestAnimationFrame(()=>{pendingFrame=0;controls.update(1);renderScene();});
   });
-  const cinemaButton=element<HTMLButtonElement>('#cinema');
-  const updateCameraMode=()=>{cinemaButton.textContent=controls.cinematic?'Auto camera: On':'Auto camera: Off';cinemaButton.setAttribute('aria-pressed',String(controls.cinematic));};
-  canvas.addEventListener('cameramodechange',updateCameraMode,options);updateCameraMode();
-  cinemaButton.addEventListener('click',()=>controls.toggleCinematic(),options);
   const bufferSize=new Vector2();
   let lastWidth=0,lastHeight=0,lastRatio=0;
   const resize=()=>{
@@ -85,7 +81,6 @@ async function boot(){
     if(e.target instanceof HTMLInputElement||e.target instanceof HTMLButtonElement||e.target instanceof HTMLElement&&e.target.tagName==='SUMMARY')return;
     if(e.code==='KeyH'){settings.hidden=!settings.hidden;hud.hidden=settings.hidden;}
     else if(e.code==='KeyR')controls.reset();
-    else if(e.code==='KeyC')controls.toggleCinematic();
     else if(e.code==='Space'){e.preventDefault();togglePause();}
     else if(e.key==='+'||e.key==='=')controls.zoom(.82);
     else if(e.key==='-')controls.zoom(1.22);
@@ -122,7 +117,7 @@ async function boot(){
   };
   if(import.meta.env.DEV)Object.defineProperty(window,'__fish',{configurable:true,get:()=>{
     renderer.getDrawingBufferSize(bufferSize);
-    return {backend:'WebGPU',fishCount:FISH_COUNT,grassCount:environment.grassCount,frames,fps:measuredFps,paused,hidden:document.hidden,time:u.time.value,distance:controls.distance,targetDistance:controls.targetDistance,cinematic:controls.cinematic,camera:camera.position.toArray(),target:controls.target.toArray(),fov:camera.fov,shocks:controls.shockCount,pointerPower:u.pointerPower.value,buffer:[bufferSize.x,bufferSize.y],inspectSimulation};
+    return {backend:'WebGPU',fishCount:FISH_COUNT,grassCount:environment.grassCount,frames,fps:measuredFps,paused,hidden:document.hidden,time:u.time.value,distance:controls.distance,targetDistance:controls.targetDistance,camera:camera.position.toArray(),target:controls.target.toArray(),fov:camera.fov,shocks:controls.shockCount,pointerPower:u.pointerPower.value,buffer:[bufferSize.x,bufferSize.y],inspectSimulation};
   }});
   dispose=()=>{
     if(disposed)return;disposed=true;renderer.setAnimationLoop(null);cancelAnimationFrame(pendingFrame);abort.abort();controls.dispose();

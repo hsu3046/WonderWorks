@@ -11,15 +11,14 @@ live.searchParams.delete('renderer');
 
 function showRecording() {
   // Drop the scene's styles and placeholders before loading its existing film.
-  for (const el of document.querySelectorAll('body > :not(#ww-guide,#ww-open,#ww-brand,#ww-back,script),head > style,link[rel=stylesheet]:not([href*="/experiments/shared/"],[href="/signature.css"])')) el.remove();
+  for (const el of document.querySelectorAll('body > :not(#ww-guide,#ww-open,#ww-signature,script),head > style,link[rel=stylesheet]:not([href*="/experiments/shared/"],[href="/signature.css"])')) el.remove();
   document.body.dataset.wwMode = 'recording';
   const host = document.createElement('main');
   host.className = 'ww-screening';
-  host.innerHTML = `<div class="ww-film-title"><strong></strong><span>Recorded preview</span></div>
+  host.innerHTML = `<div class="ww-film-title"><span>Recorded preview</span></div>
     <video controls muted playsinline></video>
     <div class="ww-film-note"><span role="status">Live rendering requires WebGPU.</span><a>Try live</a></div>`;
-  const title = guide.querySelector('h2').textContent;
-  host.querySelector('strong').textContent = title;
+  const title = document.querySelector('#ww-title').textContent;
   const message = host.querySelector('[role=status]');
   const retry = host.querySelector('a');
   retry.href = live.href;

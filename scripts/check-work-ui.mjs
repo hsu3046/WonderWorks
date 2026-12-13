@@ -36,7 +36,7 @@ try{
       if(document.body.dataset.wwWork==='golden-temple'&&!document.querySelector('#controls [data-ww-icon]'))list.push('missing dynamic icon');
       if(document.documentElement.scrollWidth>innerWidth)list.push('horizontal overflow');
       if(opener.dataset.wwIcon!=='gear-six')list.push('missing settings gear');
-      if(getComputedStyle(document.querySelector('#ww-brand')).fontSize!=='15px')list.push('brand size');
+      if(getComputedStyle(document.querySelector('#ww-brand')).fontSize!=='13px')list.push('brand size');
       if(!getComputedStyle(opener,'::before').maskImage.includes('svg'))list.push('missing icon');
       if(document.querySelector('a[href*="x.com/"],a[href*="patch.gg"],.original-view'))list.push('outgoing original');
       if(!opener.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)))list.push('guide covered');

@@ -38,7 +38,7 @@ function collectHints(){
     const text=[...node.childNodes].map(n=>n.textContent.trim()).filter(Boolean).join(' · ');
     if(text)lines.add(text);
   }
-  if(work==='ocean' && document.body.dataset.wwMode!=='recording')lines.add('Move or swipe to scatter fish. Click for ripples. Drag to orbit. Scroll or use + / − to zoom. C toggles auto camera, R resets the view and Space pauses.');
+  if(work==='ocean' && document.body.dataset.wwMode!=='recording')lines.add('Move or swipe to scatter fish. Click for ripples. Drag to orbit. Scroll or use + / − to zoom. R resets the view and Space pauses.');
   tips.textContent=[...lines].join(' · ');
   tips.hidden=!lines.size;
 }
@@ -47,15 +47,23 @@ window.addEventListener('load',collectHints,{once:true});
 if(work==='ocean' && document.body.dataset.wwMode!=='recording'){
   const settings=document.querySelector('details#settings');
   if(settings){
-    settings.querySelector('summary').textContent='Scene settings';
     settings.querySelector('small')?.remove();
-    settings.open=true;
     guide.querySelector('dl').before(settings);
     window.addEventListener('keydown',event=>{
       if(event.code!=='KeyH'||event.repeat)return;
       event.stopImmediatePropagation();
       if(guide.open)guide.close();else showGuide();
     },true);
+  }
+}
+// A single disclosure per work. Keep the original elements and their listeners.
+for(const details of guide.querySelectorAll('details')){
+  details.open=true;
+  const summary=details.querySelector('summary');
+  if(summary && details.id!=='settings'){
+    const label=document.createElement('strong');
+    label.textContent=summary.textContent;
+    summary.after(label);
   }
 }
 function showGuide() {
@@ -66,6 +74,19 @@ function showGuide() {
   hidden();
 }
 opener.addEventListener('click', showGuide);
+// Older browsers lack native backdrop dismissal. Ignore drags starting inside.
+if(!('closedBy' in guide)){
+  const outside=event=>{
+    const r=guide.getBoundingClientRect();
+    return event.target===guide && (event.clientX<r.left || event.clientX>=r.right || event.clientY<r.top || event.clientY>=r.bottom);
+  };
+  let backdropPointer=null;
+  guide.addEventListener('pointerdown',event=>{backdropPointer=outside(event)?event.pointerId:null;});
+  guide.addEventListener('click',event=>{
+    if(backdropPointer!==null && outside(event))guide.close();
+    backdropPointer=null;
+  });
+}
 guide.querySelector('[data-ww-close]').addEventListener('click', () => guide.close());
 guide.addEventListener('close', () => {
   hidden();
@@ -88,7 +109,8 @@ if (document.fullscreenEnabled) {
   toggle.id = 'ww-fullscreen';
   const update = () => {
     const full = !!document.fullscreenElement;
-    toggle.textContent = full ? (korean ? '전체 화면 종료' : 'Exit fullscreen') : (korean ? '전체 화면' : 'Fullscreen');
+    toggle.title = full ? (korean ? '전체 화면 종료' : 'Exit fullscreen') : (korean ? '전체 화면' : 'Fullscreen');
+    toggle.setAttribute('aria-label',toggle.title);
     toggle.dataset.wwIcon = full ? 'arrows-in' : 'arrows-out';
   };
   toggle.addEventListener('click', async () => {
@@ -98,12 +120,12 @@ if (document.fullscreenEnabled) {
       guide.close();
     } catch (error) {
       console.warn('Fullscreen unavailable',error);
-      toggle.textContent = korean ? '전체 화면을 사용할 수 없습니다' : 'Fullscreen unavailable';
+      toggle.title = korean ? '전체 화면을 사용할 수 없습니다' : 'Fullscreen unavailable';
     }
   });
   document.addEventListener('fullscreenchange',update);
   update();
-  guide.querySelector('#ww-actions').append(toggle);
+  guide.querySelector('#ww-actions').prepend(toggle);
 }
 
 // Observe only controls that change state, never the scene's counters or frames.

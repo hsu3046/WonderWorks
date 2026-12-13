@@ -1,28 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only — Copyright 2026 KnowAI
-import { CatmullRomCurve3, PerspectiveCamera, Plane, Raycaster, Vector2, Vector3 } from 'three/webgpu';
+import { PerspectiveCamera, Plane, Raycaster, Vector2, Vector3 } from 'three/webgpu';
 import type { OceanUniforms } from './shared';
 
 export class OceanControls {
-  readonly target=new Vector3(2,7.6,0);
+  readonly target=new Vector3(0,9,0);
   distance=23;
   targetDistance=23;
-  cinematic=false;
-  private tourTime=0;
-  private roll=0;
-  private desiredPosition=new Vector3();
-  private desiredTarget=new Vector3();
-  private offset=new Vector3();
-  // Low angle reveal → wide orbit → pass inside the school → retreat above the reef.
-  private tourPosition=new CatmullRomCurve3([
-    new Vector3(1,5.8,16),new Vector3(-7,3.2,23),new Vector3(-14,5.8,15),
-    new Vector3(-7,7.2,8),new Vector3(3,8,3),new Vector3(12,5.2,1),
-    new Vector3(16,7,13),new Vector3(8,11,24),
-  ],true,'catmullrom',.35);
-  private tourLook=new CatmullRomCurve3([
-    new Vector3(0,9,0),new Vector3(0,12,-1),new Vector3(1,10,0),
-    new Vector3(0,9,-3),new Vector3(-2,9,-8),new Vector3(-2,8,0),
-    new Vector3(0,8,1),new Vector3(0,7,0),
-  ],true,'catmullrom',.4);
   private yaw=.06;
   private pitch=.06;
   private desiredYaw=.06;
@@ -66,7 +49,7 @@ export class OceanControls {
           const next=this.pinchLength();if(this.pinchDistance>0&&next>0)this.zoom(this.pinchDistance/next);this.pinchDistance=next;
         }else if(!this.multiTouch){
           if(Math.hypot(e.clientX-this.start.x,e.clientY-this.start.y)>6)this.moved=true;
-          if(this.moved){this.stopTour();this.desiredYaw-=dx*.004;this.desiredPitch=Math.max(-.65,Math.min(1.15,this.desiredPitch+dy*.004));}
+          if(this.moved){this.desiredYaw-=dx*.004;this.desiredPitch=Math.max(-.65,Math.min(1.15,this.desiredPitch+dy*.004));}
         }
       }
       this.requestFrame();
@@ -81,7 +64,7 @@ export class OceanControls {
     canvas.addEventListener('lostpointercapture',e=>{this.pointers.delete(e.pointerId);},options);
     canvas.addEventListener('pointerleave',()=>{if(!this.pointers.size)this.lastPointerTime=-10000;},options);
     window.addEventListener('blur',()=>this.cancel(),options);
-    this.tourPosition.getPoint(0,this.camera.position);this.tourLook.getPoint(0,this.target);this.update(0);
+    this.update(0);
   }
   private setPointer(e:PointerEvent){
     // Pointer coordinates stay in CSS pixels. DPR belongs only to the drawing buffer.
@@ -97,40 +80,15 @@ export class OceanControls {
       this.shockIndex=(this.shockIndex+1)%this.u.shocks.length;this.shockCount++;this.requestFrame();
     }
   }
-  private stopTour(){
-    if(!this.cinematic)return;
-    this.cinematic=false;this.offset.copy(this.camera.position).sub(this.target);
-    this.distance=this.targetDistance=this.offset.length();
-    this.yaw=this.desiredYaw=Math.atan2(this.offset.x,this.offset.z);
-    this.pitch=this.desiredPitch=Math.asin(this.offset.y/this.distance);
-    this.canvas.dispatchEvent(new Event('cameramodechange'));
-  }
-  toggleCinematic(){
-    if(this.cinematic)this.stopTour();else{this.cinematic=true;this.canvas.dispatchEvent(new Event('cameramodechange'));}
-    this.requestFrame();
-  }
-  zoom(ratio:number){this.stopTour();this.targetDistance=Math.max(2.5,Math.min(55,this.targetDistance*ratio));this.requestFrame();}
-  reset(){this.stopTour();this.target.set(0,9,0);this.targetDistance=23;this.desiredYaw=.04;this.desiredPitch=-.18;this.requestFrame();}
+  zoom(ratio:number){this.targetDistance=Math.max(2.5,Math.min(55,this.targetDistance*ratio));this.requestFrame();}
+  reset(){this.target.set(0,9,0);this.targetDistance=23;this.desiredYaw=.04;this.desiredPitch=-.18;this.requestFrame();}
   refreshRect(){this.rect=this.canvas.getBoundingClientRect();}
   cancel(){this.pointers.clear();this.multiTouch=true;this.lastPointerTime=-10000;this.u.pointerPower.value=0;}
-  update(dt:number,advanceTour=true){
+  update(dt:number){
     const ease=1-Math.exp(-dt*9);
-    if(this.cinematic){
-      if(advanceTour)this.tourTime+=dt;
-      const progress=(this.tourTime%56)/56;
-      this.tourPosition.getPoint(progress,this.desiredPosition);this.tourLook.getPoint(progress,this.desiredTarget);
-      this.camera.position.lerp(this.desiredPosition,1-Math.exp(-dt*3));this.target.lerp(this.desiredTarget,1-Math.exp(-dt*2.2));
-      this.distance=this.targetDistance=this.camera.position.distanceTo(this.target);
-      this.roll+=(Math.sin(progress*Math.PI*4)*.035-this.roll)*ease;
-    }else{
-      this.distance+=(this.targetDistance-this.distance)*ease;
-      this.yaw+=(this.desiredYaw-this.yaw)*ease;this.pitch+=(this.desiredPitch-this.pitch)*ease;
-      this.camera.position.set(this.target.x+Math.sin(this.yaw)*Math.cos(this.pitch)*this.distance,Math.max(1.3,Math.min(23,this.target.y+Math.sin(this.pitch)*this.distance)),this.target.z+Math.cos(this.yaw)*Math.cos(this.pitch)*this.distance);
-      this.roll+=(0-this.roll)*ease;
-    }
-    const fov=this.cinematic?64+Math.sin(this.tourTime/56*Math.PI*2)*4:64;
-    if(Math.abs(this.camera.fov-fov)>.01){this.camera.fov=fov;this.camera.updateProjectionMatrix();}
-    this.camera.up.set(Math.sin(this.roll),Math.cos(this.roll),0);
+    this.distance+=(this.targetDistance-this.distance)*ease;
+    this.yaw+=(this.desiredYaw-this.yaw)*ease;this.pitch+=(this.desiredPitch-this.pitch)*ease;
+    this.camera.position.set(this.target.x+Math.sin(this.yaw)*Math.cos(this.pitch)*this.distance,Math.max(1.3,Math.min(23,this.target.y+Math.sin(this.pitch)*this.distance)),this.target.z+Math.cos(this.yaw)*Math.cos(this.pitch)*this.distance);
     this.camera.lookAt(this.target);this.camera.updateMatrixWorld();
     this.raycaster.setFromCamera(this.pointer,this.camera);
     this.u.eye.value.copy(this.camera.position);this.u.rayOrigin.value.copy(this.raycaster.ray.origin);this.u.rayDirection.value.copy(this.raycaster.ray.direction);
