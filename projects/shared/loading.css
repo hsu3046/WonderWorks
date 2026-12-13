@@ -1,0 +1,25 @@
+/* Preserve native visibility, completion transitions and error recovery. */
+body [data-ww-loading]:not([hidden],.hidden,.error,:empty) {
+  position:fixed!important; inset:0!important; width:auto!important; height:auto!important;
+  margin:0!important; padding:0!important; max-width:none!important; max-height:none!important;
+  transform:none!important; border:0!important; border-radius:0!important; box-shadow:none!important;
+  background:#141619!important; color:transparent!important; text-shadow:none!important;
+  font-size:0!important; z-index:900!important; pointer-events:none!important;
+}
+body [data-ww-loading]:not(.error)>* {visibility:hidden!important}
+body [data-ww-loading]:not([hidden],.hidden,.error,:empty)::before,
+body [data-ww-loading]:not([hidden],.hidden,.error,:empty)::after {
+  position:absolute!important; left:50%; top:50%; margin:0; padding:0; background:none;
+  display:block; opacity:1; box-shadow:none; transform:translate(-50%,-50%);
+}
+body [data-ww-loading]:not([hidden],.hidden,.error,:empty)::before {
+  content:""; width:22px; height:22px; border:2px solid #ffffff30;
+  border-top-color:#ff9966; border-radius:50%; margin-top:-10px;
+  animation:ww-loading-spin .85s linear infinite;
+}
+body [data-ww-loading]:not([hidden],.hidden,.error,:empty)::after {
+  content:"Loading"; font:500 12px/1.4 system-ui,sans-serif; letter-spacing:.04em;
+  text-transform:none; color:#eee; margin-top:22px;
+}
+@keyframes ww-loading-spin {to {transform:translate(-50%,-50%) rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){body [data-ww-loading]::before{animation:none!important}}

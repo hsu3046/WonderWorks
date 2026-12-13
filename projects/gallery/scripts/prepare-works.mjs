@@ -72,6 +72,21 @@ import {projects,additions} from '../src/catalog.ts';
 import {escapeHTML} from '../src/render.ts';
 import {renderGuide} from '../src/discovery.ts';
 const shared=path.join(root,'shared');
+for(const file of ['loading.css','loading.js'])await cp(path.join(shared,file),path.join(output,'shared',file));
+function withLoader(html,id){
+ const marker=id==='lock-in-youth'?'<output role="status"':id==='crawler'?'id="scene-loader"':
+    html.includes('id="loading"')?'id="loading"':html.includes('id="status"')&&
+    !['dearly','afterglow','crawler'].includes(id)?'id="status"':null;
+ if(['chroma','foliage','afterglow'].includes(id))return html.replace('</head>','<link rel="stylesheet" href="/experiments/shared/loading.css"></head>');
+ if(!marker||!html.includes(marker))return html;
+ return html.replace(marker,()=>marker+' data-ww-loading')
+   .replace('</head>','<link rel="stylesheet" href="/experiments/shared/loading.css"></head>')
+   .replace('</body>','<script src="/experiments/shared/loading.js"></script></body>');
+}
+// The cathedral runs inside a separate document. Keep its timer nodes for the simulation.
+const cathedral=path.join(output,'november/pendulum-runtime/index.html');
+await writeFile(cathedral,withLoader((await readFile(cathedral,'utf8'))
+ .replace('<header>PENDULUM</header>','').replace('<p id="controls"','<p hidden style="display:none" id="controls"'),'pendulum'));
 await cp(path.join(shared,'renderer.js'),path.join(output,'shared/renderer.js'));
 const symbols=await readFile(path.join(shared,'controls.svg'),'utf8');
 const icons=[...symbols.matchAll(/<symbol viewBox="([^"]+)" id="([^"]+)">(.+?)<\/symbol>/g)].map(([,box,id,paths])=>{
@@ -101,9 +116,9 @@ for(const project of projects)for(const variant of project.variants){
    entry=entry.replace('</body>',boot+'</body>');
  }
  const markup=/rel=["']icon["']/i.test(entry)?entry:entry.replace('</head>','<link rel="icon" href="/mark.svg"></head>');
- const label=markup.includes('lang="ko"')?'작품 안내':'Work guide';
+ const label=markup.includes('lang="ko"')?'설정':'Settings';
  const controls=`<a id="ww-brand" href="/#project-${project.id}">WONDERWORKS</a><a id="ww-back" href="/#project-${project.id}">← Back to Collection</a><button type="button" id="ww-open" aria-label="${label}" title="${label} (?)" aria-haspopup="dialog" aria-controls="ww-guide"></button>${renderGuide(project,variant)}<script type="module" src="/experiments/shared/work-controls.js"></script>`;
- await writeFile(file,markup.replace('<body',()=>`<body data-ww-work="${variant.id}"`)
+ await writeFile(file,withLoader(markup,variant.id).replace('<body',()=>`<body data-ww-work="${variant.id}"`)
    .replace('</head>','<link rel="stylesheet" href="/signature.css"><link rel="stylesheet" href="/experiments/shared/work-controls.css"></head>')
    .replace('</body>',()=>controls+'</body>'));
 }

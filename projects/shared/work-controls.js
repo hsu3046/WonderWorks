@@ -18,6 +18,12 @@ if(document.referrer && history.length>1){
 }
 const korean = document.documentElement.lang === 'ko';
 const work = document.body.dataset.wwWork;
+if(['citrus','melon'].includes(work)){
+  const section=document.createElement('div');
+  section.className='ww-jelly';
+  section.append(...document.querySelectorAll('#lab .controls,#lab .readout,#lab #technical'));
+  guide.querySelector('dl').before(section);
+}
 const hidden = () => document.dispatchEvent(new Event('study-visibility'));
 
 // Keep live instructions in their original DOM for scene updates.
@@ -32,13 +38,13 @@ function collectHints(){
     const text=[...node.childNodes].map(n=>n.textContent.trim()).filter(Boolean).join(' · ');
     if(text)lines.add(text);
   }
-  if(work==='ocean')lines.add('Move or swipe to scatter fish. Click for ripples. Drag to orbit. Scroll or use + / − to zoom. C toggles auto camera, R resets the view and Space pauses.');
+  if(work==='ocean' && document.body.dataset.wwMode!=='recording')lines.add('Move or swipe to scatter fish. Click for ripples. Drag to orbit. Scroll or use + / − to zoom. C toggles auto camera, R resets the view and Space pauses.');
   tips.textContent=[...lines].join(' · ');
   tips.hidden=!lines.size;
 }
 collectHints();
 window.addEventListener('load',collectHints,{once:true});
-if(work==='ocean'){
+if(work==='ocean' && document.body.dataset.wwMode!=='recording'){
   const settings=document.querySelector('details#settings');
   if(settings){
     settings.querySelector('summary').textContent='Scene settings';
@@ -56,6 +62,7 @@ function showGuide() {
   if (document.querySelector('dialog[open]') || document.pointerLockElement) return;
   collectHints();
   guide.showModal();
+  guide.scrollTop=0;
   hidden();
 }
 opener.addEventListener('click', showGuide);
@@ -96,12 +103,12 @@ if (document.fullscreenEnabled) {
   });
   document.addEventListener('fullscreenchange',update);
   update();
-  guide.append(toggle);
+  guide.querySelector('#ww-actions').append(toggle);
 }
 
 // Observe only controls that change state, never the scene's counters or frames.
 const byId = {
-  'ww-open':'info', 'settings-close':'x','guide-close':'x','close-letter':'x','close-dialog':'x',
+  'ww-open':'gear-six', 'settings-close':'x','guide-close':'x','close-letter':'x','close-dialog':'x',
   reset:'arrow-counter-clockwise', 'reset-view':'arrow-counter-clockwise', restart:'arrow-counter-clockwise',
   restore:'arrow-counter-clockwise', capture:'camera', save:'camera', snapshot:'camera', download:'download-simple',
   'settings-toggle':'gear-six', 'card-prev':'caret-left','card-next':'caret-right',prev:'caret-left', next:'caret-right',

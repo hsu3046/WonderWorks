@@ -45,7 +45,7 @@ function showRecording() {
   });
   video.src = config.dataset.movie;
   document.body.prepend(host);
-  guide.querySelector('dl').textContent = 'Recorded preview · 30 seconds. Use the video controls for playback and fullscreen. The interactive work requires WebGPU.';
+  guide.querySelector('dl').textContent = 'Use the video controls for playback and fullscreen. The interactive work requires WebGPU.';
   let resume = false;
   document.addEventListener('study-visibility', () => {
     if (guide.open) {
@@ -59,10 +59,6 @@ function showRecording() {
 }
 
 function startLive() {
-  const link = document.createElement('a');
-  link.href = recording.href;
-  link.textContent = 'Watch recorded preview · 0:30';
-  guide.append(link);
   // Navigate once so failed GPU sessions, listeners and audio are released.
   const fallback = () => location.replace(recording.href);
   window.addEventListener('ww-renderer-failed',fallback,{once:true});

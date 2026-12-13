@@ -102,7 +102,7 @@ const original:Project[]=[
     license:'Code: GNU GPL v3 · AIB Inc. · PLATEAU Kyoto City · See source notices',
   }),
   study({
-    id:'gyeongbokgung', number:'34', title:'Gyeongbokgung, c. 1889', subtitle:'Inside the royal palace of late Joseon.',
+    id:'gyeongbokgung', number:'34', title:'Gyeongbokgung in 1889', subtitle:'Inside the royal palace of late Joseon.',
     color:'#d6a58b',
     description:'Spend a day in the courtyards and gardens of Gyeongbokgung. Explore the reference plates behind this interpretation of the Joseon palace.',
     tech:['Blender','3D reconstruction','1080p film'],

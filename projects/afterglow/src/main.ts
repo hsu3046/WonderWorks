@@ -55,6 +55,7 @@ repeat.addEventListener('click',()=>{
 
 function message(text='',timeout=0) {
   clearTimeout(noticeTimer);
+  status.toggleAttribute('data-ww-loading',text==='Preparing the forest…');
   status.textContent=text;status.hidden=!text;
   if(timeout)noticeTimer=window.setTimeout(()=>{message();reveal();},timeout);
 }

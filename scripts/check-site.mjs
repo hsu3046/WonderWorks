@@ -117,7 +117,8 @@ for (const p of projects) for (const v of p.variants) {
  const guide = page.match(/<dialog id="ww-guide"[^>]*>([\s\S]*?)<\/dialog>/)?.[1];
  assert.ok(guide?.includes('data-ww-close') && guide.includes('id="ww-title"'), v.path);
  assert.ok(guide.includes(escapeHTML(work.description)), v.path);
- assert.ok(guide.includes(`href="/#project-${p.id}"`), v.path);
+ assert.ok(guide.includes('id="ww-actions"') && guide.includes('id="ww-description"'), v.path);
+ assert.doesNotMatch(guide, /href="\/#project-|ww-tech|Watch recorded preview/, v.path);
  for (const sibling of p.variants) if (sibling !== v) assert.ok(guide.includes(`href="${sibling.path}"`), v.path);
  assert.ok(llms.includes(`[${work.name}](${work.url})`), v.path);
 }

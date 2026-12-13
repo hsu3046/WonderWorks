@@ -92,7 +92,7 @@ The Night Before Christmas (32) — Inspired by [Shikhar (@xikhar)](https://x.co
 
 京都夜行 · Midnight Rush over Kyoto (33) — Inspired by [にく (@29meat_ai)](https://x.com/29meat_ai). [City data and source credits](../kyoto/SOURCE_NOTICE.md).
 
-Gyeongbokgung, c. 1889 (34) — AIB Inc. Camera movement inspired by [@sharifshameem](https://x.com/sharifshameem). Music from the National Gugak Center under KOGL Type 1. [Performers and reference images](../gyeongbokgung/SOURCE_NOTICE.md).
+Gyeongbokgung in 1889 (34) — AIB Inc. Camera movement inspired by [@sharifshameem](https://x.com/sharifshameem). Music from the National Gugak Center under KOGL Type 1. [Performers and reference images](../gyeongbokgung/SOURCE_NOTICE.md).
 
 SK-II Lock in Youth (35) — Exhibition design and production by [ONE DIRECTION M&C](https://onedirection.co.kr/portfolio/sk-ii-lock-in-youth-팝업스토어/). SK-II retains its brand rights. Street photos by Tjwlgns, reprojected, masked and relit under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). [Photo sources and adaptations](../lock-in-youth/README.md#street-imagery). 3D reconstruction © 2026 AIB Inc., GNU GPL v3.
 

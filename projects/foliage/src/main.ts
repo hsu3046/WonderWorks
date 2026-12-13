@@ -13,9 +13,9 @@ $('#app').innerHTML=`<canvas id="world" aria-label="A living seasonal tree. Drag
 <div class="weather-options" aria-label="Weather">${weatherNames.map((name,i)=>`<button data-weather="${name}" aria-pressed="${s.weather===name}"><span>${['☀','☁','☂','ϟ','❄'][i]}</span>${name}</button>`).join('')}</div>
 <div class="sliders"><label for="wind">Wind <output for="wind" id="wind-value"></output><input id="wind" type="range" min="0" max="1" step=".01" value="${s.wind}"></label><label for="hour">Time <output for="hour" id="time-value"></output><input id="hour" type="range" min="0" max="24" step=".05" value="${s.hour}"></label></div>
 <div class="actions"><button id="auto" aria-pressed="${s.auto}">Season drift</button><button id="day" aria-pressed="false">Day drift</button><button id="orbit" aria-pressed="false">Auto-orbit</button><button id="sound" aria-pressed="false">Sound off</button><button id="reset">Reset view</button><button id="save">Save frame ↗</button></div></section>
-<footer><span>DRAG TO ORBIT <i>·</i> SCROLL TO EXPLORE</span><button id="hide">HIDE CONTROLS <kbd>H</kbd></button></footer><div id="status" role="status">Growing a little world…</div>`;
+<footer><span>DRAG TO ORBIT <i>·</i> SCROLL TO EXPLORE</span><button id="hide">HIDE CONTROLS <kbd>H</kbd></button></footer><div id="status" data-ww-loading role="status">Growing a little world…</div>`;
 let scene:ReturnType<typeof createScene>;
-function status(text:string){$('#status').textContent=text;$('#status').hidden=false;}
+function status(text:string){$('#status').removeAttribute('data-ww-loading');$('#status').textContent=text;$('#status').hidden=false;}
 const dateFormat=new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric',timeZone:'UTC'});
 function display(id:string,text:string){const node=$(id);if(node.textContent!==text)node.textContent=text;}
 function sync(){
