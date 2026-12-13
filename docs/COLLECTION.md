@@ -7,7 +7,7 @@ Wonderworks is a browser exhibition for practitioners. Preserve the authored ren
 - Each work receives four nonempty arrays. Use concise established labels from `projects/gallery/src/tags.ts`. Add a new tag only for a useful distinction. A tag describes a capability and never loads a module.
 - Selected tags narrow the grid to works with all of those tags. Tag order follows frequency, then alphabetical order.
 - A local example is `/?tag=Water&tag=Observe#collection`. Use `group` to open a category. Legacy `q`, `match` and `view` settings are removed. Use More for details and Fruit Jelly variations. The experience and source download remain direct links.
-- Pointer hover starts a single delayed preview. Touch and keyboard users activate the preview button. Reduced motion suppresses automatic playback. Filtering releases the current video. Fruit Jelly keeps two variants under one stable ID.
+- Every visible card loops its muted recording. Pausing a card keeps it paused across scrolling. Cards release their videos when hidden or offscreen. With reduced motion, use Preview to play on demand. More reveals WebGPU requirements and the Fruit Jelly variation controls.
 
 ## Add a work
 

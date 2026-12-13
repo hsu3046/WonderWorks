@@ -12,17 +12,16 @@ The root build compiles every study, prepares gallery copies, generates download
 
 ## Search and sharing
 
-`vite.config.ts` uses `src/render.ts` to prerender the catalog into the initial HTML. Real links open the experiences directly, with or without JavaScript. Specifications, source downloads, licenses and credits are included in the main page. The build adds canonical URLs, Open Graph/Twitter metadata, Organization/WebSite/CollectionPage structured data, robots.txt, llms.txt and sitemap.xml for all 29 public URLs. The canonical origin comes from `PUBLIC_SITE_URL` or Vercel's production domain environment variable.
+`vite.config.ts` uses `src/render.ts` to prerender the catalog into the initial HTML. Real links open the experiences directly, with or without JavaScript. Specifications, source downloads, licenses and credits are included in the main page. The build adds canonical URLs, Open Graph/Twitter metadata, Organization/WebSite/CollectionPage structured data, robots.txt, llms.txt and sitemap.xml for all 38 public URLs. The canonical origin comes from `PUBLIC_SITE_URL` or Vercel's production domain environment variable.
 
 ## Design and behavior
 
-- Real Three.js chrome/glass sculpture, physical materials, environment lighting and pointer parallax.
-- Card previews use silent, prerecorded footage of the actual experiments. One shared HTML video player serves the entire gallery. No artwork iframe or simulation is initialized by scrolling or hovering.
-- Hover starts a 30-second clip. Leaving restores the poster. Explicit playback continues until stopped, ended or scrolled out of view. Switching, offscreen and hidden transitions release the video source. Citrus footage shows pulling, release and bouncing; Watermelon includes a knife cut and an independently moving piece.
-- The hero pauses while a clip is preparing/playing. Reduced motion and touch-only input use an explicit Preview button; direct links to the full experiences remain accessible.
+- Real Three.js chrome/glass sculpture, physical materials, environment lighting and free drag rotation.
+- Visible cards play muted 30-second recordings on desktop and touch screens. Each card can be paused independently. Scrolling offscreen or hiding the tab releases the media source. The interactive scenes run only on their own pages.
+- With reduced motion enabled, use Preview to play a single pass. Open More to see live rendering requirements and to select the Citrus or Watermelon variation of Fruit Jelly.
 - Main cards include an experience description, technologies, specifications, direct Open experience link, license and Download source link.
 - Citrus and Watermelon share one project with two variations.
-- Credits and licenses appear inline on the main page. Links preserve normal keyboard navigation, modifier clicks and browser history. Reduced-motion preferences disable hover autoplay and continuous hero motion.
+- Credits and licenses appear inline on the main page. Links preserve normal keyboard navigation, modifier clicks and browser history. Reduced-motion preferences disable autoplay and continuous hero motion.
 - Actual screenshots provide thumbnails and loading fallbacks. Ocean Shoal requires WebGPU.
 
 ## Source

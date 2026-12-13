@@ -15,10 +15,14 @@ try{
   page.on('response',r=>{if(r.status()>=400)errors.push(r.status()+' '+r.url())});
   page.on('request',r=>{if(r.url().includes('.mp4'))requests.push(r.url())});
   await page.setViewport({width:touch?390:1280,height:touch?844:860,isMobile:touch,hasTouch:touch});
+  const motion=value=>page.emulateMediaFeatures([{name:'prefers-reduced-motion',value}]);
+  await motion('reduce');
   await page.goto('http://127.0.0.1:'+Number(process.argv[2]||4175)+'/',{waitUntil:'load'});
   await page.waitForSelector('.preview-hint:not([hidden])');
   assert.equal(await page.$$eval('.preview-hint:not([hidden])',nodes=>nodes.length),projects.length);
   assert.equal(requests.length,0);
+  assert.equal(await page.$('.artwork .format'),null);
+  assert.equal(await page.$$eval('.work-detail .format',nodes=>nodes.length),projects.filter(p=>p.requiresWebGPU).length);
   assert.equal(await page.$('#explorer :is(input,output,small,[data-view],[data-match])'),null);
   assert.ok(await page.$$eval('.preview-label',nodes=>nodes.every(n=>n.textContent==='Preview')));
   assert.deepEqual(await page.$eval('#projects',grid=>{
@@ -101,11 +105,38 @@ try{
   },{timeout:8000},selector,id);
   const stopped=()=>page.waitForFunction(()=>!document.querySelector('.artwork video'),{timeout:3000});
   await page.$eval(host,e=>e.scrollIntoView({block:'center',behavior:'instant'}));
-  if(!touch){
-   await page.hover(host);await started('citrus');
-   await page.mouse.move(1,1);await stopped();
-  }
-  await page.emulateMediaFeatures([{name:'prefers-reduced-motion',value:'reduce'}]);
+  const activate=sel=>touch?page.tap(sel):page.click(sel);
+  const scrollTo=sel=>page.$eval(sel,e=>e.scrollIntoView({block:'start',behavior:'instant'}));
+  const visiblePlaying=()=>page.waitForFunction(()=>{
+   const visible=[...document.querySelectorAll('.artwork')].filter(el=>{
+    const r=el.getBoundingClientRect();
+    return Math.min(innerHeight,r.bottom)-Math.max(0,r.top)>=r.height*.01;
+   });
+   return visible.length>=2&&visible.length===document.querySelectorAll('video').length&&visible.every(el=>{
+    const v=el.querySelector('video');
+    return v&&v.muted&&v.loop&&v.playsInline&&!v.paused&&v.currentTime>.1;
+   });
+  },{timeout:12000});
+  await scrollTo('#projects');
+  assert.equal(requests.length,0);
+  await motion('no-preference');
+  await visiblePlaying();
+  const first='[data-project="shabon"]';
+  await activate(first+' .preview-hint');
+  assert.ok(await page.$eval(first+' video',v=>v.paused));
+  assert.ok(await page.$eval('[data-project="ocean"] video',v=>!v.paused));
+  await scrollTo('#project-cassette');
+  await visiblePlaying();
+  assert.equal(await page.$(first+' video'),null);
+  await scrollTo('#projects');
+  await page.waitForSelector('[data-project="ocean"].video-ready');
+  assert.equal(await page.$(first+' video'),null);
+  await activate(first+' .preview-hint');
+  await visiblePlaying();
+  await scrollTo('#credits');await stopped();
+  await motion('reduce');
+  await page.$eval(host,e=>e.scrollIntoView({block:'center',behavior:'instant'}));
+  console.log('Visible previews play together, pause separately and unload offscreen');
   if(touch)await page.tap(button);
   else{
     await page.hover(host);
@@ -114,8 +145,8 @@ try{
     await page.focus(button);await page.keyboard.press('Enter');
   }
   await started('citrus');
-  const activate=sel=>touch?page.tap(sel):page.click(sel);
   assert.ok(await page.$$eval('.work-tags .expand',nodes=>nodes.every(b=>b.textContent==='More')));
+  assert.ok(await page.$eval('#project-jelly .expand',b=>getComputedStyle(b,'::after').content.includes('+')));
   await activate('#project-jelly .expand');
   assert.equal(await page.$eval('#project-jelly .expand',b=>b.textContent),'Less');
   await activate('[data-variant=melon]');await stopped();

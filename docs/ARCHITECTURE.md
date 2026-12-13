@@ -52,14 +52,14 @@ docs/
 - `projects/gallery`: Vite + strict TypeScript, Three.js hero. `catalog.ts`가 3개 프로젝트와 4개 실행 경로를 정의.
 - `projects/jelly`: Dani의 citrus/melon/jelly-shared 및 사용 vendor/assets 복사본. 원본 Dani 수정 없음.
 - `prepare-works.mjs`: gallery/public/experiments에 독립 실행 복사본을 생성. preview 쿼리에서만 UI를 숨기고 준비 메시지 전송; 젤리는 주기적 nudge, fish는 가까운 프리뷰 시점 적용.
-- hero와 hover preview는 동시에 돌리지 않음. 단일 공유 video만 사용하며, pointerleave 시 poster/시작 프레임으로 복귀하고 화면 밖/탭 숨김 시 decoder를 해제한다. 실제 3D는 해당 작품 페이지에서 실행한다.
-- 갤러리 작품 링크는 별도 설명창 없이 해당 독립 페이지로 직접 이동한다. 조작/기술 정보·소스 ZIP·라이선스는 메인 카드에, 전체 출처는 메인 Credits 섹션에 표시한다. 반응형·키보드 탐색·reduced-motion과 단일 hover video를 유지한다.
+- 화면 안의 조형물과 미리보기 영상은 각각 독립적으로 재생된다. 실제 3D 작품은 개별 페이지에서 실행한다.
+- 갤러리 작품 링크는 별도 설명창 없이 해당 독립 페이지로 직접 이동한다. 조작/기술 정보·소스 ZIP·라이선스는 메인 카드에, 전체 출처는 메인 Credits 섹션에 표시한다. 반응형·키보드 탐색·reduced-motion을 유지한다.
 - `public/downloads`: 프로젝트별 소스 ZIP과 갤러리 소스. 신규 코드 GPL과 원본 출처 예외를 구분.
 - 포트: Shabon 4173 / Fish 4174 / Gallery 4175. 각 기존 서버와 원본은 유지.
 
 ### 미리보기
 
-`previews.ts`가 데스크톱 호버와 버튼 재생을 담당한다. 호버 예고편은 커서가 나가면 멈춘다. 사용자가 직접 시작한 클립은 재생 종료, 중지, 화면 이탈, 탭 전환 또는 버전 변경 때 해제한다. 이전 요청이 나중에 끝나도 새 클립의 재생 상태에 영향을 주지 않도록 요청 번호를 비교한다.
+`previews.ts`는 화면에 100ms 이상 보인 카드마다 무음 영상을 반복 재생한다. 화면을 벗어나거나 탭을 숨기면 영상 소스를 해제한다. 사용자가 일시정지한 카드는 다시 화면에 들어와도 자동 재생하지 않는다. 동작 줄이기를 켜면 직접 선택한 미리보기만 한 번 재생한다.
 
 ## Chroma Motion
 

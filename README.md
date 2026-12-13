@@ -31,7 +31,7 @@ A beautiful animation often leaves you wondering how it works. Wonderworks turns
 ## ✨ What It Does
 
 - **Explore living worlds** — Open each experiment as a full-screen interactive scene.
-- **Preview the movement** — Hover or choose Preview for 30 seconds of real scene footage. Touch and keyboard playback work with reduced motion.
+- **Preview the movement** — Visible cards loop muted 30-second recordings. Pause any card independently. With reduced motion enabled, choose Preview to play.
 - **Play with materials** — Pull and slice fruit jelly, stir fish shoals and remix flowing geometric forms.
 - **Change the atmosphere** — Adjust sunlight, seasons, rain, snow and wind in the landscape studies.
 - **Look under the surface** — Read the rendering techniques and download each experiment's source.
@@ -88,7 +88,7 @@ A beautiful animation often leaves you wondering how it works. Wonderworks turns
 | Rendering | Three.js 0.186, WebGL2, WebGPU, GLSL, TSL/WGSL |
 | Asset authoring | Blender, glTF/GLB, procedural geometry and local PBR maps |
 | Build | Vite 8.3.1, TypeScript 7.0.2, Node.js 24+ |
-| Gallery | Semantic HTML, CSS, direct navigation, Phosphor SVG icons, one shared video preview player |
+| Gallery | Semantic HTML, CSS, direct navigation, Phosphor SVG icons, viewport-based video playback |
 | Search & sharing | Prerendered collection, canonical URLs, sitemap, Open Graph and JSON-LD |
 | Hosting | Vercel static gallery + bounded Node reader API for Web Crawler; no API keys required |
 
@@ -144,7 +144,7 @@ Local reference footage, validation recordings, private working notes, raw suppl
 ## 🗺 Roadmap
 
 - [x] Independent interactive studies with reusable source code
-- [x] Growing gallery with reset-on-leave video previews
+- [x] Growing gallery with independently pausable video previews
 - [x] Searchable initial HTML, sitemap and social sharing metadata
 - [ ] Add new studies and expand technique explanations
 - [ ] Continue real-device performance and accessibility validation

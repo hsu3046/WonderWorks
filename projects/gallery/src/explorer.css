@@ -5,8 +5,8 @@
 .tag-tabs,#options,.selection,#picked,.work-tags{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
 .tag-tabs{gap:32px;font-size:16px}
 .tag-tabs button{text-transform:capitalize;font-weight:550}
-.tag-tabs button::after{content:' +';padding-left:3px}
-.tag-tabs button[aria-expanded=true]::after{content:' −'}
+.tag-tabs button::after,.work-tags .expand::after{content:' +';padding-left:3px}
+.tag-tabs button[aria-expanded=true]::after,.work-tags .expand[aria-expanded=true]::after{content:' −'}
 #options{padding-top:12px;gap:2px 22px}
 #explorer #options button[aria-pressed=true]{text-decoration:underline;text-underline-offset:5px}
 #explorer #picked button{color:#ff996e}
@@ -15,7 +15,8 @@
 #explorer [data-clear]{text-decoration:underline;text-underline-offset:4px}
 .work-tags{gap:0 10px;font-size:12px;margin-top:6px}
 .work-tags span{text-transform:uppercase;font-size:10px;letter-spacing:1px;color:var(--muted);min-width:82px}
-.work-tags .expand{font-weight:600;min-width:36px}
+.work-tags .expand{font-weight:550;margin-left:4px}
+.work-tags .expand[aria-expanded=true]{color:var(--orange)}
 #explorer[hidden] ~ #projects .expand{display:none}
 .work-detail{padding:10px 0 6px}
 .work-detail .work-tags{border-top:1px solid var(--line);padding:4px 0}
@@ -28,8 +29,6 @@
 #projects .project-actions{margin:9px 0 0;gap:6px}
 #projects .project-actions a{font-size:11px;gap:6px;padding:6px 10px;border-radius:5px}
 #projects .project-actions .icon{width:15px;height:15px}
-#projects .artwork-overlay{padding:14px}
-#projects .format{letter-spacing:.5px}
 #projects .variant-picker{margin:5px 0}
 @media(max-width:1120px){#projects{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:840px){

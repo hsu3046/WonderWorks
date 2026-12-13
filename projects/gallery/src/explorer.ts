@@ -2,7 +2,7 @@
 import type {Work} from './catalog.ts';
 import {groups, flatten, type Group} from './tags.ts';
 
-export function mountExplorer(works: Work[], grid: HTMLElement, stop: () => void) {
+export function mountExplorer(works: Work[], grid: HTMLElement, filtersChanged: () => void) {
   const root = document.querySelector<HTMLElement>('#explorer')!;
   const choices = root.querySelector<HTMLElement>('#options')!;
   const picked = root.querySelector<HTMLElement>('#picked')!;
@@ -89,7 +89,7 @@ export function mountExplorer(works: Work[], grid: HTMLElement, stop: () => void
     } else if(d.clear!==undefined) {
       selected.clear();
     } else return;
-    stop();draw();
+    filtersChanged();draw();
     if(d.clear!==undefined||d.remove||b.closest('article')) {
       const activeTab=panels.find(panel=>panel.group===active)?.tab??panels[0].tab;
       (picked.querySelector('button')??activeTab).focus({preventScroll:true});

@@ -10,7 +10,7 @@ const grid=query('#projects');
 // The initial HTML includes descriptions, controls, credits and source downloads.
 if(!query('#project-credits').children.length)query('#project-credits').innerHTML=renderCredits(projects);
 if(!grid.children.length)grid.innerHTML=renderCards(projects);
-const previews=createPreviews(busy=>hero.setActive(!busy));
+const previews=createPreviews();
 for(const project of projects){
  const card=query(`#project-${project.id}`),host=card.querySelector<HTMLElement>('.artwork')!;
  previews.add(host,project.variants[0]!);
@@ -22,9 +22,9 @@ for(const project of projects){
   card.querySelectorAll('[data-variant]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));
  }));
 }
-mountExplorer(projects,grid,previews.stop);
+mountExplorer(projects,grid,previews.filtersChanged);
 const observers=new IntersectionObserver(entries=>entries.forEach(entry=>{if(entry.isIntersecting){entry.target.classList.add('visible');observers.unobserve(entry.target);}}),{threshold:.08});
 document.querySelectorAll('.reveal').forEach(e=>observers.observe(e));
 // Standard links open experiences in a new tab and preserve native modifier clicks.
-window.addEventListener('pagehide',event=>{if(event.persisted)previews.suspend(true);else{observers.disconnect();previews.dispose();hero.dispose();}});
-window.addEventListener('pageshow',event=>{if(event.persisted)previews.suspend(false);});
+window.addEventListener('pagehide',event=>{if(event.persisted){previews.suspend(true);hero.setActive(false);}else{observers.disconnect();previews.dispose();hero.dispose();}});
+window.addEventListener('pageshow',event=>{if(event.persisted){previews.suspend(false);hero.setActive(true);}});
