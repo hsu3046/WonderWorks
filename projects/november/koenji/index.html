@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#242238" />
+    <meta name="color-scheme" content="dark" />
+    <!-- Available before Vite loads the studio CSS or compiles the first WebGL frame. -->
+    <style>
+      html, body { margin: 0; background-color: #242238; color: #fff; color-scheme: dark; }
+      #opening { position: fixed; inset: 0; z-index: 3; pointer-events: none; background: #242238; }
+      #opening img { width: 100%; height: 100%; display: block; object-fit: cover; }
+      body[data-state="ready"] #opening { opacity: 0; visibility: hidden; transition: opacity .2s ease-out, visibility 0s .2s; }
+      body:not([data-state]) #chrome, body:not([data-state]) #status { visibility: hidden; }
+      body[data-state="error"] #opening, body[data-capture="true"] #opening { display: none; }
+      @media (prefers-reduced-motion: reduce) {
+        body[data-state="ready"] #opening { transition: none; }
+      }
+    </style>
+    <link rel="icon" href="data:," />
+    <title>Kōenji · 17:23 | Wonderworks</title>
+  </head>
+  <body data-theme="film">
+    <picture id="opening" aria-hidden="true">
+      <source media="(max-aspect-ratio: 4/5)" srcset="./arrival-portrait.jpg" />
+      <img src="./arrival.jpg" alt="" fetchpriority="high" />
+    </picture>
+    <main>
+      <canvas id="scene" tabindex="0" aria-label="Kōenji · 17:23 interactive scene"></canvas>
+      <div id="chrome">
+        <header>
+          <div>
+            <h1>Kōenji · 17:23</h1>
+            <p id="readout"></p>
+          </div>
+          <a href="https://x.com/norio/status/2131707015533871262" target="_blank" rel="noopener noreferrer"
+            >Original ↗</a
+          >
+        </header>
+        <footer>
+          <div id="controls" aria-label="Scene controls"></div>
+          <p id="hint"></p>
+        </footer>
+      </div>
+      <p id="status" role="status">Preparing scene…</p>
+    </main>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>
