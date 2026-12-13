@@ -48,6 +48,28 @@ function studioReflection(renderer:THREE.WebGLRenderer){
  finally{shell.dispose();light.dispose();pmrem.dispose();}
 }
 
+// A perfectly smooth sphere reflects the same image at every orientation.
+// Bake shallow curved flutes into the normals, leaving the silhouette and
+// collision radius untouched. Object-space coordinates keep the UV seam smooth.
+function flutedSphere(radius:number,segments:number,strength:number){
+ const geometry=new THREE.SphereGeometry(radius,segments,segments*2/3);
+ const normals=geometry.getAttribute('normal');
+ const n=new THREE.Vector3();
+ const tangent=new THREE.Vector3();
+ for(let i=0;i<normals.count;i++){
+  n.fromBufferAttribute(normals,i);
+  const phase=3*n.x+2*n.z;
+  const band=n.y+.14*Math.sin(phase);
+  const slope=.14*Math.cos(phase);
+  tangent.set(3*slope,1,2*slope);
+  tangent.addScaledVector(n,-tangent.dot(n));
+  const relief=Math.sin(9*band)+.45*Math.sin(17*band+.6);
+  n.addScaledVector(tangent,strength*relief).normalize();
+  normals.setXYZ(i,n.x,n.y,n.z);
+ }
+ return geometry;
+}
+
 export function createSculpture(canvas:HTMLCanvasElement){
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
  let renderer:THREE.WebGLRenderer;
@@ -67,18 +89,34 @@ export function createSculpture(canvas:HTMLCanvasElement){
  group.add(assembly);
  const knot=new THREE.Mesh(new THREE.TorusKnotGeometry(1.08,.245,252,44,2,3),chrome);
  knot.rotation.set(-.4,1.3,.1);
- const sphere=new THREE.Mesh(new THREE.SphereGeometry(.65,48,32),glass);
+ const sphere=new THREE.Mesh(flutedSphere(.65,96,.065),glass);
  sphere.position.set(.99,.96,.62);
  const orange=new THREE.Mesh(new THREE.TorusGeometry(.47,.17,36,112),coral);
  orange.position.set(-1.31,-.83,.65);
  orange.rotation.set(.7,.7,-.5);
- const satellite=new THREE.Mesh(new THREE.SphereGeometry(.21,32,20),chrome);
+ const satellite=new THREE.Mesh(flutedSphere(.21,60,.085),chrome);
  satellite.position.set(1.7,-.7,.2);
  assembly.add(knot,sphere,orange,satellite);
+ const glassAxis=new THREE.Vector3(.45,1,-.36).normalize();
+ const metalAxis=new THREE.Vector3(-.6,.68,.5).normalize();
  // Both orbit lines sit outside the assembly, on separate spherical shells.
  const orbitMaterial=new THREE.MeshBasicMaterial({color:'#919bad',transparent:true,opacity:.25});
- const orbit=new THREE.Mesh(new THREE.TorusGeometry(2.44,.006,6,180),orbitMaterial);orbit.rotation.set(.95,.24,-.3);group.add(orbit);
- const orbit2=new THREE.Mesh(new THREE.TorusGeometry(2.36,.005,6,180),orbitMaterial);orbit2.rotation.set(-.6,.5,.9);group.add(orbit2);
+ // Rotate a pivot in the torus's local XY plane so each planet stays
+ // centered on its line, even while the entire sculpture is being dragged.
+ function addOrbit(radius:number,tube:number,tilt:THREE.Euler,size:number,material:THREE.Material,phase:number){
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(radius,tube,6,180),orbitMaterial);
+  ring.rotation.copy(tilt);
+  const pivot=new THREE.Group();
+  const planet=new THREE.Mesh(new THREE.SphereGeometry(size,20,14),material);
+  planet.position.x=radius;
+  pivot.rotation.z=phase;
+  pivot.add(planet);
+  ring.add(pivot);
+  group.add(ring);
+  return pivot;
+ }
+ const outer=addOrbit(2.44,.006,new THREE.Euler(.95,.24,-.3),.037,coral,2.95);
+ const inner=addOrbit(2.36,.005,new THREE.Euler(-.6,.5,.9),.029,chrome,-.4);
  const points=new Float32Array(64*3);for(let i=0;i<64;i++){const a=i*2.399;const r=2.2+(Math.sin(i*91.3)*.5+.5)*.9;points[i*3]=Math.cos(a)*r;points[i*3+1]=Math.sin(a)*r*.8;points[i*3+2]=Math.sin(i*1.7)*1.5;}
  const dustGeometry=new THREE.BufferGeometry();dustGeometry.setAttribute('position',new THREE.BufferAttribute(points,3));const dust=new THREE.Points(dustGeometry,new THREE.PointsMaterial({color:'#d7dcef',size:.012,transparent:true,opacity:.5}));group.add(dust);
  let active=true,visible=true,raf=0,last=0,time=0;
@@ -92,7 +130,11 @@ export function createSculpture(canvas:HTMLCanvasElement){
    assembly.rotation.y=time*.095;
    assembly.rotation.z=Math.sin(time*.18)*.18;
    sphere.position.y=.96+Math.sin(time*.65)*.035;
+   sphere.quaternion.setFromAxisAngle(glassAxis,time*Math.PI/8);
+   satellite.quaternion.setFromAxisAngle(metalAxis,-time*Math.PI/5);
    orange.rotation.y=.7+time*.2;
+   outer.rotation.z+=dt*Math.PI/11;
+   inner.rotation.z-=dt*Math.PI/7;
    group.position.y=Math.sin(time*.38)*.05;
    dust.rotation.z=time*.01;
    scene.environmentRotation.y=.24*Math.sin(time*.34);
