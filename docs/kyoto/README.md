@@ -4,12 +4,13 @@ Fly through Kyoto after dark. The browser renders the city in real time. Each fl
 
 ## Start the player
 
-Use Node.js 24 or newer and Python 3. After the standard WonderWorks setup, run these commands from the repository root. The build uses the existing TypeScript compiler in projects/gallery. To use another compiler with WebGPU DOM types, set the TSC environment variable.
+Use Node.js 24 or newer. After the [repository setup](../../README.md), run these commands from the repository root. The build uses the TypeScript compiler and Vite already available in the gallery workspace.
 
 ```sh
 bash projects/kyoto/web_build.sh
 node projects/kyoto/verify_web.mjs
-python3 -m http.server 4199 --bind 127.0.0.1 --directory projects/kyoto/dist
+cd projects/kyoto
+../gallery/node_modules/.bin/vite preview --host 127.0.0.1 --port 4199 --strictPort
 ```
 
 Open [京都夜行](http://127.0.0.1:4199/) in a browser with WebGPU and hardware acceleration enabled. Click the scene or press Space to start. To host the player elsewhere, serve the contents of `projects/kyoto/dist` over HTTPS.
