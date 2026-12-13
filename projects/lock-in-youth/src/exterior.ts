@@ -3,9 +3,10 @@ import * as T from 'three';
 import { storefront } from './storefront';
 import { garden } from './garden';
 import { exteriorLights } from './optics';
-import { streetEnd, westTower } from './plan';
+import { skyline } from './skyline';
+import { streetEnd } from './plan';
 import { pavement, skyColour, streetscape } from './street';
-import { black, bronze, day, emitter, led, lit, paint, red, seed, surface, trim } from './materials';
+import { black, bronze, day, emitter, led, lit, paint, red, surface, trim } from './materials';
 import {
   box,
   boxes,
@@ -109,26 +110,6 @@ const asphalt = surface(
   0x625856,
 );
 
-const office = surface(
-  'Glass curtain wall',
-  `
-  vec2 q=vec2(p.x+p.z,p.y)/vec2(1.24,1.92);
-  vec2 k=floor(q);
-  float edge=min(min(fract(q.x),1.-fract(q.x)),min(fract(q.y),1.-fract(q.y)));
-  vec2 ref=reflect(-V,N).xy;
-  float shade=field(ref*3.+p.y*.051)+hash(k)*.19-.16;
-  vec3 c=mix(rgb(11.,19.,35.),rgb(28.,72.,129.),shade+.1*ref.x);
-  if(hash(floor(q*vec2(.25,1.)))>.92){
-    c=mix(rgb(73.,61.,41.),rgb(225.,182.,119.),hash(k))*(.4+.6*smoothstep(.16,.8,fract(q.y)));
-    if(fract(q.y)>.89)c*=.46;
-  }
-  c=mix(c,mix(rgb(13.,61.,96.),rgb(129.,198.,236.),shade+.27),day);
-  c*=.53+.47*smoothstep(.005,.025,edge);
-  c*=.68+.32*smoothstep(0.,19.,p.y);
-  return c;
-`,
-  0x193257,
-);
 const masonry = surface(
   'Brick and lintel',
   `
@@ -231,34 +212,7 @@ function campaign() {
 }
 
 function neighborhood(g: T.Group, lights: ReturnType<typeof exteriorLights>, outdoor: T.Material) {
-  const rng = seed(792);
-  const facade = boxes(office),
-    ribs = boxes(black),
-    floors = boxes(masonry);
-  function tower(x: number, z: number, w: number, h: number, d: number, ribbon = false) {
-    facade.put(x, h / 2, z, w, h, d);
-    const n = Math.floor(h / 3.6);
-    for (let i = 0; i <= n; i++) {
-      const y = (h * i) / n;
-      if (ribbon) floors.put(x + 0.38 * Math.sin(y * 0.42), y, z, w + 1.14, 1.64, d + 1.14);
-      else ribs.put(x, y, z, w + 0.084, 0.134, d + 0.084);
-    }
-    if (!ribbon) {
-      // Keep the returns inside the footprint so no mullion covers a whole pane.
-      for (let xx = -w / 2 + 0.08; xx < w / 2; xx += 5) ribs.put(x + xx, h / 2, z, 0.09, h, d + 0.15);
-      for (let zz = -d / 2 + 0.08; zz < d / 2; zz += 5) ribs.put(x, h / 2, z + zz, w + 0.15, h, 0.09);
-    }
-    floors.put(x, h + 0.72, z - 2, w * 0.61, 1.55, d * 0.58);
-  }
-  tower(-38.5, -13.24, 17, 38, 16, true);
-  tower(westTower.x, westTower.z, westTower.width, 47, westTower.depth);
-  tower(27, -20, 11, 22, 17);
-  tower(44, -12.74, 13, 17, 16);
-  tower(3, -51, 22, 38, 14);
-  tower(-17, -51, 15, 35, 17);
-  for (let i = -3; i < 4; i++) tower(i * 18, 28 + rng() * 5, 14, 14 + 18 * rng(), 15, i % 2 === 0);
-  // Keep the view down the street clear to the photographic horizon.
-  [facade, ribs, floors].forEach((b) => b.finish(g));
+  skyline(g);
   ground(g, asphalt, 0, -0.121, 0, 226, 140);
   box(g, masonry, 0, -0.084, 1.01, 40, 0.14, 2.02);
   box(g, trim, 0, -0.074, 2, 40, 0.15, 0.17);

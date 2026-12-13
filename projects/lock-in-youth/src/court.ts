@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 import * as T from 'three';
 import { gardenLimit, glazingZ } from './planting';
+import { pavilionFloor } from './drapery';
 import { timberFrame } from './timber';
 import { westWall } from './plan';
 import { black, glass, led, red, solid, surface, trim } from './materials';
@@ -194,7 +195,7 @@ export function courtyard(root: T.Scene) {
     0xeee2d8,
   );
   frame.board(0, 2.71, -0.048, 6.84, 0.25, 0.42);
-  frame.board(0, 0.069, -1.21, 7, 0.138, 2.68);
+  frame.board(0, pavilionFloor / 2, -1.21, 7, pavilionFloor, 2.68);
   box(hut, soffit, 1.91, 1.36, -0.19, 2.76, 2.58, 0.11);
   for (let i = -22; i <= 22; i++) {
     const x = i * 0.143;
@@ -205,14 +206,28 @@ export function courtyard(root: T.Scene) {
   }
   frame.finish();
   sign(hut, red, 0.95, 1.68, 0.14, 0.223);
-  passage(g, soffit, -7.675, -17.73, 1.76, 2.61);
-  curtain(hut, soffit, -2.55, -2.26, 1.17, 2.61);
-  curtain(hut, soffit, -0.15, -2.26, 0.71, 2.61);
+  // Low light diffuses through the folded hem. It travels with each curtain
+  // so the open doorway never leaves an exposed light bar across the floor.
+  const cloth = surface(
+    'Pavilion linen',
+    `
+    float y=max(p.y-${pavilionFloor},0.);
+    float pleat=.76+.24*abs(N.z);
+    float bounce=exp(-y*5.);
+    vec3 c=vec3(1.,.906,.817)*(.58+.072*uv.y+.092*bounce+.047*day)*pleat;
+    float light=.255*exp(-y*13.)+.182*exp(-y*35.)+.16*soft(y,.011);
+    c+=vec3(1.,.841,.61)*light*(.84+.16*pleat);
+    c-=.027*soft(y-.039,.003);
+    return c+weave(vec2(p.x,p.y));
+  `,
+    0xdfcbb5,
+  );
+  passage(g, cloth, -7.675, -17.646, 1.76, 2.61, pavilionFloor - 0.003);
+  curtain(hut, cloth, -2.55, -2.26, 1.17, 2.61, 0, 0.156, pavilionFloor - 0.003);
+  curtain(hut, cloth, -0.15, -2.26, 0.71, 2.61, 0, 0.156, pavilionFloor - 0.003);
   box(hut, soffit, 0, 3.7, -2.31, 6.67, 2.24, 0.046);
-  box(hut, soffit, 1.55, 1.37, -2.36, 4.02, 2.69, 0.076);
+  box(hut, soffit, 1.79, 1.37, -2.36, 3.22, 2.69, 0.076);
   box(hut, soffit, 0, 2.633, -1.28, 6.68, 0.05, 2.52);
-  box(hut, led, -2.62, 0.166, -2.23, 1.02, 0.035, 0.05);
-  box(hut, led, 0.07, 0.166, -2.23, 0.82, 0.035, 0.05);
   garden(g, 4.98, 0.002, -17.12, 7.5, 5, 2.78, 88, 1.01, gardenLimit);
   garden(g, -1.82, 0.002, -17.08, 1.53, 1, 2.45, 301, 0.88, gardenLimit);
   for (const x of globes) {

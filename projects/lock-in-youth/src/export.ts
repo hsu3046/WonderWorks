@@ -83,6 +83,12 @@ function bake(renderer: T.WebGLRenderer, source: T.Mesh, material: T.ShaderMater
   if (source.name === 'Granite sett') [width, height] = source.scale.x > 10 ? [3072, 864] : [768, 800];
   if (source.name === 'Honed concrete') [width, height] = [2048, 1728];
   if (source.name === 'Honed marble') [width, height] = [3584, 1024];
+  // Preserve the projector lettering on the three long plaster faces.
+  if (source.name === 'Caustic reflection' && source.scale.x > 5) {
+    const density = Math.min(404, 4096 / source.scale.x);
+    width = Math.round(source.scale.x * density);
+    height = Math.round(source.scale.y * density);
+  }
   const pass = new T.Scene();
   const plane = new T.Mesh(geometry, material);
   plane.matrixAutoUpdate = false;

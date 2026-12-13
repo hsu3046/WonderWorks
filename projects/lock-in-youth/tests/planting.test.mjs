@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Vector3 } from 'three';
-import { plantingSpace, gardenLimit, glazingZ } from '../src/planting.ts';
+import { plantingSpace, gardenLimit, glazingZ, ritualLimit } from '../src/planting.ts';
 import { salonRing, engravingCenter } from '../src/plan.ts';
 
 test('crowns and ground cover keep a setback from the courtyard glazing', () => {
@@ -33,6 +33,27 @@ test('trees beside the engraving bar grow around the circular testing room', () 
     for (const reach of [0, 0.25, 0.5, 1, 1.6]) {
       const p = tip(toward.clone().setLength(reach));
       assert.ok(toward.distanceTo(p) - 0.095 > salonRing.radius);
+    }
+  }
+});
+
+test('rotated ritual beds and branches clear both curtain returns and the pavilion', () => {
+  for (const [x, z] of [
+    [-2.76, -2.71],
+    [2.86, -2.96],
+    [2.99, 1.13],
+  ]) {
+    const { tip, bedX, bedZ } = plantingSpace(x, z, ritualLimit);
+    for (let d = -2; d <= 2; d += 0.05) {
+      const p = tip(new Vector3(d, 2.6, d));
+      assert.ok(x + p.x - 0.095 > ritualLimit.minX && x + p.x + 0.095 < ritualLimit.maxX);
+      assert.ok(z + p.z - 0.095 > ritualLimit.minZ);
+      assert.equal(p.y, 2.6);
+      for (const span of [0.037, 0.24, 0.4]) {
+        assert.ok(x + bedX(d, span) - span > ritualLimit.minX);
+        assert.ok(x + bedX(d, span) + span < ritualLimit.maxX);
+        assert.ok(z + bedZ(d, span) - span > ritualLimit.minZ);
+      }
     }
   }
 });

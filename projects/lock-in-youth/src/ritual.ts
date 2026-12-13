@@ -1,25 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 import * as T from 'three';
 import { black, brass, bronze, glass, ivory, led, lit, red, solid, surface, trim } from './materials';
-import {
-  ball,
-  bevel,
-  box,
-  cards,
-  contact,
-  cylinder,
-  group,
-  half,
-  label,
-  lettering,
-  lathe,
-  mesh,
-  panel,
-  pi,
-  sign,
-  tube,
-} from './model';
+import { ball, bevel, box, contact, cylinder, group, half, label, lathe, mesh, panel, sign, tube } from './model';
 import { curtain, garden } from './garden';
+import { ritualLimit } from './planting';
+import { keychains } from './keychains';
 import { engravingCenter, salonRing } from './plan';
 
 const linen = surface(
@@ -140,9 +125,9 @@ function ritualBar(root: T.Group) {
   box(g, pelmet, 3.56, 3.543, -0.963, 0.21, 0.094, 5.104);
   box(g, black, 2.24, 3.66, -3.43, 0.14, 0.15, 0.25);
   box(g, led, 2.24, 3.594, -3.43, 0.11, 0.033, 0.19);
-  garden(g, -2.94, 0.015, -2.71, 1.28, 1, 2.92, 164, 0.83);
-  garden(g, 2.86, 0.015, -2.96, 1.23, 1, 3.16, 171, 0.81);
-  garden(g, 3.16, 0.015, 1.13, 0.83, 1, 2.64, 488, 0.657);
+  garden(g, -2.76, 0.015, -2.71, 1.28, 1, 2.92, 164, 0.83, ritualLimit);
+  garden(g, 2.86, 0.015, -2.96, 1.23, 1, 3.16, 171, 0.81, ritualLimit);
+  garden(g, 2.99, 0.015, 1.13, 0.83, 1, 2.64, 488, 0.657, ritualLimit);
   barBody(bronze, 0.018, 0.045, 0.009, g);
   barBody(counter, 0.061, 0.93, 0.016, g);
   barBody(trim, 0.98, 0.01, 0.026, g);
@@ -166,52 +151,6 @@ function ritualBar(root: T.Group) {
   for (let j = 0; j < 3; j++)
     for (let i = 0; i < 4; i++)
       bevel(g, ivory, 0.82 + i * 0.15, 1.225 + j * 0.12, -1.89, 0.145, 0.114, 0.181, 0.003);
-}
-
-const hide = new T.MeshPhysicalMaterial({ color: 0x9e7462, roughness: 0.47, sheen: 0.38, sheenColor: 0x9f7b63 });
-const tag = (() => {
-  const loop = new T.Shape();
-  loop.moveTo(-0.032, 0.006);
-  loop.lineTo(-0.032, 0.039);
-  loop.absarc(0, 0.039, 0.032, pi, 0, true);
-  loop.lineTo(0.032, 0.006);
-  loop.absarc(0, 0.006, 0.032, 0, pi, true);
-  const hole = new T.Path();
-  hole.moveTo(-0.018, 0.018);
-  hole.lineTo(0.018, 0.018);
-  hole.absarc(0, 0.037, 0.018, 0, pi, false);
-  hole.lineTo(-0.018, 0.018);
-  loop.holes.push(hole);
-  return new T.ExtrudeGeometry(loop, { depth: 0.004, bevelThickness: 0.0014, bevelSize: 0.0013, bevelSegments: 2 });
-})();
-
-function keychains(g: T.Group) {
-  const ring = new T.TorusGeometry(0.022, 0.0016, 6, 26);
-  const eye = new T.TorusGeometry(0.006, 0.0013, 6, 14);
-  const text = cards(lettering('LOCK IN YOUTH', '#a92d3d', 'bold 83px Arial'));
-  for (let i = 0; i < 16; i++) {
-    const a = (i - 7.5) * 0.122;
-    const x = Math.sin(a) * 1.086,
-      z = Math.cos(a) * 1.086;
-    mesh(g, ring, brass, x, 1.076, z, a);
-    mesh(g, eye, brass, x, 1.055, z, a + half);
-    mesh(g, tag, hide, x, 0.99, z, a);
-    text.put(x + 0.007 * Math.sin(a), 0.991, z + 0.007 * Math.cos(a), 0.049, 0.009, 1, 0, a);
-  }
-  text.finish(g);
-  for (const [x, z, h] of [
-    [-2.04, 0.48, 1.42],
-    [-1.77, 0.743, 0.79],
-    [-1.21, 0.49, 1.14],
-  ]) {
-    cylinder(g, ivory, x, h * 0.5, z, 0.012, h);
-    bevel(g, ivory, x, h, z, 0.165, 0.253, 0.04, 0.019);
-    const demo = group(g, 'Leather and brass', x, h - 0.052, z + 0.03);
-    demo.scale.setScalar(1.45);
-    mesh(demo, ring, brass, 0, 0.086, 0);
-    mesh(demo, tag, hide);
-    label(demo, 'LOCK IN YOUTH', 0, 0, 0.006, 0.052, 0.009, 0, '#b61b29');
-  }
 }
 
 function engraver(g: T.Group) {

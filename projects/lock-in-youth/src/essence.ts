@@ -2,24 +2,9 @@
 import * as T from 'three';
 import { SimplexNoise } from 'three/addons/math/SimplexNoise.js';
 import { filamentLamps } from './lamps';
-import { black, glow, ivory, led, lit, seed, solid, surface, trim } from './materials';
-import {
-  lathe,
-  box,
-  boxes,
-  contact,
-  cylinder,
-  ground,
-  group,
-  half,
-  halo,
-  label,
-  mesh,
-  panel,
-  pi,
-  rods,
-  v,
-} from './model';
+import { black, glow, ivory, led, lit, paint, seed, solid, surface, trim } from './materials';
+import { lathe, box, boxes, contact, cylinder, ground, group, half, halo, mesh, panel, pi, rods, v } from './model';
+import { frontTrack, rearTrack } from './drapery';
 import { curtain } from './garden';
 import { bottle } from './products';
 
@@ -56,9 +41,9 @@ const folds = surface(
 // Paired curtains draw aside as the visitor approaches either face of a passage.
 type Passage = { x: number; z: number; width: number; left: T.Mesh; right: T.Mesh };
 const passages: Passage[] = [];
-export function passage(g: T.Group, m: T.Material, x: number, z: number, w: number, h: number) {
-  const left = curtain(g, m, x - w / 4, z, w / 2, h);
-  const right = curtain(g, m, x + w / 4, z, w / 2, h);
+export function passage(g: T.Group, m: T.Material, x: number, z: number, w: number, h: number, hem = 0) {
+  const left = curtain(g, m, x - w / 4, z - 0.004, w / 2, h, 0, 0.156, hem);
+  const right = curtain(g, m, x + w / 4, z + 0.004, w / 2, h, 0, 0.156, hem);
   passages.push({ x, z, width: w, left, right });
 }
 export function drawCurtains(eye: T.Vector3) {
@@ -71,13 +56,13 @@ export function drawCurtains(eye: T.Vector3) {
   }
 }
 function introduction(g: T.Group) {
-  passage(g, folds, -9.5, -22.655, 2.32, 3.98);
+  passage(g, folds, -9.5, rearTrack + 0.108, 2.32, 3.98);
   for (const [x, w] of [
     [-10.61, 3.78],
     [-6.71, 0.42],
   ]) {
     box(g, black, x, 1.92, -18.22, w, 3.84, 0.09);
-    curtain(g, folds, x, -18.32, w, 3.82, pi);
+    curtain(g, folds, x, frontTrack, w, 3.82, pi);
   }
   box(g, black, -9.5, 3.39, -18.15, 6, 1.78, 0.14);
   box(g, black, -9.5, 4.03, -20.39, 6.1, 0.16, 4.84);
@@ -95,16 +80,49 @@ function introduction(g: T.Group) {
   ground(g, floor, -9.5, 0.021, -20.39, 6.05, 4.84);
   for (const x of [-12.5, -6.5]) {
     box(g, black, x, 1.99, -20.43, 0.12, 4, 4.89);
-    curtain(g, folds, x + (x < -10 ? 0.143 : -0.143), -20.43, 4.87, 3.97, x < -10 ? half : -half);
+    curtain(g, folds, x + (x < -10 ? 0.162 : -0.162), -20.49, 4.49, 3.97, x < -10 ? half : -half);
   }
   // A central opening links the two projection spaces. Short-throw projection on the west wall.
   curtain(g, liquid, -6.78, -20.49, 4.23, 3.9, -half, 0.176);
   for (const x of [-11.57, -7.43]) {
     box(g, black, x, 2, -22.78, 1.86, 4, 0.15);
-    curtain(g, folds, x, -22.67, 1.87, 4);
+    curtain(g, folds, x, rearTrack, 2.02, 4);
   }
   box(g, black, -9.5, 3.3, -22.79, 2.5, 1.46, 0.15);
 }
+
+// One light mask with a soft penumbra. Both side walls and the end wall
+// project in metres, so the lettering tracks the plaster even at a grazing angle.
+const projection = paint(2048, 768, (c) => {
+  c.fillStyle = '#fff';
+  c.textBaseline = 'middle';
+  for (const [row, title] of ['PITERA', 'FACIAL TREATMENT ESSENCE', 'SK-II    ·    LOCK IN YOUTH'].entries()) {
+    c.save();
+    c.font = '202px Arial';
+    c.letterSpacing = '4px';
+    const width = c.measureText(title).width;
+    c.translate(1024, 128 + row * 256);
+    c.scale(1840 / (width + (row === 0 ? 108 : 0)), 1);
+    const left = row === 0 ? -(width + 108) / 2 : -width / 2;
+    // Optical bloom, then a slightly defocused centre, both in the same mask.
+    for (const [blur, alpha] of [
+      [19, 0.47],
+      [2.3, 0.81],
+    ]) {
+      c.save();
+      c.globalAlpha = alpha;
+      c.filter = 'blur(' + blur + 'px)';
+      c.fillText(title, left, 7);
+      if (row === 0) {
+        c.font = 'bold 55px Arial';
+        c.letterSpacing = '0px';
+        c.fillText('TM', left + width + 2, -54);
+      }
+      c.restore();
+    }
+    c.restore();
+  }
+});
 
 const wall = surface(
   'Caustic reflection',
@@ -135,9 +153,29 @@ const wall = surface(
   float sediment=field(q*vec2(4.4,1.7));
   c*=1.-(.11+.21*sediment)*exp(-max(p.y-.09,0.)*7.8);
   c-=.028*soft(p.y-.224-.078*sediment,.026);
+  vec2 mark=vec2(2.);
+  float row=0.;
+  if(end && p.z < -34.) {
+    mark=(q-vec2(0.,2.21))/vec2(1.12,.269);
+  } else if(!end && abs(abs(p.x+9.5)-3.)<.005) {
+    float farText=1.-step(-28.6,p.z);
+    bool caption=p.y<1.967;
+    row=caption ? 2. : farText;
+    vec2 size=caption ? vec2(.81,.065) : vec2(mix(.58,1.45,farText),.105);
+    mark=vec2((p.z+26.63+3.94*farText)*sign(p.x+9.5),p.y-(caption?1.932:2.02))/size;
+  }
+  if(max(abs(mark.x),abs(mark.y))<.5) {
+    float mask=texture2D(artwork,vec2(.5+mark.x,1.-(row+.5-mark.y)/3.)).a;
+    // Keep the soft falloff inside its row, including during minification.
+    mask*=(1.-smoothstep(.45,.5,abs(mark.x)))*(1.-smoothstep(.37,.485,abs(mark.y)));
+    // Projected light adds to the existing wash and catches the same pores.
+    vec3 beam=vec3(.61,.66,.75)*mask*(.89+1.38*mineral(q)+.14*a);
+    c=sqrt(c*c+beam);
+  }
   return c;
 `,
   0xccb39f,
+  projection,
 );
 // Sample the same sinuous edge as the physical light strip on both adjacent surfaces.
 const pathLight = `
@@ -241,7 +279,6 @@ export function essence(root: T.Scene) {
   }
   trims.put(-9.5, 4.13, -34.37, 6, 0.2, 0.092);
   trims.finish(room);
-  label(room, 'PITERA™', -9.5, 2.21, -34.388, 1.03, 0.269, 0, '#fffdfb', '500 94px Arial', 1);
   const glass = new T.MeshPhysicalMaterial({
     name: 'Rippled cast glass',
     transmission: 0.96,
@@ -330,13 +367,6 @@ export function essence(root: T.Scene) {
       cylinder(room, black, -9.5 + dx, 4.042, z, 0.077, 0.25, 16).rotation.x = -0.35;
       cylinder(room, glow, -9.5 + dx, 3.92, z + 0.04, 0.046, 0.009, 16);
     }
-  for (const x of [-12.483, -6.517]) {
-    for (const [i, title] of ['PITERA™', 'FACIAL TREATMENT ESSENCE'].entries()) {
-      const z = -26.63 - i * 3.94;
-      label(room, title, x, 2.02, z, i === 0 ? 0.52 : 1.31, 0.11, x < -10 ? half : -half, '#fff');
-      label(room, 'SK-II    ·    LOCK IN YOUTH', x, 1.932, z, 0.73, 0.062, x < -10 ? half : -half, '#fff');
-    }
-  }
   contact(room, -9.5, 0.106, -33.28, 0.9);
   const threshold = lit(0x41372c);
   const door = group(room, 'Sliding return', -6.491, 0, -33.11, -half);
