@@ -1,6 +1,6 @@
 # Kōenji · 17:23
 
-The station draws on the 20.15-second [film by @norio](https://x.com/norio/status/2131707015533871262/video/1). The original recording, its audio and the reference photographs are excluded. The local geometry, canvas graphics, soundtrack and gallery recording are original work by [AIB Inc.](https://www.aib.vote), © 2026, GNU GPL v3.
+The station draws on the 20.15-second [film by @norio](https://x.com/norio/status/2131707015533871262/video/1). The original recording, its audio and the reference photographs are excluded. The local geometry, canvas graphics, synthesized effects and gallery recording are original work by [AIB Inc.](https://www.aib.vote), © 2026, GNU GPL v3.
 
 ## Reference material
 
@@ -17,4 +17,4 @@ Drag the view to look around. Press Escape to face the filmed direction, Space t
 
 The 30.35-second reunion edit uses two original AI-generated illustrations in the leading car. The passenger stands in the aisle between the opening doors and the separate sunset view through the far window.
 
-The separate local Collision edit features music provided by the author for this film. The music remains with its owner. The source download and gallery build use synthesized station and train effects only.
+The gallery player and source download include the 30.35-second film mix of “Collision” with the author’s permission. The music remains the property of its owner and is excluded from the code license. The full song and original master are not included.
