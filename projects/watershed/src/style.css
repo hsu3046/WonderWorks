@@ -1,0 +1,228 @@
+@import '../../shared/ranges.css';
+:root {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  color: white;
+  background: #08151c;
+  --range-color: #fff;
+}
+body {
+  margin: 0;
+}
+canvas {
+  display: block;
+  width: 100vw;
+  height: 100dvh;
+  touch-action: none;
+  cursor: grab;
+}
+canvas:active {
+  cursor: grabbing;
+}
+[hidden] {
+  display: none !important;
+}
+#status {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  text-align: center;
+  font:
+    italic 32px Georgia,
+    serif;
+}
+progress {
+  display: block;
+  appearance: none;
+  height: 2px;
+  width: 164px;
+  background: #ffffff29;
+  border: 0;
+  margin: 20px auto 0;
+  accent-color: white;
+}
+progress::-webkit-progress-bar {
+  background: transparent;
+}
+progress::-webkit-progress-value {
+  background: white;
+  transition: width 0.24s;
+}
+nav {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: linear-gradient(transparent, rgba(2, 12, 19, 0.58));
+  padding: 54px max(4vw, env(safe-area-inset-right)) max(15px, env(safe-area-inset-bottom))
+    max(4vw, env(safe-area-inset-left));
+  transition: opacity 0.32s;
+  text-shadow: 0 1px 7px #0006;
+  user-select: none;
+  pointer-events: none;
+}
+.tools,
+.track {
+  pointer-events: auto;
+}
+.quiet nav:not(:has(:focus-visible)),
+.clean nav {
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.5s,
+    visibility 0.5s;
+}
+.quiet canvas,
+.clean canvas {
+  cursor: none;
+}
+.title {
+  display: flex;
+  gap: 12px;
+  align-items: baseline;
+}
+#scene {
+  font:
+    500 11px ui-monospace,
+    monospace;
+  letter-spacing: 0.08em;
+}
+strong {
+  font:
+    italic 27px Georgia,
+    serif;
+}
+.tools {
+  display: flex;
+  align-items: center;
+  margin: 0 -10px;
+  gap: 3px;
+  font-size: 13px;
+}
+.total {
+  opacity: 0.66;
+  margin-left: 4px;
+}
+.space {
+  flex: 1;
+}
+.track {
+  position: relative;
+  margin: 2px 0 -1px;
+}
+#cuts {
+  position: absolute;
+  inset: 0 7px;
+  pointer-events: none;
+}
+#cuts b {
+  position: absolute;
+  top: calc(50% - 2px);
+  width: 2px;
+  height: 4px;
+  background: #061b24aa;
+}
+body #time {
+  width: 100%;
+  margin: 0;
+  --knob: 12px;
+}
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: none;
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  border-radius: 50%;
+  padding: 0;
+}
+button:hover,
+button:focus-visible {
+  background: #ffffff26;
+}
+svg {
+  width: 22px;
+  height: 22px;
+}
+svg:not([fill]) {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+output {
+  margin-left: 11px;
+}
+#speed {
+  font-weight: 600;
+  font-size: 14px;
+}
+@media (max-width: 520px) {
+  .tools {
+    gap: 0;
+  }
+  button {
+    width: 38px;
+  }
+  output {
+    margin-left: 4px;
+  }
+  strong {
+    font-size: 22px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+}
+
+#music {
+  position: fixed;
+  top: calc(16px + env(safe-area-inset-top));
+  right: calc(16px + env(safe-area-inset-right));
+  z-index: 1;
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  width: auto;
+  min-width: 42px;
+  height: 42px;
+  border-radius: 24px;
+  background: #07141b80;
+  color: #fff;
+  backdrop-filter: blur(12px);
+  transition: opacity 0.28s, visibility 0.28s;
+}
+#music:hover,
+#music:focus-visible {
+  background: #07141bb3;
+}
+#music span {
+  padding-right: 15px;
+  font-size: 13px;
+  font-weight: 500;
+}
+#music:is([data-state='blocked'], [data-state='failed']) {
+  padding-left: 12px;
+}
+#music svg {
+  width: 19px;
+  height: 19px;
+}
+#music[data-state='on'] .muted,
+#music:not([data-state='on']) .wave,
+#music:is([data-state='on'], [data-state='off']) span,
+.clean #music {
+  display: none;
+}
+.quiet #music:is([data-state='on'], [data-state='off']):not(:focus-visible) {
+  opacity: 0;
+  visibility: hidden;
+}
