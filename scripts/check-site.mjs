@@ -6,7 +6,7 @@ import {projects} from '../projects/gallery/src/catalog.ts';
 import {novemberStudies} from '../projects/gallery/src/november.ts';
 const root=resolve(import.meta.dirname,'../projects/gallery/dist'),html=await readFile(resolve(root,'index.html'),'utf8');
 // These public studies live on different branches; neither may disappear in an integration build.
-for(const id of ['lightning','crawler','skyglider','foil','bloom','prism','dearly','cassette','golden-temple','origami'])assert.ok(projects.some(project=>project.id===id),`Published study ${id} must remain in the collection`);
+for(const id of ['lightning','crawler','skyglider','foil','bloom','prism','dearly','cassette','golden-temple','origami','afterglow'])assert.ok(projects.some(project=>project.id===id),`Published study ${id} must remain in the collection`);
 assert.deepEqual(novemberStudies.map(({id})=>id), [
   'abduction','last-train','whiteout','commerce-globe','cocoon','cd-collection','pendulum','quarantine','membrane','tension',
 ], 'November gallery entries');
