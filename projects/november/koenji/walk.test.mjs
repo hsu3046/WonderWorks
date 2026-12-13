@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { duration, view, footfalls, leadIn } from './walk.ts';
-import { nose, velocity, stopTime, opening, doorTime } from './rail.ts';
+import { nose, velocity, stopTime, opening, doorTime, whiteout } from './rail.ts';
 import { rate, soundtrack } from './ambience.ts';
 
 test('the run clears the stairs, seats, pillars and stop fence', () => {
@@ -111,4 +111,15 @@ test('the prelude leaves time for the sunset before the train and preserves a fi
   }
   assert.ok(footfalls[0][0] > 12);
   assert.ok(duration - doorTime > 3);
+});
+
+test('whiteout begins at the first glimpse and holds through the end', () => {
+  assert.equal(whiteout(doorTime + 0.12), 0);
+  assert.ok(whiteout(doorTime + 0.15) > 0);
+  assert.ok(whiteout(doorTime + 0.6) < 0.3);
+  assert.ok(whiteout(doorTime + 1.19) > 0.6);
+  for (let i = Math.floor(doorTime * 60); i < duration * 60; i++) {
+    assert.ok(whiteout(i / 60) <= whiteout((i + 1) / 60));
+  }
+  assert.equal(whiteout(duration - 1), 1);
 });

@@ -7,6 +7,12 @@ export function opening(t: number) {
   const u = Math.max(0, Math.min(1, (t - doorTime) / 1.19));
   return u * u * (3 - 2 * u);
 }
+// First glimpse through the sliding leaves. Start the exposure rise here,
+// then let the light fill the frame as the doors finish travelling.
+export function whiteout(t: number) {
+  const u = Math.max(0, Math.min(1, (t - doorTime - 0.13) / 1.72));
+  return u * (0.32 + u * (2.36 - 1.68 * u));
+}
 export const carLength = 20.04;
 export const nose = (t: number) => -77.05 + 0.375 * Math.max(0, stopTime - t) ** 2;
 export const velocity = (t: number) => 0.75 * Math.max(0, stopTime - t);

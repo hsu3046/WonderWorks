@@ -8,7 +8,7 @@ import { platform } from './platform';
 import { signs, posterStand } from './signs';
 import { fixtures } from './kiosk';
 import { district } from './neighbourhood';
-import { opening } from './rail';
+import { opening, whiteout } from './rail';
 import { train } from './train';
 import { sunset } from './sunset';
 import { view, duration, leadIn } from './walk';
@@ -127,7 +127,14 @@ run(async () => {
     const before = view(t - 1 / 120),
       after = view(t + 1 / 120);
     const exposure = playing || capture ? rad * 60 : 0;
-    lens.setShot(action, open, (after[2] - before[2]) * exposure, (after[3] - before[3]) * exposure, fov);
+    lens.setShot(
+      action,
+      open,
+      whiteout(t),
+      (after[2] - before[2]) * exposure,
+      (after[3] - before[3]) * exposure,
+      fov,
+    );
     slider.value = String(t);
   }
   const invalidate = animate(

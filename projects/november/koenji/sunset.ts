@@ -191,7 +191,7 @@ const grade = `
      float glint=exp(-abs(p.y)*30.-abs(p.x)*1.9);
      float rim=smoothstep(.08,.31,abs(p.x))+.32*smoothstep(.1,.37,abs(p.y));
      rgb+=vec3(1.,.69,.32)*gap*((.12*windowLight+.065*spill)*rim+.012*glint
-           +finale.w*(windowLight*1.8+spill*1.35+.28*glint));
+           +finale.w*(windowLight*.68+spill*.55+.24*glint));
      rgb+=gap*gap*(.27*wideGlow+.24*nearGlow);
    }
    // A soft shoulder and a single output transform. Preserve ink contrast on the lightboxes.
@@ -342,10 +342,10 @@ export function sunset(world: T.Scene, capture = false) {
   }
   let needsProbe = true;
   return {
-    setShot(t: number, open: number, pan: number, tilt: number, fov: number) {
+    setShot(t: number, open: number, exposure: number, pan: number, tilt: number, fov: number) {
       animateDust(t);
       finale.z = open;
-      finale.w = T.MathUtils.smoothstep(t, 20.16, 21.49);
+      finale.w = exposure;
       // Follow the approaching cab, then bring the first door into focus.
       const train = T.MathUtils.smoothstep(t, 2.25, 3.95) * (1 - T.MathUtils.smoothstep(t, 5.08, 7.36));
       const door = T.MathUtils.smoothstep(t, 17.46, 19.04);

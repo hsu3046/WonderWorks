@@ -13,13 +13,13 @@ The reunion edit runs for 30.35 seconds. Dragging, scrubbing and portrait framin
 | 12.3–19.4 s | Push off at the chorus, sprint past the vending machines and stay right of the stairs |
 | 19.4–25.6 s | Cross between columns and run alongside the decelerating train |
 | 25.6–27.27 s | Shorten the last steps at the first doorway |
-| 27.27–30.35 s | Open both sets of doors, reveal the woman, then let the sunlight fill the frame and hold white |
+| 27.27–30.35 s | Open both sets of doors and start the whiteout as soon as the woman appears |
 
 ## Collision reunion
 
-The local export is `local-assets/koenji/Koenji-1723-Reunion-v9.mp4`. A continuous passage of the supplied track runs from 39.50 to 68.13 seconds with a short reverberation tail. The authoring server loads `koenji/local-assets/collision.wav`. The ZIP and gallery build use only synthesized effects. If autoplay is blocked the opening still waits for Play with sound. Reduced motion and explicit time links remain paused. Replay returns to the beginning after the whiteout.
+The local export is `local-assets/koenji/Koenji-1723-Reunion-v10.mp4`. A continuous passage of the supplied track runs from 39.50 to 68.13 seconds with a short reverberation tail. The authoring server loads `koenji/local-assets/collision.wav`. The ZIP and gallery build use only synthesized effects. If autoplay is blocked the opening still waits for Play with sound. Reduced motion and explicit time links remain paused. Replay returns to the beginning after the whiteout.
 
-The camera travels about 75 m in 48 footfalls. The train stops at 26.81 s. The first doors reveal a [standing passenger](../projects/november/koenji/reunion-character.png) 1.61 m inside the car. The 1.735 m figure uses a fixed 2.5D surface. A raised hand, the face and the leading boot project toward the viewer, and the scarf trails behind. Its shoes meet the carriage floor. Hanging straps, the passenger and the [skyline](../projects/november/koenji/reunion-sky.png) sit at different depths. The camera dips slightly to put her eyes in the upper third of the frame. The lens projects a warm glow from the opening and fades to full white by 29.94 s. The [illustration prompts](#reunion-illustration) document the assets.
+The camera travels about 75 m in 48 footfalls. The train stops at 26.81 s. The first doors reveal a [standing passenger](../projects/november/koenji/reunion-character.png) 1.61 m inside the car. The 1.735 m figure uses a fixed 2.5D surface. A raised hand, the face and the leading boot project toward the viewer, and the scarf trails behind. Its shoes meet the carriage floor. Hanging straps, the passenger and the [skyline](../projects/november/koenji/reunion-sky.png) sit at different depths. The camera dips slightly to put her eyes in the upper third of the frame. The whiteout begins at the first glimpse of her through the gap at 27.40 s. The light builds as the doors slide apart and reaches full white at 29.12 s. The [illustration prompts](#reunion-illustration) document the assets.
 
 The motor, axle pairs, displaced air and brakes in `rail.ts` follow the same deceleration curve as the train mesh. The first paint uses an inline dark background and a responsive still of the opening shot. Check it by delaying script loading, then allowing the WebGL frame to replace the still on readiness.
 
