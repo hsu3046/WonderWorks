@@ -327,7 +327,7 @@ const clear = new T.MeshPhysicalMaterial({
 export function lock(parent: T.Group, x: number, y: number, z: number) {
   const g = group(parent, 'Pink glass lock', x, y, z);
   cylinder(g, clear, 0, 0.007, 0, 0.115, 0.014, 96).scale.z = 0.09;
-  mesh(g, flaconGeometry(), rose, 0, 0.014, 0);
+  const body = mesh(g, flaconGeometry(), rose, 0, 0.014, 0);
   // Sweep the complete shackle as one tube, with no reflective seam at the bend.
   const path: XYZ[] = [
     [-0.087, 0.201, 0],
@@ -347,7 +347,7 @@ export function lock(parent: T.Group, x: number, y: number, z: number) {
   tester.add(0, 0.203, 0, 0, true, 1.14);
   tester.finish(g);
   contact(g, 0, 0, 0, 0.45, 0.3);
-  return g;
+  return { display: g, body };
 }
 export function hangingLocks(parent: T.Group) {
   const pendant = new T.MeshPhysicalMaterial({

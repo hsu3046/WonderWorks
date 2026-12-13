@@ -19,6 +19,8 @@ import {
   v,
 } from './model';
 import { hangingLocks, lock, Products } from './products';
+import { castGlass, castPlate, insert, pairAngle } from './tabletop';
+import { testingSupplies } from './supplies';
 import { displayPose, salonRing } from './plan';
 
 function canopyShadow() {
@@ -217,31 +219,13 @@ function island(g: T.Group) {
   cylinder(g, lit(0x322825), 0, 0.021, 0, 0.251, 0.011, 72);
   contact(g, 0, 0.014, 0, 2.08, 1.84);
 
-  const geo = new T.CircleGeometry(0.853, 112);
-
-  const ripples = surface(
-    'Water catchlights',
-    `
-    vec2 delta=p.xz-vec2(4.4,-25.9);
-    float time=bake ? 0. : t;
-    vec2 flow=.17*vec2(sin(.67*time+delta.y*11.),cos(.82*time-7.*delta.x));
-    vec2 q=delta*vec2(25.,31.)+flow;
-    vec2 slope=vec2(field(q+.3*flow),field(q.yx+23.-flow))-.5;
-    vec3 r=reflect(-V,normalize(vec3(slope.x*.89,1.,slope.y*.84)));
-    float poolLight=.25*soft(r.y-.43,.17)+.34*soft(r.y-.34,.045)*soft(r.z-.21,.62);
-    float dapple=.27*soft(slope.x-.095,.051)*soft(slope.y-.07,.12);
-    vec3 c=rgb(154.,138.,122.)+poolLight+dapple+.18*(slope.x+slope.y);
-    c+=vec3(.16,.06,.019)*pool(delta+vec2(.14,0.),vec2(.19,.18));
-    return c*(1.-.35*pool(delta,vec2(.13,.19)));
-  `,
-    0xd4bbaa,
-  );
-  mesh(g, geo, ripples, 0, 1.094, 0).rotation.x = -half;
-  const displayLock = lock(g, 0, 1.094, 0);
+  const { display: displayLock, body } = lock(g, 0, insert.level, 0);
+  const pressed = castGlass(body, salonRing.radius, salonRing.ceiling);
+  mesh(g, castPlate(seed(2026)), pressed, 0, insert.level, 0);
   hangingLocks(g);
   const bottles = new Products();
   for (let i = 0; i < 16; i++) {
-    const phi = (pi * 2 * (i + 0.5)) / 16;
+    const phi = pairAngle(i);
     for (const [a, small] of [
       [phi - 0.039, true],
       [phi + 0.039, false],
@@ -252,16 +236,7 @@ function island(g: T.Group) {
     }
   }
   const marble = solid(0xeaded1);
-  for (const side of [-1, 1]) {
-    const x = 0.751 * side;
-    cylinder(g, marble, x, 1.16, 0, 0.059, 0.124);
-    for (let i = 0; i < 8; i++)
-      cylinder(g, ivory, x + (i - 3) * 0.008, 1.237, 0.019 * Math.sin(i), 0.005, 0.101).rotation.z =
-        0.5 * Math.sin(i);
-    const plaque = group(g, 'PITERA plaque', x * 0.973, 1.172, -0.285, side * 0.59);
-    bevel(plaque, marble, 0, 0, 0, 0.181, 0.14, 0.064, 0.011);
-    label(plaque, 'PITERA™', 0, 0.01, 0.0321, 0.117, 0.029, 0, '#845550');
-  }
+  testingSupplies(g);
   for (const x of [-1.083, 1.083]) box(g, ivory, x, 1.22, -3.444, 0.026, 1.184, 0.026);
   for (let i = 0; i < 4; i++) {
     const y = 0.858 + i * 0.316;

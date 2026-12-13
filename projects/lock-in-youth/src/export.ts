@@ -153,7 +153,7 @@ export async function archive(scene: T.Scene, renderer: T.WebGLRenderer) {
     }
     if (o.userData.mirror)
       return new T.MeshStandardMaterial({ name: 'Mirror', color: 0xece2d8, metalness: 1, roughness: 0.053 });
-    const chart = ['Satin canopy', 'Backlit linen', 'Water catchlights', 'Honed marble'];
+    const chart = ['Satin canopy', 'Backlit linen', 'Honed marble'];
     if (o.geometry.type === 'PlaneGeometry' || chart.includes(mat.name)) return bake(renderer, o, mat);
     if (!fallback.has(mat)) {
       if (mat.name === 'Incandescent glass') {
