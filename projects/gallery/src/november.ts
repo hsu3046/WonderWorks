@@ -185,7 +185,6 @@ export const novemberStudies: Project[] = entries.map(
             }
           : null,
       license: licenseText ?? 'Local implementation: GNU GPL v3 · AIB Inc.',
-      source: '/downloads/' + entry.id + '-source.zip',
       variants: [
         {
           id: entry.id,

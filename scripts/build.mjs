@@ -6,6 +6,5 @@ for(const name of builds.filter(name=>name!=='gallery'))run('npm',['run','build'
 run('bash',['projects/kyoto/web_build.sh']);
 run(process.execPath,['projects/kyoto/verify_web.mjs']);
 run(process.execPath,['projects/gallery/scripts/prepare-works.mjs']);
-run(process.execPath,['scripts/package-sources.mjs']);
 run('npm',['run','build','--prefix','projects/gallery']);
 run(process.execPath,['scripts/check-site.mjs']);

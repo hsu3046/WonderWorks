@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 import {spawn} from 'node:child_process';
 import {createRequire} from 'node:module';
-import {execFileSync} from 'node:child_process';
+import {existsSync} from 'node:fs';
 import {once} from 'node:events';
 import {resolve} from 'node:path';
 import assert from 'node:assert/strict';
@@ -21,10 +21,7 @@ if(!process.argv.includes('--built')){
 }
 await run('scripts/check-site.mjs');
 await run('scripts/check-previews.mjs');
-const archive=gallery+'/dist/downloads/gallery-source.zip';
-const names=execFileSync('unzip',['-Z1',archive],{encoding:'utf8',maxBuffer:16*1024*1024});
-assert.doesNotMatch(names,/^wonderworks\/drafts\//m);
-assert.match(names,/^wonderworks\/projects\/shared\/runtime\/stage.ts$/m);
+assert.ok(!existsSync(gallery+'/dist/downloads'),'Source archives must stay out of the gallery');
 const server=await preview({root:gallery,configFile:false,appType:'mpa',preview:{host:'127.0.0.1',port:0}});
 try{
  const port=String(server.httpServer.address().port);

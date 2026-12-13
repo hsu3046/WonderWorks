@@ -4,7 +4,7 @@ import {flatten} from './tags.ts';
 import { escapeHTML as escape } from './render.ts';
 
 // These pages have Korean controls. Keep the two Fruit Jelly interactions distinct
-// even though they share a collection card and source download.
+// even though they share a collection card and source folder.
 const localized: Record<string, { name: string; description: string; specs: Project['specs'] }> = {
   aquarium: {
     name: 'Aquarium',
@@ -122,7 +122,7 @@ export function discovery(projects: Project[], origin: string) {
   const canonical = (path: string) => new URL(path, origin).href;
   const home = canonical('/');
   const title = 'Wonderworks — Interactive Three.js Art and Browser Games';
-  const description = `Explore ${projects.length} interactive works from AIB Inc. Play browser games, watch video previews and download source code for Three.js scenes with Blender assets.`;
+  const description = `Explore ${projects.length} interactive works from AIB Inc. Play browser games, watch video previews and explore source code on GitHub for Three.js scenes with Blender assets.`;
   const website = {
     '@type': 'WebSite', '@id': canonical('/#website'), name: 'Wonderworks',
     url: home, publisher: { '@id': publisher['@id'] },
@@ -192,7 +192,7 @@ ${urls.map(url => `  <url><loc>${escape(url)}</loc></url>`).join('\n')}
     'AIB Inc. uses Three.js, Blender, OpenAI GPT Astra and Anthropic Claude Fable in its creative workflow. Individual works use different tools.',
     'Use a browser with JavaScript. Each project includes its own credits, controls and source notice. Asset licenses vary by work.',
     '', '## Collection', '',
-    `- [Wonderworks](${home}) – Catalog, previews and source downloads`,
+    `- [Wonderworks](${home}) – Catalog, previews and source links on GitHub`,
     '- [Source repository](https://github.com/hsu3046/WonderWorks) – Build instructions and implementation notes',
     `- [Creator credits and licenses](${home}#credits) – Inspiration and source attribution`,
     '', '## Experiences', '',

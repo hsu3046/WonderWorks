@@ -3,7 +3,7 @@ import {readFile,access,readdir} from 'node:fs/promises';
 import {resolve} from 'node:path';
 import assert from 'node:assert/strict';
 import {escapeHTML} from '../projects/gallery/src/render.ts';
-import {projects} from '../projects/gallery/src/catalog.ts';
+import {projects,sourceFolder,sourceURL} from '../projects/gallery/src/catalog.ts';
 const root=resolve(import.meta.dirname,'../projects/gallery/dist'),html=await readFile(resolve(root,'index.html'),'utf8');
 // Lock the public order independently of the catalog so a merge cannot silently drop a work.
 const published = [
@@ -35,7 +35,7 @@ assert.match(html, /<section class="collection"[^>]*>\s*<section id="explorer"/)
 assert.ok(!html.includes('<dialog'),'Collection uses direct navigation and inline information');
 assert.ok(!html.includes('data-open='),'Experience links are not intercepted by a detail dialog');
 assert.equal((html.match(/class="project-specs"/g)||[]).length,projects.length,'Each card includes its experience details');
-assert.equal((html.match(/class="project-actions"/g)||[]).length,projects.length,'Each card includes open and download actions');
+assert.equal((html.match(/class="project-actions"/g)||[]).length,projects.length,'Each card includes launch and source actions');
 for(const link of html.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/g)){
  const experience=/data-work=/.test(link[1]);
  if(experience)assert.doesNotMatch(link[1],/target=/,'Open experiences in this tab');
@@ -47,7 +47,11 @@ const credits=html.match(/<div id="project-credits">([\s\S]*?<\/(?:dl|details)>)
 assert.deepEqual(Array.from(credits.matchAll(/<dt>(.*?)<\/dt>/g),m=>m[1]),projects.map(p=>escapeHTML(p.title)));
 assert.equal((credits.split('<details')[0].match(/<dt>/g)||[]).length,10);
 assert.equal((credits.match(/#icon-link-simple/g)||[]).length,projects.filter(p=>p.attribution).length,'Detailed creator credits retain external-link icons');
-for(const project of projects)assert.ok(html.includes(`href="${project.source}" download`),`${project.title} source download is on the main page`);
+assert.ok(!html.includes('/downloads/'));
+for(const project of projects){
+ await access(resolve(import.meta.dirname,'..',sourceFolder(project)));
+ assert.ok(html.includes(`href="${sourceURL(project)}"`),`${project.title} has a GitHub source link`);
+}
 for(const project of projects)assert.ok(html.includes(`id="project-${project.id}"`),`${project.title} is in the collection`);
 assert.doesNotMatch(html.replace(credits, ''), /href="https:\/\/(?:x|twitter)\.com\//, 'Creator profiles belong in the credit list');
 assert.doesNotMatch(credits, /\/status\/\d+/, 'Credits use profiles, not original films');
@@ -59,7 +63,7 @@ assert.equal(new Set(variants.map(v=>v.movie)).size,variants.length);
 for(const asset of ['work-controls.js','work-controls.css','ranges.css'])await access(resolve(root,'experiments/shared',asset));
 
 for (const path of [
- '/media/og-wonderworks-v2.jpg', '/404.html', ...projects.flatMap(p => [p.image, p.source]),
+ '/media/og-wonderworks-v2.jpg', '/404.html', ...projects.map(p => p.image),
  ...variants.flatMap(v => [v.image, v.movie, v.path].filter(Boolean)),
 ]) await access(resolve(root, '.' + path));
 

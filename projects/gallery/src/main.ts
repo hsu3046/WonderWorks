@@ -7,7 +7,7 @@ import {renderCredits,renderCards} from './render';
 const query=<T extends HTMLElement>(selector:string)=>{const result=document.querySelector<T>(selector);if(!result)throw new Error(`Missing element: ${selector}`);return result;};
 const hero=createSculpture(query<HTMLCanvasElement>('#sculpture'));
 const grid=query('#projects');
-// The initial HTML includes descriptions, controls, credits and source downloads.
+// The initial HTML includes descriptions, controls, credits and source links on GitHub.
 if(!query('#project-credits').children.length)query('#project-credits').innerHTML=renderCredits(projects);
 if(!grid.children.length)grid.innerHTML=renderCards(projects);
 const previews=createPreviews();

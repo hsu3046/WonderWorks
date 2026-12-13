@@ -34,8 +34,8 @@ A beautiful animation often leaves you wondering how it works. Wonderworks turns
 - **Preview the movement** — Visible cards loop muted 30-second recordings. Pause any card independently. With reduced motion enabled, choose Preview to play.
 - **Play with materials** — Pull and slice fruit jelly, stir fish shoals and remix flowing geometric forms.
 - **Change the atmosphere** — Adjust sunlight, seasons, rain, snow and wind in the landscape studies.
-- **Look under the surface** — Read the rendering techniques and download each experiment's source.
-- **Follow the inspiration** — Find creator profiles in [Credits](projects/gallery/CREDITS.md) and asset notices in source downloads.
+- **Look under the surface** — Read the rendering techniques and browse each experiment's source on GitHub.
+- **Follow the inspiration** — Find creator profiles in [Credits](projects/gallery/CREDITS.md) and asset notices in the project folders.
 
 | Experiment | Explore | Main techniques |
 | --- | --- | --- |
@@ -106,11 +106,11 @@ npm run dev
 
 Open [http://127.0.0.1:4175](http://127.0.0.1:4175).
 
-`setup` installs the pinned, project-local toolchain under `projects/fish`, `projects/bloom` and `projects/golden-temple` and links the other TypeScript projects to the Fish toolchain. `build` compiles the individual studies, prepares their gallery copies, creates source ZIPs and builds the gallery. Generated files are deliberately excluded from Git. Existing media previews and runtime models are included in the repository.
+`setup` installs the pinned, project-local toolchain under `projects/fish`, `projects/bloom` and `projects/golden-temple` and links the other TypeScript projects to the Fish toolchain. `build` compiles the individual studies, prepares their gallery copies and builds the gallery. Generated files are deliberately excluded from Git. Existing media previews and runtime models are included in the repository.
 
 ```sh
 npm run check       # Type checks and study regression tests
-npm run build       # All experiments, downloads, static SEO and production gallery
+npm run build       # All experiments, static SEO and production gallery
 npm run preview     # Serve the production gallery locally
 ```
 

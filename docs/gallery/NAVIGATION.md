@@ -2,12 +2,12 @@
 
 2026-10-03 — AIB Inc.
 
-- Artwork and Open experience links open their selected experience directly in a new tab with noopener/noreferrer. The gallery stays available; there is no project or credits dialog and no gallery live iframe.
-- Each main card includes its description, technology tags, concise specifications, Open experience, Download source and license. Gallery downloads and detailed attribution are in the inline Credits and licenses section.
-- Expand Fruit Jelly details to switch between Citrus and Watermelon. The selection updates the poster and both experience links. Each project shares one source download across its variants.
+- Artwork and Launch links open their selected experience directly in a new tab with noopener/noreferrer. The gallery stays available; there is no project or credits dialog and no gallery live iframe.
+- Each main card includes its description, technology tags, concise specifications, Launch, View source and license. The GitHub repository and detailed attribution are in the inline Credits and licenses section.
+- Expand Fruit Jelly details to switch between Citrus and Watermelon. The selection updates the poster and both experience links. Each project shares one GitHub folder across its variants.
 - Cards play muted recordings together while visible. Pause and resume are independent. The gallery releases the video when a card leaves the viewport or the tab is hidden. Reduced motion uses manual playback.
-- Card creator names and the footer copyright intentionally have no icon. Other external creator/publisher/license links and links opening a separate document use Phosphor link-simple. The full artwork remains clickable without an overlay arrow; the Open experience button uses arrow-right; section navigation uses arrow-down; source downloads use download-simple. Five regular SVGs are pinned with the original MIT notice and provenance in gallery/src/icons.
-- Descriptions use two short sentences, clear verbs and consistent punctuation. Primary actions are Open experience and Download source. Specifications use consistent subject labels and separators. Stillwater copy now reflects the existing five-fish scene; no artwork simulation or geometry changed.
+- Card creator names and the footer copyright intentionally have no icon. Other external creator/publisher/license links and links opening a separate document use Phosphor link-simple. The full artwork remains clickable without an overlay arrow; the Launch button uses arrow-right; section navigation uses arrow-down; GitHub folders use download-simple. Five regular SVGs are pinned with the original MIT notice and provenance in gallery/src/icons.
+- Descriptions use two short sentences, clear verbs and consistent punctuation. Primary actions are Launch and View source. Specifications use consistent subject labels and separators. Stillwater copy now reflects the existing five-fish scene; no artwork simulation or geometry changed.
 - Static HTML includes all actions and information before JavaScript. The shared renderer runs in Vite and in the browser; noEmit TypeScript permits explicit .ts imports so the same renderer is also readable by Node during build validation.
 
 ## Layout and naming feedback
@@ -24,4 +24,4 @@
 
 ## Validation
 
-Check gallery TypeScript, the full repository check/build and scripts/check-site.mjs. The static check verifies no dialog/intercept markers, specifications/actions/source downloads for every card and safe new-tab experience links and link-simple on other external links (compact card creator names and footer copyright are the explicit exceptions). Browser checks cover direct navigation, Fruit Jelly variation links, simultaneous playback, independent pause and offscreen cleanup, keyboard navigation, inline credits and responsive layout. Screenshots and diagnostic evidence remain ignored under docs/validation/gallery/direct-navigation.
+Check gallery TypeScript, the full repository check/build and scripts/check-site.mjs. The static check verifies no dialog/intercept markers, specifications/actions/GitHub folders for every card and same-tab experience links and link-simple on other external links (compact card creator names and footer copyright are the explicit exceptions). Browser checks cover direct navigation, Fruit Jelly variation links, simultaneous playback, independent pause and offscreen cleanup, keyboard navigation, inline credits and responsive layout. Screenshots and diagnostic evidence remain ignored under docs/validation/gallery/direct-navigation.

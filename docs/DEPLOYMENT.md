@@ -6,7 +6,7 @@ Wonderworks deploys as one static Vercel site at https://wonderworks.aib.vote. S
 
 Use Node.js 24 or newer. Run `npm run setup` to install pinned dependencies under fish, bloom and golden-temple and link the shared toolchain.
 
-`npm run build` builds the projects in `scripts/link-tools.mjs`, compiles and verifies Kyoto, copies the standalone works and palace film, packages source downloads and generates the gallery. The build checks the order of artwork links and cards against the published work IDs in `scripts/check-site.mjs`. Add new works to both the catalog and the expected list. The gallery has 36 works and 37 destinations including both Fruit Jelly variants.
+`npm run build` builds the projects in `scripts/link-tools.mjs`, compiles and verifies Kyoto, copies the standalone works and palace film, and generates the gallery. The build checks the order of artwork links and cards against the published work IDs in `scripts/check-site.mjs`. Add new works to both the catalog and the expected list. The gallery has 36 works and 37 destinations including both Fruit Jelly variants.
 
 Vercel settings are in the root `vercel.json`:
 
@@ -19,7 +19,7 @@ Vercel settings are in the root `vercel.json`:
 
 ## Publication boundaries
 
-Generated experiment copies and source ZIPs are not tracked. Original reference videos, captured validation footage, local agent notes and raw supplied asset files stay local. Runtime models, normalized authored Blender scenes, actual gallery preview clips and attribution notices are included.
+The gallery links directly to project folders on GitHub main. Remove old generated *-source.zip files from projects/gallery/public/downloads before building an older checkout. Original reference videos, captured validation footage, local agent notes and raw supplied asset files stay local. Runtime models, normalized authored Blender scenes, actual gallery preview clips and attribution notices are included.
 
 A CLI deployment publishes the selected local snapshot. Check that the revision contains the complete catalog before redeploying from another branch.
 

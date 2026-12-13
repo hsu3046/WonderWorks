@@ -33,6 +33,6 @@ export function published(offset:number):Work[]{
     return {...entry,number,image,
       tags:{theme:[...theme],experience:[...experience],technology:[...technology],environment:[...environment]},
       tech:[...technology,...environment],specs:entry.specs.map(([key,value])=>[key,value]),
-      source:'/downloads/'+id+'-source.zip',variants:[{id,name:title,path,preview:path,image,movie:media+'.mp4'}]};
+      variants:[{id,name:title,path,preview:path,image,movie:media+'.mp4'}]};
   });
 }
