@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#08151c" />
+    <meta
+      name="description"
+      content="Eight live aerial views from a winter gorge to a reef and the last light on a lake. A WebGL study after Leon Lin's Watershed."
+    />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%2337bdae' d='M0 21 13 4l6 10 4-5 9 12zM0 24h32v3H0z'/%3E%3C/svg%3E"
+    />
+    <title>Watershed — Wonderworks</title>
+  </head>
+  <body>
+    <main>
+      <canvas
+        aria-label="Watershed. Drag the view to look around. Space toggles flight. Keys 1 to 8 select a shot."
+      ></canvas>
+      <section id="status" role="status">
+        <span>Watershed</span><progress max="1" value="0"></progress>
+      </section>
+      <audio id="score" src="/first-light.mp3" preload="auto" loop></audio>
+      <button id="music" title="Play music (M)" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M3 9h4l5-4v14l-5-4H3Z" />
+          <path class="wave" d="M16 8a6 6 0 0 1 0 8M19 5a10 10 0 0 1 0 14" />
+          <path class="muted" d="m16 10 5 5m0-5-5 5" />
+        </svg>
+        <span>Play music</span>
+      </button>
+      <nav aria-label="Flight controls" hidden>
+        <div class="title"><span id="scene"></span><strong id="name"></strong></div>
+        <div class="track">
+          <div id="cuts"></div>
+          <input
+            id="time"
+            aria-label="Flight time in seconds"
+            type="range"
+            min="0"
+            max="39.999"
+            step=".001"
+            value="28"
+          />
+        </div>
+        <div class="tools">
+          <button id="toggle" title="Pause (Space)" aria-label="Pause">
+            <svg viewBox="0 0 24 24" fill="currentColor">
+              <path id="symbol" d="M6 4h4v16H6zm8 0h4v16h-4z" />
+            </svg>
+          </button>
+          <button id="prev" aria-label="Previous shot" title="Previous shot">
+            <svg viewBox="0 0 24 24"><path d="M5 5v14M19 5 9 12l10 7Z" /></svg>
+          </button>
+          <button id="next" aria-label="Next shot" title="Next shot">
+            <svg viewBox="0 0 24 24"><path d="M19 5v14M5 5l10 7-10 7Z" /></svg>
+          </button>
+          <output for="time" aria-live="off">00:28</output><span class="total">/ 00:40</span>
+          <div class="space"></div>
+          <button id="reset" aria-label="Reset camera" title="Reset camera (double click)" hidden>
+            <svg viewBox="0 0 24 24"><path d="M3 10a9 9 0 1 1 2 8M3 4v6h6" /></svg>
+          </button>
+          <button id="speed" aria-label="Flight speed" title="Flight speed">1×</button>
+          <button id="expand" aria-label="Fullscreen" title="Fullscreen (F)">
+            <svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5" /></svg>
+          </button>
+        </div>
+      </nav>
+    </main>
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>
