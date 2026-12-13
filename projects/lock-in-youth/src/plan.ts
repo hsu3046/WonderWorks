@@ -12,17 +12,30 @@ export const essenceView = {
   fov: 39.7,
 };
 export const salonRing = { x: 4.4, z: -25.9, radius: 4, ceiling: 3.78, insert: 1.73 };
-export const lockAngle = -Math.PI / 4;
+// The shelf, centre vial and both product cameras share the island's local +Z axis.
+export const testingView = {
+  name: 'Testing Room',
+  x: 1.32,
+  z: salonRing.z,
+  y: 1.238,
+  yaw: -90,
+  shift: -0.052,
+  fov: 50,
+};
 export const lockView = {
   name: 'Pink Glass Lock',
-  x: salonRing.x - 1.96 * Math.cos(lockAngle),
-  z: salonRing.z + 1.96 * Math.sin(lockAngle),
-  y: 1.24,
-  yaw: (lockAngle * 180) / Math.PI - 90,
-  shift: 0.018,
+  x: salonRing.x - 2.09,
+  z: salonRing.z,
+  y: 1.272,
+  yaw: testingView.yaw,
+  shift: -0.01,
   fov: 20.5,
 };
-export const testingView = { name: 'Testing Room', x: 1.32, z: -25.9, y: 1.238, yaw: -90, shift: -0.052, fov: 50 };
+// The two foreground pairs sit close to the viewer. Frame the lock on
+// phones and include both complete pairs in the wider composition.
+export function lockFovScale(aspect: number) {
+  return Math.max(1, (aspect < 0.58 ? 0.52 : 1.3) / aspect);
+}
 export const shots = [
   { name: 'Street View', x: 24.4, z: 13.1, y: 1.65, yaw: 47.6, shift: 0.301, fov: 56 },
   { name: 'Corner View', x: -29.74, z: 10.5, y: 1.57, yaw: -43, shift: 0.27, fov: 54 },
@@ -65,7 +78,7 @@ export function displayPose(a: number) {
   const x = Math.sin(a) * 0.949,
     z = Math.cos(a) * 0.949;
   const shot = lockView;
-  const angle = Math.cos(a - lockAngle) > 0.9 ? Math.atan2(shot.z - salonRing.z - x, salonRing.x - shot.x - z) : a;
+  const angle = Math.cos(a) > 0.9 ? Math.atan2(shot.z - salonRing.z - x, salonRing.x - shot.x - z) : a;
   return { x, z, angle };
 }
 export const engravingCenter = { x: 4.56, z: -21.597 };

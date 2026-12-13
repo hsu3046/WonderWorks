@@ -3,6 +3,7 @@ import * as T from 'three';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
 import { baking } from './materials';
 import { shots } from './plan';
+import { staticProduct } from './products';
 
 // Flatten each draw batch separately. This keeps labels, foliage and metalwork
 // editable by material without requiring EXT_mesh_gpu_instancing on import.
@@ -146,7 +147,10 @@ export async function archive(scene: T.Scene, renderer: T.WebGLRenderer) {
     return result;
   }
   function pbr(mat: T.Material, o: T.Mesh) {
-    if (!(mat instanceof T.ShaderMaterial)) return mat;
+    if (!(mat instanceof T.ShaderMaterial)) {
+      if (!fallback.has(mat)) fallback.set(mat, staticProduct(mat));
+      return fallback.get(mat)!;
+    }
     if (o.userData.mirror)
       return new T.MeshStandardMaterial({ name: 'Mirror', color: 0xece2d8, metalness: 1, roughness: 0.053 });
     const chart = ['Satin canopy', 'Backlit linen', 'Water catchlights', 'Honed marble'];

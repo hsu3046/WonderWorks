@@ -1,25 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 import * as T from 'three';
+import { castVolume, flaconGeometry, rose } from './flacon';
+import { makePrintBatch, radius, serumPearls, sides } from './packaging';
 import { brass, chrome, paint, shadow, solid } from './materials';
-import { hangingPosition, lockAngle, lockCount, salonRing } from './plan';
-import {
-  Batch,
-  cards,
-  contact,
-  cylinder,
-  group,
-  half,
-  lathe,
-  lettering,
-  mesh,
-  pi,
-  rods,
-  tube,
-  type XYZ,
-} from './model';
+import { hangingPosition, lockCount, salonRing } from './plan';
+import { Batch, cards, contact, cylinder, group, half, lathe, mesh, pi, rods, tube, type XYZ } from './model';
 
-const sides = 64;
-const radius = 0.024;
 // Use tangent quarter ellipses for the heel and cap. The pole has a flat
 // tangent so a small off-axis reflection cannot pinch into a dark star.
 function quarter(cx: number, cy: number, rx: number, ry: number, start: number, steps: number) {
@@ -30,132 +16,195 @@ function quarter(cx: number, cy: number, rx: number, ry: number, start: number, 
   }
   return profile;
 }
-const essence = lathe(
-  [
-    [0, 0],
-    [0.018, 0],
-    ...quarter(0.019, 0.006, 0.005, 0.006, -half, 7),
-    [radius, 0.009],
-    [radius, 0.012],
-    [radius, 0.115],
-    [radius, 0.117],
-    [radius, 0.12],
-    ...quarter(0.016, 0.124, 0.008, 0.011, 0, 10),
-    [0, 0.135],
-  ],
-  sides,
-);
-const serum = lathe(
-  [
-    [0, 0],
-    ...quarter(0.007, 0.022, 0.017, 0.022, -half, 14),
-    [radius, 0.049],
-    [radius, 0.05],
-    [radius, 0.051],
-    [radius, 0.055],
-    [0.023, 0.057],
-    [0, 0.057],
-  ],
-  sides,
-);
-// The curved glass wall and its thick, clear heel continue below the liquid.
-// Use the actual height on the lathe, independent of the profile's UV spacing.
-function fill(geometry: T.BufferGeometry, base: number, level: number, color: number) {
-  const tint = new T.Color(color);
-  const a = geometry.getAttribute('position');
-  const colors = [];
-  for (let i = 0; i < a.count; i++) {
-    const y = a.getY(i);
-    const amount =
-      T.MathUtils.smoothstep(y, base, base + 0.006) * (1 - T.MathUtils.smoothstep(y, level - 0.001, level + 0.001));
-    const edge = Math.exp(-(((y - level) / 0.0006) ** 2));
-    const heel = Math.exp(-(((y - base) / 0.0016) ** 2));
-    const c = new T.Color().lerp(tint, amount).multiplyScalar(1 - 0.26 * edge - 0.48 * heel);
-    colors.push(c.r, c.g, c.b);
+const tallProfile: [number, number][] = [
+  [0, 0],
+  ...quarter(0.016, 0.008, 0.008, 0.008, -half, 10),
+  [radius, 0.012],
+  ...quarter(0.02, 0.125, 0.004, 0.009, 0, 8),
+  [0, 0.134],
+];
+const smallProfile: [number, number][] = [
+  [0, 0.00215],
+  ...quarter(0.0127, 0.022, 0.0113, 0.01985, -half, 14),
+  ...quarter(0.0228, 0.053, 0.0012, 0.0015, 0, 5),
+  [0, 0.0545],
+];
+const essence = lathe(tallProfile, sides);
+const serum = lathe(smallProfile, sides);
+// A sealed volume under the cap. The liquid is drawn up along the inside
+// wall by a fraction of a millimetre, then levels off towards the centre.
+function liquid(small: boolean) {
+  const inner = small ? 0.02035 : 0.0219;
+  const level = small ? 0.05335 : 0.1314;
+  const neck = small ? inner : 0.0182;
+  const foot = small ? 0.00945 : 0.007;
+  const curve = small ? 0.0198 : 0.005;
+  const shape: [number, number][] = [
+    [0, foot],
+    ...quarter(inner - curve, foot + curve, curve, curve, -half, 10),
+    // The essence follows the rounded shoulder until it meets the neck.
+    ...(small ? [] : quarter(neck, 0.124, inner - neck, 0.007, 0, 9)),
+    [neck, level],
+    [neck, level + 0.00062],
+    [neck - 0.00026, level + 0.00032],
+    [neck - 0.0008, level + 0.0001],
+    [neck - 0.002, level],
+    [neck * 0.65, level],
+    [0, level],
+  ];
+  const fill = new T.MeshPhysicalMaterial({
+    name: small ? 'Amber serum' : 'PITERA essence',
+    transmission: small ? 0.364 : 0.48,
+    ior: 1.34,
+    roughness: small ? 0.415 : 0.66,
+    thickness: inner * 2,
+    attenuationDistance: 0.05,
+    color: small ? 0xffedd2 : 0xfffdf9,
+    attenuationColor: small ? 0xffe3a8 : 0xeff2ec,
+    envMapIntensity: 0.62,
+    side: T.FrontSide,
+  });
+  const geometry = lathe(shape, 48);
+  if (small) {
+    const { position, uv } = geometry.attributes;
+    for (let i = 0; i < position.count; i++) uv.setY(i, (position.getY(i) - foot) / (level + 0.00062 - foot));
+    fill.map = serumPearls();
+    fill.bumpMap = fill.map;
+    fill.bumpScale = 0.00011;
+    fill.emissiveMap = fill.map;
+    fill.emissive.setHex(0xffe4bb);
+    fill.emissiveIntensity = 0.39;
   }
-  geometry.setAttribute('color', new T.Float32BufferAttribute(colors, 3));
+  return { shape: geometry, fill };
 }
-fill(serum, 0.005, 0.05, 0xffebc1);
-fill(essence, 0.006, 0.117, 0xf6f9f6);
-const capProfile: [number, number][] = [[radius, 0.056], ...quarter(0, 0.065, radius, 0.0224, 0, 18)];
+const goldLiquid = liquid(true);
+const paleLiquid = liquid(false);
+const capProfile: [number, number][] = [
+  [0.0229, 0.05416],
+  [0.02335, 0.0545],
+  ...quarter(0, 0.063, 0.02335, 0.0224, 0, 22),
+];
 const cap = lathe(capProfile, sides);
 const crown = cap.getAttribute('normal');
 for (let i = capProfile.length - 1; i < crown.count; i += capProfile.length) crown.setXYZ(i, 0, 1, 0);
 
+const lid = lathe(
+  [
+    [0, 0.132],
+    [0.0236, 0.132],
+    [0.024, 0.1324],
+    ...quarter(0.0231, 0.175, 0.0009, 0.0009, 0, 6),
+    [0.022, 0.1759],
+    [0.0214, 0.17566],
+    [0.019, 0.1757],
+    [0, 0.17555],
+  ],
+  sides,
+);
 // All polished parts sample the same prefiltered room lighting.
-const silver = solid(0xf4f0ed, 0.14, 0.97);
+const liner = solid(0xe6ded3, 0.28, 0.16);
+const silver = solid(0xf5f5f9, 0.118, 0.985);
 silver.name = 'Satin silver';
 silver.envMapIntensity = 1.05;
 // Optical thicknesses are in metres. Only the metal closures stay opaque.
 const frost = new T.MeshPhysicalMaterial({
   name: 'Frosted essence glass',
-  vertexColors: true,
-  transmission: 0.8,
-  thickness: 0.038,
+  transmission: 0.9,
+  thickness: 0.0021,
+  transparent: true,
+  opacity: 0.76,
   ior: 1.48,
-  roughness: 0.29,
-  attenuationColor: 0xeef7f5,
+  roughness: 0.615,
+  attenuationColor: 0xf9fbfc,
   attenuationDistance: 0.106,
   clearcoat: 0.67,
   clearcoatRoughness: 0.09,
-  envMapIntensity: 1.12,
-  side: T.DoubleSide,
+  envMapIntensity: 1.48,
+  emissive: 0xfffdf7,
+  emissiveIntensity: 0.162,
 });
 const nectar = new T.MeshPhysicalMaterial({
   name: 'Clear serum glass',
-  vertexColors: true,
-  transmission: 0.94,
-  thickness: 0.034,
+  transmission: 0.975,
+  thickness: 0.0029,
+  transparent: true,
+  opacity: 0.105,
   ior: 1.51,
-  roughness: 0.145,
+  roughness: 0.242,
   attenuationColor: 0xfff4e1,
   attenuationDistance: 0.115,
   clearcoat: 0.9,
   clearcoatRoughness: 0.07,
-  envMapIntensity: 1.23,
-  side: T.DoubleSide,
+  envMapIntensity: 1.86,
 });
-// The print follows the same meridians as the bottle, including at grazing
-// angles. A 25 micrometre ink layer separates the two surfaces in glTF.
-function printBand(source: T.MeshBasicMaterial, columns: number) {
-  const arc = (columns * 2 * pi) / sides;
-  const ink = source.clone();
-  ink.side = T.FrontSide;
-  ink.polygonOffset = true;
-  ink.polygonOffsetFactor = -1;
-  ink.polygonOffsetUnits = -2;
-  const r = radius + 0.000025;
-  return new Batch(new T.CylinderGeometry(r, r, 1, columns, 1, true, -arc / 2, arc), ink);
+// Portable viewers often omit other transmissive meshes when sampling
+// the scene behind glass. Keep the contents visible in that first pass,
+// and leave all refraction to the clear and frosted outer bottles.
+export function staticProduct(material: T.Material): T.Material {
+  if (material === rose) return castVolume();
+  if (
+    material instanceof T.MeshPhysicalMaterial &&
+    (material === paleLiquid.fill || material === goldLiquid.fill)
+  ) {
+    const liquid = material.clone();
+    liquid.transmission = 0;
+    return liquid;
+  }
+  if (material === nectar || material === frost) {
+    const glass = material.clone();
+    glass.transparent = false;
+    glass.opacity = 1;
+    return glass;
+  }
+  if (material === silver) {
+    // Assist viewers with no studio reflections.
+    const cap = silver.clone();
+    cap.metalness = 0.78;
+    cap.roughness = 0.18;
+    return cap;
+  }
+  return material;
 }
-const wordmark = lettering('SK-II', '#85282a', 'bold 104px Times New Roman', -3);
-const fine = lettering('PITERA™', '#514438');
+
+const serumPrint = makePrintBatch(smallProfile, true);
+const essencePrint = makePrintBatch(tallProfile, false);
 export class Products {
+  gold = new Batch(goldLiquid.shape, goldLiquid.fill);
+  pale = new Batch(paleLiquid.shape, paleLiquid.fill);
   frosted = new Batch(essence, frost);
-  lids = rods(silver, 48);
+  lids = new Batch(lid, silver);
+  seals = rods(liner, 48);
   vials = new Batch(serum, nectar);
   domes = new Batch(cap, silver);
-  rims = rods(brass, sides);
-  marks = printBand(wordmark, 12);
-  details = printBand(fine, 10);
+  heels = rods(silver, sides);
+  smallPrint = serumPrint();
+  tallPrint = essencePrint();
   cast = cards(shadow);
   add(x: number, y: number, z: number, angle: number, small: boolean, s = 1) {
+    const neck = small ? 0.0178 : 0.0155;
+    this.seals.put(x, y + (small ? 0.0551 : 0.131) * s, z, neck * s, (small ? 0.0025 : 0.008) * s, neck * s);
+    const inside = small ? this.gold : this.pale;
+    inside.put(x, y, z, s);
     if (small) {
       this.vials.put(x, y, z, s, s, s, 0, angle);
       this.domes.put(x, y, z, s);
-      this.rims.put(x, y + 0.056 * s, z, 0.0243 * s, 0.002 * s, 0.0243 * s);
+      this.heels.put(x, y + 0.0011 * s, z, 0.0132 * s, 0.0022 * s, 0.0132 * s);
     } else {
       this.frosted.put(x, y, z, s, s, s, 0, angle);
-      this.lids.put(x, y + 0.151 * s, z, 0.0217 * s, 0.036 * s, 0.0217 * s);
-      this.rims.put(x, y + 0.133 * s, z, 0.022 * s, 0.001 * s, 0.022 * s);
+      this.lids.put(x, y, z, s);
     }
-    const h = y + (small ? 0.041 : 0.103) * s;
-    this.marks.put(x, h, z, s, 0.017 * s, s, 0, angle);
-    this.details.put(x, h - 0.0105 * s, z, s, 0.0056 * s, s, 0, angle);
+    const print = small ? this.smallPrint : this.tallPrint;
+    print.put(x, y, z, s, s, s, 0, angle);
     const size = (small ? 0.068 : 0.084) * s;
     this.cast.put(x, y + 0.0003, z, size, size, 1, -half);
   }
   finish(parent: T.Group) {
-    for (const b of Object.values(this)) if (b instanceof Batch) b.finish(parent);
+    for (const b of Object.values(this))
+      if (b instanceof Batch) {
+        const object = b.finish(parent);
+        // Complete the fluid first, then blend just the transparent outer glass.
+        if (b === this.vials || b === this.frosted) object.renderOrder = 1;
+      }
   }
 }
 export function bottle(parent: T.Group, x: number, y: number, z: number, a: number, s = 1) {
@@ -164,51 +213,6 @@ export function bottle(parent: T.Group, x: number, y: number, z: number, a: numb
   bottles.finish(parent);
 }
 
-const rose = new T.MeshPhysicalMaterial({
-  name: 'Rose pink glass',
-  vertexColors: true,
-  transmission: 0.988,
-  thickness: 0.091,
-  ior: 1.523,
-  roughness: 0.047,
-  attenuationColor: 0xffaba1,
-  attenuationDistance: 0.186,
-  envMapIntensity: 1.28,
-  clearcoat: 0.54,
-  clearcoatRoughness: 0.054,
-  side: T.DoubleSide,
-});
-// Three's single refraction sample treats the rear face as flat. Estimate where
-// the ray meets the rounded return of each casting, in the lock's local space.
-// The dark return and narrow caustic move with the eye as the visitor walks.
-rose.onBeforeCompile = (shader) => {
-  const varying = 'varying vec3 castPosition;\n';
-  shader.vertexShader =
-    varying +
-    shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\ncastPosition = position;');
-  shader.fragmentShader =
-    varying +
-    shader.fragmentShader.replace(
-      '#include <transmission_fragment>',
-      `
-    #include <transmission_fragment>
-    #ifdef USE_TRANSMISSION
-      vec3 ray = refract(-v, n, 1. / material.ior) * mat3(modelMatrix);
-      vec2 exitPoint = castPosition.xy + ray.xy * (.052 / max(abs(ray.z), .42));
-      vec2 bend = max(vec2(abs(exitPoint.x)-.028,.109-exitPoint.y),0.) / vec2(.092,.109);
-      float dist = length(bend);
-      float rim = smoothstep(.57, .89, dist);
-      float edge = (1.-smoothstep(.0,.058,abs(dist-.972)));
-      float base = 1.-smoothstep(.009,.041,castPosition.y);
-      totalDiffuse *= mix(vec3(.93,.94,.98),vec3(.061,.044,.092), max(rim, .93*base));
-      float inner = 1.-smoothstep(.008,.05,abs(dist-.703));
-      float outer = 1.-smoothstep(.0,.027,abs(dist-.847));
-      float catchLight = smoothstep(.24,.73,abs(n.y)+abs(n.x)*.5);
-      totalSpecular += vec3(.98,.68,.45) * (edge*.65+.25*inner+.42*outer) * (.51+catchLight);
-    #endif
-  `,
-    );
-};
 const crystal = new T.MeshPhysicalMaterial({
   name: 'Crystal shackle',
   transmission: 0.99,
@@ -240,16 +244,26 @@ function glassReturn(material: T.MeshPhysicalMaterial, strength: number) {
       #endif
     `,
       );
+    if (material.transparent) {
+      shader.fragmentShader = shader.fragmentShader.replace(
+        '#include <opaque_fragment>',
+        `
+        diffuseColor.a = mix(opacity, 1., rim);
+        outgoingLight += totalSpecular*(1.-diffuseColor.a)/diffuseColor.a;
+        #include <opaque_fragment>
+      `,
+      );
+    }
   };
 }
 glassReturn(crystal, 0.975);
-glassReturn(nectar, 0.83);
-glassReturn(frost, 0.4);
+glassReturn(nectar, 0.706);
+glassReturn(frost, 0.16);
 // Prefilter the testing room's soft lighting once. Reflect tall diffusers,
 // the ivory ceiling and the table instead of the default room's point-like boxes.
 export function productLighting(pmrem: T.PMREMGenerator) {
   const room = new T.Scene();
-  room.background = new T.Color(0x201920);
+  room.background = new T.Color(0x17151b);
   const plane = new T.PlaneGeometry();
   function panel(x: number, y: number, z: number, w: number, h: number, tint: number, gain = 1) {
     const mat = new T.MeshBasicMaterial({ color: tint });
@@ -263,10 +277,14 @@ export function productLighting(pmrem: T.PMREMGenerator) {
     panel(0, 3, 0, 6.2, 6.2, 0xf9f6f2, 0.21),
     panel(0, -1, 0, 7.2, 7.2, 0xffffff),
     panel(2.6, 0, 0, 4.4, 4.8, 0xe9dfcd),
-    panel(-2.6, 0, 0, 3.3, 4.9, 0xbdb3ae),
-    panel(-1.45, 0.22, 1.76, 1.22, 4.7, 0xfff8ef, 2.05),
+    panel(-2.6, 0, 0, 3.3, 4.9, 0xefeef4, 1.2),
+    panel(-1.45, 0.22, 1.76, 1.01, 4.7, 0xfff8ef, 2.05),
     panel(-0.48, 0.25, -2.36, 0.68, 4.3, 0xfffbf8, 1.64),
     panel(0.83, 0, -2.27, 1.74, 4.65, 0xc8bdaf),
+    panel(-1.89, 0.1, -0.84, 0.16, 4.5, 0xfffcfa, 4.5),
+    panel(0.67, 0.14, 1.94, 0.22, 3.8, 0xfff6e8, 3.7),
+    panel(1.97, 0.22, 0.72, 0.2, 3.4, 0xfff9f2, 4.2),
+    panel(1.97, 0.23, -0.73, 0.3, 3.5, 0x1a161f),
     panel(1.14, 1.76, -0.36, 0.21, 0.21, 0xfff7e6, 6.4),
     panel(-0.31, 1.91, 1.09, 0.18, 0.18, 0xfff2e4, 6),
     panel(-1.36, 1.26, -1.35, 0.18, 0.18, 0xfff8f1, 5.6),
@@ -306,71 +324,27 @@ const clear = new T.MeshPhysicalMaterial({
   ior: 1.48,
   roughness: 0.1,
 });
-// Cross-sections of the cast glass have a nearly rectangular top. The heel
-// rounds over in the front elevation while its depth stays almost constant.
-function castLayer(depth: number) {
-  const profile: [number, number][] = [
-    [0, 0],
-    ...quarter(0.028, 0.109, 0.092, 0.109, -half, 32),
-    ...quarter(0.116, 0.185, 0.004, 0.004, 0, 8),
-    [0, 0.189],
-  ];
-  const geo = lathe(profile, 144);
-  const a = geo.getAttribute('position');
-  const stride = profile.length;
-  const colors = [];
-  for (let i = 0; i < a.count; i++) {
-    const [rx, h] = profile[i % stride];
-    // Slightly denser colour around the thick foot, also visible in glTF.
-    const value = 0.46 + 0.46 * T.MathUtils.smoothstep(h, 0, 0.093);
-    colors.push(value, value, value);
-    if (!rx) continue;
-    const sin = a.getX(i) / rx,
-      cos = a.getZ(i) / rx;
-    const cap = h > 0.185 ? rx - 0.12 : 0;
-    const rz = depth * 0.5 + cap - 0.014 * (1 - T.MathUtils.smoothstep(h, 0, 0.088));
-    const k = 1 / Math.pow(sin ** 6 + cos ** 6, 1 / 6);
-    const x = rx * sin * k;
-    const z = rz * cos * k * (1 - 0.19 * (x / 0.12) ** 2);
-    a.setXYZ(i, x, h, z);
-  }
-  geo.setAttribute('color', new T.Float32BufferAttribute(colors, 3));
-  geo.computeVertexNormals();
-  const normal = geo.getAttribute('normal');
-  for (let i = 0; i < stride; i++) {
-    const n = new T.Vector3()
-      .fromBufferAttribute(normal, i)
-      .add(new T.Vector3().fromBufferAttribute(normal, a.count - stride + i))
-      .normalize();
-    normal.setXYZ(i, n.x, n.y, n.z);
-    normal.setXYZ(a.count - stride + i, n.x, n.y, n.z);
-  }
-  return geo;
-}
-export function lock(parent: T.Group, x: number, y: number, z: number, angle: number) {
-  const g = group(parent, 'Pink glass lock', x, y, z, angle);
-  cylinder(g, clear, 0, 0.006, 0, 0.115, 0.012, 96).scale.z = 0.09;
-  const body = castLayer(0.054);
-  const middle = castLayer(0.039);
-  mesh(g, middle, crystal, 0, 0.011, 0);
-  for (const side of [-1, 1]) mesh(g, body, rose, 0, 0.011, 0.0466 * side);
+export function lock(parent: T.Group, x: number, y: number, z: number) {
+  const g = group(parent, 'Pink glass lock', x, y, z);
+  cylinder(g, clear, 0, 0.007, 0, 0.115, 0.014, 96).scale.z = 0.09;
+  mesh(g, flaconGeometry(), rose, 0, 0.014, 0);
   // Sweep the complete shackle as one tube, with no reflective seam at the bend.
   const path: XYZ[] = [
-    [-0.087, 0.199, 0],
+    [-0.087, 0.201, 0],
     [-0.087, 0.274, 0],
   ];
   for (let i = 0; i <= 20; i++) {
     const a = (i * pi) / 20;
     path.push([-0.087 * Math.cos(a), 0.289 + 0.087 * Math.sin(a), 0]);
   }
-  path.push([0.087, 0.274, 0], [0.087, 0.199, 0]);
+  path.push([0.087, 0.274, 0], [0.087, 0.201, 0]);
   for (const side of [-1, 1]) {
     const arc = tube(g, crystal, path, 0.013, 96, 28);
     arc.position.z = side * 0.019;
-    for (const x of [-0.087, 0.087]) cylinder(g, clear, x, 0.2, side * 0.019, 0.016, 0.003, 48);
+    for (const x of [-0.087, 0.087]) cylinder(g, clear, x, 0.203, side * 0.019, 0.016, 0.003, 48);
   }
   const tester = new Products();
-  tester.add(0, 0.2001, 0.034, lockAngle - angle, true, 1.14);
+  tester.add(0, 0.203, 0, 0, true, 1.14);
   tester.finish(g);
   contact(g, 0, 0, 0, 0.45, 0.3);
   return g;

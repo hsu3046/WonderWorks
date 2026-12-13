@@ -5,7 +5,8 @@ import {
   displayPose,
   essenceView,
   lockView,
-  lockAngle,
+  lockFovScale,
+  testingView,
   viewCode,
   viewIndex,
   hangingPosition,
@@ -126,11 +127,31 @@ test('both street backdrops clear the full walking area by at least one block', 
   }
 });
 
+test('the product close-up and room view look straight at the centre label', () => {
+  for (const view of [testingView, lockView]) {
+    assert.equal(view.z, salonRing.z);
+    assert.ok(view.x < salonRing.x);
+    assert.equal(view.yaw, -90);
+  }
+});
+test('the lock fits on phones and the foreground pairs stay clear of the frame edges', () => {
+  for (const aspect of [320 / 740, 390 / 844, 9 / 16, 3 / 4, 1, 4 / 3, 16 / 9, 21 / 9]) {
+    const slope = Math.tan((lockView.fov * Math.PI) / 360) * lockFovScale(aspect) * aspect;
+    const distance = salonRing.x - lockView.x;
+    assert.ok((distance - 0.086) * slope > 0.126);
+    for (const gap of [-0.039, 0.039]) {
+      const { x, z } = displayPose(Math.PI / 16 + gap);
+      const radius = 0.024 * 1.03;
+      const rightEdge = slope * (distance - z);
+      assert.ok(aspect < 0.58 ? rightEdge < x - radius : rightEdge > x + radius);
+    }
+  }
+});
 test('both front pairs face the close-up position on the rotated island', () => {
   const shot = lockView;
   for (const side of [-1, 1])
     for (const gap of [-0.039, 0.039]) {
-      const { x, z, angle } = displayPose(lockAngle + (side * Math.PI) / 16 + gap);
+      const { x, z, angle } = displayPose((side * Math.PI) / 16 + gap);
       // In world space, local +Z points along -X, local +X along +Z.
       const dx = shot.x - (salonRing.x - z),
         dz = shot.z - (salonRing.z + x);

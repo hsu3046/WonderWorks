@@ -194,7 +194,7 @@ export function label(
 }
 
 // A hand-drawn serif sign in relief. The cabinet, returns and shadow are separate.
-function signShape() {
+export function logoPaths() {
   const s = new T.Shape();
   s.moveTo(0.56, 0.99);
   s.lineTo(0.54, 0.72);
@@ -255,7 +255,10 @@ function signShape() {
     [1.63, 0.535],
     [1.31, 0.535],
   ]);
-  const geo = new T.ExtrudeGeometry(shapes, {
+  return shapes;
+}
+function signShape() {
+  const geo = new T.ExtrudeGeometry(logoPaths(), {
     depth: 0.073,
     bevelSegments: 3,
     bevelSize: 0.008,

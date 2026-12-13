@@ -5,6 +5,7 @@ import { courtyard } from './court';
 import { essence, drawCurtains } from './essence';
 import { serum } from './serum';
 import { atelier } from './atelier';
+import { captureSalon } from './flacon';
 import { productLighting } from './products';
 import { ritual } from './ritual';
 import * as T from 'three';
@@ -12,7 +13,16 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { clock, day } from './materials';
 import { exterior } from './exterior';
 import { streetTextures } from './street';
-import { essenceView, move, testingView, viewCode, viewIndex, views as shots } from './plan';
+import {
+  essenceView,
+  lockFovScale,
+  lockView,
+  move,
+  testingView,
+  viewCode,
+  viewIndex,
+  views as shots,
+} from './plan';
 import './style.css';
 
 const find = <E extends HTMLElement = HTMLElement>(s: string) => document.querySelector<E>(s)!;
@@ -73,6 +83,7 @@ async function start() {
     island.visible = inCircle || (!west && z < -23.54 && x > -3.25);
     court.visible = !deep;
     street.visible = !deep && !inCircle && z > -25;
+    captureSalon(renderer, scene, salon, island, hdr);
   }
   const keys = new Set<string>();
   let lost = false;
@@ -168,7 +179,8 @@ async function start() {
             : shots[index] === testingView
               ? 2.02
               : 1.72;
-    const k = Math.min(limit, Math.max(1, 1.19 / camera.aspect));
+    const k =
+      shots[index] === lockView ? lockFovScale(camera.aspect) : Math.min(limit, Math.max(1, 1.19 / camera.aspect));
     camera.fov = (2 * Math.atan((Math.tan(rad(fov) * 0.5) * k) / zoom)) / rad(1);
     camera.updateProjectionMatrix();
     camera.projectionMatrix.elements[9] = shift * camera.projectionMatrix.elements[5];

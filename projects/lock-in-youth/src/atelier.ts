@@ -237,7 +237,7 @@ function island(g: T.Group) {
     0xd4bbaa,
   );
   mesh(g, geo, ripples, 0, 1.094, 0).rotation.x = -half;
-  const displayLock = lock(g, 0, 1.097, 0, -0.052);
+  const displayLock = lock(g, 0, 1.094, 0);
   hangingLocks(g);
   const bottles = new Products();
   for (let i = 0; i < 16; i++) {
@@ -247,8 +247,8 @@ function island(g: T.Group) {
       [phi + 0.039, false],
     ] as const) {
       const { x, z, angle } = displayPose(a);
-      bottles.add(x, 1.109, z, angle, small, 1.03);
-      contact(g, x, 1.109, z, 0.124, 0.114);
+      bottles.add(x, 1.108, z, angle, small, 1.03);
+      contact(g, x, 1.108, z, 0.124, 0.114);
     }
   }
   const marble = solid(0xeaded1);
@@ -268,7 +268,10 @@ function island(g: T.Group) {
     bevel(g, ivory, 0, y, -3.313, 2.77, 0.034, 0.338, 0.011);
     box(g, led, 0, y - 0.016, -3.174, 2.697, 0.012, 0.014);
     panel(g, lit(0xc8bfb0), 0, y - 0.064, -3.519, 2.66, 0.075);
-    for (let j = 0; j < 11; j++) bottles.add((j - 5) * 0.233, y + 0.018, -3.292, 0, i % 2 === 1, 1.084);
+    // Leave a sightline through the shackle to the featured serum.
+    const count = i === 2 ? 10 : 11;
+    for (let j = 0; j < count; j++)
+      bottles.add((j / (count - 1) - 0.5) * 2.33, y + 0.017, -3.292, 0, i % 2 === 1, 1.084);
   }
   for (let i = 0; i < 5; i++) bevel(g, marble, (i - 2) * 0.536, 0.443, -3.3, 0.532, 0.801, 0.363, 0.009);
   for (const x of [-0.92, 0.92]) {
