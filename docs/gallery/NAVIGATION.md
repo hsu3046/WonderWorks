@@ -4,7 +4,7 @@
 
 - Artwork and Open experience links open their selected experience directly in a new tab with noopener/noreferrer. The gallery stays available; there is no project or credits dialog and no gallery live iframe.
 - Each main card includes its description, technology tags, concise specifications, Open experience, Download source and license. Gallery downloads and detailed attribution are in the inline Credits and licenses section.
-- Fruit Jelly selection updates the poster and both experience links. Each project shares one source download across its variants.
+- Expand Fruit Jelly details to switch between Citrus and Watermelon. The selection updates the poster and both experience links. Each project shares one source download across its variants.
 - Card previews retain one shared muted video decoder, intentional hover, first-frame reset on leave and offscreen/hidden cleanup. Text updates target the preview label so the Phosphor play icon remains intact.
 - Card creator names and the footer copyright intentionally have no icon. Other external creator/publisher/license links and links opening a separate document use Phosphor link-simple. The full artwork remains clickable without an overlay arrow; the Open experience button uses arrow-right; section navigation uses arrow-down; source downloads use download-simple. Five regular SVGs are pinned with the original MIT notice and provenance in gallery/src/icons.
 - Descriptions use two short sentences, clear verbs and consistent punctuation. Primary actions are Open experience and Download source. Specifications use consistent subject labels and separators. Stillwater copy now reflects the existing five-fish scene; no artwork simulation or geometry changed.
@@ -12,7 +12,7 @@
 
 ## Layout and naming feedback
 
-- The filter bar immediately follows the hero. Collection links go directly to it. Grid and Index use the same ordered set of cards.
+- The filter bar immediately follows the hero. Collection links go directly to it. The responsive grid retains exhibition order when filters change.
 - The first ten credits appear by default. A native disclosure lists the remaining credits, including when JavaScript is unavailable. License notices stay visible.
 - Drag the sculpture to turn it freely. On touch screens, start horizontally to rotate on either axis. Vertical swipes scroll the page. Arrow keys turn the sculpture in 15° steps and Home resets the view. Reduced motion keeps manual rotation available.
 - All ten titles were reviewed against the actual experience. Webcrawler becomes Web Crawler in public copy; established titles, identifiers, routes and archive filenames are retained. See [title review](TITLES.md).

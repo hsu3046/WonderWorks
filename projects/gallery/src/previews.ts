@@ -13,7 +13,7 @@ export function createPreviews(onBusy:(busy:boolean)=>void){
  let current:Entry|null=null,wanted:Entry|null=null,blocked=false,disposed=false,manual=false;
  let ticket=0,enterTimer=0,loadTimer=0;
  function label(e:Entry,state:'idle'|'loading'|'playing'|'failed'){
-  const text={idle:'Preview · 0:30',loading:'Loading…',playing:'Stop preview',failed:'Retry preview'}[state];
+  const text={idle:'Preview',loading:'Loading…',playing:'Stop preview',failed:'Retry preview'}[state];
   e.button.querySelector('.preview-label')!.textContent=text;
   e.button.setAttribute('aria-label',text+' · '+e.variant.name);
   e.button.dataset.state=state;

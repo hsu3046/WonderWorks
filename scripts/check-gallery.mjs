@@ -19,6 +19,19 @@ try{
   await page.waitForSelector('.preview-hint:not([hidden])');
   assert.equal(await page.$$eval('.preview-hint:not([hidden])',nodes=>nodes.length),projects.length);
   assert.equal(requests.length,0);
+  assert.equal(await page.$('#explorer :is(output,small,[data-view],[data-match])'),null);
+  assert.ok(await page.$$eval('.preview-label',nodes=>nodes.every(n=>n.textContent==='Preview')));
+  assert.deepEqual(await page.$eval('#projects',grid=>{
+    const style=getComputedStyle(grid);
+    return [style.gridTemplateColumns.split(' ').length,style.rowGap];
+  }),touch?[1,'48px']:[3,'66px']);
+  assert.ok(await page.$eval('.work-search',label=>{
+    const input=label.querySelector('input').getBoundingClientRect();
+    const icon=label.querySelector('svg').getBoundingClientRect();
+    return input.width>300&&icon.left>input.left&&icon.right<input.right;
+  }));
+  assert.ok(await page.$$eval('#options button',nodes=>nodes.every(b=>getComputedStyle(b).borderWidth==='0px')));
+  assert.equal(await page.$eval('.variant-picker',el=>el.checkVisibility()),false);
   assert.equal(await page.$('#project-index'),null);
   assert.ok(await page.$('.hero + #collection > #explorer:first-child'));
   const canvas=await page.$('#sculpture');
@@ -102,7 +115,13 @@ try{
   }
   await started('citrus');
   const activate=sel=>touch?page.tap(sel):page.click(sel);
+  assert.ok(await page.$$eval('.work-tags .expand',nodes=>nodes.every(b=>b.textContent==='More')));
+  await activate('#project-jelly .expand');
+  assert.equal(await page.$eval('#project-jelly .expand',b=>b.textContent),'Less');
   await activate('[data-variant=melon]');await stopped();
+  await activate('#project-jelly .expand');
+  assert.equal(await page.$eval('#project-jelly .expand',b=>b.textContent),'More');
+  assert.equal(await page.$eval('.variant-picker',el=>el.checkVisibility()),false);
   assert.ok(await page.$$eval('[data-work=jelly]',links=>links.length===2&&links.every(a=>a.href.includes('melon'))));
   await activate(button);await started('melon');
   await activate(button);await stopped();
@@ -117,16 +136,18 @@ try{
   assert.equal(await page.$eval('#project-aquarium',card=>card.hidden),false);
   await activate('#project-aquarium .preview-hint');
   await started('aquarium','[data-project="aquarium"]');
-  await activate('[data-match="any"]');await stopped();
-  await count(projects.filter(p=>Object.values(p.tags).flat().some(t=>['Water','Observe','Create'].includes(t))).length);
+  await activate('#picked [data-remove="Create"]');await stopped();
+  await count(matches('Water','Observe'));
   await activate('#explorer [data-clear]');
   await group(3);await tag('Three.js');await tag('Blender');await count(matches('Three.js','Blender'));
-  await activate('[data-view="index"]');
-  await page.reload({waitUntil:'load'});await count(matches('Three.js','Blender'));
-  assert.equal(await page.$('#projects.compact'),null);
+  const legacy=new URL(page.url());
+  legacy.searchParams.set('view','index');legacy.searchParams.set('match','any');
+  await page.goto(legacy.href,{waitUntil:'load'});await count(matches('Three.js','Blender'));
+  assert.ok(!new URL(page.url()).searchParams.has('view')&&!new URL(page.url()).searchParams.has('match'));
+  assert.ok(await page.$eval('.work-detail',el=>el.hidden));
   await activate('#explorer [data-clear]');
   await group(4);await tag('WebGPU');await tag('WebGL 2');await count(matches('WebGPU','WebGL 2'));
-  await activate('#explorer [data-clear]');await activate('[data-view="grid"]');
+  await activate('#explorer [data-clear]');
   await page.type('#explorer input','SK2');await count(1);
   assert.equal(await page.$eval('#project-lock-in-youth',card=>card.hidden),false);
   await activate('#project-lock-in-youth .preview-hint');

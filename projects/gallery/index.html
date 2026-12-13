@@ -1,8 +1,8 @@
 <!doctype html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#111215"><meta name="description" content="Wonderworks — an interactive collection of little worlds. Explore soap bubbles, a living ocean, and soft-body fruit jelly."><title>Wonderworks — Things that feel alive</title><link rel="icon" type="image/svg+xml" href="/mark.svg"><!-- Load layout before the module graph so the first paint is already styled. --><style>html,body{margin:0;background:#111215;color:#f2f0ea}</style><link rel="stylesheet" href="./src/style.css"></head>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#111215"><meta name="description" content="Wonderworks — an interactive collection of little worlds. Explore soap bubbles, a living ocean, and soft-body fruit jelly."><title>Wonderworks — Things that feel alive</title><link rel="icon" type="image/svg+xml" href="/mark.svg"><!-- Load layout before the module graph so the first paint is already styled. --><style>html,body{margin:0;background:#111215;color:#f2f0ea}</style><link rel="stylesheet" href="./src/style.css"><link rel="stylesheet" href="./src/explorer.css"></head>
 <body>
 <!-- phosphor-icons -->
-<header class="masthead"><a class="brand" href="#top" aria-label="Wonderworks home"><img class="brand-mark" src="/mark.svg" width="36" height="36" alt="" aria-hidden="true"><span class="brand-wordmark">wonderworks<span class="brand-period">.</span></span></a><nav aria-label="Main navigation"><a href="#collection">Collection</a><a href="#about">About</a><a href="#credits">Credits</a></nav><span class="header-note">INDEPENDENT WEB EXPERIMENTS</span></header>
+<header class="masthead"><a class="brand" href="#top" aria-label="Wonderworks home"><span class="brand-wordmark">wonderworks<span class="brand-period">.</span></span></a><nav aria-label="Main navigation"><a href="#collection">Collection</a><a href="#about">About</a><a href="#credits">Credits</a></nav><span class="header-note">INDEPENDENT WEB EXPERIMENTS</span></header>
 <main id="top">
 <section class="hero" aria-labelledby="hero-title">
 <div class="hero-copy"><p class="eyebrow"><span class="tiny-line"></span> A COLLECTION OF DIGITAL CURIOSITIES</p><h1 id="hero-title">Things that<br>feel <em>alive.</em></h1><p class="hero-description">Light to wander through.<br>Worlds to play with. Code to explore.</p></div>
@@ -10,14 +10,17 @@
 </section>
 <section class="collection" id="collection" aria-label="Collection">
 <section id="explorer" aria-label="Filter works" hidden>
- <div class="filter-head"><div class="tag-tabs" role="group" aria-label="Tag groups"></div><input type="search" placeholder="Search works or tags" aria-label="Search works or tags"></div>
+ <div class="filter-head">
+  <div class="tag-tabs" role="group" aria-label="Tag groups"></div>
+  <label class="work-search">
+   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></svg>
+   <input type="search" placeholder="Search works or tags" aria-label="Search works or tags" aria-controls="projects">
+  </label>
+ </div>
  <div id="options" role="group" aria-label="Available tags"></div>
  <div class="selection"><div id="picked"></div><button type="button" data-clear hidden>Clear all</button></div>
- <div class="filter-foot"><output aria-live="polite"></output>
- <div role="group" aria-label="Match tags"><button data-match="all">Match all</button><button data-match="any">Match any</button></div>
- <div role="group" aria-label="Layout"><button data-view="grid">Grid</button><button data-view="index">Index</button></div></div>
 </section>
-<p id="no-results" hidden>No works match this selection. <button data-clear>Show all works</button></p>
+<p id="no-results" role="status" hidden>No works match this selection. <button data-clear>Show all works</button></p>
 <div id="projects" class="project-grid"></div></section>
 <section class="lab-note" id="about"><img class="lab-symbol" src="/mark.svg" width="76" height="76" alt="" aria-hidden="true"><div><p class="eyebrow">ABOUT WONDERWORKS</p><h2>A place to follow<br>the <em>“what if?”</em></h2></div><div class="lab-copy"><p>Wonderworks is a collection of <!-- work-count --> interactive artworks, short films and games by AIB Inc. Follow a shoal of 6,144 fish, fold a paper crane or skate beside the sea.</p><p>We use Three.js for real-time graphics and Blender for selected 3D assets. OpenAI’s GPT Astra and Anthropic’s Claude Fable are part of our development toolkit.</p><p>Each work includes a 30-second preview, controls and a source download. Open the guide with the info button or press <kbd>?</kbd>.</p><a class="text-button" href="#credits">Credits and licenses <svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-arrow-down"></use></svg></a> <a class="text-button" href="https://github.com/hsu3046/WonderWorks" target="_blank" rel="noopener noreferrer">GitHub <svg class="icon" aria-hidden="true"><use href="#icon-link-simple"></use></svg></a></div></section>
 <section class="credits-section" id="credits" aria-labelledby="credits-title">

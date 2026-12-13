@@ -1,14 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 import type {Work} from './catalog.ts';
 import {groups, flatten, type Group} from './tags.ts';
-import './explorer.css';
 
 export function mountExplorer(works: Work[], grid: HTMLElement, stop: () => void) {
   const root = document.querySelector<HTMLElement>('#explorer')!;
   const search = root.querySelector('input')!;
   const choices = root.querySelector<HTMLElement>('#options')!;
   const picked = root.querySelector<HTMLElement>('#picked')!;
-  const status = root.querySelector('output')!;
   const empty = document.querySelector<HTMLElement>('#no-results')!;
   const cards = works.map(work => {
     const tags = flatten(work.tags);
@@ -19,8 +17,6 @@ export function mountExplorer(works: Work[], grid: HTMLElement, stop: () => void
   const url = new URL(location.href);
   const params = url.searchParams;
   const selected = new Set(params.getAll('tag').filter(t=>valid.has(t)));
-  let any = params.get('match') === 'any';
-  let list = params.get('view') === 'index';
   let active:Group | undefined = groups.find(g=>g===params.get('group')) ?? 'theme';
   if (params.get('group')==='none') active=undefined;
   search.value = params.get('q') || '';
@@ -41,7 +37,6 @@ export function mountExplorer(works: Work[], grid: HTMLElement, stop: () => void
     const items=[...counts].sort(([a,x],[b,y])=>y-x||a.localeCompare(b)).map(([tag])=>{
       const b=button('#'+tag);
       b.dataset.tag=tag;
-      b.append(document.createElement('small'));
       return b;
     });
     return {group,tab,items};
@@ -52,53 +47,40 @@ export function mountExplorer(works: Work[], grid: HTMLElement, stop: () => void
     for(const name of ['q','match','view','tag','group'])p.delete(name);
     if(search.value)p.set('q',search.value);
     for(const t of selected)p.append('tag',t);
-    if(any)p.set('match','any');
-    if(list)p.set('view','index');
     if(active!=='theme')p.set('group',active??'none');
     if(current.hash.startsWith('#project-') && document.getElementById(current.hash.slice(1))?.hidden)current.hash='collection';
     if(location.href!==current.href)history.replaceState(history.state,'',current);
   }
   function draw() {
     const q=search.value.trim().toLowerCase().replace(/^#/,'');
-    const hits=cards.filter(c=>c.text.includes(q));
     const filters=[...selected];
-    let total=0;
+    const available=new Set<string>();
+    let hasResults=false;
     for(const card of cards) {
-      const test=(t:string)=>card.tags.includes(t);
-      const visible=hits.includes(card)&&(!filters.length||(any?filters.some(test):filters.every(test)));
-      card.el.hidden=!visible;
-      if(visible)total++;
+      const matches=card.text.includes(q);
+      if(matches)for(const tag of card.tags)available.add(tag);
+      card.el.hidden=!matches||!filters.every(t=>card.tags.includes(t));
+      if(!card.el.hidden)hasResults=true;
     }
     for(const {group,tab,items} of panels) {
       tab.setAttribute('aria-expanded',String(group===active));
-      const count=items.filter(b=>selected.has(b.dataset.tag!)).length;
-      tab.textContent=group+(count?' ('+count+')':'');
       if(group!==active)continue;
       if(choices.firstChild!==items[0])choices.replaceChildren(...items);
       for(const b of items) {
-        const n=hits.filter(c=>c.tags.includes(b.dataset.tag!)).length;
-        b.querySelector('small')!.textContent=String(n);
-        b.disabled=!n&&!selected.has(b.dataset.tag!);
+        const tag=b.dataset.tag!;
+        b.disabled=!available.has(tag)&&!selected.has(tag);
       }
     }
     choices.hidden=!active;
     for(const b of document.querySelectorAll<HTMLElement>('[data-tag]'))pressed(b,selected.has(b.dataset.tag!));
     picked.replaceChildren(...filters.map(t=>{
-      const b=button(t+' ×');
+      const b=button('#'+t+' ×');
       b.dataset.remove=t;
       b.setAttribute('aria-label','Remove '+t);
       return b;
     }));
     root.querySelector<HTMLElement>('[data-clear]')!.hidden=!filters.length&&!search.value;
-    for(const b of root.querySelectorAll<HTMLElement>('[data-match]'))pressed(b,any===(b.dataset.match==='any'));
-    for(const b of root.querySelectorAll<HTMLElement>('[data-view]'))pressed(b,list===(b.dataset.view==='index'));
-    grid.classList.toggle('compact',!list);
-    for(const b of grid.querySelectorAll<HTMLButtonElement>('.expand')){
-      b.hidden=list;
-      document.getElementById(b.getAttribute('aria-controls')!)!.hidden=!list&&b.getAttribute('aria-expanded')!=='true';
-    }
-    status.textContent=total+' / '+works.length+' works';
-    empty.hidden=total>0;
+    empty.hidden=hasResults;
     save();
   }
   search.oninput=()=>{stop();draw()};
@@ -110,17 +92,16 @@ export function mountExplorer(works: Work[], grid: HTMLElement, stop: () => void
       const open=b.getAttribute('aria-expanded')!=='true';
       detail.hidden=!open;
       b.setAttribute('aria-expanded',String(open));
-      b.setAttribute('aria-label',(open?'Hide':'Show')+' details for '+b.closest('article')!.querySelector('h3')!.textContent);
+      b.textContent=open?'Less':'More';
+      b.setAttribute('aria-label',b.textContent+' details for '+b.closest('article')!.querySelector('h3')!.textContent);
       return;
     }
     const d=b.dataset, tag=d.tag??d.remove;
     if(tag) {
       if(selected.has(tag))selected.delete(tag);else selected.add(tag);
     } else if(d.clear!==undefined) {
-      selected.clear(); search.value=''; any=false;
-    } else if(d.view)list=d.view==='index';
-    else if(d.match)any=d.match==='any';
-    else return;
+      selected.clear(); search.value='';
+    } else return;
     stop();draw();
     if(d.clear!==undefined)search.focus({preventScroll:true});
     if(d.remove||b.closest('article')) {
@@ -130,6 +111,8 @@ export function mountExplorer(works: Work[], grid: HTMLElement, stop: () => void
     if(empty.contains(b))root.scrollIntoView({behavior:'instant'});
   });
 
+  // Keep full descriptions available in the static HTML until controls are ready.
+  for(const detail of grid.querySelectorAll<HTMLElement>('.work-detail'))detail.hidden=true;
   root.hidden=false;
   draw();
 }

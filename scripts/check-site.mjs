@@ -18,6 +18,8 @@ assert.ok(html.includes('collection of '+projects.length+' interactive artworks'
 assert.deepEqual(Array.from(html.matchAll(/class="artwork-open" href="([^"]+)" data-work="([^"]+)"/g),m=>[m[2],m[1]]),
  projects.map(p=>[p.id,p.variants[0].path]),'Artwork destinations and order');
 assert.deepEqual(Array.from(html.matchAll(/class="project-card reveal" id="project-([^"]+)"/g),m=>m[1]),published,'Card order');
+assert.doesNotMatch(html,/class="brand-mark"|class="work-number"|Preview · 0:30/);
+assert.equal((html.match(/class="format">WebGPU required/g)||[]).length,projects.filter(p=>p.requiresWebGPU).length);
 assert.equal((html.match(/<h1\b/g)||[]).length,1,'One primary heading');
 assert.equal((html.match(/class="project-card /g)||[]).length,projects.length,'Catalog is present in initial HTML');
 assert.doesNotMatch(html, /id="project-index"|class="explore"|id="collection-title"/);
