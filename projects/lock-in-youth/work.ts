@@ -1,0 +1,19 @@
+// SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
+export default {
+  id: 'lock-in-youth', number: '35', title: 'SK-II Lock in Youth', state: 'published', standalone: true,
+  aliases: ['SK2', 'SKII', 'SK-II', 'Seongsu'],
+  year: '2026', color: '#ff9ea7', subtitle: 'A walk through Seongsu.',
+  description: 'Step inside the SK-II pop-up in Seoul. Walk from the courtyard to the projection room, inspect the cast glass displays and watch the neighborhood change from day to night.',
+  tags: {
+    theme: ['Architecture', 'Materials', 'Light'],
+    experience: ['Explore', 'Inspect'],
+    technology: ['Three.js', 'GLSL', 'glTF'], environment: ['WebGL 2'],
+  },
+  specs: [
+    ['Tour', '17 views · Day and night lighting · GLB export'],
+    ['Move', 'Drag to look around · Tap the ground or use WASD to walk · Scroll or pinch to zoom'],
+    ['Shortcuts', 'L for lighting · R to reset the view · H to hide controls'],
+  ],
+  attribution: {label:'Exhibition design by', name:'ONE DIRECTION M&C', url:'https://onedirection.co.kr/portfolio/sk-ii-lock-in-youth-%ED%8C%9D%EC%97%85%EC%8A%A4%ED%86%A0%EC%96%B4/'},
+  license: 'Reconstruction © 2026 AIB Inc. · GNU GPL v3 · Street photos adapted from Tjwlgns · CC BY 4.0 · SK-II retains its brand rights.',
+} as const;

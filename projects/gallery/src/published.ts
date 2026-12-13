@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
+import lockInYouth from '../../lock-in-youth/work.ts';
 import aquarium from '../../aquarium/work.ts';
 import type {Work} from './catalog.ts';
 import type {Group} from './tags.ts';
 
-type Entry = Pick<Work,'id'|'title'|'description'|'subtitle'|'color'|'year'|'license'|'attribution'> & {
+type Entry = Pick<Work,'id'|'title'|'description'|'subtitle'|'color'|'year'|'license'|'attribution'|'aliases'> & {
   state:'published';
   number?:string;
   standalone?:boolean;
@@ -13,7 +14,7 @@ type Entry = Pick<Work,'id'|'title'|'description'|'subtitle'|'color'|'year'|'lic
 
 // Import a reviewed project's work.ts here and append it to this ordered list.
 // Draft folders are never globbed by the browser, bundler or source exporter.
-const entries:Entry[]=[aquarium];
+const entries:Entry[]=[lockInYouth,aquarium];
 
 export function published(offset:number):Work[]{
   // Numbers may be reserved by a work that has not opened yet.

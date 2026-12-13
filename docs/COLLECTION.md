@@ -1,6 +1,6 @@
 # Wonderworks collection
 
-Wonderworks is a browser exhibition for practitioners. Preserve the authored rendering, controls and visual quality of each simulation. If the required graphics path cannot run, show its recording and label it clearly. Themes, actions, technologies and runtime environments are independent tag sets. One work can belong to many searches. The menu preserves the public order. Exhibition numbers are permanent. A reserved number can leave a gap in the public sequence. The result count and search positions use the number of listed works. Filters affect the collection below it. The credits, original links in the attribution list and licensed downloads stay available.
+Wonderworks is a browser exhibition for practitioners. Preserve the authored rendering, controls and visual quality of each simulation. If the required graphics path cannot run, show its recording and label it clearly. Themes, actions, technologies and runtime environments are independent tag sets. One work can belong to many searches. The gallery lists 36 works in exhibition order. SK-II Lock in Youth is 35 and Aquarium is 36. Exhibition numbers are permanent. A reserved number can leave a gap in the public sequence. The result count and search positions use the number of listed works. Filters apply to both Grid and Index. The credits, original links in the attribution list and licensed downloads stay available.
 
 ## Browse
 
@@ -18,7 +18,7 @@ The starter uses TypeScript, Vite, Three.js and WebGL 2. It shares the gallery's
 1. Confirm the work is ready to list and the destination under `projects/` is unused. Move the finished directory there. The runtime and dependency links work under both parents. Mark the entry in `work.ts` as published and fill in subtitle, description, controls, license and attribution. The public ID is the folder name for new works.
 2. Import the default entry in `projects/gallery/src/published.ts` from `../../paper-sun/work.ts` and append it to entries. Record the verified ID separately at the end of the release baseline in `scripts/check-site.mjs`. Do not reorder or renumber existing works.
 3. Place the reviewed 3:2 JPEG poster and 30-second silent MP4 at `projects/gallery/public/media/previews/paper-sun.{jpg,mp4}`. Follow [recording instructions](VIDEO-PREVIEWS.md). A new recorded interaction needs its own shot plan in `scripts/preview-actions.mjs`.
-4. Run `npm run check:registry` and `npm run check:release`. Build and source packaging, menu, guides, metadata, sitemap and search index consume the same registration. Extract the standalone ZIP and verify the runtime is present. The full source ZIP and deployment inputs exclude drafts. Changes in the gallery tree are local until separately released.
+4. Run `npm run check:registry` and `npm run check:release`. Build and source packaging, cards, guides, metadata, sitemap and search index consume the same registration. Extract the standalone ZIP and verify the runtime is present. The full source ZIP and deployment inputs exclude drafts. Changes in the gallery tree are local until separately released.
 
 ## Runtime
 

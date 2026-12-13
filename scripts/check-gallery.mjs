@@ -127,6 +127,11 @@ try{
   await activate('#explorer [data-clear]');
   await group(4);await tag('WebGPU');await tag('WebGL 2');await count(matches('WebGPU','WebGL 2'));
   await activate('#explorer [data-clear]');await activate('[data-view="grid"]');
+  await page.type('#explorer input','SK2');await count(1);
+  assert.equal(await page.$eval('#project-lock-in-youth',card=>card.hidden),false);
+  await activate('#project-lock-in-youth .preview-hint');
+  await started('lock-in-youth','[data-project="lock-in-youth"]');
+  await activate('#explorer [data-clear]');await stopped();
   await page.type('#explorer input','jelly');await count(1);
   await activate('#project-jelly .expand');await page.waitForSelector('#detail-jelly:not([hidden])');
   await activate('#project-jelly .work-detail [data-tag="XPBD"]');

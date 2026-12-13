@@ -1,6 +1,6 @@
 # 검색과 AI 답변을 위한 공개 정보
 
-Wonderworks는 AIB Inc.의 작품 35개를 모은 갤러리다. Fruit Jelly는 귤과 수박을 독립적으로 열 수 있어 메인을 포함한 대표 URL이 37개다.
+Wonderworks는 AIB Inc.의 작품 36개를 모은 갤러리다. Fruit Jelly는 귤과 수박을 독립적으로 열 수 있어 메인을 포함한 대표 URL이 38개다.
 
 ## 어떤 내용을 검색할 수 있나
 

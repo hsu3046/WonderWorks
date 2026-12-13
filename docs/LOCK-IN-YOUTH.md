@@ -20,7 +20,7 @@
 
 ## 파일과 구현
 
-`projects/lock-in-youth`는 독립 작품이다. [실행과 조작법](../projects/lock-in-youth/README.md)에 빌드 방법이 있다. 기존 갤러리와 배포 설정은 유지했다.
+`projects/lock-in-youth`는 독립 작품이다. [실행과 조작법](../projects/lock-in-youth/README.md)에 빌드 방법이 있다. 갤러리 35번 작품으로 등록했다. 전시 경로는 `/experiments/lock-in-youth/index.html`이며, 오프라인 단일 HTML은 단독 빌드에서만 생성한다.
 
 - `src/plan.ts`에는 시점, 보행 영역, 장애물이 있다. 거리에서 -Z가 정면이며 Y가 위쪽이다. 출입구는 양쪽 공간에 겹쳐 둔다. 보행은 5.2 cm 이하 간격으로 검사한다.
 - `src/exterior.ts`와 `src/court.ts`가 외관과 안뜰을 구성한다. `src/essence.ts`와 `src/serum.ts`가 두 투사 공간과 거울 복도를 담당한다.

@@ -94,4 +94,6 @@ The Night Before Christmas (32) — Inspired by [Shikhar (@xikhar)](https://x.co
 
 A Day at Gyeongbokgung (34) — AIB Inc. Camera movement inspired by [@sharifshameem](https://x.com/sharifshameem). Music from the National Gugak Center under KOGL Type 1. [Performers and reference images](../gyeongbokgung/SOURCE_NOTICE.md).
 
+SK-II Lock in Youth (35) — Exhibition design and production by [ONE DIRECTION M&C](https://onedirection.co.kr/portfolio/sk-ii-lock-in-youth-팝업스토어/). SK-II retains its brand rights. Street photos by Tjwlgns, reprojected, masked and relit under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). [Photo sources and adaptations](../lock-in-youth/README.md#street-imagery). 3D reconstruction © 2026 AIB Inc., GNU GPL v3.
+
 Aquarium (36) — Models, textures and motion libraries from [Nachat Aquarium (@nachat_dayo)](https://x.com/nachat_dayo), CC0 1.0. [Asset provenance and notices](../aquarium/SOURCE_NOTICE.md). Tank, lighting and interaction code © 2026 AIB Inc., GNU GPL v3.

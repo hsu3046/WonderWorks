@@ -23,6 +23,7 @@ try{
     await page.setViewport({width,height,deviceScaleFactor:width===390?2:1});
     if(width===1200){
      await page.goto('http://127.0.0.1:'+port+path,{waitUntil:'domcontentloaded',timeout:60000});
+     if(id==='lock-in-youth')await page.waitForSelector('output[hidden]',{timeout:60000});
      if(id==='aquarium')await page.waitForSelector('#tank-controls:not([hidden])',{timeout:60000});
      if(id==='golden-temple')await page.waitForFunction(()=>window.__READY&&document.querySelector('#controls button'),{timeout:180000});
      if(['harbor','shabon','skyglider','ocean'].includes(id))await page.waitForFunction(()=>document.getElementById('loading')?.hidden||!!document.querySelector('[data-ww-mode=recording] video'),{timeout:60000});

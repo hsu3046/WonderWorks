@@ -12,7 +12,7 @@ export function mountExplorer(works: Work[], grid: HTMLElement, stop: () => void
   const empty = document.querySelector<HTMLElement>('#no-results')!;
   const cards = works.map(work => {
     const tags = flatten(work.tags);
-    const text = [work.id, work.number, work.title, ...work.variants.map(v=>v.name), ...tags].join(' ').toLowerCase();
+    const text = [work.id, work.number, work.title, ...(work.aliases ?? []), ...work.variants.map(v=>v.name), ...tags].join(' ').toLowerCase();
     return {el:document.getElementById('project-'+work.id)!, tags, text};
   });
   const valid = new Set(cards.flatMap(card => card.tags));

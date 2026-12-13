@@ -3,7 +3,7 @@ import {tagsById, validateTags, type Tags} from './tags.ts';
 import {published} from './published.ts';
 import {novemberStudies} from './november.ts';
 export interface Variant { id:string; name:string; image:string; path:string; preview:string; movie:string; }
-export interface Attribution { label: 'Inspired by' | 'Original code by' | 'Folding data by' | 'Models and motion by'; name:string; url:string; }
+export interface Attribution { label: 'Inspired by' | 'Original code by' | 'Folding data by' | 'Models and motion by' | 'Exhibition design by'; name:string; url:string; }
 export interface Project { id:string; number:string; title:string; subtitle:string; year:string; color:string; image:string; description:string; tech:string[]; specs:[string,string][]; attribution:Attribution | null; license:string; source:string; variants:Variant[]; }
 const original:Project[]=[
  {id:'shabon',attribution:{"label": "Original code by", "name": "@akakuma0219", "url": "https://x.com/akakuma0219"},number:'01',title:'Bubble Day',subtitle:'A breath of spring.',year:'2026',color:'#bdcca1',image:'/media/previews/shabon-hq.jpg',description:'A breeze, a hillside, and iridescent bubbles. Wander through a sunlit landscape and touch the world to send bubbles into the air.',tech:['Three.js','WebGL','GLSL','Procedural world'],specs:[["Controls", "Touch to blow bubbles · Drag to look around"], ["Rendering", "Water · Depth of field · Bloom and iridescence"], ["World", "Procedural terrain and vegetation"]],license:'Adapted from supplied original code · Original license not supplied',source:'/downloads/bubble-day-source.zip',variants:[{id:'shabon',movie:'/media/previews/shabon-hq.mp4',name:'Bubble Day',image:'/media/previews/shabon-hq.jpg',path:'/experiments/shabon/index.html',preview:'/experiments/shabon/index.html?preview=1'}]},
@@ -121,7 +121,7 @@ function study(entry: Omit<Project, 'year' | 'source' | 'image' | 'variants'>): 
     variants:[{id, name:title, image, movie:media + '.mp4', path, preview:path}]};
 }
 
-export type Work = Project & {tags: Tags; requiresWebGPU?:boolean; standalone?:boolean};
+export type Work = Project & {aliases?:readonly string[]; tags: Tags; requiresWebGPU?:boolean; standalone?:boolean};
 export const additions = published(original.length);
 export const projects: Work[] = [
   ...original.map(project => ({...project, requiresWebGPU:['ocean','afterglow','pendulum','kyoto'].includes(project.id), tags: tagsById[project.id]!})),

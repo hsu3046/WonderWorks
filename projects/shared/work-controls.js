@@ -75,6 +75,8 @@ const compact = {
 };
 const observed=new WeakSet();
 function bind(button) {
+  // Tour navigation already includes inline SVG arrows.
+  if(work==='lock-in-youth' && button.closest('nav'))return;
   // Aquarium already owns its SVG controls and state labels.
   if(work==='aquarium' && button.closest('#tank-controls'))return;
   if(observed.has(button))return;

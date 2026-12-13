@@ -175,3 +175,12 @@ body[data-ww-work=aquarium]:has(#tank-controls[hidden]) #ww-open {display:none}
 @media(max-height:540px) {
   body[data-ww-work=aquarium] #ww-open {top:10px}
 }
+
+/* Leave the tour's lighting, controls and fullscreen buttons in place. */
+body[data-ww-work=lock-in-youth] #ww-open {
+ left:max(20px,env(safe-area-inset-left));right:auto;top:max(20px,env(safe-area-inset-top));
+}
+body[data-ww-work=lock-in-youth]:is(.hidden,:has(output:not([hidden]))) #ww-open {display:none}
+@media(max-width:580px){
+ body[data-ww-work=lock-in-youth] #ww-open {left:max(14px,env(safe-area-inset-left));top:max(14px,env(safe-area-inset-top))}
+}
