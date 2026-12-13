@@ -60,3 +60,5 @@ Golden Temple — Original code by [@LexnLin](https://x.com/LexnLin) (Leon Lin),
 ORI (017) — Traditional paper crane lesson by AIB Inc. (GPL v3). Fold geometry adapted from [FoldLab](https://github.com/FoldLab/fold-spec) (MIT). Additional sources and licenses are listed in the standalone source archive.
 
 The November series credits @javpixel_art, @teddyaisi, @fuzzwaa, @tobi / Shopify, @akella, @yixiang6688, @mrdoob, @BlendiByl, @grgrdvrt and @ajc_builds. Pendulum includes mrdoob’s MIT implementation. Tension includes Adam Chernick’s MIT solver, weather definitions and adapted procedural branches, buds and leaves. The other local scenes, recordings and prints were made for Wonderworks by AIB Inc. Every standalone download includes the corresponding source notice. [Research and author links](../../docs/NOVEMBER-STUDIES.md)
+
+Kōenji · 17:23 (29) — Inspired by [@norio](https://x.com/norio/status/2131707015533871262). Station model, graphics, film and synthesised sound © 2026 AIB Inc. [Station plans and photo references](../november/koenji/SOURCE_NOTICE.md)

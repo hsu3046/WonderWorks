@@ -30,4 +30,29 @@ export const projects:Project[]=[
   variants:[{id:'origami', name:'ORI', image:'/media/previews/origami.jpg', movie:'', path:'/experiments/origami/index.html', preview:'/experiments/origami/index.html'}]
  },
  ...novemberStudies,
+  {
+    id: 'koenji',
+    number: '29',
+    title: 'Kōenji · 17:23',
+    subtitle: 'Late sunlight on the Chūō Line.',
+    category: 'STATION RUN',
+    color: '#e1ae76',
+    year: '2026',
+    attribution: {label: 'Inspired by', name: '@norio', url: 'https://x.com/norio/status/2131707015533871262'},
+    image: '/media/previews/koenji.jpg',
+    license: 'Local implementation: GNU GPL v3 · AIB Inc.',
+    source: '/downloads/koenji-source.zip',
+    variants: [{
+      id: 'koenji', name: 'Kōenji · 17:23', image: '/media/previews/koenji.jpg',
+      movie: '/media/previews/koenji.mp4', path: '/experiments/november/koenji/index.html',
+      preview: '/experiments/november/koenji/index.html',
+    }],
+    tech: ['Three.js', 'Instanced geometry', 'Web Audio'],
+    description:
+      'A train breaks the stillness at Kōenji. Turn from the sunset and run alongside the carriages to meet someone at the first door.',
+    specs: [
+      ['Running time', '30.35 seconds'],
+      ['Playback', 'Drag to look around · Scrub · Pause · Sound'],
+    ],
+  },
 ];

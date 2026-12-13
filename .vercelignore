@@ -23,3 +23,5 @@ projects/golden-temple/assets_audio
 
 **/.env.local
 **/.env.*.local
+
+/projects/november/koenji/local-assets/

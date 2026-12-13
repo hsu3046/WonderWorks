@@ -28,7 +28,8 @@ for(const [folder,name] of [['shabon','bubble-day'],['fish','ocean-shoal'],['jel
 }
 // Each November download can be built alone using the same multipage Vite config.
 const november = resolve(root, 'projects/november');
-for (const study of novemberStudies) {
+// The December station film also uses the November studio.
+for (const study of [...novemberStudies, { id: 'koenji' }]) {
  // Retain each independently published runtime and its own build instructions.
  const folders = [study.id];
  if (!existsSync(resolve(november,study.id,'package.json'))) folders.push('shared');
