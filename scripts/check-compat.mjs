@@ -23,7 +23,7 @@ async function recording(page,work) {
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth && document.documentElement.scrollHeight<=innerHeight+1));
 }
 try {
-  assert.deepEqual(works.map(p=>p.id),['ocean','pendulum','kyoto','afterglow']);
+  assert.deepEqual(works.map(p=>p.id).sort(),['afterglow','kyoto','ocean','pendulum']);
   for(const work of works) {
     const page=await browser.newPage();
     const requests=[];

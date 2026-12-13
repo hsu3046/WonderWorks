@@ -7,15 +7,15 @@ import {projects} from '../projects/gallery/src/catalog.ts';
 const root=resolve(import.meta.dirname,'../projects/gallery/dist'),html=await readFile(resolve(root,'index.html'),'utf8');
 // Lock the public order independently of the catalog so a merge cannot silently drop a work.
 const published = [
-  'ocean', 'lightning', 'pendulum',
-  'harbor', 'aquarium', 'pond',
-  'watershed', 'foliage', 'golden-temple',
-  'skyglider', 'canopy', 'tension',
-  'cocoon', 'membrane', 'crawler',
-  'jelly', 'bloom', 'shabon',
+  'watershed', 'kyoto', 'ocean',
+  'shabon', 'pendulum', 'christmas',
+  'aquarium', 'gyeongbokgung', 'tension',
+  'golden-temple', 'harbor', 'lightning',
+  'pond', 'foliage', 'skyglider',
+  'canopy', 'cocoon', 'membrane',
+  'crawler', 'jelly', 'bloom',
   'foil', 'prism', 'chroma',
-  'origami', 'christmas', 'dearly',
-  'gyeongbokgung', 'kyoto', 'lock-in-youth',
+  'origami', 'dearly', 'lock-in-youth',
   'koenji', 'cassette', 'cd-collection',
   'commerce-globe', 'afterglow', 'whiteout',
   'abduction', 'quarantine', 'last-train',

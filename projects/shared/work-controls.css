@@ -40,7 +40,7 @@ body[data-ww-work] :is(button[data-ww-icon],button[data-ww-close])::before {
   margin-inline-end:6px;
   pointer-events:none;
 }
-body[data-ww-work] :is(#chrome button,#controls button,#menu button,#ww-open,#ww-guide button,#settings-toggle,button.ww-compact) {
+body[data-ww-work] :is(#chrome button,#controls button,#menu button,#ww-open,#ww-guide button:not(.ww-editor *),#settings-toggle,button.ww-compact) {
   box-sizing:border-box;
   min-height:var(--ww-size);
   border:1px solid var(--ww-line);
@@ -58,7 +58,7 @@ body[data-ww-work] :is(#chrome button,#controls button,#menu button,#ww-open,#ww
   transition:background-color .15s, color .15s, border-color .15s;
 }
 body[data-ww-work] :is(#chrome button,#controls button,#menu button,button.ww-compact)[aria-pressed=true],
-body[data-ww-work] :is(#ww-open,#ww-guide button,button.ww-compact):hover {
+body[data-ww-work] :is(#ww-open,#ww-guide button:not(.ww-editor *),button.ww-compact):hover {
   color:#17191e;background:#fcf8ee;border-color:#17191e30;
 }
 body[data-ww-work] :is(#ww-open,button.ww-compact,#ww-guide #ww-actions button) {

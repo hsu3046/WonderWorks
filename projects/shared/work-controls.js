@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 // This layer is mounted only by the gallery. Each work owns its input handlers,
 // playback state and simulation. Never replace buttons or their event targets.
+import {mountPanel} from './scene-panel.js';
 const guide = document.querySelector('#ww-guide');
 const opener = document.querySelector('#ww-open');
 // Use browser restoration for gallery visits, and a real card anchor for direct links.
@@ -35,14 +36,15 @@ function collectHints(){
   for(const node of document.querySelectorAll(hints)){
     if(node.closest('dialog')||node.querySelector('button,input,a'))continue;
     node.classList.add('ww-instruction');
-    const text=[...node.childNodes].map(n=>n.textContent.trim()).filter(Boolean).join(' · ');
-    if(text)lines.add(text);
+    const text=node.innerText.trim().replace(/\s*\n+\s*/g,' · ');
+    if(text && !node.closest('[data-ww-work=lightning]'))lines.add(text);
   }
   if(work==='ocean' && document.body.dataset.wwMode!=='recording')lines.add('Move or swipe to scatter fish. Click for ripples. Drag to orbit. Scroll or use + / − to zoom. R resets the view and Space pauses.');
   tips.textContent=[...lines].join(' · ');
   tips.hidden=!lines.size;
 }
 collectHints();
+mountPanel(work,guide);
 window.addEventListener('load',collectHints,{once:true});
 if(work==='ocean' && document.body.dataset.wwMode!=='recording'){
   const settings=document.querySelector('details#settings');

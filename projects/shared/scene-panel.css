@@ -1,0 +1,75 @@
+/* The scene keeps its canvas and direct interaction surface. */
+body[data-ww-work=lightning] #app :is(header,.stage-label,footer,.fineprint),
+body[data-ww-work=pond] #ui :is(header,footer),
+body[data-ww-work=harbor] :is(header.hud,footer.hud),
+body[data-ww-work=skyglider] #ui :is(header,footer,.place,.flight-actions,.flight-progress),
+body[data-ww-work=foliage] #app :is(header,.botanical,.year-label,footer),
+body[data-ww-work=shabon] :is(#snd,#menuBtn),
+body[data-ww-work=lock-in-youth] #tools,
+body[data-ww-work=gyeongbokgung] main :is(header,footer),
+body[data-ww-work=golden-temple]>:is(#controls,#hud),
+body[data-ww-work] #chrome header :is(#number,#byline),
+body.ww-studio :is(body>header,#app>header,.world-bottom,.scene-caption,.specimen,.collection-caption,.card-caption,.stage-top,.stage-bottom,.desk-footer,.vertical,.reader-metadata,.reader-end,.scene-label,.browser-bar),
+body[data-ww-work=chroma] #app :is(.caption,footer),
+body[data-ww-work=foil] .workspace :is(header,.stage-footer),
+body[data-ww-work=crawler] .app-shell :is(.masthead,footer),
+body[data-ww-work=kyoto].ww-has-player :is(#stats,#transport),
+body[data-ww-work=watershed].ww-has-player>nav,
+body[data-ww-work] #ww-guide :is(.instrument-heading,.panel-heading:not(:has(button)),#settings .panel-heading,#settings>h2,#settings>p,#menu .mark,#menu .keys,#menu [data-act=fullscreen],#menu [data-act=resume],#tank-controls #full,#tank-controls #hide,#cinema,#list,.creator-credit,.stationery-title,.studio-title,.credit),
+body[data-ww-work] #ww-guide [hidden] {display:none!important}
+
+#ww-guide .ww-scene {display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:0 0 20px;min-width:0;pointer-events:auto}
+body[data-ww-work] #ww-guide .ww-scene>:not([hidden]),
+body[data-ww-work] #ww-guide .ww-scene :is(#dock,#tank-controls header,#tabs,#panel,#watch,.card,.studio-scroll,.studio-actions,.studio-footer,.send-area,.panel-actions,.actions):not([hidden]){
+  position:static!important;inset:auto!important;transform:none!important;opacity:1!important;visibility:visible!important;
+  pointer-events:auto!important;box-sizing:border-box;min-width:0;max-width:100%;height:auto;max-height:none;overflow:visible;
+  margin:0;padding:0;box-shadow:none;backdrop-filter:none;
+}
+body[data-ww-work] #ww-guide .ww-scene>:not(button,input,[hidden]) {width:100%;background:none;border:0;color:inherit}
+body[data-ww-work] #ww-guide .ww-scene>:is(button,a):not([hidden]) {padding:8px 12px;min-height:36px;width:auto}
+body[data-ww-work] #ww-guide .ww-scene :is(button,a,input,label,nav) {pointer-events:auto;max-width:100%;box-sizing:border-box}
+body[data-ww-work] #ww-guide .ww-scene :is(#controls,#session,.actions,.tools,nav,.journey-controls,.chips,.surface,.weather-options,.season-ticks,.moods,#weather,.view-actions,.stage-tools,.pill,.bottom-nav):not([hidden]){
+  display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:flex-start;white-space:normal;
+}
+body[data-ww-work] #ww-guide .ww-scene :is(.instruments,.console,#settings,#menu,#menu .card,#tank-controls,#dock,.transport):not([hidden]){
+  display:flex;flex-direction:column;gap:12px;align-items:stretch;max-width:100%;font:inherit;color:inherit;background:none;border:none;
+}
+#ww-guide .ww-scene :is(label,.surface,.readout,.timeline-top) {font:500 13px/1.5 var(--ww-type);color:inherit;display:flex;flex-wrap:wrap;align-items:center;gap:8px;justify-content:space-between}
+#ww-guide .ww-scene input[type=range] {width:100%;margin:4px 0 10px}
+#ww-guide .ww-scene :is(#controls,#session,.instruments,.console,.tools,#settings,#menu,#tank-controls) button:not([hidden]) {color:var(--ww-ink);font-size:12px;line-height:1.3;white-space:normal}
+body[data-ww-work] #ww-guide .ww-scene button[aria-pressed=true]:not(.ww-editor *) {background:#ffe6d4;color:#241e1b}
+#ww-guide .ww-scene button svg {max-width:22px;max-height:22px}
+#ww-guide .ww-scene :is(#readout,#hud,.readout,.telemetry) {font:500 12px/1.5 var(--ww-type);letter-spacing:normal;color:#ccc;white-space:normal}
+#ww-guide .ww-cathedral h3 {margin:14px 0 4px;padding-top:14px;border-top:1px solid #ffffff24;font:600 16px var(--ww-type)}
+#ww-guide .ww-cathedral label div {display:flex;flex-wrap:wrap;gap:5px}
+#ww-guide .ww-cathedral output {color:#ffb68c}
+body[data-ww-work=lightning] #ww-guide .instruments .surface {justify-content:space-between}
+body[data-ww-work=lightning] #ww-guide .instruments :is(label,input,.surface,.readout) {position:static;margin:0;padding:0;width:100%;height:auto}
+body[data-ww-work=lightning] #ww-guide .instruments input {height:22px}
+body[data-ww-work=lightning] #ww-guide .actions {display:contents}
+body[data-ww-work=lightning] #ww-guide #strike {height:38px;padding:6px 12px}
+body[data-ww-work=lightning] #ww-guide #strike :is(span,kbd) {display:none}
+body[data-ww-work=lightning] #ww-guide .instruments button {width:auto;height:auto;min-width:0}
+body[data-ww-work=lock-in-youth] #ww-guide aside {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+body[data-ww-work=lock-in-youth] #ww-guide aside button {white-space:normal}
+body[data-ww-work=lock-in-youth] #ww-guide :is(#prev,#next,#current,#day,#download) {position:static;transform:none}
+body[data-ww-work=gyeongbokgung] main,body[data-ww-work=gyeongbokgung] #stage {display:block;width:100%;height:100dvh;max-width:none;margin:0;padding:0}
+body[data-ww-work=gyeongbokgung] video#film {width:100%;height:100%;object-fit:contain}
+#ww-guide #chapters button {white-space:normal;text-align:left;display:flex;gap:8px;flex-wrap:wrap;width:100%}
+#ww-guide #plate img {max-width:100%}
+body.ww-studio :is(main,.workspace,.world,.app-shell,#app,.studio:not(aside)) {grid-template-columns:minmax(0,1fr);max-width:none}
+body.ww-studio:not([data-ww-work=crawler]) :is(main,.world,.workspace) {height:100dvh;min-height:0;margin:0;padding:0;display:block;width:100%;position:relative}
+body.ww-studio:not([data-ww-work=crawler]) #stage {position:absolute;inset:0;transform:none;width:100%;height:100%;max-width:none;max-height:none;margin:0;aspect-ratio:auto}
+body.ww-studio #ww-guide .ww-editor:not([hidden]) {display:block;border-radius:12px;padding:14px;background:#f7f5ef;color:#282820;font:14px/1.45 var(--ww-type);width:100%;overflow-wrap:anywhere}
+#ww-guide .ww-editor :is(p,a,small,output) {color:inherit;letter-spacing:normal;font-size:12px;line-height:1.45}
+#ww-guide .ww-editor :is(input,textarea,section,button,form,div) {min-width:0;max-width:100%;box-sizing:border-box}
+#ww-guide .ww-editor button {white-space:normal}
+#ww-guide .ww-editor :is(.panel-title,.panel-foot) {display:none}
+body[data-ww-work] #ww-guide .ww-scene button[aria-pressed=true]:not(.ww-editor *) {color:#241e1b!important}
+body[data-ww-work] #ww-guide .ww-scene button[aria-pressed=true]:not(.ww-editor *) span {color:inherit}
+body[data-ww-work] #ww-guide .ww-scene #fullscreen {display:none!important}
+body[data-ww-work=prism] :is(#ww-title,#ww-brand,#ww-back),
+body[data-ww-work=crawler] :is(#ww-title,#ww-brand,#ww-back){color:#fff;text-shadow:0 1px 5px #000b}
+body[data-ww-work=crawler] .app-shell {padding-top:122px}
+body[data-ww-work=crawler] #ww-guide .ww-editor {color:#eee;background:#171a17}
+body[data-ww-work=origami] footer {display:none!important}

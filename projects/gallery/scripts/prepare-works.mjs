@@ -72,7 +72,7 @@ import {projects,additions} from '../src/catalog.ts';
 import {escapeHTML} from '../src/render.ts';
 import {renderGuide} from '../src/discovery.ts';
 const shared=path.join(root,'shared');
-for(const file of ['loading.css','loading.js'])await cp(path.join(shared,file),path.join(output,'shared',file));
+for(const file of ['loading.css','loading.js','scene-panel.js','scene-panel.css'])await cp(path.join(shared,file),path.join(output,'shared',file));
 function withLoader(html,id){
  const marker=id==='lock-in-youth'?'<output role="status"':id==='crawler'?'id="scene-loader"':
     html.includes('id="loading"')?'id="loading"':html.includes('id="status"')&&
@@ -84,6 +84,9 @@ function withLoader(html,id){
    .replace('</body>','<script src="/experiments/shared/loading.js"></script></body>');
 }
 // The cathedral runs inside a separate document. Keep its timer nodes for the simulation.
+await patch('november/pendulum-runtime/settings.js','  gui.close();',`  gui.hide();
+  parent.dispatchEvent(new parent.CustomEvent('ww-cathedral-ready',{detail:{frame:window,gui}}));`);
+await patch('shabon/src/main.js','if (!fsEl() && !app.paused && app.ready) openMenu(true);','');
 const cathedral=path.join(output,'november/pendulum-runtime/index.html');
 await writeFile(cathedral,withLoader((await readFile(cathedral,'utf8'))
  .replace('<header>PENDULUM</header>','').replace('<p id="controls"','<p hidden style="display:none" id="controls"'),'pendulum'));
@@ -119,6 +122,6 @@ for(const project of projects)for(const variant of project.variants){
  const label=markup.includes('lang="ko"')?'설정':'Settings';
  const controls=`<button type="button" id="ww-open" aria-label="${label}" title="${label} (?)" aria-haspopup="dialog" aria-controls="ww-guide"></button>${renderGuide(project,variant)}<script type="module" src="/experiments/shared/work-controls.js"></script>`;
  await writeFile(file,withLoader(markup,variant.id).replace('<body',()=>`<body data-ww-work="${variant.id}"`)
-   .replace('</head>','<link rel="stylesheet" href="/signature.css"><link rel="stylesheet" href="/experiments/shared/work-controls.css"></head>')
+   .replace('</head>','<link rel="stylesheet" href="/signature.css"><link rel="stylesheet" href="/experiments/shared/work-controls.css"><link rel="stylesheet" href="/experiments/shared/scene-panel.css"></head>')
    .replace('</body>',()=>controls+'</body>'));
 }

@@ -122,15 +122,15 @@ try{
   assert.equal(requests.length,0);
   await motion('no-preference');
   await visiblePlaying();
-  const first='[data-project="ocean"]';
+  const first='[data-project="watershed"]';
   await activate(first+' .preview-hint');
   assert.ok(await page.$eval(first+' video',v=>v.paused));
-  assert.ok(await page.$eval('[data-project="lightning"] video',v=>!v.paused));
+  assert.ok(await page.$eval('[data-project="kyoto"] video',v=>!v.paused));
   await scrollTo('#project-cassette');
   await visiblePlaying();
   assert.equal(await page.$(first+' video'),null);
   await scrollTo('#projects');
-  await page.waitForSelector('[data-project="lightning"].video-ready');
+  await page.waitForSelector('[data-project="kyoto"].video-ready');
   assert.equal(await page.$(first+' video'),null);
   await activate(first+' .preview-hint');
   await visiblePlaying();

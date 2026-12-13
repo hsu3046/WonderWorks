@@ -40,6 +40,13 @@ try{
       if(!getComputedStyle(opener,'::before').maskImage.includes('svg'))list.push('missing icon');
       if(document.querySelector('a[href*="x.com/"],a[href*="patch.gg"],.original-view'))list.push('outgoing original');
       if(!opener.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)))list.push('guide covered');
+      // Test the closed scene, not just the gear's own hit area.
+      for(const node of document.querySelectorAll('button,input,textarea,summary,a')){
+        if(node.closest('#ww-signature,#ww-open,#ww-guide,dialog,.ww-screening,[role=alert],#restore-ui,.touch-steer,.helm-pad'))continue;
+        if(document.body.dataset.wwWork==='afterglow'&&node.closest('#sound,#start,footer.chrome'))continue;
+        if(node.checkVisibility({opacityProperty:true,visibilityProperty:true})&&node.getBoundingClientRect().width)
+          list.push('outside panel: '+(node.id||node.outerHTML.slice(0,70)));
+      }
       for(const element of document.querySelectorAll('button,a,summary,input')){
         if(element===opener||!element.checkVisibility({opacityProperty:true,visibilityProperty:true}))continue;
         const b=element.getBoundingClientRect();

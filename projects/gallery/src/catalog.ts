@@ -81,7 +81,7 @@ const original:Project[]=[
     description:'Find an owl among the leaves. Watch its feathers shift and listen for the sounds of the forest around it.',
     tech:['Three.js','WebGL2','Web Audio'],
     specs:[['Scene','18-second loop · Procedural owl'],['Controls','Tap to enable sound · Space to pause']],
-    attribution:null, license:'Code: GNU GPL v3 · AIB Inc.',
+    attribution:{label:'Original code by',name:'AIB Inc.',url:'https://www.aib.vote/'}, license:'Code: GNU GPL v3 · AIB Inc.',
   }),
   study({
     id:'christmas', number:'32', title:'Santa’s Visit — A Pop-Up Book', subtitle:'A paper village unfolds on Christmas Eve.',
@@ -129,15 +129,15 @@ const registry: Work[] = [
 ];
 // Each line is a desktop triptych. Keep accession numbers independent of placement.
 const hanging = [
-  'ocean', 'lightning', 'pendulum',
-  'harbor', 'aquarium', 'pond',
-  'watershed', 'foliage', 'golden-temple',
-  'skyglider', 'canopy', 'tension',
-  'cocoon', 'membrane', 'crawler',
-  'jelly', 'bloom', 'shabon',
+  'watershed', 'kyoto', 'ocean',
+  'shabon', 'pendulum', 'christmas',
+  'aquarium', 'gyeongbokgung', 'tension',
+  'golden-temple', 'harbor', 'lightning',
+  'pond', 'foliage', 'skyglider',
+  'canopy', 'cocoon', 'membrane',
+  'crawler', 'jelly', 'bloom',
   'foil', 'prism', 'chroma',
-  'origami', 'christmas', 'dearly',
-  'gyeongbokgung', 'kyoto', 'lock-in-youth',
+  'origami', 'dearly', 'lock-in-youth',
   'koenji', 'cassette', 'cd-collection',
   'commerce-globe', 'afterglow', 'whiteout',
   'abduction', 'quarantine', 'last-train',
