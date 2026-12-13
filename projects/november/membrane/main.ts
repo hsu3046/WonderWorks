@@ -28,6 +28,7 @@ run(() => {
     rng = random(seed),
     nodes: Node[] = [],
     restArea = 0,
+    stretch = 0,
     tear = -1,
     held = -1,
     tilting = false,
@@ -117,6 +118,7 @@ run(() => {
   const organelles: { node: number; radius: number; r: number; a: number; kind: number }[] = [];
   function reset() {
     rng = random(seed);
+    stretch = 0;
     tear = -1;
     held = -1;
     age = 0;
@@ -362,6 +364,14 @@ run(() => {
         ctx.stroke();
       }
     }
+    if (held >= 0 || tear >= 0) {
+      const grip = nodes[held >= 0 ? held : tear]!;
+      ctx.beginPath();
+      ctx.arc(at(grip.x), at(-grip.y), 16 + 9 * stretch, 0, Math.PI * 2);
+      ctx.strokeStyle = tear >= 0 || stretch > .8 ? '#a73550' : '#522d65';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+    }
     if (tear >= 0) {
       const n = nodes[tear]!,
         a = (2 * Math.PI * tear) / N,
@@ -385,7 +395,9 @@ run(() => {
     }
     ctx.restore();
     map.needsUpdate = true;
-    setReadout('Cell ' + seed + ' · ' + (tear < 0 ? 'Alive' : 'Ruptured'));
+    setReadout(tear >= 0 ? 'Membrane ruptured · Cell contents leaking out'
+      : held >= 0 ? 'Pull distance · ' + Math.round(stretch*100) + '% of rupture threshold'
+      : 'Elastic membrane · Pull the edge and release to see it recover');
   }
   const plane = new T.Plane();
   function local(x: number, y: number) {
@@ -417,6 +429,7 @@ run(() => {
         pinch = Math.hypot(a![0] - b![0], a![1] - b![1]);
         return;
       }
+      stretch = 0;
       const p = local(x, y);
       tx = p.x;
       ty = p.y;
@@ -449,7 +462,8 @@ run(() => {
         const p = local(x, y);
         tx = p.x + grabOffsetX;
         ty = p.y + grabOffsetY;
-        if (Math.hypot(p.x - grabStartX, p.y - grabStartY) > 2.95) split(held);
+        stretch = Math.min(1,Math.hypot(p.x - grabStartX, p.y - grabStartY) / 2.95);
+        if (stretch >= 1) split(held);
       }
     },
     end: (_x, _y, id) => {
@@ -488,7 +502,7 @@ run(() => {
     if (e.key === '-') zoom = clamp(zoom / 1.12, 0.62, 2.2);
     if (e.key === '0') zoom = 1;
   });
-  instructions('Pull the cell · Double-click to tear · Drag outside to tilt');
+  instructions('Stretch and release to test elasticity · Pull farther to rupture · Drag outside to tilt');
   reset();
   draw();
   let budget = 0;

@@ -10,7 +10,7 @@ function petal(length:number,width:number,curl:number):T.BufferGeometry {
   const vertices:number[]=[],indices:number[]=[],uvs:number[]=[];
   for(let y=0;y<=12;y++)for(let x=0;x<=8;x++){
     const t=y/12,u=x/8*2-1,w=Math.pow(Math.sin(Math.PI*t),.5)*width;
-    vertices.push(u*w,(1-Math.cos(t*Math.PI*.7))*curl+u*u*.035+Math.sin(u*8+t*4)*.004*t,t*length);uvs.push(x/8,t);
+    vertices.push(u*w,(1-Math.cos(t*Math.PI*.7))*curl+u*u*width*.29*Math.sin(Math.PI*t)+Math.sin(u*8+t*4)*width*.05*t*(1-t),t*length);uvs.push(x/8,t);
   }
   for(let y=0;y<12;y++)for(let x=0;x<8;x++){const a=y*9+x;indices.push(a,a+9,a+1,a+1,a+9,a+10);}
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(vertices,3));g.setIndex(indices);g.setAttribute('uv',new T.Float32BufferAttribute(uvs,2));g.computeVertexNormals();return g;
@@ -40,20 +40,21 @@ function blossom(species:number,opening=0):T.BufferGeometry{
         // Six broad upright petals close gently around an open tulip cup.
         for(let y=0;y<=12;y++)for(let x=0;x<=8;x++){
           const t=y/12,u=x/8*2-1;
-          const radius=species===0?.025+.28*Math.sin(t*Math.PI*.60):.045+.135*Math.pow(Math.sin(Math.PI*t*.84),.72)+opening*.022*t*t;
+          const radius=species===0?.018+(.263-.045*layer)*Math.sin(t*Math.PI*(.49+.045*layer))+.036*t**4*(1-layer/5):.045+.135*Math.pow(Math.sin(Math.PI*t*.84),.72)+opening*.022*t*t;
           // Rounded tips drop at the petal edges instead of a flat cut rim.
-          const angle=u*(species===0?.60:(.48+.62*Math.sin(t*Math.PI*.65)));
-          const height=species===0?t*(.30+layer*.065)-.052*t*t*t+Math.sin(u*5+i)*.013*t*t:t*(.59-.075*Math.pow(Math.abs(u),2.4))-opening*.025*t*t+Math.sin(u*4+i*1.9)*.009*t*t;
+          const angle=u*(species===0?(.24+.24*Math.sin(t*2.1)+layer*.091):(.48+.62*Math.sin(t*Math.PI*.65)));
+          const height=species===0?t*(.346+layer*.012)-(.085-.015*layer)*t**4-.052*u*u*t*t+.012*Math.sin(u*5+i)*t*t:t*(.59-.075*Math.pow(Math.abs(u),2.4))-opening*.025*t*t+Math.sin(u*4+i*1.9)*.009*t*t;
           vertices.push(Math.sin(angle)*radius,height,Math.cos(angle)*radius);uvs.push(x/8,t);
         }
         for(let y=0;y<12;y++)for(let x=0;x<8;x++){const a=y*9+x;indices.push(a,a+9,a+1,a+1,a+9,a+10);}
-        g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(vertices,3));g.setIndex(indices);g.setAttribute('uv',new T.Float32BufferAttribute(uvs,2));g.computeVertexNormals();g.scale(scale,scale,scale);
+        g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(vertices,3));g.setIndex(indices);g.setAttribute('uv',new T.Float32BufferAttribute(uvs,2));g.computeVertexNormals();if(species===2)g.scale(scale,scale,scale);
       }else{
         g=petal(.31*scale,([.135,.039,.13,.068][species]!)*scale,([.13,.026,.13,.115][species]!)*scale);
-        g.rotateX(-layer*(species===3?.115:.19));
+        g.rotateX(-layer*(species===3?.115:.19)+.12*(rand(i+layer*33)-.5));
+        g.scale(.92+.16*rand(i+7),1,.91+.18*rand(i+31));
       }
-      if(species===0){const v=.86+rand(i+layer*13)*.28;g.scale(v,1,v);g.rotateX((rand(i+layer*9)-.5)*.27);g.rotateZ((rand(i+layer*17)-.5)*.16);}
-      g.rotateY(i/count*Math.PI*2+layer*(species===2?Math.PI/3:.6));g.translate(0,layer*(species===0?.044:.024),0);
+      if(species===0){const v=.95+rand(i+layer*13)*.10;g.scale(v,1,v);g.rotateX((rand(i+layer*9)-.5)*.27);g.rotateZ((rand(i+layer*17)-.5)*.16);}
+      g.rotateY(i/count*Math.PI*2+layer*(species===2?Math.PI/3:.6));g.translate(0,layer*(species===0?.004:.024),0);
       // Inner whorls deepen continuously; each petal fades softly toward its tip.
       const colors:number[]=[],depths:number[]=[];
       for(let y=0;y<=12;y++)for(let x=0;x<=8;x++){
@@ -67,7 +68,8 @@ function blossom(species:number,opening=0):T.BufferGeometry{
         const tulipDepth=Math.pow(1-t,.65+rand(seed+43)*1.5)*(.32+rand(seed+17)*.35)+streak*Math.sin(Math.PI*t)*(.16+rand(seed+29)*.26);
         const depth=layered?Math.min(1,whorl*.83+Math.pow(1-t,1.4)*.27):species===2?Math.min(.85,tulipDepth):Math.pow(1-t,1.35)*.52;
         depths.push(depth);
-        const light=1-depth*.30-.018*Math.cos(u*Math.PI*6)*(1-t);
+        const vein=Math.sin((u+.04*Math.sin(t*4+i))*Math.PI*8);
+        const light=1-depth*.4-.035*vein*(1-t)-.08*u*u*(1-t)+.035*t*t;
         colors.push(light,light*(1-depth*.13),light*(1-depth*.06));
       }
       g.setAttribute('color',new T.Float32BufferAttribute(colors,3));g.setAttribute('petalDepth',new T.Float32BufferAttribute(depths,1));pieces.push(g);
@@ -96,8 +98,8 @@ function petalGrain():T.CanvasTexture {
   ctx.putImageData(data,0,0);const texture=new T.CanvasTexture(canvas);return texture;
 }
 function curvedStem():T.BufferGeometry {
-  const curve=new T.QuadraticBezierCurve3(new T.Vector3(0,-.5,0),new T.Vector3(.16,0,.045),new T.Vector3(0,.5,0));
-  return new T.TubeGeometry(curve,12,.009,5,false);
+  const curve=new T.QuadraticBezierCurve3(new T.Vector3(0,-.5,0),new T.Vector3(.08,0,.025),new T.Vector3(0,.5,0));
+  return new T.TubeGeometry(curve,12,.016,5,false);
 }
 // One instanced centre per flower; botanical parts share the bloom transform.
 function flowerCentre(tulip:boolean):T.BufferGeometry {
@@ -129,7 +131,7 @@ function flowerCentre(tulip:boolean):T.BufferGeometry {
   }
   const geometry=mergeGeometries(parts);parts.forEach(g=>g.dispose());return geometry;
 }
-const bouquetSizes=[32,38,22,30] as const;
+const bouquetSizes=[20,32,22,24] as const;
 interface Bloom {position:T.Vector3;rotation:T.Quaternion;scale:number;target:T.Vector3;ink:T.Color;colour:T.Color;}
 export class Garden {
   private renderer:T.WebGLRenderer;
@@ -167,7 +169,7 @@ export class Garden {
   private viewPosition=new T.Vector3(5,3.3,8);
   private viewTarget=new T.Vector3(0,-.1,0);
   private pointer:{x:number;y:number;id:number}|null=null;
-  private material=new T.MeshPhysicalMaterial({roughness:.72,side:T.DoubleSide,vertexColors:true,sheen:.3,sheenColor:'#ffe9df',sheenRoughness:.8,transmission:.025,thickness:.025,ior:1.32});
+  private material=new T.MeshPhysicalMaterial({roughness:.72,side:T.DoubleSide,vertexColors:true,sheen:.3,sheenColor:'#ffe9df',sheenRoughness:.8,transmission:0,thickness:.025,ior:1.32});
   private grain=petalGrain();
   private tulipMaterial=new T.MeshPhysicalMaterial({roughness:.67,metalness:0,side:T.DoubleSide,vertexColors:true,transmission:.16,thickness:.035,ior:1.35,sheen:.25,sheenColor:'#fff2e5',sheenRoughness:.85,bumpMap:this.grain,bumpScale:.012});
   private centerMaterial=new T.MeshStandardMaterial({vertexColors:true,roughness:.83});
@@ -183,7 +185,7 @@ export class Garden {
     this.renderer.setClearColor('#f6f4ec',0);
     this.renderer.outputColorSpace=T.SRGBColorSpace;this.renderer.toneMapping=T.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.05;
     const pmrem=new T.PMREMGenerator(this.renderer),room=new RoomEnvironment();
-    this.environment=pmrem.fromScene(room,.08);this.scene.environment=this.environment.texture;this.scene.environmentIntensity=.55;room.dispose();pmrem.dispose();
+    this.environment=pmrem.fromScene(room,.08);this.scene.environment=this.environment.texture;this.scene.environmentIntensity=.40;room.dispose();pmrem.dispose();
     this.material.bumpMap=this.grain;this.material.bumpScale=.006;this.leafMaterial.bumpMap=this.grain;this.leafMaterial.bumpScale=.008;
     this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=T.PCFShadowMap;host.append(this.renderer.domElement);
     this.camera.position.copy(this.viewPosition);this.camera.lookAt(this.viewTarget);
@@ -191,7 +193,7 @@ export class Garden {
     this.scene.add(new T.HemisphereLight('#fff9e9','#8b927e',1.1));
     const light=new T.DirectionalLight('#fff5e9',2.1);light.position.set(-4,8,5);light.castShadow=true;light.shadow.mapSize.set(2048,2048);light.shadow.camera.left=-6;light.shadow.camera.right=6;light.shadow.camera.top=6;light.shadow.camera.bottom=-6;light.shadow.normalBias=.025;light.shadow.bias=-.0003;light.shadow.radius=4;this.scene.add(light);
     const fill=new T.DirectionalLight('#e8eaf8',.65);fill.position.set(5,2,-3);this.scene.add(fill);
-    this.ground=new T.Mesh(new T.PlaneGeometry(200,200),new T.ShadowMaterial({opacity:.025}));this.ground.rotation.x=-Math.PI/2;this.ground.position.y=-2.15;this.ground.receiveShadow=true;this.scene.add(this.ground);
+    this.ground=new T.Mesh(new T.PlaneGeometry(200,200),new T.ShadowMaterial({opacity:.085}));this.ground.rotation.x=-Math.PI/2;this.ground.position.y=-2.15;this.ground.receiveShadow=true;this.scene.add(this.ground);
     this.flowers=new T.InstancedMesh(blossom(0),this.material,this.countMax);
     this.hearts=new T.InstancedMesh(flowerCentre(false),this.centerMaterial,this.countMax);
     this.stems=new T.InstancedMesh(new T.CylinderGeometry(.008,.012,1,4),this.stemMaterial,this.countMax);
@@ -199,7 +201,7 @@ export class Garden {
     this.leaves=new T.InstancedMesh(leaf,this.leafMaterial,this.countMax*2);
     this.modules=new T.InstancedMesh(new T.PlaneGeometry(1,1),this.tileMaterial,this.countMax);
     for(const mesh of [this.flowers,this.hearts,this.stems,this.leaves,this.modules]){mesh.frustumCulled=false;mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);this.scene.add(mesh);}
-    this.flowers.castShadow=true;this.stems.castShadow=true;this.leaves.castShadow=true;this.scene.add(this.props);
+    this.flowers.receiveShadow=true;this.flowers.castShadow=true;this.stems.castShadow=true;this.leaves.castShadow=true;this.scene.add(this.props);
     this.observer=new ResizeObserver(()=>this.resize());this.observer.observe(host);
     const opts={signal:this.abort.signal};
     host.addEventListener('pointerdown',e=>{if(e.isPrimary&&e.button===0)this.pointer={x:e.clientX,y:e.clientY,id:e.pointerId};},opts);
@@ -241,7 +243,7 @@ export class Garden {
     this.blooms=[];const qrWidth=5.6,step=qrWidth/this.size;
     const extraWhites=new Set<number>();
     if(state.template===0||state.template===1){
-      const limit=state.template===0?32:38;
+      const limit=bouquetSizes[state.template];
       for(let offset=0;offset<limit&&extraWhites.size<3;offset++){
         const candidate=(5+offset*11)%limit;
         if(rand(candidate+74+state.template*19)<.9)extraWhites.add(candidate);
@@ -249,13 +251,13 @@ export class Garden {
     }
     for(let i=0;i<this.count;i++){
       const visible=bouquetSizes[state.template]!;
-      const a=i*2.399963,ratio=((i%visible)+.5)/visible,j=indices[i]!;
+      const a=i*2.399963+.13*(rand(i+80)-.5),ratio=((i%visible)+.5)/visible,j=indices[i]!;
       const elevation=Math.acos(1-ratio*.98);
-      const radius=[1.42,1.58,1.35,1.46][state.template]!;
+      const radius=[1.42,1.58,1.35,1.46][state.template]!*(.94+.12*rand(i+39));
       const pos=new T.Vector3(Math.sin(elevation)*Math.cos(a)*radius,Math.cos(elevation)*[1.45,1.55,1.58,1.48][state.template]!-.15+(rand(i+7)-.5)*.28,Math.sin(elevation)*Math.sin(a)*radius);
-      let scale=[1.65,1.45,1.55,1.6][state.template]!+rand(i)*(state.template===0?.33:.25);
+      let scale=[1.43,1.29,1.55,1.4][state.template]!+rand(i)*(state.template===0?.33:.25);
       // Gently face outer blooms away from the bouquet centre.
-      const normal=new T.Vector3(pos.x*.53,1,pos.z*.53).normalize();
+      const normal=new T.Vector3(pos.x*.82,.9,pos.z*.82).normalize();
       const q=new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),normal);
       q.multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),a));
       q.multiply(new T.Quaternion().setFromEuler(new T.Euler((rand(i+30)-.5)*.25,0,(rand(i+11)-.5)*.25)));

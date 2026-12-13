@@ -137,12 +137,12 @@ const entries: Study[] = [
     id: 'membrane',
     number: '26',
     title: 'Membrane',
-    subtitle: 'Pull on the edge of a microscopic world.',
+    subtitle: 'How far can a cell stretch before it tears?',
     color: '#c5a0d0',
     author: '@grgrdvrt',
     tech: ['Three.js', 'Spring membrane', 'Microscope slide'],
     description:
-      'A purple cell breathes on a microscope slide. Stretch its membrane or tear the edge and watch the contents spill into the surrounding fluid.',
+      'Explore elasticity and rupture in a simulated cell. Pull gently and release to see the membrane recover. Pull past its limit and watch particles escape through the tear.',
     specs: [
       ['Interaction', 'Grab · Stretch · Rupture'],
       ['Microscope', 'Tilt · Zoom · Generate a cell'],

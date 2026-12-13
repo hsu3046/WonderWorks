@@ -62,13 +62,15 @@ run(() => {
   });
   const dark = material('#101213', 0.75, 0.06),
     hub = material('#82868a', 0.27, 0.65);
-  const rib = new T.BoxGeometry(0.088, 0.011, 0.016);
+  const rib = new T.BoxGeometry(0.079, 0.004, 0.006);
   const transform = new T.Matrix4();
   // Recycle offscreen cases. Only the visible neighbourhood needs a texture.
   const tab = new T.BoxGeometry(0.029, 0.017, 0.019);
   // Shared machined parts, with only the printed face unique to each album.
   const groove = new T.TorusGeometry(0.616, 0.016, 6, 96);
-  const pin = new T.CylinderGeometry(0.043, 0.043, 0.14, 10);
+  const pin = new T.CylinderGeometry(.014,.014,.112,16);
+  const collar = new T.CylinderGeometry(.028,.028,.065,20);
+  const rail = material('#272a2d',.38,.18);
   const rings = [0.102, 0.131, 0.601].map((r) => new T.TorusGeometry(r, 0.006, 5, 72));
   const disc = new T.RingGeometry(0.096, 0.605, 112);
   const uv = disc.attributes.uv!,
@@ -84,9 +86,9 @@ run(() => {
     const well = mesh(group, groove, dark, 0.058, 0, 0.071);
     well.scale.z = 0.6;
     for (const s of [-1, 1]) {
-      mesh(group, pin, edge, -0.734, s * 0.55, 0.14);
+      mesh(group, pin, hub, -.73, s*.601, .155);
 
-      box(group, dark, -0.66, s * 0.61, 0.085, 0.11, 0.08, 0.11);
+      box(group, rail, -.704, s*.65, .109, .084, .032, .098);
     }
     const ink = new T.MeshPhysicalMaterial({
       map: print(wrap(albumAt(i, 0))),
@@ -108,18 +110,20 @@ run(() => {
       );
     }
     group.add(tabs);
+    box(group,rail,-.658,0,.078,.115,1.26,.074);
     const lid = new T.Group();
     group.add(lid);
     lid.position.set(-0.73, 0, 0.155);
     box(lid, plastic, 0.735, 0, 0, 1.47, 1.32, 0.026);
     for (const s of [-1, 1]) {
+      mesh(lid,collar,edge,0,s*.595,0);
       box(lid, edge, 0.735, s * 0.653, -0.017, 1.47, 0.021, 0.06);
       box(lid, edge, 0.735 + s * 0.727, 0, -0.017, 0.025, 1.31, 0.06);
       box(lid, edge, 1.428, s * 0.43, -0.026, 0.052, 0.08, 0.058);
     }
     const ribs = new T.InstancedMesh(rib, edge, 27);
     for (let j = 0; j < ribs.count; j++)
-      ribs.setMatrixAt(j, transform.makeTranslation(0.055, -0.615 + j * 0.047, 0.016));
+      ribs.setMatrixAt(j, transform.makeTranslation(0.061, -0.546 + j * 0.042, 0.015));
     lid.add(ribs);
     group.userData.album = albumAt(i, 0);
     return { group, lid, ink };

@@ -79,11 +79,11 @@ run(async () => {
   grain.colorSpace = T.SRGBColorSpace;
   for (const map of [grain, normals]) {
     map.wrapS = map.wrapT = T.RepeatWrapping;
-    map.repeat.set(1, 1);
+    map.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
   }
   bark.map = grain;
   bark.normalMap = normals;
-  bark.normalScale.set(0.7, 0.7);
+  bark.normalScale.set(1.15, 1.15);
   const garden = grow(innerWidth < 620 ? 0.48 : 0.72);
   twigs.add(new T.Mesh(garden.merged, bark));
   leaf.side = T.DoubleSide;
@@ -114,18 +114,26 @@ run(async () => {
     for (let j = 0; j < 6; j++)
       oval(group, material('#bc8b52'), 0.013 * Math.sin(j), -0.051 + j * 0.009, 0.038, 0.007, 0.003, 0.002);
     const legs: T.Group[] = [];
+    const joint = material(i ? "#ba8750" : "#92643f", .48);
     for (const s of [-1, 1])
       for (let j = 0; j < 4; j++) {
         const leg = new T.Group();
         group.add(leg);
-        const a = point(s * 0.012, 0.016 - j * 0.008, 0.019),
-          b = point(s * (0.04 + j * 0.003), 0.051 - j * 0.027, 0.046),
-          c = point(s * (0.077 + j * 0.005), 0.083 - j * 0.052, 0);
-        rod(leg, chitin, a, b, 0.004, 0.003);
-        rod(leg, chitin, b, c, 0.003, 0.0011);
+        const y = .016 - j * .008, reach = [.125,.062,-.038,-.123][j]!;
+        const a = point(s*.012,y,.019);
+        const b = point(s*.029,y+reach*.13,.031);
+        const c = point(s*(j===1||j===2?.081:.066),y+reach*.57,.064);
+        const d = point(s*(j===1||j===2?.112:.091),y+reach*.88,.021);
+        const foot = point(d.x+s*.016,y+reach,0);
+        rod(leg,chitin,a,b,.0046,.004);
+        rod(leg,chitin,b,c,.004,.0033);
+        rod(leg,chitin,c,d,.0032,.002);
+        rod(leg,chitin,d,foot,.002,.0008);
+        oval(leg,joint,c.x,c.y,c.z,.0044,.005,.0044);
+        oval(leg,chitin,d.x,d.y,d.z,.0027,.003,.0027);
         legs.push(leg);
       }
-    return { group, legs, node: 0, path: [] as number[], wait: 0 };
+    return { group, legs, node: 0, path: [] as number[], stride: 0, speed: 0 };
   });
   let version: Version = 'dawn',
     seed = 32,
@@ -206,6 +214,7 @@ run(async () => {
       s.node = i ? web.segments[web.spiral[Math.floor(web.spiral.length * 0.6)]!]!.a : home;
       s.group.position.fromArray(web.position, s.node * 3);
       s.path = [];
+      s.speed = 0;
       s.group.visible = !!look.spider;
     });
   }
@@ -242,7 +251,7 @@ run(async () => {
       web.grabbed = hit.node;
       for (const s of spiders) {
         s.path = web.path(s.node, hit.node);
-        s.wait = 0;
+        if (s.path.length > 1) s.path.shift();
       }
       target.fromArray(web.position, hit.node * 3);
       plane.constant = -target.z;
@@ -273,10 +282,42 @@ run(async () => {
   const dst = new T.Vector3(),
     beadPosition = new T.Vector3(),
     delta = new T.Vector3();
+  // Recheck support only when silk breaks. A loose fragment can retain live edges.
+  function recoverFooting() {
+    const supported = web.pinned.slice();
+    const queue: number[] = [];
+    supported.forEach((pin, i) => { if (pin) queue.push(i); });
+    for (const i of queue) {
+      for (const edge of web.around[i]!) {
+        const link = web.segments[edge]!;
+        if (!link.alive) continue;
+        const j = link.a === i ? link.b : link.a;
+        if (supported[j]) continue;
+        supported[j] = 1;
+        queue.push(j);
+      }
+    }
+    for (const spider of spiders) {
+      const goal = spider.path.at(-1);
+      if (!supported[spider.node]) {
+        let nearest = Infinity;
+        for (const i of queue) {
+          const distance = dst.fromArray(web.position, i * 3).distanceToSquared(spider.group.position);
+          if (distance < nearest) {
+            spider.node = i;
+            nearest = distance;
+          }
+        }
+      }
+      // A route may cross a broken link even if both endpoints still have support.
+      spider.path = goal !== undefined && supported[goal] ? web.path(spider.node, goal).slice(1) : [];
+    }
+  }
   animate(renderer, scene, camera, (dt, seconds) => {
     elapsed += dt;
     web.wind = LOOKS[version].wind * (0.8 + 0.3 * Math.sin(elapsed * 0.78));
     web.step(dt, 7);
+    if (web.snapped.length) recoverFooting();
     damage += web.snapped.length;
     web.snapped.length = 0;
     let k = 0;
@@ -303,19 +344,28 @@ run(async () => {
       dst.fromArray(web.position, next * 3);
       dst.z += 0.008;
       delta.copy(dst).sub(s.group.position);
-      if (s.path.length) {
-        const length = delta.length();
-        if (length < 0.009) {
-          s.node = next;
-          s.path.shift();
-        } else {
-          s.group.position.addScaledVector(delta, Math.min(1, (dt * 0.46) / length));
-          s.group.rotation.z = Math.atan2(-delta.x, delta.y);
-        }
-      } else s.group.position.copy(dst);
-      s.legs.forEach(
-        (l, i) => (l.rotation.z = s.path.length ? 0.11 * Math.sin(elapsed * 35 + (i * Math.PI) / 2) : 0),
-      );
+      const length = delta.length();
+      const moving = s.path.length > 0;
+      if (moving && length < .006) {
+        s.node = next;
+        s.path.shift();
+      }
+      const angle = Math.atan2(-delta.x,delta.y)-s.group.rotation.z;
+      const turn = Math.atan2(Math.sin(angle), Math.cos(angle));
+      if (moving && length > .006) s.group.rotation.z += turn * (1-Math.exp(-dt*13));
+      const pace = moving ? .38 * (1-.55*Math.abs(turn)/Math.PI) : 0;
+      s.speed = T.MathUtils.damp(s.speed,pace,8,dt);
+      // Newly detached nodes can fall. Never teleport the body to an idle anchor.
+      const travel = Math.min(length,dt*(moving ? s.speed : Math.min(.46,length*14)));
+      if(length>0) s.group.position.addScaledVector(delta,travel/length);
+      s.stride += travel*63;
+      s.legs.forEach((leg,i)=>{
+        const side=i<4?-1:1;
+        const phase=s.stride+Math.PI*((i+Math.floor(i/4))%2)+(i%4)*.29;
+        const amount=s.speed/.38;
+        leg.rotation.z=side*.125*Math.sin(phase)*amount;
+        leg.rotation.y=-side*.11*Math.max(0,Math.cos(phase))*amount;
+      });
     }
     if (reveal) {
       orbitTime += seconds;

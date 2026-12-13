@@ -1,10 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
-// All exports have a 2.2-unit nose-to-tail length, but very different body volumes.
-// One individual per asset, using authored colors only. The silver/red form stays large.
+// Scale is relative to the pond controller's 2.2-unit reference length.
 export const fishSpecies = [
- {name:'jikin',scale:[.46,.52]},
- {name:'tosakin',scale:[.17,.21]},
- {name:'ryukin',scale:[.16,.20]},
- {name:'shubunkin',scale:[.28,.30]},
- {name:'aib-goldfish-v5',scale:[.18,.22]},
+ {name:'koi_kohaku',scale:[.46,.52]},
+ {name:'oranda',scale:[.17,.21]},
+ {name:'koi_ogon',scale:[.31,.36]},
+ {name:'koi_showa',scale:[.35,.40]},
+ {name:'shubunkin',scale:[.20,.23]},
 ] as const;

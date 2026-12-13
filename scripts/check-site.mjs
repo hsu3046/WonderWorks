@@ -14,7 +14,7 @@ const published = [
 ];
 assert.deepEqual(projects.map(p=>p.id),published,'Published works in gallery order');
 assert.deepEqual(projects.map(p=>p.number),Array.from({length:36},(_,i)=>String(i+1).padStart(2,'0')));
-assert.ok(html.includes('collection of '+projects.length+' interactive artworks'));
+assert.match(html,/anyone can use AI to create a masterpiece of their own/);
 assert.deepEqual(Array.from(html.matchAll(/class="artwork-open" href="([^"]+)" data-work="([^"]+)"/g),m=>[m[2],m[1]]),
  projects.map(p=>[p.id,p.variants[0].path]),'Artwork destinations and order');
 assert.deepEqual(Array.from(html.matchAll(/class="project-card reveal" id="project-([^"]+)"/g),m=>m[1]),published,'Card order');

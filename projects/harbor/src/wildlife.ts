@@ -110,14 +110,54 @@ export function createWildlife(scene:T.Scene,waterMesh:T.Mesh<T.BufferGeometry,T
   gl_FragColor.a*=1.-max(shoalWindow*.25,whaleWindow*.27);`);water.transparent=true;water.needsUpdate=true;
  const whale=new T.Group();whale.name='Humpback';whale.rotation.order='YXZ';whale.scale.setScalar(WHALE_SCALE);scene.add(whale);
  const skin=new T.MeshStandardMaterial({vertexColors:true,roughness:.25,metalness:.025,side:T.DoubleSide}),finMat=new T.MeshStandardMaterial({color:0x334c52,roughness:.3,side:T.DoubleSide});
- whale.add(new T.Mesh(whaleGeometry(),skin));
+ const body=whaleGeometry();
+ whale.add(new T.Mesh(body,skin));
+ const vertices=body.getAttribute('position'),rest=vertices.array.slice();
+ if(vertices instanceof T.BufferAttribute)vertices.setUsage(T.DynamicDrawUsage);
+ // Integrate along the spine at fixed arc length. Each section rotates around its own centre.
+ const spine=Array.from({length:97},(_,j)=>({z:rest[j*64*3+2],y:0,depth:0,angle:0}));
+ function flex(time:number,phase:number){
+  const rise=1-T.MathUtils.smoothstep(phase,3,7);
+  for(let j=0;j<spine.length;j++){
+   const section=spine[j],z=section.z;
+   const sweep=T.MathUtils.smoothstep(phase+z*.77,17,24);
+   const rigid=T.MathUtils.smoothstep(phase,18,25);
+   const beat=Math.sin(time*1.34+z*1.21)*(.025+.24*Math.pow(Math.max(0,-z/4),2));
+   section.angle=(sweep-rigid)*.94+beat-rise*(.18+.07*z);
+   if(j){
+    const prev=spine[j-1],ds=z-prev.z,a=(section.angle+prev.angle)*.5;
+    section.y=prev.y-Math.sin(a)*ds;
+    section.depth=prev.depth+Math.cos(a)*ds;
+   }
+  }
+  const root=spine[44],dy=root.y,dz=root.depth-root.z;
+  spine.forEach(({y,depth,angle},j)=>{
+   const c=Math.cos(angle),s=Math.sin(angle);
+   for(let k=j*64;k<(j+1)*64;k++){
+    const h=rest[k*3+1];
+    vertices.setY(k,y-dy+h*c);vertices.setZ(k,depth-dz+h*s);
+   }
+  });
+  vertices.needsUpdate=true;
+  body.computeVertexNormals();
+  body.computeBoundingSphere();
+  function attach(part:T.Object3D,j:number,height:number){
+   const section=spine[j];
+   part.position.y=section.y-dy+height*Math.cos(section.angle);
+   part.position.z=section.depth-dz+height*Math.sin(section.angle);
+   part.rotation.x=section.angle;
+  }
+  attach(tail,1,-.04);attach(dorsal,29,.54);attach(blowhole,58,.79);
+  fins.forEach(fin=>attach(fin,50,-.3));eyes.forEach(eye=>attach(eye,68,-.12));
+ }
  const tail=new T.Group();tail.name='WhaleFlukes';tail.position.set(0,-.02,-3.9);whale.add(tail);
  tail.add(new T.Mesh(whaleFlukes(),finMat));
  const fins=[-1,1].map(side=>{const fin=new T.Mesh(whaleFin(side),finMat);fin.position.set(side*.8,-.3,.8);whale.add(fin);return fin;});
  const dorsalShape=new T.Shape();dorsalShape.moveTo(-.48,-.12);dorsalShape.bezierCurveTo(-.2,.01,-.19,.30,.12,.44);dorsalShape.bezierCurveTo(.07,.19,.10,.10,.48,-.09);dorsalShape.lineTo(-.48,-.12);
  const dorsal=new T.Mesh(new T.ExtrudeGeometry(dorsalShape,{depth:.065,bevelEnabled:true,bevelThickness:.025,bevelSize:.03,bevelSegments:2,curveSegments:10}).rotateY(Math.PI/2),finMat);dorsal.position.set(0,.54,-1.5);whale.add(dorsal);
  const blowhole=new T.Mesh(new T.SphereGeometry(1,10,6),new T.MeshStandardMaterial({color:0x142c32,roughness:.28}));blowhole.scale.set(.13,.022,.20);blowhole.position.set(0,.79,1.6);whale.add(blowhole);
- for(const side of [-1,1]){const eye=new T.Mesh(new T.SphereGeometry(.038,8,6),new T.MeshStandardMaterial({color:0x081518,roughness:.12}));eye.position.set(side*.85,-.12,2.3);whale.add(eye);}
+ const eyes:T.Mesh[]=[];
+ for(const side of [-1,1]){const eye=new T.Mesh(new T.SphereGeometry(.038,8,6),new T.MeshStandardMaterial({color:0x081518,roughness:.12}));eye.position.set(side*.85,-.12,2.3);whale.add(eye);eyes.push(eye);}
  const whaleWater=createWhaleWater(scene,water);
  const rippleGeo=new T.RingGeometry(.82,1,48);const rippleAlpha=new Float32Array(8);rippleGeo.setAttribute('strength',new T.InstancedBufferAttribute(rippleAlpha,1));
  const rippleMat=new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,vertexShader:'attribute float strength;varying float a;varying vec2 p;void main(){a=strength;p=position.xy;gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);}',fragmentShader:'varying float a;varying vec2 p;void main(){float r=length(p);float soft=smoothstep(.82,.89,r)*(1.-smoothstep(.92,1.,r));float broken=.25+.75*smoothstep(-.5,.8,sin(atan(p.y,p.x)*13.+r*41.));gl_FragColor=vec4(.58,.73,.69,a*soft*broken);}' });
@@ -145,8 +185,9 @@ export function createWildlife(scene:T.Scene,waterMesh:T.Mesh<T.BufferGeometry,T
   }
   fish.instanceMatrix.needsUpdate=true;
   const w=whaleMotion(time);lastWhale=w;whaleWindow.set(w.x,w.z,w.visible?1:0,0);whalePoint.set(w.x,1.6,w.z);whale.position.set(w.x,w.y+.09*Math.sin(time*1.1),w.z);whale.rotation.set(w.pitch,w.heading,Math.sin(time*.22)*.018);whale.visible=w.visible;
-  tail.rotation.x=Math.sin(time*1.4)*.08+w.tailLift;fins.forEach((fin,i)=>{fin.rotation.z=(i?1:-1)*(-.32+Math.sin(time*.7)*.1);});
-  whale.updateMatrixWorld(true);blowPoint.set(0,.8,1.6).applyMatrix4(whale.matrixWorld);
+  if(w.visible)flex(time,w.phase);else tail.rotation.x=0;
+  tail.rotation.x+=Math.sin(time*1.34-4.9)*.12+w.tailLift;fins.forEach((fin,i)=>{fin.rotation.z=(i?1:-1)*(-.32+Math.sin(time*.7)*.1);});
+  whale.updateMatrixWorld(true);blowPoint.copy(blowhole.position).applyMatrix4(whale.matrixWorld);
   flukePoint.set(0,0,-.6);tail.localToWorld(flukePoint);
   whaleWater.update(time,w,blowPoint,flukePoint);
   const breath=w.spout;ripple(6,blowPoint.x,blowPoint.z,breath>=0?1+breath*3:0,breath>=0?Math.sin(breath*Math.PI)*.055:0);

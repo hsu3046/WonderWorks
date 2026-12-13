@@ -156,7 +156,7 @@ export function discovery(projects: Project[], origin: string) {
         url: canonical(project.variants[0]!.path), image: canonical(project.image),
       })),
     };
-    return inject(html.replace('<!-- work-count -->',String(projects.length)), {
+    return inject(html, {
       name: title, description, lang: 'en', url: home, image: canonical('/media/og-wonderworks-v2.jpg'),
       graph: [publisher, website, { ...collection, mainEntity }],
     });

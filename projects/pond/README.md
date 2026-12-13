@@ -1,6 +1,6 @@
 # Stillwater
 
-A living water garden. An original Three.js interpretation of a user-provided garden recording, with a cedar bridge, cherry blossoms, lily pads, a breathing frog and 8 goldfish: two each of Jikin, Tosakin, Ryukin and Shubunkin.
+A living water garden. An original Three.js interpretation of a user-provided garden recording, with a cedar bridge, cherry blossoms, lily pads, a breathing frog and three koi (Kohaku, Showa, Ogon) and two goldfish (Oranda and Shubunkin) from [Nachat Aquarium](https://cda-social.github.io/aquarium/models-gallery.html) by @nachat_dayo (CC0 1.0, see vendor/fish/LICENSE.txt).
 
 ## Run
 

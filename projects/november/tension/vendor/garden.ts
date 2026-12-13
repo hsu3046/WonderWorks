@@ -146,7 +146,7 @@ function makeNoise(seed: number) {
 }
 
 // How much bark one copy of the scan covers, in scene units, so its fissures are the right size on a twig.
-const TILE = 0.3;
+const TILE = 0.46;
 
 // A limb along a curve: thinning from one end to the other, swelling at knots and where twigs fork from it, and
 // rounding off at its tip. Its bark is the scan, wrapped round a whole number of times so it meets itself with no seam,
@@ -175,6 +175,8 @@ function barkTube(
   const n = new THREE.Vector3();
   // Turned a different way on each limb, so no two show the same stretch of bark.
   const offset = noise(seed, 1, 2) * 10;
+  // Keep the same wrap count along each branch so the grain never shears at a knot.
+  const around = Math.max(1, Math.round(Math.PI * (from + to) / TILE));
   for (let i = 0; i <= steps; i++) {
     const t = i / steps;
     const at = curve.getPointAt(t);
@@ -183,11 +185,13 @@ function barkTube(
     for (const k of swellings) r *= 1 + 0.35 * Math.exp(-((((t - k) * length) / (r * 2.5)) ** 2));
     r *= 1 + 0.07 * noise(s * 3, 0, seed);
     if (t > 0.985) r *= Math.sqrt(Math.max(0, (1 - t) / 0.015));
-    const around = Math.max(1, Math.round((2 * Math.PI * r) / TILE));
+
     for (let j = 0; j <= sides; j++) {
       const a = (j / sides) * Math.PI * 2;
       n.copy(frames.normals[i]).multiplyScalar(Math.cos(a)).addScaledVector(frames.binormals[i], Math.sin(a));
-      position.push(at.x + n.x * r, at.y + n.y * r, at.z + n.z * r);
+      const relief = noise(n.x * 9 + seed, n.y * 9 + s * 1.4, n.z * 9);
+      const outer = r * (1 + .055 * relief + .018 * Math.sin(13*a + 3*s));
+      position.push(at.x + n.x * outer, at.y + n.y * outer, at.z + n.z * outer);
       normal.push(n.x, n.y, n.z);
       radius.push(r);
       uvs.push((j / sides) * around, s / TILE + offset);
