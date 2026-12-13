@@ -331,7 +331,7 @@ async function initialize() {
     const progress = document.createElement('progress')
     progress.max = 1
     progress.value = 0
-    status.replaceChildren('Watershed', progress)
+    status.replaceChildren('Dreaming of the Amazon', progress)
     const scene = await createRenderer(gl, time, (n) => {
       progress.value = n
     })

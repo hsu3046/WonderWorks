@@ -26,6 +26,6 @@ for(const project of projects){
 mountExplorer(projects,grid,previews.filtersChanged);
 const observers=new IntersectionObserver(entries=>entries.forEach(entry=>{if(entry.isIntersecting){entry.target.classList.add('visible');observers.unobserve(entry.target);}}),{threshold:.08});
 document.querySelectorAll('.reveal').forEach(e=>observers.observe(e));
-// Standard links open experiences in a new tab and preserve native modifier clicks.
+// Restore the gallery and visible previews when returning from an experience.
 window.addEventListener('pagehide',event=>{if(event.persisted){previews.suspend(true);hero.setActive(false);}else{observers.disconnect();previews.dispose();hero.dispose();}});
 window.addEventListener('pageshow',event=>{if(event.persisted){previews.suspend(false);hero.setActive(true);}});

@@ -11,7 +11,7 @@ live.searchParams.delete('renderer');
 
 function showRecording() {
   // Drop the scene's styles and placeholders before loading its existing film.
-  for (const el of document.querySelectorAll('body > :not(#ww-guide,#ww-open,#ww-brand,script),head > style,link[rel=stylesheet]:not([href*="/experiments/shared/"],[href="/signature.css"])')) el.remove();
+  for (const el of document.querySelectorAll('body > :not(#ww-guide,#ww-open,#ww-brand,#ww-back,script),head > style,link[rel=stylesheet]:not([href*="/experiments/shared/"],[href="/signature.css"])')) el.remove();
   document.body.dataset.wwMode = 'recording';
   const host = document.createElement('main');
   host.className = 'ww-screening';

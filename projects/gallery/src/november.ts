@@ -28,7 +28,7 @@ const entries: Study[] = [
   {
     id: 'last-train',
     number: '19',
-    title: 'The Flooded Station',
+    title: 'The Train That Came Back Empty',
     subtitle: 'The doors open onto a flooded station.',
     color: '#afbcac',
     author: '@teddyaisi',
@@ -121,7 +121,7 @@ const entries: Study[] = [
   {
     id: 'quarantine',
     number: '25',
-    title: 'Quarantine Ward',
+    title: 'Zombie Ward',
     subtitle: 'A body camera in a sealed corridor.',
     color: '#a4afa7',
     author: '@BlendiByl',

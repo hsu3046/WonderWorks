@@ -80,11 +80,11 @@ body[data-ww-work] :is(.ww-compact > svg,#play > span,#save > span,#sound > span
  [data-ww-work=pond] #settings-toggle span,[data-ww-work=lightning] #reset span,
  [data-ww-work=crawler] #reset span[aria-hidden]) { display:none }
 body[data-ww-work] #ww-open {
-  position:absolute;right:max(16px,env(safe-area-inset-right));top:max(16px,env(safe-area-inset-top));
-  z-index:30;pointer-events:auto;box-shadow:0 2px 8px #0002;
+  position:fixed;right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));
+  z-index:991;pointer-events:auto;box-shadow:0 2px 8px #0002;
 }
 body:is(.preview,.hidden-ui,.hide-ui,.ui-hidden,.cinema,[data-capture=true]) #ww-open,
-body:has(dialog[open],#settings:not([hidden]):not(details),#menu:not([hidden])) #ww-open {visibility:hidden}
+body:has(dialog[open]) #ww-open {visibility:hidden}
 body[data-ww-work] #chrome header {padding-right:46px}
 body[data-ww-work] :is(header.hud,header.topbar) {padding-right:43px;gap:8px}
 body:is([data-ww-work=pond],[data-ww-work=foliage],[data-ww-work=lightning]) header {padding-right:46px;gap:10px}
@@ -96,10 +96,10 @@ body[data-ww-work=shabon] #snd {right:118px}
 body[data-ww-work=foil] header {padding-right:48px}
 body[data-ww-work=commerce-globe] #controls button.ollie {color:#15171b;background:#ffb586;min-width:86px}
 body[data-ww-work] #ww-guide {
-  box-sizing:border-box;position:fixed;inset:0;margin:auto;
-  max-height:min(88dvh,720px);width:min(440px,calc(100vw - 32px));height:fit-content;
+  box-sizing:border-box;position:fixed;inset:0 0 auto auto;margin:0;
+  max-height:100dvh;width:min(410px,100vw);height:fit-content;
   overflow:auto;overscroll-behavior:contain;
-  padding:30px;border:1px solid var(--ww-line);border-radius:22px;
+  padding:30px;border:1px solid var(--ww-line);border-radius:0 0 0 18px;
   color:var(--ww-ink);background:#191b20;
   text-align:left;text-transform:none;letter-spacing:0;word-break:normal;
   font:400 15px/1.55 var(--ww-type);
@@ -119,7 +119,7 @@ body[data-ww-work] #ww-guide:not([open]) {display:none}
 #ww-fullscreen {margin-top:14px}
 @media (pointer:coarse),(max-width:700px) {
   :root {--ww-size:44px}
-  body[data-ww-work] #ww-open {top:max(10px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right))}
+  body[data-ww-work] #ww-open {bottom:max(10px,env(safe-area-inset-bottom));right:max(10px,env(safe-area-inset-right))}
   body[data-ww-work] :is(#chrome button,#controls button,#settings-toggle) {padding:8px 10px;font-size:12px}
   body[data-ww-work] :is(input:not([type=range],[type=checkbox],[type=color]),textarea) {font-size:16px}
   body[data-ww-work] #chrome footer #controls {max-width:100%}
@@ -164,39 +164,29 @@ body[data-ww-mode=recording] {margin:0;background:#0b0c0e;color:var(--ww-ink)}
 
 /* Align the guide with the tank's existing glass toolbar. */
 body[data-ww-work=aquarium] #tank-controls header {right:max(68px,calc(env(safe-area-inset-right) + 58px))}
-body[data-ww-work=aquarium] #ww-open {top:max(30px,calc(env(safe-area-inset-top) + 6px))}
+
 body[data-ww-work=aquarium]:has(#tank-controls[hidden]) #ww-open {display:none}
-@media(max-width:670px) {
-  body[data-ww-work=aquarium] #ww-open {top:max(17px,calc(env(safe-area-inset-top) + 3px))}
-}
+
 @media(max-width:370px) {
   body[data-ww-work=aquarium] .wordmark {font-size:0;gap:0}
 }
-@media(max-height:540px) {
-  body[data-ww-work=aquarium] #ww-open {top:10px}
-}
 
-/* Leave the tour's lighting, controls and fullscreen buttons in place. */
-body[data-ww-work=lock-in-youth] #ww-open {
- left:max(20px,env(safe-area-inset-left));right:auto;top:max(20px,env(safe-area-inset-top));
-}
+
+
 body[data-ww-work=lock-in-youth]:is(.hidden,:has(output:not([hidden]))) #ww-open {display:none}
-@media(max-width:580px){
- body[data-ww-work=lock-in-youth] #ww-open {left:max(14px,env(safe-area-inset-left));top:max(14px,env(safe-area-inset-top))}
-}
+
 
 /* Reserve the original header space without duplicating home links. */
 body[data-ww-work] header :is(a.brand,a.wordmark,a.studio-brand,a.collection,a.back,a#back),
 body[data-ww-work=foil] header.brand a {visibility:hidden;pointer-events:none}
-body:is([data-ww-work=citrus],[data-ww-work=melon],[data-ww-work=foil],[data-ww-work=bloom],[data-ww-work=prism],[data-ww-work=origami],[data-ww-work=dearly],[data-ww-work=cassette],[data-ww-work=gyeongbokgung]) #ww-brand {color:#292c28;text-shadow:none}
+body:is([data-ww-work=citrus],[data-ww-work=melon],[data-ww-work=foil],[data-ww-work=bloom],[data-ww-work=prism],[data-ww-work=origami],[data-ww-work=dearly],[data-ww-work=cassette],[data-ww-work=gyeongbokgung]) :is(#ww-brand,#ww-back) {color:#292c28;text-shadow:none}
 body[data-ww-work] #chrome header>div:first-child,
 body[data-ww-work=afterglow] header .identity,
 body[data-ww-work=gyeongbokgung] header .row,
 body[data-ww-work=kyoto] header .brand,
-body[data-ww-work=aquarium] #tank-controls .wordmark {margin-top:44px}
-body[data-ww-work=lock-in-youth] #ww-open {top:max(60px,calc(env(safe-area-inset-top) + 46px))}
-body:is(.preview,.hidden-ui,.hide-ui,.ui-hidden,.cinema,[data-capture=true]) #ww-brand,
-body[data-ww-work=lock-in-youth].hidden #ww-brand {visibility:hidden}
+body[data-ww-work=aquarium] #tank-controls .wordmark {margin-top:64px}
+body:is(.preview,.hidden-ui,.hide-ui,.ui-hidden,.cinema,[data-capture=true]) :is(#ww-brand,#ww-back),
+body[data-ww-work=lock-in-youth].hidden :is(#ww-brand,#ww-back) {visibility:hidden}
 
 /* Scene-specific actions remain available above the shared transport. */
 body.ww-has-player :is(#chrome footer,#chrome #readout,#start-film,#tools footer #clock) {display:none}
@@ -209,10 +199,57 @@ body.ww-has-player[data-ww-work=christmas] #tools header {margin-right:190px}
 body.ww-has-player[data-ww-work=kyoto] #stats {margin-right:140px}
 
 body[data-ww-work=pond] #loading {
-  background:linear-gradient(#0a211c66,#0a211c88),url('/media/previews/pond-dream-light-v2.jpg') center/cover #193f36;
+  background:radial-gradient(ellipse at 50% 35%,#213f37,#0d1917);
 }
 body.ww-has-player[data-ww-work=christmas] #tools footer {display:none}
 @media(max-width:620px){
  body.ww-has-player[data-ww-work=kyoto] #stats {margin-right:66px}
  body.ww-has-player[data-ww-work=christmas] #tools header {margin-right:128px}
+}
+
+/* Keep descriptive overlays off the canvas. The guide owns instructions. */
+body[data-ww-work] :is(.ww-instruction,header .study,header .edition,#chrome header h1),
+body[data-ww-work=ocean] #hud,
+body[data-ww-work=harbor] .caption,
+body:is([data-ww-work=lightning],[data-ww-work=pond],[data-ww-work=skyglider],[data-ww-work=afterglow]) .identity,
+body:is([data-ww-work=citrus],[data-ww-work=melon]) #lab .title,
+body:is([data-ww-work=prism],[data-ww-work=origami],[data-ww-work=cassette],[data-ww-work=dearly],[data-ww-work=chroma],[data-ww-work=crawler]) .intro,
+body[data-ww-work=foil] :is(.studio-heading,.edition),
+body[data-ww-work=bloom] :is(.world-heading,.edition),
+body[data-ww-work=shabon] #title,
+body[data-ww-work=kyoto] header .brand,
+body[data-ww-work=foliage] :is(.poem,.botanical .eyebrow,header>span) {display:none!important}
+body[data-ww-work] #ww-guide {padding-top:max(26px,env(safe-area-inset-top));padding-bottom:max(24px,env(safe-area-inset-bottom))}
+body[data-ww-work=ocean] #ww-guide #settings {position:static;width:auto;max-width:none;max-height:none;overflow:visible;margin:12px 0;background:none}
+body[data-ww-work=ocean] #ww-guide .settings-body {padding-inline:0}
+body[data-ww-work=ocean] #ww-guide summary {padding-inline:0}
+body:is([data-ww-work=pond],[data-ww-work=harbor]) #settings,
+body[data-ww-work=foliage] .console,
+body:is([data-ww-work=citrus],[data-ww-work=melon]) .controls,
+body[data-ww-work=shabon] #menu {
+ position:fixed;inset:0 0 auto auto;transform:none;margin:0;border-radius:0 0 0 16px;
+ max-height:calc(100dvh - 74px);overflow:auto;z-index:24;
+}
+body[data-ww-work=foliage] .statistics {display:none}
+body[data-ww-work=foliage] footer {right:74px}
+body[data-ww-work=foliage] footer #hide {margin-left:auto}
+body:is([data-ww-work=citrus],[data-ww-work=melon]) #technical {right:74px}
+@media(max-width:700px){
+ body:is([data-ww-work=citrus],[data-ww-work=melon]) .controls,body[data-ww-work=foliage] .console {max-height:36dvh;width:min(255px,60vw);display:flex;flex-direction:column}
+}
+
+/* Leave a clear hit area for the fixed guide beside each scene's toolbar. */
+body[data-ww-work=harbor] footer.hud,body[data-ww-work=skyglider] footer {right:78px}
+body[data-ww-work=golden-temple] #controls {right:74px}
+body[data-ww-work=dearly] .bottom-nav .creator-credit {right:74px}
+body[data-ww-work=foil] .studio-actions {padding-right:74px}
+body[data-ww-work=cassette] .panel .actions {padding-right:54px}
+body[data-ww-work=chroma] main aside {padding-right:74px}
+body[data-ww-work=gyeongbokgung] #chapters {margin-right:64px}
+@media(max-width:700px){
+ body[data-ww-work=aquarium] #dock {bottom:66px}
+ body:is([data-ww-work=commerce-globe],[data-ww-work=whiteout]) #chrome footer {margin-bottom:56px}
+ body[data-ww-work=crawler] .habitat-footer {padding-right:64px}
+ body[data-ww-work=foil] .studio-scroll,body[data-ww-work=dearly] .stationery {padding-right:70px}
+ body[data-ww-work=dearly] .bottom-nav a {display:none}
 }

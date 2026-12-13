@@ -85,7 +85,8 @@ await cp(path.join(shared,'film-controls.js'),path.join(output,'shared/film-cont
 for(const project of projects)for(const variant of project.variants){
  const file=path.join(output,variant.path.slice('/experiments/'.length));
  const source=await readFile(file,'utf8');
- let entry=source;
+ const tabTitle=project.variants.length>1?project.title+' · '+variant.name:project.title;
+ let entry=source.replace(/<title>[^<]*<\/title>/i,()=>'<title>'+escapeHTML(tabTitle)+' — Wonderworks</title>');
  // Keep visible film headings in sync with their gallery cards.
  if(variant.path.includes('/november/')||variant.id==='afterglow'){
    entry=entry.replace(/<h1>[^<]+<\/h1>/,()=>'<h1>'+escapeHTML(project.title)+'</h1>');
@@ -101,7 +102,7 @@ for(const project of projects)for(const variant of project.variants){
  }
  const markup=/rel=["']icon["']/i.test(entry)?entry:entry.replace('</head>','<link rel="icon" href="/mark.svg"></head>');
  const label=markup.includes('lang="ko"')?'작품 안내':'Work guide';
- const controls=`<a id="ww-brand" href="/#project-${project.id}">WONDERWORKS</a><button type="button" id="ww-open" aria-label="${label}" title="${label} (?)" aria-haspopup="dialog" aria-controls="ww-guide"></button>${renderGuide(project,variant)}<script type="module" src="/experiments/shared/work-controls.js"></script>`;
+ const controls=`<a id="ww-brand" href="/#project-${project.id}">WONDERWORKS</a><a id="ww-back" href="/#project-${project.id}">← Back to Collection</a><button type="button" id="ww-open" aria-label="${label}" title="${label} (?)" aria-haspopup="dialog" aria-controls="ww-guide"></button>${renderGuide(project,variant)}<script type="module" src="/experiments/shared/work-controls.js"></script>`;
  await writeFile(file,markup.replace('<body',()=>`<body data-ww-work="${variant.id}"`)
    .replace('</head>','<link rel="stylesheet" href="/signature.css"><link rel="stylesheet" href="/experiments/shared/work-controls.css"></head>')
    .replace('</body>',()=>controls+'</body>'));

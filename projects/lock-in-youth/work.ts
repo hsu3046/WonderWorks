@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 export default {
-  id: 'lock-in-youth', number: '35', title: 'Seongsu After Dark', state: 'published', standalone: true,
+  id: 'lock-in-youth', number: '35', title: 'Night Pop-Up in Seongsu', state: 'published', standalone: true,
   aliases: ['SK2', 'SKII', 'SK-II', 'Seongsu'],
-  year: '2026', color: '#ff9ea7', subtitle: 'A walk through Seongsu.',
-  description: 'Step inside a glass and light installation in Seoul. Walk from the courtyard to the projection room, inspect the cast glass displays and watch the neighborhood change from day to night.',
+  year: '2026', color: '#ff9ea7', subtitle: 'An evening inside a pop-up store in Seoul.',
+  description: 'Explore a pop-up store in Seongsu at dusk. Walk from the courtyard to the projection room, inspect the cast glass displays and watch the neighborhood change from day to night.',
   tags: {
     theme: ['Architecture', 'Materials', 'Light'],
     experience: ['Explore', 'Inspect'],

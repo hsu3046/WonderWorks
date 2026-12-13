@@ -38,7 +38,7 @@ assert.equal((html.match(/class="project-specs"/g)||[]).length,projects.length,'
 assert.equal((html.match(/class="project-actions"/g)||[]).length,projects.length,'Each card includes open and download actions');
 for(const link of html.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/g)){
  const experience=/data-work=/.test(link[1]);
- if(experience)assert.ok(/target="_blank"/.test(link[1])&&/rel="noopener noreferrer"/.test(link[1]),'Experience links open safely in a new tab');
+ if(experience)assert.doesNotMatch(link[1],/target=/,'Open experiences in this tab');
  const footerCopyright=/class="credit-link"/.test(link[1]);
  if(!experience&&!footerCopyright&&(/href="https?:\/\//.test(link[1])||/target="_blank"/.test(link[1])))assert.ok(link[2].includes('#icon-link-simple'),'Other external links use Phosphor link-simple');
 }
@@ -141,6 +141,7 @@ for(const path of ['/', ...projects.flatMap(p=>p.variants.map(v=>v.path))]){
  const document=path==='/'?html:await readFile(resolve(root,'.'+path),'utf8');
  assert.equal(document.match(/id="ww-brand"/g)?.length,1,path);
  assert.ok(document.includes('/signature.css'),path);
+ if(path!=='/')assert.equal(document.match(/id="ww-back"/g)?.length,1,path);
  if(path.includes('/jelly/')){
    assert.match(document,/<html lang="en"/);
    assert.doesNotMatch(document,/dani-wordmark|[가-힣]/);

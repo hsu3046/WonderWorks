@@ -20,8 +20,10 @@ function tulipLeaf():T.BufferGeometry {
   const vertices:number[]=[],uvs:number[]=[],indices:number[]=[];
   for(let y=0;y<=20;y++)for(let x=0;x<=8;x++){
     const t=y/20,u=x/8*2-1;
-    const width=.29*Math.pow(Math.sin(Math.PI*t),.85)*(1-.2*t);
-    vertices.push(u*width,2.65*t-1.25*t*t*t,1.65*t*t+.07*u*u*Math.sin(Math.PI*t));uvs.push(x/8,t);
+    const width=.158*Math.pow(Math.sin(Math.PI*t),.73)*(1-.35*t);
+    // A folded midrib and a drooping tip keep the blade below the flower cups.
+    const arch=1.82*t-1.47*t*t*t;
+    vertices.push(u*width+.09*t*t,arch+.055*u*u*Math.sin(Math.PI*t),1.35*t*t+.05*Math.abs(u)*Math.sin(Math.PI*t));uvs.push(x/8,t);
   }
   for(let y=0;y<20;y++)for(let x=0;x<8;x++){const a=y*9+x;indices.push(a,a+9,a+1,a+1,a+9,a+10);}
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(vertices,3));g.setAttribute('uv',new T.Float32BufferAttribute(uvs,2));g.setIndex(indices);g.computeVertexNormals();return g;
@@ -40,10 +42,10 @@ function blossom(species:number,opening=0):T.BufferGeometry{
         // Six broad upright petals close gently around an open tulip cup.
         for(let y=0;y<=12;y++)for(let x=0;x<=8;x++){
           const t=y/12,u=x/8*2-1;
-          const radius=species===0?.018+(.263-.045*layer)*Math.sin(t*Math.PI*(.49+.045*layer))+.036*t**4*(1-layer/5):.045+.135*Math.pow(Math.sin(Math.PI*t*.84),.72)+opening*.022*t*t;
+          const radius=species===0?.018+(.263-.045*layer)*Math.sin(t*Math.PI*(.49+.045*layer))+.036*t**4*(1-layer/5):.023+.154*Math.pow(Math.sin(Math.PI*t*.86),.76)+opening*.055*t*t+.014*(1-layer)*t*t+.006*Math.cos(u*6)*t;
           // Rounded tips drop at the petal edges instead of a flat cut rim.
-          const angle=u*(species===0?(.24+.24*Math.sin(t*2.1)+layer*.091):(.48+.62*Math.sin(t*Math.PI*.65)));
-          const height=species===0?t*(.346+layer*.012)-(.085-.015*layer)*t**4-.052*u*u*t*t+.012*Math.sin(u*5+i)*t*t:t*(.59-.075*Math.pow(Math.abs(u),2.4))-opening*.025*t*t+Math.sin(u*4+i*1.9)*.009*t*t;
+          const angle=u*(species===0?(.24+.24*Math.sin(t*2.1)+layer*.091):(.57+.55*Math.sin(t*Math.PI*.78)));
+          const height=species===0?t*(.346+layer*.012)-(.085-.015*layer)*t**4-.052*u*u*t*t+.012*Math.sin(u*5+i)*t*t:t*(.57-.094*Math.pow(Math.abs(u),2.4))-opening*.038*t*t+.024*t*(rand(i+layer*7)-.5)+Math.sin(u*4+i*1.9)*.009*t*t;
           vertices.push(Math.sin(angle)*radius,height,Math.cos(angle)*radius);uvs.push(x/8,t);
         }
         for(let y=0;y<12;y++)for(let x=0;x<8;x++){const a=y*9+x;indices.push(a,a+9,a+1,a+1,a+9,a+10);}
@@ -156,6 +158,7 @@ export class Garden {
   private props=new T.Group();
   private ground:T.Mesh;
   private blooms:Bloom[]=[];
+  private leafAngles:number[]=[];
   private dummy=new T.Object3D();
   private stemBase=new T.Vector3();
   private stemTop=new T.Vector3();
@@ -285,6 +288,11 @@ export class Garden {
       this.blooms.push({position:pos,rotation:q,scale,ink,colour,target:new T.Vector3((j%this.size-(this.size-1)/2)*step,((this.size-1)/2-Math.floor(j/this.size))*step,0)});
       this.flowers.setColorAt(i,this.blooms[i]!.colour);
     }
+    if(state.template===2){
+      // Fit the leaves between the lowest flowers once, outside the animation loop.
+      const angles=this.blooms.slice(14,bouquetSizes[2]).map(({position:p})=>Math.atan2(p.x,p.z)).sort((a,b)=>a-b);
+      this.leafAngles=angles.map((angle,i)=>(angle+(angles[i+1]??angles[0]!+2*Math.PI))/2);
+    }
     this.flowers.count=this.hearts.count=this.stems.count=this.modules.count=this.count;this.leaves.count=this.count*2;
     this.flowers.instanceColor!.needsUpdate=true;this.modules.instanceColor!.needsUpdate=true;
     if(!this.props.children.length)this.makeProps();
@@ -350,10 +358,10 @@ export class Garden {
       for(let j=0;j<2;j++){
         if(this.state.template===2){
           // Eight separated leaves emerge around the vase rim, not from one central tuft.
-          const leafAngle=i/8*Math.PI*2+.15;
+          const leafAngle=this.leafAngles[i]??0;
           o.position.set(Math.sin(leafAngle)*.29,-.53+(i%2)*.07,Math.cos(leafAngle)*.29);
           o.rotation.set(-.04+rand(i+4)*.12,leafAngle,(rand(i+7)-.5)*.12,'YXZ');
-          o.scale.setScalar((1.08+rand(i+3)*.20)*alive*(j===0&&i<8?1:0));
+          o.scale.setScalar((.82+rand(i+3)*.22)*alive*(j===0&&i<this.leafAngles.length?1:0));
         }else{
           o.position.copy(base).lerp(top,.4+j*.27);o.rotation.set(.15+rand(i+4)*.45,i*2.4+j*3.14,-.25-rand(i+7)*.45,'XYZ');o.scale.setScalar((.8+rand(i)*.5)*alive);
         }

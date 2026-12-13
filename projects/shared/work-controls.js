@@ -3,12 +3,58 @@
 // playback state and simulation. Never replace buttons or their event targets.
 const guide = document.querySelector('#ww-guide');
 const opener = document.querySelector('#ww-open');
+// Use browser restoration for gallery visits, and a real card anchor for direct links.
+const back = document.querySelector('#ww-back');
+if(document.referrer && history.length>1){
+  const from=new URL(document.referrer);
+  if(from.origin===location.origin && ['/', '/index.html'].includes(from.pathname)){
+    back.href=from.href.split('#')[0]+back.hash;
+    back.addEventListener('click',event=>{
+      if(event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
+      event.preventDefault();
+      history.back();
+    });
+  }
+}
 const korean = document.documentElement.lang === 'ko';
 const work = document.body.dataset.wwWork;
 const hidden = () => document.dispatchEvent(new Event('study-visibility'));
 
+// Keep live instructions in their original DOM for scene updates.
+const hints='#hint,.hint,#gesture-hint,.instructions,.observations small,.stage-bottom>span:first-child,body[data-ww-work=foliage] footer>span:first-child';
+const tips=document.createElement('p');
+guide.querySelector('dl').before(tips);
+function collectHints(){
+  const lines=new Set();
+  for(const node of document.querySelectorAll(hints)){
+    if(node.closest('dialog')||node.querySelector('button,input,a'))continue;
+    node.classList.add('ww-instruction');
+    const text=[...node.childNodes].map(n=>n.textContent.trim()).filter(Boolean).join(' · ');
+    if(text)lines.add(text);
+  }
+  if(work==='ocean')lines.add('Move or swipe to scatter fish. Click for ripples. Drag to orbit. Scroll or use + / − to zoom. C toggles auto camera, R resets the view and Space pauses.');
+  tips.textContent=[...lines].join(' · ');
+  tips.hidden=!lines.size;
+}
+collectHints();
+window.addEventListener('load',collectHints,{once:true});
+if(work==='ocean'){
+  const settings=document.querySelector('details#settings');
+  if(settings){
+    settings.querySelector('summary').textContent='Scene settings';
+    settings.querySelector('small')?.remove();
+    settings.open=true;
+    guide.querySelector('dl').before(settings);
+    window.addEventListener('keydown',event=>{
+      if(event.code!=='KeyH'||event.repeat)return;
+      event.stopImmediatePropagation();
+      if(guide.open)guide.close();else showGuide();
+    },true);
+  }
+}
 function showGuide() {
   if (document.querySelector('dialog[open]') || document.pointerLockElement) return;
+  collectHints();
   guide.showModal();
   hidden();
 }

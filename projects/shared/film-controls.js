@@ -51,7 +51,7 @@ function mount(){
  .group{display:flex;align-items:center;gap:10px}
  .toggle{width:52px;height:52px}
  .sound{position:absolute;top:max(12px,env(safe-area-inset-top));right:72px;text-shadow:0 1px 6px #000;filter:drop-shadow(0 1px 4px #0008)}
- .full{justify-self:end}
+ .full{justify-self:end;margin-right:${film?0:48}px}
  input{width:100%;height:32px;margin:0 0 5px;appearance:none;background:transparent;accent-color:#fff5e9}
  input::-webkit-slider-runnable-track{height:3px;background:linear-gradient(to right,#fff5e9 var(--played),#ffffff55 var(--played))}
  input::-webkit-slider-thumb{appearance:none;width:12px;height:12px;background:#fff5e9;border-radius:50%;margin-top:-4.5px}

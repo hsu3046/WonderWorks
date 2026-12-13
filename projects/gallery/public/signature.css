@@ -1,5 +1,5 @@
 /* Shared signature, independent of each scene's type scale. */
-#ww-brand {
+#ww-brand,#ww-back {
   all:initial; display:inline-flex; align-items:center; gap:12px; position:fixed;
   top:max(12px,env(safe-area-inset-top)); left:max(20px,env(safe-area-inset-left));
   height:38px; z-index:990; cursor:pointer; pointer-events:auto;
@@ -7,11 +7,14 @@
   text-shadow:0 1px 5px #0006; white-space:nowrap;
 }
 #ww-brand::before {content:"";width:24px;height:24px;background:currentColor;mask:url(/mark.svg) center/contain no-repeat}
-#ww-brand:focus-visible {outline:2px solid currentColor;outline-offset:3px}
+#ww-back {top:calc(max(12px,env(safe-area-inset-top)) + 34px);height:28px;font:500 12px/1 Arial,sans-serif;letter-spacing:0}
+#ww-back:hover {text-decoration:underline;text-underline-offset:3px}
+#ww-back:focus-visible,#ww-brand:focus-visible {outline:2px solid currentColor;outline-offset:3px}
 .masthead #ww-brand {position:absolute;pointer-events:auto}
 .masthead nav {align-self:flex-start;margin-top:21px}
 .masthead .header-note {align-self:flex-start;margin-top:14px}
 @media(max-width:600px){
+ #ww-back{left:max(12px,env(safe-area-inset-left))}
  #ww-brand{left:max(12px,env(safe-area-inset-left));gap:7px;letter-spacing:1px}
  .masthead nav{font-size:11px;gap:10px!important;margin-top:23px}
 }

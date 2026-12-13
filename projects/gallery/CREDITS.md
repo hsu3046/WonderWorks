@@ -82,7 +82,7 @@ The November series credits @javpixel_art, @teddyaisi, @fuzzwaa, @tobi / Shopify
 
 Afterglow (28) — Inspired by [Dominik Kundel (@dkundel)](https://x.com/dkundel). AIB Inc. created the forest, the WebGPU and Metal renderers, the film and the web player. The linked recording was used for visual reference only. © 2026 AIB Inc., GNU GPL v3.
 
-Kōenji · 17:23 (29) — Inspired by [@norio](https://x.com/norio). Station model, graphics, film and synthesised sound © 2026 AIB Inc. Music from “Collision” used with permission. Music rights remain with the author. [Station plans and photo references](../november/koenji/SOURCE_NOTICE.md)
+Seeing Her Again (29) — Inspired by [@norio](https://x.com/norio). Station model, graphics, film and synthesised sound © 2026 AIB Inc. Music from “Collision” used with permission. Music rights remain with the author. [Station plans and photo references](../november/koenji/SOURCE_NOTICE.md)
 
 Watershed (30) — Inspired by [Leon Lin (@LexnLin)](https://x.com/LexnLin). [Implementation and music credits](../watershed/SOURCE_NOTICE.md).
 
@@ -90,9 +90,9 @@ Under the Canopy (31) — Forest scene and spatial sound by AIB Inc. [Production
 
 The Night Before Christmas (32) — Inspired by [Shikhar (@xikhar)](https://x.com/xikhar). [Papercraft and music credits](../christmas/SOURCE_NOTICE.md).
 
-京都夜行 · Kyoto After Rain (33) — Inspired by [にく (@29meat_ai)](https://x.com/29meat_ai). [City data and source credits](../kyoto/SOURCE_NOTICE.md).
+京都夜行 · Midnight Rush over Kyoto (33) — Inspired by [にく (@29meat_ai)](https://x.com/29meat_ai). [City data and source credits](../kyoto/SOURCE_NOTICE.md).
 
-A Day at Gyeongbokgung (34) — AIB Inc. Camera movement inspired by [@sharifshameem](https://x.com/sharifshameem). Music from the National Gugak Center under KOGL Type 1. [Performers and reference images](../gyeongbokgung/SOURCE_NOTICE.md).
+Gyeongbokgung, c. 1889 (34) — AIB Inc. Camera movement inspired by [@sharifshameem](https://x.com/sharifshameem). Music from the National Gugak Center under KOGL Type 1. [Performers and reference images](../gyeongbokgung/SOURCE_NOTICE.md).
 
 SK-II Lock in Youth (35) — Exhibition design and production by [ONE DIRECTION M&C](https://onedirection.co.kr/portfolio/sk-ii-lock-in-youth-팝업스토어/). SK-II retains its brand rights. Street photos by Tjwlgns, reprojected, masked and relit under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). [Photo sources and adaptations](../lock-in-youth/README.md#street-imagery). 3D reconstruction © 2026 AIB Inc., GNU GPL v3.
 
