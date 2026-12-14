@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 import {readFile,access,readdir} from 'node:fs/promises';
-import {resolve} from 'node:path';
+import {resolve, relative, sep} from 'node:path';
 import assert from 'node:assert/strict';
 import {fishSpecies} from '../projects/pond/src/fish-species.ts';
 import {notices} from '../projects/gallery/scripts/notices.mjs';
@@ -82,7 +82,7 @@ assert.equal(new Set(variants.map(v=>v.movie)).size,variants.length);
 for(const asset of ['work-controls.js','work-controls.css','ranges.css'])await access(resolve(root,'experiments/shared',asset));
 
 for (const path of [
- '/media/og-wonderworks-v2.jpg', '/404.html', ...projects.map(p => p.image),
+ '/media/og-wonderworks-v3.jpg', '/404.html', ...projects.map(p => p.image),
  ...variants.flatMap(v => [v.image, v.movie, v.path].filter(Boolean)),
 ]) await access(resolve(root, '.' + path));
 
@@ -121,7 +121,13 @@ function checkMetadata(page, canonical, image) {
  if(entities.has('CollectionPage'))assert.equal(entities.get('CollectionPage').url, canonical===url('/make/')?canonical:home);
  return entities;
 }
-const list = checkMetadata(html, home, '/media/og-wonderworks-v2.jpg').get('CollectionPage').mainEntity;
+const headline = html.match(/<h1 id="hero-title">(.*?)<\/h1>/)[1].replace(/<[^>]+>/g,'').trim();
+assert.equal(headline, 'Make interactive art with AI.');
+assert.ok(html.includes('Video demos. Source code. Prompts.'));
+for(const property of ['property="og:title"', 'name="twitter:title"']){
+ assert.ok(html.includes(property+' content="'+headline.slice(0,-1)+' | Wonderworks"'));
+}
+const list = checkMetadata(html, home, '/media/og-wonderworks-v3.jpg').get('CollectionPage').mainEntity;
 assert.deepEqual(list.itemListElement.map(item => item.url), projects.map(p => url(p.variants[0].path)));
 
 const artifact = path => readFile(resolve(root, path), 'utf8');
@@ -149,17 +155,40 @@ for (const p of projects) for (const v of p.variants) {
  assert.ok(llms.includes(`[${work.name}](${work.url})`), v.path);
 }
 const learn=await artifact('make/index.html');
-const guides=checkMetadata(learn,url('/make/'),'/media/og-wonderworks-v2.jpg').get('CollectionPage').mainEntity;
+const guides=checkMetadata(learn,url('/make/'),'/media/og-wonderworks-v3.jpg').get('CollectionPage').mainEntity;
 assert.equal(guides.numberOfItems,projects.length);
-assert.match(await artifact('.'+skillPath),/^---\nname: wonderworks-motion\ndescription:/);
+const skill=await artifact('.'+skillPath);
+assert.match(skill,/^---\nname: wonderworks-motion\ndescription:/);
+assert.doesNotMatch(skill,/one self-contained index.html/);
 const bundle=await artifact('make/prompts.md');
 const prompts=new Set();
 for(const p of projects){
  const path=guidePath(p);
  const page=await artifact('.'+path);
- const {question,answer,text,prompts:steps}=exercise(p);
+ const {question,answer,text,prompts:steps,stack,sources,movie,demo}=exercise(p);
  const data=checkMetadata(page,url(path),p.image);
  const lesson=data.get('LearningResource');
+ assert.ok(learn.includes(escapeHTML(p.tech.slice(0,2).join(' · '))));
+ assert.ok(page.includes(escapeHTML(stack)) && text.includes(stack));
+ assert.deepEqual(lesson.keywords,p.tech);
+ assert.equal(lesson.associatedMedia.contentUrl,url(movie));
+ assert.equal(movie,p.highlight||p.variants[0].movie);
+ await access(resolve(root,'.'+movie));
+ assert.ok(page.includes('src="'+movie+'"')&&page.includes('href="'+movie+'" download'));
+ assert.equal(sources.length,2);
+ for(const {file,symbol,url:link} of sources){
+   const local=resolve(import.meta.dirname,'..',sourceFolder(p),file);
+   const code=await readFile(local,'utf8');
+   assert.ok(code.includes(symbol),local+' missing '+symbol);
+   assert.ok(steps[0].includes(symbol),path+' missing '+symbol);
+   assert.equal(link,'https://github.com/hsu3046/WonderWorks/blob/main/'+relative(resolve(import.meta.dirname,'..'),local).split(sep).join('/'));
+   assert.ok(lesson.citation.includes(link)&&page.includes('href="'+link+'"')&&text.includes(link));
+ }
+ assert.ok(steps[0].includes(stack));
+ for(const step of steps){
+   assert.doesNotMatch(step,/no dependencies|one complete index.html|localhost|127\.0\.0\.1/);
+   for(const value of [sourceURL(p),demo,p.tech[0],...sources.map(s=>s.file)])assert.ok(step.includes(value),path+' missing '+value);
+ }
  assert.equal(lesson.url,url(path));
  assert.equal(lesson.name,question);
  assert.equal(lesson.description,answer);

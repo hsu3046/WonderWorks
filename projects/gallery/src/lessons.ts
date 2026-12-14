@@ -1,293 +1,338 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
-// These are new teaching exercises, deliberately smaller than the gallery scenes.
-type Lesson = [effect: string, answer: string, first: string, motion: string, remix: string, check: string];
+// Reference files are relative to the work's GitHub folder. Recipe values are starting points.
+type Source = [path: string, symbol: string];
+type Lesson = {
+  files: [Source, Source];
+  question: string;
+  principle: string;
+  build: string;
+  refine: string;
+  remix: string;
+  check: string;
+};
 export const lessons: Record<string, Lesson> = {
-  gyeongbokgung: [
-    'How do I give a palace flyover depth?',
-    'Separate the gate, courtyard and distant ridge. A slow camera move makes the gate pass faster than the mountain, giving the eye a sense of distance.',
-    'Draw an imaginary palace in three layers with sweeping tiled roofs, a red gate and a misty pine ridge. Extend each layer beyond both edges.',
-    'Slide the gate 60 pixels, the courtyard 25 and the ridge 5 during a slow sideways camera move. Let me scrub the move by dragging.',
-    'Turn this into a winter visit. Add snow to roof edges and make three small scene thumbnails that glide to different views.',
-    'Drag to both ends. If sky shows through a side, widen that layer before increasing travel.'
-  ],
-  'golden-temple': [
-    'How do I animate a pagoda reflection?',
-    'Reflect the skyline into a clipped pond. Offset narrow bands of the reflection by different amounts to suggest ripples without redrawing every tile.',
-    'Build five stacked eaves from one repeated roof shape. Frame them with scarlet maples and reserve the lower third for a still reflecting pond.',
-    'Cache the skyline on a second canvas. Flip it below the waterline and shift thin horizontal strips with two overlapping sine waves. Let a tap make a local ripple.',
-    'Change sunset to blue hour. Light a few windows and stretch their reflected gold vertically. Keep the roof outlines sharp.',
-    'The shoreline should meet its mirror. If motion stutters, halve only the reflection resolution and compare.'
-  ],
-  harbor: [
-    'How do I make a boat float on waves?',
-    'Read the wave height at the bow and stern. Their average lifts the hull and their difference tips it, so the boat follows the same water you see.',
-    'Draw a quiet bay, a wooden pier, a small skiff in profile and warm windows on a distant house. Use one gently undulating line as the water surface.',
-    'Sample that line at both ends of the boat to control height and pitch. Let me drag the boat horizontally and leave a fading wake.',
-    'Add a mist button that slowly softens distant cliffs and brings up lantern reflections without hiding the boat.',
-    'Check the boat at a crest and a trough. If it floats above the waves, use the same time and coordinates for hull and water.'
-  ],
-  koenji: [
-    'How do I create a tracking shot beside a train?',
-    'Start with the platform still, then match the camera speed to a carriage. A face in one window holds steady while posts sweep past.',
-    'Draw a dusk platform with a row of lit train windows. Put one original passenger silhouette at the first door and posts in the foreground.',
-    'Start the train on a tap. Ease the camera up to its speed over two seconds, then track that door. Move the nearest posts fastest.',
-    'Make it a rainy morning. Let the camera fall behind as the passenger gives a small wave. Tap again to replay.',
-    'Watch the first door during the middle of the shot. If it drifts, derive the camera position from the train position.'
-  ],
-  tension: [
-    'How do I make a spider web react to touch?',
-    'Connect a wheel of points with springy threads. Fix the outer anchors, let the inner points move and pass tension through neighboring strands.',
-    'Draw a dewy web between two twigs against a soft green background. Connect 18 spokes with 12 rings. Keep a list of linked points.',
-    'Drag the nearest point and let it spring back with damping. Break a link if stretched too far. Have a small spider approach the touch along intact links.',
-    'Add a moonlit palette and crossfade the light over one second. Give droplets transparent centers and a tiny offset glint.',
-    'Tear a strand across the route. If the spider crosses the gap, recalculate its path using only intact threads.'
-  ],
-  canopy: [
-    'How do I reveal an owl through moving leaves?',
-    'Put a nearly still subject between layers of foliage. A small opening in the nearest leaves can reveal the eyes before the rest of the face.',
-    'Draw a warm brown owl perched in shadow. Layer distant foliage behind it and two close leafy branches in front, leaving a narrow gap.',
-    'Make the foreground sway more than the background. Move the gap with my pointer and let the owl blink once when both eyes come into view.',
-    'Turn the forest into a moonlit garden. Use a cool rim on the feathers and add three slowly wandering fireflies.',
-    'The eyes should be discoverable on a phone. If they stay hidden, widen the opening at narrow aspect ratios.'
-  ],
-  lightning: [
-    'How do I draw branching lightning?',
-    'Split a line into smaller segments and move each midpoint sideways. Shorter, dimmer forks and a lingering glow give the bolt a clear direction.',
-    'Draw a charcoal sky, a soft compact cloud and a silver dome. Connect them with a single jagged path built by displacing midpoints.',
-    'On tap, grow two or three thin forks from the path toward the ground. Fade a soft halo behind a bright core. Keep it user-triggered with no strobe.',
-    'Make a violet storm in a glass terrarium. Show one subdued reflected bolt in its base and give the cloud a slow drift.',
-    'A single tap should produce one trace. If it jitters, generate the path once and animate only its length and opacity.'
-  ],
-  'commerce-globe': [
-    'How do I make a skateboard follow a ramp?',
-    'Define the ramp as a curve. Use its height beneath each wheel to set the deck angle, and switch to a free arc only while airborne.',
-    'Draw a side view of a seaside skate park with a curved ramp, two wheels and a board. Start with a straight run into the curve.',
-    'Let left and right keys or two touch zones move the board. Align the wheels to the ramp and use a tap to jump with gravity.',
-    'Add a low rail and a trail of colored chalk that appears only while both wheels touch the concrete.',
-    'Roll slowly onto the curve. If a wheel clips through, sample both wheel positions instead of the deck center.'
-  ],
-  afterglow: [
-    'How do I animate a sunset drive?',
-    'Project repeated road markers from a vanishing point. Increase their spacing and apparent speed near the camera while keeping the horizon stable.',
-    'Draw a road beside a copper lake from the driver’s seat. Set a fixed horizon, a low sun and dark rows of pines.',
-    'Move lane marks and trees toward the viewer using perspective. Recycle them in the distance. Let me drag the sun lower to lengthen shadows.',
-    'Make an eight-second loop with a bend in the road. Replace the sun with a pale moon and add tiny reflected lights across the lake.',
-    'Check where markers reappear. If they pop, fade them in close to the horizon.'
-  ],
-  whiteout: [
-    'How do I animate a drifting car on snow?',
-    'Keep the car’s heading separate from the direction it is sliding. Gradually align velocity with the wheels to control the feeling of grip.',
-    'Draw a snowy street grid from directly above, a small red car and a start button. Keep streets wide enough for turns.',
-    'Use arrow keys or drag to steer. Let the body turn before the velocity follows, and draw two fading tracks from the rear wheels.',
-    'Add blue ice patches with lower grip and a timed route through three gates. Offer a centered restart after the finish.',
-    'Release the controls after a turn. If sliding never stops, apply drag based on elapsed time.'
-  ],
-  abduction: [
-    'How do I stage a slow UFO reveal?',
-    'Hold the camera still and change the light on familiar objects first. A delayed glimpse of the source makes a small motion feel consequential.',
-    'Draw a rainy roadside shop with a parked van, a wet road and a dark pasture. Leave most of the sky empty.',
-    'On tap, sweep a cold reflection across the road, then reveal a dim ellipse of lights over the pasture two seconds later.',
-    'Move the scene to a lonely ferry landing. Let mist split under the lights and make the water settle after they vanish.',
-    'Cover the top half of the scene. If the approach is invisible, strengthen the moving reflection before brightening the sky.'
-  ],
-  quarantine: [
-    'How do I build a tense corridor game?',
-    'Repeated doorways establish depth. Move them outward from a vanishing point and let approaching silhouettes interrupt the rhythm.',
-    'Draw a long hospital corridor with repeating door frames and a bright exit. Add a centered Start button and a timer.',
-    'On Start, advance through the corridor. Let me switch between three lanes with swipes or arrows to avoid ghostly silhouettes.',
-    'Turn it into a museum after dark. Let the paintings watch the player and offer Restart after a collision or reaching the exit.',
-    'Restart twice. If the corridor speeds up each time, reset the clock and reuse one animation loop.'
-  ],
-  'last-train': [
-    'How do I make an empty train feel uncanny?',
-    'Establish a predictable rhythm of passing lights, then interrupt it. A slow door reveal works best when the viewer already knows what should be outside.',
-    'Frame closed sliding doors from inside an empty train. Draw overhead handles, cold fluorescent strips and dark glass with faint interior reflections.',
-    'Slide platform lights across the windows at regular intervals. On tap, slow to a stop, hold for a beat, then separate the two door panels.',
-    'Reveal a second carriage hanging over black water. Keep the interior level and let only the reflected carriage sway.',
-    'Watch the seam as the doors open. Clip the exterior to the doorway so it never covers seats or handles.'
-  ],
-  watershed: [
-    'How do I animate a river flyover?',
-    'Draw the river first and shape the valley around it. Following a point a little ahead of each bend keeps the camera from swinging too abruptly.',
-    'Sketch a winding river through layered green hills from above. Use a smooth path and widen the water downstream.',
-    'Move the viewpoint along that path. Aim slightly downstream and ease into turns. Let a horizontal drag look left and right without leaving the route.',
-    'Follow a snowy meltwater stream into a broad delta instead. Introduce small tributaries and brighten the water as it reaches the coast.',
-    'Check the tightest bend. If the view whips around, smooth the look direction over several samples.'
-  ],
-  kyoto: [
-    'How do I make a fast night flight over a city?',
-    'Use a near layer of roof edges, a middle layer of windows and a slow skyline. Close objects crossing the frame create speed without accelerating the camera.',
-    'Draw an invented night district with sloping roofs, a wet central avenue, warm shop windows and a dark mountain silhouette.',
-    'Fly straight down the avenue at steady speed. Recycle building rows, stretch lamps into broken road reflections and let a tap pause the flight.',
-    'Move the route above a canal. Add red bridge arches that pass under the viewer while the distant skyline barely moves.',
-    'Pause at the nearest roof. If the street seems to jump, wrap each row only after it leaves the frame.'
-  ],
-  ocean: [
-    'How do I animate a school of fish?',
-    'Give each fish a heading. Blend the group’s direction with a pull toward its center and a small push away from close neighbors.',
-    'Draw 40 small silver fish in a blue gradient sea. Give each a pointed nose, forked tail and a slightly different speed.',
-    'Steer the fish as a school. Limit how quickly they turn, align each nose with its velocity and let a pointer scatter nearby fish.',
-    'Make a twilight version where a brief silver flash travels through the school as the fish turn. Add slow shafts of light.',
-    'Move through the center. The fish should part and regroup. If they collapse into one point, increase short-range separation.'
-  ],
-  shabon: [
-    'How do I give soap bubbles a rainbow rim?',
-    'Keep the center almost clear. Concentrate color near the curved edge and rotate a narrow spectrum around it as the bubble moves.',
-    'Draw a pale hillside and one transparent soap bubble. Put a thin rainbow band around the edge and a white crescent near the top left.',
-    'Blow a bubble from each touch. Let it drift upward on a gentle crosswind, wobble slightly and move the rim colors independently.',
-    'Set the scene beside a station at sunset. Reflect a warm horizon near the bottom of each bubble and let a second tap pop it.',
-    'You should see the hill through the middle. If it looks like a marble, lower the center opacity and narrow the rim.'
-  ],
-  pendulum: [
-    'How do I make two pendulums drift out of sync?',
-    'Give the pendulums slightly different lengths. The longer one swings more slowly, so they leave and return to alignment without random motion.',
-    'Draw two brass pendulums hanging beneath pointed cathedral arches. Set their lengths in a ratio of 1 to 1.12 and start them at the same small angle.',
-    'Swing each bob on a fixed-length arc. Use a period proportional to the square root of length and drive both from the same clock. Tap to pause.',
-    'Add bands of colored window light across the stone floor. Let each pendulum cast a moving shadow across those bands.',
-    'Follow one bob near the end of a swing. It should slow down while the cable stays taut.'
-  ],
-  christmas: [
-    'How do I make a paper village pop up?',
-    'Attach each paper shape to a crease. Rotate it around its bottom edge as the book opens, and shorten its shadow as it stands up.',
-    'Make an open paper book with a visible spine using CSS perspective. Put three cutout houses flat on its pages, each hinged at its base.',
-    'Let a drag open and close the cover. Connect the houses to the same opening progress, staggering their rise slightly. Support a tap to toggle.',
-    'Replace the houses with a tiny snowy theater. Raise paper curtains in front of a new character and add hand-cut stars behind it.',
-    'Stop halfway. If a house hovers, place its transform origin at the crease and keep it inside the moving page.'
-  ],
-  aquarium: [
-    'How do I make an aquarium feel deep?',
-    'Arrange plants and fish on several depth planes. Near leaves move farther during a pan and occasionally hide fish passing behind them.',
-    'Draw a planted tank with a sandy floor, driftwood and six fish at three depths. Use softer contrast in the distance.',
-    'Sway plants from their roots, animate fish tails from the body outward and let me tap a fish to follow it with a gently delayed camera.',
-    'Turn the tank into a blackwater stream. Add amber light, a slow current and a few bubbles released from behind the driftwood.',
-    'Follow a fish past a plant. If it always stays on top, draw the layers from back to front.'
-  ],
-  pond: [
-    'How do I make ripples pass over swimming koi?',
-    'Separate the fish from the water surface. Distort a small part of the underwater picture as each expanding ring crosses it.',
-    'Draw three orange and white koi under a green pond from above. Give each fish a curved spine and place lily pads around the edges.',
-    'Move the tails in a wave that grows stronger toward the tip. At a tap, spread two fading rings and bend the fish image only near their edges.',
-    'Scatter cherry petals on the surface. Let a ripple nudge the nearest petals and leave the others still.',
-    'Tap empty water. If the whole pond shifts, restrict the distortion to a narrow band around the traveling ring.'
-  ],
-  foliage: [
-    'How do I animate a tree through four seasons?',
-    'Give each leaf a fixed position and a slightly different schedule for budding, changing color and falling. A single year slider can then drive the whole tree.',
-    'Draw one branching tree with 150 leaves. Store each leaf’s attachment point, size and a repeatable timing offset.',
-    'Add a year slider. Grow the leaves, shift them from green to gold, then let them fall in loose spirals. Make the motion reversible.',
-    'Add a windy autumn afternoon. A gust should bend the thin twigs more than the trunk and carry detached leaves farther.',
-    'Scrub back to spring twice. If positions change, reuse the original leaf data instead of rolling new random values.'
-  ],
-  skyglider: [
-    'How do I make a gliding animal feel airborne?',
-    'Bank the body into a turn and let the tail follow a moment later. Terrain passing at different speeds gives the glide altitude.',
-    'Draw a flying squirrel from behind, with a broad gliding membrane and a curved tail. Place it above three layers of pine-covered ridges.',
-    'Steer with a drag or arrow keys. Bank into turns, ease back to level and let the tail follow with a short delay. Move the nearest ridge fastest.',
-    'Set the glide over a blue valley at dawn. Let a tap start a gentle descent into a clearing and slow the foreground on landing.',
-    'Change direction quickly. If the tail detaches, anchor its base to the body and delay only the tip.'
-  ],
-  cocoon: [
-    'How do I animate silk strands breaking?',
-    'Hang one glowing form from several threads. When a thread breaks, redistribute its load among the remaining threads so the next break comes sooner.',
-    'Suspend an oval silk lantern from five slightly curved threads. Build its surface from many thin looping lines over a dim amber core.',
-    'On tap, kindle the lantern, tighten the strands and break them one at a time. Let the remaining anchors pull the lantern sideways before it falls.',
-    'Arrange three lanterns above a dark pool. Give each a different weight and let the falling glow reflect on the water.',
-    'Watch the final thread. The lantern should pivot around it until it snaps, then accelerate downward.'
-  ],
-  membrane: [
-    'How do I make an elastic outline tear?',
-    'Join points around a soft rim with springs. Below a stretch limit the shape recovers. Past the limit one link opens and particles can escape.',
-    'Draw a luminous teal ring of 48 connected points around a translucent interior. Place a dozen drifting specks inside it on a dark slide.',
-    'Let me pull a point. Resist changes in area and damp the rebound. Tint strained links amber and open a gap when one reaches twice its resting length.',
-    'Let specks drift out through the gap, then slowly close it. Give the rim a second faint outline that follows each deformation.',
-    'Try one gentle pull and one long pull. If specks leak through intact edges, check their movement against the closed segments.'
-  ],
-  crawler: [
-    'How do I make a spider walk across text?',
-    'Measure the words after the browser lays them out. Use their screen positions as footholds and move the spider toward a selected word.',
-    'Typeset a short original poem. Wrap each word separately and draw a tiny eight-legged spider on a transparent layer above the text.',
-    'Tap a word to send the spider along the line. Alternate groups of four feet. Fade the chosen word on arrival while keeping its space.',
-    'Make it a blackout poetry toy. Leave the uneaten words in gold and add a button to restore the poem.',
-    'Resize the window. If the spider walks between lines, measure the word positions again after the text wraps.'
-  ],
-  jelly: [
-    'How do I make fruit jelly wobble?',
-    'Connect the outline with springs and keep the enclosed area nearly constant. A tug then makes the opposite side bulge before the slice settles.',
-    'Draw a round citrus slice with a pale rind, orange segments and a soft shadow. Anchor the segment tips to points around the rim.',
-    'Drag any rim point to stretch the slice. Preserve its area, add damping and let it bounce when released. Make the segments deform with the skin.',
-    'Double-click or double-tap to switch to a seeded watermelon. Let a swipe across it split it into two independently wobbling halves.',
-    'Pull the edge and release it. If the fruit keeps gaining energy, use smaller physics steps and increase damping.'
-  ],
-  bloom: [
-    'How do I turn a bouquet into a QR pattern?',
-    'Give each petal a destination on a square grid. Keep the finished pattern still, with crisp edges and empty space around it.',
-    'Draw a small vase and three blossoms with individual petals. Keep a starting position and color for each petal.',
-    'On tap, unfold the petals into a square mosaic with staggered timing. Tap again to return every petal to its own flower.',
-    'Let me choose a local black-and-white QR image. Reveal that unmodified image at the end of the animation with its white margin intact. Keep the file on this device.',
-    'A decorative mosaic is not a QR code. Scan the finished image with another device and check the destination before sharing.'
-  ],
-  foil: [
-    'How do I make a foil invitation catch the light?',
-    'Keep the paper matte and confine a moving highlight to the printed design. A hinge on the cover turns a flat card into an invitation.',
-    'Create a folded ivory card with a botanical line drawing in gold, an original monogram and a handwritten note inside. Use CSS perspective.',
-    'Tilt the card gently toward the pointer. Sweep a narrow highlight across the gold lines only. On tap, open the cover from its left edge.',
-    'Make a midnight-blue birthday invitation with copper constellations and an editable note. Let another tap close the card.',
-    'Tilt in both directions. If the whole sheet glows, clip the highlight to the printed lines.'
-  ],
-  prism: [
-    'How do I make a holographic trading card?',
-    'Let the card tilt and the color band slide at different rates. A fine pattern inside that band creates the impression of a layered foil.',
-    'Draw a portrait card with an original sunbird illustration, ornate border and readable title. Keep artwork, lettering and shine on separate layers.',
-    'Map pointer movement to a subtle perspective tilt. Move a diagonal rainbow highlight across the artwork in the opposite direction. Ease back on release.',
-    'Add two original cards with a moon and a comet. Cycle through them on short taps, wrap after the third and reserve drags for tilting.',
-    'Drag and release. If the card advances, distinguish taps from drags by the distance traveled.'
-  ],
-  chroma: [
-    'How do I make a liquid gradient loop?',
-    'Warp a color field with periodic waves. Drive every wave from the same repeating phase so its position and speed match across the loop.',
-    'Fill the frame with a field of coral, deep plum and peach. Blend three broad regions with soft edges and no hard outlines.',
-    'Bend the field with two sine waves. Animate them over eight seconds using whole cycles. Render at half resolution if needed and let me pause on a tap.',
-    'Turn the bands into a twisting ribbon. Let dragging change the amount of twist while keeping the palette and the loop length fixed.',
-    'Compare the last second with the first. If the seam jumps, remove any random offsets that change between frames.'
-  ],
-  origami: [
-    'How do I animate a paper fold?',
-    'Split the sheet at a crease. Keep points on that line stationary and rotate the moving face around it, revealing the reverse side.',
-    'Draw one square of paper as two triangular faces meeting along a diagonal. Use a different color on the back and draw the crease faintly.',
-    'Add a slider that rotates one triangle through 180 degrees about the diagonal in 3D. Darken the contact shadow as the paper closes.',
-    'Turn the folded triangle into a simple paper bird by adding a pair of hinged wings. Give them a slow, slightly asymmetric beat.',
-    'Stop at 90 degrees. If there is a gap, check that both ends of the diagonal remain fixed.'
-  ],
-  dearly: [
-    'How do I animate a stack of letters?',
-    'Offset each envelope in depth and tilt it as it passes the center. The nearest letter stays flat long enough to read.',
-    'Draw five cream envelopes with original illustrated stamps, short fictional addresses and paper shadows. Center one envelope and fan the others above and below.',
-    'Let a wheel or vertical swipe move through the letters with a gentle snap. Keep the center letter level and tilt the distant ones away.',
-    'Open the selected envelope on tap. Lift a short editable note behind its front flap, keeping the text entirely in this browser.',
-    'Swipe one letter at a time. If a distant envelope covers the center, sort the stack by distance from the selection.'
-  ],
-  'lock-in-youth': [
-    'How do I light a storefront at dusk?',
-    'Contrast a cool street with warm pools of light behind glass. A faint moving reflection helps separate the window from the objects inside.',
-    'Build an imaginary street facade from rectangles in perspective. Add a glass storefront, an amber display plinth, a courtyard and a sign you invent.',
-    'Let me pan across the facade. Shift a dim reflection in the glass more slowly than the frame and reveal a display object behind it.',
-    'Add a dusk slider. Fade the sky toward indigo before lighting the sign, then let a narrow strip of light spill onto the pavement.',
-    'Pan to each side. If the reflection slips onto the wall, mask it to the inside of the window frame.'
-  ],
-  cassette: [
-    'How do I animate the reels of a cassette?',
-    'Advance one length of tape between the spools. The smaller spool must turn faster to carry the same length past the window.',
-    'Draw a translucent cassette with two toothed hubs, a dark tape band and an original handwritten label. Start with most of the tape on the left.',
-    'Add Play, Stop and Rewind. Transfer tape area from one reel to the other and calculate rotation from the current radius. Clamp the ends.',
-    'Add an iridescent label that shifts from pink to violet as I drag. Preserve the tape position when the label changes.',
-    'Stop, then play again. Neither reel should jump. If both spin equally, divide the tape speed by each reel’s radius.'
-  ],
-  'cd-collection': [
-    'How do I animate a shelf of CD cases?',
-    'Give each case a home position. Move just the selected case forward and rotate its lid around a separate hinge after it clears its neighbors.',
-    'Arrange eight CD cases on a dark shelf with original geometric album covers and fictional titles. Give clear edges a thin white highlight.',
-    'Click a spine to slide its case forward and turn the artwork toward me. Tap the cover to hinge it open and reveal a reflective disc.',
-    'Add an alphabetical arrangement and a circular one. Return the current case to its slot before switching between them.',
-    'Choose a second case while the first opens. If they intersect, finish returning the first before extracting the next.'
-  ],
+  "gyeongbokgung": {
+    files: [["realtime/tour.js", "createTour"], ["realtime/model.js", "loadModel"]],
+    question: "How do I give a palace flyover depth?",
+    principle: "A Three.js perspective camera travels through modeled courtyards. Nearby roof edges cross the frame faster than the mountain behind them.",
+    build: "Stage a red gate, a tiled hall and a pine ridge at depths of 8, 30 and 130 units. Inspect how model.js unpacks Blender geometry into BufferGeometry. Use original curved roof meshes and repeated columns if assets are unavailable. Move a PerspectiveCamera along a 12-second CatmullRomCurve3 path with a separate look target. Pause on drag to orbit and pinch to zoom.",
+    refine: "Compare the gate and ridge at both ends. Clamp yaw and pitch to the finished scenery, extend the sky around it and tighten camera near/far planes if roof details flicker.",
+    remix: "Add three chapter thumbnails. Ease to each pose and return to the same tour time after exploring.",
+    check: "At maximum zoom and both drag limits, the gate moves against the ridge and the sky has no straight cut edges.",
+  },
+  "golden-temple": {
+    files: [["src/world/pond-water.js", "buildWater"], ["src/main.js", "runRealtime"]],
+    question: "How do I animate a pagoda reflection?",
+    principle: "A second Three.js camera sees the temple from below the pond. A GLSL shader bends that reflection with moving surface normals.",
+    build: "Frame a five-tier pagoda, scarlet maples and an arched bridge over water. Instance repeated roof tiles. Mirror the camera across the water plane into a half-resolution WebGLRenderTarget. Clip submerged geometry, hide the pond during this pass and restore it afterwards. Project that texture onto the pond, offset UVs with two wind waves and blend by Fresnel. Enable damped OrbitControls.",
+    refine: "Hold the shoreline still while ripples move. Profile draw calls and frame time during orbit, cache static shadows and lower reflection cost before reducing main-view resolution.",
+    remix: "Add a blue-hour slider. Fade up warm lantern emission and include those lights in the reflection pass.",
+    check: "Orbit to a grazing angle. Reflections meet their objects, roof edges stay crisp and the water never reflects itself.",
+  },
+  "harbor": {
+    files: [["src/models.ts", "loadHarbor"], ["src/wake.ts", "createWake"]],
+    question: "How do I make a boat float on waves?",
+    principle: "The boat is a Three.js group. Small rotations give it weight while a separate trail records where it has been.",
+    build: "Place a timber pier and a skiff in a foggy bay. Load an available GLB with GLTFLoader or shape the hull from tapered cross sections. Drive bob, pitch and roll with slow offset sine waves, increasing their amplitudes with wind. Steer with WASD or a drag. Emit a fading wake at successive stern positions in world space.",
+    refine: "Sample the GLSL wave function at bow and stern. Use their average for lift and atan2 of their height difference over hull length for pitch. Smooth both over time.",
+    remix: "Blend from golden hour to fog over three seconds. Dim distant cliffs first and let warm windows reflect in the water.",
+    check: "Turn sharply, then stop. The old wake stays in place and fades while the boat keeps rocking.",
+  },
+  "koenji": {
+    files: [["walk.ts", "view"], ["train.ts", "train"]],
+    question: "How do I time a camera move beside a train?",
+    principle: "Three.js moves a camera and a train on separate timelines. Nearby platform posts reveal how quickly the viewer is moving.",
+    build: "Build a dusk platform with instanced posts, lit carriage windows and paired sliding doors. On tap, advance a shared clock. Ease the train to a stop, slide each door half outward and move a PerspectiveCamera along the platform toward one opening. Add bounded drag to look around and a replay button.",
+    refine: "Compare the passing posts with the door frame. Sample both animations from elapsed seconds and layer a small footstep bob on the camera only while walking.",
+    remix: "Change the scene to a rainy morning. Delay the door reveal by one beat, and reset every track together on replay.",
+    check: "Replay twice. The train stops before the doors move and the camera never clips through a post.",
+  },
+  "tension": {
+    files: [["main.ts", "weave"], ["travel.ts", "route"]],
+    question: "How do I make a spider web react to touch?",
+    principle: "Position-based dynamics keeps silk taut by repeatedly correcting thread lengths. A spider can follow only the connections that survive a pull.",
+    build: "Build a Three.js web with 24 spokes and 12 rings of nodes, pinned at the branch tips. Store rest lengths, integrate free nodes with damped Verlet steps and solve each distance constraint five times per step. Update LineSegments from live positions. Capture a pointer to pull a nearby node. Break overstretched links and route an eight-legged spider toward the vibration along intact edges.",
+    refine: "Remove broken links from both geometry and adjacency data. Replan the route after a break, ease heading over the shortest angle and plant alternating feet on connected strands.",
+    remix: "Add instanced dew with a transparent center, a narrow Fresnel rim and a small sky reflection. Crossfade the light from dawn to moonlight.",
+    check: "Break a strand under the spider. It stays attached, avoids spinning and never steps across a gap.",
+  },
+  "canopy": {
+    files: [["src/flight.ts", "flight"], ["src/light.ts", "lighting"]],
+    question: "How do I reveal an owl through moving leaves?",
+    principle: "Leaves close to a Three.js camera hide and reveal the owl. Depth-aware lighting keeps bright airborne pollen behind the bird when it passes in front.",
+    build: "Frame an owl with layered feather meshes and two rings of branches at different depths. Animate an 18-second camera arc with a periodic phase. Offset leaf tips in a GLSL vertex shader while keeping stems fixed. Let a drag add a limited look offset to the moving camera.",
+    refine: "Compare the instant the eyes appear. Adjust near-branch spacing and the camera target. Depth-test pollen against the owl and keep catchlights visible as its head turns.",
+    remix: "Create a moonlit version. Cool the backlight, narrow the warm rim on feathers and add a slow blink during the reveal.",
+    check: "At the loop boundary, the owl stays framed and the foreground leaves keep moving in the same direction.",
+  },
+  "lightning": {
+    files: [["src/bolt.ts", "fork"], ["src/cloud.ts", "cloudMaterial"]],
+    question: "How do I draw branching lightning?",
+    principle: "A seeded path gives a lightning bolt its branching shape. A volumetric GLSL cloud scatters light around the same path.",
+    build: "Use Three.js to place a storm cloud above a reflective dome. Displace the midpoint of each bolt segment recursively with shrinking offsets and spawn thinner seeded forks. Draw a bright core and a soft bloom pass. A tap should trigger one quick strike with a longer cloud afterglow. Offer a reduced-flash mode.",
+    refine: "Keep the bolt seed fixed during each strike. March a limited number of samples through the cloud, stopping at scene depth. Light the density near the bolt and tune exposure to preserve detail.",
+    remix: "Let me place a second conductor by dragging. Raycast the target and rebuild only the next strike toward its tip.",
+    check: "Each strike keeps its shape until it fades. The cloud brightens locally and reduced-flash mode avoids sudden full-screen changes.",
+  },
+  "commerce-globe": {
+    files: [["physics.ts", "integrate"], ["stance.ts", "stance"]],
+    question: "How do I make a skateboard follow a ramp?",
+    principle: "A height function describes the skate ramp. Three.js uses the slope beneath the wheels to tilt the board and place the rider’s feet.",
+    build: "Build a seaside skate bowl with Three.js WebGPURenderer and its WebGL2 fallback. Generate the ramp mesh from a height function and sample it again at both axles for board pitch. Integrate gravity while airborne. Steer with a drag or arrows and jump with Space or tap.",
+    refine: "Solve hip, knee and ankle positions with two-link inverse kinematics. Clamp reach, ease landing compression and keep shoes planted relative to the moving deck.",
+    remix: "Add a smooth chase camera with velocity-based look-ahead. Let me dial in the follow lag without changing skating physics.",
+    check: "Jump twice on a slope. Wheels touch down on the ramp, feet remain on the board and steering still works.",
+  },
+  "afterglow": {
+    files: [["src/live/drive.wgsl", "film"], ["src/live/drive.ts", "loadDrive"]],
+    question: "How do I animate a sunset drive?",
+    principle: "WebGPU draws a moving road through rows of trees. A WGSL shader accumulates haze along the view ray so light appears between trunks.",
+    build: "Create a WebGPU canvas, request an adapter and device, and build a WGSL render pipeline. Sweep a road strip along a curved route with repeated trees on either side. Advance the camera by distance, sample a target ahead and allow drag to look. Bind time, camera and solar elevation in a uniform buffer. Show a clear message if WebGPU is unavailable.",
+    refine: "Use depth to end the haze integration at visible surfaces. Compare the bright strips between trunks. Vary sun height slowly and use fewer ray samples if the frame time rises.",
+    remix: "Add a blue dusk preset with warm roadside lights. Ease exposure and fog over five seconds as the sky darkens.",
+    check: "Look left and return to center. Road edges remain continuous and the sunlight stays behind foreground trees.",
+  },
+  "whiteout": {
+    files: [["physics.ts", "drive"], ["effects.ts", "trails"]],
+    question: "How do I animate a drifting car on snow?",
+    principle: "A drifting car points in a different direction from its velocity. Three.js draws short tire marks at the rear wheels as they slide.",
+    build: "Create a top-down snowy intersection with a yellow car. Integrate position, heading and velocity at fixed steps. Resolve velocity along forward and sideways axes and reduce sideways grip while drifting. Steer by arrows or drag. Reuse an InstancedMesh ring buffer for tire tracks.",
+    refine: "Compare the direction of the hood and both tracks through a turn. Recover grip gradually on release and emit tracks only above a slip threshold.",
+    remix: "Add blue streetlamp pools and a small powder plume proportional to sideways speed. Keep the car readable against the snow.",
+    check: "Perform two tight circles. The tracks stay on the ground and releasing the drift brings the car under control.",
+  },
+  "abduction": {
+    files: [["encounter.ts", "encounter"], ["flight.ts", "flight"]],
+    question: "How do I stage a slow UFO reveal?",
+    principle: "Small lights arrive before the craft is visible. Its reflection on wet concrete gives the viewer a second way to notice the movement.",
+    build: "Build a rainy Three.js filling station with a dark pasture beyond it. Place a clipped planar Reflector on the forecourt. On tap, move a ring of lights over the field, slow it to a hover and reveal a tapered translucent light cone. Allow a small drag offset on the camera and scrub the timeline.",
+    refine: "Compare the first visible light and the start of the hover. Drive the flight path, cone opacity and glow from one timeline. Exclude the reflector from its own pass.",
+    remix: "Add a layer of low mist and a passing shadow on the shop wall. Synchronize the shadow with scrubbing in either direction.",
+    check: "Scrub backward across the hover. Lights and reflections move together and the beam fades smoothly.",
+  },
+  "quarantine": {
+    files: [["crowd.ts", "separateCrowd"], ["main.ts", "begin"]],
+    question: "How do I make a corridor crowd feel tense?",
+    principle: "Three.js places the viewer inside a corridor. Local separation keeps approaching figures distinct even when the doorway gets crowded.",
+    build: "Make a real-time hospital escape scene with a first-person PerspectiveCamera, repeated door frames and an illuminated exit. Walk with WASD or a touch pad and drag to look. Send silhouetted figures through the far doorway at staggered times. Resolve overlapping body circles after each fixed movement step and constrain them to the hall. Add a restart control.",
+    refine: "Check the narrowest doorway. Split every overlap correction between the two figures, bound the maximum step and keep their feet on the floor.",
+    remix: "Use a cool emergency light and a soft vignette as the exit closes. Reset the lighting on restart along with the clock and crowd.",
+    check: "Restart twice. Figures stay separated and a single drag always produces the same camera turn.",
+  },
+  "last-train": {
+    files: [["reflections.ts", "flood"], ["main.ts", "camera"]],
+    question: "How do I make an empty train feel uncanny?",
+    principle: "A Three.js mirror camera extends the station into a flooded floor. Sliding doors control when the audience can see the reflection.",
+    build: "Build an empty train with fluorescent strips, paired doors and a station across a flooded platform. Use Reflector on a horizontal plane and keep transparent carriage glass separate. Animate a slow approach, pause and part the doors. Drag to turn the camera within the cabin and tap to replay.",
+    refine: "Watch the edge where the pillars meet the water. Tighten the reflection clip bias, then add a subtle MiniDV pass with scanline noise after compositing the reflection.",
+    remix: "Replace the station lights with a single amber arrival sign. Animate its reflected glow as the doors open and add a replay key.",
+    check: "Look down and replay. The pillar bases touch their reflections and no mirrored wall leaks through the doors.",
+  },
+  "watershed": {
+    files: [["src/terrain.ts", "makeGround"], ["src/render.ts", "drawShot"]],
+    question: "How do I animate a river flyover?",
+    principle: "A curved river cuts through a procedural height field. WebGL2 renders terrain and water in separate passes so each surface can catch light differently.",
+    build: "Build a WebGL2 valley from an indexed grid. Sum four octaves of seeded noise and lower vertices near a winding river centerline. Derive normals from neighboring heights. Use GLSL for slopes, water highlights and distance haze. Fly along the river with a look-ahead target and drag to bank.",
+    refine: "Sample terrain below the camera and ahead of it. Smooth the height correction before each bend. Compare the horizon as well as the riverbank and keep tree placement deterministic.",
+    remix: "Add a snow line based on elevation and surface slope. Let me shift it while the flight continues.",
+    check: "Replay a tight bend. The river stays connected, trees stay put and the camera clears the hills.",
+  },
+  "kyoto": {
+    files: [["web/renderer.ts", "createRenderer"], ["web/flight.ts", "motion"]],
+    question: "How do I make a fast night flight over a city?",
+    principle: "WebGPU draws buildings from Kyoto’s PLATEAU data. A camera path with speed changes makes nearby roofs rush by while the skyline stays readable.",
+    build: "Create a night flyover with WebGPU and WGSL. Inspect the PLATEAU mesh layout, using a seeded grid of original buildings if data is missing. Batch façades by material, add emissive window masks and reserve a river corridor. Drive a perspective camera along a 37-second path. Pause on tap and allow drag to look. Explain how to check WebGPU support.",
+    refine: "Compare the speed near a roof with the wide river shot. Sample by arc length, ease acceleration into the turns and check the depth buffer for roof flicker.",
+    remix: "Add a wet street material with elongated amber highlights. Let me change their roughness while paused.",
+    check: "Complete two laps. The camera clears every roof and the second lap begins on the same heading.",
+  },
+  "ocean": {
+    files: [["src/simulation.ts", "steeringField"], ["src/school.ts", "createSchool"]],
+    question: "How do I animate a school of fish?",
+    principle: "Three.js runs a steering field on the GPU. Each fish reads its own position and velocity, so thousands can turn together without moving as a rigid block.",
+    build: "Use Three.js WebGPURenderer and three/tsl. Initialize the renderer, seed 2,048 fish in instancedArray buffers and run a compute step before drawing one InstancedMesh. Steer toward moving group centers with a WGSL field, align each body with velocity and bend its tail by local length and phase. Repel fish near a pointer ray. Show a useful WebGPU error if needed.",
+    refine: "Watch the opening and closing of the gap. Ease repulsion with distance and cap acceleration. Compare GPU frame time at 2,048 and 6,144 fish, keeping buffers resident on the GPU.",
+    remix: "Split the school into three spirals on tap. Blend the centers together over six seconds and brighten scales only when fish turn toward the light.",
+    check: "Sweep across the school twice. Bodies turn into the flow, tails follow and the gap closes without snapping.",
+  },
+  "shabon": {
+    files: [["src/render/bubbles.js", "FILM_GLSL"], ["src/render/glsl.js", "WIND"]],
+    question: "How do I give soap bubbles a rainbow rim?",
+    principle: "Thin soap films reflect different wavelengths at different angles. A GLSL shader varies film thickness across each bubble as liquid drains.",
+    build: "Render a Three.js garden reflected in floating bubbles. On camera-facing quads solve a ray–sphere intersection per fragment and discard misses. Use the surface normal to sample the sky. Modulate film thickness with height and flowing noise, then compute wavelength-dependent interference using a film index of 1.33. Let a drag create a stream of bubbles.",
+    refine: "Compare the transparent center and bright edge as the camera turns. Use the nine wavelength samples in FILM_GLSL, soften the silhouette with derivatives and sort translucent bubbles back to front.",
+    remix: "Shift the garden to twilight. Add a warm horizon to the environment map and a gentle crosswind that affects smaller bubbles first.",
+    check: "Rotate the camera. Reflections move across the film, the center stays transparent and no square quad edges appear.",
+  },
+  "pendulum": {
+    files: [["pendulum.js", "pendulumState"], ["light-cache.js", "loadLight"]],
+    question: "How do I make two pendulums drift out of sync?",
+    principle: "A pendulum’s length sets its period. Three.js renders the swinging weight inside a cathedral where bounced light gives the arches depth.",
+    build: "Create a vaulted hall in Three.js WebGPU. Repeat ribbed arches, suspend two brass bobs on rigid cables of slightly different lengths and compute each swing from pendulumState using elapsed seconds. Derive the bob and cable from one pivot and angle. Drag to orbit and tap to pause. Check WebGPU availability on startup.",
+    refine: "Compare the slow reversal and fast center crossing. Inspect the elliptic integral and Jacobi function for large swings. Cache diffuse bounce light for stationary walls and keep the moving weight separate.",
+    remix: "Set the second cable 8% shorter than the first. Release both together and let me vary the length ratio.",
+    check: "Watch ten swings. The shorter pendulum pulls ahead, each cable stays taut and pausing preserves the phase.",
+  },
+  "christmas": {
+    files: [["src/crease.ts", "vFold"], ["src/binding.ts", "Binding"]],
+    question: "How do I make a paper village pop up?",
+    principle: "A V-fold couples two rigid paper panels to the opening angle of a book. Their shared crease lifts the scenery as the pages separate.",
+    build: "Build a Three.js book with two page groups hinged at the spine. Set a pair of painted village panels on diagonal creases. Use the vFold basis vectors and Matrix4.makeBasis to orient each half from the two page angles. Drag the cover or tap to open and close.",
+    refine: "Compare the center seam at quarter, half and full opening. Derive both panel edges from the same hinge point. Offset layered cutouts slightly to prevent flicker.",
+    remix: "Add warm window cutouts and falling paper snow. Fade the lights up only during the last third of the opening.",
+    check: "Scrub slowly in both directions. The crease stays joined and the roofs fold flat inside the cover.",
+  },
+  "aquarium": {
+    files: [["src/stock.ts", "chooseGoal"], ["src/water.ts", "Water"]],
+    question: "How do I make an aquarium feel deep?",
+    principle: "Fish steer toward individual goals inside a bounded tank. Depth tint, bubbles and moving light make it easier to see which fish are near the glass.",
+    build: "Build a Three.js WebGL aquarium with sand, driftwood and plants. Load a local glTF fish or create a tapered mesh with fins. Give 24 swimmers separate goals, smooth turns, neighbor avoidance and tank limits. Bend tails with a GLSL phase offset. Pick a fish with Raycaster on tap and ease the camera alongside it. Tap empty water to return to the wide view.",
+    refine: "Compare a near fish with one behind the plants. Increase blue absorption with distance, anchor light patterns to the tank and reduce contrast at the back. Keep the follow camera outside the selected body.",
+    remix: "Add a night preset with soft overhead light and slower bubbles. Add an underwater spotlight that follows the selected fish.",
+    check: "Follow two fish in turn. Neither crosses the glass, distant fish look softer and empty water releases the camera.",
+  },
+  "pond": {
+    files: [["src/water-field.ts", "createWaveField"], ["src/water.ts", "createWater"]],
+    question: "How do I make ripples pass over swimming koi?",
+    principle: "A small grid stores the pond’s moving surface. The water shader uses its slope for reflections and for the light patterns on the bottom.",
+    build: "Build a Three.js pond with moving koi and lily pads. Raycast a tap into water UVs and inject a circular impulse into a 128 by 96 wave field. Advance damped neighbor differences at 60 fixed steps per second. Sample the gradient in GLSL to perturb reflections and refracted fish below the surface. Drag to orbit.",
+    refine: "Compare the ring and the light cast on the bottom. Use the same field for both, attenuate fish contrast with depth and damp waves at the grid edge.",
+    remix: "Add a drizzle control with seeded impulses of varying strength. Let the water settle naturally when it stops.",
+    check: "Tap two spots. The rings cross, bend the reflections and fade while the koi keep swimming.",
+  },
+  "foliage": {
+    files: [["src/tree.ts", "createTree"], ["src/scene.ts", "createScene"]],
+    question: "How do I animate a tree through four seasons?",
+    principle: "Recursive branches give the tree its shape. Thousands of leaves share geometry but carry different wind phases and seasonal thresholds.",
+    build: "Generate a Three.js tree by recursively shortening and tapering branches. Merge the bark and attach leaves with InstancedBufferGeometry. Store a stable seed, orientation and birth time per leaf. Animate the tips in GLSL and cycle from spring growth to autumn color and winter fall. Enable drag to orbit.",
+    refine: "Compare the order in which leaves turn and fall. Offset season thresholds by seed, hold stems still in wind and avoid rebuilding buffers as the season changes.",
+    remix: "Let me scrub a year while the sun continues to travel. Add a brief red peak and soften shadows during winter.",
+    check: "Scrub back to spring twice. The same branches sprout in place and leaves change in waves.",
+  },
+  "skyglider": {
+    files: [["src/squirrel-rig.ts", "LIMB_BIND"], ["src/glider.ts", "poseBone"]],
+    question: "How do I make a gliding animal feel airborne?",
+    principle: "A skeleton carries the flying squirrel’s pose. Its gliding membrane follows the limbs while a delayed chase camera makes banking readable.",
+    build: "Build a Three.js glider above a valley. Rig a small original squirrel with a spine, four limbs and tail. Bind the membrane edges to the limbs. On Start, spread the paws and trade altitude for speed. Use drag or WASD to bank, with a damped chase camera behind the body. Ease into a landing at ground level.",
+    refine: "Compare paw positions at takeoff and mid-turn. Blend poses over time, delay the tail behind the spine and check membrane normals during steep banks.",
+    remix: "Add a rising thermal over a clearing. Show it with drifting leaves and let circling inside it recover altitude.",
+    check: "Bank both ways and land. The membrane stays joined to the paws and the camera stays above the ground.",
+  },
+  "cocoon": {
+    files: [["silk.ts", "buildSilk"], ["suspension.ts", "suspend"]],
+    question: "How do I animate silk strands breaking?",
+    principle: "Many thin curves wrap a shared spindle. Releasing groups of strands in sequence lets light escape through a widening seam.",
+    build: "Build a hanging silk cocoon in Three.js. Wind seeded helical strands around a tapered spindle with varying pitch and radius. Batch them into BufferGeometry, use additive highlights sparingly and damp the motion of a fixed top attachment. On tap, release the nearest band of fibers and let cut ends curl.",
+    refine: "Compare the first gap with the final opening. Stagger release by angle and height, keep intact strands anchored and let the light show through the gaps.",
+    remix: "Make three lanterns of different lengths. Pass a breeze through them in order and let me open each separately.",
+    check: "Tap during a swing. Only the selected fibers part, the top remains anchored and the silhouette still reads as silk.",
+  },
+  "membrane": {
+    files: [["main.ts", "physics"], ["../shared/studio.ts", "pointerRay"]],
+    question: "How do I make an elastic outline tear?",
+    principle: "A ring of springs resists a pull while internal pressure preserves the cell’s area. A CanvasTexture carries the moving outline into Three.js.",
+    build: "Make a microscope slide in Three.js. Connect 88 points in a closed ring with damped distance springs and outward pressure based on area loss. Substep the solver three times, draw the rim and suspended organelles into a CanvasTexture and mark it dirty after drawing. Drag the nearest node until its link ruptures.",
+    refine: "Compare a gentle pull with a tear. Use the original loop area as the target, release pressure when the loop opens and avoid drawing a closing segment across the gap.",
+    remix: "Add a stiffness control and a reset action. Recreate the intact loop and clear velocity on reset.",
+    check: "Release a short pull, then tear the rim. The cell recovers first and stays open after rupture.",
+  },
+  "crawler": {
+    files: [["src/legs.ts", "legJoints"], ["src/spider.ts", "SpiderWorld"]],
+    question: "How do I make a spider walk across text?",
+    principle: "Canvas 2D draws the spider over text. Inverse kinematics works backward from planted feet to solve each knee as the body moves.",
+    build: "Lay an equal-sized transparent canvas over a paragraph of selectable words. Read each word’s bounding box in canvas coordinates. On tap, ease a spider toward that word. Keep four alternating feet planted while the other four step. Use the cosine rule to solve two leg segments and clamp unreachable targets.",
+    refine: "Compare the stance before and after a step. Store planted feet in page space, lift a foot only after its reach threshold and recalculate word bounds after scrolling or resizing.",
+    remix: "Let two spiders follow separate words. Assign each a different stride and steer them apart when their paths cross.",
+    check: "Tap a different word after a resize. The spider reaches the word and planted feet stay still.",
+  },
+  "jelly": {
+    files: [["citrus/physics.js", "SoftBody"], ["jelly-shared/grabs.js", "GrabContacts"]],
+    question: "How do I make fruit jelly wobble?",
+    principle: "Extended position-based dynamics (XPBD) preserves the volume of a soft mesh. Dragging a few points stretches the jelly and the solver pulls it back.",
+    build: "Build a translucent citrus slice in Three.js from radial rings and tetrahedra. Store rest edge lengths and signed volumes. Solve compliant distance and volume constraints in fixed 1/240-second substeps. Raycast the surface to drag nearby particles with weighted falloff. Track each pointer independently. Release with damping and update the smooth render skin and normals.",
+    refine: "Compare compression and recovery after release. Divide XPBD compliance by the squared time step as in the solver, track volume error and cap catch-up steps after a hidden tab.",
+    remix: "Switch to watermelon colors with embedded seeds attached to the deforming skin. Add independent firmness and damping sliders plus a wireframe toggle.",
+    check: "Pull two points apart and release. The slice recovers its volume, settles and remains draggable.",
+  },
+  "bloom": {
+    files: [["src/qr.ts", "verifyPixels"], ["src/garden.ts", "Garden"]],
+    question: "How do I turn a bouquet into a QR pattern?",
+    principle: "The qrcode encoder supplies the target grid. Three.js moves flowers into dark cells and jsQR checks whether the final image can still be scanned.",
+    build: "Build a Three.js bouquet with instanced petals. Encode a sample URL with qrcode, record the center of each dark module and assign one bloom per center. On tap, ease the bouquet into a front-facing square, preserving finder patterns and a four-module white border. Decode the rendered pixels with jsQR and report the result.",
+    refine: "Compare the last moving frame with the settled grid. If decoding fails, remove shadows from the code, square off dark centers and increase contrast until the decoded text matches the input.",
+    remix: "Let me change the URL and palette. Recompute the matrix, resize the instance pool and animate back to a bouquet without losing the new content.",
+    check: "Test the settled image. It decodes to the exact input and the quiet border stays empty.",
+  },
+  "foil": {
+    files: [["src/renderer.ts", "CardRenderer"], ["src/artwork.ts", "sampleArtwork"]],
+    question: "How do I make a foil invitation catch the light?",
+    principle: "A mask separates metallic lettering from rough paper. Three.js reflects a bright environment in the foil while the surrounding card stays matte.",
+    build: "Draw an original invitation motif into a canvas mask. Use a rough MeshStandardMaterial for paper and a masked MeshPhysicalMaterial for foil with metalness 1 and roughness 0.24. Create a studio environment with broad white strips. Tilt the card toward the pointer and ease back on release.",
+    refine: "Compare the width of the highlight on a letter and the paper. Adjust the environment angle and foil roughness separately. Offset the foil slightly to avoid depth flicker.",
+    remix: "Add a rose-gold finish and a personal monogram. Regenerate the mask in place and keep the paper grain fixed.",
+    check: "Tilt through the light twice. The highlight crosses only the foil, fine strokes stay sharp and the paper stays readable.",
+  },
+  "prism": {
+    files: [["src/shaders.ts", "fragment"], ["src/viewer.ts", "Viewer"]],
+    question: "How do I make a holographic trading card?",
+    principle: "A GLSL fragment shader combines tilt, texture coordinates and a rainbow function. A mask confines the moving color to selected parts of the card.",
+    build: "Put original artwork on a Three.js plane with ShaderMaterial. Map pointer displacement to a smoothed uTilt vector and rotate the card with it. In the fragment shader, phase-shift RGB cosine waves across UVs, add a narrow moving glare and mask the effect to the frame.",
+    refine: "Compare opposing tilt directions. Use card-local UVs for printed detail, tilt for moving glare and a soft threshold to avoid stripes crawling over the lettering.",
+    remix: "Add a draggable before-and-after divider. Preserve the same artwork and tilt on both halves and switch only the shader finish.",
+    check: "Drag across both axes. Printed shapes stay registered while the highlight reverses direction.",
+  },
+  "chroma": {
+    files: [["src/scene.ts", "renderStudy"], ["src/morph.ts", "morphPose"]],
+    question: "How do I loop a twisting gradient ribbon?",
+    principle: "A Three.js vertex shader twists a subdivided ribbon. Its moving surface carries a continuous color gradient through the loop.",
+    build: "Build a densely subdivided ribbon in Three.js. In GLSL rotate each cross section around the long axis using position and a periodic time uniform. Blend three colors along UVs. Map a horizontal drag to phase and ease back into an eight-second loop on release.",
+    refine: "Compare the two edges during a twist. Update normals for the deformation, add subdivisions only along the bending axis and use whole turns of phase at the loop seam.",
+    remix: "Morph between a ribbon and a wave using matching vertex indices. Let me change the palette without resetting time.",
+    check: "Watch two cycles. Shape, color and velocity line up at the seam and no triangle jumps during the morph.",
+  },
+  "origami": {
+    files: [["src/crane/view.ts", "paperFrame"], ["src/crane/lesson.ts", "sampleOperation"]],
+    question: "How do I animate a paper fold?",
+    principle: "A crease is a rotation axis. The moving faces pivot around it while the fixed faces keep the paper anchored.",
+    build: "Create a square sheet of indexed triangles in Three.js with different front and back colors. Split faces at a diagonal crease. Rotate only the moving vertices around that line using a quaternion. Use a slider to scrub from flat to folded and OrbitControls to inspect both sides.",
+    refine: "Compare the halfway pose with the closed fold. Evaluate from rest coordinates on every scrub, share the crease endpoints and add a tiny stacking offset only where faces meet.",
+    remix: "Add a second fold in the coordinate system of the first flap. Highlight the active crease and play both steps in reverse.",
+    check: "Scrub forward and back five times. The corners meet and the sheet returns to its original dimensions.",
+  },
+  "dearly": {
+    files: [["src/main.ts", "updateStack"], ["src/model.ts", "readLetters"]],
+    question: "How do I animate a stack of letters?",
+    principle: "CSS perspective turns a stack of envelopes into a box with depth. Each flap turns around its own fold line.",
+    build: "Build five envelopes from HTML elements in a CSS 3D scene with perspective and preserve-3d. Space them along Z. Select by click or keyboard, move one forward, rotate the flap around its top edge and slide out a paper note. Use an original SVG stamp.",
+    refine: "Compare the instant the note clears the pocket. Sequence transforms on separate wrappers, hide the reverse face and lock out duplicate opening transitions.",
+    remix: "Add a short editable message and two stamp designs. Save drafts in localStorage with a visible recovery message if saving fails.",
+    check: "Open and close the same letter twice using the keyboard. The paper passes behind the front pocket and focus returns to the envelope.",
+  },
+  "lock-in-youth": {
+    files: [["src/optics.ts", "aperture"], ["src/glazing.ts", "reflectThroughGlass"]],
+    question: "How do I light a storefront at dusk?",
+    principle: "The warm storefront pairs physical glass with a small additive shader halo. Both the lens and its halo share a pivot as the camera moves.",
+    build: "Model a street corner in Three.js with a recessed shop, glass panels and a glowing interior. Use MeshPhysicalMaterial for glazing. Place a GLSL additive halo at each lamp pivot with depth testing on and depth writes off. On tap, ease the camera from the street to the entrance.",
+    refine: "Compare the lamp center and its glow from both viewpoints. Keep the flare on the optical axis, reduce bloom on the sign and check for light leaking through walls.",
+    remix: "Add a rainy twilight preset with darker paving and a long soft reflection. Keep the shop interior visible through the glass.",
+    check: "Move between views. The doorway stays readable and each halo stays on its lamp.",
+  },
+  "cassette": {
+    files: [["src/viewer.ts", "stepReels"], ["src/holo.ts", "labelFragment"]],
+    question: "How do I animate the reels of a cassette?",
+    principle: "Tape speed is shared by both hubs. A smaller radius requires faster rotation, while an angle-sensitive GLSL label catches the light as the case turns.",
+    build: "Build a Three.js cassette with a clear shell, two grouped hubs and a handwritten label. Transfer a fixed area of tape per second, derive each pack radius from its area and turn each hub by tape speed divided by radius. Add play, stop, rewind and pointer rotation.",
+    refine: "Compare the two hubs at the start and halfway through. Keep the sum of squared radii constant, integrate angle from elapsed time and clamp transport at both ends.",
+    remix: "Use the label shader to sweep a violet highlight across the print. Keep pointer rotation on a parent group so dragging never alters tape time.",
+    check: "Stop and resume near one end. The smaller reel spins faster and the label moves only with the viewing angle.",
+  },
+  "cd-collection": {
+    files: [["framing.ts", "createCaseFraming"], ["main.ts", "choose"]],
+    question: "How do I animate a shelf of CD cases?",
+    principle: "The CD lid rotates about a hinge on its edge. Three.js measures the open case so the camera can frame both the cover and the disc.",
+    build: "Build eight Three.js jewel cases with original geometric covers. Store each home pose. On tap, slide one case clear of its neighbors, rotate it toward the camera and open its transparent lid about a side pivot. Reveal a reflective disc.",
+    refine: "Compare the lid at half and full opening. Transform tray and lid corners into one Box3 and ease the camera back to fit that box using the current aspect ratio.",
+    remix: "Add a second circular arrangement and keyboard navigation. Queue the next selection until the current case has returned to its slot.",
+    check: "Select a different case mid-opening on a phone. Both halves stay in frame and no cases intersect.",
+  },
 };

@@ -138,8 +138,8 @@ function inject(html: string, { name, description, url, image, lang, graph }: Me
 export function discovery(projects: Project[], origin: string) {
   const canonical = (path: string) => new URL(path, origin).href;
   const home = canonical('/');
-  const title = 'Wonderworks — Interactive Art, Motion Graphics & AI Prompts';
-  const description = `Explore ${projects.length} interactive works and learn how to make motion graphics with AI. Start with copyable prompts, a reusable skill and project code from AIB Inc.`;
+  const title = 'Make interactive art with AI | Wonderworks';
+  const description = `Make interactive art with AI. Explore ${projects.length} motion graphics projects with video demos, GitHub source code and prompts for Three.js, WebGPU and more.`;
   const website = {
     '@type': 'WebSite', '@id': canonical('/#website'), name: 'Wonderworks',
     url: home, publisher: { '@id': publisher['@id'] },
@@ -179,7 +179,7 @@ export function discovery(projects: Project[], origin: string) {
       })),
     };
     return inject(html, {
-      name: title, description, lang: 'en', url: home, image: canonical('/media/og-wonderworks-v2.jpg'),
+      name: title, description, lang: 'en', url: home, image: canonical('/media/og-wonderworks-v3.jpg'),
       graph: [publisher, website, { ...collection, mainEntity }],
     });
   }
@@ -204,7 +204,7 @@ export function discovery(projects: Project[], origin: string) {
   }));
   workshop.set('/make/index.html', inject(workshopIndex(projects), {
     name: guideTitle + ' | Wonderworks', description:intro, url:learn, lang:'en',
-    image:canonical('/media/og-wonderworks-v2.jpg'),
+    image:canonical('/media/og-wonderworks-v3.jpg'),
     graph:[publisher, website, {
       '@type':'CollectionPage', '@id':learn+'#guides', name:guideTitle, url:learn,
       description:intro, isPartOf:{'@id':website['@id']}, inLanguage:'en',
@@ -212,7 +212,7 @@ export function discovery(projects: Project[], origin: string) {
     }],
   }));
   for(const p of projects){
-    const { question, answer, text } = exercise(p);
+    const { question, answer, text, sources, movie } = exercise(p);
     const url=canonical(guidePath(p)), image=canonical(p.image);
     const themes = new Set(p.tags.theme);
     const score = (w:Project)=>w.tags.theme.filter(tag=>themes.has(tag)).length*2+
@@ -223,7 +223,8 @@ export function discovery(projects: Project[], origin: string) {
       image,inLanguage:'en',learningResourceType:'Tutorial',educationalLevel:'Beginner',
       publisher:{'@id':publisher['@id']},isPartOf:{'@id':learn+'#guides'},
       about:p.variants.map(v=>({'@id':canonical(v.path)+'#work',name:v.name,url:canonical(v.path)})),
-      citation:[sourceURL(p),...(p.attribution?[p.attribution.url]:[])],
+      teaches:answer,keywords:p.tech,associatedMedia:{'@type':'MediaObject',contentUrl:canonical(movie),encodingFormat:'video/mp4'},
+      citation:[sourceURL(p),...sources.map(s=>s.url),...(p.attribution?[p.attribution.url]:[])],
     };
     workshop.set(guidePath(p),inject(workshopPage(p,related),{
       name:question+' | Wonderworks',description:answer,url,image,lang:'en',
@@ -247,17 +248,17 @@ ${urls.map(url => `  <url><loc>${escape(url)}</loc></url>`).join('\n')}
   // server-rendered catalog remain the primary discovery paths.
   const llms = [
     '# Wonderworks', '', '> ' + description, '',
-    'Wonderworks is published by AIB Inc. The beginner exercises use one local HTML file. They teach one effect at a time. The full gallery works have separate source code and asset credits.',
+    'Wonderworks is published by AIB Inc. Each guide pairs the video demo with the source files, rendering techniques and a prompt for a coding assistant. The full gallery works have separate source code and asset credits.',
     'Use a browser with JavaScript. See the gallery credits for creators, code licenses and separate asset terms.',
     '', '## Collection', '',
     `- [Wonderworks](${home}) – Catalog, previews and source links on GitHub`,
     '- [Source repository](https://github.com/hsu3046/WonderWorks) – Build instructions and implementation notes',
     `- [Creator credits and licenses](${home}#credits) – Inspiration and source attribution`,
     '', '## Make your own', '',
-    `- [Beginner guides](${learn}) – Three copyable prompts per project`,
+    `- [Beginner guides](${learn}) – Build the effect with one prompt and two optional follow-ups`,
     `- [Shared motion skill](${canonical(skillPath)}) – Teaching workflow for coding assistants`,
     `- [All prompts](${canonical('/make/prompts.md')})`,
-    ...projects.map(p=>`- [${p.title}](${canonical(guidePath(p))}) – ${exercise(p).question}`),
+    ...projects.map(p=>`- [${p.title}](${canonical(guidePath(p))}) – ${exercise(p).question} ${p.tech.join(", ")}`),
     '', '## Experiences', '',
     ...pages.map(({ work }) =>
       `- [${work.name}](${work.url}) – ${work.description} (${work.keywords.join(', ')})`),

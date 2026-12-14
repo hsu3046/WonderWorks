@@ -44,7 +44,18 @@ img{display:block;width:100%;height:auto;aspect-ratio:3/2;object-fit:cover;borde
 [data-copy]:not([hidden]){display:grid;place-items:center}
 [data-copy]:hover,[data-copy].copied{color:var(--accent)}
 [data-copy]:not(.copied) .copy-check,[data-copy].copied .copy-sheets{display:none}
-.prompt p{color:#e1dfe3}
+.prompt p{color:#e1dfe3;white-space:pre-line;overflow-wrap:anywhere}
+.lead>*,.lesson>*{min-width:0}
+.lead .stack,.guides small{display:block;margin:16px 0 0;color:var(--accent);font-size:14px;font-weight:600;line-height:1.5}
+.guides small{font-size:13px;margin-top:8px}
+figure{margin:0;width:100%}
+video{display:block;width:100%;aspect-ratio:3/2;background:#08090b;object-fit:contain;border-radius:10px}
+figcaption{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:12px;font-size:14px}
+figcaption a{color:var(--paper)}
+figcaption .icon{margin-left:4px}
+.sources{padding:0;margin:20px 0;list-style:none;font-size:14px;line-height:2.2;overflow-wrap:anywhere}
+.sources .icon{margin-right:6px}
+.sources code{margin-left:6px;color:#bfbdc4;font-size:12px}
 h3 span{font-size:14px;letter-spacing:.04em;margin-right:10px}
 .check{border-left:2px solid var(--accent);padding-left:18px;margin-top:36px}
 .check strong{display:block;color:var(--paper)}
@@ -65,7 +76,7 @@ h3 span{font-size:14px;letter-spacing:.04em;margin-right:10px}
  .guides{grid-template-columns:1fr 1fr}
  .lesson,.toolkit,.lead{grid-template-columns:1fr}
  .toolkit .actions{margin-top:0}
- .lead img{max-width:580px}
+ .lead figure{max-width:580px}
 }
 @media(max-width:540px){
  header{padding:10px 0;gap:4px}
