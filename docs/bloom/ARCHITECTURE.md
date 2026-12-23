@@ -2,6 +2,14 @@
 
 © 2026 AIB Inc. — GNU GPL v3.
 
+## 2026-12-14 flower collection
+
+The five stable numeric slots select gerberas, dianthus, alstroemeria, cosmos and a florist’s mix. Garden links retain the URL, template, palette and breeze. Startup and same-page hash changes use the same fragment parser. The older design notes below record earlier versions.
+
+`florist.ts` loads intact TreeGen specimens from `wildflowers.json` (Barberton Daisy, Chinese Pink, Golden Peruvian Lily and Garden Cosmos). The renderer instances each species and uses a mask derived from TreeGen UVs to tint the petals. The thumbnail script renders the same geometry.
+
+`bouquetColours` selects the three actual flower pigments from each palette. The palette controls show those colours. Both QR renderers call `qrColour` with the selected template, using a diagonal ramp from deep to lighter ink. Weighted brightness targets are 42, 74 and 106 before the PNG emboss. The flowers recede and leave an unlit square grid at unit zoom for scanning.
+
 ## Reference observations
 
 The supplied24.25-second recording shows a white-canvas bouquet in a blue ceramic vase; a tap spreads the blooms into a frontal QR code and a second tap gathers them. The upper-right tools include a URL, three flower choices, colour presets and download/copy actions. Samples at0/4/8/12/16/20seconds confirm bouquet/QR states, colour changes and URL edits; exact source geometry, easing and decoder success cannot be inferred from the recording. No source video assets are redistributed. UI credit: Inspired by @ann_nnng, as requested for the same creator in the preceding study.

@@ -3,6 +3,7 @@
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {rng,tau,uTime} from './shared';
+import {createBankIris,createShoreFlowers} from './bank-iris';
 import {hydrangeaBeds} from './hydrangeas';
 import {createMapleLeaf,addMapleVeins} from './maple-leaf';
 
@@ -193,14 +194,8 @@ export function createPlanting(root:T.Group,bark:T.MeshStandardMaterial){
  for(let i=0;i<2400*4;i++)random();
  const fern=fernGeometry();makeBatch('fern',fern.g,new T.MeshStandardMaterial({map:fern.map,color:'#a0ba81',alphaTest:.45,side:T.DoubleSide,roughness:.85}));
  makeBatch('hosta',leaf('hosta'),matte());
- const irisP:number[]=[],irisUV:number[]=[],irisI:number[]=[],irisC:number[]=[];
- for(let i=0;i<=8;i++){const t=i/8,w=.022*(1-Math.pow(t,5))+.001;for(const side of [-1,0,1]){irisP.push(side*w,t*.94,t*t*.30+(side===0?-.012:0));irisUV.push((side+1)/2,t);irisC.push(.4+t*.35,.55+t*.4,.22+t*.27);}if(i<8){const n=i*3;irisI.push(n,n+3,n+1,n+1,n+3,n+4,n+1,n+4,n+2,n+2,n+4,n+5);}}
- makeBatch('iris',geometry(irisP,irisI,irisUV,irisC),matte());
- // Three broad falls and three upright standards read as an iris at close range.
- const petals:T.BufferGeometry[]=[];
- for(let j=0;j<6;j++){const petal=leaf('hosta');petal.scale(j<3?.36:.22,1,j<3?.30:.22);petal.rotateX(j<3?.45:-1.08);petal.rotateY(j%3*tau/3+(j<3?0:.45));petal.translate(0,.89,0);petals.push(petal);}
- const irisFlower=mergeGeometries(petals)!;petals.forEach(g=>g.dispose());makeBatch('iris-flower',irisFlower,matte());
- const stalk=new T.CylinderGeometry(.005,.008,.9,5);stalk.translate(0,.45,0);const stems:T.Matrix4[]=[];
+ // Keep one complete stem, its foliage and its bloom in a single wind-driven batch.
+ makeBatch('iris',createBankIris(),matte());
  for(let i=0;i<18;i++){
   const a=.22+i/18*tau,x=Math.cos(a)*10.95,z=Math.sin(a)*8.4;
   if(z>5&&Math.abs(x)<7||Math.abs(x)<3.3&&z<-7)continue;
@@ -211,12 +206,15 @@ export function createPlanting(root:T.Group,bark:T.MeshStandardMaterial){
   const ix=x*.96,iz=z*.96;
   for(let k=0;k<3;k++){
    const px=ix+(random()-.5)*.28,pz=iz+(random()-.5)*.28,yaw=random()*tau,s=.8+random()*.32;
-   for(let j=-2;j<=2;j++)add('iris',new T.Vector3(px,.26,pz),new T.Vector3(1,s*(1-Math.abs(j)*.1),1),new T.Color('#90a977'),new T.Euler(j*.15,yaw,0));
-   add('iris-flower',new T.Vector3(px,.26,pz),new T.Vector3(s,s,s),new T.Color(k%2?'#9c83c4':'#7160aa'),new T.Euler(0,yaw,0));
-   dummy.position.set(px,.26,pz);dummy.scale.set(1,s,1);dummy.rotation.set(0,0,0);dummy.updateMatrix();stems.push(dummy.matrix.clone());
+   add('iris',new T.Vector3(px,.26,pz),new T.Vector3(s,s,s),new T.Color(k%2?'#fff6ff':'#dfddff'),new T.Euler(0,yaw,0));
   }
  }
- const stalks=new T.InstancedMesh(stalk,new T.MeshStandardMaterial({color:'#557238',roughness:.9}),stems.length);stalks.name='Iris flower stalks';stems.forEach((m,i)=>stalks.setMatrixAt(i,m));stalks.receiveShadow=true;root.add(stalks);
+ for(const {name,flower,plants} of createShoreFlowers()){
+  makeBatch(name,flower,matte());
+  for(const {x,z,yaw,scale} of plants){
+   add(name,new T.Vector3(x,.25,z),new T.Vector3(scale,scale,scale),new T.Color('#ffffff'),new T.Euler(0,yaw,0));
+  }
+ }
  let leaves=0,triangles=0;
  for(const [key,b] of batches){
   const mesh=new T.InstancedMesh(b.geometry,b.material,b.matrices.length);mesh.name=`Garden planting: ${key}`;
@@ -226,6 +224,6 @@ export function createPlanting(root:T.Group,bark:T.MeshStandardMaterial){
   mesh.computeBoundingSphere();if(mesh.boundingSphere)mesh.boundingSphere.radius+=.12;root.add(mesh);leaves+=b.matrices.length;triangles+=(b.geometry.index?.count??0)/3*b.matrices.length;
  }
  const woodGeo=mergeGeometries(branches)!;branches.forEach(g=>g.dispose());const wood=new T.Mesh(woodGeo,bark);wood.name='Species-shaped garden branches';wood.castShadow=wood.receiveShadow=true;root.add(wood);
- triangles+=(woodGeo.index?.count??woodGeo.attributes.position!.count)/3+stalk.index!.count/3*stalks.count;
+ triangles+=(woodGeo.index?.count??woodGeo.attributes.position!.count)/3;
  return {leaves,clusters,azaleaClusters,triangles,trees:9,shrubs:clusters.length+azaleaClusters.length};
 }

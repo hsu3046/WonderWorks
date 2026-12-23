@@ -9,7 +9,11 @@ export function createScene(canvas:HTMLCanvasElement,s:Settings,onTick:()=>void,
  const renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.1;renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;
  const world=new T.Scene();world.fog=new T.FogExp2('#b5bea7',.012);
  const camera=new T.PerspectiveCamera(38,1,.1,230);camera.position.set(12,7.3,24);
- const controls=new OrbitControls(camera,canvas);controls.target.set(0,4.25,0);controls.enableDamping=true;controls.enablePan=false;controls.minDistance=7;controls.maxDistance=36;controls.maxPolarAngle=Math.PI*.48;controls.minPolarAngle=.5;controls.autoRotateSpeed=.3;controls.update();
+ const controls=new OrbitControls(camera,canvas);controls.target.set(0,4.25,0);controls.enableDamping=true;controls.enablePan=false;controls.minDistance=7;controls.maxDistance=36;controls.maxPolarAngle=Math.PI*.48;controls.minPolarAngle=.5;controls.autoRotateSpeed=.3;
+ if(new URLSearchParams(location.search).has('flowers')){
+  camera.position.set(5,3.1,11);controls.target.set(0,1.28,1);
+ }
+ controls.update();
  const u:LivingUniforms={time:{value:0},flightTime:{value:0},year:{value:s.year},wind:{value:s.wind},snow:{value:climate(s.year).snow},species:{value:0}};
  const tree=createTree(s,u);world.add(tree.group);tree.update();const environment=createEnvironment(world,s,u,renderer,tree.group,invalidate,onError),sound=createSound();
  let raf=0,last=0,frames=0,disposed=false,active=true,uiTime=0,previousYear=s.year,previousWind=s.wind,previousAuto=s.auto,releaseEpoch=0;

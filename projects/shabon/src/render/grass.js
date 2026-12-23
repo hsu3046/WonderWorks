@@ -179,6 +179,8 @@ void main() {
     else if (r3 < 0.066 * fd) fl = 2;
     else if (r3 < 0.08 * fd) fl = 6;
     else if (r3 < 0.1 * fd && pz > 0.5) fl = 7;
+    // Small spring patches only on the grassy verge.
+    if (kind == 1 && sd.y > 0.28 && sd.y < 2.6 && r3 < 0.12 && uLevel < 2.5) fl = cl > 0.5 ? 12 : 13;
   } else if (kind == 2) {
     H = mix(0.15, 0.23, r1);
   } else if (kind == 3) {
@@ -495,6 +497,11 @@ bool cardP(In c, int ci, out Cd d) {
   float ra = h1(ch, 31u), rb = h1(ch, 32u), rc = h1(ch, 33u);
   d.type = 0; d.stalk = -1; d.size = 0.02; d.col = vec3(1.0); d.orient = 0; d.off = vec2(0.0); d.hgt = 0.0; d.asp = 1.0;
   int k = c.kind, f = c.fl;
+  if (f == 12 || f == 13) {
+    if (ci != 0) return false;
+    d.type = f; d.size = mix(0.19, 0.29, ra) * (1.0 + 0.28 * c.lv);
+    return true;
+  }
   if (f == 1 && ci == 0) { d.type = 1; d.stalk = 0; d.size = mix(0.017, 0.023, ra); d.col = vec3(1.0, 0.6, 0.02) * (0.9 + 0.15 * rb); d.orient = 1; }
   else if (f == 5 && ci == 0) { d.type = 5; d.stalk = 0; d.size = mix(0.022, 0.028, ra); d.col = vec3(0.86, 0.86, 0.83); d.orient = 0; }
   else if (f == 2 && ci == 0) { d.type = 2; d.stalk = 0; d.size = mix(0.011, 0.015, ra); d.col = vec3(0.86, 0.87, 0.8); d.orient = 0; }
@@ -696,6 +703,7 @@ void main() {
     vec2 tl = (vec2(h1(chh, 35u), h1(chh, 36u)) - 0.5);
     if (cd.orient == 0) {
       U = camR; W = camU; nn = toC;
+      if (cd.type >= 12) { W = vec3(0.0, 1.0, 0.0); tip.y += 0.88 * cd.size; }
       if (cd.type == 4) tip += camU * cd.size * 0.35;
       if (cd.type == 11) tip += camU * cd.size * -0.7;
     } else {
@@ -708,6 +716,7 @@ void main() {
     }
     vec2 q = vec2(aB.z, aB.y * 2.0 - 1.0);
     pos = tip + (U * q.x + W * q.y * cd.asp) * cd.size;
+    if (cd.type >= 12) pos.xz += c.w * 0.04 * aB.y * cd.size;
     nrm = nn;
     col = cd.col;
     shape = 100.0 + float(cd.type);
@@ -732,6 +741,7 @@ void main() {
 `;
 
 const GRASS_FS = /* glsl */ `
+uniform sampler2D tRoadside;
 ${ALL}
 uniform float uLevel;
 varying vec3 vCol;
@@ -897,7 +907,12 @@ void main() {
     vec3 camR = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]);
     vec3 camU = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]);
     vec2 qs = vFUv.xy;   // 回さない座標（球の陰影用）
-    if (ty == 1) {
+    if (ty == 12 || ty == 13) {
+      vec2 st = clamp(qs * 0.5 + 0.5, vec2(0.005), vec2(0.995));
+      st.x = (st.x + float(ty - 12)) * 0.5;
+      vec4 flower = texture2D(tRoadside, st);
+      alpha = flower.a; alb = flower.rgb; trans = 0.35;
+    } else if (ty == 1) {
       // たんぽぽ：3重の舌状花。外ほど長く、中心ほど橙
       float a = 0.0, idv = 0.0;
       for (int l = 0; l < 3; l++) {
@@ -1185,6 +1200,8 @@ void main() {
 
 export class Grass {
   constructor(world, shared, textures, lite = false) {
+    const roadside = new THREE.TextureLoader().load('assets/roadside.png');
+    roadside.colorSpace = THREE.SRGBColorSpace;
     this.group = new THREE.Group();
     this.group.userData.grass = this;   // 確認用（__app.groups.grass.userData.grass.hide）
     let L = [
@@ -1223,7 +1240,7 @@ export class Grass {
         geo.instanceCount = c.n * c.n;
         const mat = new THREE.ShaderMaterial({
           uniforms: {
-            ...shared, ...common,
+            ...shared, ...common, tRoadside: { value: roadside },
             tI0: { value: rt.textures[0] }, tI1: { value: rt.textures[1] }, tI2: { value: rt.textures[2] }, tI3: { value: rt.textures[3] },
             uSeg: { value: c.seg }, uNB: { value: c.nb }, uPxH: this.pxH,
           },

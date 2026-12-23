@@ -285,7 +285,12 @@ async function boot() {
   const particles = new Particles(shared, post.depthU, emitters, LITE, world.gorge.impact, { lip: world.gorge.lip, halfW: 2.7 });
   const flight = new Flight({ wind, groundAt, trees, obstacles, landAt, lipH: world.gorge.lipH });
   const spots = makeSpots(groundAt, world);
+  if (params.has("flowers")) {
+    const x = -28.5, z = 22.5;
+    spots.push({id: "roadside", pos: new THREE.Vector3(x, groundAt(x,z) + 1.05, z), yaw: 2.68, pitch: -.24});
+  }
   const director = new Director({ camera, world, flight, wind, groundAt, canopyAt, spots, landmarks, trees });
+  if (params.has("flowers")) director.placeAtSpot(spots.length - 1);
   // 縁側で始まったときのピントの見どころ：縁側の前の日なたで丸くなる猫
   director.focusSubject = () => {
     if (director.spot.id !== 'engawa') return null;

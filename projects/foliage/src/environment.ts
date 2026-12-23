@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
+import {createFlowerBeds} from './wildflowers.ts';
 import * as T from 'three';
 import {random,climate,smooth,type Settings} from './state.ts';
 import type {LivingUniforms} from './tree';
@@ -118,6 +119,7 @@ export function createEnvironment(scene:T.Scene,settings:Settings,u:LivingUnifor
   shader.fragmentShader=shader.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*.1*vHeight;');
  };
  const grass=new T.Mesh(grassGeo,grassMat);grass.receiveShadow=true;grass.frustumCulled=false;scene.add(grass);resources.push(grassGeo,grassMat);
+ const flowers=createFlowerBeds(scene,u,groundY);resources.push(flowers);
  const horizon=createHorizon(u,invalidate,onError);scene.add(horizon.mesh);resources.push(horizon);
  const forest=createForest(renderer,hero,u,groundY);scene.add(forest.mesh);resources.push(forest);
  const rainCount=6500,rainGeo=new T.BufferGeometry(),rainP=new Float32Array(rainCount*6),rainSeed=new Float32Array(rainCount*2),rainEnd=new Float32Array(rainCount*2);
@@ -203,7 +205,7 @@ export function createEnvironment(scene:T.Scene,settings:Settings,u:LivingUnifor
   rainU.uOpacity.value=T.MathUtils.damp(rainU.uOpacity.value,wet?storm?.44:.28:0,2,dt);rain.visible=rainU.uOpacity.value>.005;spray.visible=rain.visible;
   rainU.uPixel.value=Math.min(devicePixelRatio,2);rainU.uStrength.value=T.MathUtils.damp(rainU.uStrength.value,storm?1:0,2,dt);
   snowU.uOpacity.value=T.MathUtils.damp(snowU.uOpacity.value,settings.weather==='snow'?.95:0,2,dt);snow.visible=snowU.uOpacity.value>.005;snowU.uPixel.value=Math.min(devicePixelRatio,2);
-  const natural=climate(settings.year).snow,target=Math.max(natural,settings.weather==='snow'?.85:0);u.snow.value=T.MathUtils.damp(u.snow.value,target,.5,dt);grass.visible=u.snow.value<.985;
+  const natural=climate(settings.year).snow,target=Math.max(natural,settings.weather==='snow'?.85:0);u.snow.value=T.MathUtils.damp(u.snow.value,target,.5,dt);grass.visible=u.snow.value<.985;flowers.update();
   forest.update(settings,day,cloud,flash);horizon.update(settings,day,cloud,flash);
  }
  return {update,counts:{grassBlades:blades,forestCards:forest.mesh.count},dispose(){disposed=true;resources.forEach(r=>r.dispose());sun.shadow.dispose();}};

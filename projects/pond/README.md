@@ -46,3 +46,16 @@ Fish choose independent paths and depths. In **Lily pads**, move the pointer nea
 Regression check (Node 25+): `node --test tests/*.test.ts`.
 
 The meadow includes 78,000 green grass blades, rooted dandelions and fallen cherry petals. Small translucent water striders leave paired capillary wakes at their rowing feet. Frog jumps preload the folded hind legs before a quick kick, using existing Blender-authored morph targets.
+
+## Flower assets
+
+Koi Pond uses Blood Iris, Japanese Anemone, Japanese Gentian, Japanese Primrose, Japanese Wood Poppy and Japanese Trout Lily from [TreeGen Studio v2.12.1](https://github.com/SamG-Coder/ProcThreeTree/tree/v2.12.1). The [local 3D generator](vendor/treegen/README.md) includes 92 wildflower presets. Copyright (c) 2026 SamG-Coder and contributors, [MIT](public/TreeGen-LICENSE.txt).
+
+To rebuild the offline collection, run the following in this project with Node 24+, the existing project dependencies and the WebP CLI `cwebp`. The first command works independently of the WebP CLI. Use the same output directory for both commands.
+
+```sh
+node flower-kit/export.mjs ../../local-assets/treegen
+node flower-kit/catalog.mjs ../../local-assets/treegen
+```
+
+Open `flowers.html` beside `models/`, `manifest.json` and `TreeGen-LICENSE.txt`. All previews are rendered from the exported models. The album lives outside the release assets so the pond does not load a collection of GLBs.
