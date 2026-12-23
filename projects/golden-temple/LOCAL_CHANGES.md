@@ -43,3 +43,7 @@ Run `node scripts/measure-maples.mjs 4175` from the repository root against the 
 The preview computes terrain, vegetation and geometry simplification in workers when supported. Low-core machines and blocked workers retain local builders. Only fixed indoor reflections use the compressed RGBA16F maps in public/generated/probes. Each comes from the project's own hall or interior and has 384 × 512 texels. Missing maps or unsupported decompression trigger live generation. The sky and pond still use the active world.
 
 After changing indoor lighting or architecture, rebuild the local gallery and serve it on port 4175. Run `node projects/golden-temple/tools/bake-probes.mjs /tmp/wonderworks-new-probes` from the root, using a fresh output directory. The script opens the live probe path with `?liveprobes`. Inspect both images in the scene before replacing the shipped files. Run `npm test --prefix projects/golden-temple` to check the binary layout.
+
+## Shader preparation
+
+Shaders are compiled for the buffer the scene is drawn into, through `projects/shared/runtime/quality.ts`. Preparing them for the canvas built most of them twice.

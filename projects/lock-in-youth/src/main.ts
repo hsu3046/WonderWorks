@@ -375,6 +375,9 @@ async function start() {
   setDay(settings.has('day'));
   select(viewIndex(settings.get('view')), true);
   if (settings.has('clean')) hide();
+  project();
+  zones(camera.position);
+  await render.prepare(scene);
   find('#tools').hidden = find('nav').hidden = false;
   tick(performance.now());
 }

@@ -1,3 +1,4 @@
+import { compile } from '../../shared/runtime/quality.ts';
 import { WorldPassBudget, canInterleave, previewSize, resizePreview, realtimeOptions, RenderGate, ResolutionBudget } from './core/realtime.js';
 import { indoorLight } from './core/indoor-light.js';
 import { previewJobs } from './core/preview-jobs.js';
@@ -344,10 +345,10 @@ async function main() {
   scene.environmentIntensity = ENV.envIntensity;
   if (!Q.has('nopc')) {
     status('compiling shaders...');
-    // Compile with the actual environment. Without it all PBR programs need a second variant.
+    // Compile with the actual environment and buffer. Otherwise all PBR programs need a second variant.
     const tp = performance.now();
     applyCamera(camera, { pos: new THREE.Vector3(10, 4, 30), look: new THREE.Vector3(10, 3, 0), focal: 24 });
-    try { await renderer.compileAsync(scene, camera); } catch (e) { console.warn('compileAsync failed', e); }
+    try { await compile(renderer, scene, camera, pipeline.sceneRT); } catch (e) { console.warn('compileAsync failed', e); }
     console.log('[info] parallel compile ms', Math.round(performance.now() - tp));
   }
   if(levels){

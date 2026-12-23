@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import * as T from 'three'
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js'
+import {warm} from '../../shared/runtime/quality'
 import {motes,bubbles,flow,rippleGLSL} from './current.ts'
 import {Garden} from './garden'
 import {School,type Swimmer} from './stock'
@@ -195,6 +196,7 @@ export class Water {
     this.zoom=1
     this.pan.set(0,0)
   }
+  prepare(){return warm(this.renderer,this.scene,this.camera,this.target)}
   render(dt:number,snap=false){
     const {camera,school,garden,renderer,uniforms,focus}=this
     const elapsed=this.paused?0:dt*this.speed

@@ -5,6 +5,7 @@ import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
 import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
+import {edgeSamples,warm} from '../../shared/runtime/quality';
 import {createDischarge,pulse,random,type Point,type Discharge} from './bolt';
 import {createChannels} from './channels';
 import {cloudMaterial} from './cloud';
@@ -13,13 +14,13 @@ import {createMetalConductor} from './metal';
 import {domeHeight,domeNormal,visibleDomeContact,type Attachment} from './conductor';
 import {MAX_DISCHARGES,playbackRate,dischargeCount,initialAge,dischargeFinished} from './storm-timing';
 export interface StormSettings {density:number;branching:number;wind:number;interval:number;dome:boolean;paused:boolean;fast:boolean}
-export function createStorm(canvas:HTMLCanvasElement,settings:StormSettings,onStrike:(energy:number)=>void,onError:(message:string)=>void){
+export async function createStorm(canvas:HTMLCanvasElement,settings:StormSettings,onStrike:(energy:number)=>void,onError:(message:string)=>void){
  const renderer=new T.WebGLRenderer({canvas,antialias:false,powerPreference:'high-performance'});renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.;
  const colorType=renderer.extensions.has('EXT_color_buffer_float')?T.HalfFloatType:T.UnsignedByteType;
  const scene=new T.Scene();scene.background=new T.Color('#080b10');scene.fog=new T.FogExp2('#080b10',.045);
  const camera=new T.PerspectiveCamera(42,1,.1,70);camera.position.set(7.2,4.5,10.5);
  const orbit=new OrbitControls(camera,canvas);orbit.target.set(0,2.6,0);orbit.enableDamping=true;orbit.dampingFactor=.08;orbit.enablePan=false;orbit.minDistance=7.5;orbit.maxDistance=19;orbit.minPolarAngle=.45;orbit.maxPolarAngle=1.52;orbit.rotateSpeed=.5;orbit.update();
- const depth=new T.DepthTexture(1,1,T.UnsignedIntType),target=new T.WebGLRenderTarget(1,1,{type:colorType});target.depthTexture=depth;
+ const depth=new T.DepthTexture(1,1,T.UnsignedIntType),target=new T.WebGLRenderTarget(1,1,{type:colorType,samples:edgeSamples(renderer)});target.depthTexture=depth;
  const cloudTarget=new T.WebGLRenderTarget(1,1,{type:colorType,depthBuffer:false});
  const cloud=cloudMaterial(depth,camera),screenCamera=new T.OrthographicCamera(-1,1,1,-1,0,1),plane=new T.PlaneGeometry(2,2),cloudScene=new T.Scene();cloudScene.add(new T.Mesh(plane,cloud.material));
  const composite=new T.ShaderMaterial({depthTest:false,depthWrite:false,uniforms:{uScene:{value:target.texture},uCloud:{value:cloudTarget.texture}},vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:'varying vec2 vUv;uniform sampler2D uScene,uCloud;void main(){vec4 cloud=texture2D(uCloud,vUv);gl_FragColor=vec4(texture2D(uScene,vUv).rgb*cloud.a+cloud.rgb,1.);}'});
@@ -40,7 +41,7 @@ export function createStorm(canvas:HTMLCanvasElement,settings:StormSettings,onSt
  const bolts:ActiveBolt[]=[],flashes=new Float32Array(MAX_DISCHARGES),leaders=new Float32Array(MAX_DISCHARGES);
  const rand=random(4928),clusterRandom=random(92184);
  let generationMs=0,thunderPending=false,flashEnergy=0,branchingDirty=false;
- let seed=1208,time=0,untilStrike=.85,strikes=0,frames=0,raf=0,last=0,disposed=false,active=true,width=0,height=0;
+ let seed=1208,time=0,untilStrike=.85,strikes=0,frames=0,raf=0,last=0,disposed=false,active=false,width=0,height=0;
  function discharge(hit?:T.Vector3,onDome=false){
   updateCloudPose(cloudPose,time,settings.wind);
   // A deliberate surface click retains its exact one-contact behavior.
@@ -132,7 +133,10 @@ export function createStorm(canvas:HTMLCanvasElement,settings:StormSettings,onSt
  };
  const pointerCancel=()=>{down=null;};canvas.addEventListener('pointerdown',pointerDown);canvas.addEventListener('pointerup',pointerUp);canvas.addEventListener('pointercancel',pointerCancel);
  const lost=(e:Event)=>{e.preventDefault();stop();active=false;onError('The graphics connection was interrupted. Reload to return to the storm.');};canvas.addEventListener('webglcontextlost',lost);
- discharge();resize();draw(0);
+ discharge();resize();
+ // Nothing is drawn until the shaders are ready.
+ await Promise.all([warm(renderer,scene,camera,target),warm(renderer,cloudScene,screenCamera,cloudTarget)]);
+ active=!renderer.getContext().isContextLost();draw(0);invalidate();
  return {strike:()=>discharge(),refreshBranching(){branchingDirty=true;invalidate();},update:invalidate,pause(){stop();invalidate();},setActive(value:boolean){active=value;stop();invalidate();},reset(){camera.position.set(7.2,4.5,10.5);orbit.target.set(0,2.6,0);orbit.update();invalidate();},
  // The UI needs at most three timing records, not a full geometry diagnostic.
  status(){return {strikes,paused:settings.paused,leader:bolts.some(s=>s.age<s.bolt.leaderDuration),returning:bolts.some(s=>s.age<s.bolt.strokes.at(-1)!.time+.08),afterglow:bolts.some(s=>s.age<s.bolt.strokes.at(-1)!.time+.7)};},diagnostics(){const first=bolts[0]!;return {frames,strikes,segments:channels.reduce((count,channel,i)=>count+(i<bolts.length?channel.count:0),0),attachedToDome:first.attached,generationMs,flash:flashEnergy,cloudFlash:cloud.material.uniforms.uFlash!.value,source:[...first.bolt.source],cloudPose:{offset:[...cloudPose.offset],scale:[...cloudPose.scale],shear:cloudPose.shear},leaderDuration:first.bolt.leaderDuration,strokes:first.bolt.strokes,fast:settings.fast,branching:settings.branching,concurrent:bolts.length,bolts:bolts.map(({bolt,age,attached})=>({seed:bolt.seed,source:[...bolt.source],contact:[...bolt.target],age,attached,leaderDuration:bolt.leaderDuration,lastStroke:bolt.strokes.at(-1)!.time,segments:bolt.segments.length,branchSegments:bolt.segments.filter(s=>s.branch>0).length,flash:pulse(age,bolt)})),camera:camera.position.toArray(),contact:[...first.bolt.target],time,age:first.age,untilStrike,paused:settings.paused,active,pendingFrame:!!raf,canvas:[width,height],cloud:[cloudTarget.width,cloudTarget.height]};},async capture(){draw(0);return new Promise<Blob>((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error('Unable to save this moment.')),'image/png'));},dispose(){if(disposed)return;disposed=true;stop();observer.disconnect();orbit.dispose();document.removeEventListener('visibilitychange',hidden);canvas.removeEventListener('pointerdown',pointerDown);canvas.removeEventListener('pointerup',pointerUp);canvas.removeEventListener('pointercancel',pointerCancel);canvas.removeEventListener('webglcontextlost',lost);scene.traverse(o=>{if(o instanceof T.Mesh&&!channelMeshes.has(o)){o.geometry.dispose();for(const m of Array.isArray(o.material)?o.material:[o.material])m.dispose();}});for(const channel of channels)channel.dispose();metal.dispose();cloud.dispose();plane.dispose();composite.dispose();target.dispose();cloudTarget.dispose();bloom.dispose();output.dispose();composer.dispose();renderer.dispose();}};
