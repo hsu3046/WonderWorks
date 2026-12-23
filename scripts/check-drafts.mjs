@@ -22,6 +22,7 @@ const studios={
       await type(page,'#letter','안녕, 반짝이는 하루 🌸');await type(page,'#gloss','31');
     },
     read:()=>[document.querySelector('#letter').value,document.querySelector('#gloss').value],
+    discard:page=>press(page,'#sample'),
     pictures:true,shared:'card=broken',
   },
   bloom:{
@@ -36,6 +37,7 @@ const studios={
       await type(page,'#glare','81');await press(page,'#finishes button:nth-child(4)');await upload(page,'#file');
       await settled(page,()=>document.querySelector('#source').textContent==='vespera.jpg');
     },
+    discard:page=>press(page,'#sample'),
     read:()=>[document.querySelector('#glare').value,document.querySelector('#finish-label').textContent,document.querySelector('#source').textContent],
     pictures:true,
   },
@@ -60,11 +62,11 @@ const studios={
 };
 const kept=page=>page.evaluate(()=>document.documentElement.hasAttribute('data-ww-draft'));
 const stored=page=>page.evaluate(()=>localStorage.getItem(`wonderworks.${document.body.dataset.wwWork}.draft.v1`));
-const pictureCount=page=>page.evaluate(()=>new Promise((resolve,reject)=>{
+const pictures=page=>page.evaluate(()=>new Promise((resolve,reject)=>{
   const open=indexedDB.open('wonderworks.drafts',1);
   open.onupgradeneeded=()=>open.result.createObjectStore('pictures');
   open.onerror=()=>reject(open.error);
-  open.onsuccess=()=>{const count=open.result.transaction('pictures').objectStore('pictures').count();count.onsuccess=()=>{open.result.close();resolve(count.result);};};
+  open.onsuccess=()=>{const all=open.result.transaction('pictures').objectStore('pictures').getAll();all.onsuccess=()=>{open.result.close();resolve(all.result.map(p=>p.id+' '+p.blob.size));};};
 }));
 const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 
@@ -88,13 +90,18 @@ async function check(id){
     await page.waitForFunction(()=>/^Welcome back/.test(document.querySelector('#status').textContent),{timeout:9000});
     if(id==='origami')await pause(2200);
     assert.deepEqual(await page.evaluate(studio.read),made,'The work returns after a reload');
-    if(studio.pictures)assert.equal(await pictureCount(page),1);
+    if(studio.pictures)assert.equal((await pictures(page)).length,1);
     if(process.env.WW_SCREENSHOTS)await page.screenshot({path:`${process.env.WW_SCREENSHOTS}/draft-${id}.png`});
-    if(studio.shared){
-      const before=await stored(page),visitor=await context.newPage();
-      await visitor.goto(base+path+'#'+studio.shared,{waitUntil:'load'});await studio.ready(visitor);
-      await studio.change(visitor);await pause(700);await visitor.close();
-      assert.equal(await stored(page),before,'A shared link leaves the work alone');
+    // Someone else's link and the gallery preview share this browser's storage.
+    for(const visit of [studio.shared&&'#'+studio.shared,studio.pictures&&'?preview'].filter(Boolean)){
+      const before=await stored(page),picture=await pictures(page),visitor=await context.newPage();
+      await visitor.goto(base+path+visit,{waitUntil:'load'});await studio.ready(visitor);
+      for(const change of [studio.change,studio.discard].filter(Boolean)){
+        await change(visitor);await pause(700);
+        assert.ok(await stored(page)===before,`${visit} leaves the work alone`);
+        assert.deepEqual(await pictures(page),picture,`${visit} leaves its picture alone`);
+      }
+      await visitor.close();
     }
     await page.evaluate(()=>document.querySelector('#ww-open').click());
     await page.waitForSelector('#ww-start-over',{visible:true,timeout:3000});
@@ -102,7 +109,7 @@ async function check(id){
     await studio.ready(page);await pause(600);
     assert.equal(await stored(page),null);assert.equal(await kept(page),false);
     assert.deepEqual(await page.evaluate(studio.read),untouched,'Start over returns to a new work');
-    if(studio.pictures)assert.equal(await pictureCount(page),0);
+    if(studio.pictures)assert.deepEqual(await pictures(page),[]);
     if(id==='dearly'){
       await studio.change(page);await page.$eval('#letter-form',form=>form.requestSubmit());
       await page.reload({waitUntil:'load'});await studio.ready(page);

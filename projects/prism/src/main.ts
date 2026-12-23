@@ -4,7 +4,7 @@ import {Viewer} from './viewer';
 import {defaults,finishes,imageAddress,region,validateDraft,type PrismDraft,type Zone} from './settings';
 import {decode,remoteImage} from './image';
 import {cards,stepCard} from './cards';
-import {createDraft,forgetPicture,keepPicture,keptPicture} from '../../shared/runtime/draft';
+import {createDraft} from '../../shared/runtime/draft';
 const el=<T extends HTMLElement>(id:string)=>{const n=document.getElementById(id);if(!n)throw new Error(`Missing ${id}`);return n as T;};
 const state=defaults();let viewer:Viewer|undefined;let generation=0;let controller:AbortController|undefined;let hasImage=false;
 let displayedCard:number|null=null;let requestedCard:number|null=null;
@@ -16,7 +16,7 @@ const draft=createDraft({work:'prism',validate:validateDraft,onError:text=>messa
  read:()=>{const card=cards[displayedCard??requestedCard??-1];return {settings:state,card:card?.id??null,picture,name:source};}});
 async function keep(blob:Blob){
  const revision=shown;
- try{const id=await keepPicture('prism',blob);if(revision===shown){picture=id;draft.save();}}
+ try{const id=await draft.keepPicture(blob);if(revision===shown){picture=id;draft.save();}}
  catch(error){console.warn('The picture was not kept',error);}
 }
 function update(){if(opened)draft.save();viewer?.update(state);el('finish-label').textContent=finishes[state.finish]!.name.toUpperCase();el('finish-description').textContent=finishes[state.finish]!.detail;el('compare').setAttribute('aria-pressed',String(state.compare));el('region-controls').hidden=state.zone==='full';el('finishes').querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===state.finish)));el('zones').querySelectorAll<HTMLButtonElement>('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.zone===state.zone)));}
@@ -51,7 +51,7 @@ async function load(get:(abort:AbortSignal)=>Promise<Blob>,name:string,cardIndex
  try{const blob=await get(current.signal);if(ticket!==generation)return;const image=await decode(blob);if(ticket!==generation||current.signal.aborted){if(current.signal.aborted&&ticket===generation)throw new Error('Image loading timed out. Try uploading the file.');return;}if(!viewer)throw new Error('WebGL is unavailable. Please use a browser with hardware acceleration.');viewer.setImage(image);hasImage=true;displayedCard=cardIndex;collectionLabel();source=name;el('source').textContent=name;shown++;
   if(!opening){
    picture=null;draft.save();
-   if(cardIndex===null)void keep(blob);else void forgetPicture('prism').catch(()=>undefined);
+   if(cardIndex===null)void keep(blob);else void draft.forgetPicture().catch(()=>undefined);
   }
   el('loading').hidden=true;el<HTMLButtonElement>('save').disabled=false;message('Your card, in a different light.');
  }catch(error){if(ticket!==generation)return;requestedCard=displayedCard;const fallback=current.signal.aborted?'Image loading timed out. Try uploading the file.':error instanceof TypeError?'This server does not allow image access. Download the image and upload it here.':error instanceof Error?error.message:'The image could not be loaded.';message(fallback,true);if(!hasImage){el('loading').textContent='Drop a card image to begin.';}}
@@ -61,7 +61,7 @@ function fileLoad(file:File){void load(async()=>file,file.name);}
 async function sample(index=0,opening=false){const card=cards[index];if(!card)return;await load(s=>remoteImage(new URL(card.image,document.baseURI).href,s),`${card.name} · ${card.species}`,index,opening);}
 /** Reopen the last card or picture. The visitor may already have chosen another one. */
 async function open(kept:PrismDraft|null){
- const blob=kept?.picture?await keptPicture('prism',kept.picture).catch(()=>null):null;
+ const blob=kept?.picture?await draft.keptPicture(kept.picture).catch(()=>null):null;
  if(generation)return;
  if(kept&&blob)await load(async()=>blob,kept.name,null,true);
  else{picture=null;await sample(Math.max(0,cards.findIndex(card=>card.id===kept?.card)),true);}

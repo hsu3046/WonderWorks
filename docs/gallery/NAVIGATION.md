@@ -33,7 +33,7 @@
 ## Unfinished work
 
 - Foil, Bloom, Prism, Cassette, Origami and Dearly save changes in this browser and restore them on the next visit. Nothing is uploaded. **Start over** appears in the settings panel once there is something to clear.
-- `projects/shared/runtime/draft.ts` owns saving. A studio supplies `read()` and `validate()`, calls `load()` once while opening and `save()` after each change. Validation treats stored text as untrusted. Pictures go to IndexedDB because they exceed the localStorage limit.
+- `projects/shared/runtime/draft.ts` owns saving. A studio supplies `read()` and `validate()`, calls `load()` once while opening and `save()` after each change. Validation treats stored text as untrusted. Pictures go to IndexedDB because they exceed the localStorage limit. They are reached only through the draft, so a page opened from a shared link or as a preview can neither replace nor delete them.
 - Do not save while a studio opens. A visitor who changes nothing should leave nothing behind.
 - Call `stop()` on pages opened from a shared link, so somebody else’s card or garden never replaces the visitor’s own.
 - `npm run check:drafts` changes every studio in a browser, reloads it and expects the same work back.

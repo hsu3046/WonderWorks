@@ -31,10 +31,10 @@ test('clearing cancels a pending write and later changes are saved again',t=>{
   draft.save();draft.clear();t.mock.timers.tick(1000);assert.equal(kept.has(key),false);
   draft.save();t.mock.timers.tick(400);assert.equal(kept.has(key),true);
 });
-test('a page opened from a shared link never reads or replaces the draft',t=>{
+test('a page opened from a shared link never reads, replaces or clears the draft',t=>{
   t.mock.timers.enable({apis:['setTimeout']});
   const {draft,kept}=setup({stored:'{"size":7}'});
-  draft.save();draft.stop();draft.save();t.mock.timers.tick(1000);
+  draft.save();draft.stop();draft.save();draft.clear();t.mock.timers.tick(1000);
   assert.equal(kept.get(key),'{"size":7}');assert.equal(draft.load(),null);
 });
 test('a full or blocked store reports once and reports again only after a save succeeds',t=>{
@@ -44,4 +44,12 @@ test('a full or blocked store reports once and reports again only after a save s
   assert.equal(draft.load(),null);draft.clear();
   save();save();assert.equal(errors.length,1);
   full=false;save();full=true;save();assert.equal(errors.length,2);
+});
+test('a page that leaves the draft alone never opens the kept pictures',async t=>{
+  let opened=0;globalThis.indexedDB={open(){opened++;throw new Error('opened');}};t.after(()=>{delete globalThis.indexedDB;});
+  const {draft}=setup(),picture=new Blob(['light']);
+  await assert.rejects(draft.keepPicture(picture),/opened/);await assert.rejects(draft.forgetPicture(),/opened/);assert.equal(opened,2);
+  draft.stop();
+  assert.equal(await draft.keepPicture(picture),null);assert.equal(await draft.keptPicture('any'),null);await draft.forgetPicture();
+  assert.equal(opened,2);
 });

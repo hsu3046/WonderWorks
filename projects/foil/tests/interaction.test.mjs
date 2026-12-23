@@ -34,8 +34,8 @@ function pendingRestore({ hash = '#card=test', kept = null, original = null } = 
   let resolve;
   const image = new Promise(done => { resolve = done; });
   const restored = { ...defaultState(), template: 'wedding-celestial', letter: 'Original' };
-  const env = { location: { hash }, picture: null, stopped: false, draft: { stop() { env.stopped = true; }, load: () => kept, save() {} },
-    keptPicture: async () => original, importImage: async () => 'original photo', generation: 0, artworkRevision: 0, state: defaultState(), source: 'initial',
+  const env = { location: { hash }, picture: null, stopped: false, draft: { stop() { env.stopped = true; }, load: () => kept, save() {}, keptPicture: async () => original },
+    importImage: async () => 'original photo', generation: 0, artworkRevision: 0, state: defaultState(), source: 'initial',
     decodeCard: () => restored, sync() {}, document: { body: { classList: { add() {} } } }, message() {},
     weddingTemplates: [{ id: 'wedding-celestial', file: 'cover.png' }], templateArtwork: () => image,
     thumbnail() {}, loadImage: async () => ({}), templateUrl: x => x, stage: {}, renderer: null,

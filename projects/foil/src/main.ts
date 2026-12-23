@@ -5,7 +5,7 @@ import { CardRenderer } from './renderer';
 import { decodeCard, defaultState, encodeCard, foils, modes, papers, shapes, validateDraft } from './state';
 import type { CardState } from './state';
 import { weddingTemplates } from './templates';
-import { createDraft, forgetPicture, keepPicture, keptPicture } from '../../shared/runtime/draft';
+import { createDraft } from '../../shared/runtime/draft';
 
 function element<T extends HTMLElement>(id: string): T {
   const found = document.getElementById(id); if (!found) throw new Error(`Missing interface element: ${id}`); return found as T;
@@ -71,11 +71,11 @@ function sync(): void {
 async function keepOriginal(original: File): Promise<void> {
   const revision = artworkRevision;
   try {
-    const id = await keepPicture('foil', original);
+    const id = await draft.keepPicture(original);
     if (revision === artworkRevision) { picture = id; draft.save(); }
   } catch (error) { console.warn('The original picture was not kept', error); }
 }
-function dropOriginal(): void { picture = null; void forgetPicture('foil').catch(() => undefined); }
+function dropOriginal(): void { picture = null; void draft.forgetPicture().catch(() => undefined); }
 function thumbnail(): void { element<HTMLImageElement>('thumbnail').src = source.toDataURL('image/jpeg', .8); }
 
 async function acceptPicture(original: File): Promise<void> {
@@ -211,7 +211,7 @@ async function init(): Promise<void> {
         message(restored.sender ? `A little card from ${restored.sender}. Tap to look inside.` : 'Someone made this for you. Tap to look inside.');
       }
       let next: HTMLCanvasElement;
-      const original = picture ? await keptPicture('foil', picture).catch(() => null) : null;
+      const original = picture ? await draft.keptPicture(picture).catch(() => null) : null;
       if (original) next = await importImage(new File([original], 'picture', { type: original.type }));
       else if (restored.image) {
         const image = await loadImage(restored.image); next = canvas(image.naturalWidth, image.naturalHeight); context(next).drawImage(image, 0, 0);

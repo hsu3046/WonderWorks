@@ -8,8 +8,16 @@ export interface Draft<T> {
   save(): void;
   /** Forget the saved state. Later changes are saved again. */
   clear(): void;
-  /** Leave the saved state alone from now on, as on a page opened from a shared link. */
+  /** Leave the saved state and its picture alone from now on, as on a page opened from a shared link. */
   stop(): void;
+  /**
+   * Keep one original picture for the work. Store the returned id in the draft to
+   * match them later. Resolves to null when this page leaves the saved work alone.
+   */
+  keepPicture(blob: Blob): Promise<string | null>;
+  /** The kept picture, or null when it was replaced after the draft was written. */
+  keptPicture(id: string): Promise<Blob | null>;
+  forgetPicture(): Promise<void>;
 }
 
 export interface DraftOptions<T> {
@@ -64,19 +72,32 @@ export function createDraft<T>({ work, read, validate, onError, storage, delay =
     // The first change starts the clock and the rest join it. Restarting it each
     // time would never save a work that keeps moving.
     save() { if (!stopped) timer ??= setTimeout(write, delay); },
-    clear,
+    clear() { if (!stopped) clear(); },
     stop() { clearTimeout(timer); timer = undefined; stopped = true; mark(false); },
+    async keepPicture(blob) {
+      if (stopped) return null;
+      const id = crypto.randomUUID();
+      await pictures('readwrite', pile => pile.put({ id, blob } satisfies Picture, work));
+      return id;
+    },
+    async keptPicture(id) {
+      if (stopped) return null;
+      const found = await pictures('readonly', pile => pile.get(work) as IDBRequest<Picture | undefined>);
+      return found?.id === id && found.blob instanceof Blob ? found.blob : null;
+    },
+    async forgetPicture() { if (!stopped) await removePicture(work); },
   };
   globalThis.addEventListener?.('pagehide', write);
   globalThis.document?.addEventListener('visibilitychange', () => { if (document.hidden) write(); });
   globalThis.document?.addEventListener('ww-draft-clear', () => {
     clear(); stopped = true;
-    void forgetPicture(work).catch(() => undefined).then(() => location.reload());
+    void removePicture(work).catch(() => undefined).then(() => location.reload());
   });
   return draft;
 }
 
 // Pictures exceed the few megabytes localStorage allows, so the originals go to IndexedDB.
+// Reach them only through a draft, which knows whether this page may touch the saved work.
 interface Picture { id: string; blob: Blob }
 function pictures<R>(mode: IDBTransactionMode, run: (store: IDBObjectStore) => IDBRequest<R>): Promise<R> {
   return new Promise((resolve, reject) => {
@@ -93,17 +114,6 @@ function pictures<R>(mode: IDBTransactionMode, run: (store: IDBObjectStore) => I
     };
   });
 }
-/** Keep one picture per work. Store the returned id in the draft to match them later. */
-export async function keepPicture(work: string, blob: Blob): Promise<string> {
-  const id = crypto.randomUUID();
-  await pictures('readwrite', store => store.put({ id, blob } satisfies Picture, work));
-  return id;
-}
-/** The kept picture, or null when it was replaced after the draft was written. */
-export async function keptPicture(work: string, id: string): Promise<Blob | null> {
-  const found = await pictures('readonly', store => store.get(work) as IDBRequest<Picture | undefined>);
-  return found?.id === id && found.blob instanceof Blob ? found.blob : null;
-}
-export async function forgetPicture(work: string): Promise<void> {
+async function removePicture(work: string): Promise<void> {
   await pictures('readwrite', store => store.delete(work));
 }
