@@ -26,5 +26,5 @@ assert.ok(!existsSync(gallery+'/dist/downloads'),'Source archives must stay out 
 const server=await preview({root:gallery,configFile:resolve(gallery,'vite.config.ts'),appType:'mpa',preview:{host:'127.0.0.1',port:0}});
 try{
  const port=String(server.httpServer.address().port);
- for(const name of ['gallery','workshop','compat','work-ui','controls'])await run('scripts/check-'+name+'.mjs',port);
+ for(const name of ['gallery','workshop','compat','loading','drafts','work-ui','controls'])await run('scripts/check-'+name+'.mjs',port);
 }finally{await server.close()}

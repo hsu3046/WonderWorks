@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { defaultState, validateState, encodeCard, decodeCard, foilMask } from '../src/state.ts';
+import { defaultState, validateDraft, validateState, encodeCard, decodeCard, foilMask } from '../src/state.ts';
 
 test('shared card preserves Unicode, literal replacement tokens, settings and image', () => {
   const state = { ...defaultState(), letter: '반짝이는 하루 🌸\n$& <script>hello</script>', sender: 'AIB', foil: 5, image: 'data:image/jpeg;base64,YWJj' };
@@ -50,4 +50,10 @@ test('photo gloss persists, accepts endpoints and defaults older links to the or
   assert.equal(decodeCard(btoa(JSON.stringify(legacy)).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '')).gloss, 65);
   for (const value of [0, 65, 100]) assert.equal(decodeCard(encodeCard({ ...defaultState(), gloss: value })).gloss, value);
   for (const value of [-1, 101, .5, null, '65']) assert.throws(() => validateState({ ...defaultState(), gloss: value }));
+});
+test('a card in progress keeps its settings and the name of its original photo', () => {
+  const card = { ...defaultState(), letter: '안녕 🌸', foil: 5 };
+  assert.deepEqual(validateDraft(JSON.parse(JSON.stringify({ card, picture: 'photo-1' }))), { card, picture: 'photo-1' });
+  assert.equal(validateDraft({ card, picture: 5 }).picture, null);
+  for (const value of [null, {}, { card: { ...card, foil: 99 } }]) assert.throws(() => validateDraft(value));
 });

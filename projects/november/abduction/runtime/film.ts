@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 import * as T from 'three';
+import { smoothEdges, warm } from '../../../shared/runtime/quality';
 import { studyHidden } from './reference';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -137,6 +138,7 @@ export function film(
   renderer.toneMappingExposure = 0.92;
   const { w, h } = dimensions(),
     composer = new EffectComposer(renderer);
+  smoothEdges(composer);
   composer.addPass(new RenderPass(scene, camera));
   composer.addPass(new SoftBloom(new T.Vector2(w / 2, h / 2), 0.12, 0.28, 1.05));
   composer.addPass(new OutputPass());
@@ -226,6 +228,10 @@ export function film(
   document.addEventListener('study-visibility', visibility);
   const invalidate = animate(
     {
+      prepare: () => {
+        renderPose(sceneTime(time));
+        return warm(renderer, scene, camera, composer.renderTarget2);
+      },
       setDrawingBufferSize: (w, h, ratio) => {
         renderer.setDrawingBufferSize(w, h, ratio);
         // Composer uses physical pixels at its initial scale of one.

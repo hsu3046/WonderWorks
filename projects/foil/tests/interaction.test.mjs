@@ -30,11 +30,12 @@ test('a missed touch released outside does not poison the next card gesture', ()
 
 const main = compiled('main');
 const initSource = main.slice(main.indexOf('async function init()'), main.indexOf('void init();'));
-function pendingRestore() {
+function pendingRestore({ hash = '#card=test', kept = null, original = null } = {}) {
   let resolve;
   const image = new Promise(done => { resolve = done; });
   const restored = { ...defaultState(), template: 'wedding-celestial', letter: 'Original' };
-  const env = { location: { hash: '#card=test' }, generation: 0, artworkRevision: 0, state: defaultState(), source: 'initial',
+  const env = { location: { hash }, picture: null, stopped: false, draft: { stop() { env.stopped = true; }, load: () => kept, save() {}, keptPicture: async () => original },
+    importImage: async () => 'original photo', generation: 0, artworkRevision: 0, state: defaultState(), source: 'initial',
     decodeCard: () => restored, sync() {}, document: { body: { classList: { add() {} } } }, message() {},
     weddingTemplates: [{ id: 'wedding-celestial', file: 'cover.png' }], templateArtwork: () => image,
     thumbnail() {}, loadImage: async () => ({}), templateUrl: x => x, stage: {}, renderer: null,
@@ -49,6 +50,22 @@ test('editing the letter during shared artwork decoding survives restoration', a
   env.state.letter = 'New words';
   resolve('shared cover'); await run;
   assert.deepEqual(env.rendered, { letter: 'New words', source: 'shared cover' });
+});
+test('a shared card leaves the card being made in this browser alone', async () => {
+  const { env, resolve, run } = pendingRestore({ kept: { card: { ...defaultState(), letter: 'Mine' }, picture: null } });
+  resolve('shared cover'); await run;
+  assert.equal(env.stopped, true);
+  assert.equal(env.state.letter, 'Original');
+});
+test('a card in progress reopens with its original photo, or its link-sized copy without one', async () => {
+  const card = { ...defaultState(), letter: 'Mine', image: 'data:image/jpeg;base64,YWJj' };
+  for (const original of [new Blob(['photo'], { type: 'image/png' }), null]) {
+    const { env, run } = pendingRestore({ hash: '', original, kept: { card, picture: 'photo-1' } });
+    Object.assign(env, { loadImage: async () => ({ naturalWidth: 4, naturalHeight: 3 }), canvas: () => 'copy', context: () => ({ drawImage() {} }) });
+    await run;
+    assert.equal(env.stopped, false);
+    assert.deepEqual(env.rendered, { letter: 'Mine', source: original ? 'original photo' : 'copy' });
+  }
 });
 test('a newer picture selection wins over pending shared artwork decoding', async () => {
   const { env, resolve, run } = pendingRestore();
@@ -83,7 +100,7 @@ test('same-value and away/back selections override pending template presets', as
       element: () => ({ setAttribute() {}, append(button) { controls.push(button); } }),
       document: { createElement: () => ({ dataset: {}, style: { setProperty() {} }, setAttribute() {}, addEventListener(_, fn) { this.click = fn; } }) },
       templateArtwork: () => new Promise(done => { resolve = done; }),
-      message() {}, thumbnail() {}, sync() {}, changed() {}, renderer: null, errorMessage: e => { throw e; } };
+      message() {}, thumbnail() {}, sync() {}, changed() {}, dropOriginal() {}, renderer: null, errorMessage: e => { throw e; } };
     new Function('env', `with(env) { ${handlerSource} ${swatchesSource}; swatches('foil', 'foil', [{name:'Gold',colour:'#000'}, {name:'Silver',colour:'#fff'}]); }`)(env);
     pending = select();
     for (const index of indices) controls[index].click();

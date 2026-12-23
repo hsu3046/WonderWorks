@@ -118,6 +118,9 @@ body[data-ww-work] #ww-guide:not([open]) {display:none}
 #ww-guide dt {color:#ffb68c}
 #ww-guide #ww-actions {display:flex;justify-content:flex-end;gap:8px;margin:0 0 16px}
 #ww-guide #ww-fullscreen {margin-right:auto}
+:root:not([data-ww-draft]) #ww-start-over {display:none}
+#ww-guide #ww-start-over {width:100%;min-height:44px;margin-top:16px;padding:0 16px;border:1px solid #ffffff3d;border-radius:22px;background:transparent;color:var(--ww-ink);font:600 14px/1.3 var(--ww-type);cursor:pointer}
+#ww-guide #ww-start-over:hover {background:#ffffff14}
 #ww-guide a {display:block;color:var(--ww-ink);font-size:14px;text-decoration:underline;text-underline-offset:4px;padding-block:8px}
 #ww-guide details > summary {display:none!important}
 @media (pointer:coarse),(max-width:700px) {
@@ -181,13 +184,13 @@ body[data-ww-work=lock-in-youth]:is(.hidden,:has(output:not([hidden]))) :is(#ww-
 /* Reserve the original header space without duplicating home links. */
 body[data-ww-work] header :is(a.brand,a.wordmark,a.studio-brand,a.collection,a.back,a#back),
 body[data-ww-work=foil] header.brand a {visibility:hidden;pointer-events:none}
-body:is([data-ww-work=citrus],[data-ww-work=melon],[data-ww-work=foil],[data-ww-work=bloom],[data-ww-work=prism],[data-ww-work=origami],[data-ww-work=dearly],[data-ww-work=cassette]) :is(#ww-brand,#ww-back,#ww-title) {color:#292c28;text-shadow:none}
+body:is([data-ww-work=citrus],[data-ww-work=melon],[data-ww-work=foil],[data-ww-work=bloom],[data-ww-work=prism],[data-ww-work=origami],[data-ww-work=dearly],[data-ww-work=cassette]) :is(#ww-brand,#ww-back,#ww-title,.ww-step) {color:#292c28;text-shadow:none}
 body[data-ww-work] #chrome header>div:first-child,
 body[data-ww-work=afterglow] header .identity,
 body[data-ww-work=kyoto] header .brand,
 body[data-ww-work=aquarium] #tank-controls .wordmark {margin-top:64px}
-body:is(.preview,.hidden-ui,.hide-ui,.ui-hidden,.cinema,[data-capture=true]) :is(#ww-brand,#ww-back,#ww-title),
-body[data-ww-work=lock-in-youth].hidden :is(#ww-brand,#ww-back,#ww-title) {visibility:hidden}
+body:is(.preview,.hidden-ui,.hide-ui,.ui-hidden,.cinema,[data-capture=true]) :is(#ww-brand,#ww-back,#ww-title,.ww-step),
+body[data-ww-work=lock-in-youth].hidden :is(#ww-brand,#ww-back,#ww-title,.ww-step) {visibility:hidden}
 
 /* Scene-specific actions remain available above the shared transport. */
 body.ww-has-player :is(#chrome footer,#chrome #readout,#start-film,#tools footer #clock) {display:none}

@@ -2,7 +2,8 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { createFlight, flightDuration } from './crane/flight.ts';
-import { models } from './models.ts';
+import { models, validateDraft } from './models.ts';
+import { createDraft } from '../../shared/runtime/draft.ts';
 import { lessonSteps, durationSeconds } from './crane/lesson.ts';
 import { paperFrame, locate, foldCount } from './crane/view.ts';
 import type { Model, Pattern } from './models.ts';
@@ -14,6 +15,9 @@ const status=get('status');let statusTimer=0;
 function announce(text:string){status.textContent=text;clearTimeout(statusTimer);statusTimer=window.setTimeout(()=>status.textContent='',4500);}
 const colors=[['朱 · Vermilion','#b63828'],['藍 · Indigo','#304d65'],['苔 · Moss','#697659'],['藤 · Wisteria','#8c809e'],['金 · Gold','#b59a59'],['墨 · Ink','#424845']];
 let model:Model=models[0]!,pattern:Pattern='asanoha',color=colors[0]![1]!,value=0,playing=false,speed=1;
+// Nothing is saved until the visitor changes something.
+let opened=false;
+const draft=createDraft({work:'origami',read:()=>({color,pattern,value}),validate:validateDraft,onError:announce});
 let renderer:THREE.WebGLRenderer|undefined;
 try{renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:false});}catch{loading.textContent='The 3D view is unavailable. Try a browser that supports WebGL.';}
 if(renderer)start(renderer);
@@ -113,6 +117,7 @@ function start(renderer:THREE.WebGLRenderer){
  reduced.addEventListener('change',land);
  let lastStep=-1,lastPercent=-1,lastPlayState="";
  function ui(){
+  if(opened)draft.save();
   const position=Math.round(value*1000),percent=Math.round(value*100);
   if(progress.valueAsNumber!==position)progress.value=String(position);
   if(percent!==lastPercent){lastPercent=percent;get('percent').textContent=`${percent}%`;}
@@ -143,17 +148,18 @@ function start(renderer:THREE.WebGLRenderer){
  document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelAnimationFrame(frame);frame=0;last=0;}else request();});
  renderer.domElement.addEventListener('webglcontextlost',event=>{event.preventDefault();contextLost=true;cancelAnimationFrame(frame);frame=0;loading.classList.remove('hidden');loading.textContent='The 3D view was interrupted. Please reload the page.';});
  const duration=document.querySelector('.duration');if(duration)duration.textContent=`${foldCount} steps · ${Math.floor(durationSeconds/60)}m ${durationSeconds%60}s`;
+ const kept=draft.load();if(kept)pattern=kept.pattern;
  get('models').innerHTML=models.filter(m=>m.id==='crane').map((m,i)=>`<button class="model" data-model="${m.id}" aria-pressed="${i===0}" aria-label="Select ${m.label}"><svg viewBox="0 0 54 52" aria-hidden="true"><path d="${m.icon}"/></svg><span><b lang="ja">${m.jp}</b><small>${m.label}</small></span></button>`).join('');
  function setModel(m:Model){model=m;playing=false;value=0;camera.position.set(0,7.85,3.2);controls.target.set(0,.3,0);controls.update();controls.saveState();get('japanese').textContent=m.jp;get('description').textContent=m.description;document.querySelectorAll<HTMLButtonElement>('[data-model]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.model===m.id)));rebuild();ui();}
  document.querySelectorAll<HTMLButtonElement>('[data-model]').forEach(b=>b.addEventListener('click',()=>{const selected=models.find(m=>m.id===b.dataset.model);if(selected)setModel(selected);}));
  get('colors').innerHTML=colors.map(([name,hex],i)=>`<button class="color" style="--swatch:${hex}" data-color="${hex}" aria-label="${name}" aria-pressed="${i===0}"></button>`).join('');
- function setColor(hex:string,name:string){color=hex;get('color-name').textContent=name;get<HTMLInputElement>('custom').value=hex;document.querySelectorAll<HTMLButtonElement>('[data-color]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.color===hex)));updateMaterial();}
+ function setColor(hex:string,name:string){color=hex;if(opened)draft.save();get('color-name').textContent=name;get<HTMLInputElement>('custom').value=hex;document.querySelectorAll<HTMLButtonElement>('[data-color]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.color===hex)));updateMaterial();}
  document.querySelectorAll<HTMLButtonElement>('[data-color]').forEach(b=>b.addEventListener('click',()=>setColor(b.dataset.color!,b.getAttribute('aria-label')!)));
  get<HTMLInputElement>('custom').addEventListener('input',e=>setColor((e.target as HTMLInputElement).value,'Custom colour'));
  function choices<T extends string>(id:string,options:readonly (readonly [T,string])[],initial:T,onChange:(v:T)=>void){
   const parent=get(id);for(const [id,label]of options){const button=document.createElement('button');button.textContent=label;button.dataset.value=id;button.setAttribute('aria-pressed',String(id===initial));button.addEventListener('click',()=>{parent.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));onChange(id);});parent.append(button);}
  }
- choices<Pattern>('patterns',[['plain','Plain'],['asanoha','麻の葉'],['seigaiha','青海波']],'asanoha',p=>{pattern=p;updateMaterial();});
+ choices<Pattern>('patterns',[['plain','Plain'],['asanoha','麻の葉'],['seigaiha','青海波']],pattern,p=>{pattern=p;draft.save();updateMaterial();});
  get('shapes').innerHTML='<span class=paper-square>□ One square sheet</span>';get('shape-note').textContent='Start with a square, ideally 15 × 15 cm.';
  progress.addEventListener('input',()=>{playing=false;value=Number(progress.value)/1000;geometryDirty=true;ui();request();});
  play.addEventListener('click',()=>{if(value>=1)value=0;playing=!playing;geometryDirty=true;ui();request();});
@@ -174,5 +180,13 @@ function start(renderer:THREE.WebGLRenderer){
  });
  const sources=get<HTMLDialogElement>('sources');get('about').addEventListener('click',()=>{land();playing=false;ui();sources.showModal();});get('close').addEventListener('click',()=>sources.close());
  window.addEventListener('pagehide',()=>{cancelAnimationFrame(frame);frame=0;last=0;});window.addEventListener('pageshow',request);
- updateMaterial();setModel(model);ui();request();
+ if(kept)setColor(kept.color,colors.find(([,hex])=>hex===kept.color)?.[0]??'Custom colour');else updateMaterial();
+ setModel(model);
+ if(kept){
+  value=kept.value;ui();rebuild();
+  // A crane finished on an earlier visit should not take off by itself.
+  land();
+  announce('Welcome back. Your paper is just as you left it.');
+ }
+ opened=true;request();
 }

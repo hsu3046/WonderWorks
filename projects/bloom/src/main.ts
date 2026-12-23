@@ -3,12 +3,21 @@ import './style.css';
 import {Garden} from './garden';
 import {bouquetColours,defaults,fragment,matrixFor,normalizeUrl,palettes,restore,templates} from './state';
 import {qrPixels,verifyPixels} from './qr';
+import {createDraft} from '../../shared/runtime/draft';
 if(new URLSearchParams(location.search).has('preview'))document.body.classList.add('preview');
 const el=<T extends HTMLElement>(id:string)=>{const node=document.getElementById(id);if(!node)throw new Error(`Missing ${id}`);return node as T;};
 let state=defaults(),qr=false,garden:Garden|undefined;
 const status=el('status');
 function message(text:string,error=false){status.textContent=text;status.classList.toggle('error',error);}
-try{if(location.hash)state=restore(location.hash);}catch(error){message(error instanceof Error?error.message:'This link could not be restored.',true);}
+// A draft uses the same text as a garden link, so both pass the same checks.
+const draft=createDraft({work:'bloom',read:()=>fragment(state),validate:value=>restore(String(value)),onError:text=>message(text,true)});
+// Somebody else's garden must not replace the one being grown in this browser.
+if(location.hash)draft.stop();
+try{
+  const kept=draft.load();
+  if(location.hash)state=restore(location.hash);
+  else if(kept){state=kept;message('Welcome back. Your bouquet is just as you left it.');}
+}catch(error){message(error instanceof Error?error.message:'This link could not be restored.',true);}
 const url=el<HTMLInputElement>('url');url.value=state.url;
 function sync(){
   el('palettes').querySelectorAll('button span').forEach((span,i)=>{
@@ -20,12 +29,13 @@ function sync(){
 }
 function update(){garden?.update(state,matrixFor(state.url));sync();}
 function toggle(){if(!garden||!applyLink())return;qr=!qr;garden.setQR(qr);document.body.classList.toggle('qr-mode',qr);el('stage').setAttribute('aria-pressed',String(qr));el('transform').innerHTML=qr?'Gather the garden <span>↙</span>':'Let it bloom into a QR <span>↗</span>';el('gesture-hint').textContent=qr?'Point your camera here · Tap to gather':'Drag to turn · Tap to transform';sync();}
-for(const [i,t] of templates.entries()){const button=document.createElement('button');button.className='template';button.setAttribute('aria-label',t.name);button.innerHTML=`<div class="template-art"><img alt=""></div><span class="template-name">${t.name}</span>`;button.querySelector('img')!.src='./flowers/'+t.id+'.jpg';button.addEventListener('click',()=>{state.template=i;if(qr)toggle();update();message(`${t.name}. A new place to bloom.`);});el('templates').append(button);}
-for(const [i,p] of palettes.entries()){const b=document.createElement('button');b.className='palette';b.title=p.name;b.setAttribute('aria-label',p.name);const swatch=document.createElement('span');b.append(swatch);b.addEventListener('click',()=>{state.palette=i;update();message('A fresh colour story.');});el('palettes').append(b);}
+for(const [i,t] of templates.entries()){const button=document.createElement('button');button.className='template';button.setAttribute('aria-label',t.name);button.innerHTML=`<div class="template-art"><img alt=""></div><span class="template-name">${t.name}</span>`;button.querySelector('img')!.src='./flowers/'+t.id+'.jpg';button.addEventListener('click',()=>{state.template=i;if(qr)toggle();update();draft.save();message(`${t.name}. A new place to bloom.`);});el('templates').append(button);}
+for(const [i,p] of palettes.entries()){const b=document.createElement('button');b.className='palette';b.title=p.name;b.setAttribute('aria-label',p.name);const swatch=document.createElement('span');b.append(swatch);b.addEventListener('click',()=>{state.palette=i;update();draft.save();message('A fresh colour story.');});el('palettes').append(b);}
 // Navigating between shared bouquets in the same tab skips page startup.
 window.addEventListener('hashchange',()=>{
   try{
     const next=restore(location.hash);
+    draft.stop();
     state=next;
     url.value=next.url;
     if(qr)toggle();
@@ -36,11 +46,11 @@ window.addEventListener('hashchange',()=>{
   }
 });
 function applyLink():boolean {
-  try{const next=normalizeUrl(url.value);if(next!==state.url){matrixFor(next);state.url=next;update();}url.value=next;return true;}
+  try{const next=normalizeUrl(url.value);if(next!==state.url){matrixFor(next);state.url=next;update();draft.save();}url.value=next;return true;}
   catch(error){message(error instanceof Error?error.message:'Please check the link.',true);return false;}
 }
 el('link-form').addEventListener('submit',e=>{e.preventDefault();if(applyLink())message('Your flowers have somewhere to go.');});
-el('wind').addEventListener('change',()=>{state.wind=el<HTMLInputElement>('wind').checked;update();});
+el('wind').addEventListener('change',()=>{state.wind=el<HTMLInputElement>('wind').checked;update();draft.save();});
 el('transform').addEventListener('click',toggle);el('reset').addEventListener('click',()=>garden?.reset());
 function pixels(){const p=qrPixels(state.url,state.palette,24,state.template);if(!verifyPixels(p,state.url))throw new Error('This QR could not be verified. Try a shorter link.');return p;}
 el('verify').addEventListener('click',()=>{if(!applyLink())return;try{pixels();if(qr&&garden){if(!verifyPixels(garden.pixels(),state.url))throw new Error('Wait for the flowers to settle, then check again. The download is verified.');message('Verified ✓ Both the 3D QR and download open your link.');}else message('Verified ✓ Your downloadable QR opens the correct link.');}catch(error){message(error instanceof Error?error.message:'Verification failed.',true);}});

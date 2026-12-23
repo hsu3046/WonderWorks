@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc. https://www.aib.vote
 import type { Work as Project, Variant } from './catalog.ts';
-import { sourceURL } from './catalog.ts';
+import { projects as published, sourceURL } from './catalog.ts';
 import { exercise, guidePath, guideTitle, intro, skillPath, workshopIndex, workshopPage } from './workshop.ts';
 import {flatten} from './tags.ts';
 import { escapeHTML as escape } from './render.ts';
+import dates from './dates.json' with { type: 'json' };
 
 function details(project: Project, variant: Variant) {
   if (variant.id === 'citrus') return {
@@ -59,8 +60,26 @@ const instructions: Record<string,string> = {
   'commerce-globe': 'Steer with WASD, arrow keys or a drag. Press Space or tap on mobile to jump.',
 };
 
+// Works follow the gallery's own order, and the last one leads back to the first.
+export function neighbours(project: Project, works: readonly Project[] = published) {
+  const at = works.findIndex(work => work.id === project.id);
+  if (at < 0) throw new Error(`${project.id} is not in the collection`);
+  return {
+    previous: works[(at + works.length - 1) % works.length]!,
+    next: works[(at + 1) % works.length]!,
+  };
+}
+
+function step(rel: 'prev' | 'next', work: Project, lang: string) {
+  const korean = lang === 'ko';
+  const text = rel === 'prev' ? (korean ? '이전' : 'Previous') : (korean ? '다음' : 'Next');
+  const label = `${text}${korean ? ' 작품' : ''}: ${work.title}`;
+  return `<a class="ww-step" rel="${rel}" href="${escape(work.variants[0]!.path)}" title="${escape(work.title)}" aria-label="${escape(label)}">${text}</a>`;
+}
+
 export function renderGuide(project: Project, variant: Variant) {
   const { name, lang } = details(project, variant);
+  const { previous, next } = neighbours(project);
   const instruction = hasSettings(variant.id) ? instructions[variant.id] : undefined;
   const variants = project.variants.length > 1 ? '<nav class="ww-variants" aria-label="Fruit">' +
     project.variants.map(v=>v.path===variant.path ? `<span aria-current="page">${escape(v.name)}</span>` :
@@ -68,7 +87,11 @@ export function renderGuide(project: Project, variant: Variant) {
   return `<div id="ww-signature">
     <a id="ww-brand" href="/#project-${escape(project.id)}">WONDERWORKS</a>
     <div id="ww-title" role="heading" aria-level="1">${escape(name)}</div>
-    <a id="ww-back" href="/#project-${escape(project.id)}">← Back to Collection</a>
+    <div id="ww-travel" role="navigation" aria-label="${lang === 'ko' ? '작품 이동' : 'Works'}">
+      <a id="ww-back" href="/#project-${escape(project.id)}">← Back to Collection</a>
+      ${step('prev', previous, lang)}
+      ${step('next', next, lang)}
+    </div>
   </div>
   <dialog id="ww-guide" closedby="any" aria-label="${lang === 'ko' ? '설정' : 'Settings'}" ${instruction ? 'aria-describedby="ww-description"' : ''}>
     <div id="ww-actions"><button type="button" data-ww-close aria-label="${lang === 'ko' ? '설정 닫기' : 'Close settings'}"></button></div>
@@ -92,12 +115,21 @@ export function siteOrigin(value: string) {
   return url.origin;
 }
 
+type Film = { uploaded: string; seconds: number; width: number; height: number };
+/** Facts recorded by scripts/update-dates.mjs. */
+function film({ id, movie }: Variant): Film {
+  const facts = (dates.films as Record<string, Film>)[movie];
+  if (!facts) throw new Error(`No film facts for ${id}. Run npm run update:dates.`);
+  return facts;
+}
+
 type Metadata = {
+  video?: Film & { url: string };
   name: string; description: string; url: string; image: string; lang: string;
   graph: object[];
 };
 
-function inject(html: string, { name, description, url, image, lang, graph }: Metadata) {
+function inject(html: string, { name, description, url, image, lang, graph, video }: Metadata) {
   // The supplied Bubble Day document places a title and second viewport in the
   // body. Regularize the published copy without changing the upstream archive.
   let viewportSeen = false;
@@ -125,7 +157,11 @@ function inject(html: string, { name, description, url, image, lang, graph }: Me
     <meta property="og:description" content="${summary}">
     <meta property="og:url" content="${escape(url)}">
     <meta property="og:image" content="${escape(image)}">
-    <meta property="og:image:alt" content="${fullTitle}">
+    <meta property="og:image:alt" content="${fullTitle}">${video ? `
+    <meta property="og:video" content="${escape(video.url)}">
+    <meta property="og:video:type" content="video/mp4">
+    <meta property="og:video:width" content="${video.width}">
+    <meta property="og:video:height" content="${video.height}">` : ''}
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="${fullTitle}">
     <meta name="twitter:description" content="${summary}">
@@ -166,6 +202,7 @@ export function discovery(projects: Project[], origin: string) {
     const metadata = {
       name: lang === 'ko' ? `${name} | Wonderworks` : `${name} — ${work.genre.join(' · ')} | Wonderworks`,
       description, lang, url, image, graph: [publisher, website, collection, page, work],
+      video: { ...film(variant), url: canonical(variant.movie) },
     };
     return { project, variant, metadata, work };
   }));
@@ -211,9 +248,19 @@ export function discovery(projects: Project[], origin: string) {
       mainEntity:{'@type':'ItemList',numberOfItems:indexList.length,itemListElement:indexList},
     }],
   }));
+  // The films play on the guide pages, so that is where search engines should find them.
+  const films = new Map(projects.map(project => [project.id, project.variants.map(variant => {
+    const { name, description } = details(project, variant), facts = film(variant);
+    return {
+      '@type': 'VideoObject', '@id': canonical(guidePath(project)) + '#film-' + variant.id, name, description,
+      thumbnailUrl: [canonical(variant.image)], contentUrl: canonical(variant.movie), uploadDate: facts.uploaded,
+      duration: `PT${facts.seconds}S`, width: facts.width, height: facts.height, encodingFormat: 'video/mp4',
+      publisher: { '@id': publisher['@id'] },
+    };
+  })]));
   for(const p of projects){
     const { question, answer, text } = exercise(p);
-    const url=canonical(guidePath(p)), image=canonical(p.image);
+    const url=canonical(guidePath(p)), image=canonical(p.image), shown=films.get(p.id)!;
     const themes = new Set(p.tags.theme);
     const score = (w:Project)=>w.tags.theme.filter(tag=>themes.has(tag)).length*2+
       w.tags.experience.filter(tag=>p.tags.experience.includes(tag)).length;
@@ -222,12 +269,13 @@ export function discovery(projects: Project[], origin: string) {
       '@type':'LearningResource','@id':url+'#lesson',url,name:question,description:answer,
       image,inLanguage:'en',learningResourceType:'Tutorial',educationalLevel:'Beginner',
       publisher:{'@id':publisher['@id']},isPartOf:{'@id':learn+'#guides'},
+      video:shown.map(video=>({'@id':video['@id']})),
       about:p.variants.map(v=>({'@id':canonical(v.path)+'#work',name:v.name,url:canonical(v.path)})),
       citation:[sourceURL(p),...(p.attribution?[p.attribution.url]:[])],
     };
     workshop.set(guidePath(p),inject(workshopPage(p,related),{
       name:question+' | Wonderworks',description:answer,url,image,lang:'en',
-      graph:[publisher,website,lesson,{
+      graph:[publisher,website,lesson,...shown,{
         '@type':'WebPage','@id':url+'#page',url,name:question,inLanguage:'en',
         isPartOf:{'@id':website['@id']},mainEntity:{'@id':lesson['@id']},
       }],
@@ -236,10 +284,30 @@ export function discovery(projects: Project[], origin: string) {
   }
   workshop.set('/make/prompts.md',projects.map(p=>exercise(p).text).join('\n---\n\n'));
 
-  const urls = [home, ...pages.map(({ metadata }) => metadata.url), learn, ...indexList.map(entry=>entry.url)];
+  const works = dates.works as Record<string, string>;
+  type FilmData = NonNullable<ReturnType<typeof films.get>>[number];
+  const entries: { url: string; changed: string | undefined; films?: FilmData[] }[] = [
+    { url: home, changed: dates.gallery },
+    ...pages.map(({ project, metadata }) => ({ url: metadata.url, changed: works[project.id] })),
+    { url: learn, changed: dates.guides },
+    ...projects.map(project => ({ url: canonical(guidePath(project)), changed: dates.guides, films: films.get(project.id) })),
+  ];
+  const filmEntry = (video: FilmData) => `
+    <video:video>
+      <video:thumbnail_loc>${escape(video.thumbnailUrl[0]!)}</video:thumbnail_loc>
+      <video:title>${escape(video.name)}</video:title>
+      <video:description>${escape(video.description)}</video:description>
+      <video:content_loc>${escape(video.contentUrl)}</video:content_loc>
+      <video:duration>${parseInt(video.duration.slice(2))}</video:duration>
+      <video:publication_date>${video.uploadDate}</video:publication_date>
+    </video:video>`;
   const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${urls.map(url => `  <url><loc>${escape(url)}</loc></url>`).join('\n')}
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:video="http://www.google.com/schemas/sitemap-video/1.1">
+${entries.map(entry => {
+  if (!entry.changed) throw new Error(`No date for ${entry.url}. Run npm run update:dates.`);
+  const video = entry.films ? entry.films.map(filmEntry).join('') + '\n  ' : '';
+  return `  <url><loc>${escape(entry.url)}</loc><lastmod>${entry.changed}</lastmod>${video}</url>`;
+}).join('\n')}
 </urlset>
 `;
   const robots = `User-agent: *\nAllow: /\nSitemap: ${canonical('/sitemap.xml')}\n`;

@@ -1,3 +1,4 @@
+import { compile, settled, warm } from '../../shared/runtime/quality.ts';
 import { WorldPassBudget, canInterleave, previewSize, resizePreview, realtimeOptions, RenderGate, ResolutionBudget } from './core/realtime.js';
 import { indoorLight } from './core/indoor-light.js';
 import { previewJobs } from './core/preview-jobs.js';
@@ -342,12 +343,20 @@ async function main() {
   scene.environment = captureEnvironment(renderer, skyScene, new THREE.Vector3(0, 2, 0), { size: 256 });
   console.log('[info] sky env capture ms', Math.round(performance.now() - tc0));
   scene.environmentIntensity = ENV.envIntensity;
+  // The baked interior light changes the shaders of the rooms it lights. Apply it before they compile.
+  const lit = new Set();
+  for (const [name, light] of Object.entries(lighting)) {
+    const room = ctx.modules[name];
+    if (!room?.finalize || !(room.bakedLight = await light)) continue;
+    await room.finalize(ctx);
+    lit.add(name);
+  }
   if (!Q.has('nopc')) {
     status('compiling shaders...');
-    // Compile with the actual environment. Without it all PBR programs need a second variant.
+    // Compile with the actual environment and buffer. Otherwise all PBR programs need a second variant.
     const tp = performance.now();
     applyCamera(camera, { pos: new THREE.Vector3(10, 4, 30), look: new THREE.Vector3(10, 3, 0), focal: 24 });
-    try { await renderer.compileAsync(scene, camera); } catch (e) { console.warn('compileAsync failed', e); }
+    try { await compile(renderer, scene, camera, pipeline.sceneRT); } catch (e) { console.warn('compileAsync failed', e); }
     console.log('[info] parallel compile ms', Math.round(performance.now() - tp));
   }
   if(levels){
@@ -365,8 +374,7 @@ async function main() {
     prevEnv.dispose();
   }
   for (const [name, r] of Object.entries(ctx.modules)) {
-    if(lighting[name])r.bakedLight=await lighting[name];
-    if (r.finalize) { status(`lighting ${name}...`); const tf = performance.now(); try { await r.finalize(ctx); if(!RT.enabled) renderer.getContext().finish(); console.log('[info] finalize', name, Math.round(performance.now() - tf), 'ms'); } catch (e) { console.error(`[world] finalize ${name} FAILED:`, e.stack || e); } }
+    if (r.finalize && !lit.has(name)) { status(`lighting ${name}...`); const tf = performance.now(); try { await r.finalize(ctx); if(!RT.enabled) renderer.getContext().finish(); console.log('[info] finalize', name, Math.round(performance.now() - tf), 'ms'); } catch (e) { console.error(`[world] finalize ${name} FAILED:`, e.stack || e); } }
   }
   skyClone.geometry.dispose(); skyClone.material.dispose();
   const buildMs = performance.now() - t0;
@@ -378,8 +386,33 @@ async function main() {
   if (MODE === 'still') return runStill();
   if (MODE === 'render') return runRender();
   status(RT.enabled ? 'Rendering scene…' : '');
+  if (RT.enabled && !Q.has('nopc')) await warmPreview();
   ctx.isInteractiveFrame=true;
   return RT.enabled ? runRealtime() : runDev();
+}
+
+// The GPU finishes preparing a shader when it first draws, once for each kind of buffer.
+// Draw the opening view into both behind the loading screen, without blocking the page.
+async function warmPreview() {
+  const view = openingView();
+  applyCamera(camera, view);
+  fitSunShadow(sun, new THREE.Vector3(view.look.x, view.look.y * .3, view.look.z), 60);
+  await warm(renderer, scene, camera, pipeline.sceneRT);
+  renderer.shadowMap.needsUpdate = false;
+  pipeline.drawBase(scene, camera);
+  renderer.setRenderTarget(null);
+  await settled(renderer.getContext());
+}
+
+function openingView() {
+  // Open on the pond reveal. The lantern close-up remains the start of shot 1.
+  const view = Q.has('cam') ? explicitCamera() : evalShot(0, 5.65);
+  if (!Q.has('cam')) {
+    // Clear the foreground lantern without changing the sight line.
+    view.pos.addScaledVector(view.look.clone().sub(view.pos).normalize(), 1.5);
+    view.overview = true;
+  }
+  return view;
 }
 
 function viewFromQuery(q) {
@@ -510,13 +543,7 @@ main().catch((e) => {
 function runRealtime() {
   const metrics=createMetrics(renderer,Q), hud=document.getElementById('hud');
   const controls=new OrbitControls(camera,canvas), abort=new AbortController();
-  // Open on the pond reveal. The lantern close-up remains the start of shot 1.
-  const c0 = Q.has('cam') ? explicitCamera() : evalShot(0, 5.65);
-  if (!Q.has('cam')) {
-    // Clear the foreground lantern without changing the sight line.
-    c0.pos.addScaledVector(c0.look.clone().sub(c0.pos).normalize(), 1.5);
-    c0.overview = true;
-  }
+  const c0 = openingView();
   applyCamera(camera,c0);controls.target.copy(c0.look);controls.update();
   let shot=-1,tLocal=0,freeTime=0,playing=true,raf=0,last=performance.now(),closed=false,drawing=false;
   if(Q.has('bench')){shot=Number(Q.get('benchshot')||0);tLocal=Number(Q.get('bencht')||5);playing=Q.has('benchplay');}

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 import * as T from 'three';
+import { warm } from '../../shared/runtime/quality';
 import './style.css';
 import { studyHidden } from './reference';
 
@@ -144,11 +145,15 @@ export function dimensions() {
 export interface Surface {
   setDrawingBufferSize: (w: number, h: number, ratio: number) => void;
   render: (scene: T.Scene, cam: T.Camera) => void;
+  /** Get the shaders ready. The first frame waits for this. */
+  prepare?: (scene: T.Scene, cam: T.Camera) => Promise<void>;
 }
 export function webgl() {
   const renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   renderer.toneMapping = T.ACESFilmicToneMapping;
-  return renderer;
+  return Object.assign(renderer, {
+    prepare: (scene: T.Scene, camera: T.Camera) => warm(renderer, scene, camera),
+  });
 }
 export function animate(
   renderer: Surface,
@@ -159,10 +164,10 @@ export function animate(
   continuous: () => boolean = () => true,
 ) {
   let width = 0, height = 0, pixelRatio = 0;
-  let id = 0, previous = 0, first = true, failed = false;
+  let id = 0, previous = 0, first = true, failed = false, ready = !renderer.prepare;
   // A paused study gets one frame on input or resize, with no elapsed idle time.
   function invalidate() {
-    if (!id && !failed && !studyHidden()) id = requestAnimationFrame(draw);
+    if (!id && ready && !failed && !studyHidden()) id = requestAnimationFrame(draw);
   }
   const resize = () => {
     const { w, h } = dimensions();
@@ -218,6 +223,14 @@ export function animate(
   window.addEventListener('pageshow', (e) => {
     if (e.persisted) visibility();
   });
+  void renderer
+    .prepare?.(scene, camera)
+    // The first frame reports whatever stopped the shaders.
+    .catch(() => {})
+    .then(() => {
+      ready = true;
+      invalidate();
+    });
   return invalidate;
 }
 export function keyboard() {

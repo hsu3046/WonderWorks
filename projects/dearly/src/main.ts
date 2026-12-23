@@ -1,14 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 import './style.css';
 import { stampSVG, stamps, postmark } from './stamps';
-import { STORAGE_KEY, position, readLetters, validateDraft } from './model';
+import { STORAGE_KEY, position, readLetters, readUnsent, validateDraft } from './model';
 import type { Letter, Paper, StampId } from './model';
+import { createDraft } from '../../shared/runtime/draft';
 const el = <T extends HTMLElement>(id: string): T => { const e=document.getElementById(id);if(!e)throw new Error(`Missing ${id}`);return e as T; };
 const to=el<HTMLInputElement>('to'), from=el<HTMLInputElement>('from'), message=el<HTMLTextAreaElement>('message'), envelope=el('envelope'), attached=el('attached-stamp'), guide=el('stamp-guide'), status=el('status'), desk=el('desk'), form=el<HTMLFormElement>('letter-form'), send=el<HTMLButtonElement>('send'), stack=el('letter-stack'), dialog=el<HTMLDialogElement>('read-dialog');
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 let selected: StampId | null=null, paper: Paper='ivory', stuck=false, stampX=.84, stampY=.25, stampAngle=-5, busy=false, sounds=false, audio:AudioContext | null=null, viewing: Letter | null=null, openedFrom:HTMLElement|null=null;
 let letters: Letter[]=[];let pendingStorage=false;
 try { letters=readLetters(localStorage.getItem(STORAGE_KEY)); } catch { tell('Your saved letterbox could not be read. Existing browser data has been left untouched.', true); }
+const draft=createDraft({work:'dearly',validate:readUnsent,onError:text=>tell(text,true),
+ read:()=>({to:to.value,from:from.value,message:message.value,paper,stamp:selected,stuck,x:stampX,y:stampY})});
 function tell(text:string,error=false):void {status.textContent=text;status.classList.toggle('error',error);}
 function sound(kind:'paper'|'stamp'):void {
  if(!sounds)return;
@@ -18,7 +21,7 @@ function updateSound():void {const b=el('sound');b.setAttribute('aria-pressed',S
 el('sound').addEventListener('click',()=>{sounds=!sounds;updateSound();if(sounds)sound('paper');});
 const book=el('stamp-book');
 for(const s of stamps){const b=document.createElement('button');b.type='button';b.className='stamp-choice';b.dataset.stamp=s.id;b.setAttribute('aria-label',s.name);b.setAttribute('aria-pressed','false');b.innerHTML=stampSVG(s.id)+`<span>${s.name}</span>`;let suppressClick=false;
- const choose=():void=>{selected=s.id;for(const c of book.children)c.setAttribute('aria-pressed',String(c===b));guide.classList.add('ready');el('stamp-hint').textContent=`${s.name}. Tap the envelope, or drag the stamp over.`;tell('Your postage is ready. Tap the envelope to stick it on.');sound('paper');if(innerWidth<=760)envelope.scrollIntoView({block:'center',behavior:reduced.matches?'instant':'smooth'});};
+ const choose=():void=>{selected=s.id;draft.save();for(const c of book.children)c.setAttribute('aria-pressed',String(c===b));guide.classList.add('ready');el('stamp-hint').textContent=`${s.name}. Tap the envelope, or drag the stamp over.`;tell('Your postage is ready. Tap the envelope to stick it on.');sound('paper');if(innerWidth<=760)envelope.scrollIntoView({block:'center',behavior:reduced.matches?'instant':'smooth'});};
  b.addEventListener('click',()=>{if(suppressClick){suppressClick=false;return;}if(busy)return;choose();if(stuck)place(stampX,stampY);});
  let drag:{id:number;x:number;y:number;ghost:HTMLElement|null}|null=null;
  const stop=():void=>{if(!drag)return;drag.ghost?.remove();const id=drag.id;drag=null;if(b.hasPointerCapture(id))b.releasePointerCapture(id);};
@@ -28,7 +31,7 @@ for(const s of stamps){const b=document.createElement('button');b.type='button';
  b.addEventListener('pointercancel',stop);b.addEventListener('lostpointercapture',stop);window.addEventListener('blur',stop);book.append(b);}
 function place(x:number,y:number):void {
  if(!selected||busy)return;
- ({x:stampX,y:stampY}=position(x,y));stuck=true;attached.innerHTML=stampSVG(selected);attached.style.left=`${stampX*100}%`;attached.style.top=`${stampY*100}%`;attached.style.setProperty('--angle',`${stampAngle}deg`);attached.hidden=false;guide.hidden=true;attached.classList.remove('just-stuck');void attached.offsetWidth;attached.classList.add('just-stuck');el('remove-stamp').hidden=false;el('desk-note').textContent='02 / A little postage. A lot of feeling.';el('stamp-hint').textContent='Stuck with love. Tap a new spot to move it.';tell('Lovely. Add your words, then seal your letter.');sound('paper');
+ ({x:stampX,y:stampY}=position(x,y));stuck=true;draft.save();attached.innerHTML=stampSVG(selected);attached.style.left=`${stampX*100}%`;attached.style.top=`${stampY*100}%`;attached.style.setProperty('--angle',`${stampAngle}deg`);attached.hidden=false;guide.hidden=true;attached.classList.remove('just-stuck');void attached.offsetWidth;attached.classList.add('just-stuck');el('remove-stamp').hidden=false;el('desk-note').textContent='02 / A little postage. A lot of feeling.';el('stamp-hint').textContent='Stuck with love. Tap a new spot to move it.';tell('Lovely. Add your words, then seal your letter.');sound('paper');
 }
 // Map pointer coordinates into the rotated envelope plane, not its axis-aligned bounding box.
 function localPoint(e:PointerEvent):{x:number;y:number} {
@@ -40,9 +43,11 @@ envelope.addEventListener('pointerdown',e=>{if(busy||!e.isPrimary||e.button!==0)
 envelope.addEventListener('pointerup',e=>{if(!pointer||e.pointerId!==pointer.id)return;const p=pointer;pointer=null;if(Math.hypot(e.clientX-p.x,e.clientY-p.y)>9)return;if(!selected){tell('Choose a stamp from the collection first.',true);book.querySelector('button')?.focus();return;}const point=localPoint(e);place(point.x,point.y);});
 envelope.addEventListener('pointercancel',()=>{pointer=null;});envelope.addEventListener('pointerleave',()=>{pointer=null;});window.addEventListener('blur',()=>{pointer=null;});
 envelope.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();if(selected)place(.84,.25);else{tell('Choose a stamp from the collection first.',true);book.querySelector('button')?.focus();}}});
-el('remove-stamp').addEventListener('click',()=>{if(busy)return;stuck=false;attached.hidden=true;guide.hidden=false;el('remove-stamp').hidden=true;tell('Lifted carefully. Choose another spot.');sound('paper');});
-for(const b of document.querySelectorAll<HTMLButtonElement>('[data-paper]'))b.addEventListener('click',()=>{if(busy)return;paper=b.dataset.paper as Paper;envelope.className=`envelope ${paper}`;document.querySelectorAll('[data-paper]').forEach(c=>c.setAttribute('aria-pressed',String(c===b)));sound('paper');});
+el('remove-stamp').addEventListener('click',()=>{if(busy)return;stuck=false;draft.save();attached.hidden=true;guide.hidden=false;el('remove-stamp').hidden=true;tell('Lifted carefully. Choose another spot.');sound('paper');});
+for(const b of document.querySelectorAll<HTMLButtonElement>('[data-paper]'))b.addEventListener('click',()=>{if(busy)return;choosePaper(b.dataset.paper as Paper);draft.save();sound('paper');});
+function choosePaper(choice:Paper):void {paper=choice;envelope.className=`envelope ${paper}`;document.querySelectorAll<HTMLElement>('[data-paper]').forEach(c=>c.setAttribute('aria-pressed',String(c.dataset.paper===paper)));}
 to.addEventListener('input',()=>{el('preview-to').textContent=to.value||'someone special';});from.addEventListener('input',()=>{el('preview-from').textContent=from.value||'someone who cares';});message.addEventListener('input',()=>{el('peek-text').textContent=message.value||'There is something lovely about\nputting a feeling into words.';el('count').textContent=`${message.value.length} / 1200`;});
+for(const field of [to,from,message])field.addEventListener('input',()=>draft.save());
 const delay=(ms:number):Promise<void>=>new Promise(resolve=>setTimeout(resolve,reduced.matches?10:ms));
 function lock(value:boolean):void {busy=value;for(const control of document.querySelectorAll<HTMLButtonElement|HTMLInputElement|HTMLTextAreaElement>('main button, main input, main textarea'))control.disabled=value;for(const id of ['write-tab','box-tab'])el<HTMLButtonElement>(id).disabled=value;envelope.setAttribute('aria-disabled',String(value));}
 form.addEventListener('submit',async e=>{
@@ -52,7 +57,9 @@ form.addEventListener('submit',async e=>{
  // Persist the exact snapshot before playing a successful dispatch animation.
  const letter:Letter={id:crypto.randomUUID(),to:to.value.trim(),from:from.value.trim(),message:message.value.trim(),stamp:selected,paper,x:stampX,y:stampY,angle:stampAngle,date:new Date().toISOString()};
  let latest:Letter[];
- try {latest=readLetters(localStorage.getItem(STORAGE_KEY));if(latest.length>=40){tell('Your letterbox holds 40 letters. Keep a text copy of your favourites; this box is full.',true);return;}localStorage.setItem(STORAGE_KEY,JSON.stringify([letter,...latest]));}catch{tell('This browser could not save your letter. Your words are still here; nothing was sent.',true);return;}
+ try {latest=readLetters(localStorage.getItem(STORAGE_KEY));if(latest.length>=40){tell('Your letterbox holds 40 letters. Keep a text copy of your favourites; this box is full.',true);return;}localStorage.setItem(STORAGE_KEY,JSON.stringify([letter,...latest]));
+  // The letter is kept now. A reload during the animation must not offer it again.
+  draft.clear();}catch{tell('This browser could not save your letter. Your words are still here; nothing was sent.',true);return;}
  letters=[letter,...latest];lock(true);if(innerWidth<=760)window.scrollTo({top:0,behavior:'instant'});tell('Folding your words, ever so carefully…');desk.classList.add('sealing');sound('paper');
  await delay(950);desk.classList.remove('sealing');const rubber=el('rubber-stamp'),sr=attached.getBoundingClientRect(),dr=desk.getBoundingClientRect();rubber.style.left=`${sr.left+sr.width/2-dr.left-rubber.offsetWidth/2}px`;rubber.style.top=`${sr.top+sr.height/2-dr.top-rubber.querySelector<HTMLElement>('.handle')!.offsetHeight-18-124}px`;rubber.classList.add('strike');tell('A small mark. A long way to go.');
  await delay(440);const mark=el('postmark');mark.innerHTML=postmark(letter.date);mark.style.left=`${stampX*100}%`;mark.style.top=`${stampY*100}%`;mark.hidden=false;mark.classList.add('inked');sound('stamp');
@@ -129,3 +136,16 @@ el('download-letter').addEventListener('click',()=>{if(!viewing)return;const tex
 function reconcileStorage(newest=false):void {pendingStorage=false;try{letters=readLetters(localStorage.getItem(STORAGE_KEY));el('letter-count').textContent=String(letters.length);if(document.body.classList.contains('in-box'))renderBox(newest);}catch{tell('Your letterbox changed in another tab but could not be read.',true);}}
 window.addEventListener('storage',e=>{if(e.storageArea!==localStorage||(e.key!==STORAGE_KEY&&e.key!==null))return;if(busy){pendingStorage=true;return;}reconcileStorage();});
 el('letter-count').textContent=String(letters.length);
+function resumeLetter():void {
+ const kept=draft.load();if(!kept)return;
+ to.value=kept.to;from.value=kept.from;message.value=kept.message;
+ for(const field of [to,from,message])field.dispatchEvent(new Event('input'));
+ choosePaper(kept.paper);
+ if(kept.stamp){
+  selected=kept.stamp;guide.classList.add('ready');
+  book.querySelectorAll<HTMLElement>('[data-stamp]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.stamp===selected)));
+  if(kept.stuck)place(kept.x,kept.y);else ({x:stampX,y:stampY}=kept);
+ }
+ tell('Welcome back. Your letter is just as you left it.');
+}
+resumeLetter();

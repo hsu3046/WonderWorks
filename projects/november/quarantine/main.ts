@@ -26,6 +26,7 @@ import {
   webgl,
 } from '../shared/studio';
 import { surface, wetFloor } from '../shared/film';
+import { smoothEdges, warm } from '../../shared/runtime/quality';
 import { surfaces } from './surfaces';
 import { separateCrowd, reserveLanding } from './crowd';
 import { infectedFactory, settledBodies } from './infected';
@@ -484,6 +485,7 @@ run(() => {
       : 'Arrow keys to walk · WASD or drag to look · Tap or Space to fire',
   );
   const composer = new EffectComposer(renderer);
+  smoothEdges(composer);
   composer.addPass(new RenderPass(scene, camera));
   composer.addPass(view.pass);
   composer.addPass(new OutputPass());
@@ -501,6 +503,13 @@ run(() => {
   composer.addPass(optics);
   animate(
     {
+      prepare: async () => {
+        const target = composer.renderTarget2;
+        await Promise.all([
+          warm(renderer, scene, camera, target),
+          warm(renderer, view.pass.scene, view.pass.camera, target),
+        ]);
+      },
       setDrawingBufferSize: (w, h, ratio) => {
         renderer.setDrawingBufferSize(w, h, ratio);
         // Composer uses physical pixels at its initial scale of one.

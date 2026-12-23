@@ -31,7 +31,9 @@ The checks verify attribution data and links in the checkout. They cannot confir
 
 ## Validation
 
-Run `npm run check` and `npm run build`. `scripts/check-site.mjs` verifies static catalog coverage, each declared image/video/source asset, metadata, structured data and sitemap URLs. Verify the deployed site in a browser; avoid repeated scripted requests that could trigger production firewall protection.
+Every pull request and every push to `main` runs `.github/workflows/ci.yml`: registry, credits, types, tests, the full build, the site check and the preview film check. It does not deploy. The browser checks need a GPU, so run `npm run check:release` on a computer before a release.
+
+Run `npm run check` and `npm run build`. Both run independent works side by side, print output only for the ones that fail and list every failure. `scripts/check-site.mjs` verifies static catalog coverage, each declared image/video/source asset, metadata, structured data and sitemap URLs. Verify the deployed site in a browser; avoid repeated scripted requests that could trigger production firewall protection.
 
 ## Caching and limits
 

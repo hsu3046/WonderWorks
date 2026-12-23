@@ -494,7 +494,7 @@ small {
    the standalone exports independent of Wonderworks' transport controls. */
 body[data-ww-work="studio-8277"] .wordmark {display:none}
 body[data-ww-work="studio-8277"] header {justify-content:flex-end}
-body[data-ww-work="studio-8277"]:not(.inside) :is(#ww-brand,#ww-title,#ww-back) {
+body[data-ww-work="studio-8277"]:not(.inside) :is(#ww-brand,#ww-title,#ww-back,.ww-step) {
   color:#30322f;
   text-shadow:0 1px 4px #fff9;
 }
@@ -507,7 +507,7 @@ body[data-ww-work="studio-8277"]:has(#studio-toolbar[hidden]) #ww-signature {dis
 @media(max-height:550px) and (orientation:landscape) {
   body[data-ww-work="studio-8277"] #ww-title {display:none}
   body[data-ww-work="studio-8277"] #ww-brand {height:24px;font-size:10px}
-  body[data-ww-work="studio-8277"] #ww-back {height:18px;font-size:10px}
+  body[data-ww-work="studio-8277"] :is(#ww-back,.ww-step) {height:18px;font-size:10px}
   body[data-ww-work="studio-8277"] header nav {left:48%}
   body[data-ww-work="studio-8277"] nav button svg {display:none}
   body[data-ww-work="studio-8277"] nav button {padding:0 7px}

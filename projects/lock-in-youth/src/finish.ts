@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 import * as T from 'three';
+import { warm } from '../../shared/runtime/quality';
 
 const vertexShader = `
   varying vec2 coord;
@@ -158,5 +159,8 @@ export function finish(renderer: T.WebGLRenderer, camera: T.PerspectiveCamera, h
     }
     pass(output, null);
   }
-  return Object.assign(render, { samples: frame.samples });
+  return Object.assign(render, {
+    samples: frame.samples,
+    prepare: (scene: T.Scene) => warm(renderer, scene, camera, frame),
+  });
 }

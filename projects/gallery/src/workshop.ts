@@ -63,7 +63,7 @@ export function workshopPage(p: Work, related: Work[]) {
 <section class="lead"><div><p class="kicker">${esc(p.title)}</p>
 <h1>${esc(question)}</h1><p>${esc(answer)}</p>
 <div class="actions">${p.variants.map(v=>`<a class="button" href="${v.path}">Launch${p.variants.length>1?' '+esc(v.name):''} ${icon('rocket-launch')}</a>`).join('')}<a href="#prompts">Try the prompts ${icon('arrow-down')}</a></div></div>
-<img src="${p.image}" width="900" height="600" alt="${esc(p.title+' — '+p.subtitle)}" fetchpriority="high"></section>
+<div class="films">${p.variants.map(v=>`<video controls muted loop playsinline preload="none" src="${v.movie}" poster="${v.image}" width="900" height="600" aria-label="${esc((p.variants.length>1?p.title+' · '+v.name:p.title)+' — '+p.subtitle)}"></video>`).join('')}</div></section>
 <section class="lesson" id="prompts"><div class="steps"><p class="kicker">Beginner exercise</p><h2>Three prompts.</h2>
 <p>${setup}</p><p>This is a small study of the effect. The full work uses ${esc(p.tech.join(', '))}.</p>
 <div class="actions"><a class="button" href="/make/${p.id}.md" download>Download prompts ${icon('download-simple')}</a><a href="#skill">AI skill</a></div></div>

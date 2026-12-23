@@ -17,10 +17,16 @@ The starter uses TypeScript, Vite, Three.js and WebGL 2. It shares the gallery's
 
 1. Confirm the work is ready to list and the destination under `projects/` is unused. Move the finished directory there. The runtime and dependency links work under both parents. Mark the entry in `work.ts` as published and fill in subtitle, description, controls, license and attribution. The public ID is the folder name for new works.
 2. Import the default entry in `projects/gallery/src/published.ts` from `../../paper-sun/work.ts` and append it to entries. Record the verified ID separately at the end of the release baseline in `scripts/check-site.mjs`. Do not reorder or renumber existing works.
-3. Place the reviewed 3:2 JPEG poster and 30-second silent MP4 at `projects/gallery/public/media/previews/paper-sun.{jpg,mp4}`. Follow [recording instructions](VIDEO-PREVIEWS.md). A new recorded interaction needs its own shot plan in `scripts/preview-actions.mjs`.
+3. Place the reviewed 3:2 JPEG poster and 30-second silent MP4 at `projects/gallery/public/media/previews/paper-sun.{jpg,mp4}`. Follow [recording instructions](VIDEO-PREVIEWS.md). A new recorded interaction needs its own shot plan in `scripts/preview-actions.mjs`. Run `npm run update:dates` to record the film's length and the work's date.
 4. Add the effect question, explanation, three prompts and a visual check to `projects/gallery/src/lessons.ts` before running `npm run check:registry` and `npm run check:release`. Cards, guides, metadata, sitemap and search index consume the same registration. Confirm the linked source directory is present. Changes in the gallery tree are local until separately released.
 
 ## Runtime
+
+`projects/shared/runtime/quality.ts` holds what every Three.js work needs for a clean first frame, whether or not it uses the stage below.
+
+- `smoothEdges(composer)` multisamples the composer buffer that holds the scene. The canvas's own `antialias` never reaches that buffer. Screens up to 650px wide keep their frame rate and skip it.
+- `await warm(renderer, scene, camera, target)` compiles the shaders and draws the scene once without blocking the page. Set the camera and visibility of the first frame before calling it, and do not draw until it resolves. `target` is the buffer the scene is drawn into: a program built for the canvas is not reused for a buffer.
+- `await compile(...)` does the first half only. Use it while geometry is still being replaced, then draw each buffer once and `await settled(gl)`. Golden Temple does this.
 
 `projects/shared/runtime/stage.ts` owns the draw loop, adaptive resolution, pointer and keyboard input, speed, reset, reduced motion, visibility, guide suspension and resource cleanup. The artwork receives a scene, camera, renderer and abort signal. It returns an update function taking elapsed seconds, delta seconds and input. Listen for abort to release artwork-specific resources. The gallery supplies shared Phosphor controls, guide, fullscreen and focus restoration. Standalone pages keep accessible text labels. The optional assets and effects modules provide model and texture loading, scene-local caching, atmospheric light, fog and particles.
 

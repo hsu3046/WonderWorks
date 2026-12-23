@@ -76,6 +76,7 @@ async function boot(){
     }
     if(!app.paused)redraw()
   }
+  await app.prepare()
   app.render(0,true)
   if(!app.paused)redraw()
   controls.hidden=false

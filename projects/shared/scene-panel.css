@@ -65,8 +65,8 @@ body.ww-studio #ww-guide .ww-editor:not([hidden]) {display:block;border-radius:1
 body[data-ww-work] #ww-guide .ww-scene button[aria-pressed=true]:not(.ww-editor *) {color:#241e1b!important}
 body[data-ww-work] #ww-guide .ww-scene button[aria-pressed=true]:not(.ww-editor *) span {color:inherit}
 body[data-ww-work] #ww-guide .ww-scene #fullscreen {display:none!important}
-body[data-ww-work=prism] :is(#ww-title,#ww-brand,#ww-back),
-body[data-ww-work=crawler] :is(#ww-title,#ww-brand,#ww-back){color:#fff;text-shadow:0 1px 5px #000b}
+body[data-ww-work=prism] :is(#ww-title,#ww-brand,#ww-back,.ww-step),
+body[data-ww-work=crawler] :is(#ww-title,#ww-brand,#ww-back,.ww-step){color:#fff;text-shadow:0 1px 5px #000b}
 body[data-ww-work=crawler] .app-shell {padding-top:122px}
 body[data-ww-work=crawler] #ww-guide .ww-editor {color:#eee;background:#171a17}
 body[data-ww-work=origami] footer {display:none!important}
@@ -119,7 +119,7 @@ body[data-ww-work=gyeongbokgung] #stage canvas:not(#palace-view) {
 }
 body[data-ww-work=gyeongbokgung] #error {position:fixed;top:30%;width:100%;color:white;text-align:center}
 body[data-ww-work=gyeongbokgung] #error a {color:inherit}
-body[data-ww-work=gyeongbokgung] #ww-signature :is(#ww-title,#ww-brand,#ww-back) {color:white;text-shadow:0 1px 6px #000b}
+body[data-ww-work=gyeongbokgung] #ww-signature :is(#ww-title,#ww-brand,#ww-back,.ww-step) {color:white;text-shadow:0 1px 6px #000b}
 
 /* Give multi-section editors room for their asset grids and longer setting lists. */
 body[data-ww-work] #ww-guide.ww-wide {

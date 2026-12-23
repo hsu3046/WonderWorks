@@ -6,6 +6,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { smoothEdges,warm } from '../../shared/runtime/quality';
 import { createEnvironment,weather } from './environment';
 import type { Weather } from './environment';
 import { addLandscape } from './landscape';
@@ -25,8 +26,8 @@ async function start(){
  const controls=new OrbitControls(camera,canvas);controls.target.set(-1,3,-2);controls.enableDamping=false;controls.maxPolarAngle=Math.PI*.485;controls.minDistance=4;controls.maxDistance=125;controls.enablePan=false;controls.update();
  const environment=createEnvironment(scene);addLandscape(scene);const wildlife=createWildlife(scene,environment.water);
  const models=await loadHarbor(scene,text=>{el('load-label').textContent=text;},environment.water.material);
- const composer=new EffectComposer(gpu);composer.addPass(new RenderPass(scene,camera));const bloom=new UnrealBloomPass(new T.Vector2(800,600),.3,.55,1.15);composer.addPass(bloom);composer.addPass(new OutputPass());
- let raf=0,last=0,time=0,frames=0,paused=matchMedia('(prefers-reduced-motion: reduce)').matches,previewActive=!preview,manual=false,mode:CameraMode='overview',preset:Weather='sunset',wind=.35,haze=.45,glow=.7,lost=false;
+ const composer=new EffectComposer(gpu);smoothEdges(composer);composer.addPass(new RenderPass(scene,camera));const bloom=new UnrealBloomPass(new T.Vector2(800,600),.3,.55,1.15);composer.addPass(bloom);composer.addPass(new OutputPass());
+ let raf=0,last=0,time=0,frames=0,paused=matchMedia('(prefers-reduced-motion: reduce)').matches,previewActive=!preview,manual=false,mode:CameraMode='overview',preset:Weather='sunset',wind=.35,haze=.45,glow=.7,lost=false,ready=false;
  const navigation=createNavigation(),keys=new Set<string>();
  const previousBoat=new T.Vector3(navigation.pose.x,.16,navigation.pose.z),boatDelta=new T.Vector3();
  let width=0,height=0,dpr=0;const pos=new T.Vector3(),target=new T.Vector3(),wildlifeOffset=new T.Vector3(24,13.5,31);
@@ -56,7 +57,7 @@ async function start(){
  }
  function draw(dt:number){resize();navigation.update(active()?dt:0,mode==='drift'?helmInput():{throttle:0,rudder:0});models.update(time,wind,navigation.pose);boatDelta.copy(models.boatPoint).sub(previousBoat);previousBoat.copy(models.boatPoint);models.updateWake(time,navigation.pose);wildlife.update(time,navigation.pose);if(mode==='wildlife'&&!manual){const message=wildlife.status();if(el('camera-hint').textContent!==message)el('camera-hint').textContent=message;}environment.update(time,camera);cameraStep(active()?dt:0);if(frames===0||frames%120===0)gpu.shadowMap.needsUpdate=true;gpu.info.reset();scene.updateMatrixWorld();composer.render();frames++;}
  function frame(now:number){raf=0;if(lost||document.hidden)return;const dt=last?Math.min((now-last)/1000,.05):0;last=now;if(active())time+=dt;draw(dt);if(active()&&!raf)raf=requestAnimationFrame(frame);}
- function invalidate(){if(!lost&&!document.hidden&&!raf)raf=requestAnimationFrame(frame);}
+ function invalidate(){if(ready&&!lost&&!document.hidden&&!raf)raf=requestAnimationFrame(frame);}
  function syncLoop(){cancelAnimationFrame(raf);raf=0;last=0;if(active())invalidate();}
  function press(selector:string,value:string,key:'camera'|'weather'){document.querySelectorAll<HTMLButtonElement>(selector).forEach(b=>b.setAttribute('aria-pressed',String(b.dataset[key]===value)));}
  function setMode(value:CameraMode){clearInput();mode=value;manual=false;document.body.classList.toggle('watching',mode==='wildlife');document.body.classList.toggle('drifting',mode==='drift'||mode==='wildlife');press('[data-camera]',mode,'camera');if(paused)cameraStep(0,true);el('camera-hint').textContent=mode==='wildlife'?'WHALE WATCH · SURFACING, BREATHING & DIVING':mode==='pier'?'A SLOW WALK ALONG THE WATER':mode==='drift'?'WASD HELM · Q SPEED · DRAG TO LOOK':'DRAG TO EXPLORE · SCROLL TO ZOOM';invalidate();}
@@ -136,7 +137,7 @@ async function start(){
  addEventListener('resize',invalidate);document.addEventListener('visibilitychange',()=>{clearInput();syncLoop();if(!document.hidden)invalidate();});
  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();clearInput();lost=true;loading.hidden=false;cancelAnimationFrame(raf);loading.classList.remove('done');loading.classList.add('error');el('load-label').textContent='The graphics context was interrupted. Reload to return to the harbor.';const b=document.createElement('button');b.textContent='Reload experience';b.onclick=()=>location.reload();loading.append(b);});
  if(preview)addEventListener('message',e=>{if(e.origin!==location.origin||e.source!==parent)return;if(e.data?.type==='wonderworks:play'){previewActive=true;syncLoop();}if(e.data?.type==='wonderworks:pause'){previewActive=false;clearInput();syncLoop();}});
- cameraStep(0,true);resize();draw(0);setPause(paused);loading.classList.add('done');window.setTimeout(()=>{if(!lost)loading.hidden=true;},900);
+ cameraStep(0,true);resize();await warm(gpu,scene,camera,composer.renderTarget2);ready=true;draw(0);setPause(paused);loading.classList.add('done');window.setTimeout(()=>{if(!lost)loading.hidden=true;},900);
  if(preview)parent.postMessage({type:'wonderworks:ready'},location.origin);
  Object.defineProperty(window,'harborDiagnostics',{value:()=>({frames,time,paused,mode,preset,manual,boat:{...navigation.pose,piloted:navigation.piloted,gear:navigation.gear},helm:helmInput(),rowing:models.rowingState(),wildlife:wildlife.diagnostics(),camera:camera.position.toArray(),target:controls.target.toArray(),active:active(),drawCalls:gpu.info.render.calls,triangles:gpu.info.render.triangles,geometries:gpu.info.memory.geometries,textures:gpu.info.memory.textures,width:canvas.width,height:canvas.height}),configurable:true});
 }

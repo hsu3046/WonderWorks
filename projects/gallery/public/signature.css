@@ -8,8 +8,8 @@
 }
 #ww-brand::before {content:"";width:20px;height:20px;background:currentColor;mask:url(/mark.svg) center/contain no-repeat}
 #ww-back {top:calc(max(12px,env(safe-area-inset-top)) + 34px);height:28px;font:500 12px/1 Arial,sans-serif;letter-spacing:0}
-#ww-back:hover {text-decoration:underline;text-underline-offset:3px}
-#ww-back:focus-visible,#ww-brand:focus-visible {outline:2px solid currentColor;outline-offset:3px}
+:is(#ww-back,.ww-step):hover {text-decoration:underline;text-underline-offset:3px}
+:is(#ww-back,#ww-brand,.ww-step):focus-visible {outline:2px solid currentColor;outline-offset:3px}
 .masthead #ww-brand {position:absolute;pointer-events:auto}
 .masthead nav {align-self:flex-start;margin-top:21px}
 .masthead .header-note {align-self:flex-start;margin-top:14px}
@@ -30,6 +30,12 @@
   max-width:min(420px,calc(100vw - 96px)); pointer-events:none;
 }
 #ww-signature :is(#ww-brand,#ww-back) {position:static}
+/* A plain block, because several works style every nav element themselves. */
+#ww-travel {all:initial; display:flex; flex-wrap:wrap; column-gap:16px; pointer-events:none}
+.ww-step {
+  all:initial; display:inline-flex; align-items:center; height:28px; cursor:pointer; pointer-events:auto;
+  font:500 12px/1 Arial,sans-serif; color:#fff; text-shadow:0 1px 5px #0006; white-space:nowrap;
+}
 #ww-title {
   all:initial; display:block; margin:2px 0 3px; font:600 22px/1.15 Arial,sans-serif;
   letter-spacing:-.6px; color:#fff; text-shadow:0 1px 5px #0008; text-wrap:balance;

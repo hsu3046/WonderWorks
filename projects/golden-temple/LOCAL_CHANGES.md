@@ -43,3 +43,10 @@ Run `node scripts/measure-maples.mjs 4175` from the repository root against the 
 The preview computes terrain, vegetation and geometry simplification in workers when supported. Low-core machines and blocked workers retain local builders. Only fixed indoor reflections use the compressed RGBA16F maps in public/generated/probes. Each comes from the project's own hall or interior and has 384 × 512 texels. Missing maps or unsupported decompression trigger live generation. The sky and pond still use the active world.
 
 After changing indoor lighting or architecture, rebuild the local gallery and serve it on port 4175. Run `node projects/golden-temple/tools/bake-probes.mjs /tmp/wonderworks-new-probes` from the root, using a fresh output directory. The script opens the live probe path with `?liveprobes`. Inspect both images in the scene before replacing the shipped files. Run `npm test --prefix projects/golden-temple` to check the binary layout.
+
+## Shader preparation
+
+- Shaders compile for the buffer the scene is drawn into, through `projects/shared/runtime/quality.ts`. Preparing them for the canvas built most of them twice.
+- The baked interior light is applied before compilation, because it changes the shaders of the rooms it lights.
+- `warmPreview` draws the opening view behind the loading screen, once into the moving buffer and once into the 4x buffer used while the camera rests. A shader finishes compiling at its first draw into each kind of buffer, so the first visit used to freeze for 47 seconds before the first picture and 11 seconds after it.
+- `Pipeline.drawBase` was split out of `drawWorld` for this. What it draws is unchanged.

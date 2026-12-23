@@ -4,6 +4,7 @@ import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
 import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
+import {smoothEdges,warm} from '../../shared/runtime/quality';
 import {loadAssets} from './assets';
 import {createWorld} from './world';
 import {createWater} from './water';
@@ -66,8 +67,8 @@ export async function createScene(canvas:HTMLCanvasElement,settings:Settings,onS
   birds.boundingSphere=new T.Sphere(new T.Vector3(-25,80,-160),67);
   scene.add(birds);
 
-  const target=new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType,samples:4});
-  const composer=new EffectComposer(renderer,target);composer.addPass(new RenderPass(scene,camera));
+  const target=new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType});
+  const composer=new EffectComposer(renderer,target);smoothEdges(composer,4);composer.addPass(new RenderPass(scene,camera));
   const bloom=new UnrealBloomPass(new T.Vector2(1,1),.13,.55,1.3);composer.addPass(bloom);composer.addPass(new OutputPass());
   const path=new T.CatmullRomCurve3(ROUTE.map(p=>new T.Vector3(...p)),false,'centripetal');
   path.arcLengthDivisions=400;path.updateArcLengths();const routeSpeed=path.getLength()/GLIDE_DURATION,totalDuration=CLIMB_DURATION+GLIDE_DURATION;
@@ -197,7 +198,7 @@ export async function createScene(canvas:HTMLCanvasElement,settings:Settings,onS
   onLoad('Letting the light in…');resize();
   // Prepare programs before removing the loading state; first interaction cannot trigger a shader-compilation wall.
   glider.group.position.copy(position);camera.position.set(3,84,75);camera.lookAt(0,79,50);
-  await renderer.compileAsync(scene,camera);composer.render();frameCount=0;ready=true;invalidate();
+  await warm(renderer,scene,camera,composer.renderTarget2);composer.render();frameCount=0;ready=true;invalidate();
   function dispose(){
     if(disposed)return;disposed=true;eventAbort.abort();resizeObserver.disconnect();if(raf)cancelAnimationFrame(raf);raf=0;
     const geometries=new Set<T.BufferGeometry>(),materials=new Set<T.Material>(),textures=new Set<T.Texture>();
