@@ -3,7 +3,8 @@ body [data-ww-loading]:not([hidden],.hidden,.error,:empty) {
   position:fixed!important; inset:0!important; width:auto!important; height:auto!important;
   margin:0!important; padding:0!important; max-width:none!important; max-height:none!important;
   transform:none!important; border:0!important; border-radius:0!important; box-shadow:none!important;
-  background:#141619!important; color:transparent!important; text-shadow:none!important;
+  background:linear-gradient(#141619ad,#141619ad),var(--ww-poster,none) center/cover no-repeat,#141619!important;
+  color:transparent!important; text-shadow:none!important;
   font-size:0!important; z-index:900!important; pointer-events:none!important;
 }
 body [data-ww-loading]:not(.error)>* {visibility:hidden!important}
@@ -18,12 +19,21 @@ body [data-ww-loading]:not([hidden],.hidden,.error,:empty)::before {
   animation:ww-loading-spin .85s linear infinite;
 }
 body [data-ww-loading]:not([hidden],.hidden,.error,:empty)::after {
-  content:"Loading"; font:500 12px/1.4 system-ui,sans-serif; letter-spacing:.04em;
-  text-transform:none; color:#eee; margin-top:22px;
+  content:var(--ww-loading-text,"Loading"); font:500 12px/1.4 system-ui,sans-serif; letter-spacing:.04em;
+  font-variant-numeric:tabular-nums; white-space:nowrap; text-transform:none; color:#fff; margin-top:22px;
+}
+/* Heavy works fill a bar as their files arrive. */
+body [data-ww-loading][data-ww-bytes]:not([hidden],.hidden,.error,:empty)::before {
+  width:168px; height:3px; border:0; border-radius:3px; margin-top:0; animation:none;
+  background:linear-gradient(#ff9966,#ff9966) 0 0/var(--ww-loaded,0%) 100% no-repeat #ffffff40;
 }
 @keyframes ww-loading-spin {to {transform:translate(-50%,-50%) rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){body [data-ww-loading]::before{animation:none!important}}
 /* A tap on the loading screen must not start the player behind it. */
 body:has([data-ww-loading]:not([hidden],.hidden,.error,:empty)) :is(#ww-player,#ww-sound,#ww-game-start) {
   visibility:hidden!important;
+}
+/* The signature stays above the poster, including in works with a light page. */
+body[data-ww-work]:has([data-ww-loading]:not([hidden],.hidden,.error,:empty)) :is(#ww-brand,#ww-back,#ww-title,.ww-step) {
+  color:#fff; text-shadow:0 1px 5px #0008;
 }

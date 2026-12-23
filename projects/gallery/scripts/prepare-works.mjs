@@ -91,14 +91,19 @@ import {hasSettings, renderGuide} from '../src/discovery.ts';
 const shared=path.join(root,'shared');
 await cp(path.join(shared,'music'),path.join(output,'shared/music'),{recursive:true});
 for(const file of ['music.js','loading.css','loading.js','scene-panel.js','scene-panel.css'])await cp(path.join(shared,file),path.join(output,'shared',file));
+// Bytes each heavy work reads before its scene appears. See scripts/check-loading.mjs.
+const loads=JSON.parse(await readFile(new URL('../src/loads.json',import.meta.url),'utf8'));
+const posters=new Map(projects.flatMap(p=>p.variants).map(v=>[v.id,v.image]));
 function withLoader(html,id){
+ const poster=posters.get(id);
+ const styles='<link rel="preload" as="image" href="'+poster+'"><style>:root{--ww-poster:url("'+poster+'")}</style><link rel="stylesheet" href="/experiments/shared/loading.css"></head>';
  const marker=id==='lock-in-youth'?'<output role="status"':id==='crawler'?'id="scene-loader"':
     html.includes('id="loading"')?'id="loading"':html.includes('id="status"')&&
     !['dearly','afterglow','crawler'].includes(id)?'id="status"':null;
- if(['chroma','foliage','afterglow'].includes(id))return html.replace('</head>','<link rel="stylesheet" href="/experiments/shared/loading.css"></head>');
+ if(['chroma','foliage','afterglow'].includes(id))return html.replace('</head>',()=>styles);
  if(!marker||!html.includes(marker))return html;
- return html.replace(marker,()=>marker+' data-ww-loading')
-   .replace('</head>','<link rel="stylesheet" href="/experiments/shared/loading.css"></head>')
+ return html.replace(marker,()=>marker+' data-ww-loading'+(loads[id]?' data-ww-bytes="'+loads[id]+'"':''))
+   .replace('</head>',()=>styles)
    .replace('</body>','<script src="/experiments/shared/loading.js"></script></body>');
 }
 // The cathedral runs inside a separate document. Keep its timer nodes for the simulation.
