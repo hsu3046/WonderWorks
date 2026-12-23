@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {cleanTitle,clamp,initialReels,packRadii,stepReels,PACK_MAX,PACK_MIN,MAX_TITLE,DEFAULT_TITLE} from '../src/settings.ts';
+import {cleanTitle,validateDraft,clamp,initialReels,packRadii,stepReels,PACK_MAX,PACK_MIN,MAX_TITLE,DEFAULT_TITLE} from '../src/settings.ts';
 test('pack area is conserved while tape transfers',()=>{
  const start=packRadii(0),end=packRadii(1),mid=packRadii(.5);
  assert.equal(start.left,PACK_MAX);assert.equal(start.right,PACK_MIN);
@@ -42,4 +42,9 @@ test('titles are trimmed, bounded and free of control characters',()=>{
  assert.equal(cleanTitle('\n\t'),DEFAULT_TITLE);
  assert.equal(cleanTitle('a'.repeat(MAX_TITLE-1)+' b'),'a'.repeat(MAX_TITLE-1));
  assert.equal(clamp(5,0,1),1);assert.equal(clamp(-5,0,1),0);assert.equal(clamp(.5,0,1),.5);
+});
+test('a saved tape restores its look by shell name and cleans its title',()=>{
+ assert.deepEqual(validateDraft({shell:'aqua',holo:.4,title:'  Night\u0000 drive '}),{shell:2,holo:.4,title:'Night drive'});
+ assert.equal(validateDraft({shell:'rose',holo:90,title:''}).holo,1.4);
+ for(const bad of [null,{shell:'gold',holo:1,title:'a'},{shell:'rose',holo:null,title:'a'},{shell:'rose',holo:1}])assert.throws(()=>validateDraft(bad));
 });

@@ -13,6 +13,15 @@ export function validateDraft(to: string, message: string, attached: boolean): s
   if (!attached) return 'One last thing: place a stamp on the envelope.';
   return null;
 }
+/** A letter still on the desk. It leaves this store once it is sealed and kept in the letterbox. */
+export interface Unsent {to:string;from:string;message:string;paper:Paper;stamp:StampId|null;stuck:boolean;x:number;y:number}
+export function readUnsent(value:unknown):Unsent {
+  const o=(value??{}) as Record<string,unknown>;
+  if(typeof o.to!=='string'||typeof o.from!=='string'||typeof o.message!=='string'||!['ivory','rose','sage'].includes(o.paper as string))throw new Error('Invalid letter');
+  if(typeof o.x!=='number'||typeof o.y!=='number'||!Number.isFinite(o.x)||!Number.isFinite(o.y))throw new Error('Invalid stamp position');
+  const stamp=STAMP_IDS.includes(o.stamp as StampId)?o.stamp as StampId:null;
+  return {to:o.to.slice(0,60),from:o.from.slice(0,60),message:o.message.slice(0,1200),paper:o.paper as Paper,stamp,stuck:stamp!==null&&o.stuck===true,...position(o.x,o.y)};
+}
 // Stored content is untrusted; read only known, bounded data fields.
 export function readLetters(raw: string | null): Letter[] {
   if (!raw) return [];

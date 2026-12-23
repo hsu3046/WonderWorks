@@ -14,6 +14,26 @@ export type Zone = 'full'|'art'|'reverse';
 export interface Settings {finish:number;intensity:number;scale:number;glare:number;grain:number;edge:number;frame:number;tint:string;tilt:number;zone:Zone;top:number;bottom:number;left:number;right:number;motion:boolean;compare:boolean;}
 export const defaults=():Settings=>({finish:0,intensity:.72,scale:1,glare:.38,grain:.45,edge:.45,frame:.02,tint:'#e2e6ec',tilt:24,zone:'full',top:.16,bottom:.64,left:.075,right:.925,motion:false,compare:false});
 export const clamp=(v:number,min:number,max:number)=>Math.min(max,Math.max(min,v));
+/** What the studio reopens with. `card` is a collection id; `picture` names the visitor's own image. */
+export interface PrismDraft {settings:Settings;card:string|null;picture:string|null;name:string;}
+const text=(value:unknown,limit:number)=>typeof value==='string'?value.slice(0,limit):null;
+export function validateDraft(value:unknown):PrismDraft{
+  const draft=(value??{}) as Record<string,unknown>,raw=draft.settings as Record<string,unknown>;
+  const number=(key:keyof Settings,min:number,max:number)=>{
+    const v=raw[key];if(typeof v!=='number'||!Number.isFinite(v))throw new Error(`Invalid ${key}`);
+    return clamp(v,min,max);
+  };
+  if(!Number.isInteger(raw.finish)||!finishes[raw.finish as number])throw new Error('Invalid finish');
+  if(typeof raw.tint!=='string'||!/^#[0-9a-f]{6}$/i.test(raw.tint))throw new Error('Invalid tint');
+  if(!['full','art','reverse'].includes(raw.zone as string))throw new Error('Invalid zone');
+  const [left,top,right,bottom]=region(number('top',0,1),number('bottom',0,1),number('left',0,1),number('right',0,1));
+  return {
+    settings:{...defaults(),finish:raw.finish as number,tint:raw.tint,zone:raw.zone as Zone,left,top,right,bottom,
+      intensity:number('intensity',0,1),scale:number('scale',.5,1.8),glare:number('glare',0,1),grain:number('grain',0,1),
+      edge:number('edge',0,1),frame:number('frame',0,.1),tilt:number('tilt',0,32)},
+    card:text(draft.card,40),picture:text(draft.picture,80),name:text(draft.name,200)||'Your image',
+  };
+}
 export function imageAddress(value:string):string{
   let u:URL;try{u=new URL(value.trim());}catch{throw new Error('Enter a complete image URL, starting with https://.');}
   if(!['http:','https:'].includes(u.protocol)||u.username||u.password)throw new Error('Use a public HTTP or HTTPS image address.');

@@ -46,6 +46,12 @@ export function validateState(value: unknown): CardState {
     letter: v.letter, sender: v.sender, image: v.image,
     ...(isWeddingTemplateId(v.template) ? { template: v.template } : {}) };
 }
+/** A card in progress. `picture` names the original photo kept beside it, which the card only holds in link size. */
+export interface CardDraft { card: CardState; picture: string | null }
+export function validateDraft(value: unknown): CardDraft {
+  const { card, picture } = (value ?? {}) as Record<string, unknown>;
+  return { card: validateState(card), picture: typeof picture === 'string' ? picture : null };
+}
 export function encodeCard(state: CardState): string {
   const bytes = new TextEncoder().encode(JSON.stringify(validateState(state)));
   let binary = '';

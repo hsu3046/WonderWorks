@@ -30,6 +30,14 @@
 - `npm run build` copies the totals into each page, so build again after updating them.
 - Large preloads need `fetchpriority="low"`. Without it they take the first connections and delay the style sheet that draws the loading screen.
 
+## Unfinished work
+
+- Foil, Bloom, Prism, Cassette, Origami and Dearly save changes in this browser and restore them on the next visit. Nothing is uploaded. **Start over** appears in the settings panel once there is something to clear.
+- `projects/shared/runtime/draft.ts` owns saving. A studio supplies `read()` and `validate()`, calls `load()` once while opening and `save()` after each change. Validation treats stored text as untrusted. Pictures go to IndexedDB because they exceed the localStorage limit.
+- Do not save while a studio opens. A visitor who changes nothing should leave nothing behind.
+- Call `stop()` on pages opened from a shared link, so somebody else’s card or garden never replaces the visitor’s own.
+- `npm run check:drafts` changes every studio in a browser, reloads it and expects the same work back.
+
 ## Validation
 
 Check gallery TypeScript, the full repository check/build and scripts/check-site.mjs. The static check verifies no dialog/intercept markers, specifications/actions/GitHub folders for every card and same-tab experience links and link-simple on other external links (compact card creator names and footer copyright are the explicit exceptions). Browser checks cover direct navigation, Fruit Jelly variation links, simultaneous playback, independent pause and offscreen cleanup, keyboard navigation, inline credits and responsive layout. Screenshots and diagnostic evidence remain ignored under docs/validation/gallery/direct-navigation.

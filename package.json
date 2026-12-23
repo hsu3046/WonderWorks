@@ -15,6 +15,7 @@
     "check:ui": "node scripts/check-work-ui.mjs",
     "check:gallery": "node scripts/check-gallery.mjs",
     "check:loading": "node scripts/check-loading.mjs",
+    "check:drafts": "node scripts/check-drafts.mjs",
     "check": "node scripts/check.mjs",
     "preview": "npm run preview --prefix projects/gallery",
     "work:new": "node scripts/create-work.mjs",

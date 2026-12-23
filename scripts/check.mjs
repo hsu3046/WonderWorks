@@ -4,7 +4,7 @@ import {spawnSync} from 'node:child_process';
 import {root,builds} from './link-tools.mjs';
 for(const name of [...builds,'shared'].filter(name=>name!=='golden-temple')){const result=spawnSync(`${root}projects/fish/node_modules/.bin/tsc`,['--noEmit','-p',`projects/${name}/tsconfig.json`],{cwd:root,stdio:'inherit'});if(result.status!==0)process.exit(result.status||1);}
 const result=spawnSync(process.execPath,['--test',...['pond','lightning','skyglider'].flatMap(name=>readdirSync(`${root}projects/${name}/tests`).filter(f=>f.endsWith('.test.ts')).map(f=>`projects/${name}/tests/${f}`)),'projects/harbor/tests/environment.test.mjs','projects/november/koenji/walk.test.mjs','projects/afterglow/tests/time.test.mjs','projects/afterglow/tests/live.test.mjs','projects/november/abduction/flight.test.mjs','projects/november/last-train/timing.test.mjs','projects/november/whiteout/physics.test.mjs','projects/november/cd-collection/framing.test.mjs','projects/november/cd-collection/catalog.test.mjs','projects/november/cocoon/suspension.test.mjs','projects/november/commerce-globe/physics.test.mjs','projects/november/quarantine/crowd.test.mjs','projects/november/pendulum/resolution.test.mjs'],{cwd:root,stdio:'inherit'});if(result.status!==0)process.exit(result.status||1);
-const extraSuites=['chroma/tests','foliage/tests','jelly/citrus','jelly/melon','jelly/jelly-shared'];
+const extraSuites=['shared/tests','chroma/tests','foliage/tests','jelly/citrus','jelly/melon','jelly/jelly-shared'];
 const motion=spawnSync(process.execPath,['--test',...extraSuites.flatMap(folder=>
  readdirSync(root+'projects/'+folder).filter(f=>f.endsWith('.test.mjs')).map(f=>'projects/'+folder+'/'+f))],
  {cwd:root,stdio:'inherit'});

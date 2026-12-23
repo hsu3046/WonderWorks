@@ -133,6 +133,19 @@ if (document.fullscreenEnabled) {
 
 mountActions(work,guide,korean);
 
+// These studios keep unfinished work in the browser. The button appears once there is some.
+if(['foil','bloom','prism','cassette','origami','dearly'].includes(work)){
+  const restart=document.createElement('button');
+  restart.type='button';
+  restart.id='ww-start-over';
+  restart.textContent='Start over';
+  restart.addEventListener('click',()=>{
+    const kept=work==='dearly'?' Letters in your letterbox stay.':'';
+    if(confirm('Start over? This clears your unfinished work from this browser.'+kept))document.dispatchEvent(new Event('ww-draft-clear'));
+  });
+  guide.append(restart);
+}
+
 // Observe only controls that change state, never the scene's counters or frames.
 const byId = {
   'ww-open':'gear-six', 'settings-close':'x','guide-close':'x','close-letter':'x','close-dialog':'x',

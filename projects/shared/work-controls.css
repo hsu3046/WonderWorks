@@ -118,6 +118,9 @@ body[data-ww-work] #ww-guide:not([open]) {display:none}
 #ww-guide dt {color:#ffb68c}
 #ww-guide #ww-actions {display:flex;justify-content:flex-end;gap:8px;margin:0 0 16px}
 #ww-guide #ww-fullscreen {margin-right:auto}
+:root:not([data-ww-draft]) #ww-start-over {display:none}
+#ww-guide #ww-start-over {width:100%;min-height:44px;margin-top:16px;padding:0 16px;border:1px solid #ffffff3d;border-radius:22px;background:transparent;color:var(--ww-ink);font:600 14px/1.3 var(--ww-type);cursor:pointer}
+#ww-guide #ww-start-over:hover {background:#ffffff14}
 #ww-guide a {display:block;color:var(--ww-ink);font-size:14px;text-decoration:underline;text-underline-offset:4px;padding-block:8px}
 #ww-guide details > summary {display:none!important}
 @media (pointer:coarse),(max-width:700px) {

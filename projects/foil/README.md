@@ -13,7 +13,7 @@ This checkout reuses the already installed `projects/fish/node_modules` through 
 
 Upload, drop or paste a JPG/PNG/WebP/GIF (15 MB maximum). Drag the card to turn it, tap to unfold, or use the explicit open button. Keyboard: Enter/Space opens, arrows rotate, R resets. Choose an image shape, foil mask, one of six metals and six paper stocks. Type up to 600 characters inside. PNG export captures the current view.
 
-Links contain the card data in the URL fragment, including a JPEG preview up to 380 px. No upload service or database is used. Anyone with the link can read its contents. Messaging applications may reject long links. Localhost links only work on the computer running the preview; sharing with others requires hosting this standalone build. Editing does not overwrite an already created link. Images and drafts are otherwise held in memory and are lost on reload.
+Links contain the card data in the URL fragment, including a JPEG preview up to 380 px. No upload service or database is used. Anyone with the link can read its contents. Messaging applications may reject long links. Localhost links only work on the computer running the preview; sharing with others requires hosting this standalone build. Editing does not overwrite an already created link. The card in progress, including its original picture, is kept in this browser and returns after a reload. Opening somebody's shared card does not replace it. **Start over** in the settings panel clears it.
 
 Source, artwork and documentation: GNU GPL v3, © 2026 [AIB Inc.](https://www.aib.vote). Original implementation and procedurally drawn botanical samples; no original source, fonts or artwork were copied from the recording. Three.js retains its MIT license.
 

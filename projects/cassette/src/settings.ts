@@ -21,6 +21,14 @@ export function cleanTitle(raw:string):string{
  const text=raw.replace(UNSAFE,"").replace(/\s+/g," ").trim().slice(0,MAX_TITLE).trim();
  return text||DEFAULT_TITLE;
 }
+/** The tape's look. Motion always starts fresh, so a reduced-motion preference stays in charge. */
+export type TapeDraft=Pick<Settings,'shell'|'holo'|'title'>;
+export function validateDraft(value:unknown):TapeDraft{
+ const {shell,holo,title}=(value??{}) as Record<string,unknown>;
+ const index=shells.findIndex(s=>s.id===shell);
+ if(index<0||typeof holo!=='number'||!Number.isFinite(holo)||typeof title!=='string')throw new Error('Invalid tape');
+ return {shell:index,holo:clamp(holo,0,1.4),title:cleanTitle(title)};
+}
 /** Reel state. Radii are tape-pack radii in scene units; `fraction` is how much tape sits on the right reel. */
 export interface Reels{fraction:number;angleLeft:number;angleRight:number}
 export const HUB_RADIUS=.3,PACK_MAX=.78,PACK_MIN=.36;

@@ -2,9 +2,10 @@
 import './style.css';
 import { canvas, context, importImage, loadImage, sampleArtwork, shareImage } from './artwork';
 import { CardRenderer } from './renderer';
-import { decodeCard, defaultState, encodeCard, foils, modes, papers, shapes } from './state';
+import { decodeCard, defaultState, encodeCard, foils, modes, papers, shapes, validateDraft } from './state';
 import type { CardState } from './state';
 import { weddingTemplates } from './templates';
+import { createDraft, forgetPicture, keepPicture, keptPicture } from '../../shared/runtime/draft';
 
 function element<T extends HTMLElement>(id: string): T {
   const found = document.getElementById(id); if (!found) throw new Error(`Missing interface element: ${id}`); return found as T;
@@ -19,6 +20,8 @@ let opened = false, generation = 0, artworkRevision = 0, updateTimer = 0;
 // User intent must be tracked even when a control is set to its existing value.
 const settingRevisions = { foil: 0, paper: 0, amount: 0, shape: 0, mode: 0, border: 0 };
 let shared = false;
+let picture: string | null = null;
+const draft = createDraft({ work: 'foil', read: () => ({ card: state, picture }), validate: validateDraft, onError: text => message(text, true) });
 const letter = element<HTMLTextAreaElement>('letter'), sender = element<HTMLInputElement>('sender');
 const amount = element<HTMLInputElement>('amount'), border = element<HTMLInputElement>('border');
 const gloss = element<HTMLInputElement>('gloss');
@@ -28,6 +31,7 @@ const dialog = element<HTMLDialogElement>('share-dialog');
 const descriptions = ['The fine lines and dark details catch the light.', 'The darker parts of your picture turn to foil.', 'One colour becomes something a little more precious.'];
 
 function changed(): void {
+  draft.save();
   if (shared) message('Your card has changed. Make a fresh link to share.');
   window.clearTimeout(updateTimer);
   updateTimer = window.setTimeout(() => { try { renderer?.update(state, source); } catch (error) { errorMessage(error); } }, 65);
@@ -63,15 +67,25 @@ function sync(): void {
   if (sender.value !== state.sender) sender.value = state.sender;
   element('letter-count').textContent = `${state.letter.length} / 600`;
 }
+/** The original stays in this browser. Without it a restored card still has its link-sized copy. */
+async function keepOriginal(original: File): Promise<void> {
+  const revision = artworkRevision;
+  try {
+    const id = await keepPicture('foil', original);
+    if (revision === artworkRevision) { picture = id; draft.save(); }
+  } catch (error) { console.warn('The original picture was not kept', error); }
+}
+function dropOriginal(): void { picture = null; void forgetPicture('foil').catch(() => undefined); }
 function thumbnail(): void { element<HTMLImageElement>('thumbnail').src = source.toDataURL('image/jpeg', .8); }
 
-async function acceptPicture(picture: File): Promise<void> {
+async function acceptPicture(original: File): Promise<void> {
   const request = ++generation; element('wedding-templates').setAttribute('aria-busy', 'false'); message('Preparing your picture…');
   try {
-    const next = await importImage(picture); if (request !== generation) return;
+    const next = await importImage(original); if (request !== generation) return;
     // Commit only the new image; edits made while decoding remain in the latest state.
-    const linkImage = shareImage(next); source = next; artworkRevision++; state.image = linkImage; delete state.template; sync();
+    const linkImage = shareImage(next); source = next; artworkRevision++; state.image = linkImage; delete state.template; picture = null; sync();
     thumbnail(); changed(); message('Your picture is ready. Turn it toward the light.');
+    void keepOriginal(original);
   } catch (error) { if (request === generation) errorMessage(error); }
   finally { file.value = ''; }
 }
@@ -95,7 +109,7 @@ for (const template of weddingTemplates) {
     element('wedding-templates').setAttribute('aria-busy', 'true'); message(`Preparing ${template.name}…`);
     try {
       const next = await templateArtwork(template.file); if (request !== generation) return;
-      source = next; artworkRevision++; state.image = null; state.template = template.id;
+      source = next; artworkRevision++; state.image = null; state.template = template.id; dropOriginal();
       // Preserve any settings/letter edits made while the image was loading.
       if (settingRevisions.foil === before.foil) state.foil = template.foil;
       if (settingRevisions.paper === before.paper) state.paper = template.paper;
@@ -112,11 +126,11 @@ for (const template of weddingTemplates) {
 element('upload').addEventListener('click', () => file.click());
 file.addEventListener('change', () => { if (file.files?.[0]) void acceptPicture(file.files[0]); });
 element('sample').addEventListener('click', () => {
-  generation++; element('wedding-templates').setAttribute('aria-busy', 'false'); state.sample = (state.sample + 1) % 3; state.image = null; delete state.template; source = sampleArtwork(state.sample); artworkRevision++; thumbnail(); sync(); changed(); message('A fresh little design, just for you.');
+  generation++; element('wedding-templates').setAttribute('aria-busy', 'false'); state.sample = (state.sample + 1) % 3; state.image = null; delete state.template; dropOriginal(); source = sampleArtwork(state.sample); artworkRevision++; thumbnail(); sync(); changed(); message('A fresh little design, just for you.');
 });
 amount.addEventListener('input', () => { settingRevisions.amount++; state.amount = Number(amount.value); element('amount-value').textContent = `${state.amount}%`; changed(); });
 gloss.addEventListener('input', () => {
-  state.gloss = Number(gloss.value); element('gloss-value').textContent = `${state.gloss}%`;
+  draft.save(); state.gloss = Number(gloss.value); element('gloss-value').textContent = `${state.gloss}%`;
   // Update only the photo material so dragging stays responsive.
   renderer?.updateGloss(state.gloss);
   if (shared) message('Your card has changed. Make a fresh link to share.');
@@ -129,7 +143,7 @@ element('surprise').addEventListener('click', () => {
   state.mode = Math.floor(Math.random() * 2); state.amount = 25 + Math.floor(Math.random() * 40); sync(); changed();
 });
 function updateLetter(): void {
-  state.letter = letter.value; state.sender = sender.value; element('letter-count').textContent = `${state.letter.length} / 600`;
+  draft.save(); state.letter = letter.value; state.sender = sender.value; element('letter-count').textContent = `${state.letter.length} / 600`;
   renderer?.updateLetter(state); if (shared) message('Your letter has changed. Make a fresh link to share.');
 }
 letter.addEventListener('input', updateLetter); sender.addEventListener('input', updateLetter);
@@ -180,16 +194,26 @@ saveButton.addEventListener('click', async () => {
 });
 
 async function init(): Promise<void> {
-  if (location.hash.startsWith('#card=')) {
+  const received = location.hash.startsWith('#card=');
+  // Somebody else's card must not replace the one being made in this browser.
+  if (received) draft.stop();
+  const kept = received ? null : draft.load();
+  if (received || kept) {
     const request = ++generation;
     const beforeArtwork = artworkRevision;
     try {
-      const restored = decodeCard(location.hash.slice(6));
+      const restored = kept?.card ?? decodeCard(location.hash.slice(6));
       // Apply settings synchronously, before image decoding lets the user edit them.
-      state = restored; sync(); document.body.classList.add('recipient');
-      message(restored.sender ? `A little card from ${restored.sender}. Tap to look inside.` : 'Someone made this for you. Tap to look inside.');
+      state = restored; picture = kept?.picture ?? null; sync();
+      if (kept) message('Welcome back. Your card is just as you left it.');
+      else {
+        document.body.classList.add('recipient');
+        message(restored.sender ? `A little card from ${restored.sender}. Tap to look inside.` : 'Someone made this for you. Tap to look inside.');
+      }
       let next: HTMLCanvasElement;
-      if (restored.image) {
+      const original = picture ? await keptPicture('foil', picture).catch(() => null) : null;
+      if (original) next = await importImage(new File([original], 'picture', { type: original.type }));
+      else if (restored.image) {
         const image = await loadImage(restored.image); next = canvas(image.naturalWidth, image.naturalHeight); context(next).drawImage(image, 0, 0);
       } else if (restored.template) {
         const template = weddingTemplates.find(item => item.id === restored.template)!;
