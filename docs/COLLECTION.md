@@ -30,6 +30,15 @@ The starter uses TypeScript, Vite, Three.js and WebGL 2. It shares the gallery's
 
 `projects/shared/runtime/stage.ts` owns the draw loop, adaptive resolution, pointer and keyboard input, speed, reset, reduced motion, visibility, guide suspension and resource cleanup. The artwork receives a scene, camera, renderer and abort signal. It returns an update function taking elapsed seconds, delta seconds and input. Listen for abort to release artwork-specific resources. The gallery supplies shared Phosphor controls, guide, fullscreen and focus restoration. Standalone pages keep accessible text labels. The optional assets and effects modules provide model and texture loading, scene-local caching, atmospheric light, fog and particles.
 
+`projects/shared/runtime/sound.ts` makes sound effects in code. There are no recordings to download or license.
+
+- Give the work a `<button id="sound">` and call `createSound(button, compose)`. `compose` receives a mixer and returns the score, a function of this frame, the last one and the seconds between them. Keep it in the work's own `sound.ts`. Layers such as wind or an engine last and follow the scene. `strike` and `burst` are single hits.
+- Call `sound.update(running, () => state)` once a frame. The state is read only while sound is on. Put counters in it, such as collisions so far, and compare them with the last frame to trigger a hit. Turning sound on never replays what was missed.
+- Sound is off until the visitor presses the button. The module owns the audio device, limits loud moments, fades when the scene pauses and rests while the tab is hidden.
+- Add the work to `bindSound` in `projects/shared/scene-panel.js`, which shows the gallery's speaker button. Add `Web Audio` to its tags and technology.
+- `nature.ts` holds gusts, birds, crickets and water drops for outdoor works.
+- Check a new score by recording it, not only by reading it: look for clipping, silence when paused, and clicks.
+
 `projects/november/shared/` is the runtime of the November studies. `studio.ts` holds the page, input and draw loop. `film.ts` is the one projector for authored films: transport, sound on the film clock, the viewer's look and the lens. Describe a film's exposure, halo, grain, hum and cues in its `main.ts`. Put anything only that film does in its own folder as an `Effect`, as `abduction/blink.ts` and `last-train/tape.ts` do. Do not copy these files into a work.
 
 Ocean Shoal, Pendulum, Afterglow and Kyoto require WebGPU for live rendering. The gallery starts their original code by default. If WebGPU is missing or the renderer reports failure, it plays the existing silent 30-second recording with native controls and the original aspect ratio. The guide links to the recording. Use `?renderer=recording` on the work URL to check playback. Never record this fallback as the source of a new preview.

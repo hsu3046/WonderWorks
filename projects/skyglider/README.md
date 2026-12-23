@@ -21,6 +21,7 @@ Open **http://127.0.0.1:4182/**. Standalone build: `npm run build`; numerical sa
 - **WASD / arrow keys**: walk along the departure bough or explore dry ground after landing; during flight, bank left/right and change altitude. On small touch displays, use the arrow controls.
 - **Land nearby / L**: leave the flight route and descend into the nearest suitable forest clearing. The button appears after takeoff. Landing can be paused; once on the ground, drag to look around and use **Back to the oak / R** to start another journey.
 - **R**: return to the old oak. **H**: hide/show interface. **P**: pause the whole scene.
+- Speaker button: wind that follows your speed, paw steps and waterfalls as you pass them, made in code. Off until pressed.
 - Sun button: golden-hour light. Camera button: save the actual canvas as PNG.
 - Field guide: controls, journey speed, sources. Opening it suspends the renderer.
 

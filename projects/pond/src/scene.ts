@@ -13,8 +13,9 @@ import {createWater} from './water';
 import {createBackdrop} from './backdrop';
 import {createDreamLight,createSunGlow} from './dream-light';
 import {rng,uTime,noiseGLSL,type Settings} from './shared';
+import type {PondSound} from './sound';
 export type View='garden'|'waterline'|'dive'|'lilies';
-export async function createScene(canvas:HTMLCanvasElement,s:Settings,onError:(message:string)=>void,onManual:()=>void,onDetailError:(message:string)=>void=onError){
+export async function createScene(canvas:HTMLCanvasElement,s:Settings,onError:(message:string)=>void,onManual:()=>void,onDetailError:(message:string)=>void=onError,sound?:PondSound){
  performance.mark("pond:start");
  const renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});renderer.setClearColor('#a9c4b5');renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.0;renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;renderer.shadowMap.autoUpdate=false;
  const world=new T.Scene();world.matrixWorldAutoUpdate=false;world.fog=new T.FogExp2('#b8cbbb',.009);const pmrem=new T.PMREMGenerator(renderer),room=new RoomEnvironment(),env=pmrem.fromScene(room,.05);world.environment=env.texture;world.environmentIntensity=.45;room.dispose();pmrem.dispose();
@@ -62,6 +63,8 @@ export async function createScene(canvas:HTMLCanvasElement,s:Settings,onError:(m
  // Authoring hook: repeat the exact user-selected camera for profiling and preview captures.
  function setCapturePose(position:T.Vector3Tuple,target:T.Vector3Tuple){travel=-1;s.roam=false;camera.position.fromArray(position);orbit.target.fromArray(target);orbit.update();invalidate();}
  let lastHour=NaN,lastRain=false,lastGlow=NaN,day=0;
+ const touched=new T.Vector3(),heard=new T.Vector3();let touches=0;
+ const side=(point:T.Vector3)=>T.MathUtils.clamp(heard.copy(point).project(camera).x,-1,1);
  function frameDraw(dt:number){
  if(!s.paused){uTime.value+=dt;life?.update(dt,s.activity,s.breeze);drifting.update(s.breeze,dt);if(s.rain){rainTick+=dt;if(rainTick>.13){rainTick=0;water.ripple((rand()-.5)*15,(rand()-.5)*10,.24);}}}
  if(travel>=0){travel=Math.min(travel+dt/2.6,1);const ease=travel*travel*(3-2*travel);camera.position.lerpVectors(startPos,endPos,ease);orbit.target.lerpVectors(startTarget,endTarget,ease);if(travel===1)travel=-1;}
@@ -81,7 +84,12 @@ export async function createScene(canvas:HTMLCanvasElement,s:Settings,onError:(m
  }
  const under=camera.position.y<0;fogColor.setHex(under?(lightAmount>0?0x42684f:0x1c5148):day>.5?0xbbd0c1:0x4b6169);(world.fog as T.FogExp2).color.copy(fogColor);(world.fog as T.FogExp2).density=under?(.025+(1-s.clarity)*.035+lightAmount*.024):s.rain?.023:.009;// Refraction, reflection and final color share one fully updated world pose.
  sunGlow.update(camera,sun.position,day,s.rain,dream.target?s.glow:0);
- hydrangeas?.update(camera);azaleas?.update(camera);world.updateMatrixWorld();dream.render(()=>water.render(s.paused?0:dt,lightAmount),s.glow,day,s.rain,under);frames++;
+ hydrangeas?.update(camera);azaleas?.update(camera);world.updateMatrixWorld();
+ sound?.update(!s.paused,()=>{
+  const frog=life?.frog.diagnostics();
+  return {time:uTime.value,breeze:s.breeze,rain:s.rain,day,evening:s.hour>=17,under,touches,touchSide:side(touched),hops:frog?.hops??0,jumping:frog?.jumping??false,frogSide:frog?side(heard.fromArray(frog.position)):0};
+ });
+ dream.render(()=>water.render(s.paused?0:dt,lightAmount),s.glow,day,s.rain,under);frames++;
  if(firstDraw){firstDraw=false;performance.mark('pond:first-frame');resolveFirstFrame();}
  }
  function frame(now:number){raf=0;if(disposed||!active||document.hidden)return;const dt=last?Math.min((now-last)/1000,.05):0;last=now;frameDraw(s.paused&&travel<0?0:dt);
@@ -91,7 +99,7 @@ export async function createScene(canvas:HTMLCanvasElement,s:Settings,onError:(m
  function stop(){cancelAnimationFrame(raf);raf=0;last=0;}
  orbit.addEventListener('start',()=>{travel=-1;s.roam=false;onManual();});orbit.addEventListener('change',()=>{if(s.paused)invalidate();});
  const ray=new T.Raycaster(),plane=new T.Plane(new T.Vector3(0,1,0),0),hit=new T.Vector3();let down:{x:number;y:number;id:number}|null=null;
- const onDown=(e:PointerEvent)=>{if(e.isPrimary&&e.button===0&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey)down={x:e.clientX,y:e.clientY,id:e.pointerId};else down=null;};const onUp=(e:PointerEvent)=>{if(!down||down.id!==e.pointerId||Math.hypot(e.clientX-down.x,e.clientY-down.y)>7){down=null;return;}down=null;const rect=canvas.getBoundingClientRect();ray.setFromCamera(new T.Vector2((e.clientX-rect.left)/rect.width*2-1,-(e.clientY-rect.top)/rect.height*2+1),camera);if(!s.paused&&life?.frog.react(ray.ray,uTime.value,true)){invalidate();return;}if(ray.ray.intersectPlane(plane,hit)&&hit.x*hit.x/100+hit.z*hit.z/56<1){water.ripple(hit.x,hit.z,3,.60);invalidate();}};const onCancel=()=>{down=null;};canvas.addEventListener('pointerdown',onDown);canvas.addEventListener('pointerup',onUp);canvas.addEventListener('pointercancel',onCancel);
+ const onDown=(e:PointerEvent)=>{if(e.isPrimary&&e.button===0&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey)down={x:e.clientX,y:e.clientY,id:e.pointerId};else down=null;};const onUp=(e:PointerEvent)=>{if(!down||down.id!==e.pointerId||Math.hypot(e.clientX-down.x,e.clientY-down.y)>7){down=null;return;}down=null;const rect=canvas.getBoundingClientRect();ray.setFromCamera(new T.Vector2((e.clientX-rect.left)/rect.width*2-1,-(e.clientY-rect.top)/rect.height*2+1),camera);if(!s.paused&&life?.frog.react(ray.ray,uTime.value,true)){invalidate();return;}if(ray.ray.intersectPlane(plane,hit)&&hit.x*hit.x/100+hit.z*hit.z/56<1){water.ripple(hit.x,hit.z,3,.60);touched.copy(hit);touches++;invalidate();}};const onCancel=()=>{down=null;};canvas.addEventListener('pointerdown',onDown);canvas.addEventListener('pointerup',onUp);canvas.addEventListener('pointercancel',onCancel);
  const onMove=(e:PointerEvent)=>{if(s.paused||e.buttons||e.pointerType==='touch')return;const rect=canvas.getBoundingClientRect();ray.setFromCamera(new T.Vector2((e.clientX-rect.left)/rect.width*2-1,-(e.clientY-rect.top)/rect.height*2+1),camera);if(life?.frog.react(ray.ray,uTime.value,false))invalidate();};const onLeave=()=>life?.frog.clearHover();canvas.addEventListener('pointermove',onMove);canvas.addEventListener('pointerleave',onLeave);
  let prevW=0,prevH=0;const resize=new ResizeObserver(()=>{const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;const ratio=Math.min(devicePixelRatio,1.6,Math.sqrt(2000000/(w*h)));const pw=Math.round(w*ratio),ph=Math.round(h*ratio);if(pw===prevW&&ph===prevH)return;prevW=pw;prevH=ph;renderer.setDrawingBufferSize(w,h,ratio);camera.aspect=w/h;camera.fov=w/h<.8?60:43;camera.updateProjectionMatrix();water.resize(canvas.width,canvas.height);dream.resize(canvas.width,canvas.height);invalidate();});resize.observe(canvas);
  const hidden=()=>{stop();if(!document.hidden)invalidate();};document.addEventListener('visibilitychange',hidden);const lost=(e:Event)=>{e.preventDefault();active=false;stop();onError('The graphics connection was interrupted. Reload to return to the garden.');};canvas.addEventListener('webglcontextlost',lost);

@@ -12,14 +12,16 @@ import {createGlider} from './glider';
 import {PERCH,CLIMB_BASE,runBranchTop,ROUTE,CLIMB_DURATION,GLIDE_DURATION,clamp,random,smooth,terrainHeight} from './landscape';
 import {CLIMB_TOP_AT,RELEASE_AT,departurePosition,departureOrientation} from './departure';
 import {landingPosition,planLanding,type LandingPlan} from './landing';
-import {GLIDER_SCALE} from './glider-pose';
+import {BOUND_STRIDE,GLIDER_SCALE,STRIDE} from './glider-pose';
 import {advanceWalk,createWalkState} from './walking';
 import {renderedTerrainHeight} from './terrain-surface';
+import {FALL_SITES,fallProfile,SEA} from './water-layout';
+import type {FlightSound} from './sound';
 
 export interface Settings {paused:boolean;speed:number;golden:boolean;cinema:boolean;}
 export type FlightMode='perched'|'journey'|'landing'|'grounded';
 export interface Readout {phase:string;mode:FlightMode;flying:boolean;canLand:boolean;progress:number;altitude:number;speed:number;}
-export async function createScene(canvas:HTMLCanvasElement,settings:Settings,onStatus:(state:Readout)=>void,onLoad:(text:string)=>void,onError:(message:string)=>void){
+export async function createScene(canvas:HTMLCanvasElement,settings:Settings,onStatus:(state:Readout)=>void,onLoad:(text:string)=>void,onError:(message:string)=>void,sound?:FlightSound){
   const renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance',preserveDrawingBuffer:true});
   renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;renderer.info.autoReset=false;
   renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.13;renderer.outputColorSpace=T.SRGBColorSpace;
@@ -82,6 +84,9 @@ export async function createScene(canvas:HTMLCanvasElement,settings:Settings,onS
   let width=0,height=0,ready=false;
   const keys=new Set<string>(),pointers=new Map<number,{x:number;y:number}>();let pinch=0;
   const eventAbort=new AbortController(),signal=eventAbort.signal;
+  // A fall is loudest where it meets the water.
+  const falls=FALL_SITES.map(site=>{const profile=fallProfile(site);return {width:site.width,point:new T.Vector3(profile.x,SEA.level+3,profile.impactZ)};});
+  const ear=new T.Vector3(),toFall=new T.Vector3();
   function readout():Readout{
     const flying=mode==='journey'||mode==='landing';
     return {phase:mode==='landing'?'Coming down to the forest':mode==='grounded'?landing?.name??'Feet on the ground':mode==='perched'?'The old oak':flight<2.4?'A little running start':flight<CLIMB_TOP_AT?'Up the ancient oak':flight<RELEASE_AT?'Ready to leap':flight<CLIMB_DURATION+3?'Catching the wind':flight<26?'The hanging bridge':flight<36?'Valley of waterfalls':flight<58?'The high kingdom':'A way back home',
@@ -148,7 +153,17 @@ export async function createScene(canvas:HTMLCanvasElement,settings:Settings,onS
     }
     if(cameraClimb){desiredLook.x=T.MathUtils.lerp(desiredLook.x,position.x,cameraClimb);desiredLook.z=T.MathUtils.lerp(desiredLook.z,position.z,cameraClimb);desiredLook.y=T.MathUtils.lerp(desiredLook.y,position.y+1.2,cameraClimb);}
     if(frameCount===0){camera.position.copy(desiredCamera);look.copy(desiredLook);}else{const factor=settings.paused?1:1-Math.exp(-Math.max(dt,.001)*5);camera.position.lerp(desiredCamera,factor);look.lerp(desiredLook,factor);}
-    camera.lookAt(look);sun.position.copy(position).add(sunOffset);sun.target.position.copy(position);
+    camera.lookAt(look);
+    sound?.update(!settings.paused,()=>{
+      const travel=departure?.travel??walk.travel,stride=departure?BOUND_STRIDE:STRIDE;
+      ear.setFromMatrixColumn(camera.matrixWorld,0);
+      return {time:time.value,mode,golden:settings.golden,speed:readout().speed,airborne:spread>.05,bank,
+        steps:Math.floor(travel/stride*2),bark:mode!=='grounded',falls:falls.map(fall=>{
+          toFall.copy(fall.point).sub(camera.position);const distance=toFall.length();
+          return {distance,width:fall.width,side:toFall.dot(ear)/distance};
+        })};
+    });
+    sun.position.copy(position).add(sunOffset);sun.target.position.copy(position);
     world.updateView(camera.position);
     renderer.info.reset();composer.render();frameCount++;
     if(now-uiTime>180||settings.paused){onStatus(readout());uiTime=now;}

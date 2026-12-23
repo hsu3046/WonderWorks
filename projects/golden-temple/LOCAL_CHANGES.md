@@ -50,3 +50,7 @@ After changing indoor lighting or architecture, rebuild the local gallery and se
 - The baked interior light is applied before compilation, because it changes the shaders of the rooms it lights.
 - `warmPreview` draws the opening view behind the loading screen, once into the moving buffer and once into the 4x buffer used while the camera rests. A shader finishes compiling at its first draw into each kind of buffer, so the first visit used to freeze for 47 seconds before the first picture and 11 seconds after it.
 - `Pipeline.drawBase` was split out of `drawWorld` for this. What it draws is unchanged.
+
+## Sound
+
+`src/sound.ts` adds pines, pond water, crickets, wind bells and a distant temple bell to the live viewer, made in code with `projects/shared/runtime/sound.ts`. Bells hang where the pagoda and hall eaves are, and the camera's position sets how near they sound. The hall dulls everything outside. Sound is off until its button is pressed. Capture paths are unchanged.

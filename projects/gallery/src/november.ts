@@ -47,12 +47,13 @@ const entries: Study[] = [
     subtitle: 'One yellow car in a midnight snowstorm.',
     color: '#adc8f2',
     author: '@fuzzwaa',
-    tech: ['Three.js', 'Drift physics', 'Instanced tracks'],
+    tech: ['Three.js', 'Drift physics', 'Instanced tracks', 'Web Audio'],
     description:
       'Slide around snowy city blocks as the patrol grows. Clip a hydrant to freeze the road behind you and release a drift to gain speed.',
     specs: [
       ['Driving', 'Arrow keys or drag to steer · Hold to drift'],
       ['Pursuit', 'Timed reinforcements · Ice traps'],
+      ['Sound', 'Engine, sliding tires and closing sirens · Muted by default'],
     ],
   },
   {

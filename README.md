@@ -44,7 +44,7 @@ A beautiful animation often leaves you wondering how it works. Wonderworks turns
 | Experiment | Explore | Main techniques |
 | --- | --- | --- |
 | Gyeongbokgung in 1889 | Watch a day unfold at the late Joseon palace | Blender, real-time 3D, historical archive |
-| When the Maples Burn | Change camera positions around a pond | Reflections, mesh LOD |
+| When the Maples Burn | Change camera positions around a pond | Reflections, mesh LOD, Web Audio |
 | Tidelight Harbor | Steer a boat and watch a whale in changing weather | Blender, glTF, water reflection |
 | Seeing Her Again | Follow the train along the platform | Three.js, Web Audio |
 | Silk and Spiders | Move a dew-covered spiderweb | Breakable strands, refraction |
@@ -52,7 +52,7 @@ A beautiful animation often leaves you wondering how it works. Wonderworks turns
 | A Storm in Miniature | Direct branching lightning beneath a drifting thundercloud | Volumetric GLSL, seeded growth, HDR bloom |
 | Seaside Skate | Ride ramps by the sea | Board physics, ocean shading |
 | Before the Last Light Fades | Watch the sun set on a lakeside drive | WebGPU, WGSL |
-| Snowbound Pursuit | Drift through snow | Vehicle physics, GPU snowfall |
+| Snowbound Pursuit | Drift through snow | Vehicle physics, GPU snowfall, Web Audio |
 | The Abduction | Scrub through a rainy roadside encounter | Camera animation, wet asphalt |
 | Zombie Ward | Survive waves in a worn corridor | Instancing, single-player waves |
 | The Train That Came Back Empty | Follow a train into a flooded station | Mirrored views, water ripples |
@@ -63,9 +63,9 @@ A beautiful animation often leaves you wondering how it works. Wonderworks turns
 | Cathedral Pendulums | Watch a pair of pendulums swing under stained glass | WebGPU, baked lighting |
 | Santa’s Visit — A Pop-Up Book | Open a paper Christmas village | Three.js, bilingual captions |
 | [Aquarium](docs/aquarium/README.md) | Follow individual fish and design a planted tank with adjustable lighting and currents | Three.js, WebGL 2, glTF |
-| Koi Pond | Explore a garden pond, feed fish and startle a leaping frog | Blender morphs, PBR, reflection/refraction |
+| Koi Pond | Explore a garden pond, feed fish and startle a leaping frog | Blender morphs, PBR, reflection/refraction, Web Audio |
 | Through the Seasons | Watch foliage, weather and daylight change | GPU instancing, procedural botany, Web Audio |
-| Flying Squirrel | Take off from a treetop and glide along a coast | Flight physics, procedural terrain |
+| Flying Squirrel | Take off from a treetop and glide along a coast | Flight physics, procedural terrain, Web Audio |
 | Silk Lanterns | Turn a suspended silk form in the light | Depth of field, fibre rendering |
 | Cell Under Pressure | Stretch a cell until it ruptures | Spring constraints, area recovery |
 | Web Crawler | Give wireframe spiders a website and watch them eat its words | Canvas 2D, inverse kinematics, public HTML reader |
