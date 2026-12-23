@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wonderworks · Flower collection</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;padding:clamp(18px,4vw,60px);max-width:1600px;color:#243f32;background:#fbfaf5;font:15px/1.55 system-ui,sans-serif}
+header,nav,article div{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{border-bottom:1px solid #aeb9aa;padding-bottom:15px;letter-spacing:2px;font-size:12px;font-weight:650}
+h1,h2{font:normal clamp(39px,6vw,82px)/1.08 Georgia,serif;letter-spacing:-.045em;margin:.55em 0 .25em}
+p{color:#556657;word-break:keep-all}
+nav{margin:28px 0 18px}input,select{padding:.7em 1em;border:1px solid #aeb9aa;border-radius:6px;background:transparent;color:inherit;font:inherit}
+input{flex:1;min-width:180px;max-width:400px}
+main{display:grid;gap:32px 18px;grid-template-columns:repeat(auto-fill,minmax(min(100%,216px),1fr))}
+a{color:inherit;text-decoration:none}img{display:block;width:100%;height:auto;border-radius:5px}
+a:hover img{box-shadow:0 0 0 2px #5f7655}
+h2{font-size:23px;letter-spacing:-.025em;margin:.65em 0 .15em}
+em{font:italic 15px Georgia,serif;color:#63745e}
+article div{font-size:12px;margin-top:12px;border-top:1px solid #d7dbce;padding-top:8px}
+footer{border-top:1px solid #aeb9aa;margin:3em 0 1em;padding-top:1.4em;font-size:13px}
+footer a{text-decoration:underline}
+@media(max-width:580px){main{grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 12px}h2{font-size:19px}em{font-size:13px}article div{gap:4px}output{width:100%}}
+</style>
+<header><span>WONDERWORKS</span><span>BOTANICAL ASSETS</span></header>
+<h1 lang="en">Flower collection</h1>
+<p>첫 번째 카드는 Stillwater에 심은 붓꽃입니다. 꽃을 선택하면 해당 GLB 파일을 받습니다. 미리보기는 모양을 비교하기 위해 크기를 맞췄습니다.</p>
+<nav>
+<input id="search" type="search" aria-label="꽃 검색" placeholder="영문명, 학명, 서식지 검색">
+<select aria-label="서식지"><option value="">모든 서식지</option><option value="wetland|riparian|marsh|streambank|aquatic">물가</option><option value="meadow|grassland|prairie">초지</option><option value="forest|woodland|shade">숲과 그늘</option><option value="alpine|montane|mountain">산지</option><option value="garden">정원</option></select>
+<output aria-live="polite"></output>
+</nav>
+<main><!-- cards --></main>
+<footer>Wonderworks · AIB Inc. &nbsp; / &nbsp; <a href="https://github.com/SamG-Coder/ProcThreeTree">TreeGen Studio v2.12.1</a> · SamG-Coder and contributors · <a href="TreeGen-LICENSE.txt">MIT</a> · <a href="manifest.json">Manifest</a></footer>
+<script>
+const cards = [...document.querySelectorAll('article')];
+const search = document.querySelector('input'), habitat = document.querySelector('select');
+function filter() {
+  const q = search.value.trim().toLowerCase(), matches = new RegExp(habitat.value);
+  let count=0;
+  for (const card of cards) {
+    const tags = card.dataset.tags.toLowerCase();
+    card.hidden = !matches.test(tags) || !(tags+' '+card.textContent.toLowerCase()).includes(q);
+    if (!card.hidden) count++;
+  }
+  document.querySelector('output').textContent = count+' / '+cards.length;
+}
+search.oninput = habitat.onchange = filter;
+filter();
+</script>
+</html>

@@ -9,7 +9,7 @@ const weatherPaths = [
  'M7 15a4 4 0 0 1-.6-8A6 6 0 0 1 18 9a3 3 0 0 1 0 6M13 10l-4 6h5l-4 6',
  'M12 2v20M3.3 7l17.4 10m-17.4 0L20.7 7M9 4l3 3 3-3M9 20l3-3 3 3'
 ];
-const s=readSettings(location.search);s.auto=s.dayCycle=s.orbit=true;if(matchMedia('(prefers-reduced-motion:reduce)').matches){s.paused=true;}const preview=new URLSearchParams(location.search).has('preview');
+const s=readSettings(location.search);if(!new URLSearchParams(location.search).has('flowers'))s.auto=s.dayCycle=s.orbit=true;if(matchMedia('(prefers-reduced-motion:reduce)').matches){s.paused=true;}const preview=new URLSearchParams(location.search).has('preview');
 const $=<E extends HTMLElement>(q:string)=>{const e=document.querySelector<E>(q);if(!e)throw new Error(q);return e;};
 $('#app').innerHTML=`<canvas id="world" aria-label="A living seasonal tree. Drag to orbit, scroll to zoom." tabindex="0"></canvas><div class="vignette"></div>
 <header><a href="${location.port==='4178'?'http://127.0.0.1:4175/':'../../index.html'}" class="brand"><img src="./mark.svg" alt="" width="23" height="23">wonderworks.</a><span>AN OBSERVATORY OF SMALL CHANGES</span><a href="https://www.aib.vote" target="_blank" rel="noopener">AIB Inc. ↗</a></header>

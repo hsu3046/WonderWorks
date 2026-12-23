@@ -14,6 +14,7 @@ const error=(msg:string)=>{$('#error').hidden=false;$('#error').textContent=msg;
 let noteTimer=0;const notice=(msg:string)=>{$('#notice').textContent=msg;clearTimeout(noteTimer);noteTimer=window.setTimeout(()=>$('#notice').textContent='',6500);};
 try{
  const scene=await createScene($<HTMLCanvasElement>('#world'),settings,error,()=>{},notice);
+ if(new URLSearchParams(location.search).has('flowers'))scene.setCapturePose([6.08,2.32,2.05],[9.04,.91,4.47]);
  let selectedView:View='garden';
  $('#observation').textContent='The garden is waking up…';
  void scene.ready.then(()=>{if(selectedView!=='garden')return;const state=scene.diagnostics();if(state.loading.wildlife==='ready')$('#observation').textContent=`${fishSpecies.length} fish · One quiet afternoon`;else $('#observation').textContent='One quiet afternoon';});

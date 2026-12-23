@@ -3,6 +3,7 @@
 // clumps of rush / iris foliage standing in the shallow water (swaying blades
 // with translucent, sun-catching tips).
 // ---------------------------------------------------------------------------
+import { shoreFlowers } from './shore-flowers.js';
 import * as THREE from 'three';
 import { POND_GLSL, UW_FRAGEND } from './pond-water.js';
 import { makeNoise, clamp, smooth, contourLines, resample } from './pond-util.js';
@@ -67,6 +68,7 @@ export function buildShore(ctx, site, U, plan) {
     return [gx / l, gz / l];
   };
   const wall = (x, z) => site.wallZone && site.wallZone(x, z);
+  group.add(...shoreFlowers(ctx, site, lines, grad, nearLens));
 
   // ---- pebbles: drifts of small rounded stones in and just above the shallows ---
   {

@@ -10,8 +10,8 @@
 @media(max-width:860px){.qr-mode #stage{top:24px;bottom:162px}}
 
 /* Image-led flower choices: one clear name and a consistent botanical crop. */
-.template-art{height:100px;background:#eee8dc}
-.template-art img{width:100%;height:100%;object-fit:cover;object-position:center 37%;display:block}
+.template-art{height:100px;background:#edede4;grid-template-rows:minmax(0,1fr)}
+.template-art img{width:100%;height:100%;object-fit:contain;object-position:center;display:block}
 .template-art::after{display:none}
 .template-name{font-size:11px;padding:9px 10px;text-align:center}
 .palettes{gap:12px;flex-wrap:wrap}
@@ -22,3 +22,6 @@ body.preview .specimen,body.preview header,body.preview aside,body.preview .worl
 body.preview main{display:block;height:100dvh;min-height:0}
 body.preview .world{height:100dvh;min-height:0}
 body.preview #stage{inset:0}
+.template:last-child{grid-column:1/-1;display:grid;grid-template-columns:58% 1fr;align-items:center}
+.template:last-child .template-art{height:60px;background:#eeefe5}
+.template:last-child .template-art img{object-fit:contain;object-position:center}

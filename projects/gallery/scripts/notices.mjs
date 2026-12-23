@@ -8,6 +8,7 @@ const repo='https://github.com/hsu3046/WonderWorks';
 const read=async path=>(await readFile(resolve(root,path),'utf8')).trim();
 const licenses=[
   ['Original Wonderworks code · GPL-3.0-only','LICENSE'],
+  ['TreeGen Studio · ProcThreeTree v2.12.1 · SamG-Coder and contributors','projects/pond/public/TreeGen-LICENSE.txt'],
   ['Three.js','projects/fish/node_modules/three/LICENSE'],
   ['Three.js · Fruit Jelly bundled version','projects/jelly/vendor/LICENSE'],
   ['Phosphor Icons','projects/gallery/src/icons/LICENSE'],
