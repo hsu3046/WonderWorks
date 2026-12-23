@@ -24,35 +24,53 @@ async function measure(variant){
     // Runs inside the cathedral's iframe as well, where its loader lives.
     await page.evaluateOnNewDocument(()=>{
       performance.setResourceTimingBufferSize(4000);
-      const files=()=>performance.getEntriesByType('resource').filter(entry=>{
-        const {pathname}=new URL(entry.name);
-        return pathname.startsWith('/experiments/')&&!pathname.startsWith('/experiments/shared/');
-      });
-      let last=null;
-      const timer=setInterval(()=>{
+      const files=()=>{
+        // No loading screen waits for lazy pictures, so whether they beat it is chance.
+        const lazy=new Set([...document.querySelectorAll('img[loading=lazy]')].map(image=>image.src));
+        return performance.getEntriesByType('resource').filter(({name})=>{
+          const {pathname}=new URL(name);
+          return pathname.startsWith('/experiments/')&&!pathname.startsWith('/experiments/shared/')&&!lazy.has(name);
+        });
+      };
+      const look=()=>{
         const node=document.querySelector('[data-ww-loading]');
         if(node&&!node.hidden&&!node.matches('.hidden,.done,.leaving')){
-          last={bytes:files().reduce((sum,entry)=>sum+entry.decodedBodySize,0),
-            largest:Math.max(0,...files().map(entry=>entry.decodedBodySize)),
-            poster:getComputedStyle(node).backgroundImage.includes('/media/')};
-        }else if(last){clearInterval(timer);window.wwLoad=last;}
-      },20);
+          window.wwSeen=true;
+          poster||=getComputedStyle(node).backgroundImage.includes('/media/');
+        }else if(window.wwSeen){
+          watch.disconnect();
+          const sizes=files().map(entry=>entry.decodedBodySize);
+          window.wwLoad={bytes:sizes.reduce((sum,size)=>sum+size,0),largest:Math.max(0,...sizes),poster};
+        }
+      };
+      let poster=false;
+      // Runs the moment the screen goes away, however busy the page is, so the total is exact.
+      const watch=new MutationObserver(look);
+      watch.observe(document,{subtree:true,childList:true,attributes:true,attributeFilter:['class','hidden','data-ww-loading']});
     });
     await page.goto(site+variant.path,{waitUntil:'domcontentloaded'});
     const deadline=Date.now()+60000;
+    let seen=false,quiet=0;
     while(Date.now()<deadline){
       for(const frame of page.frames()){
-        const result=await frame.evaluate(()=>window.wwLoad).catch(()=>null);
-        if(result)return result;
+        const state=await frame.evaluate(()=>({load:window.wwLoad,seen:window.wwSeen})).catch(()=>null);
+        if(state?.load)return state.load;
+        seen||=!!state?.seen;
       }
+      // A work whose page has been complete for five seconds without a loading screen has none.
+      const complete=await page.evaluate(()=>document.readyState==='complete').catch(()=>false);
+      if(seen||!complete)quiet=0;
+      else if(!quiet)quiet=Date.now();
+      else if(Date.now()-quiet>5000)return null;
       await new Promise(resolve=>setTimeout(resolve,100));
     }
     return null;
   }finally{await context.close()}
 }
 try{
-  for(const variant of projects.flatMap(project=>project.variants)){
-    if(ids.length&&!ids.includes(variant.id))continue;
+  const queue=projects.flatMap(project=>project.variants).filter(variant=>!ids.length||ids.includes(variant.id));
+  // What a work downloads does not depend on what else is open, so check three at a time.
+  await Promise.all(Array.from({length:3},async()=>{for(let variant;(variant=queue.shift());){
     const result=await measure(variant);
     // Some works open at once, or are ready before the first look at the page.
     if(!result){console.log(variant.id,'no loading screen');if(recorded[variant.id])issues.push(variant.id+' never finished loading');continue}
@@ -64,7 +82,7 @@ try{
     if(write)continue;
     if(bar!==variant.id in recorded)issues.push(`${variant.id} should show a ${bar?'bar':'spinner'}`);
     else if(bar&&Math.abs(recorded[variant.id]-result.bytes)>result.bytes*.05)issues.push(`${variant.id} reads ${result.bytes} bytes, ${recorded[variant.id]} recorded`);
-  }
+  }}));
 }finally{await browser.close()}
 if(write){
   const next=ids.length?{...recorded,...measured}:measured;
