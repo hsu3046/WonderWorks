@@ -148,6 +148,7 @@ for (const p of projects) for (const v of p.variants) {
  const work = entities.get('CreativeWork'), webPage = entities.get('WebPage');
  assert.equal(work.url, url(v.path));
  assert.equal(work.image, url(v.image));
+ assert.ok(page.includes(`property="og:video" content="${url(v.movie)}"`), v.path);
  assert.deepEqual(work.keywords, [...new Set([...Object.values(p.tags).flat(), ...p.tech])]);
  assert.equal(webPage.url, work.url);
  assert.equal(webPage.mainEntity['@id'], work['@id']);
@@ -177,6 +178,15 @@ for(const p of projects){
  const data=checkMetadata(page,url(path),p.image);
  const lesson=data.get('LearningResource');
  assert.equal(lesson.url,url(path));
+ // Search engines ignore a film that the page describes but does not play.
+ const graph=JSON.parse(page.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1])['@graph'];
+ const films=graph.filter(entity=>entity['@type']==='VideoObject');
+ assert.deepEqual(films.map(film=>film.contentUrl),p.variants.map(v=>url(v.movie)),path);
+ assert.deepEqual(Array.from(page.matchAll(/<video [^>]*src="([^"]+)" poster="([^"]+)"/g),m=>[m[1],m[2]]),p.variants.map(v=>[v.movie,v.image]),path);
+ for(const film of films){
+   assert.ok(film.name&&film.description&&/^PT[1-9]\d*S$/.test(film.duration)&&Number.isFinite(Date.parse(film.uploadDate)),path);
+   assert.ok(lesson.video.some(video=>video['@id']===film['@id']),path);
+ }
  assert.equal(lesson.name,question);
  assert.equal(lesson.description,answer);
  assert.equal(data.get('WebPage').mainEntity['@id'],lesson['@id']);
@@ -197,6 +207,11 @@ assert.equal(titles.size, pages.length, 'Unique title for each page');
 assert.equal(descriptions.size, pages.length, 'Unique description for each page');
 assert.equal(new Set(pages).size, pages.length, 'Unique canonical for each page');
 const sitemap = await artifact('sitemap.xml');
+const today = new Date(Date.now() + 864e5).toISOString().slice(0, 10);
+const changed = [...sitemap.matchAll(/<lastmod>([^<]+)<\/lastmod>/g)].map(match => match[1]);
+assert.equal(changed.length, pages.length, 'Each page has a date');
+for (const date of changed) assert.ok(/^\d{4}-\d\d-\d\d$/.test(date) && date <= today, date);
+assert.deepEqual([...sitemap.matchAll(/<video:content_loc>([^<]+)</g)].map(match => match[1]).sort(), variants.map(v => url(v.movie)).sort());
 assert.deepEqual([...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => match[1]), pages);
 assert.ok((await artifact('robots.txt')).includes(`Sitemap: ${url('/sitemap.xml')}`));
 for (const path of [

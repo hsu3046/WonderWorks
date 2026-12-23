@@ -30,7 +30,9 @@ em{font-family:Georgia,serif;font-weight:400}
 .lead .button:hover,.intro .button:not([download]):hover{background:#df4a09}
 .lead,.lesson,.toolkit,.guides{display:grid;align-items:start;gap:clamp(32px,5vw,80px)}
 .lead{align-items:center;grid-template-columns:1fr 1fr;padding:clamp(42px,6vw,88px) 0}
-img{display:block;width:100%;height:auto;aspect-ratio:3/2;object-fit:cover;border-radius:10px}
+img,video{display:block;width:100%;height:auto;aspect-ratio:3/2;object-fit:cover;border-radius:10px}
+.films{display:grid;gap:16px}
+video:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 .guides{grid-template-columns:repeat(3,minmax(0,1fr));gap:46px 24px;padding:0 0 74px}
 .guides a:hover h2{color:var(--accent)}
 .guides h2{margin-top:18px}
@@ -65,7 +67,7 @@ h3 span{font-size:14px;letter-spacing:.04em;margin-right:10px}
  .guides{grid-template-columns:1fr 1fr}
  .lesson,.toolkit,.lead{grid-template-columns:1fr}
  .toolkit .actions{margin-top:0}
- .lead img{max-width:580px}
+ .films{max-width:580px}
 }
 @media(max-width:540px){
  header{padding:10px 0;gap:4px}

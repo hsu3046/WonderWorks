@@ -1,6 +1,6 @@
 # Wonderworks 검색과 제작 가이드
 
-메인 1개, 작품 화면 37개, 제작 가이드 목록 1개, 개별 가이드 36개를 합쳐 대표 URL은 75개다. Fruit Jelly는 두 화면에서 같은 탄성 원리를 다뤄 가이드 하나를 공유한다.
+메인 1개, 작품 화면 38개, 제작 가이드 목록 1개, 개별 가이드 37개를 합쳐 대표 URL은 77개다. Fruit Jelly는 두 화면에서 같은 탄성 원리를 다뤄 가이드 하나를 공유한다.
 
 ## 독자가 따라가는 경로
 
@@ -15,6 +15,13 @@
 [discovery.ts](../projects/gallery/src/discovery.ts)가 대표 URL과 Open Graph, Twitter 카드, JSON-LD, sitemap.xml, robots.txt, 보조 색인 llms.txt를 생성한다. 컬렉션에는 CollectionPage와 ItemList, 작품에는 CreativeWork, 가이드에는 LearningResource를 연결한다. AIB Inc.는 사이트 발행자다. 외부 창작자의 표기와 원본 코드의 권리는 각 항목에 따로 표시한다.
 
 [Google AI 검색 가이드](https://developers.google.com/search/docs/appearance/ai-features)와 [구조화 데이터 정책](https://developers.google.com/search/docs/appearance/structured-data/sd-policies)을 참고해 독자가 볼 수 있는 본문, 내부 링크, 실제 페이지와 일치하는 구조화 데이터를 우선했다. 검색 순위와 AI 답변 인용 여부는 로컬 테스트로 확인할 수 없다.
+
+## 영상과 날짜
+
+- 미리보기 영상은 제작 가이드 화면에서 재생된다. 검색 엔진은 화면에 보이지 않는 영상을 색인하지 않으므로 `VideoObject`와 sitemap의 영상 항목도 가이드 화면에만 둔다. 작품 화면은 공유 카드에 쓰이는 `og:video`만 가진다.
+- 재생 버튼을 누르기 전에는 영상을 내려받지 않는다.
+- `npm run update:dates`가 작품별 마지막 수정일, 영상의 첫 게시일·길이·크기를 [dates.json](../projects/gallery/src/dates.json)에 기록한다. 배포 환경에는 Git 기록과 ffprobe가 없으므로 작품이나 영상을 바꾼 뒤 이 명령을 실행하고 결과를 함께 커밋한다. 기록이 없는 작품이 있으면 빌드가 멈추고 이 명령을 안내한다.
+- sitemap의 `lastmod`는 작품 폴더가 바뀐 날짜다. 공용 화면 요소만 바뀐 경우에는 갱신하지 않는다.
 
 ## 검증
 
