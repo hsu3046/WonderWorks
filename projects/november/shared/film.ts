@@ -1,159 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
+// One projector for every film: transport, sound, the viewer's look and the lens.
+// A film's own tricks, such as a blink or a tape loop, live in its folder as an Effect.
 import * as T from 'three';
+import { smoothEdges, warm } from '../../shared/runtime/quality';
 import { studyHidden } from './reference';
-import { Reflector } from 'three/addons/objects/Reflector.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
-import { SavePass } from 'three/addons/postprocessing/SavePass.js';
-import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
-import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
-import {
-  animate,
-  btn,
-  canvas,
-  clamp,
-  controls,
-  dimensions,
-  instructions,
-  material,
-  point,
-  random,
-  setReadout,
-  tex,
-  webgl,
-} from './studio';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { createScore } from './score';
+import { animate, btn, canvas, clamp, controls, dimensions, instructions, point, random, setReadout, webgl } from './studio';
 
-export function surface(color: string, grit: number, seed: number, lines = false) {
-  const rng = random(seed);
-  const texture = tex(512, 512, (ctx) => {
-    ctx.fillStyle = color;
-    ctx.fillRect(0, 0, 512, 512);
-    for (let i = 0; i < 35000; i++) {
-      ctx.fillStyle =
-        rng() < 0.55 ? 'rgba(0,0,0,' + rng() * 0.25 + ')' : 'rgba(230,221,201,' + rng() * 0.18 + ')';
-      ctx.fillRect(rng() * 512, rng() * 512, 1 + rng() * grit, 1 + rng() * grit);
-    }
-    if (lines)
-      for (let i = 0; i < 12; i++) {
-        const x = rng() * 512;
-        ctx.fillStyle = 'rgba(18,15,12,.13)';
-        ctx.fillRect(x, 0, 0.4 + rng(), 512);
-      }
-  });
-  texture.anisotropy = 4;
-  texture.wrapS = texture.wrapT = T.RepeatWrapping;
-  const m = material(0xffffff, 0.72, 0.18);
-  m.map = texture;
-  m.bumpMap = texture;
-  m.bumpScale = 0.08;
-  return m;
-}
-export function sign(text: string, bg: string, ink: string, w = 640, h = 160) {
-  const map = tex(w, h, (c) => {
-    c.fillStyle = bg;
-    c.fillRect(0, 0, w, h);
-    c.fillStyle = ink;
-    c.textAlign = 'center';
-    c.textBaseline = 'middle';
-    c.font = 'bold ' + Math.round(h * 0.65) + 'px Helvetica Neue, Arial, sans-serif';
-    c.fillText(text, w / 2, h * 0.53, w * 0.92);
-  });
-  map.anisotropy = 4;
-  return new T.MeshBasicMaterial({ map, toneMapped: false });
-}
-export function wetFloor(
-  scene: T.Scene,
-  width: number,
-  depth: number,
-  x: number,
-  z: number,
-  y: number,
-  tint: string,
-  kind: 'asphalt' | 'flood' | 'puddles' = 'asphalt',
-) {
-  const flooded = kind === 'flood';
-  const mirror = new Reflector(new T.PlaneGeometry(width, depth), {
-    color: tint,
-    textureWidth: 640,
-    textureHeight: 448,
-    clipBias: 0.005,
-  });
-  mirror.rotation.x = -Math.PI / 2;
-  mirror.position.set(x, y, z);
-  // Perturb the projected scene at fixed world positions so puddles stay on the floor as the camera moves.
-  const reflection = mirror.material as T.ShaderMaterial;
-  const clock = { value: 0 };
-  reflection.uniforms.rippleClock = clock;
-  reflection.uniforms.waveSize = { value: flooded ? 0.008 : 0.0036 };
-  reflection.vertexShader = reflection.vertexShader
-    .replace('varying vec4 vUv;', 'varying vec4 vUv; varying vec2 floorPoint;')
-    .replace('vUv = textureMatrix', 'floorPoint = position.xy; vUv = textureMatrix');
-  reflection.fragmentShader = reflection.fragmentShader
-    .replace(
-      'varying vec4 vUv;',
-      `varying vec4 vUv; varying vec2 floorPoint;
-      uniform float rippleClock, waveSize;
-      float grain(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
-      float noise(vec2 p){vec2 a=floor(p),f=fract(p);f=f*f*(3.-2.*f);
-        return mix(mix(grain(a),grain(a+vec2(1,0)),f.x),mix(grain(a+vec2(0,1)),grain(a+1.),f.x),f.y);}`,
-    )
-    .replace(
-      'vec4 base = texture2DProj( tDiffuse, vUv );',
-      `vec2 p=floorPoint;
-      float crest=sin(p.y*10. + 4.*noise(p*.8) + rippleClock);
-      vec2 slope=vec2(noise(p*vec2(3.,13.))-.5, crest*.55 + noise(p*21.)-.5);
-      vec2 uv=vUv.xy/vUv.w+slope*waveSize;
-      vec4 base=texture2D(tDiffuse,uv)*.50 + texture2D(tDiffuse,uv+slope*waveSize*.8)*.25
-        + texture2D(tDiffuse,uv-slope*waveSize*.8)*.25;`,
-    );
-  const update = (seconds: number) => {
-    clock.value = flooded ? seconds * 1.4 : 0;
-  };
-  scene.add(mirror);
-  if (kind === 'puddles') {
-    reflection.transparent = true;
-    reflection.depthWrite = false;
-    reflection.fragmentShader = reflection.fragmentShader.replace(
-      '#include <tonemapping_fragment>',
-      `
-      float wetness = noise(floorPoint*vec2(1.2,.54))*.58 + noise(floorPoint*3.6)*.26 + noise(floorPoint*14.)*.16;
-      if(wetness<.44) discard;
-      gl_FragColor.a = smoothstep(.44,.63,wetness)*.88;
-      #include <tonemapping_fragment>`,
-    );
-    return update;
-  }
-  const rng = random(17);
-  const film = tex(512, 512, (c) => {
-    c.fillStyle = '#4c4c4c';
-    c.fillRect(0, 0, 512, 512);
-    for (let i = 0; i < 4500; i++) {
-      const v = Math.floor(rng() * 120);
-      c.fillStyle = 'rgba(' + v + ',' + v + ',' + v + ',.3)';
-      c.beginPath();
-      c.ellipse(rng() * 512, rng() * 512, 1 + rng() * 20, 1 + rng() * 6, rng() * 0.6, 0, 2 * Math.PI);
-      c.fill();
-    }
-  });
-  film.wrapS = film.wrapT = T.RepeatWrapping;
-  film.repeat.set(width / 5, depth / 5);
-  const m = new T.MeshStandardMaterial({
-    color: tint,
-    map: film,
-    transparent: true,
-    opacity: flooded ? 0.28 : 0.6,
-    roughness: 0.33,
-    metalness: 0.45,
-    depthWrite: false,
-  });
-  const skin = new T.Mesh(mirror.geometry, m);
-  skin.rotation.copy(mirror.rotation);
-  skin.position.copy(mirror.position);
-  skin.position.y += 0.009;
-  scene.add(skin);
-  return update;
-}
 export type Shot = readonly [number, number, number, number, number, number, number];
 export function track(camera: T.PerspectiveCamera, shots: readonly Shot[]) {
   const path = new T.CatmullRomCurve3(
@@ -183,7 +41,19 @@ export function track(camera: T.PerspectiveCamera, shots: readonly Shot[]) {
     camera.rotateZ(0.004 * Math.sin(time * 2.21));
   };
 }
-function ambience(train: boolean, fadeStart: number) {
+
+export interface Sound {
+  /** Address of the score, which follows the film clock. */
+  score: string;
+  /** Where the air noise is cut off, in hertz. */
+  cutoff: number;
+  /** Moments that ring once while the film plays: [seconds, hertz]. */
+  cues?: readonly (readonly [number, number])[];
+  /** The hum in hertz and the level of the air. A muted moment also stops the score. */
+  at(time: number): { hum: number; air: number; ease?: number; muted?: boolean };
+}
+function ambience({ score: address, cutoff, cues = [], at }: Sound) {
+  const score = createScore(address);
   let context: AudioContext | undefined,
     gain: GainNode | undefined,
     bass: OscillatorNode | undefined,
@@ -223,7 +93,7 @@ function ambience(train: boolean, fadeStart: number) {
         noise.loop = true;
         const filter = context.createBiquadFilter();
         filter.type = 'lowpass';
-        filter.frequency.value = train ? 850 : 1500;
+        filter.frequency.value = cutoff;
         hiss = context.createGain();
         noise.connect(filter).connect(hiss).connect(gain);
         noise.start();
@@ -233,161 +103,120 @@ function ambience(train: boolean, fadeStart: number) {
         else await context.suspend();
       }
     },
-    update(time: number, playing: boolean, dissolve: number, burst: number) {
+    update(time: number, running: boolean) {
       if (!context || !bass || !gain || !hiss) return;
-      const now = context.currentTime,
-        pressure = train
-          ? Math.max(0, 1 - Math.abs(time - 35) / 15, T.MathUtils.smoothstep(time, fadeStart - 2.9, fadeStart + 0.5))
-          : Math.max(0, 1 - Math.abs(time - 57) / 9);
+      const { hum, air, ease = 0.15, muted = false } = at(time);
+      const playing = running && !muted;
+      score(context, time, playing);
+      const now = context.currentTime;
       gain.gain.setTargetAtTime(playing ? 0.065 : 0, now, 0.12);
-      bass.frequency.setTargetAtTime(
-        (train ? 41 : 47) + (pressure * (train ? 19 : 53) + 2 * Math.sin(time * 0.43)) * (1 - dissolve),
-        now,
-        0.08,
-      );
-      hiss.gain.setTargetAtTime(0.52 + pressure * 0.8 * (1 - dissolve) + burst * 1.1, now, burst ? 0.012 : 0.15);
-      if (playing && time >= previous && time - previous < 0.4 && train) {
-        for (const [at, freq] of [
-          [23.8, 784],
-          [24.2, 622],
-          [27.7, 131],
-          [35, 98],
-        ])
-          if (previous < at! && time >= at!) trigger(freq!, 0.9, 1.35);
-      }
+      bass.frequency.setTargetAtTime(hum, now, 0.08);
+      hiss.gain.setTargetAtTime(air, now, ease);
+      if (playing && time >= previous && time - previous < 0.4)
+        for (const [at, freq] of cues) if (previous < at && time >= at) trigger(freq, 0.9, 1.35);
       previous = time;
     },
   };
 }
-// Keep the first three impacts on the crash zoom, then let tracking drift and
-// briefly catch again. The last 0.4 seconds settle into the clean opening shot.
-function tapeBurst(elapsed: number) {
-  const hit = (at: number, width = 0.083) =>
-    1 - T.MathUtils.smoothstep(Math.abs(elapsed - at), 0.018, elapsed < at ? 0.044 : width);
-  const drift = T.MathUtils.smoothstep(elapsed, 0.53, 0.75) * (1 - T.MathUtils.smoothstep(elapsed, 1.91, 2.18));
-  return Math.max(
-    0.75 * hit(0.15), hit(0.4), 0.86 * hit(0.6),
-    drift * (0.4 + 0.1 * Math.sin(17 * elapsed)),
-    0.82 * hit(1.04, 0.23), hit(1.62, 0.16), 0.86 * hit(2.1),
-  );
-}
-
-// Composer resizes every pass to the full drawing buffer, overriding its initial size.
+// Composer resizes every pass to the full drawing buffer, even the half-resolution
+// halo. Keep the actual scene and lens at full resolution.
 class SoftBloom extends UnrealBloomPass {
   override setSize(width: number, height: number) {
     super.setSize(Math.ceil(width / 2), Math.ceil(height / 2));
   }
 }
 
+export interface Projector {
+  renderer: T.WebGLRenderer;
+  /** Scene, halo and colour are in place. The lens follows whatever an effect adds. */
+  composer: EffectComposer;
+  /** Pose the scene at a moment of the film, with the viewer's look applied. */
+  pose(time: number): void;
+  reducedMotion: MediaQueryList;
+}
+export interface Effect {
+  uniforms?: Record<string, T.IUniform>;
+  /**
+   * GLSL for the lens. `declare` sits before main. `warp` moves q, the sampled
+   * point, `mix` changes the sampled colour c and `finish` runs over the grain.
+   */
+  glsl?: { declare?: string; warp?: string; mix?: string; finish?: string };
+  /** Pose for the first frame. The current time by default. */
+  first?(time: number): void;
+  /** Before each frame, to set uniforms and page elements. */
+  update?(time: number, playing: boolean): void;
+  /** Draw a frame. The whole composer by default. */
+  render?(time: number, lens: ShaderPass): void;
+  /** The viewer looked around or the canvas changed size, so kept frames are stale. */
+  refresh?(): void;
+}
+export interface Film {
+  duration: number;
+  paint(time: number): void;
+  exposure: number;
+  bloom: number;
+  grain: number;
+  sound: Sound;
+  effect?(projector: Projector): Effect;
+}
+
 export function film(
   scene: T.Scene,
   camera: T.PerspectiveCamera,
-  duration: number,
-  train: boolean,
-  paint: (time: number) => void,
-  loop: number | 'seamless' = 0,
-  blackout?: (time: number) => number,
-  sceneTime?: (time: number) => number,
+  { duration, paint, exposure, bloom, grain, sound: score, effect: create }: Film,
 ) {
+  // Reflectors draw the same scene again from a second camera. Update the
+  // hierarchy once per sampled pose, including the incoming dissolve frame.
+  scene.matrixWorldAutoUpdate = false;
+  // Apply the viewer's offset after the authored pose, including both loop frames.
+  const look = new T.Vector2();
+  canvas.addEventListener('ww-look', (event) => {
+    const { yaw, pitch } = (event as CustomEvent<{ yaw: number; pitch: number }>).detail;
+    look.set(yaw, pitch);
+    effect.refresh?.();
+    invalidate();
+  });
+  const pose = (t: number) => {
+    paint(t);
+    const sensitivity = Math.min(1, camera.fov / 54);
+    camera.rotateY(look.x * sensitivity);
+    camera.rotateX(look.y * sensitivity);
+    scene.updateMatrixWorld();
+  };
   const renderer = webgl();
-  renderer.toneMappingExposure = train ? 1.04 : 0.92;
+  renderer.toneMappingExposure = exposure;
   const { w, h } = dimensions(),
     composer = new EffectComposer(renderer);
+  smoothEdges(composer);
   composer.addPass(new RenderPass(scene, camera));
-  const Bloom = train ? SoftBloom : UnrealBloomPass;
-  composer.addPass(new Bloom(new T.Vector2(w / 2, h / 2), train ? 0.16 : 0.12, 0.28, 1.05));
+  composer.addPass(new SoftBloom(new T.Vector2(w / 2, h / 2), bloom, 0.28, 1.05));
   composer.addPass(new OutputPass());
-  // Direct loops need no second render or dissolve.
-  const loopOverlap = typeof loop === 'number' ? loop : 0;
-  const fadeStart = duration - loopOverlap;
-  const fadeEnd = train && loopOverlap > 0.4 ? duration - 0.4 : duration;
-  const repeat = loop === 'seamless' || loopOverlap > 0;
-  const incoming = loopOverlap > 0 ? new SavePass(new T.WebGLRenderTarget(1, 1, { depthBuffer: false })) : null;
-  if (incoming) {
-    incoming.enabled = false;
-    composer.addPass(incoming);
-  }
+  const reducedMotion = matchMedia('(prefers-reduced-motion:reduce)');
+  const effect = create?.({ renderer, composer, pose, reducedMotion }) ?? {};
+  const { declare = '', warp = '', mix = '', finish = '' } = effect.glsl ?? {};
   const lens = new ShaderPass({
-    defines: train ? { TRAIN_LOOP: 1 } : {},
-    uniforms: {
-      tDiffuse: { value: null },
-      opening: { value: null },
-      dissolve: { value: 0 },
-      burst: { value: 0 },
-      darkness: { value: 0 },
-      time: { value: 0 },
-      amount: { value: train ? 0.043 : 0.032 },
-    },
+    uniforms: { tDiffuse: { value: null }, time: { value: 0 }, amount: { value: grain } },
     vertexShader:
       'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader: `uniform sampler2D tDiffuse,opening; uniform float time,amount,dissolve,burst,darkness; varying vec2 v;
+    fragmentShader: `uniform sampler2D tDiffuse; uniform float time,amount; varying vec2 v;
+      ${declare}
       float hash(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
       void main(){vec2 p=v-.5;float r=dot(p,p);vec2 q=.5+p*(.988+.04*r);
-      float tear=0.;
-      #ifdef TRAIN_LOOP
-        if(burst>0.){
-          float field=floor(time*48.);
-          float band=hash(vec2(floor(v.y*23.),field));
-          float line=hash(vec2(floor(v.y*480.),field));
-          tear=smoothstep(.63,.96,band);
-          q.x+=burst*((line-.5)*.009+tear*(band-.83)*.69);
-        }
-      #endif
+      ${warp}
       vec3 c=texture2D(tDiffuse,q).rgb;c.r=texture2D(tDiffuse,q+p*r*.0045).r;
-      if(dissolve>0.){
-        vec3 start=texture2D(opening,q).rgb;
-        start.r=texture2D(opening,q+p*r*.0045).r;
-        // Let the aisle emerge through the centre doors before the frame edges disappear.
-        float blend=${train ? 'smoothstep(0.,1.,dissolve*1.4-.4*smoothstep(.01,.38,r))' : 'dissolve'};
-        #ifdef TRAIN_LOOP
-          if(burst>0.){
-            // The aisle breaks through the doors, then the last pulse recalls the carriage.
-            float echo=1.-step(.44,dissolve);
-            blend=mix(blend,echo,burst*(.48+.48*tear));
-            vec2 slip=vec2(.008+.018*tear,0.)*burst;
-            c.b=texture2D(tDiffuse,q-slip).b;
-            start.r=texture2D(opening,q+slip).r;
-          }
-        #endif
-        c=mix(c,start,blend);
-      }
+      ${mix}
       float n=hash(floor(v*vec2(1100.,720.))+floor(time*24.));
-      #ifdef TRAIN_LOOP
-        if(burst>0.){
-          vec3 seed=fract(floor(vec3(v*vec2(390.,480.),time*48.))*vec3(.1031,.103,.0973));
-          seed+=dot(seed,seed.yzx+33.33);
-          float snow=fract((seed.x+seed.y)*seed.z);
-          c+=burst*((snow-.5)*(.23+.58*tear)+.08*tear);
-        }
-      #endif
       c*=1.-.69*r;c+=(n-.5)*amount;c-=.008*(1.+sin(v.y*2100.));
-      // Close the upper lid farther than the lower one. Screen space keeps
-      // the soft edges aligned with the viewer as the camera rolls sideways.
-      if(darkness>0.){
-        float curve=p.x*p.x;
-        float centre=darkness*(-.108+.09*curve);
-        float gap=(1.-darkness)*(.62-.6*curve*darkness);
-        float edge=gap-abs(p.y-centre);
-        float lids=smoothstep(-.063,.063,edge);
-        c*=lids*(1.-.24*darkness)*(1.-smoothstep(.93,1.,darkness));
-      }
+      ${finish}
       gl_FragColor=vec4(c,1.);}`,
   });
-  if (incoming) lens.uniforms.opening!.value = incoming.renderTarget.texture;
-  // A screen-only lens can reuse the last tone-mapped frame on a held shot.
-  // No extra texture is needed. Dissolves own both buffers and cannot reuse it.
-  const hold = !incoming && sceneTime;
-  if (hold) lens.needsSwap = false;
-  let renderedTime: number | undefined;
+  // ShaderPass copies its uniforms, but an effect keeps hold of its own.
+  Object.assign(lens.uniforms, effect.uniforms);
   composer.addPass(lens);
-  const overlay = blackout ? document.getElementById('chrome') : null;
-  const reducedMotion = matchMedia('(prefers-reduced-motion:reduce)');
   let time = 0,
-    playing = !reducedMotion.matches,
+    playing = !document.body.dataset.wwWork && !reducedMotion.matches,
     soundOn = false;
-  const sound = ambience(train, fadeStart);
-  let savedFrame = -1;
-  let savedReducedMotion = false;
+  const sound = ambience(score);
   const toggle = () => {
     if (time >= duration) time = 0;
     playing = !playing;
@@ -437,73 +266,34 @@ export function film(
   document.addEventListener('study-visibility', visibility);
   const invalidate = animate(
     {
+      prepare: () => {
+        if (effect.first) effect.first(time);
+        else pose(time);
+        return warm(renderer, scene, camera, composer.renderTarget2);
+      },
       setDrawingBufferSize: (w, h, ratio) => {
         renderer.setDrawingBufferSize(w, h, ratio);
         // Composer uses physical pixels at its initial scale of one.
         composer.setSize(canvas.width, canvas.height);
-        renderedTime = undefined;
-        savedFrame = -1;
+        effect.refresh?.();
       },
       render: () => {
-        if (lens.uniforms.darkness!.value === 1) {
-          renderer.clear();
-          return;
-        }
-        if (incoming && time > fadeStart) {
-          const speed = train ? 1.1 / loopOverlap : 1;
-          if (time >= fadeEnd) {
-            // Once the tape clears, render just the live cabin up to the wrap.
-            paint((time - duration) * speed);
-            composer.render();
-            return;
-          }
-          // Reuse each 24 fps cabin frame while rain and tape distortion run at display rate.
-          const frame = Math.floor((time - fadeStart) * 24);
-          if (!train || frame !== savedFrame || savedReducedMotion !== reducedMotion.matches) {
-            const sample = train ? fadeStart + frame / 24 : time;
-            paint((sample - duration) * speed);
-            incoming.enabled = true;
-            lens.enabled = false;
-            composer.renderToScreen = false;
-            composer.render();
-            composer.renderToScreen = true;
-            lens.enabled = true;
-            incoming.enabled = false;
-            savedFrame = frame;
-            savedReducedMotion = reducedMotion.matches;
-          }
-        }
-        const sampleTime = hold ? hold(time) : time;
-        if (hold && sampleTime === renderedTime) {
-          lens.render(renderer, composer.writeBuffer, composer.readBuffer, 0, false);
-          return;
-        }
-        paint(sampleTime);
+        if (effect.render) return effect.render(time, lens);
+        pose(time);
         composer.render();
-        renderedTime = sampleTime;
       },
     },
     scene,
     camera,
     (_dt, wallSeconds) => {
-      if (playing) {
-        time = repeat ? (time + wallSeconds) % duration : Math.min(duration, time + wallSeconds);
-        if (!repeat && time >= duration) playing = false;
-      }
+      if (playing) time = (time + wallSeconds) % duration;
       if (Math.abs(seek.valueAsNumber - time) >= 0.025) seek.value = String(time);
       const label = time >= duration ? 'Replay' : playing ? 'Pause' : 'Play';
       if (play.textContent !== label) play.textContent = label;
       setReadout(clock(time) + ' / ' + runtime);
-      const dissolve = incoming ? T.MathUtils.smoothstep(time, fadeStart, fadeEnd) : 0;
-      const burst = train && dissolve > 0 && !reducedMotion.matches ? tapeBurst(time - fadeStart) : 0;
-      lens.uniforms.burst!.value = burst;
-      lens.uniforms.dissolve!.value = dissolve === 1 ? 0 : dissolve;
-      lens.uniforms.time!.value = repeat ? time % duration : time;
-      const darkness = blackout?.(time) ?? 0;
-      lens.uniforms.darkness!.value = darkness;
-      // Pausing in the dark must leave the transport controls accessible.
-      if (overlay) overlay.style.opacity = playing && darkness > 0 ? String(1 - darkness) : '';
-      sound.update(time, playing && darkness < 1, dissolve, burst);
+      lens.uniforms.time!.value = time % duration;
+      effect.update?.(time, playing);
+      sound.update(time, playing);
     },
     6,
     () => playing,

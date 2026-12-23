@@ -25,7 +25,7 @@ import {
   tex,
   webgl,
 } from '../shared/studio';
-import { surface, wetFloor } from '../shared/film';
+import { surface, wetFloor } from './ground';
 import { smoothEdges, warm } from '../../shared/runtime/quality';
 import { surfaces } from './surfaces';
 import { separateCrowd, reserveLanding } from './crowd';

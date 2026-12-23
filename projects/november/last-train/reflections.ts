@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 import * as T from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
-import { random, tex } from './runtime/studio';
+import { random, tex } from '../shared/studio';
 
 // Reflection cameras see just one set of objects. Neither mirror can render the other.
 export function reflection(

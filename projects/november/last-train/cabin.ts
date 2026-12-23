@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 import * as T from 'three';
 import { fittings, tubing } from './fittings';
-import { box, lamp, material, mesh, point, smooth } from './runtime/studio';
-import { downlight } from './runtime/film';
+import { box, lamp, material, mesh, point, smooth } from '../shared/studio';
+import { downlight } from '../shared/film';
 import { batch, finish } from './surfaces';
 import { passengerDisplay, doorStripe, travel, warning } from './signage';
 import { glass } from './reflections';

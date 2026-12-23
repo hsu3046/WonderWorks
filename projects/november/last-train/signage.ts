@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 import * as T from 'three';
-import { tex, random } from './runtime/studio';
+import { tex, random } from '../shared/studio';
 
 type Context = CanvasRenderingContext2D;
 const ink = '#151a22',

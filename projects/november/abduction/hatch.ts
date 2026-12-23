@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc. (https://www.aib.vote)
 import * as T from 'three';
-import { mesh } from './runtime/studio';
+import { mesh } from '../shared/studio';
 
 export const aperture = 1.78;
 const sill = -1.05;

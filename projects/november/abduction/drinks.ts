@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc. (https://www.aib.vote)
 import * as T from 'three';
-import { mesh, random, tex } from './runtime/studio';
+import { mesh, random, tex } from '../shared/studio';
 
 // Each row of the profile gives height, half width and half depth relative to the base.
 const profiles = {

@@ -16,4 +16,4 @@ The simulation uses a 120 Hz local arcade model. Contact at the front and rear o
 
 With Node 24 or later, run `npm ci`, `npm test` and `npm run build` from `projects/november/whiteout`. Serve `dist/` over HTTP or use `npm run dev` for development.
 
-The local `runtime/` contains the rendering, input and reference viewer helpers used by Whiteout. The standalone build does not depend on the other November studies or register a gallery entry.
+The rendering, input and reference viewer helpers come from `../shared/`, which every November study uses. The standalone build needs that folder and `projects/shared/`, and does not register a gallery entry.

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 import * as T from 'three';
-import { box, lamp, material, oval, point, random, rod, smooth } from './runtime/studio';
-import { downlight, shaft } from './runtime/film';
+import { box, lamp, material, oval, point, random, rod, smooth } from '../shared/studio';
+import { downlight, shaft } from '../shared/film';
 import { batch, finish } from './surfaces';
 import { carriage } from './carriage';
 import { flood } from './reflections';

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc. (https://www.aib.vote)
 import * as T from 'three';
-import { box, lamp, material, mesh, random, smooth } from './runtime/studio';
+import { box, lamp, material, mesh, random, smooth } from '../shared/studio';
 import { batch, weather } from './finish';
 import { glow } from './roadside';
 import { cattle } from './cow';

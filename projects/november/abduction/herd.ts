@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc. (https://www.aib.vote)
 import * as T from 'three';
-import { smooth, tex } from './runtime/studio';
+import { smooth, tex } from '../shared/studio';
 import type { Section } from './cow';
 
 // World x/z, heading, scale, grazing depth, coat tint. Leave the beam at (26, 4) clear.

@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 import * as T from 'three';
-import { daylight, mesh, run, smooth } from './runtime/studio';
-import { film, track } from './runtime/film';
+import { daylight, mesh, run, smooth } from '../shared/studio';
+import { film, track } from '../shared/film';
 import { paving } from './finish';
 import { encounter } from './encounter';
-import { blackout, duration, escape, opening, sceneTime } from './escape';
+import { blackout, duration, escape, opening } from './escape';
+import { blink } from './blink';
 import { station } from './station';
 import { roadside } from './roadside';
 import pasture from './pasture.webp';
@@ -71,11 +72,21 @@ run(async () => {
     [65, 9.61, 1.63, 6.45, 27, 4.75, 4],
     [70, 10.32, 1.68, 10.32, 8.86, 2.91, -1.6],
   ]);
-  film(
-    scene,
-    camera,
+  film(scene, camera, {
     duration,
-    (t) => {
+    exposure: 0.92,
+    bloom: 0.12,
+    grain: 0.032,
+    effect: blink,
+    sound: {
+      score: new URL('./score.mp3', import.meta.url).href,
+      cutoff: 1500,
+      at(t) {
+        const pressure = Math.max(0, 1 - Math.abs(t - 57) / 9);
+        return { hum: 47 + pressure * 53 + 2 * Math.sin(t * 0.43), air: 0.52 + pressure * 0.8, muted: blackout(t) >= 1 };
+      },
+    },
+    paint(t) {
       const focus = smooth(57.85, 60.32, t) * (1 - smooth(62.24, 64.32, t));
       move(t < 1 ? t * t * (2 - t) : Math.min(t, 65));
       camera.rotateX(0.192 * focus + 0.084 * smooth(62.23, 63.36, t) * (1 - smooth(63.36, 65.47, t)));
@@ -98,7 +109,5 @@ run(async () => {
       sky.material.uniforms.clock!.value = (Math.sin(phase) * duration) / (2 * Math.PI);
       playEncounter(t);
     },
-    blackout,
-    sceneTime,
-  );
+  });
 });

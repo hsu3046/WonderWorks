@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc. (https://www.aib.vote)
 import * as T from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
-import { material, mesh, random, tex } from './runtime/studio';
+import { material, mesh, random, tex } from '../shared/studio';
 
 // Tileable height, aggregate and fine grain. Share the same field across the
 // paving, peeling enamel and cloud layers without fetching any image assets.
