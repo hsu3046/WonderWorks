@@ -22,6 +22,12 @@ The starter uses TypeScript, Vite, Three.js and WebGL 2. It shares the gallery's
 
 ## Runtime
 
+`projects/shared/runtime/quality.ts` holds what every Three.js work needs for a clean first frame, whether or not it uses the stage below.
+
+- `smoothEdges(composer)` multisamples the composer buffer that holds the scene. The canvas's own `antialias` never reaches that buffer. Screens up to 650px wide keep their frame rate and skip it.
+- `await warm(renderer, scene, camera, target)` compiles the shaders and draws the scene once without blocking the page. Set the camera and visibility of the first frame before calling it, and do not draw until it resolves. `target` is the buffer the scene is drawn into: a program built for the canvas is not reused for a buffer.
+- `await compile(...)` does the first half only. Use it while geometry is still being replaced, then draw each buffer once and `await settled(gl)`. Golden Temple does this.
+
 `projects/shared/runtime/stage.ts` owns the draw loop, adaptive resolution, pointer and keyboard input, speed, reset, reduced motion, visibility, guide suspension and resource cleanup. The artwork receives a scene, camera, renderer and abort signal. It returns an update function taking elapsed seconds, delta seconds and input. Listen for abort to release artwork-specific resources. The gallery supplies shared Phosphor controls, guide, fullscreen and focus restoration. Standalone pages keep accessible text labels. The optional assets and effects modules provide model and texture loading, scene-local caching, atmospheric light, fog and particles.
 
 Ocean Shoal, Pendulum, Afterglow and Kyoto require WebGPU for live rendering. The gallery starts their original code by default. If WebGPU is missing or the renderer reports failure, it plays the existing silent 30-second recording with native controls and the original aspect ratio. The guide links to the recording. Use `?renderer=recording` on the work URL to check playback. Never record this fallback as the source of a new preview.
