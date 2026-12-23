@@ -1,0 +1,46 @@
+# SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# A newer push to the same pull request replaces the run in progress. Runs on main always finish.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Check and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: projects/*/package-lock.json
+      - name: Install dependencies
+        id: setup
+        run: npm run setup
+      - name: Registry and credits
+        run: npm run check:registry && node scripts/credits.mjs
+      - name: Types and tests
+        run: npm run check
+      # Runs even when a test fails, so one push reports both kinds of problem.
+      - name: Build and check the site
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: npm run build
+      - name: Preview films
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: |
+          command -v ffprobe || { sudo apt-get update -q; sudo apt-get install -yq --no-install-recommends ffmpeg; }
+          npm run check:previews
