@@ -15,7 +15,7 @@ Following the user's height/density correction, all six shrubs now form one over
 - Original:56 material parts,1,867,866 triangles,56,949,308bytes; source file unchanged.
 - Blender5.2.2: isolated source/preparation scenes; open gazebo scene and its view restored.
 - Near LOD:11,379triangles; Far LOD:3,489triangles. Normalized sprig height1.
-- Packed `public/models/azalea-garden-v1.glb`:2,727,532bytes, two merged meshes sharing padded2048px WebP color/normal atlases. Scalar roughness; no unnecessary roughness texture.
+- Packed `assets/models/azalea-garden-v1.glb`:2,727,532bytes, two merged meshes sharing padded2048px WebP color/normal atlases. Scalar roughness; no unnecessary roughness texture.
 - `scripts/prepare-azalea.py` imports into an isolated scene if missing and prepares both levels. It deliberately refuses to rebuild over an existing prepared scene.
 - To reproduce, execute that script with `__file__` set to its absolute path in Blender. Select scene `AI_Azalea_Web_20260930`, export named parents `AI_Azalea_Near` and `AI_Azalea_Far` (children included) into `docs/validation/azalea/near.glb` and `far.glb`. Restore the prior scene. Run `python3 projects/pond/scripts/pack-azalea.py` with Pillow available.
 

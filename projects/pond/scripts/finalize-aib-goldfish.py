@@ -35,7 +35,7 @@ try:
     bpy.ops.object.select_all(action='DESELECT')
     for obj in objects: obj.select_set(True)
     scene.view_layers[0].objects.active = objects[0]
-    outpath = Path('/Users/yuhitomi/Documents/Antigravity/Wonderworks/projects/pond/public/models/aib-goldfish-v5.glb')
+    outpath = Path('/Users/yuhitomi/Documents/Antigravity/Wonderworks/projects/pond/assets/models/aib-goldfish-v5.glb')
     bpy.ops.export_scene.gltf(filepath=str(outpath), export_format='GLB', use_selection=True, use_active_scene=True,
         export_animations=False, export_morph=False, export_yup=True, export_apply=True,
         export_cameras=False, export_lights=False, export_copyright='© 2026 AIB Inc. https://www.aib.vote')

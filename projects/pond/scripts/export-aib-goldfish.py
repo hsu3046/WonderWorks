@@ -11,7 +11,7 @@ from mathutils import Matrix, Vector
 
 scene = bpy.data.scenes['AI_Pond_Goldfish_v5_Export']
 original_scene = bpy.context.window.scene
-folder = Path('/Users/yuhitomi/Documents/Antigravity/Wonderworks/projects/pond/public/models')
+folder = Path('/Users/yuhitomi/Documents/Antigravity/Wonderworks/projects/pond/assets/models')
 output = folder / 'aib-goldfish-v5.glb'
 assert not output.exists(), 'Refuse to overwrite a previous export'
 try:

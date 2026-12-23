@@ -1,5 +1,7 @@
 # Animal model credits
 
+The pond loads only the models beside this file. Source models and earlier studies named below are in the repository under `projects/pond/assets/models` and are not part of the website.
+
 ## Kiboon Momiji maple foliage
 
 The pond's maple foliage uses AIB Inc.'s original Blender-authored Momiji v7

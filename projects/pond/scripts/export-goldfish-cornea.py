@@ -7,7 +7,7 @@ from pathlib import Path
 from mathutils import Matrix, Vector
 scene = bpy.data.scenes['AI_Pond_EyeRepair_20260930']
 previous = bpy.context.window.scene
-folder = Path('/Users/yuhitomi/Documents/Antigravity/Wonderworks/projects/pond/public/models')
+folder = Path('/Users/yuhitomi/Documents/Antigravity/Wonderworks/projects/pond/assets/models')
 output = folder / 'aib-goldfish-v5-cornea.glb'
 assert not output.exists(), 'Do not overwrite an earlier cornea export'
 try:

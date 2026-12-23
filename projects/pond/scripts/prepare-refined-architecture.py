@@ -31,6 +31,6 @@ for name, output in [('Wooden_Bridge_Refined', 'wooden-bridge-refined-v1'), ('Wo
     header = json.dumps(gltf, separators=(',', ':')).encode()
     header += b' ' * (-len(header) % 4); packed.extend(b'\0' * (-len(packed) % 4))
     result = struct.pack('<III', 0x46546c67, 2, 28+len(header)+len(packed)) + struct.pack('<II', len(header), 0x4e4f534a) + header + struct.pack('<II', len(packed), 0x004e4942) + packed
-    target = root / 'projects/pond/public/models' / (output + '.glb')
+    target = root / 'projects/pond/assets/models' / (output + '.glb')
     target.write_bytes(result)
     print(f'{source.name}: {len(raw)} -> {len(result)} bytes; geometry unchanged')
