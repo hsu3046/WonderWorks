@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 import shader from './drive.wgsl?raw';
 import {forest, maskBytes, maskMipLevels, treeVisibility, vertexFloats, type Batch} from './forest';
-import {camera, canopyLight, halton, instruments, lap, renderSize, speed, steering, suspension, type View} from './route';
+import {camera, canopyLight, halton, instruments, lap, renderSize,shadowAngle, speed, steering, suspension, type View} from './route';
 import {duration} from '../time';
 
 const layouts: GPUVertexBufferLayout[] = [
@@ -186,7 +186,7 @@ async function prepare(canvas:HTMLCanvasElement,device:GPUDevice,signal:AbortSig
   }
   let surfaces:ReturnType<typeof targets>|undefined;
   let previous:number[]|undefined;
-  let sunAngle=-1,sequence=0,oldTime=-1;
+  let sunAngle=-1,castAngle=-1,sequence=0,oldTime=-1;
   function draw(view:View,scale:number,reset:boolean){
     const w=canvas.clientWidth,h=canvas.clientHeight;
     if(!w||!h)return;
@@ -196,15 +196,21 @@ async function prepare(canvas:HTMLCanvasElement,device:GPUDevice,signal:AbortSig
       surfaces=targets(width,height);
       reset=true;
     }
-    const lightChanged=sunAngle!==view.sun;
+    // The atlas and its lookup share one stepped angle. Shading, sky and the
+    // visible sun keep following the exact one.
+    const cast=shadowAngle(view.sun);
+    const relight=cast!==castAngle;
+    // Playback turns the sun by a few hundredths of a degree per frame. Only a
+    // jump makes the preceding frames useless.
+    const jumped=Math.abs(sunAngle-view.sun)>1;
     // Rebase history across a lap. Preserve the shutter and temporal samples
     // at this boundary just like any two consecutive frames.
     const wrapped=oldTime>view.time&&view.time+duration-oldTime<.15;
-    if(reset||lightChanged||(!wrapped&&Math.abs(view.time-oldTime)>.15)){previous=undefined;sequence=0;}
+    if(reset||jumped||(!wrapped&&Math.abs(view.time-oldTime)>.15)){previous=undefined;sequence=0;}
     if(wrapped&&previous){previous[2]-=lap;previous[3]-=duration;}
     const theta=view.sun*Math.PI/180;
     const ride=suspension(view.time);
-    const params=[-.4116*Math.cos(theta),Math.sin(theta),.911*Math.cos(theta),Math.tan(theta),
+    const params=[-.4116*Math.cos(theta),Math.sin(theta),.911*Math.cos(theta),Math.tan(cast*Math.PI/180),
       width,height,previous?1:0,compact?10:18,light(view.time),steering(view.time),lap,duration,...instruments(view.time,ride)];
     const current=camera(view,false,w/h,ride);
     const j=sequence%8+1;
@@ -217,7 +223,7 @@ async function prepare(canvas:HTMLCanvasElement,device:GPUDevice,signal:AbortSig
     device.queue.writeBuffer(mirror.buffer,0,new Float32Array([...back,...back,...params]));
     const encoder=device.createCommandEncoder();
     const z=speed*view.time;
-    if(lightChanged){
+    if(relight){
       fullscreen(encoder,environment,pipes.panorama,panoramaGroup);
       const pass=begin(encoder,undefined,atlas);
       pass.setPipeline(pipes.shadow);pass.setBindGroup(0,shadowGroup);
@@ -233,14 +239,14 @@ async function prepare(canvas:HTMLCanvasElement,device:GPUDevice,signal:AbortSig
       pass.setPipeline(pipes.sky);pass.setBindGroup(0,group.sky);
       pass.draw(3);pass.end();
     }
-    if(view.time!==oldTime||lightChanged||!previous)renderView(rear,rearZ,true);
+    if(view.time!==oldTime||sunAngle!==view.sun||!previous)renderView(rear,rearZ,true);
     renderView(surfaces.source,surfaces.depth,false);
     const frame=surfaces.views[sequence%2];
     fullscreen(encoder,frame.target,pipes.resolve,frame.resolve);
     frame.mip(encoder);
     fullscreen(encoder,display.getCurrentTexture().createView(),pipes.optics,frame.optics);
     device.queue.submit([encoder.finish()]);
-    previous=current;sunAngle=view.sun;oldTime=view.time;sequence++;
+    previous=current;sunAngle=view.sun;castAngle=cast;oldTime=view.time;sequence++;
   }
   return {draw};
 }

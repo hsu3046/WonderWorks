@@ -197,6 +197,7 @@ struct Raster {
 fn rotate(v:vec3f,r:vec2f)->vec3f{
   return vec3f(v.x*r.x-v.z*r.y,v.y,v.x*r.y+v.z*r.x);
 }
+// sun.w is the tangent of the stepped angle used to draw the atlas, not of sun.y.
 fn shadowUV(p:vec3f)->vec3f{
   let u=dot(p.xz,vec2f(.911,.4116));
   let z=dot(p.xz,vec2f(-.4116,.911));

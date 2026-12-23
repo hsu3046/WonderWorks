@@ -9,14 +9,17 @@ import {MeshoptEncoder as encoder} from '../../fish/node_modules/meshoptimizer/m
 import {MeshoptDecoder as decoder} from '../../fish/node_modules/meshoptimizer/meshopt_decoder.mjs';
 import {MeshoptSimplifier as simplifier} from '../../fish/node_modules/meshoptimizer/meshopt_simplifier.js';
 await Promise.all([encoder.ready,decoder.ready,simplifier.ready]);
-const base=new URL('../public/models/',import.meta.url),temp=await fs.mkdtemp(path.join(os.tmpdir(),'pond-opt-'));
+// Originals and studies stay in assets/models. Only models the pond loads are public.
+const originals=new URL('../assets/models/',import.meta.url),shipped=new URL('../public/models/',import.meta.url);
+const live=new Set(['wooden-bridge-refined-v1','wooden-gazebo-refined-v1','montane-frog-hopping','monarch-butterfly','hydrangea-garden-v1','azalea-garden-v1']);
+const temp=await fs.mkdtemp(path.join(os.tmpdir(),'pond-opt-'));
 const stats=[];
 function parse(bytes){const len=bytes.readUInt32LE(12);return {json:JSON.parse(bytes.subarray(20,20+len)),bin:bytes.subarray(28+len)};}
 function glb(json,bin){let j=Buffer.from(JSON.stringify(json));j=Buffer.concat([j,Buffer.alloc((4-j.length%4)%4,32)]);bin=Buffer.concat([bin,Buffer.alloc((4-bin.length%4)%4)]);const h=Buffer.alloc(20);h.writeUInt32LE(0x46546c67);h.writeUInt32LE(2,4);h.writeUInt32LE(28+j.length+bin.length,8);h.writeUInt32LE(j.length,12);h.writeUInt32LE(0x4e4f534a,16);const b=Buffer.alloc(8);b.writeUInt32LE(bin.length);b.writeUInt32LE(0x004e4942,4);return Buffer.concat([h,j,b,bin]);}
 const sizes={5121:1,5123:2,5125:4,5126:4},components={SCALAR:1,VEC2:2,VEC3:3,VEC4:4,MAT4:16};
 function accessorData(j,views,index){const a=j.accessors[index],v=j.bufferViews[a.bufferView],bytes=views[a.bufferView],size=sizes[a.componentType]*components[a.type],stride=v.byteStride||size,out=Buffer.alloc(a.count*size);for(let i=0;i<a.count;i++)bytes.copy(out,i*size,(a.byteOffset||0)+i*stride,(a.byteOffset||0)+i*stride+size);return out;}
 async function optimize(file,{flower,near=false,target}={}){
- const original=await fs.readFile(new URL(file+'.glb',base));const {json:j,bin}=parse(original);
+ const original=await fs.readFile(new URL(file+'.glb',originals));const {json:j,bin}=parse(original);
  let views=j.bufferViews.map(v=>Buffer.from(bin.subarray(v.byteOffset||0,(v.byteOffset||0)+v.byteLength)));
  if(flower){
   const node=j.nodes.find(n=>n.name===flower+(near?'Near':'Far'));if(!node)throw Error('Missing flower node');
@@ -69,7 +72,7 @@ async function optimize(file,{flower,near=false,target}={}){
  for(const img of j.images||[])img.bufferView=viewMap.get(img.bufferView);
  j.bufferViews=outViews;j.buffers=[{byteLength:offset},{byteLength:fallback,extensions:{EXT_meshopt_compression:{fallback:true}}}];
  j.extensionsUsed=[...new Set([...(j.extensionsUsed||[]),'EXT_meshopt_compression'])];j.extensionsRequired=[...new Set([...(j.extensionsRequired||[]),'EXT_meshopt_compression'])];
- const name=flower?`${flower.toLowerCase()}-${near?'near':'far'}-v2`:`${file}-packed-v1`,out=glb(j,Buffer.concat(chunks));await fs.writeFile(new URL(name+'.glb',base),out);stats.push({file:name,before:original.length,after:out.length});console.log(name,original.length,'→',out.length);
+ const name=flower?`${flower.toLowerCase()}-${near?'near':'far'}-v2`:`${file}-packed-v1`,out=glb(j,Buffer.concat(chunks));await fs.writeFile(new URL(name+'.glb',live.has(file)?shipped:originals),out);stats.push({file:name,before:original.length,after:out.length});console.log(name,original.length,'→',out.length);
 }
 try{
  for(const file of ['wooden-bridge-refined-v1','wooden-gazebo-refined-v1','montane-frog-hopping','aib-goldfish-v5','aib-goldfish-v5-cornea','monarch-butterfly','jikin-neutral-v1','tosakin','ryukin','shubunkin'])await optimize(file);

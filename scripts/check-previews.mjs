@@ -4,6 +4,7 @@ import {execFileSync} from 'node:child_process';
 import {readFileSync,readdirSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {projects} from '../projects/gallery/src/catalog.ts';
+import {fingerprint,sourceOf} from '../projects/gallery/scripts/card-source.mjs';
 
 const dir=resolve(import.meta.dirname,'../projects/gallery/public/media/previews');
 const variants=projects.flatMap(p=>p.variants);
@@ -52,7 +53,10 @@ const formats=new Map([
   ['whiteout.mp4',[12,30]],
 ]);
 assert.deepEqual(readdirSync(dir).filter(f=>f.endsWith('.mp4')).sort(),files.toSorted());
-let size=0;
+const cards=resolve(dir,'../cards');
+assert.deepEqual(readdirSync(cards).filter(f=>f.endsWith('.mp4')).sort(),files.toSorted(),
+  'Run node projects/gallery/scripts/encode-cards.mjs');
+let size=0,cardSize=0;
 for(const name of files){
   const file=resolve(dir,name);
   const {streams}=JSON.parse(execFileSync('ffprobe',['-v','error','-of','json','-show_streams',file]));
@@ -67,5 +71,15 @@ for(const name of files){
   const moov=data.indexOf('moov');
   assert.ok(moov>0&&moov<data.indexOf('mdat'),name+' must support fast start');
   size+=data.length;
+  const card=resolve(cards,name);
+  const small=JSON.parse(execFileSync('ffprobe',['-v','error','-of','json','-show_streams',card])).streams;
+  assert.equal(small.length,1,name);
+  assert.deepEqual([small[0].codec_name,small[0].width,small[0].height,small[0].avg_frame_rate,+small[0].nb_frames],
+    ['h264',720,480,fps+'/1',fps*seconds],'Card '+name);
+  assert.equal(sourceOf(card),fingerprint(file),name+' changed. Run node projects/gallery/scripts/encode-cards.mjs');
+  const bytes=readFileSync(card),start=bytes.indexOf('moov');
+  assert.ok(start>0&&start<bytes.indexOf('mdat'),'Card '+name+' must support fast start');
+  assert.ok(bytes.length<4_500_000,'Card '+name+' is too heavy for the grid');
+  cardSize+=bytes.length;
 }
-console.log(projects.length,'works,',files.length,'silent previews,',(size/1048576).toFixed(1),'MiB');
+console.log(projects.length,'works,',files.length,'silent previews,',(size/1048576).toFixed(1),'MiB, cards',(cardSize/1048576).toFixed(1),'MiB');

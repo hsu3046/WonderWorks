@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 import {readFile,access,readdir} from 'node:fs/promises';
-import {resolve} from 'node:path';
+import {basename,resolve} from 'node:path';
 import assert from 'node:assert/strict';
 import {fishSpecies} from '../projects/pond/src/fish-species.ts';
 import {notices} from '../projects/gallery/scripts/notices.mjs';
@@ -86,6 +86,21 @@ for (const path of [
  '/media/og-wonderworks-v2.jpg', '/404.html', ...projects.map(p => p.image),
  ...variants.flatMap(v => [v.image, v.movie, v.path].filter(Boolean)),
 ]) await access(resolve(root, '.' + path));
+
+// Files cached for a year must change name with their content. A plain name can
+// look hashed when its last word has eight letters, as in dani-wordmark.png.
+const repository = resolve(root, '../../..');
+const {headers} = JSON.parse(await readFile(resolve(repository, 'vercel.json'), 'utf8'));
+const forever = new RegExp('^' + headers.find(rule => rule.headers.some(h => h.value.includes('immutable'))).source + '$');
+const authored = new Set();
+for (const project of await readdir(resolve(repository, 'projects'))) {
+ if (project === 'gallery') continue;
+ const files = await readdir(resolve(repository, 'projects', project), {recursive: true}).catch(() => []);
+ for (const file of files) if (!/(^|\/)(node_modules|dist)\//.test(file)) authored.add(basename(file));
+}
+const immutable = (await readdir(root, {recursive: true})).filter(file => forever.test('/' + file));
+assert.ok(immutable.length > 100, 'Hashed files are cached');
+for (const file of immutable) assert.ok(!authored.has(basename(file)), file + ' has a fixed name and must not be cached forever');
 
 const home = html.match(/<link rel="canonical" href="([^"]+)"/)?.[1];
 assert.ok(home, 'Gallery canonical is present');

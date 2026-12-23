@@ -131,6 +131,13 @@ export function renderSize(w:number,h:number,dpr:number,scale:number,compact:boo
   const fit=(n:number)=>max(2,2*Math.round(n*factor/2));
   return [fit(w),fit(h)] as const;
 }
+// The sun climbs through every lap, but redrawing every tree into the shadow
+// atlas for each tiny step would cost more than the visible scene. One step
+// moves a shadow cast from 100 m by less than one atlas texel. Rounding, unlike
+// a running threshold, gives the same shadows after a seek.
+export const shadowStep=.04;
+export const shadowAngle=(sun:number)=>Math.round(sun/shadowStep)*shadowStep;
+
 export interface View { time: number; yaw: number; pitch: number; sun: number }
 export function camera(view: View, rear = false, ratio=aspect, ride=suspension(view.time)) {
   const t = view.time, z = t*speed;

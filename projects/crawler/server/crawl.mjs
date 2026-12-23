@@ -4,10 +4,14 @@ import { isIP } from 'node:net';
 import http from 'node:http';
 import https from 'node:https';
 import { createBrotliDecompress, createGunzip, createInflate } from 'node:zlib';
+import { createLimiter, fromThisSite, visitorAddress } from './guard.mjs';
 
 const MAX_BYTES = 1_500_000;
 const MAX_REDIRECTS = 3;
 const TIMEOUT = 12_000;
+// The CDN answers repeat requests for a page at the same view size.
+const SHARED = 'public, max-age=0, s-maxage=3600, stale-while-revalidate=86400';
+const takeTurn = createLimiter();
 let inFlight = 0;
 
 export class CrawlError extends Error {
@@ -145,18 +149,24 @@ export async function crawl(input, options = {}) {
 }
 
 export async function handleCrawl(request, options = {}) {
-  const json = (data, status = 200) => Response.json(data, { status, headers: {
+  const json = (data, status = 200, headers = {}) => Response.json(data, { status, headers: {
     'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff',
-    'Content-Security-Policy': "default-src 'none'", 'Referrer-Policy': 'no-referrer',
+    'Content-Security-Policy': "default-src 'none'", 'Referrer-Policy': 'no-referrer', ...headers,
   } });
   if (request.method !== 'GET') return json({ error: 'GET 요청만 사용할 수 있습니다.' }, 405);
-  if (request.headers.get('sec-fetch-site') === 'cross-site') return json({ error: '이 앱에서 주소를 입력해 주세요.' }, 403);
+  if (!fromThisSite(request)) return json({ error: 'Open Web Crawler and enter an address there.' }, 403);
+  const visitor = visitorAddress(request.headers);
+  const wait = visitor ? (options.takeTurn ?? takeTurn)(visitor) : 0;
+  if (wait) return json({ error: `That was a lot of pages. Try again in ${wait} seconds.` }, 429, { 'Retry-After': String(wait) });
   if (inFlight >= 4) return json({ error: '크롤러가 모두 탐색 중입니다. 잠시 후 다시 시도해 주세요.' }, 429);
   inFlight++;
+  let host;
   try {
     const params = new URL(request.url).searchParams;
-    const input = normalizeUrl(params.get('url')).href;
-    let notice;
+    const address = normalizeUrl(params.get('url'));
+    const input = address.href;
+    host = address.hostname;
+    let notice, settled = true;
     if (params.get('view') === 'original') {
       try {
         const { renderSnapshot } = await import('./snapshot.mjs');
@@ -164,14 +174,19 @@ export async function handleCrawl(request, options = {}) {
       } catch (error) {
         request.signal.throwIfAborted();
         options.onRenderError?.(error);
+        // A missing renderer is permanent. Any other failure may pass, so do not share it.
+        settled = error.code === 'RENDERER_UNAVAILABLE';
         notice = error.code === 'RENDERER_UNAVAILABLE'
           ? '원본 디자인을 불러올 수 없어 본문 보기로 표시합니다.'
           : '이 페이지의 원본 디자인을 가져오지 못해 본문 보기로 표시합니다.';
       }
     }
-    return json({ ...await crawl(input, { signal: request.signal }), view: 'reader', notice });
+    const page = await (options.crawl ?? crawl)(input, { signal: request.signal });
+    return json({ ...page, view: 'reader', notice }, 200, settled ? { 'Cache-Control': SHARED } : {});
   }
   catch (error) {
+    // The host is enough to diagnose a failure. Paths, queries and visitors stay out.
+    if (host && !request.signal.aborted) options.onFailure?.({ host, reason: error.name, status: error.status ?? 502, code: error.cause?.code ?? error.code });
     return json({ error: error instanceof CrawlError ? error.message : error.name === 'AbortError' || error.name === 'TimeoutError'
       ? '페이지 응답 시간이 초과되었습니다. 다른 주소로 시도해 주세요.'
       : '사이트에 연결할 수 없습니다. 주소를 확인하거나 샘플을 사용해 주세요.' }, error instanceof CrawlError ? error.status : 502);

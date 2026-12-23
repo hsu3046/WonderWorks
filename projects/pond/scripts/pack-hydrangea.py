@@ -8,7 +8,7 @@ from PIL import Image
 import io,json,re,struct,math
 ROOT=Path(__file__).resolve().parents[3]
 WORK=ROOT/'docs/validation/hydrangea'
-OUT=ROOT/'projects/pond/public/models/hydrangea-garden-v1.glb'
+OUT=ROOT/'projects/pond/assets/models/hydrangea-garden-v1.glb'
 def read(path):
  raw=path.read_bytes();length=struct.unpack_from('<I',raw,12)[0]
  return json.loads(raw[20:20+length]),raw[28+length:]

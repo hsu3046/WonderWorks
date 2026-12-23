@@ -2,7 +2,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {camera, canopyLight, center, elevation, ground, instruments, joints, lap, nativeCenter, nativeGround, renderSize, speed, steering, suspension, wheelbase} from '../src/live/route.ts';
+import {camera, canopyLight, center, elevation, ground, instruments, joints, lap, nativeCenter, nativeGround, renderSize, shadowAngle, speed, steering, suspension, wheelbase} from '../src/live/route.ts';
 import {detailDistance, forest, maskBytes, maskMipLevels, treeVisibility, vertexFloats} from '../src/live/forest.ts';
 
 const bytes=readFileSync(new URL('../public/valley.bin',import.meta.url));
@@ -197,4 +197,17 @@ test('All instanced batches have bounded indices and sorted depth ranges for cul
     for(let i=10;i<instances.length;i+=8)assert.ok(instances[i]>=instances[i-8]);
   }
   assert.ok(bytes<24*1024*1024);
+});
+
+test('A moving sun redraws the shadow atlas in small, repeatable steps',()=>{
+  const sun=t=>elevation+4.1*Math.sin(2*Math.PI*t/40);
+  let redraws=0;
+  for(let i=1;i<=2400;i++){
+    const angle=sun(i/60);
+    assert.ok(Math.abs(shadowAngle(angle)-angle)<=.02+1e-9);
+    if(shadowAngle(angle)!==shadowAngle(sun((i-1)/60)))redraws++;
+  }
+  // 16.4 degrees of travel in .04 degree steps, instead of all 2400 frames.
+  assert.ok(redraws>350&&redraws<=412,redraws+' redraws');
+  assert.equal(shadowAngle(sun(14)),shadowAngle(sun(14)));
 });

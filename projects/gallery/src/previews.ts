@@ -11,9 +11,15 @@ type Entry = {
  timer?:number;
 };
 
+// The grid plays 720 x 480 copies made by scripts/encode-cards.mjs.
+const cardClip=(movie:string)=>movie.replace('/media/previews/','/media/cards/');
+
 export function createPreviews(){
  const entries=new Map<Element,Entry>();
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+ const network=(navigator as Navigator & {connection?:{saveData?:boolean}}).connection;
+ // Posters only, unless a visitor starts a clip by hand.
+ const quiet=()=>reduced.matches||network?.saveData===true;
  let suspended=false;
  function release(e:Entry){
   clearTimeout(e.timer);
@@ -51,7 +57,7 @@ export function createPreviews(){
     e.failures=0;
     e.host.classList.add('video-ready');
    });
-   video.src=e.variant.movie;
+   video.src=cardClip(e.variant.movie);
    e.host.append(video);
   }
   e.timer=window.setTimeout(fail,15000);
@@ -63,7 +69,7 @@ export function createPreviews(){
  }
  function sync(e:Entry){
   if(!e.visible||suspended||document.hidden){release(e);return;}
-  if(e.video||e.paused||reduced.matches||!e.variant.movie)return;
+  if(e.video||e.paused||quiet()||!e.variant.movie)return;
   // Skip cards that pass through the viewport during a flick.
   clearTimeout(e.timer);
   e.failures=0;
