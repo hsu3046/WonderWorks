@@ -636,6 +636,19 @@ export class Pipeline {
       {depthTest:true, depthWrite:true, depthFunc:THREE.AlwaysDepth});
   }
 
+  drawBase(scene, camera) {
+    if (!this.replay) this.prepareLayers(scene);
+    this.baseRT ??= new THREE.WebGLRenderTarget(this.w,this.h,{
+      // Resolve roof tiles and railings once per stationary view.
+      samples:4,type:THREE.HalfFloatType,depthTexture:new THREE.DepthTexture(this.w,this.h,THREE.FloatType)
+    });
+    const mask = camera.layers.mask;
+    camera.layers.set(1);
+    this.r.setRenderTarget(this.baseRT);
+    try { this.r.render(scene,camera); }
+    finally { camera.layers.mask = mask; }
+  }
+
   drawWorld(scene, camera) {
     const r = this.r;
     // A shadow refresh needs every caster. Never reuse pixels across a
@@ -648,17 +661,10 @@ export class Pipeline {
       r.render(scene,camera);
       return;
     }
-    if (!this.replay) this.prepareLayers(scene);
     const mask = camera.layers.mask;
     try {
       if (key !== this.baseKey) {
-        this.baseRT ??= new THREE.WebGLRenderTarget(this.w,this.h,{
-          // Resolve roof tiles and railings once per stationary view.
-          samples:4,type:THREE.HalfFloatType,depthTexture:new THREE.DepthTexture(this.w,this.h,THREE.FloatType)
-        });
-        camera.layers.set(1);
-        r.setRenderTarget(this.baseRT);
-        r.render(scene,camera);
+        this.drawBase(scene,camera);
         this.baseKey = key;
       }
       // Replaying depth lets moving leaves, fish and water pass behind

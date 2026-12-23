@@ -46,4 +46,7 @@ After changing indoor lighting or architecture, rebuild the local gallery and se
 
 ## Shader preparation
 
-Shaders are compiled for the buffer the scene is drawn into, through `projects/shared/runtime/quality.ts`. Preparing them for the canvas built most of them twice.
+- Shaders compile for the buffer the scene is drawn into, through `projects/shared/runtime/quality.ts`. Preparing them for the canvas built most of them twice.
+- The baked interior light is applied before compilation, because it changes the shaders of the rooms it lights.
+- `warmPreview` draws the opening view behind the loading screen, once into the moving buffer and once into the 4x buffer used while the camera rests. A shader finishes compiling at its first draw into each kind of buffer, so the first visit used to freeze for 47 seconds before the first picture and 11 seconds after it.
+- `Pipeline.drawBase` was split out of `drawWorld` for this. What it draws is unchanged.

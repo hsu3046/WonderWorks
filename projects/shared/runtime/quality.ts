@@ -35,7 +35,7 @@ export function smoothEdges(composer: EffectComposer, samples = edgeSamples(comp
 }
 
 /** Wait for the GPU without blocking the page. */
-async function settled(gl: WebGL2RenderingContext): Promise<void> {
+export async function settled(gl: WebGL2RenderingContext): Promise<void> {
   const fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
   if (!fence) return;
   gl.flush();
