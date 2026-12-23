@@ -22,14 +22,14 @@ function details(project: Project, variant: Variant) {
     name: variant.name,
     description: project.description,
     specs: project.specs,
-    lang: 'en',
+    lang: project.id === 'studio-8277' ? 'ko' : 'en',
   };
 }
 
 // Keep the button, keyboard shortcut and accessible description in sync.
 const withoutSettings = new Set([
   'watershed','kyoto','canopy','koenji','last-train','abduction','gyeongbokgung','christmas',
-  'quarantine','shabon','afterglow','whiteout','skyglider','cocoon','membrane',
+  'quarantine','shabon','afterglow','whiteout','skyglider','cocoon','membrane','studio-8277',
 ]);
 export const hasSettings = (id: string) => !withoutSettings.has(id);
 

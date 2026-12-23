@@ -266,6 +266,14 @@ export const lessons: Record<string, Lesson> = {
     'Open the selected envelope on tap. Lift a short editable note behind its front flap, keeping the text entirely in this browser.',
     'Swipe one letter at a time. If a distant envelope covers the center, sort the stack by distance from the selection.'
   ],
+  'studio-8277': [
+    'How can I show where warm air gathers in a studio and its office?',
+    'Use one floor plan for both rooms. Keep each heater and fan at the same coordinates while you switch between temperature maps at different heights.',
+    'Draw a top-down photo studio with two ceiling heaters and a smaller office with a wall heater. Leave a doorway between the rooms and show a sample temperature grid with a cool-to-warm legend. Label the data as illustrative.',
+    'Let me switch between ankle, desk and ceiling height and compare heaters alone with a fan near the office door. Animate the change between sample grids and keep the temperature scale fixed.',
+    'Add a second fan near a studio window. Draw arrows showing both fan directions and show the average change in each room, excluding walls and solid furniture.',
+    'Switch heights and check that the fan markers stay still. Switch back to heaters alone and verify that both fans disappear and the change reads zero.'
+  ],
   'lock-in-youth': [
     'How do I light a storefront at dusk?',
     'Contrast a cool street with warm pools of light behind glass. A faint moving reflection helps separate the window from the objects inside.',

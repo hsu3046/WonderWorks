@@ -42,3 +42,4 @@ Titles link to source folders. Inspiration credits identify visual references. O
 | [Night Pop-Up in Seongsu](../lock-in-youth/) | Exhibition design by [ONE DIRECTION M&C](https://onedirection.co.kr/portfolio/sk-ii-lock-in-youth-%ED%8C%9D%EC%97%85%EC%8A%A4%ED%86%A0%EC%96%B4/) | [Notes](../lock-in-youth/README.md) |
 | [Mixtape](../cassette/) | Inspired by [@ann_nnng](https://x.com/ann_nnng) | [Notes](../cassette/README.md) |
 | [The Listening Shelf](../november/cd-collection/) | Inspired by [@yixiang6688](https://x.com/yixiang6688) | [Notes](../november/cd-collection/SOURCE_NOTICE.md) |
+| [Studio 8277](../studio-8277/) | Web simulation by [AIB Inc.](https://www.aib.vote/) | [Notes](../studio-8277/SOURCE_NOTICE.md) |

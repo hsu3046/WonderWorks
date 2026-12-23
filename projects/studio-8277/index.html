@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1" />
+    <title>Studio 8277 v4 · 공간 시뮬레이션</title>
+  </head>
+  <body>
+    <canvas id="scene" aria-label="사진 스튜디오 3D 공간" tabindex="0"></canvas>
+    <div id="blueprint" hidden></div>
+    <main id="thermal" hidden></main>
+    <div id="studio-toolbar">
+      <header>
+        <div class="wordmark">
+          <svg viewBox="0 0 40 40" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2.1">
+            <circle cx="20" cy="20" r="17.7" />
+            <path id="blade" d="M20 2.4 30.2 20" />
+            <use href="#blade" transform="rotate(60 20 20)" />
+            <use href="#blade" transform="rotate(120 20 20)" />
+            <use href="#blade" transform="rotate(180 20 20)" />
+            <use href="#blade" transform="rotate(240 20 20)" />
+            <use href="#blade" transform="rotate(300 20 20)" /></svg
+          >Studio 8277
+        </div>
+        <nav class="glass">
+          <button id="walk" data-icon="view">실내</button><button id="orbit" data-icon="cube">모형</button
+          ><button id="plan" data-icon="plan">평면도</button><button id="heat" data-icon="heat">난방</button>
+        </nav>
+        <section>
+          <button id="measure" class="glass" data-icon="ruler">치수 입력</button
+          ><button id="full" aria-label="전체 화면" data-icon="full" class="glass"></button>
+        </section>
+      </header>
+      <div id="views">
+        <div id="caption"><span id="number"></span><strong></strong></div>
+        <div class="glass strip">
+          <button id="prev" aria-label="이전 시점" data-icon="left"></button>
+          <div id="shots"></div>
+          <button id="next" aria-label="다음 시점" data-icon="right"></button>
+        </div>
+      </div>
+      <div id="actions" class="glass">
+        <button id="props" data-icon="sofa">가구</button
+        ><button id="help" aria-label="조작 방법과 파일 저장" data-icon="help"></button>
+      </div>
+      <div id="zoom" class="glass">
+        <button id="minus" aria-label="축소" data-icon="minus"></button
+        ><button id="reset" aria-label="시점 초기화">100%</button
+        ><button id="plus" aria-label="확대" data-icon="plus"></button>
+      </div>
+      <div id="legend"></div>
+    </div>
+    <div id="notice" role="status" hidden></div>
+    <div id="loading">공간을 불러오는 중…</div>
+    <dialog id="dimensions">
+      <form>
+        <div class="head">
+          <h2>공간 치수</h2>
+          <button type="button" class="close" data-icon="close" aria-label="닫기"></button>
+        </div>
+        <p>
+          천장 높이 약 3.2m를 기준으로 나머지 치수를 추정했습니다. 실내 마감면을 기준으로 미터(m) 단위로
+          입력하세요.
+        </p>
+        <label class="sync"><input type="checkbox" id="linked" /> 한 치수에 맞춰 전체 비례 조정</label>
+        <div id="values"></div>
+        <p id="error" role="alert"></p>
+        <footer>
+          <button type="button" id="original">초깃값 복원</button><button class="primary">적용 및 저장</button>
+        </footer>
+      </form>
+    </dialog>
+    <dialog id="manual">
+      <div class="head">
+        <h2>둘러보기</h2>
+        <button class="close" data-icon="close" aria-label="닫기"></button>
+      </div>
+      <dl>
+        <dt>시선 · 회전</dt>
+        <dd>W·S 상하, A·D 좌우 또는 드래그</dd>
+        <dt>걷기</dt>
+        <dd>방향키 또는 바닥 클릭</dd>
+        <dt>빠르게 이동 · 회전</dt>
+        <dd>Shift 또는 Space를 누른 채 조작</dd>
+        <dt>좁은 통로</dt>
+        <dd>틈을 향해 걸으면 자동으로 옆걸음</dd>
+        <dt>확대 · 축소</dt>
+        <dd>휠 또는 두 손가락</dd>
+        <dt>시점 선택</dt>
+        <dd>1–9 또는 평면도의 번호 · 9는 AIB 사무실</dd>
+        <dt>시점 초기화</dt>
+        <dd>R 또는 배율 클릭</dd>
+        <dt>화면 요소 숨기기</dt>
+        <dd>H 또는 두 번 탭</dd>
+      </dl>
+      <h3>파일 저장</h3>
+      <p>
+        현재 치수와 가구 표시 상태를 반영합니다. GLB에는 천장이 포함되며 화면의 빛 효과와 창밖 풍경은 제외됩니다.
+      </p>
+      <div id="exports">
+        <button id="glb" class="primary">3D 모델 · GLB</button><button id="json">치수 저장</button
+        ><button id="import">불러오기</button><input type="file" accept=".json" hidden />
+      </div>
+      <small>© 2026 AIB Inc. · www.aib.vote · GPL v3</small>
+    </dialog>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

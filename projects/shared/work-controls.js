@@ -157,6 +157,8 @@ const observed=new WeakSet();
 function bind(button) {
   // Tour navigation already includes inline SVG arrows.
   if(work==='lock-in-youth' && button.closest('nav'))return;
+  // Studio navigation and zoom already supply their own icons and labels.
+  if(work==='studio-8277' && button.closest('#studio-toolbar'))return;
   // Aquarium already owns its SVG controls and state labels.
   if(work==='aquarium' && button.closest('#tank-controls'))return;
   if(button.id==='sound' && button.querySelector('svg'))return;

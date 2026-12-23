@@ -1,0 +1,514 @@
+* {
+  box-sizing: border-box;
+}
+:root {
+  font-family: 'Helvetica Neue', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+  color: #272523;
+  --gap: clamp(18px, 2.25vw, 42px);
+}
+body {
+  margin: 0;
+  background: #e7e5df;
+}
+body,
+html {
+  overflow: hidden;
+  width: 100%;
+  height: 100%;
+}
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+button {
+  border: 0;
+  background: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 13px;
+  height: 40px;
+  cursor: pointer;
+  border-radius: 30px;
+  font-size: 14px;
+  font-weight: 550;
+  white-space: nowrap;
+  transition:
+    background 0.18s,
+    color 0.18s;
+}
+button:hover {
+  background: #ffffff28;
+}
+button:focus-visible,
+input:focus-visible {
+  outline: 2px solid #e4965a;
+  outline-offset: 1px;
+}
+button svg:only-child {
+  margin: 0 -2px;
+}
+button svg {
+  width: 19px;
+  height: 19px;
+  flex-shrink: 0;
+}
+[hidden] {
+  display: none !important;
+}
+canvas,
+#blueprint,
+#studio-toolbar,
+#loading {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  outline: none;
+}
+canvas {
+  touch-action: none;
+  cursor: grab;
+}
+canvas:active {
+  cursor: grabbing;
+}
+#studio-toolbar {
+  color: white;
+  pointer-events: none;
+  background: linear-gradient(#211e193d, transparent 18%, transparent 72%, #221a113d);
+}
+header,
+section,
+nav,
+.glass,
+#shots,
+#caption,
+.wordmark,
+.head,
+footer,
+#exports {
+  display: flex;
+  align-items: center;
+}
+header {
+  position: absolute;
+  left: var(--gap);
+  right: var(--gap);
+  top: var(--gap);
+  justify-content: space-between;
+}
+.wordmark {
+  font-size: 23px;
+  letter-spacing: -1px;
+  font-weight: 530;
+  gap: 10px;
+  text-shadow: 0 1px 8px #251e1533;
+}
+.glass {
+  pointer-events: auto;
+  border-radius: 44px;
+  padding: 4px;
+  background: #231f1ccc;
+  backdrop-filter: blur(26px);
+  box-shadow:
+    0 3px 18px #21190d1a,
+    inset 0 0 0 1px #ffffff29;
+  color: white;
+}
+nav,
+#views,
+#legend,
+#notice {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+}
+nav button {
+  padding: 0 18px;
+  color: #ffffffc9;
+}
+nav button.active {
+  background: #fffefa;
+  color: #24211c;
+  box-shadow: 0 2px 8px #0002;
+}
+section {
+  gap: 9px;
+}
+section button.glass {
+  height: 48px;
+  padding: 0 18px;
+}
+section button:hover {
+  background: #211e1bef;
+}
+#full {
+  width: 48px;
+  padding: 0;
+}
+#views,
+#actions,
+#zoom,
+#legend {
+  position: absolute;
+  bottom: var(--gap);
+}
+#actions {
+  left: var(--gap);
+}
+#zoom {
+  right: var(--gap);
+}
+#help,
+#minus,
+#plus {
+  width: 38px;
+  padding: 0;
+}
+#actions button:first-child::after {
+  content: '';
+  width: 6px;
+  height: 6px;
+  background: #ffb57a;
+  border-radius: 50%;
+}
+#actions button.off:first-child::after {
+  background: #ffffff4f;
+}
+#reset {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  padding: 0 3px;
+  min-width: 46px;
+}
+#caption {
+  justify-content: center;
+  font-size: 18px;
+  gap: 11px;
+  margin-bottom: 13px;
+  text-shadow: 0 1px 7px #160f07ad;
+}
+#caption strong {
+  font-weight: 600;
+}
+#number {
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 1px;
+  padding-right: 10px;
+  border-right: 1px solid #ffffff87;
+}
+.strip {
+  padding: 8px 5px;
+  border-radius: 21px;
+}
+#prev,
+#next {
+  padding: 0;
+  width: 33px;
+}
+#shots {
+  gap: 6px;
+}
+#shots button {
+  width: clamp(53px, 4.8vw, 88px);
+  height: clamp(37px, 3.37vw, 56px);
+  border-radius: 11px;
+  padding: 0;
+  background-size: cover;
+  background-position: center;
+  position: relative;
+  opacity: 0.64;
+  overflow: hidden;
+}
+#shots button.active,
+#shots button:hover {
+  opacity: 1;
+}
+#shots button.active:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  box-shadow: inset 0 0 0 2px #fff;
+  border-radius: inherit;
+}
+#legend {
+  font-size: 14px;
+  font-weight: 550;
+  white-space: nowrap;
+  line-height: 48px;
+  letter-spacing: 0.1px;
+}
+body:not(.inside) #studio-toolbar {
+  color: #302f2b;
+  background: none;
+}
+body:not(.inside) #views,
+.inside #legend,
+.flat #zoom {
+  display: none;
+}
+#notice {
+  position: fixed;
+  top: 22%;
+  padding: 13px 20px;
+  background: #27231eeb;
+  border-radius: 20px;
+  color: white;
+  font-size: 14px;
+  max-width: 94vw;
+  text-align: center;
+}
+#loading {
+  display: grid;
+  place-items: center;
+  background: #f1efe9;
+}
+dialog {
+  border: none;
+  border-radius: 23px;
+  background: #faf9f6;
+  color: #242320;
+  width: min(438px, 94vw);
+  padding: 26px;
+  box-shadow: 0 18px 90px #211a1640;
+  max-height: 90dvh;
+}
+dialog::backdrop {
+  background: #211f1a62;
+  backdrop-filter: blur(6px);
+}
+.head,
+footer {
+  justify-content: space-between;
+}
+h2 {
+  margin: 0;
+  font-size: 23px;
+  letter-spacing: -0.6px;
+}
+h3 {
+  font-size: 15px;
+  margin: 21px 0 7px;
+}
+dialog button:hover {
+  background: #0001;
+}
+dialog p,
+dl,
+small {
+  font-size: 14px;
+  line-height: 1.6;
+  color: #635f59;
+  margin: 7px 0 15px;
+  word-break: keep-all;
+}
+.sync {
+  background: #ebe9e2;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  border-radius: 12px;
+  padding: 11px;
+  cursor: pointer;
+}
+input {
+  accent-color: #32322f;
+}
+#values {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+#values h3 {
+  grid-column: 1/-1;
+  margin-bottom: 0;
+}
+#values label {
+  font-size: 13px;
+  color: #5b574e;
+}
+input[type='number'] {
+  display: block;
+  margin-top: 5px;
+  border: 1px solid #dad7ce;
+  background: white;
+  border-radius: 10px;
+  width: 100%;
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+  padding: 9px 12px;
+}
+footer {
+  position: sticky;
+  bottom: -26px;
+  padding: 12px 0 20px;
+  background: #faf9f6;
+  border-top: 1px solid #dad7ce;
+  margin-bottom: -21px;
+}
+.primary,
+.primary:hover {
+  background: #242320;
+  color: white;
+  padding: 0 19px;
+}
+#error {
+  color: #a42614;
+}
+dl {
+  display: grid;
+  grid-template-columns: 1fr 1.8fr;
+  gap: 9px;
+}
+dd {
+  margin: 0;
+  color: #242320;
+}
+small {
+  font-size: 12px;
+  display: block;
+  margin: 24px 0 0;
+}
+#blueprint {
+  display: grid;
+  place-items: center;
+  padding: 96px 20px;
+  background: #f5f4f0;
+}
+#blueprint svg {
+  width: 100%;
+  height: calc(100dvh - 192px);
+  overflow: visible;
+}
+[data-shot] {
+  cursor: pointer;
+}
+[data-shot]:hover circle {
+  fill: #bd5729;
+}
+@media (max-width: 1010px) {
+  #views {
+    bottom: 84px;
+  }
+  #legend {
+    bottom: 75px;
+  }
+  #blueprint {
+    padding: 124px 10px;
+  }
+  #blueprint svg {
+    height: calc(100dvh - 248px);
+  }
+}
+@media (max-width: 740px) {
+  nav {
+    top: 55px;
+  }
+  nav button {
+    height: 35px;
+    padding: 0 13px;
+    font-size: 13px;
+  }
+  .wordmark {
+    font-size: 19px;
+    gap: 7px;
+  }
+  .wordmark svg {
+    width: 27px;
+  }
+  section button.glass,
+  #full {
+    height: 40px;
+    font-size: 13px;
+    padding: 0 13px;
+  }
+  #full {
+    width: 40px;
+  }
+  #shots {
+    gap: 4px;
+  }
+  #shots button {
+    width: min(8.15vw, 58px);
+    height: min(7.65vw, 46px);
+    border-radius: 7px;
+  }
+  #prev,
+  #next {
+    width: 6vw;
+    max-width: 32px;
+  }
+  #legend {
+    font-size: 12px;
+  }
+  #views {
+    bottom: 82px;
+  }
+  #caption {
+    margin-bottom: 8px;
+    font-size: 16px;
+  }
+  #exports button {
+    padding: 0 8px;
+    font-size: 13px;
+  }
+  dialog {
+    padding: 20px;
+  }
+}
+@media (max-height: 550px) and (orientation: landscape) {
+  :root {
+    --gap: 10px;
+  }
+  #shots button {
+    width: 5.4vw;
+    height: 31px;
+  }
+  #views {
+    bottom: 10px;
+  }
+  #caption {
+    font-size: 13px;
+    margin-bottom: 4px;
+  }
+  nav {
+    top: 0;
+  }
+  #legend {
+    bottom: 0;
+  }
+  #blueprint {
+    padding: 56px 0;
+  }
+  #blueprint svg {
+    height: calc(100dvh - 108px);
+  }
+}
+
+/* The gallery owns the title and return link. Keep the in-room toolbar and
+   the standalone exports independent of Wonderworks' transport controls. */
+body[data-ww-work="studio-8277"] .wordmark {display:none}
+body[data-ww-work="studio-8277"] header {justify-content:flex-end}
+body[data-ww-work="studio-8277"]:not(.inside) :is(#ww-brand,#ww-title,#ww-back) {
+  color:#30322f;
+  text-shadow:0 1px 4px #fff9;
+}
+body[data-ww-work="studio-8277"]:has(#studio-toolbar[hidden]) #ww-signature {display:none}
+@media(max-width:740px) and (min-height:551px), (max-width:550px) and (orientation:portrait) {
+  body[data-ww-work="studio-8277"] nav {top:88px}
+  body[data-ww-work="studio-8277"] #thermal {padding-top:156px}
+  body[data-ww-work="studio-8277"].heating #studio-toolbar:before {height:157px}
+}
+@media(max-height:550px) and (orientation:landscape) {
+  body[data-ww-work="studio-8277"] #ww-title {display:none}
+  body[data-ww-work="studio-8277"] #ww-brand {height:24px;font-size:10px}
+  body[data-ww-work="studio-8277"] #ww-back {height:18px;font-size:10px}
+  body[data-ww-work="studio-8277"] header nav {left:48%}
+  body[data-ww-work="studio-8277"] nav button svg {display:none}
+  body[data-ww-work="studio-8277"] nav button {padding:0 7px}
+}

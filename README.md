@@ -79,6 +79,7 @@ A beautiful animation often leaves you wondering how it works. Wonderworks turns
 | [Night Pop-Up in Seongsu](docs/LOCK-IN-YOUTH.md) | Walk through a Seongsu pop-up and inspect its lighting and glass displays from 17 viewpoints | Three.js, WebGL 2, GLSL |
 | Mixtape | Turn a translucent holographic cassette and watch the reels rewind | Three.js, original GLSL, physical materials |
 | The Listening Shelf | Leaf through 100 classic records | Hinged cases, iridescent discs |
+| [Studio 8277](projects/studio-8277/README.md) | Explore a photo studio and its office across 40 winter heating setups | Three.js, WebGL 2, thermal simulation |
 
 ## 🚀 Try It Now
 

@@ -21,7 +21,7 @@ try{
   try{
    for(const [width,height] of [[1200,800],[390,844]]){
     await page.setViewport({width,height,deviceScaleFactor:width===390?2:1});
-    const passive=['watershed','kyoto','canopy','koenji','last-train','abduction','quarantine','gyeongbokgung','shabon','afterglow','whiteout','christmas','skyglider','cocoon','membrane'].includes(id);
+    const passive=['watershed','kyoto','canopy','koenji','last-train','abduction','quarantine','gyeongbokgung','shabon','afterglow','whiteout','christmas','skyglider','cocoon','membrane','studio-8277'].includes(id);
     if(width===1200){
      await page.goto('http://127.0.0.1:'+port+path,{waitUntil:'domcontentloaded',timeout:60000});
      if(id==='lock-in-youth')await page.waitForSelector('output[hidden]',{timeout:60000});
@@ -110,6 +110,33 @@ try{
         await language.click();
         assert.equal(await language.evaluate(el=>el.textContent.trim()),label);
       }
+    }
+    if(id==='studio-8277'){
+      assert.equal(await page.$('#studio-toolbar [data-ww-icon]'),null,'Keep the studio’s own controls');
+      assert.ok(await page.evaluate(()=>document.querySelector('#ww-back').getBoundingClientRect().bottom <=
+        document.querySelector('#studio-toolbar nav').getBoundingClientRect().top ||
+        document.querySelector('#ww-signature').getBoundingClientRect().right <= document.querySelector('#studio-toolbar nav').getBoundingClientRect().left));
+      await page.click('#heat');
+      await page.waitForSelector('#thermal:not([hidden])');
+      await page.click('.counts [data-case=base]');
+      assert.equal(await page.$('.fan-mark'),null);
+      await page.click('.counts [data-case=pair]');
+      assert.equal((await page.$$('.fan-mark')).length,2);
+      await page.click('.warmest');
+      assert.equal((await page.$$('.placement')).length,3);
+      assert.ok(await page.$eval('#thermal',el=>el.scrollWidth<=el.clientWidth));
+      await page.click('.view');
+      assert.ok(await page.$('#orbit[aria-pressed=true]'));
+      await page.click('#plan');
+      await page.click('[data-shot="8"]');
+      assert.equal(await page.$eval('#caption strong', el=>el.textContent),'AIB 사무실');
+      await page.click('#heat');
+      await page.click('#office-zone');
+      assert.equal((await page.$$('.fan-mark')).length,1);
+      await page.click('.counts [data-case=officeLow]');
+      assert.match(await page.$eval('.decision',el=>el.textContent),/25cm · 90°/);
+      await page.click('#studio-zone');
+      await page.click('#walk');
     }
     if(passive || await page.$('[data-ww-mode=recording]')){
       assert.equal(await page.$eval('#ww-open',el=>el.getClientRects().length),0);

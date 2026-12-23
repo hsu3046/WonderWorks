@@ -9,7 +9,7 @@ const output=path.join(root,'gallery/public/experiments');
 await rm(output,{recursive:true,force:true});
 await mkdir(output,{recursive:true});
 await writeFile(path.join(output,'licenses.txt'),await notices());
-const standalone=new Set(['Lock-in-Youth.html','Watershed.html','Under-the-Canopy.html','The-Night-Before-Christmas.html']);
+const standalone=new Set(['Studio-8277.html','Studio-8277-Heating.html','Lock-in-Youth.html','Watershed.html','Under-the-Canopy.html','The-Night-Before-Christmas.html']);
 for(const [source,destination] of [['shabon','shabon'],['jelly','jelly'],['fish/dist','ocean'],['chroma/dist','chroma'],['harbor/dist','harbor'],['foliage/dist','foliage'],['pond/dist','pond'],['lightning/dist','lightning'],['crawler/dist','crawler'],['skyglider/dist','skyglider'],['foil/dist','foil'],['bloom/dist','bloom'],['prism/dist','prism'],['dearly/dist','dearly'],['cassette/dist','cassette'],['golden-temple/dist','golden-temple'],['origami/dist','origami'],['november/dist','november'],
  ...['afterglow','watershed','canopy','christmas','kyoto',...additions.map(work=>work.id)].map(id=>[id+'/dist',id]) ]){
   await cp(path.join(root,source),path.join(output,destination),{recursive:true,filter:p=>!standalone.has(path.basename(p))&&!p.includes('node_modules')&&!p.endsWith('.DS_Store')});
