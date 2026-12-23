@@ -2,6 +2,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { crawl, normalizeUrl, isPublicIPv4, resolvePublicAddress, handleCrawl } from '../server/crawl.mjs';
+import { createLimiter } from '../server/guard.mjs';
+
+const ask = (url, headers = { 'sec-fetch-site': 'same-origin' }) =>
+  new Request('http://localhost/api/crawl?url=' + encodeURIComponent(url), { headers });
 
 test('normalizes pasted domains and fragments without permitting credentials', () => {
   assert.equal(normalizeUrl(' example.com/a#part ').href, 'https://example.com/a');
@@ -56,10 +60,55 @@ test('cancellation also bounds a hanging DNS lookup', async () => {
 });
 
 test('API failures remain JSON, uncached, and have actionable errors', async () => {
-  const response = await handleCrawl(new Request('http://localhost/api/crawl?url=http://127.0.0.1'));
+  const response = await handleCrawl(ask('http://127.0.0.1'));
   assert.equal(response.status, 400);
   assert.equal(response.headers.get('Cache-Control'), 'no-store');
   assert.match((await response.json()).error, /공개 웹사이트/);
   assert.equal((await handleCrawl(new Request('http://localhost/api/crawl', { method: 'POST' }))).status, 405);
   assert.equal((await handleCrawl(new Request('http://localhost/api/crawl', { headers: { 'sec-fetch-site': 'cross-site' } }))).status, 403);
+});
+
+test('only this site can ask for a page', async () => {
+  const options = { crawl: async url => ({ html: '<h1>Hello</h1>', url, bytes: 14 }) };
+  const status = async headers => (await handleCrawl(ask('https://example.com', headers), options)).status;
+  for (const site of ['cross-site', 'same-site', 'none']) assert.equal(await status({ 'sec-fetch-site': site }), 403);
+  assert.equal(await status({}), 403);
+  assert.equal(await status({ referer: 'https://elsewhere.example/', host: 'localhost' }), 403);
+  assert.equal(await status({ referer: 'http://localhost/experiments/crawler/', host: 'localhost' }), 200);
+  assert.equal(await status({ 'sec-fetch-site': 'same-origin' }), 200);
+});
+
+test('one visitor is limited per minute without slowing another down', async () => {
+  let time = 0;
+  const options = { takeTurn: createLimiter({ limit: 3, now: () => time }), crawl: async url => ({ html: '', url, bytes: 0 }) };
+  const visit = ip => handleCrawl(ask('https://example.com', { 'sec-fetch-site': 'same-origin', 'x-forwarded-for': ip }), options);
+  for (let i = 0; i < 3; i++) assert.equal((await visit('198.51.100.7')).status, 200);
+  time = 15_000;
+  const refused = await visit('198.51.100.7');
+  assert.equal(refused.status, 429);
+  assert.equal(refused.headers.get('Retry-After'), '45');
+  assert.equal(refused.headers.get('Cache-Control'), 'no-store');
+  assert.equal((await visit('198.51.100.8')).status, 200);
+  time = 60_000;
+  assert.equal((await visit('198.51.100.7')).status, 200);
+});
+
+test('the limiter forgets old visitors instead of growing without bound', () => {
+  let time = 0;
+  const take = createLimiter({ limit: 1, now: () => time });
+  for (let i = 0; i < 12_000; i++) { time += 1; assert.equal(take('visitor ' + i), 0); }
+  assert.ok(take('visitor 11999') > 0);
+});
+
+test('successful pages are shared by the CDN, failures are logged by host only', async () => {
+  const failures = [];
+  const page = await handleCrawl(ask('https://example.com/a?token=1'), { crawl: async url => ({ html: '', url, bytes: 0 }) });
+  assert.match(page.headers.get('Cache-Control'), /s-maxage=3600/);
+  const failed = await handleCrawl(ask('https://example.com/a?token=1'), {
+    onFailure: failure => failures.push(failure),
+    crawl: async () => { throw Object.assign(new Error('nope'), { code: 'ENOTFOUND' }); },
+  });
+  assert.equal(failed.status, 502);
+  assert.equal(failed.headers.get('Cache-Control'), 'no-store');
+  assert.deepEqual(failures, [{ host: 'example.com', reason: 'Error', status: 502, code: 'ENOTFOUND' }]);
 });
