@@ -50,6 +50,10 @@ try{
         return el.textContent==='START'&&Math.abs(r.left+r.width/2-innerWidth/2)<2&&Math.abs(r.top+r.height/2-innerHeight/2)<2;
       }),'Start must be centered');
     }
+    assert.deepEqual(await page.evaluate(()=>[...document.querySelectorAll('#ww-signature a')].filter(link=>{
+      const r=link.getBoundingClientRect();
+      return r.right>innerWidth||document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)!==link;
+    }).map(link=>link.textContent)),[],'Every link in the signature can be reached');
     if(id==='gyeongbokgung'){
       await page.waitForSelector('#ww-player >>> .start',{visible:true});
       assert.equal(await page.$eval('#stage',el=>el.dataset.renderer),'webgl');

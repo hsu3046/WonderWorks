@@ -211,7 +211,13 @@ for(const path of ['/', ...projects.flatMap(p=>p.variants.map(v=>v.path))]){
  const document=path==='/'?html:await readFile(resolve(root,'.'+path),'utf8');
  assert.equal(document.match(/id="ww-brand"/g)?.length,1,path);
  assert.ok(document.includes('/signature.css'),path);
- if(path!=='/')assert.equal(document.match(/id="ww-back"/g)?.length,1,path);
+ if(path!=='/'){
+   assert.equal(document.match(/id="ww-back"/g)?.length,1,path);
+   // Previous and Next follow the gallery and join its two ends.
+   const at=projects.findIndex(p=>p.variants.some(v=>v.path===path)),count=projects.length;
+   assert.deepEqual(Array.from(document.matchAll(/<a class="ww-step" rel="(prev|next)" href="([^"]+)"/g),m=>[m[1],m[2]]),
+     [['prev',projects[(at+count-1)%count].variants[0].path],['next',projects[(at+1)%count].variants[0].path]],path);
+ }
  if(path.includes('/jelly/')){
    assert.match(document,/<html lang="en"/);
    assert.doesNotMatch(document,/dani-wordmark|[가-힣]/);

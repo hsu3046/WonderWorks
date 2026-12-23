@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc. https://www.aib.vote
 import type { Work as Project, Variant } from './catalog.ts';
-import { sourceURL } from './catalog.ts';
+import { projects as published, sourceURL } from './catalog.ts';
 import { exercise, guidePath, guideTitle, intro, skillPath, workshopIndex, workshopPage } from './workshop.ts';
 import {flatten} from './tags.ts';
 import { escapeHTML as escape } from './render.ts';
@@ -59,8 +59,26 @@ const instructions: Record<string,string> = {
   'commerce-globe': 'Steer with WASD, arrow keys or a drag. Press Space or tap on mobile to jump.',
 };
 
+// Works follow the gallery's own order, and the last one leads back to the first.
+export function neighbours(project: Project, works: readonly Project[] = published) {
+  const at = works.findIndex(work => work.id === project.id);
+  if (at < 0) throw new Error(`${project.id} is not in the collection`);
+  return {
+    previous: works[(at + works.length - 1) % works.length]!,
+    next: works[(at + 1) % works.length]!,
+  };
+}
+
+function step(rel: 'prev' | 'next', work: Project, lang: string) {
+  const korean = lang === 'ko';
+  const text = rel === 'prev' ? (korean ? '이전' : 'Previous') : (korean ? '다음' : 'Next');
+  const label = `${text}${korean ? ' 작품' : ''}: ${work.title}`;
+  return `<a class="ww-step" rel="${rel}" href="${escape(work.variants[0]!.path)}" title="${escape(work.title)}" aria-label="${escape(label)}">${text}</a>`;
+}
+
 export function renderGuide(project: Project, variant: Variant) {
   const { name, lang } = details(project, variant);
+  const { previous, next } = neighbours(project);
   const instruction = hasSettings(variant.id) ? instructions[variant.id] : undefined;
   const variants = project.variants.length > 1 ? '<nav class="ww-variants" aria-label="Fruit">' +
     project.variants.map(v=>v.path===variant.path ? `<span aria-current="page">${escape(v.name)}</span>` :
@@ -68,7 +86,11 @@ export function renderGuide(project: Project, variant: Variant) {
   return `<div id="ww-signature">
     <a id="ww-brand" href="/#project-${escape(project.id)}">WONDERWORKS</a>
     <div id="ww-title" role="heading" aria-level="1">${escape(name)}</div>
-    <a id="ww-back" href="/#project-${escape(project.id)}">← Back to Collection</a>
+    <div id="ww-travel" role="navigation" aria-label="${lang === 'ko' ? '작품 이동' : 'Works'}">
+      <a id="ww-back" href="/#project-${escape(project.id)}">← Back to Collection</a>
+      ${step('prev', previous, lang)}
+      ${step('next', next, lang)}
+    </div>
   </div>
   <dialog id="ww-guide" closedby="any" aria-label="${lang === 'ko' ? '설정' : 'Settings'}" ${instruction ? 'aria-describedby="ww-description"' : ''}>
     <div id="ww-actions"><button type="button" data-ww-close aria-label="${lang === 'ko' ? '설정 닫기' : 'Close settings'}"></button></div>

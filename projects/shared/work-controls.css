@@ -181,13 +181,13 @@ body[data-ww-work=lock-in-youth]:is(.hidden,:has(output:not([hidden]))) :is(#ww-
 /* Reserve the original header space without duplicating home links. */
 body[data-ww-work] header :is(a.brand,a.wordmark,a.studio-brand,a.collection,a.back,a#back),
 body[data-ww-work=foil] header.brand a {visibility:hidden;pointer-events:none}
-body:is([data-ww-work=citrus],[data-ww-work=melon],[data-ww-work=foil],[data-ww-work=bloom],[data-ww-work=prism],[data-ww-work=origami],[data-ww-work=dearly],[data-ww-work=cassette]) :is(#ww-brand,#ww-back,#ww-title) {color:#292c28;text-shadow:none}
+body:is([data-ww-work=citrus],[data-ww-work=melon],[data-ww-work=foil],[data-ww-work=bloom],[data-ww-work=prism],[data-ww-work=origami],[data-ww-work=dearly],[data-ww-work=cassette]) :is(#ww-brand,#ww-back,#ww-title,.ww-step) {color:#292c28;text-shadow:none}
 body[data-ww-work] #chrome header>div:first-child,
 body[data-ww-work=afterglow] header .identity,
 body[data-ww-work=kyoto] header .brand,
 body[data-ww-work=aquarium] #tank-controls .wordmark {margin-top:64px}
-body:is(.preview,.hidden-ui,.hide-ui,.ui-hidden,.cinema,[data-capture=true]) :is(#ww-brand,#ww-back,#ww-title),
-body[data-ww-work=lock-in-youth].hidden :is(#ww-brand,#ww-back,#ww-title) {visibility:hidden}
+body:is(.preview,.hidden-ui,.hide-ui,.ui-hidden,.cinema,[data-capture=true]) :is(#ww-brand,#ww-back,#ww-title,.ww-step),
+body[data-ww-work=lock-in-youth].hidden :is(#ww-brand,#ww-back,#ww-title,.ww-step) {visibility:hidden}
 
 /* Scene-specific actions remain available above the shared transport. */
 body.ww-has-player :is(#chrome footer,#chrome #readout,#start-film,#tools footer #clock) {display:none}

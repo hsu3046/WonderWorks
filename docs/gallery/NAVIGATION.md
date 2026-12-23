@@ -3,6 +3,7 @@
 2026-10-03 — AIB Inc.
 
 - Artwork and Launch links open their selected experience in the same tab. Back to Collection returns to the gallery.
+- Every work also links to the previous and next work in exhibition order. The last work leads back to the first. The links sit beside Back to Collection and stay available while a work loads. Browser Back returns through the works already visited.
 - Each main card includes its description, technology tags, concise specifications, Launch, Download and license. The GitHub repository and detailed attribution are in the inline Credits and licenses section.
 - Expand Fruit Jelly details to switch between Citrus and Watermelon. The selection updates the poster and both experience links. Each project shares one GitHub folder across its variants.
 - Visible cards loop muted recordings without overlay buttons. The grid plays 720 × 480 copies from `media/cards`; run `node projects/gallery/scripts/encode-cards.mjs` after adding or replacing a recording in `media/previews`. Browsers in data saver mode show posters until a visitor starts a clip. Hold a thumbnail or focus its link and press Space to pause or resume just that card. The gallery releases the video when a card leaves the viewport or the tab is hidden. Reduced motion uses manual playback.
@@ -21,6 +22,13 @@
 
 - Desktop cards use a shared two-row grid: category/title/tagline occupy the text column in row one, while the artwork and full description both start in row two. This aligns the preview and description tops without measured offsets, including alternating cards and wrapped headings. Mobile retains image → heading → description order.
 - Footer copyright remains an external link with no icon. Footer wordmark shares the header’s orange brand-period.
+
+## Loading screens
+
+- The shared loading screen shows the work’s poster at once. Works that read more than 5 MB in several files also fill a bar with the bytes that have arrived. The rest keep the spinner, because their files finish before a percentage can be read.
+- Totals live in `projects/gallery/src/loads.json`. After changing a heavy work’s files, build the site, run `npm run preview` and then `node scripts/check-loading.mjs 4175 --write`. Without `--write` the command compares the recorded totals with what each work reads.
+- `npm run build` copies the totals into each page, so build again after updating them.
+- Large preloads need `fetchpriority="low"`. Without it they take the first connections and delay the style sheet that draws the loading screen.
 
 ## Validation
 
