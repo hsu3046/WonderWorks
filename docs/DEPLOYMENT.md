@@ -33,6 +33,14 @@ The checks verify attribution data and links in the checkout. They cannot confir
 
 Run `npm run check` and `npm run build`. `scripts/check-site.mjs` verifies static catalog coverage, each declared image/video/source asset, metadata, structured data and sitemap URLs. Verify the deployed site in a browser; avoid repeated scripted requests that could trigger production firewall protection.
 
+## Caching and limits
+
+`vercel.json` caches files with a content hash in `assets/` for a year. Files in `/media` are cached for a day. Everything else, including models and textures with fixed names, is revalidated on each visit and is not downloaded again when unchanged. The build fails if the year-long rule matches a file whose name is written by hand.
+
+`/api/crawl` stops after 40 seconds, answers only this site and limits each visitor within one function instance. For a limit shared by every instance, add a rate limit rule for the path in the Vercel Firewall. That is a dashboard setting and is not part of this repository.
+
+Pond source models live in `projects/pond/assets/models`. Files in a project's `public` folder are always deployed, so keep originals and unused studies out of it.
+
 ## Preserving published studies
 
 A production deployment from a feature branch can include work that is absent from `main`. Before replacing production, integrate that already-published work into the release alongside the new feature. On 2026-10-03, rebuilding crawler-only `main` removed Fulgur because the published lightning/gallery changes were on `feat/pond-monarch-butterfly`. The restoration combines that committed branch with Webcrawler: nine studies, Fulgur 08 and Webcrawler 09, both previews, credits, source downloads and standalone routes.
