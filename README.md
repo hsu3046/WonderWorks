@@ -102,7 +102,7 @@ Silver Current, Cathedral Pendulums, Before the Last Light Fades and Midnight Ru
 ## 📦 Installation
 
 ```sh
-git clone https://github.com/hsu3046/WonderWorks.git
+git clone --filter=blob:none https://github.com/hsu3046/WonderWorks.git
 cd WonderWorks
 npm run setup
 npm run build
@@ -110,6 +110,8 @@ npm run dev
 ```
 
 Open [http://127.0.0.1:4175](http://127.0.0.1:4175).
+
+`--filter=blob:none` keeps the whole commit history but fetches old preview films only when you open them. It downloads about 1 GB instead of 1.7 GB.
 
 `setup` installs the pinned, project-local toolchain under `projects/fish`, `projects/bloom` and `projects/golden-temple` and links the other TypeScript projects to the Fish toolchain. `build` compiles the individual studies, prepares their gallery copies and builds the gallery. Generated files are deliberately excluded from Git. Existing media previews and runtime models are included in the repository.
 

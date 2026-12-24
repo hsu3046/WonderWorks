@@ -103,6 +103,9 @@ const immutable = (await readdir(root, {recursive: true})).filter(file => foreve
 assert.ok(immutable.length > 100, 'Hashed files are cached');
 for (const file of immutable) assert.ok(!authored.has(basename(file)), file + ' has a fixed name and must not be cached forever');
 
+// Authoring files stay in the repository. Visitors only need what a page opens.
+for (const file of await readdir(root, {recursive: true})) assert.doesNotMatch(file, /\.(blend\d?|psd|kra|flac|aiff?)$/i, file + ' is an authoring file');
+
 const home = html.match(/<link rel="canonical" href="([^"]+)"/)?.[1];
 assert.ok(home, 'Gallery canonical is present');
 assert.equal(new URL(home).pathname, '/');
