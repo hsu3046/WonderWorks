@@ -44,6 +44,7 @@ const formats=new Map([
   ['pendulum.mp4',[12,30]],
   ['pond-dream-light-v2.mp4',[22,30]],
   ['prism.mp4',[18,30]],
+  ['quarks-to-cosmos.mp4',[30,30]],
   ['quarantine.mp4',[9,30]],
   ['shabon-hq.mp4',[3,60]],
   ['skyglider.mp4',[12,30]],

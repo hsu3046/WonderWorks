@@ -43,6 +43,19 @@ export async function direct(id,page,wait){
    await wait(420);
  }
  switch(id){
+ case 'quarks-to-cosmos': {
+   await page.waitForFunction(()=>window.zoomView?.ready()&&document.getElementById('load').classList.contains('gone'),{timeout:90000,polling:200});
+   await hide('#tools,#tip,#ww-signature,#ww-signature *');
+   await page.addStyleTag({content:'body[data-ww-work] #scale{top:24px}'});
+   const go=(s,L,T)=>at(s,(L,T)=>page.evaluate((L,T)=>window.zoomView.fly(L,T),L,T),L,T);
+   // Down to the quark, one jump back out to Earth, then on to the oldest light.
+   move(.1,520,400,70,10,1100);
+   // The times are where each jump starts. 0 keeps the work's own travel time.
+   go(1.3,3.05,0);go(5,1,0);go(7.9,-1.85,0);go(10.9,-7.12,0);go(14.3,-14.72,0);
+   go(17.6,7.28,5);at(20.5,()=>page.evaluate(()=>window.zoomView.setWay(-1)));go(20.9,11.85,0);go(23.7,21.15,0);go(26.8,27.05,0);
+   move(28.7,560,400,90,8,1300);
+   break;
+ }
  case 'lock-in-youth': {
    await page.waitForSelector('output[hidden]',{timeout:60000});
    // Compile each room's materials before capture. Use clean cuts between stops.

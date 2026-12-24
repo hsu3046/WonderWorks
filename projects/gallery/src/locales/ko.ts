@@ -127,7 +127,7 @@ export const groups: Locale['groups'] = {theme: '주제', experience: '경험', 
 export const tags: Locale['tags'] = {
   Architecture: '건축', History: '역사', Nature: '자연', Water: '물', Transit: '교통', Story: '이야기', Motion: '움직임',
   'Living things': '생물', Light: '빛', Music: '음악', Snow: '눈', Night: '밤', Paper: '종이', Materials: '소재', Web: '웹',
-  Food: '음식', Letters: '편지', Print: '인쇄', Airflow: '공기 흐름',
+  Food: '음식', Letters: '편지', Print: '인쇄', Airflow: '공기 흐름', Space: '우주',
   Explore: '탐험', Watch: '감상', Browse: '둘러보기', Observe: '관찰', Play: '놀이', Interact: '상호작용', Physics: '물리',
   Drive: '운전', Flight: '비행', 'Step by step': '단계별', Create: '만들기', Customize: '꾸미기', Inspect: '살펴보기', Simulate: '시뮬레이션',
   'Inverse kinematics': '역운동학', 'Skeletal animation': '골격 애니메이션',
@@ -342,5 +342,10 @@ export const works: Locale['works'] = {
     title: '스튜디오 8277', subtitle: '사진 스튜디오의 온기는 어디로 갈까요?',
     description: '회의 탁자를 지나 커튼을 젖히고 AIB 사무실로 들어가 보세요. 선풍기 위치에 따라 스튜디오와 책상 쪽 온도가 어떻게 달라지는지 비교하고, 공기가 흐르는 방향을 3D로 살펴볼 수 있습니다.',
     specs: [['탐험', '시점 아홉 곳 · 치수 조절 · GLB 내보내기'], ['조작', 'WASD로 둘러보기 · 방향키로 걷기 · Shift나 스페이스를 누르면 빠르게 이동'], ['난방', '높이 세 곳에서 미리 계산한 배치 40가지 · 추정 온도 · 한국어 화면']],
+  },
+  'quarks-to-cosmos': {
+    title: '쿼크에서 우주의 끝까지', subtitle: '어디까지 확대하면 아무도 모르는 곳이 나올까요?',
+    description: '지구에서 출발해 방향을 골라 보세요. 작은 쪽으로는 반도체 공장과 트랜지스터, 실리콘 원자를 지나 쿼크까지 들어갑니다. 큰 쪽으로는 달과 우리은하, 우주의 그물을 지나 가장 오래된 빛까지 물러납니다. 별과 은하, 위성사진은 실제 자료입니다.',
+    specs: [['여정', '27단계 · 10배씩 64번'], ['조작', '스크롤이나 핀치로 확대 · 끌어서 돌리기 · 스페이스로 재생'], ['자료', '별과 은하 목록 · 위성사진 · 공개된 치수로 만든 모형 · 영어 화면']],
   },
 };

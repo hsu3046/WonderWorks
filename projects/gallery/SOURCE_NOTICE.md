@@ -20,6 +20,7 @@ For other soundtracks see [Before the Last Light Fades](../afterglow/README.md),
 
 ## Models and imagery
 
+- [From Quarks to the Cosmos](../quarks-to-cosmos/SOURCE_NOTICE.md) uses the HYG star database (CC BY-SA 4.0), OpenStreetMap and Overture map data (ODbL), Solar System Scope textures (CC BY 4.0) and NASA and Copernicus imagery. Its music was generated with ElevenLabs Music on Higgsfield.
 - [Aquarium](../aquarium/SOURCE_NOTICE.md) and the live [Koi Pond](../pond/public/models/ATTRIBUTION.md) use Nachat Aquarium assets (CC0). The pond’s frog and earlier somitsu fish have separate CC BY 4.0 credits. See also [pond textures](../pond/public/textures/ATTRIBUTION.md) and [Flying Squirrel scenery](../skyglider/public/assets/ATTRIBUTION.md). Some supplied models lack documented redistribution terms.
 - [Night Pop-Up in Seongsu](../lock-in-youth/README.md#street-imagery) credits ONE DIRECTION M&C for the exhibition and Tjwlgns for the adapted street photography (CC BY 4.0). SK-II retains its brand rights.
 - [Gilded Invitations](../../docs/foil/) includes generated wedding imagery. Bouquet in Code uses generated flower thumbnails. Letters in a Box uses original vector stamps. Mixtape uses original procedural artwork. The gallery does not distribute the private reference recordings.

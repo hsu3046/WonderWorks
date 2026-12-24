@@ -18,10 +18,27 @@ await mkdir(output,{recursive:true});
 const variants=projects.flatMap(p=>p.variants);
 const order=selected.length?selected:variants.map(v=>v.id);
 const browser=await puppeteer.launch({executablePath:findChrome(),args:['--window-size=1200,800','--enable-gpu','--mute-audio','--disable-background-networking']});
+// Chrome shortens the inner window once, about 19 seconds after launch. A
+// screencast in progress then switches from the emulated viewport to the window
+// and stretches every later frame. Let that pass before the first recording.
+async function settle(){
+ const page=await browser.newPage();
+ await page.setViewport(null);
+ const height=()=>page.evaluate(()=>innerHeight);
+ const first=await height();
+ for(let i=0;i<50&&await height()===first;i++)await wait(500);
+ await page.close();
+}
 async function record(page,{id,path,movie}) {
  const errors=[];
  page.on('pageerror',e=>errors.push(e.message));
  page.on('response',r=>{if(r.status()>=400)errors.push(r.status()+' '+r.url().split('?')[0])});
+ // Give the window the same inner size as the emulated viewport.
+ const bounds=await page.createCDPSession();
+ await page.setViewport(null);
+ const [dx,dy]=await page.evaluate(()=>[outerWidth-innerWidth,outerHeight-innerHeight]);
+ const {windowId}=await bounds.send('Browser.getWindowForTarget');
+ await bounds.send('Browser.setWindowBounds',{windowId,bounds:{width:1200+dx,height:800+dy}});
  await page.setViewport({width:1200,height:800,deviceScaleFactor:1});
  await page.goto('http://127.0.0.1:'+Number(port)+path,{waitUntil:'domcontentloaded',timeout:60000});
  if(await page.$('[data-ww-mode=recording]'))throw Error('Capture requires the live renderer for '+id);
@@ -45,6 +62,10 @@ async function record(page,{id,path,movie}) {
  cdp.on('Page.screencastFrame',({data,sessionId,metadata})=>{
    void cdp.send('Page.screencastFrameAck',{sessionId}).catch(e=>errors.push(e.message));
    if(n>=900)return;
+   if(metadata.deviceWidth!==1200||metadata.deviceHeight!==800){
+     if(!errors.length)errors.push('Frame size changed to '+metadata.deviceWidth+'x'+metadata.deviceHeight);
+     return;
+   }
    start??=metadata.timestamp;
    const index=Math.round(30*(metadata.timestamp-start));
    if(index<=n&&prev)return;
@@ -69,6 +90,7 @@ async function record(page,{id,path,movie}) {
  }
 }
 try{
+ await settle();
  for(const id of order){
    const page=await browser.newPage();
    try{console.log('Starting',id);await record(page,variants.find(v=>v.id===id))}

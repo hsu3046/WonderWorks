@@ -274,6 +274,14 @@ export const lessons: Record<string, Lesson> = {
     'Add a second fan near a studio window. Draw arrows showing both fan directions and show the average change in each room, excluding walls and solid furniture.',
     'Switch heights and check that the fan markers stay still. Switch back to heaters alone and verify that both fans disappear and the change reads zero.'
   ],
+  'quarks-to-cosmos': [
+    'How do I zoom from a planet down to an atom?',
+    'Build each scale as its own small scene. Keep one number, the power of ten of the view’s height, and fade to the next scene when it fills the screen.',
+    'Draw four simple scenes on one canvas: a planet, a city block, a leaf and an atom. Give each a real height in meters and store it as a power of ten.',
+    'Let scrolling change that power of ten. Scale each scene from it, fade between neighbors and show the current height with a scale bar.',
+    'Add a Play button that rests at each scene for three seconds. Ease into every jump, stretch the light into streaks at top speed and brake hard on arrival.',
+    'Zoom in, then back out. If a scene jumps in size, draw both scenes at the same height in meters while they fade.'
+  ],
   'lock-in-youth': [
     'How do I light a storefront at dusk?',
     'Contrast a cool street with warm pools of light behind glass. A faint moving reflection helps separate the window from the objects inside.',
