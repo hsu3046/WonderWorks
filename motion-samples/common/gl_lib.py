@@ -93,8 +93,7 @@ void main(){  /* P[0]: exposure, bloom, vignette, grain   P[1]: frame, saturatio
   x = mix(x, b, P[0].y) * P[0].x;
   float r = dot(c * vec2(RES.x / RES.y, 1.0), c * vec2(RES.x / RES.y, 1.0));
   x *= mix(1.0, 1.0 / ((1.0 + r) * (1.0 + r)), P[0].z);
-  x = P[1].w > 0.5 ? film(x) : clamp(x, 0.0, 1.0);
-  x = pow(x, vec3(1.0 / 2.2) * (P[1].w > 0.5 ? 2.2 : 1.0));
+  x = mix(pow(clamp(x, 0.0, 1.0), vec3(1.0 / 2.2)), film(x), P[1].w);
   float l = dot(x, vec3(0.2126, 0.7152, 0.0722));
   x = mix(vec3(l), x, P[1].y);
   x = mix(x, x * x * (3.0 - 2.0 * x), P[1].z);
