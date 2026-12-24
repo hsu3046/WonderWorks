@@ -40,7 +40,8 @@
     "cd-collection": "2026-12-24",
     "studio-8277": "2026-12-23",
     "quarks-to-cosmos": "2026-12-24",
-    "moonlit-river": "2026-12-25"
+    "moonlit-river": "2026-12-25",
+    "fog-mountain": "2026-12-25"
   },
   "films": {
     "/media/previews/gyeongbokgung.mp4": {
@@ -279,6 +280,12 @@
     },
     "/media/previews/moonlit-river.mp4": {
       "uploaded": "2026-12-25T03:27:35+09:00",
+      "seconds": 30,
+      "width": 1200,
+      "height": 800
+    },
+    "/media/previews/fog-mountain.mp4": {
+      "uploaded": "2026-12-25T04:28:34+09:00",
       "seconds": 30,
       "width": 1200,
       "height": 800
