@@ -209,7 +209,7 @@ function createMixer(context: BaseAudioContext, output: AudioNode, room: number)
 export function createSound<S>(button: HTMLButtonElement, compose: (mixer: Mixer) => Score<S>, {volume = .8, room = 0, quiet = () => document.hidden, onDemand = false}: Options = {}) {
   let context: AudioContext | undefined, master: GainNode | undefined;
   let layers: ReturnType<typeof createMixer>['layers'] | undefined, score: Score<S> | undefined;
-  let on = false, before: S | undefined, peek: (() => S) | undefined, last = 0, seen = 0, sleep = 0, watch = 0;
+  let on = false, resting = false, before: S | undefined, peek: (() => S) | undefined, last = 0, seen = 0, sleep = 0, watch = 0;
   button.setAttribute('aria-pressed', 'false');
 
   function start() {
@@ -228,25 +228,34 @@ export function createSound<S>(button: HTMLButtonElement, compose: (mixer: Mixer
     layers = desk.layers;
     score = compose(desk.mixer);
   }
-  // A paused scene stops drawing, so nothing tells its wind to stop.
-  function hush() {
-    before = undefined;
-    layers?.(0, .12);
+  /**
+   * The scene paused or plays again. A bell may still have seconds to ring, so fading the
+   * layers is not enough: the whole device rests, and rings on from there afterwards.
+   */
+  function rest(value: boolean) {
+    if (value) {
+      before = undefined;
+      layers?.(0, .12);
+    }
+    if (resting === value) return;
+    resting = value;
+    apply().catch(fail);
   }
   async function apply() {
     clearTimeout(sleep);
     clearInterval(watch);
     if (!context || !master) return;
     if (!onDemand) before = undefined;
-    if (on && !quiet()) {
+    if (on && !resting && !quiet()) {
       await context.resume();
       // The visitor may have changed their mind while the device was waking.
-      if (!on || quiet()) return;
+      if (!on || resting || quiet()) return;
       master.gain.setTargetAtTime(volume, context.currentTime, .12);
       watch = window.setInterval(() => {
+        // A paused scene may simply stop drawing, so nothing tells its sound to stop.
         if (performance.now() - seen <= STALL) return;
         if (onDemand) layers?.(0, .3);
-        else hush();
+        else rest(true);
       }, STALL / 2);
     } else {
       master.gain.setTargetAtTime(0, context.currentTime, .04);
@@ -279,12 +288,11 @@ export function createSound<S>(button: HTMLButtonElement, compose: (mixer: Mixer
   return {
     update(running: boolean, read: () => S) {
       peek = read;
-      if (!on || !context || context.state !== 'running' || !score || !layers) return;
-      if (!running) {
-        hush();
-        return;
-      }
+      if (!on || !context) return;
+      rest(!running);
+      if (!running) return;
       seen = performance.now();
+      if (context.state !== 'running' || !score || !layers) return;
       const state = read(), seconds = before === undefined ? 0 : Math.min((seen - last) / 1000, .1);
       last = seen;
       layers(1, .25);

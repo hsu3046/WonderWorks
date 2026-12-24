@@ -81,6 +81,25 @@ test('layers fade when a paused scene stops drawing', async t => {
   const layers = () => contexts[0].nodes.filter(n => n.gain.targets.length).map(n => n.gain.value);
   assert.ok(layers().includes(1)); pass(2000); assert.ok(!layers().includes(1));
 });
+test('a long hit stops with its scene and rings on when the scene plays again', async t => {
+  let mixer;
+  const {sound, press, contexts, settle, pass} = setup(t, {}, made => { mixer = made; return () => {}; });
+  const play = async () => { sound.update(true, () => ({})); await settle(); };
+  await press(); await play();
+  mixer.strike({hz: 110, level: .5, length: 11});
+  const [device] = contexts, out = () => device.nodes[0].gain.value;
+  assert.equal(out(), .8);
+  // Some works keep drawing while they are paused.
+  sound.update(false, () => ({})); pass(100); sound.update(false, () => ({})); pass(200); await settle();
+  assert.equal(out(), 0); assert.equal(device.state, 'suspended');
+  await play(); assert.equal(device.state, 'running'); assert.equal(out(), .8);
+  // Others stop drawing.
+  pass(2000); pass(300); await settle(); assert.equal(device.state, 'suspended');
+  await play(); assert.equal(device.state, 'running');
+  // Turned off while paused, it stays off.
+  sound.update(false, () => ({})); await press(); pass(300); await settle(); await play();
+  assert.equal(device.state, 'suspended');
+});
 test('a browser without audio returns the button to off and says why', async t => {
   const warn = t.mock.method(console, 'warn', () => {});
   const {button, press} = setup(t, {missing: true});
