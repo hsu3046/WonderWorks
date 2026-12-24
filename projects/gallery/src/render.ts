@@ -2,7 +2,7 @@
 import {groups} from './tags.ts';
 import {sourceURL, type Work as Project} from './catalog.ts';
 import {icon, renderIconSprite} from './icons.ts';
-import {homePath, languageNames, languages, liveWords, locales, put, translate, type Language} from './locale.ts';
+import {guidesPath, homePath, languageNames, languages, liveWords, locales, put, translate, type Language} from './locale.ts';
 export const escapeHTML=(text:string)=>text.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]!));
 const attribution=(project:Project,language:Language)=>project.attribution?`<p class="attribution">${escapeHTML(locales[language].attribution?.[project.attribution.label]??project.attribution.label)} <a href="${project.attribution.url}" target="_blank" rel="noopener noreferrer">${escapeHTML(project.attribution.name)} ${icon('link-simple')}</a></p>`:`<p class="attribution">${escapeHTML(locales[language].text.noCredit)}</p>`;
 function tag(value:string,language:Language) {
@@ -33,19 +33,19 @@ export function renderCards(projects:Project[],language:Language) {
  return projects.map(p=>`<article class="project-card reveal" id="project-${p.id}" style="--accent:${p.color}">
  <div class="artwork" data-project="${p.id}"><img src="${p.image}" alt="${escapeHTML(p.title+' — '+p.subtitle)}" loading="lazy" width="1536" height="1024"><a class="artwork-open" href="${p.variants[0]!.path}" data-work="${p.id}" aria-keyshortcuts="Space" title="${escapeHTML(text.hold)}" aria-label="${about('launchWork',p)}">${escapeHTML(p.title)}</a></div>
  <div class="project-heading"><div class="project-title-row"><h3>${escapeHTML(p.title)}</h3><span>${p.year}</span></div>${tags(p,language)}</div>
- <div class="project-meta"><div class="work-detail" id="detail-${p.id}">${p.variants.length>1?`<div class="variant-picker" aria-label="${about('variations',p)}">${p.variants.map((v,i)=>`<button data-variant="${v.id}" aria-pressed="${i===0}">${escapeHTML(v.name)}</button>`).join('')}</div>`:''}${p.requiresWebGPU?'<span class="format">'+escapeHTML(text.webgpu)+'</span>':''}<p class="subtitle">${escapeHTML(p.subtitle)}</p><p class="project-description">${escapeHTML(p.description)}</p>${detailTags(p,language)}<dl class="project-specs">${p.specs.map(([name,value])=>`<div><dt>${escapeHTML(name)}</dt><dd>${escapeHTML(value)}</dd></div>`).join('')}</dl><p class="license">${escapeHTML(p.license)}</p></div><div class="project-actions"><a class="solid-button" href="${p.variants[0]!.path}" data-work="${p.id}" aria-keyshortcuts="Space" title="${escapeHTML(text.hold)}" aria-label="${about('launchWork',p)}">${escapeHTML(text.launch)} ${icon('rocket-launch')}</a><a class="outline-button" href="${sourceURL(p)}" target="_blank" rel="noopener noreferrer" title="${escapeHTML(text.source)}" aria-label="${about('downloadWork',p)}">${escapeHTML(text.download)} ${icon('download-simple')}</a><a class="learn-link" href="/make/${p.id}.html" aria-label="${about('promptsWork',p)}">${escapeHTML(text.prompts)} ${icon('arrow-right')}</a></div></div></article>`).join('');
+ <div class="project-meta"><div class="work-detail" id="detail-${p.id}">${p.variants.length>1?`<div class="variant-picker" aria-label="${about('variations',p)}">${p.variants.map((v,i)=>`<button data-variant="${v.id}" aria-pressed="${i===0}">${escapeHTML(v.name)}</button>`).join('')}</div>`:''}${p.requiresWebGPU?'<span class="format">'+escapeHTML(text.webgpu)+'</span>':''}<p class="subtitle">${escapeHTML(p.subtitle)}</p><p class="project-description">${escapeHTML(p.description)}</p>${detailTags(p,language)}<dl class="project-specs">${p.specs.map(([name,value])=>`<div><dt>${escapeHTML(name)}</dt><dd>${escapeHTML(value)}</dd></div>`).join('')}</dl><p class="license">${escapeHTML(p.license)}</p></div><div class="project-actions"><a class="solid-button" href="${p.variants[0]!.path}" data-work="${p.id}" aria-keyshortcuts="Space" title="${escapeHTML(text.hold)}" aria-label="${about('launchWork',p)}">${escapeHTML(text.launch)} ${icon('rocket-launch')}</a><a class="outline-button" href="${sourceURL(p)}" target="_blank" rel="noopener noreferrer" title="${escapeHTML(text.source)}" aria-label="${about('downloadWork',p)}">${escapeHTML(text.download)} ${icon('download-simple')}</a><a class="learn-link" href="${guidesPath(language)}${p.id}.html" aria-label="${about('promptsWork',p)}">${escapeHTML(text.prompts)} ${icon('arrow-right')}</a></div></div></article>`).join('');
 }
 
-function languageLinks(current:Language) {
+export function languageLinks(current:Language,path:(language:Language)=>string) {
  return `<nav class="languages" aria-label="${locales[current].page.language}">${languages.map(language=>
-  `<a href="${homePath(language)}" hreflang="${language}" lang="${language}"${language===current?' aria-current="page"':''}>${languageNames[language]}</a>`).join('')}</nav>`;
+  `<a href="${path(language)}" hreflang="${language}" lang="${language}"${language===current?' aria-current="page"':''}>${languageNames[language]}</a>`).join('')}</nav>`;
 }
 
 /** Fill index.html with one language. */
 export function renderCollection(html:string,projects:Project[],language:Language) {
  const works=projects.map(project=>translate(project,language));
  const values:Record<string,string>={
-  ...locales[language].page, lang:language, languages:languageLinks(language),
+  ...locales[language].page, lang:language, languages:languageLinks(language,homePath), guidesPath:guidesPath(language),
   words:JSON.stringify(liveWords(language)).replaceAll('<','\\u003c'),
  };
  return html.replace(/\{\{(\w+)\}\}/g,(_,name:string)=>{

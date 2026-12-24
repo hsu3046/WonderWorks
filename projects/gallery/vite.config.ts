@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 import {defineConfig, type Connect} from 'vite';
 import {readFileSync,writeFileSync,existsSync,mkdirSync} from 'node:fs';
-import {resolve} from 'node:path';
+import {dirname,resolve} from 'node:path';
 import {projects} from './src/catalog.ts';
 import {renderCollection} from './src/render.ts';
 import {homePath,languages,type Language} from './src/locale.ts';
@@ -30,7 +30,7 @@ export default defineConfig({optimizeDeps:{entries:['index.html']},plugins:[craw
   server.middlewares.use(textEncoding);
   server.middlewares.use((req,res,next)=>{
    const path=req.url?.split('?')[0] || '';
-   const content=site.workshop.get(path==='/make/'?'/make/index.html':path);
+   const content=site.workshop.get(path.endsWith('/make/')?path+'index.html':path);
    if(!content)return next();
    res.setHeader('Content-Type',(path.endsWith('.md')?'text/markdown':'text/html')+'; charset=utf-8');
    res.end(content);
@@ -58,8 +58,11 @@ export default defineConfig({optimizeDeps:{entries:['index.html']},plugins:[craw
    mkdirSync(folder,{recursive:true});
    writeFileSync(resolve(folder,'index.html'),collection(template,language));
   }
-  mkdirSync(resolve(directory,'make'),{recursive:true});
-  for(const [path,content] of site.workshop)writeFileSync(resolve(directory,'.'+path),content);
+  for(const [path,content] of site.workshop){
+   const file=resolve(directory,'.'+path);
+   mkdirSync(dirname(file),{recursive:true});
+   writeFileSync(file,content);
+  }
   for(const page of site.pages){
    const file=resolve(directory,'.'+page.variant.path);
    if(!existsSync(file))throw Error(`Missing published experiment: ${page.variant.path}. Run npm run build from the repository root first.`);

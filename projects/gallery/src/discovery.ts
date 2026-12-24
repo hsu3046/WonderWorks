@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc. https://www.aib.vote
 import type { Work as Project, Variant } from './catalog.ts';
 import { projects as published, sourceURL } from './catalog.ts';
-import { exercise, guidePath, guideTitle, intro, skillPath, workshopIndex, workshopPage } from './workshop.ts';
+import { exercise, guidePath, skillPath, workshopIndex, workshopPage } from './workshop.ts';
 import {flatten} from './tags.ts';
 import { escapeHTML as escape } from './render.ts';
-import { homePath, languages, locales, openGraph, put, translate, type Language } from './locale.ts';
+import { guidesPath, homePath, languages, locales, openGraph, put, translate, type Language } from './locale.ts';
 import dates from './dates.json' with { type: 'json' };
 
 function details(project: Project, variant: Variant) {
@@ -228,9 +228,9 @@ export function discovery(projects: Project[], origin: string) {
     return { title, description: put(description, { count: projects.length }) };
   };
   const { title, description } = about('en');
-  const homes: Alternate[] = [
-    ...languages.map(language => ({ language, url: canonical(homePath(language)) })),
-    { language: 'x-default', url: home },
+  const inEvery = (path: (language: Language) => string): Alternate[] => [
+    ...languages.map(language => ({ language, url: canonical(path(language)) })),
+    { language: 'x-default', url: canonical(path('en')) },
   ];
   const website = {
     '@type': 'WebSite', '@id': canonical('/#website'), name: 'Wonderworks',
@@ -273,7 +273,7 @@ export function discovery(projects: Project[], origin: string) {
       })),
     };
     return inject(html, {
-      name, description, lang: language, url, image: canonical('/media/og-wonderworks-v2.jpg'), alternates: homes,
+      name, description, lang: language, url, image: canonical('/media/og-wonderworks-v2.jpg'), alternates: inEvery(homePath),
       graph: [publisher, website, { ...collection, '@id': url + '#collection', url, name, description, inLanguage: language, mainEntity }],
     });
   }
@@ -291,63 +291,78 @@ export function discovery(projects: Project[], origin: string) {
     return inject(html, metadata).replace('</head>',lessonLink+'</head>').replace('</body>', () => guide + fallback + '</body>');
   }
 
-  const workshop = new Map<string, string>();
-  const learn = canonical('/make/');
-  const indexList = projects.map((p,i)=>({
-    '@type':'ListItem', position:i+1, name:exercise(p).question, url:canonical(guidePath(p)),
-  }));
-  workshop.set('/make/index.html', inject(workshopIndex(projects), {
-    name: guideTitle + ' | Wonderworks', description:intro, url:learn, lang:'en',
-    image:canonical('/media/og-wonderworks-v2.jpg'),
-    graph:[publisher, website, {
-      '@type':'CollectionPage', '@id':learn+'#guides', name:guideTitle, url:learn,
-      description:intro, isPartOf:{'@id':website['@id']}, inLanguage:'en',
-      mainEntity:{'@type':'ItemList',numberOfItems:indexList.length,itemListElement:indexList},
-    }],
-  }));
   // The films play on the guide pages, so that is where search engines should find them.
-  const films = new Map(projects.map(project => [project.id, project.variants.map(variant => {
-    const { name, description } = details(project, variant), facts = film(variant);
-    return {
-      '@type': 'VideoObject', '@id': canonical(guidePath(project)) + '#film-' + variant.id, name, description,
-      thumbnailUrl: [canonical(variant.image)], contentUrl: canonical(variant.movie), uploadDate: facts.uploaded,
-      duration: `PT${facts.seconds}S`, width: facts.width, height: facts.height, encodingFormat: 'video/mp4',
-      publisher: { '@id': publisher['@id'] },
-    };
-  })]));
-  for(const p of projects){
-    const { question, answer, text } = exercise(p);
-    const url=canonical(guidePath(p)), image=canonical(p.image), shown=films.get(p.id)!;
-    const themes = new Set(p.tags.theme);
-    const score = (w:Project)=>w.tags.theme.filter(tag=>themes.has(tag)).length*2+
-      w.tags.experience.filter(tag=>p.tags.experience.includes(tag)).length;
-    const related=projects.filter(w=>w!==p).sort((a,b)=>score(b)-score(a)).slice(0,2);
-    const lesson = {
-      '@type':'LearningResource','@id':url+'#lesson',url,name:question,description:answer,
-      image,inLanguage:'en',learningResourceType:'Tutorial',educationalLevel:'Beginner',
-      publisher:{'@id':publisher['@id']},isPartOf:{'@id':learn+'#guides'},
-      video:shown.map(video=>({'@id':video['@id']})),
-      about:p.variants.map(v=>({'@id':canonical(v.path)+'#work',name:v.name,url:canonical(v.path)})),
-      citation:[sourceURL(p),...(p.attribution?[p.attribution.url]:[])],
-    };
-    workshop.set(guidePath(p),inject(workshopPage(p,related),{
-      name:question+' | Wonderworks',description:answer,url,image,lang:'en',
-      graph:[publisher,website,lesson,...shown,{
-        '@type':'WebPage','@id':url+'#page',url,name:question,inLanguage:'en',
-        isPartOf:{'@id':website['@id']},mainEntity:{'@id':lesson['@id']},
+  const films = (project: Project, language: Language) => {
+    const work = translate(project, language);
+    return project.variants.map((variant, i) => {
+      const facts = film(variant), several = project.variants.length > 1;
+      const { name, description } = language === 'en' ? details(project, variant) :
+        { name: several ? work.title + ' · ' + work.variants[i]!.name : work.title, description: work.description };
+      return {
+        '@type': 'VideoObject', '@id': canonical(guidePath(project, language)) + '#film-' + variant.id, name, description,
+        thumbnailUrl: [canonical(variant.image)], contentUrl: canonical(variant.movie), uploadDate: facts.uploaded,
+        duration: `PT${facts.seconds}S`, width: facts.width, height: facts.height, encodingFormat: 'video/mp4',
+        publisher: { '@id': publisher['@id'] },
+      };
+    });
+  };
+
+  const workshop = new Map<string, string>();
+  function teach(language: Language) {
+    const { title: name, intro } = locales[language].guide;
+    const folder = guidesPath(language), learn = canonical(folder);
+    const indexList = projects.map((p,i)=>({
+      '@type':'ListItem', position:i+1, name:exercise(p,language).question, url:canonical(guidePath(p,language)),
+    }));
+    workshop.set(folder+'index.html', inject(workshopIndex(projects,language), {
+      name: name + ' | Wonderworks', description:intro, url:learn, lang:language, alternates:inEvery(guidesPath),
+      image:canonical('/media/og-wonderworks-v2.jpg'),
+      graph:[publisher, website, {
+        '@type':'CollectionPage', '@id':learn+'#guides', name, url:learn,
+        description:intro, isPartOf:{'@id':website['@id']}, inLanguage:language,
+        mainEntity:{'@type':'ItemList',numberOfItems:indexList.length,itemListElement:indexList},
       }],
     }));
-    workshop.set('/make/'+p.id+'.md',text);
+    for(const p of projects){
+      const { question, answer, text } = exercise(p,language);
+      const url=canonical(guidePath(p,language)), image=canonical(p.image), shown=films(p,language);
+      const themes = new Set(p.tags.theme);
+      const score = (w:Project)=>w.tags.theme.filter(tag=>themes.has(tag)).length*2+
+        w.tags.experience.filter(tag=>p.tags.experience.includes(tag)).length;
+      const related=projects.filter(w=>w!==p).sort((a,b)=>score(b)-score(a)).slice(0,2);
+      const lesson = {
+        '@type':'LearningResource','@id':url+'#lesson',url,name:question,description:answer,
+        image,inLanguage:language,learningResourceType:'Tutorial',educationalLevel:'Beginner',
+        publisher:{'@id':publisher['@id']},isPartOf:{'@id':learn+'#guides'},
+        video:shown.map(video=>({'@id':video['@id']})),
+        about:translate(p,language).variants.map(v=>({'@id':canonical(v.path)+'#work',name:v.name,url:canonical(v.path)})),
+        citation:[sourceURL(p),...(p.attribution?[p.attribution.url]:[])],
+      };
+      workshop.set(guidePath(p,language),inject(workshopPage(p,related,language),{
+        name:question+' | Wonderworks',description:answer,url,image,lang:language,alternates:inEvery(to=>guidePath(p,to)),
+        graph:[publisher,website,lesson,...shown,{
+          '@type':'WebPage','@id':url+'#page',url,name:question,inLanguage:language,
+          isPartOf:{'@id':website['@id']},mainEntity:{'@id':lesson['@id']},
+        }],
+      }));
+      workshop.set(folder+p.id+'.md',text);
+    }
+    workshop.set(folder+'prompts.md',projects.map(p=>exercise(p,language).text).join('\n---\n\n'));
   }
-  workshop.set('/make/prompts.md',projects.map(p=>exercise(p).text).join('\n---\n\n'));
+  languages.forEach(teach);
 
   const works = dates.works as Record<string, string>;
-  type FilmData = NonNullable<ReturnType<typeof films.get>>[number];
+  type FilmData = ReturnType<typeof films>[number];
   const entries: { url: string; changed: string | undefined; films?: FilmData[]; alternates?: Alternate[] }[] = [
-    ...languages.map(language => ({ url: canonical(homePath(language)), changed: dates.gallery, alternates: homes })),
+    ...languages.map(language => ({ url: canonical(homePath(language)), changed: dates.gallery, alternates: inEvery(homePath) })),
     ...pages.map(({ project, metadata }) => ({ url: metadata.url, changed: works[project.id] })),
-    { url: learn, changed: dates.guides },
-    ...projects.map(project => ({ url: canonical(guidePath(project)), changed: dates.guides, films: films.get(project.id) })),
+    ...languages.flatMap(language => [
+      { url: canonical(guidesPath(language)), changed: dates.guides, alternates: inEvery(guidesPath) },
+      ...projects.map(project => ({
+        url: canonical(guidePath(project, language)), changed: dates.guides, films: films(project, language),
+        alternates: inEvery(to => guidePath(project, to)),
+      })),
+    ]),
   ];
   const filmEntry = (video: FilmData) => `
     <video:video>
@@ -382,7 +397,8 @@ ${entries.map(entry => {
     '- [Source repository](https://github.com/hsu3046/WonderWorks) – Build instructions and implementation notes',
     `- [Creator credits and licenses](${home}#credits) – Inspiration and source attribution`,
     '', '## Make your own', '',
-    `- [Beginner guides](${learn}) – Three copyable prompts per project`,
+    `- [Beginner guides](${canonical(guidesPath('en'))}) – Three copyable prompts per project`,
+    `- [Korean guides](${canonical(guidesPath('ko'))}) and [Japanese guides](${canonical(guidesPath('ja'))}) – The same exercises with prompts in Korean and Japanese`,
     `- [Shared motion skill](${canonical(skillPath)}) – Teaching workflow for coding assistants`,
     `- [All prompts](${canonical('/make/prompts.md')})`,
     ...projects.map(p=>`- [${p.title}](${canonical(guidePath(p))}) – ${exercise(p).question}`),

@@ -6,7 +6,7 @@ I believe anyone can use AI to create a masterpiece of their own. I share the co
 
 ## Make your first sketch
 
-Open **Prompts** on a gallery card or browse [the beginner guides](https://wonderworks.aib.vote/make/). Start a fresh chat with a coding assistant. Send the three prompts one at a time and preview each result. Each exercise isolates one effect in a single HTML file. You can also attach the [shared motion skill](projects/gallery/public/make/wonderworks-motion/SKILL.md) or read [the lesson source](projects/gallery/src/lessons.ts).
+Open **Prompts** on a gallery card or browse [the beginner guides](https://wonderworks.aib.vote/make/), also in [Korean](https://wonderworks.aib.vote/ko/make/) and [Japanese](https://wonderworks.aib.vote/ja/make/). Start a fresh chat with a coding assistant. Send the three prompts one at a time and preview each result. Each exercise isolates one effect in a single HTML file. You can also attach the [shared motion skill](projects/gallery/public/make/wonderworks-motion/SKILL.md) or read [the lesson source](projects/gallery/src/lessons.ts).
 
 ## Tagline-en
 

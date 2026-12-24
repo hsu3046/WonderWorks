@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 import type {Attribution, Work} from './catalog.ts';
 import type {Group} from './tags.ts';
+import type {Lesson} from './lessons.ts';
 import * as en from './locales/en.ts';
 import * as ko from './locales/ko.ts';
 import * as ja from './locales/ja.ts';
@@ -17,6 +18,8 @@ export type WorkText = {
 export type Locale = {
   page: Same<typeof en.page>; text: Same<typeof en.text>;
   live: Same<typeof en.live>; frame: Same<typeof en.frame>;
+  guide: Same<typeof en.guide>;
+  lessons?: Record<string, Lesson>;
   groups?: Record<Group, string>;
   /** Tags without an entry, such as Three.js, stay as they are. */
   tags?: Record<string, string>;
@@ -30,6 +33,7 @@ export const locales: Record<Language, Locale> = {en, ko, ja};
 export const languageNames: Record<Language, string> = {en: 'English', ko: '한국어', ja: '日本語'};
 export const openGraph: Record<Language, string> = {en: 'en_US', ko: 'ko_KR', ja: 'ja_JP'};
 export const homePath = (language: Language) => language === 'en' ? '/' : `/${language}/`;
+export const guidesPath = (language: Language) => homePath(language) + 'make/';
 
 export const put = (template: string, values: object) =>
   template.replace(/\{(\w+)\}/g, (whole, key: string) => String((values as Record<string, unknown>)[key] ?? whole));
@@ -43,10 +47,10 @@ export function translate(work: Work, language: Language): Work {
     variants: work.variants.map((variant, i) => ({...variant, name: text.variants?.[i] ?? title}))};
 }
 
-/** Works whose text is absent or no longer has the same details as the English. */
+/** Works whose text or guide is absent, or that no longer have the same details as the English. */
 export function untranslated(works: readonly Work[], language: Language) {
-  const all = locales[language].works;
-  return all ? works.filter(({id, specs, variants}) =>
+  const {works: all, lessons} = locales[language];
+  return all ? works.filter(({id, specs, variants}) => !lessons?.[id] ||
     all[id]?.specs.length !== specs.length || (all[id].variants?.length ?? 1) !== variants.length).map(work => work.id) : [];
 }
 
