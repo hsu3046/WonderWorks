@@ -193,6 +193,8 @@ for f in range(-1, max(163, o["stop"] + 2)):
         p = bl.smooth(f, 84, 138)
         aim = Vector((bl.mix(-1.6, 2.0, p) + shake(f, 3, 0.7), 0, 0.2 + shake(f, 4, 0.7)))
         origin = Vector((bl.mix(-4.6, -5.0, p), -9.4, bl.mix(-4.2, -3.7, p)))
+        # Start on the D: nobody has read these words yet.
+        aim.x -= 1.9 * (1 - bl.smooth(f, 84, 112))
         if f > 138:
             aim.x += 9 * bl.smooth(f, 138, 154)
             aim.z += 4 * bl.smooth(f, 138, 154)
