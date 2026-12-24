@@ -4,6 +4,7 @@ import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js'
 import {warm} from '../../shared/runtime/quality'
 import {motes,bubbles,flow,rippleGLSL} from './current.ts'
 import {Garden} from './garden'
+import {ShoalShade} from './shade'
 import {School,type Swimmer} from './stock'
 
 const moods=[
@@ -130,6 +131,7 @@ export class Water {
     vertexShader:'varying vec2 v; void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',
   }))
   flat=new T.OrthographicCamera()
+  private shoal:ShoalShade
   sun=new T.DirectionalLight(0xf0faff,2.16)
   rim=new T.DirectionalLight(0xb1ddff,1.33)
   focus?:Swimmer
@@ -163,6 +165,7 @@ export class Water {
     sun.shadow.normalBias=.0015
     sun.shadow.bias=-.0003
     sun.shadow.radius=4
+    this.shoal=new ShoalShade(sun)
     rim.position.set(.34,.53,-.38)
     this.setMood(0)
     scene.add(this.garden.group,this.school.group,this.particles,this.bubbles,sun,rim,new T.HemisphereLight(0xdcefff,0x605877,.63))
@@ -229,6 +232,7 @@ export class Water {
       focus || this.editing ? 0 : this.target.height*.0021,lerp)
     uniforms.aperture.value=T.MathUtils.lerp(uniforms.aperture.value,
       (focus?1:Math.min(.22,(this.zoom-1)*.095))*this.target.height*.014,lerp)
+    this.shoal.update(renderer,school.members)
     renderer.setRenderTarget(this.target)
     renderer.render(this.scene,camera)
     renderer.setRenderTarget(null)

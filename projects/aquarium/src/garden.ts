@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import * as T from 'three'
 import {currentGLSL,flow,rippleGLSL} from './current.ts'
+import {shoal,shoalGLSL} from './shade.ts'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 
 export const decor = [
@@ -19,11 +20,20 @@ const {cos,sin,exp}=Math
 export const bed=(x:number,z:number)=>
   .004+.042*(.4-z)+.112*(1-z)*Math.min(1,x*x*1.7)-.68*Math.max(0,-z-.26)+.011*sin(14*x+z*4)*cos(8*z)+.003*cos(24*x-17*z)
 const clock={value:0}
+// Only the sun is blocked by the school. It is the one light with a shadow map,
+// which three lists before the others.
+const sunlight=T.ShaderChunk.lights_fragment_begin.replace(
+  'getDirectionalLightInfo( directionalLight, directLight );',
+  `$&
+\t\t#if UNROLLED_LOOP_INDEX == 0
+\t\tdirectLight.color*=reach;
+\t\t#endif`)
 function lightPattern(m:T.MeshStandardMaterial,plant:boolean) {
   m.customProgramCacheKey=()=>plant?'leaf':'stone'
   m.onBeforeCompile=shader=>{
     shader.uniforms.uTime=clock
     shader.uniforms.flow=flow
+    Object.assign(shader.uniforms,shoal)
     shader.vertexShader=currentGLSL+'uniform float uTime; varying vec3 tankPos;\n'+shader.vertexShader.replace(
       '#include <project_vertex>', `
       tankPos=(modelMatrix*vec4(transformed,1.)).xyz;
@@ -31,10 +41,12 @@ function lightPattern(m:T.MeshStandardMaterial,plant:boolean) {
       vec2 drift=current(tankPos,uTime)*sway*sway*.16;
       transformed+=transpose(mat3(modelMatrix))*vec3(drift.x,0.,drift.y)/max(.01,dot(modelMatrix[0].xyz,modelMatrix[0].xyz));`:''}
       #include <project_vertex>`)
-    shader.fragmentShader=rippleGLSL+'uniform float uTime; varying vec3 tankPos;\n'+shader.fragmentShader.replace(
+    shader.fragmentShader=rippleGLSL+shoalGLSL+'uniform float uTime; varying vec3 tankPos;\n'+shader.fragmentShader.replace(
+      '#include <lights_fragment_begin>','float reach=underShoal(tankPos);\n'+sunlight).replace(
       '#include <opaque_fragment>',`
       float wave=caustic(surface(tankPos),uTime);
-      outgoingLight*=.95+.38*wave;
+      // A fish overhead also hides some of the bright surface.
+      outgoingLight*=(.95+.38*wave*reach)*mix(.84,1.,reach);
       #include <opaque_fragment>`)
   }
 }
