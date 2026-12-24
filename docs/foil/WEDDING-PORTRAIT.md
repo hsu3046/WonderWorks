@@ -1,8 +1,14 @@
 # Inside wedding portrait
 
-Generated 2026-10-09 with the built-in image generation tool; a fictional Korean adult couple, not a real couple's photo. Source copied unchanged to projects/foil/public/templates/korean-wedding-portrait.png (1086×1448). Used on the inward face of every card cover, with a warm white mount and contain-fit sizing. The portrait follows the hinge, appears on the left when open, and is hidden when closed. Right-side letter and cover foil are unchanged. No image upload service, new dependency, or share payload change.
+Generated 2026-10-09 with the built-in image generation tool; a fictional Korean adult couple, not a real couple's photo. Stored as projects/foil/public/templates/korean-wedding-portrait.webp (1086×1448), a lossless copy of the generated PNG. Used on the inward face of every card cover, with a warm white mount and contain-fit sizing. The portrait follows the hinge, appears on the left when open, and is hidden when closed. Right-side letter and cover foil are unchanged. No image upload service, new dependency, or share payload change.
 
 Texture uses sRGB and the existing paper lighting; materials/textures are disposed with the renderer. Build passed; browser verified open portrait, landscape contain-fit, return to Original and no console errors.
+
+## Lossless WebP — 2026-12-25
+
+Every visit downloads this photo, so the PNG (2,157,801 bytes) became a lossless WebP (1,427,904 bytes) with `cwebp -lossless -z 9`. All 1086×1448 pixels are identical in dwebp, FFmpeg and Chrome. Keep any replacement lossless and compare its pixels the same way.
+
+WebP cannot carry the PNG's embedded content credentials (its `caBX` chunk, 24 KB, written by the image generator). The original with them stays in the repository history: `git show 56db720:projects/foil/public/templates/korean-wedding-portrait.png`.
 
 ## Final prompt
 
