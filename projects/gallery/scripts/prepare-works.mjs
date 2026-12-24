@@ -17,7 +17,9 @@ for(const [source,destination] of [['shabon','shabon'],['jelly','jelly'],['fish/
 }
 // Share the original archival research with the gallery transport.
 const palace=path.join(output,'gyeongbokgung');
-await cp(path.join(root,'gyeongbokgung/watch'),path.join(palace,'watch'),{recursive:true});
+// The Blender scene and the bare courtyard recording are for making the film. No page opens them.
+const masters=new Set(['Gyeongbokgung.blend','Courtyard.wav']);
+await cp(path.join(root,'gyeongbokgung/watch'),path.join(palace,'watch'),{recursive:true,filter:file=>!masters.has(path.basename(file))});
 for(const file of ['gallery.js','gallery.css','player.js','realtime'])await cp(path.join(root,'gyeongbokgung',file),path.join(palace,file),{recursive:true});
 await writeFile(path.join(palace,'index.html'),`<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
