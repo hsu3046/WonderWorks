@@ -328,6 +328,15 @@ export const lessons: Record<string, Lesson> = {
     remix: "Add a fifth stop with an object of your own. Look up its real size, label the source and let the ruler place it in order.",
     check: "Zoom in, then back out. Neighboring scenes match in size while they fade, and the scale bar agrees with both.",
   },
+  "bukchon-alley": {
+    files: [["src/surface.ts", "surface"], ["src/light.ts", "setClock"]],
+    question: "How do I turn dusk into night in a detailed street?",
+    principle: "Light from the sky and light from the lamps add up. Bake each one on its own, and the clock only has to mix two finished layers.",
+    build: "Model a short lane with a tiled gate, a wall and one shop window. In Blender Cycles, bake two values per vertex: how much of the sky each point sees and how much light the lamps give it. Export both with the mesh. In a Three.js shader, multiply the sky layer by a sky color for the current time, add the lamp layer times a lamp strength and multiply by the surface color. Add a slider from sunset to night that changes only those two factors.",
+    refine: "Compare the model with a photograph from the same spot. Solve the camera from a few known points, match the wide shapes first, then the edges of roofs and steps. Let the exposure rise more slowly than the sky darkens, so that the evening still looks like evening.",
+    remix: "Add a street lamp with a color of its own as a third layer. Give it a switch and let it flicker for a moment when it comes on.",
+    check: "Move the slider to both ends. Shadows under the eaves stay in place, windows take over as the light in the lane, and the frame rate does not change.",
+  },
   "lock-in-youth": {
     files: [["src/optics.ts", "aperture"], ["src/glazing.ts", "reflectThroughGlass"]],
     question: "How do I light a storefront at dusk?",

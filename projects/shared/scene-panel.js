@@ -6,6 +6,7 @@ const layouts={
   harbor:['#settings'],
   pond:['nav[aria-label="Camera viewpoints"]','#settings'],
   aquarium:['#tank-controls'],
+  'bukchon-alley':['#settings'],
   foliage:['.botanical nav','.console'],
   'golden-temple':['#controls'],
   'lock-in-youth':['body>aside'],
@@ -44,7 +45,7 @@ export function soundControl(toggle){
 
 function bindSound(work){
   const selector={afterglow:'#sound',lightning:'#sound',dearly:'#sound',foliage:'#sound',pond:'#sound',skyglider:'#sound',whiteout:'#sound','golden-temple':'#sound',
-    'commerce-globe':'#sound',cocoon:'#sound','cd-collection':'#sound',membrane:'#sound',tension:'#sound',chroma:'#sound',citrus:'#sound',melon:'#sound',shabon:'[data-act=sound]',quarantine:'#controls button'}[work];
+    'bukchon-alley':'#sound','commerce-globe':'#sound',cocoon:'#sound','cd-collection':'#sound',membrane:'#sound',tension:'#sound',chroma:'#sound',citrus:'#sound',melon:'#sound',shabon:'[data-act=sound]',quarantine:'#controls button'}[work];
   if(!selector)return;
   function bind(){
     const original=[...document.querySelectorAll(selector)].find(b=>work!=='quarantine'||/^Sound (on|off)$/.test(b.textContent.trim()));

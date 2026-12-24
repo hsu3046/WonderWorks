@@ -43,6 +43,28 @@ export async function direct(id,page,wait){
    await wait(420);
  }
  switch(id){
+ case 'bukchon-alley': {
+   await page.waitForFunction(()=>document.body.dataset.ready!==undefined,{timeout:90000,polling:200});
+   await hide('#bar,#ww-sound,#ww-signature,#ww-signature *');
+   // The clock runs on a curve of its own while the camera is busy elsewhere.
+   const clock=(s,from,to,length)=>at(s,async()=>{
+     const t=performance.now();
+     for(;;){
+       const f=Math.min(1,(performance.now()-t)/length/1000);
+       await input('#time',Math.round(from+(to-from)*f*f*(3-2*f)));
+       if(f===1)break;
+       await wait(60);
+     }
+   });
+   hold(.3,'w',4.6);move(1,560,400,60,8,3200);
+   at(5.4,press,'2');move(5.9,600,330,-70,90,2900);
+   at(9.2,press,'8');move(9.7,560,420,70,-30,2700);
+   at(12.8,press,'5');move(13.3,600,340,40,70,2500);
+   at(16.2,press,'4');clock(16.9,317,408,4.6);
+   at(22,press,'1');hold(22.4,'w',3.2);
+   at(25.9,press,'9');hold(26.3,'w',3.8);
+   break;
+ }
  case 'quarks-to-cosmos': {
    await page.waitForFunction(()=>window.zoomView?.ready()&&document.getElementById('load').classList.contains('gone'),{timeout:90000,polling:200});
    await hide('#tools,#tip,#ww-signature,#ww-signature *');
