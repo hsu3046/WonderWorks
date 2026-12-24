@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 import {BufferGeometry, Data3DTexture, DataTexture, Float32BufferAttribute, FloatType, FrontSide, LinearFilter, Mesh, MeshDepthMaterial, MeshPhysicalMaterial, NearestFilter, RGBAFormat, RGFormat, UnsignedByteType, Vector2, Vector3, Vector4, type IUniform} from 'three';
+import {DEFORM} from './deform.ts';
 import {CELL, FAR, LOW, NX, NY, NZ} from './field.ts';
 import {extend, NOISE, swap, type Shader} from './glsl.ts';
 import {LAID_TALL, LAID_WIDE, MAX, STRIDE, type Pile} from './pile.ts';
@@ -9,20 +10,20 @@ export const SIDES = 96;
 
 export type Uniforms = Record<string, IUniform>;
 
-/** Leaning and melting move every point the same way: ice cream, toppings and sauce. */
-export const DEFORM = /* glsl */`
-uniform vec2 uLean;uniform float uMelt;uniform float uTime;
-vec3 deform(vec3 p){
-  float h=max(p.y,0.);
-  // Warm ice cream settles into itself and spreads at the bottom.
-  float sag=uMelt*(.36*h+.012*h*h);
-  float swell=1.+uMelt*(.34*exp(-h*.42)-.05);
-  p.xz*=swell;p.y-=sag;
-  h=max(p.y,0.);
-  float bend=h*h/(h+2.6);
-  p.xz+=uLean*bend;p.y-=dot(uLean,uLean)*bend*.42;
-  return p;
-}`;
+export const BITES = 7;
+/** A bite is a ball with the marks of teeth around its edge. */
+export const BITTEN = /* glsl */`
+uniform vec4 uBites[${BITES}];uniform vec3 uBiteAxis[${BITES}];uniform int uBiteCount;
+float biteRadius(vec3 d,vec3 axis,float r){
+  vec3 s=normalize(cross(axis,vec3(0,1,0))),t=cross(s,axis);
+  float round=length(d-axis*dot(d,axis))/max(length(d),1e-4);
+  return r*(1.+.085*round*(abs(cos(atan(dot(d,t),dot(d,s))*4.5))-.5));
+}
+bool bitten(vec3 p,int skip){
+  for(int i=0;i<uBiteCount;i++){if(i==skip)continue;vec3 d=p-uBites[i].xyz;if(length(d)<biteRadius(d,uBiteAxis[i],uBites[i].w)+(skip<0?.05:-.02))return true;}
+  return false;
+}
+`;
 
 const RINGS = /* glsl */`
 precision highp sampler3D;
@@ -81,6 +82,7 @@ export class Strand {
     this.uniforms = {
       uRings: {value: this.rings}, uTints: {value: this.tints}, uCoat: {value: this.coatTexture}, uField: {value: this.volume},
       uUsed: {value: 0}, uStar: {value: new Vector4(8, .24, .62, 0)},
+      uBites: {value: Array.from({length: BITES}, () => new Vector4())}, uBiteAxis: {value: Array.from({length: BITES}, () => new Vector3(0, 0, 1))}, uBiteCount: {value: 0},
       uLean: {value: new Vector2()}, uMelt: {value: 0}, uTime: {value: 0},
       uPixel: {value: 5e-4}, uSun: {value: light.direction}, uSunColor: {value: light.color},
     };
@@ -106,7 +108,8 @@ export class Strand {
     const depth = new MeshDepthMaterial();
     this.mesh.customDepthMaterial = extend(depth, 'soft-serve-strand-depth', shader => {
       Object.assign(shader.uniforms, this.uniforms);
-      shader.vertexShader = RINGS + swap(shader.vertexShader, 'begin_vertex', 'vec3 transformed=deform(strandAt(int(position.x),position.y,-.11));');
+      shader.vertexShader = 'varying vec3 vRest;\n' + RINGS + swap(shader.vertexShader, 'begin_vertex', 'vRest=strandAt(int(position.x),position.y,-.11);vec3 transformed=deform(vRest);');
+      shader.fragmentShader = 'varying vec3 vRest;\n' + BITTEN + swap(shader.fragmentShader, 'clipping_planes_fragment', 'if(bitten(vRest,-1))discard;');
     });
   }
 
@@ -139,7 +142,9 @@ export class Strand {
       vec2 field(vec3 p){return (textureLod(uField,(p-FIELD_LOW)/FIELD_SIZE+vec3(.5/${NX}.,.5/${NY}.,.5/${NZ}.),0.).rg*2.-1.)*${FAR.toFixed(2)};}\n` + shader.fragmentShader;
     f = swap(f, 'common', `#include <common>\n${NOISE}
       float grain(vec3 p){return noise3(p)*.6+noise3(p*2.3+4.)*.4;}
-      float occlusion;float coat;float wet;`);
+      float occlusion;float coat;float wet;
+${BITTEN}`);
+    f = swap(f, 'clipping_planes_fragment', 'if(bitten(vRest,-1))discard;');
     f = swap(f, 'color_fragment', `
       vec4 spread=texture2D(uCoat,vCoatUV);
       coat=smoothstep(.16,.42,spread.a);
@@ -175,7 +180,7 @@ export class Strand {
       // Light enters, scatters and leaves nearby, so the edge of a shadow glows with the flavor.
       vec3 deep=pow(diffuseColor.rgb,vec3(1.25));
       float wrap=max(0.,(facing+.55)/1.55);wrap=wrap*wrap-max(0.,facing)*.42;
-      float thin=clamp((field(vRest+uSun*1.1).r+1.1)/1.6,0.,1.);
+      float thin=clamp((field(vRest+uSun*1.1).g+1.1)/1.6,0.,1.);
       float back=pow(max(0.,dot(normalize(vViewPosition),-normalize(sunView+normal*.35))),3.)*thin;
       float open=mix(1.,.35,coat);
       reflectedLight.directDiffuse+=deep*uSunColor*(max(0.,wrap)*.34+back*.3)*open*mix(.35,1.,occlusion);

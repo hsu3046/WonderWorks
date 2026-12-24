@@ -3,12 +3,39 @@
 <head>
 <meta charset="utf-8">
 <title>Soft Serve</title>
+<meta name="description" content="Run a soft serve machine by hand. Pull the lever and steer the cone to shape the swirl, shake toppings that tumble into the grooves, drizzle sauce, then print a poster of a cone you can turn, melt and bite.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#cfe3d8">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23e2a35c' d='M9 17h14l-7 14z'/%3E%3Cpath fill='%23ff8fa6' d='M16 1c1 3 4 4 5 7 3 1 4 6 1 8 1 1 1 2 0 2H10c-1 0-1-1 0-2-3-2-2-7 1-8 0-3 4-4 5-7z'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Jost:ital,wght@0,500;0,600;0,700;1,800&display=swap">
 <link rel="stylesheet" href="./src/style.css">
 </head>
 <body>
-<canvas id="view" tabindex="0"></canvas>
-<div id="loading" role="status">Freezing</div>
+<main id="stage" data-scene="shop">
+<canvas id="view" tabindex="0" aria-label="A soft serve machine with shelves of flavors, toppings and sauces. Hold Space to pour and use the arrow keys to move or turn the cone. Number keys choose from the open tray, and F, C, T and S switch trays. Enter serves, and R starts again."></canvas>
+<p id="hint" aria-live="polite"></p>
+<section id="tray" aria-label="Ingredients">
+<div id="tabs" role="tablist" aria-label="Trays"></div>
+<div id="lists"></div>
+</section>
+<div id="bar" role="group" aria-label="Machine">
+<button type="button" id="again" aria-label="New cone" title="New cone (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9a8 8 0 1 1-.6 5.500"/><path d="M4.500 3.500V9H10"/></svg></button>
+<button type="button" id="pour"><span>Hold to pour</span></button>
+<button type="button" id="serve" disabled>Serve</button>
+<button type="button" id="sound" aria-pressed="false" aria-label="Turn sound on" title="Turn sound on"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="fill" d="M3 9h4l5-4.500v15L7 15H3z"/><path class="on" d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.300a8 8 0 0 1 0 11.400"/><path class="off" d="M16 9.500l5 5M21 9.500l-5 5"/></svg></button>
+</div>
+<section id="card" aria-label="Poster" hidden>
+<label id="title"><span>Title</span><input id="words" type="text" maxlength="28" autocomplete="off" spellcheck="false" enterkeyhint="done"></label>
+<div id="themes" role="radiogroup" aria-label="Paper"></div>
+<label id="warm"><span>Melt</span><input id="melt" type="range" min="0" max="100" value="0" step="1"></label>
+<div id="ends"><button type="button" id="back">Back</button><button type="button" id="save">Save PNG</button></div>
+</section>
+<div id="wipe" aria-hidden="true"></div>
+<div id="loading"><p>Chilling the machine</p></div>
+<div id="fail" hidden><p>This browser cannot open the 3D view (WebGL 2). Please use a recent version of Chrome, Safari or Edge.</p></div>
+</main>
 <script type="module" src="./src/main.ts"></script>
 </body>
 </html>

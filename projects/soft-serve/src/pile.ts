@@ -66,7 +66,7 @@ export class Pile {
   clear(): void {
     this.count = this.used = 0;
     this.phase = 'idle';
-    this.flow = this.poured = this.top = this.turn = this.radius = this.fed = this.travel = 0;
+    this.flow = this.poured = this.top = this.turn = this.radius = this.fed = this.travel = this.landing.y = 0;
     this.waiting = [];
     this.moment = {x: 0, z: 0, mass: 0};
     this.balance.x = this.balance.z = 0;
@@ -78,7 +78,7 @@ export class Pile {
   /** How far the tip has turned. */
   get roll(): number { return this.turn * ROLL; }
   get busy(): boolean { return this.phase !== 'idle'; }
-  get full(): boolean { return this.count > MAX - LIVE - NUB - 60 || this.landing.y > CEILING; }
+  get full(): boolean { return this.count > MAX - LIVE - NUB - 60 || this.landing.y > Math.min(CEILING, this.nozzle.y - 2.1); }
 
   start(): void {
     if (this.phase !== 'idle' || this.full) return;

@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
-import {CanvasTexture, CapsuleGeometry, Color, CylinderGeometry, ExtrudeGeometry, Group, LatheGeometry, Mesh, MeshPhysicalMaterial, Path, Shape, SphereGeometry, SRGBColorSpace, TorusGeometry, Vector2, type BufferGeometry, type Material, type Texture} from 'three';
+import {CapsuleGeometry, Color, CylinderGeometry, ExtrudeGeometry, Group, LatheGeometry, Mesh, MeshPhysicalMaterial, Path, Shape, SphereGeometry, TorusGeometry, Vector2, type BufferGeometry, type Material} from 'three';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {textured} from './glsl.ts';
+import {label, TYPE} from './label.ts';
 import {THICK} from './pile.ts';
 
 /** The strand leaves the nozzle here, in world centimeters. */
@@ -9,14 +10,14 @@ export const OUTLET = 28.3;
 
 export type Star = {lobes: number; depth: number; power: number};
 
-const chrome = new MeshPhysicalMaterial({color: '#f4f3f1', metalness: 1, roughness: .1});
-const steel = textured(new MeshPhysicalMaterial({color: '#dcdad6', metalness: 1, roughness: .36}), 'soft-serve-steel', {
+export const chrome = new MeshPhysicalMaterial({color: '#f4f3f1', metalness: 1, roughness: .1});
+export const steel = textured(new MeshPhysicalMaterial({color: '#dcdad6', metalness: 1, roughness: .36}), 'soft-serve-steel', {
   rough: 'r+=.16*(noise3(vec3(p.x*.7,p.y*46.,p.z*46.))-.5)+.1*(noise3(vec3(p.x*.2,p.y*11.,p.z*11.))-.5);',
   color: 'c*=.95+.08*noise3(vec3(p.x*.5,p.y*60.,p.z*60.));',
   bump: 'return noise3(vec3(p.x*.9,p.y*70.,p.z*70.));', depth: .0011,
 });
-const enamel = new MeshPhysicalMaterial({color: '#fff4e2', roughness: .38, clearcoat: 1, clearcoatRoughness: .05});
-const coral = new MeshPhysicalMaterial({color: '#f4573f', roughness: .32, clearcoat: 1, clearcoatRoughness: .04});
+export const enamel = new MeshPhysicalMaterial({color: '#fff4e2', roughness: .38, clearcoat: 1, clearcoatRoughness: .05});
+export const coral = new MeshPhysicalMaterial({color: '#f4573f', roughness: .32, clearcoat: 1, clearcoatRoughness: .04});
 const dark = new MeshPhysicalMaterial({color: '#1c1a1a', roughness: .7});
 export const glass = new MeshPhysicalMaterial({color: '#ffffff', roughness: .03, metalness: 0, transparent: true, opacity: .1, envMapIntensity: 1.6, specularIntensity: 1, depthWrite: false});
 // Clear glass keeps its reflections even where it is almost invisible.
@@ -39,9 +40,9 @@ export function part(geometry: BufferGeometry, material: Material, x = 0, y = 0,
   mesh.receiveShadow = true;
   return mesh;
 }
-const box = (w: number, h: number, d: number, r: number, detail = 6) => new RoundedBoxGeometry(w, h, d, detail, Math.min(r, w / 2 - .01, h / 2 - .01, d / 2 - .01));
-const tube = (r: number, h: number, r2 = r, sides = 64) => new CylinderGeometry(r2, r, h, sides);
-const lathe = (points: [number, number][], sides = 96) => new LatheGeometry(points.map(([x, y]) => new Vector2(x, y)), sides);
+export const box = (w: number, h: number, d: number, r: number, detail = 6) => new RoundedBoxGeometry(w, h, d, detail, Math.min(r, w / 2 - .01, h / 2 - .01, d / 2 - .01));
+export const tube = (r: number, h: number, r2 = r, sides = 64) => new CylinderGeometry(r2, r, h, sides);
+export const lathe = (points: [number, number][], sides = 96) => new LatheGeometry(points.map(([x, y]) => new Vector2(x, y)), sides);
 
 function screw(): Group {
   const g = new Group(), head = part(lathe([[0, .22], [.3, .22], [.42, .12], [.44, 0]], 32), chrome);
@@ -68,17 +69,6 @@ function mouth(star: Star): BufferGeometry {
   return g;
 }
 
-function label(width: number, height: number, draw: (c: CanvasRenderingContext2D) => void): Texture {
-  const canvas = document.createElement('canvas');
-  canvas.width = width; canvas.height = height;
-  draw(canvas.getContext('2d')!);
-  const map = new CanvasTexture(canvas);
-  map.colorSpace = SRGBColorSpace;
-  map.anisotropy = 8;
-  return map;
-}
-const TYPE = '"Avenir Next","Futura","Century Gothic","Segoe UI",Helvetica,Arial,sans-serif';
-
 export class Machine {
   readonly group = new Group();
   /** Follows the rim of the cone. */
@@ -89,6 +79,7 @@ export class Machine {
   private readonly needle = new Group();
   private readonly tip: Mesh;
   private readonly tanks: {mix: Mesh<BufferGeometry, MeshPhysicalMaterial>; paddle: Group; level: number}[] = [];
+  private readonly rods: Mesh[] = [];
   private pull = 0;
 
   constructor(star: Star) {
@@ -196,7 +187,8 @@ export class Machine {
     this.ring = part(new TorusGeometry(1, .075, 24, 96), chrome);
     this.ring.rotation.x = Math.PI / 2;
     carriage.add(this.ring, part(box(11.2, 2.3, 1.7, .5), enamel, 0, 0, -6.3), part(box(11.5, .4, 1.9, .2), coral, 0, -.5, -6.3));
-    for (const x of [-.75, .75]) { const rod = part(tube(.19, 4.2, .19, 24), chrome, x, 0, -3.9); rod.rotation.x = Math.PI / 2; carriage.add(rod); }
+    for (const x of [-.75, .75]) { const rod = part(tube(.19, 1, .19, 24), chrome, x, 0, -3.9); rod.rotation.x = Math.PI / 2; this.rods.push(rod); carriage.add(rod); }
+    this.reach(0);
     group.add(carriage);
   }
 
@@ -210,6 +202,13 @@ export class Machine {
     g.computeVertexNormals();
     return g;
   }
+
+  /** Slide the ring out from under the nozzle. */
+  reach(z: number): void {
+    this.ring.position.z = z;
+    for (const rod of this.rods) { rod.scale.y = 4.2 + z; rod.position.z = -6 + (4.2 + z) / 2; }
+  }
+  level(i: number): number { return this.tanks[i].level; }
 
   setTip(star: Star): void { this.tip.geometry.dispose(); this.tip.geometry = mouth(star); }
   /** The tip turns with the strand it shapes. */

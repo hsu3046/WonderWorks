@@ -66,13 +66,11 @@ export class Field {
     this.version++;
   }
 
-  /** Take a round scoop away. */
+  /** Take a round scoop away. The first field keeps the whole shape, so a bite knows what it cut. */
   carve(x: number, y: number, z: number, radius: number): void {
     this.around(x, y, z, radius + FAR, (i, dx, dy, dz) => {
       const d = radius - Math.hypot(dx, dy, dz);
-      if (d > this.ice[i]) this.ice[i] = Math.min(FAR, d);
-      if (d > this.all[i]) this.all[i] = Math.min(FAR, d);
-      this.write(i);
+      if (d > this.all[i]) { this.all[i] = Math.min(FAR, d); this.write(i); }
     });
     this.version++;
   }
