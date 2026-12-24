@@ -5,7 +5,8 @@ import {
   DepthTexture, FloatType, HalfFloatType, LinearFilter, Mesh, NearestFilter, PlaneGeometry, RGBAFormat, Scene, ShaderMaterial, GLSL3, Vector2, WebGLRenderTarget,
   type PerspectiveCamera, type WebGLRenderer,
 } from 'three';
-import {pass, passVertex, type Passes} from '../runtime/flow';
+import {pass, passVertex, type Passes} from '../../shared/runtime/flow';
+import {compile} from '../../shared/runtime/quality';
 import type {Water} from './water';
 
 const LEVELS = 6;
@@ -81,6 +82,9 @@ export class Picture {
       this.glow[i]!.setSize(w, h);
       this.bloomed[i]?.setSize(w, h);
     }
+  }
+  async prepare(camera: PerspectiveCamera): Promise<void> {
+    for (const scene of [this.solid, this.wet]) await compile(this.renderer, scene, camera, this.target);
   }
   draw(camera: PerspectiveCamera, time: number): void {
     const {renderer, target, passes, water: {own}} = this;

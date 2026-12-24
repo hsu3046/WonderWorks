@@ -2,8 +2,8 @@
 // The river itself: the shared flow solver on this valley, plus the foam that breaking water
 // makes and carries away, and the textures that the picture reads.
 import {HalfFloatType, LinearFilter, RGBAFormat, Vector4, WebGLRenderTarget, type IUniform, type ShaderMaterial} from 'three';
-import {Flow, flowGLSL, pass, type Passes} from '../runtime/flow';
-import {windGLSL, type Wind} from '../runtime/wind';
+import {Flow, flowGLSL, pass, type Passes} from '../../shared/runtime/flow';
+import {windGLSL, type Wind} from '../../shared/runtime/wind';
 import {CELL, COLUMNS, LENGTH, ROWS, WIDTH, fall, ground, middle, half, sandbar} from './land';
 
 const STEP = 1 / 240, SOURCE = -LENGTH / 2;
@@ -33,6 +33,8 @@ export class River {
   private readonly frothTime = {value: 0};
   private readonly before: IUniform = {value: null};
   private readonly natural: Float32Array;
+  private readonly change = new Float32Array(COLUMNS * ROWS);
+  private running = false;
   private arriving = 1;
 
   constructor(private readonly passes: Passes, wind: Wind) {
@@ -153,9 +155,14 @@ export class River {
 
   /** Lay rocks on the bed. `heights` holds their tops, or -Infinity where there is none. */
   obstruct(heights: Float32Array): void {
-    const {bed, bedTexture} = this.flow;
-    for (let k = 0; k < bed.length; k++) bed[k] = Math.max(this.natural[k]!, heights[k]!);
-    bedTexture.needsUpdate = true;
+    const {change, natural, flow: {bed, bedTexture}} = this;
+    for (let k = 0; k < bed.length; k++) {
+      const next = Math.max(natural[k]!, heights[k]!);
+      change[k] = next - bed[k]!;
+      bed[k] = next;
+    }
+    if (this.running) this.flow.shift(change, this.water[0].texture);
+    else bedTexture.needsUpdate = true;
   }
 
   private arrive(amount: number): void {
@@ -174,6 +181,7 @@ export class River {
       state[k * 4 + 1] = depth > .05 ? 1.7 * Math.min(1, depth / .5) : 0;
     }
     this.flow.load(state);
+    this.running = true;
   }
   touch(x: number, z: number, wide: number, press: number, pushX: number, pushZ: number): void {
     this.push.uTouch.value.set(x, z, wide, press);

@@ -139,7 +139,7 @@ export class Water {
         float nv=max(dot(n,v),.03),f=.04+.96*pow(1.-nv,3.1);
         vec3 r=reflect(-v,n);r.y=max(r.y,.015);r=normalize(r);
         // Gaps between the leaves let some sky through, which the small cube picture has lost.
-        vec3 mirror=mix(around(vPlace,r,clamp(log2(1.+lost*160.),0.,5.)),skyAt(r),.5);
+        vec3 mirror=mix(around(vPlace,r,clamp(log2(1.+lost*160.),0.,5.)),skyAt(r),.5*smoothstep(.04,.34,nv));
         vec3 h=normalize(v+uMoonDir);
         // A wide soft lobe for ripples too small to see, and hard points where one of them faces the moon.
         vec3 spark=uMoonGlint*3.14159*seen*fresnel(dot(v,h))*(.26*glint(n,v,uMoonDir,lost)+.09*glint(n,v,uMoonDir,lost*.14));

@@ -67,6 +67,11 @@ export function hollow(x: number, z: number): number {
   return Math.exp(-off * off) * smooth(0, .22, sandbar(x, z));
 }
 
+/** Where the bank behind the bar begins to climb, in metres from the water's ordinary edge. */
+export const behind = (x: number): number => 5.4 * Math.sqrt(Math.max(0, 1 - ((x - 11) / 15) ** 2)) * smooth(-4, 1, x);
+/** About how high the surface stands. The solver knows better, but only on the graphics card. */
+export const surface = (x: number): number => fall(x) - .02;
+
 export function ground(x: number, z: number): number {
   // The steps in the bed run askew, so rapids do not cross the river in a straight line.
   const floor = fall(x + 7 * rough(z * .16 + 3, x * .05, 2) + .22 * z), d = across(x, z), edge = (Math.abs(d) - 1) * half(x);
@@ -79,10 +84,10 @@ export function ground(x: number, z: number): number {
   let y = floor - depth + shingle * (1 - .4 * smooth(.8, 1.3, Math.abs(d)));
   if (d > 0) {
     // An undercut bank, then the hill that carries the forest.
-    y += 1.9 * smooth(-.4, 2.4, edge) + .75 * smooth(2, 5, edge) + Math.max(0, edge - 2.2) * (.36 + .13 * noise(x * .06, 3.3))
+    y += 1.9 * smooth(-.4, 2.4, edge) + .75 * smooth(2, 5, edge) + clamp(edge - 2.2, 0, 21) * (.36 + .13 * noise(x * .06, 3.3))
       + rough(x * .16, z * .16, 4) * 2.6 * smooth(1, 9, edge);
   } else {
-    const bar = sandbar(x, z), rise = edge - 5.4 * Math.sqrt(Math.max(0, 1 - ((x - 11) / 15) ** 2)) * smooth(-4, 1, x);
+    const bar = sandbar(x, z), rise = edge - behind(x);
     y += .85 * smooth(-1.6, 2.6, edge) * (1 - .55 * bar) + 1.5 * smooth(.6, 3.6, rise) + Math.max(0, rise - 2.5) * .3
       + rough(x * .18 + 70, z * .18, 4) * 1.7 * smooth(1.5, 8, rise);
     // A back channel that drains the sand, and the ripples that high water left behind.

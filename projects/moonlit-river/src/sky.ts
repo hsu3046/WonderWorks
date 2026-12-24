@@ -36,7 +36,7 @@ export class Sky {
           float lit=smoothstep(-.05,.35,dot(n,vec3(sin(turn),0.,cos(turn))));
           vec2 uv=vec2(atan(n.x,n.z)/6.2831853+.5,asin(clamp(n.y,-1.,1.))/3.14159265+.5);
           vec3 ground=textureLod(tMoon,uv,0.).rgb;
-          vec3 tint=uMoonLight/max(max(uMoonLight.r,uMoonLight.g),max(uMoonLight.b,1e-4));
+          vec3 tint=mix(uMoonLight,uMoonGlint,.5);tint/=max(max(tint.r,tint.g),max(tint.b,1e-4));
           c=mix(c,tint*ground*(5.5*lit+.03),smoothstep(1.05,.95,r2));
         }
         // Hills far beyond the forest close the valley.

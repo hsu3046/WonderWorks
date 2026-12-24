@@ -5,7 +5,7 @@
 // rock piles up, goes round it and drops into a jump behind it without being told to.
 import {
   DataTexture, FloatType, HalfFloatType, NearestFilter, RedFormat, RGBAFormat, ShaderMaterial, Vector2, WebGLRenderTarget,
-  GLSL3, NoBlending, type IUniform, type WebGLRenderer,
+  GLSL3, NoBlending, type IUniform, type Texture, type WebGLRenderer,
 } from 'three';
 import {FullScreenQuad} from 'three/addons/postprocessing/Pass.js';
 
@@ -112,6 +112,8 @@ export class Flow {
   private readonly targets: [WebGLRenderTarget, WebGLRenderTarget];
   private readonly speed: ShaderMaterial;
   private readonly depth: ShaderMaterial;
+  private readonly raise: ShaderMaterial;
+  private readonly change: DataTexture;
   private readonly shared: Record<string, IUniform>;
   private spare = 0;
 
@@ -129,6 +131,19 @@ export class Flow {
       uCell: {value: cell}, uStep: {value: step}, uGravity: {value: options.gravity}, uRough: {value: options.roughness},
       uSlip: {value: options.slip ?? .7}, uThick: {value: options.thick ?? .35}, uFastest: {value: options.fastest}, ...options.uniforms,
     };
+    this.change = new DataTexture(new Float32Array(columns * rows), columns, rows, RedFormat, FloatType);
+    this.raise = pass(flowGLSL + /* glsl */`
+    uniform sampler2D tChange,tLevel;out vec4 result;
+    void main(){
+      ivec2 c=ivec2(gl_FragCoord.xy);
+      vec4 s=cellAt(c);
+      float up=texelFetch(tChange,c,0).r;
+      if(up!=0.){
+        if(s.x>.012)s.x=max(0.,s.x-up);
+        else if(up<0.)s=vec4(max(0.,texelFetch(tLevel,c,0).x-bedAt(c)),0.,0.,s.w);
+      }
+      result=s;
+    }`, {...this.shared, tChange: {value: this.change}, tLevel: {value: null}});
     const head = flowGLSL + 'uniform float uGravity,uRough,uSlip,uThick,uFastest;\n' + (options.declare ?? '') +
       '\nvec2 placeOf(vec2 c){return (c+.5-.5*vec2(uCells))*uCell;}\nin vec2 vUv;out vec4 result;\n';
     this.speed = pass(head + momentum('along', 'ivec2(1,0)', 'ivec2(0,1)', 'y', 'z') + momentum('across', 'ivec2(0,1)', 'ivec2(1,0)', 'z', 'y') + /* glsl */`
@@ -187,6 +202,16 @@ export class Flow {
     texture.dispose();
     this.spare = 0;
   }
+  /**
+   * The ground rose or sank by `change` metres in each cell. The surface stays where it was. Over
+   * ground that was dry, `level` says how high the water around it stands.
+   */
+  shift(change: Float32Array, level: Texture): void {
+    (this.change.image.data as Float32Array).set(change);
+    this.change.needsUpdate = this.bedTexture.needsUpdate = true;
+    this.raise.uniforms.tLevel!.value = level;
+    this.run(this.raise);
+  }
   async read(): Promise<Float32Array> {
     const {columns, rows} = this.options, state = new Float32Array(columns * rows * 4);
     await this.passes.renderer.readRenderTargetPixelsAsync(this.targets[0], 0, 0, columns, rows, state);
@@ -215,6 +240,8 @@ export class Flow {
   dispose(): void {
     for (const target of this.targets) target.dispose();
     this.bedTexture.dispose();
+    this.change.dispose();
+    this.raise.dispose();
     this.speed.dispose();
     this.depth.dispose();
   }

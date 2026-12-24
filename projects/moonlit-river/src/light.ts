@@ -4,7 +4,7 @@ import {
   Color, DepthTexture, FloatType, LessEqualCompare, LinearFilter, Matrix4, OrthographicCamera, RedFormat, UnsignedByteType, Vector3,
   WebGLRenderTarget, type Material, type Mesh, type Scene, type WebGLRenderer,
 } from 'three';
-import {windGLSL} from '../runtime/wind';
+import {windGLSL} from '../../shared/runtime/wind';
 import {clamp, mix, smooth} from './land';
 
 const SHADOW = 4096;
@@ -31,7 +31,7 @@ float veil(vec2 q){
 vec3 skyAt(vec3 d){
   float h=max(d.y,0.),near=max(dot(d,uMoonDir),0.);
   vec3 c=mix(uSkySide,uSkyUp,pow(h,.42));
-  c+=uMoonLight*(.010*pow(near,5.)+.035*pow(near,48.)+.10*pow(near,700.));
+  c+=mix(uMoonLight,uMoonGlint*.8,.55)*(.012*pow(near,5.)+.040*pow(near,48.)+.13*pow(near,700.));
   return c;
 }
 // Light from the whole sky on a surface that faces n.
@@ -66,7 +66,7 @@ vec3 solid(vec3 p,vec3 n,vec3 v,vec3 albedo,float gloss,float a2,float open){
     vec3 r=reflect(-v,n);r.y=abs(r.y);
     vec3 h=normalize(v+uMoonDir);
     vec3 spark=uMoonGlint*3.14159*seen*fresnel(dot(v,h))*glint(n,v,uMoonDir,a2)*step(0.,nl);
-    c+=gloss*(.55*spark/(1.+spark.r)+skyAt(r)*fresnel(dot(n,v))*open);
+    c+=gloss*(.55*spark/(1.+spark.r)+skyAt(r)*fresnel(max(dot(n,v),.22))*open);
   }
   return c;
 }

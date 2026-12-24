@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 // The rocks that shape the river, and the pebbles that it left on its banks. Each big rock is
 // also pressed into the riverbed as a height map, so the water meets the shape that you see.
-import {DynamicDrawUsage, GLSL3, InstancedMesh, Matrix4, Quaternion, ShaderMaterial, Vector3, type BufferGeometry, type IUniform} from 'three';
+import {DynamicDrawUsage, GLSL3, InstancedMesh, Matrix4, Quaternion, ShaderMaterial, Vector3, type BufferGeometry, type IUniform, type Raycaster} from 'three';
 import type {Assets, Skin} from './assets';
-import {CELL, COLUMNS, ROWS, across, clamp, ground, half, random, sandbar} from './land';
+import {CELL, COLUMNS, ROWS, across, clamp, ground, half, middle, random, sandbar} from './land';
 import {CASTER, lightGLSL} from './light';
 import {riverGLSL} from './river';
 
@@ -74,7 +74,7 @@ function relief(geometry: BufferGeometry): Float32Array {
 }
 
 export class Stones {
-  readonly rocks = layout();
+  rocks = layout();
   readonly meshes: InstancedMesh[] = [];
   readonly heights = new Float32Array(COLUMNS * ROWS).fill(-Infinity);
   private readonly big = new Map<Rock['shape'], {mesh: InstancedMesh; relief: Float32Array}>();
@@ -124,6 +124,32 @@ export class Stones {
     });
   }
 
+  /** The rock that a ray meets first, and how far along the ray. */
+  strike(ray: Raycaster): {rock: Rock; far: number} | null {
+    let best: {rock: Rock; far: number} | null = null;
+    for (const [shape, {mesh}] of this.big) {
+      const hit = ray.intersectObject(mesh, false)[0], rock = hit && this.rocks.filter(r => r.shape === shape)[hit.instanceId!];
+      if (rock && (!best || hit.distance < best.far)) best = {rock, far: hit.distance};
+    }
+    return best;
+  }
+  /** Slide a rock towards a place, but not through its neighbours or up the bank. */
+  move(rock: Rock, x: number, z: number): boolean {
+    x = clamp(x, -33, 32);
+    const reach = half(x) * (sandbar(x, z) > .1 ? 1.5 : 1.12);
+    z = clamp(z, middle(x) - reach, middle(x) + half(x) * 1.12);
+    for (const other of this.rocks) {
+      if (other === rock) continue;
+      const dx = x - other.x, dz = z - other.z, near = (rock.size + other.size) * .78, far = Math.hypot(dx, dz) || 1e-3;
+      if (far < near) { x = other.x + dx / far * near; z = other.z + dz / far * near; }
+    }
+    if (Math.hypot(x - rock.x, z - rock.z) < .004) return false;
+    rock.x = x;
+    rock.z = z;
+    return true;
+  }
+  reset(): void { this.rocks = layout(); }
+
   /** Put every rock on the bed and work out what the water has to go round. */
   settle(): void {
     this.heights.fill(-Infinity);
@@ -134,6 +160,7 @@ export class Stones {
       turn.setFromAxisAngle(up, r.turn);
       mesh.setMatrixAt(count[r.shape]++, matrix.compose(new Vector3(r.x, r.y, r.z), turn, new Vector3(r.size, r.size * r.tall, r.size)));
       mesh.instanceMatrix.needsUpdate = true;
+      mesh.boundingSphere = null;
       const c = Math.cos(r.turn), s = Math.sin(r.turn), reach = r.size * 1.42;
       const i0 = Math.max(0, Math.floor((r.x - reach) / CELL + COLUMNS / 2)), i1 = Math.min(COLUMNS - 1, Math.ceil((r.x + reach) / CELL + COLUMNS / 2));
       const j0 = Math.max(0, Math.floor((r.z - reach) / CELL + ROWS / 2)), j1 = Math.min(ROWS - 1, Math.ceil((r.z + reach) / CELL + ROWS / 2));

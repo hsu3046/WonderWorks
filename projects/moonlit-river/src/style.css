@@ -1,0 +1,35 @@
+@import '../../shared/ranges.css';
+:root { font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; color:#e9edf0; background:#0b1015; color-scheme:dark; --moon:#ffb3a2 }
+* { box-sizing:border-box }
+[hidden] { display:none!important }
+html,body { height:100%; margin:0; overflow:hidden }
+#world { position:fixed; inset:0; width:100%; height:100%; display:block; touch-action:none; outline:none; -webkit-user-select:none; user-select:none }
+#world:focus-visible { box-shadow:none; outline:2px solid var(--moon); outline-offset:-3px }
+button { font:inherit; color:inherit; cursor:pointer; -webkit-tap-highlight-color:transparent; border:1px solid #ffffff24; border-radius:22px; background:#0f171ecc; min-height:40px; padding:8px 16px; font-size:14px }
+button:focus-visible,input:focus-visible { outline:2px solid var(--moon); outline-offset:2px }
+button[aria-pressed=true] { background:var(--moon); border-color:transparent; color:#2a1512 }
+#ui { position:fixed; inset:0; pointer-events:none }
+#ui :is(button,aside) { pointer-events:auto }
+#hint { position:absolute; left:50%; bottom:calc(84px + env(safe-area-inset-bottom)); transform:translateX(-50%); width:max-content; max-width:calc(100vw - 32px); margin:0; text-align:center; font-size:14px; line-height:1.5; text-shadow:0 1px 8px #000,0 0 2px #000; transition:opacity .8s }
+#hint.seen { opacity:0 }
+nav { position:absolute; left:50%; bottom:calc(24px + env(safe-area-inset-bottom)); transform:translateX(-50%); display:flex; gap:6px }
+#ui>footer { position:absolute; right:24px; top:calc(20px + env(safe-area-inset-top)); display:flex; gap:8px }
+#settings { position:absolute; right:24px; top:calc(72px + env(safe-area-inset-top)); width:min(300px,calc(100vw - 32px)); max-height:calc(100dvh - 170px); overflow:auto; padding:18px 20px; border-radius:18px; background:#0f171eeb; border:1px solid #ffffff1f; display:grid; gap:14px }
+#settings label { display:flex; flex-wrap:wrap; justify-content:space-between; gap:0 10px; font-size:14px }
+#settings input { --range-color:var(--moon); width:100%; margin:0 }
+#settings output { color:#b6c0c9 }
+.actions { display:flex; gap:8px }
+.actions button { flex:1 }
+#loading { position:fixed; inset:0; display:grid; place-content:center; justify-items:center; gap:18px; background:#0b1015; font-size:14px; color:#b6c0c9; transition:opacity .9s }
+#loading.done { opacity:0; pointer-events:none }
+#loading span { width:26px; height:26px; border-radius:50%; background:var(--moon); animation:rise 2.4s ease-in-out infinite alternate }
+#loading p { margin:0 }
+#error { position:fixed; left:50%; top:50%; transform:translate(-50%,-50%); width:min(420px,calc(100vw - 32px)); margin:0; padding:22px; border-radius:16px; background:#1b242c; line-height:1.6; text-align:center }
+@keyframes rise { from { transform:translateY(10px); opacity:.45 } to { transform:translateY(-6px); opacity:1 } }
+@media(max-width:650px) {
+  nav { left:12px; right:12px; transform:none; justify-content:center }
+  nav button { flex:1; padding:8px 4px; font-size:13px }
+  #ui>footer { right:14px }
+  #settings { right:16px }
+}
+@media(prefers-reduced-motion:reduce) { * { animation:none!important; transition:none!important } }

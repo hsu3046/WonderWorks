@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 // Everything that exists in the scene, and the order in which it moves and is drawn.
 import {CubeCamera, HalfFloatType, LinearFilter, LinearMipmapLinearFilter, Vector3, WebGLCubeRenderTarget, type IUniform, type Mesh, type PerspectiveCamera, type WebGLRenderer} from 'three';
-import {Passes} from '../runtime/flow';
-import {Wind} from '../runtime/wind';
+import {Passes} from '../../shared/runtime/flow';
+import {Wind} from '../../shared/runtime/wind';
 import type {Assets} from './assets';
 import {Forest} from './forest';
 import {Ground} from './ground';
@@ -10,6 +10,7 @@ import {Light} from './light';
 import {Picture} from './picture';
 import {River} from './river';
 import {Sky} from './sky';
+import {Spray} from './spray';
 import {Stones} from './stones';
 import {chop, ripples} from './tiles';
 import {Water} from './water';
@@ -27,6 +28,7 @@ export class World {
   private readonly around: WebGLCubeRenderTarget;
   private readonly eye: CubeCamera;
   private readonly casters: Mesh[];
+  private dark = true;
   private stale = true;
 
   constructor(private readonly renderer: WebGLRenderer, assets: Assets) {
@@ -40,7 +42,7 @@ export class World {
     this.picture = new Picture(renderer, this.passes, this.water);
     const forest = new Forest(assets, uniforms);
     this.picture.solid.add(ground.mesh, ...this.stones.meshes, ...forest.meshes, this.sky.mesh);
-    this.picture.wet.add(this.water.mesh);
+    this.picture.wet.add(this.water.mesh, new Spray(uniforms, this.water.own.uScreen).points);
     this.casters = [ground.mesh, ...this.stones.meshes, ...forest.meshes];
     this.around = new WebGLCubeRenderTarget(192, {type: HalfFloatType, generateMipmaps: true, minFilter: LinearMipmapLinearFilter, magFilter: LinearFilter});
     this.eye = new CubeCamera(.3, 300, this.around);
@@ -53,13 +55,17 @@ export class World {
   relight(): void {
     this.light.aim();
     this.sky.phase.value = this.light.phase;
-    this.stale = true;
+    this.dark = this.stale = true;
   }
-  replaceRocks(): void {
+  /** Rocks moved. Their reflection may wait until the hand lets go; their shadow may not. */
+  settleRocks(done: boolean): void {
     this.stones.settle();
     this.river.obstruct(this.stones.heights);
-    this.stale = true;
+    this.dark = true;
+    this.stale ||= done;
   }
+  /** Compile everything without freezing the page. */
+  async prepare(camera: PerspectiveCamera): Promise<void> { await this.picture.prepare(camera); }
   update(seconds: number): void {
     this.time += seconds;
     this.light.uniforms.uTime.value = this.time;
@@ -67,11 +73,9 @@ export class World {
     this.river.update(seconds, this.time);
   }
   draw(camera: PerspectiveCamera): void {
-    if (this.stale) {
-      this.stale = false;
-      this.light.shade(this.renderer, this.picture.solid, this.casters, new Vector3(-5, 0, 3), 38);
-      this.eye.update(this.renderer, this.picture.solid);
-    }
+    if (this.dark) this.light.shade(this.renderer, this.picture.solid, this.casters, new Vector3(-5, 0, 3), 38);
+    if (this.stale) this.eye.update(this.renderer, this.picture.solid);
+    this.dark = this.stale = false;
     this.picture.draw(camera, this.time);
   }
 }
