@@ -1,4 +1,4 @@
-"""See a mix: loudness curve, spectrogram and stereo balance with cut marks. python listen.py in.wav out.png [cut frames]"""
+"""See a mix: loudness curve, spectrogram and stereo balance with cut marks. python listen.py in.wav out.png [cut frames] [fps]"""
 
 import sys
 
@@ -11,6 +11,7 @@ import synth as s
 
 source, target = sys.argv[1:3]
 cuts = [int(v) for v in sys.argv[3].split(",")] if len(sys.argv) > 3 else []
+fps = int(sys.argv[4]) if len(sys.argv) > 4 else 60
 rate, x = wavfile.read(source)
 x = x.astype("f4")
 width, seconds = 1800, len(x) / rate
@@ -29,11 +30,11 @@ for i in range(width):
         strip[a:b, i] = color
 image = np.vstack((image, strip))
 for c in cuts:
-    k = int(c / 60 / seconds * width)
+    k = int(c / fps / seconds * width)
     image[:, k:k + 2] = (255, 255, 255)
 cv2.imwrite(target, image)
-bounds = cuts + [round(seconds * 60)]
+bounds = cuts + [round(seconds * fps)]
 for a, b in zip(bounds, bounds[1:]):
-    part = x[a * rate // 60:b * rate // 60]
+    part = x[a * rate // fps:b * rate // fps]
     m, d = part.mean(1), (part[:, 0] - part[:, 1]) / 2
     print(f"{a:4d}-{b:<4d} {s.loudness(part):6.1f} LUFS  peak {np.abs(part).max():.2f}  side/mid {np.sqrt((d ** 2).mean() / (m ** 2).mean()):.2f}")

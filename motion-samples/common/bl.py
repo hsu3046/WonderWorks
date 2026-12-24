@@ -149,7 +149,7 @@ def letters(scene, run, size, x, y, *, align=0.5, depth=0.0, extrude=0.1, bevel=
     return made
 
 
-def soften(obj, voxel=0.05, rounds=8, factor=0.6):
+def soften(obj, voxel=0.05, rounds=8, factor=0.6, keep=1.0):
     """Remesh into an even skin and relax it: a soft, inflated look from flat outlines."""
     # Curve caps and sides arrive as separate islands. Voxel remeshing needs one closed shell.
     shell = bmesh.new()
@@ -168,6 +168,9 @@ def soften(obj, voxel=0.05, rounds=8, factor=0.6):
     smooth = obj.modifiers.new("smooth", "SMOOTH")
     smooth.factor = factor
     smooth.iterations = rounds
+    if keep < 1:  # flat faces need few triangles; memory is shared with other work
+        thin = obj.modifiers.new("thin", "DECIMATE")
+        thin.ratio = keep
     graph = bpy.context.evaluated_depsgraph_get()
     solid = bpy.data.meshes.new_from_object(obj.evaluated_get(graph))
     obj.modifiers.clear()

@@ -244,3 +244,48 @@ def loudness(x):
     b2, a2 = [1, -2, 1], [1, -1.99004745483398, 0.99007225036621]
     y = signal.lfilter(b2, a2, signal.lfilter(b1, a1, x, axis=0), axis=0)
     return -0.691 + 10 * np.log10(np.sum(np.mean(y ** 2, axis=0)) + 1e-12)
+
+
+def master(x, target=-15.0, knee=0.62, ceiling=0.90, end=0.15):
+    """Bring one program to a loudness, round its peaks and close the last moments."""
+    x = x * 10 ** ((target - loudness(x)) / 20)
+    size = np.abs(x)
+    x = np.where(size > knee, np.sign(x) * (knee + (ceiling - knee) * np.tanh((size - knee) / (ceiling - knee))), x)
+    n = int(end * SR)
+    if n:
+        x[-n:] *= (np.cos(np.linspace(0, np.pi / 2, n)) ** 2)[:, None]
+    return x
+
+
+def add(*sounds):
+    """Sum sounds of different lengths from a common start."""
+    y = np.zeros(max(len(x) for x in sounds))
+    for x in sounds:
+        y[: len(x)] += x
+    return y
+
+
+def pluck(note, seconds=1.6, bright=0.5, seed=0):
+    """Karplus-Strong string, tuned with a fractional delay."""
+    f0 = hz(note)
+    n = int(seconds * SR)
+    size = SR / f0 - 0.5
+    whole = int(size)
+    part = size - whole
+    rng = np.random.default_rng(seed)
+    x = np.zeros(n + whole + 2)
+    burst = rng.uniform(-1, 1, whole + 2)
+    burst = np.convolve(burst, np.ones(3) / 3, "same") * (1 - bright) + burst * bright
+    x[: whole + 2] = burst
+    loss = 0.996 if f0 < 300 else 0.993
+    # Whole periods at a time: each depends only on the one before it.
+    k = whole + 2
+    while k < len(x):
+        m = min(whole - 1, len(x) - k)
+        i = np.arange(k, k + m)
+        near = (1 - part) * x[i - whole] + part * x[i - whole - 1]
+        last = (1 - part) * x[i - whole - 1] + part * x[np.maximum(i - whole - 2, 0)]
+        x[k: k + m] = loss * 0.5 * (near + last)
+        k += m
+    y = x[whole + 2:][:n]
+    return fade(y / (np.abs(y[:4000]).max() + 1e-9), 0.0008, 0.08)

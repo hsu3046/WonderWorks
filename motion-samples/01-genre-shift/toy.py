@@ -112,7 +112,7 @@ def slab(name, z, y, width, depth, height, color):
 
 
 def soft(letter, paint):
-    bl.soften(letter, voxel=0.028, rounds=9, factor=0.6)
+    bl.soften(letter, voxel=0.028, rounds=9, factor=0.6, keep=0.22)
     letter.data.materials.clear()
     letter.data.materials.append(paint)
 
