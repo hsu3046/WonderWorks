@@ -95,7 +95,7 @@ A beautiful animation often leaves you wondering how it works. Wonderworks turns
 | Language | TypeScript with strict checks; JavaScript for supplied/ported studies |
 | Rendering | Three.js 0.186, WebGL2, WebGPU, GLSL, TSL/WGSL |
 | Asset authoring | Blender, glTF/GLB, procedural geometry and local PBR maps |
-| Build | Vite 8.3.1, TypeScript 7.0.2, Node.js 24+ |
+| Build | Vite 8.3.8, TypeScript 7.0.2, Node.js 24+ |
 | Gallery | Semantic HTML, CSS, direct navigation, Phosphor SVG icons, viewport-based video playback |
 | Search & sharing | Prerendered collection, canonical URLs, sitemap, Open Graph and JSON-LD |
 | Hosting | Vercel static gallery + bounded Node reader API for Web Crawler; no API keys required |
