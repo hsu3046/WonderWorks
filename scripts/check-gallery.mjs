@@ -236,6 +236,13 @@ try{
   assert.equal(await text('#ww-title'),work.title);
   assert.equal(await text('#ww-back'),words.frame.back);
   assert.equal(await page.$eval('#ww-open',b=>b.ariaLabel),words.frame.settings);
+  await page.waitForSelector('#ww-guide>[lang]');
+  // A screen reader picks its voice from the nearest lang attribute. The frame
+  // follows the visitor and the controls inside it follow the work.
+  assert.deepEqual(await page.evaluate(()=>{
+   const voices=selector=>[...new Set([...document.querySelectorAll(selector)].map(el=>el.closest('[lang]').lang))];
+   return [voices('#ww-signature *,#ww-open,#ww-fullscreen,#ww-guide,#ww-actions *,#ww-description'),voices('#ww-guide>:not([id^=ww-],.ww-variants)')];
+  }),[[language],['en']],'voices');
   await Promise.all([page.waitForNavigation({waitUntil:'load'}),page.$eval('#ww-back',a=>a.click())]);
   assert.equal(new URL(page.url()).pathname+new URL(page.url()).search,home+'?tag=Paper');
   const next=homePath(languages[(i+1)%languages.length]);

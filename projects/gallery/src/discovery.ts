@@ -77,7 +77,7 @@ function translateFrame(project: Project, variant: Variant) {
   const at = project.variants.indexOf(variant);
   const { previous, next } = neighbours(project);
   const words = Object.fromEntries(languages.filter(language => language !== 'en').map(language => {
-    const { frame, works } = locales[language];
+    const { frame, text, works } = locales[language];
     const work = translate(project, language), hint = works?.[project.id]?.hint;
     const several = work.variants.length > 1;
     const before = translate(previous, language), after = translate(next, language);
@@ -97,6 +97,7 @@ function translateFrame(project: Project, variant: Variant) {
         '.ww-step[rel=prev]': [put(frame.previousWork, before), before.title],
         '.ww-step[rel=next]': [put(frame.nextWork, after), after.title],
         '#ww-guide': [frame.settings],
+        ...(several ? { '.ww-variants': [put(text.variations, work)] } : {}),
         '#ww-open': [frame.settings, frame.settings + ' (?)'],
         '[data-ww-close]': [frame.closeSettings],
       },
@@ -106,7 +107,7 @@ function translateFrame(project: Project, variant: Variant) {
 let lang,words;try{lang=localStorage.getItem('ww-language');words=all[lang]}catch{}
 if(!words)return;
 document.getElementById('ww-signature').lang=lang;
-const each=(list,change)=>{for(const key in list)for(const node of document.querySelectorAll(key))change(node,list[key])};
+const each=(list,change)=>{for(const key in list)for(const node of document.querySelectorAll(key)){node.lang=lang;change(node,list[key])}};
 each(words.text,(node,text)=>{node.textContent=text});
 each(words.label,(node,[label,title])=>{node.setAttribute('aria-label',label);if(title)node.title=title});
 for(const link of document.querySelectorAll('#ww-brand,#ww-back'))link.href=words.home;

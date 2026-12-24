@@ -18,7 +18,8 @@ if(document.referrer && history.length>1){
   }
 }
 // The frame follows the collection the visitor came from, then the work's own language.
-const language = Math.max(0, ['en','ko','ja'].indexOf(document.querySelector('#ww-signature').lang || document.documentElement.lang));
+const spoken = ['en','ko','ja'];
+const language = Math.max(0, spoken.indexOf(document.querySelector('#ww-signature').lang || document.documentElement.lang));
 const work = document.body.dataset.wwWork;
 if(['citrus','melon'].includes(work)){
   const section=document.createElement('div');
@@ -107,6 +108,7 @@ if (document.fullscreenEnabled) {
   const toggle = document.createElement('button');
   toggle.type = 'button';
   toggle.id = 'ww-fullscreen';
+  toggle.lang = spoken[language];
   const update = () => {
     const full = !!document.fullscreenElement;
     toggle.title = (full ? ['Exit fullscreen','전체 화면 종료','全画面を終了'] : ['Fullscreen','전체 화면','全画面'])[language];
@@ -132,7 +134,7 @@ if (document.fullscreenEnabled) {
   } else guide.querySelector('#ww-actions').prepend(toggle);
 }
 
-mountActions(work,guide,language);
+mountActions(work,guide,language,spoken[language]);
 
 // These studios keep unfinished work in the browser. The button appears once there is some.
 if(['foil','bloom','prism','cassette','origami','dearly'].includes(work)){
@@ -146,6 +148,8 @@ if(['foil','bloom','prism','cassette','origami','dearly'].includes(work)){
   });
   guide.append(restart);
 }
+// The dialog's name is translated, but the scene's own controls keep the language of the work.
+for(const part of guide.children)part.lang||=document.documentElement.lang;
 
 // Observe only controls that change state, never the scene's counters or frames.
 const byId = {

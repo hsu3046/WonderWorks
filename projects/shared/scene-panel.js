@@ -210,6 +210,8 @@ function cathedralPanel(guide,gui){
   }
   function refresh(){for(const read of readers)read()}
   add(gui);refresh();
+  // The model arrives after the frame, so name the language of its controls here.
+  box.lang=document.documentElement.lang;
   guide.querySelector('#ww-content').before(box);
   let timer;
   function sync(){
@@ -221,7 +223,7 @@ function cathedralPanel(guide,gui){
 
 // Forward common actions through their original buttons. This preserves scene
 // shortcuts, delegated events, export formats and the native disabled state.
-export function mountActions(work,guide,language){
+export function mountActions(work,guide,language,lang){
   const bar=guide.querySelector('#ww-actions');
   const close=bar.querySelector('[data-ww-close]');
   const names={
@@ -255,6 +257,7 @@ export function mountActions(work,guide,language){
       const button=document.createElement('button');
       button.type='button';
       button.dataset.action=key;
+      button.lang=lang;
       source.dataset.wwDelegated=key;
       const sync=()=>{
         const stopped=/^(play|resume|continue|재생|계속|▷|▶)/i.test(source.ariaLabel||source.innerText.trim());
