@@ -122,3 +122,57 @@ class Finish:
             last = a
         b = [level[0] for level in self.levels]
         return self.last(self.out, [(exposure, bloom, vignette, grain), (f, saturation, contrast, float(tone)), (fringe,)], src=src, b1=b[0], b2=b[1], b3=b[2])
+
+
+CALM = """
+/* Takes the plain color out of the light and notes in alpha how bright the neighborhood is. P[0]: tolerance of facing, of depth, most light one speck may add */
+void main() {
+  vec4 g = texture(guide, uv);
+  vec3 k3 = vec3(0.3, 0.6, 0.1), c = texture(src, uv).rgb / max(texture(tint, uv).rgb, vec3(0.02));
+  float m = 0.0, w = 0.0, m2 = 0.0;
+  for (int y = -3; y <= 3; y++) for (int x = -3; x <= 3; x++) {
+    vec2 q = uv + vec2(x, y) / RES;
+    vec4 h = texture(guide, q);
+    float k = exp(-dot(g.xyz - h.xyz, g.xyz - h.xyz) / (P[0].x * P[0].x) - abs(g.w - h.w) / P[0].y - float(x * x + y * y) / 9.0);
+    float l = dot(texture(src, q).rgb / max(texture(tint, q).rgb, vec3(0.02)), k3);
+    m += l * k; m2 += l * l * k; w += k;
+  }
+  m /= w; m2 = sqrt(max(0.0, m2 / w - m * m));
+  float l = dot(c, k3), top = m + P[0].z * m2;
+  if (l > top) c *= top / l;
+  col = vec4(c, m);
+}"""
+
+SMOOTH = """
+/* One round of a wide filter that stops at edges. P[0]: step, tolerance of light, of facing, of depth   P[1]: 1 last round (put the plain color back) */
+void main() {
+  vec4 g = texture(guide, uv), c = texture(src, uv), s = c; float w = 1.0;
+  for (int y = -2; y <= 2; y++) for (int x = -2; x <= 2; x++) {
+    if (x == 0 && y == 0) continue;
+    vec2 q = uv + vec2(x, y) * P[0].x / RES;
+    vec4 h = texture(guide, q), v = texture(src, q);
+    float k = (abs(x) == 2 ? 0.25 : 1.0 - 0.33 * abs(float(x))) * (abs(y) == 2 ? 0.25 : 1.0 - 0.33 * abs(float(y)));
+    k *= exp(-dot(g.xyz - h.xyz, g.xyz - h.xyz) / (P[0].z * P[0].z) - abs(g.w - h.w) / (P[0].w * P[0].x));
+    float dl = (v.a - c.a) / (0.03 + c.a);
+    k *= exp(-dl * dl / (P[0].y * P[0].y));
+    s += v * k; w += k;
+  }
+  s /= w;
+  col = P[1].x > 0.5 ? vec4(s.rgb * max(texture(tint, uv).rgb, vec3(0.02)), 1.0) : s;
+}"""
+
+
+class Smooth:
+    """Takes the last grain out of traced light. guide holds facing and depth, tint the plain colors."""
+
+    def __init__(self, gl, w, h):
+        self.pair = gl.Pair(w, h, form="RGBA32F")
+        self.calm, self.run = gl.Program(CALM, ("src", "guide", "tint")), gl.Program(SMOOTH, ("src", "guide", "tint"))
+
+    def __call__(self, src, guide, tint, rounds=4, light=0.35, facing=0.25, depth=0.03, specks=1.0):
+        self.calm(self.pair.next, [(facing, depth, specks)], src=src, guide=guide, tint=tint)
+        self.pair.swap()
+        for i in range(rounds):
+            self.run(self.pair.next, [(2 ** i, light, facing, depth), (float(i == rounds - 1),)], src=self.pair.now, guide=guide, tint=tint)
+            self.pair.swap()
+        return self.pair.now

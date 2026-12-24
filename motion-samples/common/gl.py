@@ -105,9 +105,9 @@ class GL:
         t.extend_mode("REPEAT" if repeat else "EXTEND")
         return t
 
-    def mean(self, w, h, n, shoot):
-        """Average of n exposures. shoot(target, i) draws exposure i."""
-        key = (w, h)
+    def mean(self, w, h, n, shoot, name=""):
+        """Average of n exposures. shoot(target, i) draws exposure i. Results with different names live side by side."""
+        key = (w, h, name)
         if key not in self._mean:
             self._mean[key] = Pair(w, h, form="RGBA32F"), Target(w, h, form="RGBA32F")
         total, one = self._mean[key]
