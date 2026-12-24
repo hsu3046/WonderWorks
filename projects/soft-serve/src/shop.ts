@@ -219,7 +219,13 @@ export class Shop {
   hit(pointer: Vector2): {item?: Item; zone: Zone} {
     this.ray.setFromCamera(pointer, this.camera);
     const [first] = this.ray.intersectObjects<Object3D>([...this.shelves.hits, ...this.zones], false);
-    return {item: first?.object.userData.item as Item | undefined, zone: first?.object.userData.zone as Zone};
+    const item = first?.object.userData.item as Item | undefined, zone = first?.object.userData.zone as Zone;
+    if (zone === 'machine' && !this.treat.empty) {
+      // The cone stands inside the machine's own area. Once there is ice cream to turn, it comes first.
+      const [cone] = this.ray.intersectObject(this.zones[1], false);
+      if (cone && cone.point.y < OUTLET) return {zone: 'treat'};
+    }
+    return {item, zone};
   }
 
   /** Changes whenever something that casts a shadow has moved. */
