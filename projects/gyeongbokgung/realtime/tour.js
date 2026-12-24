@@ -2,6 +2,7 @@
 import * as T from 'three';
 import {loadModel} from './model.js';
 import {finish} from './finish.js';
+import {reflections} from './reflections.js';
 import {explore} from './explore.js';
 
 // Match Blender's four render passes. Only the active panorama is visible.
@@ -46,12 +47,23 @@ export async function createTour(canvas, clock, gl) {
   const renderer = new T.WebGLRenderer({canvas,context:gl,antialias:false});
   const scene = new T.Scene(), camera = new T.PerspectiveCamera(45,1,.09,8300);
   const time = {value:0};
-  const {objects,frames} = await loadModel(scene,small,time);
+  const {objects,frames,materials} = await loadModel(scene,small,time);
   const light = lighting(scene,small);
   const render = finish(renderer,scene,camera,small);
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = T.PCFShadowMap;
   renderer.shadowMap.autoUpdate = false;
+  function stage(part, panoramas) {
+    for (const obj of objects) {
+      const group = obj.userData.group;
+      obj.visible = group === 7 ? panoramas.includes(obj.name) :
+        !skip[part].includes(group) && (!obj.isReflector || part === 3);
+    }
+    renderer.shadowMap.needsUpdate = true;
+  }
+  // The throne hall, lit and furnished, for the gold leaf and clay floor to mirror.
+  light(4,2); stage(2,[]);
+  const reflect = reflections(renderer,scene,materials);
   const matrix = new T.Matrix4(), pos = new T.Vector3(), scale = new T.Vector3(), q = new T.Quaternion();
   const opening = document.createElement('canvas');
   opening.setAttribute('aria-hidden','true');
@@ -81,12 +93,8 @@ export async function createTour(canvas, clock, gl) {
       chapter = shot;
       camera.near = nearByShot[shot];
       light(chapter,part);
-      for (const obj of objects) {
-        const group = obj.userData.group;
-        obj.visible = group === 7 ? panoramas.includes(obj.name) :
-          !skip[part].includes(group) && (!obj.isReflector || part === 3);
-      }
-      renderer.shadowMap.needsUpdate = true;
+      reflect(chapter);
+      stage(part,panoramas);
     }
     // Interpolate within shots only, never fly through a wall across a cut.
     const next = frames[frame+1];

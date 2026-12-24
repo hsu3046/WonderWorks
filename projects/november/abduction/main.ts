@@ -77,6 +77,7 @@ run(async () => {
     exposure: 0.92,
     bloom: 0.12,
     grain: 0.032,
+    shadows: true,
     effect: blink,
     sound: {
       score: new URL('./score.mp3', import.meta.url).href,

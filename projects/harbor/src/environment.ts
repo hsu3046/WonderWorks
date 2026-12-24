@@ -14,7 +14,7 @@ const noiseGLSL=`
 float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
 float fbm(vec2 p){float s=0.;float a=.5;for(int i=0;i<5;i++){s+=a*noise(p);p=mat2(1.6,1.2,-1.2,1.6)*p+4.7;a*=.5;}return s;}`;
-export function createEnvironment(scene:T.Scene){
+export function createEnvironment(scene:T.Scene,gpu?:T.WebGLRenderer){
  const uniforms={time:{value:0},top:{value:new T.Color()},horizon:{value:new T.Color()},cloud:{value:new T.Color()},hazeColor:{value:new T.Color()},sunColor:{value:new T.Color()},sunDir:{value:new T.Vector3()},storm:{value:0},night:{value:0}};
  const sky=new T.Mesh(new T.SphereGeometry(450,32,20),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,uniforms,
  vertexShader:`varying vec3 vDirection; void main(){vDirection=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
@@ -71,11 +71,20 @@ export function createEnvironment(scene:T.Scene){
    if(gl_VertexID%2==1)transformed+=vec3(-slant,.98,.18)*(.45+.30*phase);
   `);
  };
+ // The sky lights the harbor too. A prefiltered picture of it above dark water gives wet wood,
+ // tiles and stones a horizon to mirror. It changes only with the weather.
+ const surroundings=new T.Scene(),sea=new T.Mesh(new T.CircleGeometry(445,48).rotateX(-Math.PI/2),new T.MeshBasicMaterial());sea.position.y=-9;surroundings.add(new T.Mesh(sky.geometry,sky.material),sea);
+ const pmrem=gpu&&new T.PMREMGenerator(gpu);let air:T.WebGLRenderTarget|undefined,lit:Weather|undefined;
+ function relight(preset:Weather){
+  if(!pmrem||preset===lit)return;
+  lit=preset;sea.material.color.set(weather[preset].water).lerp(uniforms.horizon.value,.16);
+  const next=pmrem.fromScene(surroundings,0,.1,500);scene.environment=next.texture;air?.dispose();air=next;
+ }
  let waveTime=0,previousTime=0;
  function set(preset:Weather,haze:number,breeze:number){
   breezeUniform.value=breeze;const p=weather[preset];for(const k of ['top','horizon','cloud'] as const)uniforms[k].value.set(p[k]);
   uniforms.hazeColor.value.set(p.fog);uniforms.sunColor.value.set(p.sun);uniforms.sunDir.value.set(-.25,p.elevation,-1).normalize();uniforms.storm.value=p.rain;uniforms.night.value=preset==='moon'?1:0;
-  sun.color.set(p.sun);sun.intensity=p.light;sun.position.copy(uniforms.sunDir.value).multiplyScalar(95);ambient.color.set(p.fog);ambient.intensity=p.ambient;
+  sun.color.set(p.sun);sun.intensity=p.light;sun.position.copy(uniforms.sunDir.value).multiplyScalar(95);ambient.color.set(p.fog);ambient.intensity=p.ambient*(pmrem?.22:1);scene.environmentIntensity=p.ambient*.3;relight(preset);
   fog.color.set(p.fog);fog.density=p.haze*(.4+haze*1.4);water.material.uniforms.waterColor.value.set(p.water);water.material.uniforms.sunColor.value.set(p.sun);water.material.uniforms.sunDirection.value.copy(uniforms.sunDir.value);water.material.uniforms.distortionScale.value=.8+breeze*3.5;rain.visible=p.rain>0;
  }
  function update(t:number,camera:T.Camera){

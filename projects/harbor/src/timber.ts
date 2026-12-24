@@ -83,11 +83,19 @@ export function createTimberSurfaces(){
     float waterline=1.-smoothstep(.0,.55,vTimberWorld.y);
     float exposedDeck=1.-smoothstep(1.15,1.7,vTimberWorld.y);
     float timberWet=max(waterline*.60,timberRain*exposedDeck*.75);
+    // Rain gathers in shallow sheets on boards that face the sky.
+    vec2 sheet=vTimberWorld.xz;
+    float timberPool=timberRain*exposedDeck*smoothstep(-.28,.42,sin(sheet.x*1.9+1.3*sin(sheet.y*2.3))*sin(sheet.y*1.4+sheet.x*.7)+.25*sin(sheet.x*7.+sheet.y*5.));
     diffuseColor.rgb*=vTimberDetail.x*mix(1.,endGrain,vTimberDetail.y)*(1.+wornEdge)*(1.-timberWet*.22);`);
    shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
-    roughnessFactor=mix(roughnessFactor,.26,timberWet);`);
+    roughnessFactor=mix(mix(roughnessFactor,.26,timberWet),.12,timberPool*.85);`);
+   // Ambient light is set below the brightness of the visible sky. Water mirrors all of it.
+   shader.fragmentShader=shader.fragmentShader.replace('#include <lights_fragment_maps>',`#include <lights_fragment_maps>
+    #ifdef USE_ENVMAP
+    radiance*=1.+1.5*max(timberWet,timberPool);
+    #endif`);
   };
-  material.customProgramCacheKey=()=> 'tidelight-timber-v1';
+  material.customProgramCacheKey=()=> 'tidelight-timber-v2';
  }
  return {apply,setRain:(value:number)=>{rain.value=value;}};
 }

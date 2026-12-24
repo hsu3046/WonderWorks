@@ -8,7 +8,7 @@ Drag to look around, scroll or pinch to zoom, or use the arrow keys and +/−. T
 
 With Web Audio, pausing freezes the view immediately and lets the score fade out over 0.55 seconds. Resuming fades the music back in from the paused position.
 
-The gallery uses the checked-in files in `realtime/`. It loads the MP4 only if WebGL 2, floating-point render targets or gzip decompression are unavailable, or if scene initialization fails. Append `?film=1` to test the recording. The original offline viewer still works without a server.
+The gallery uses the checked-in files in `realtime/`. It loads the MP4 only if WebGL 2, floating-point render targets or gzip decompression are unavailable, or if scene initialization fails. Append `?film=1` to test the recording. While it loads, the tour pictures the lit throne hall once so that the gold leaf and the clay floor mirror the room (`reflections.js`). Outdoors the gold mirrors a plain sky. The original offline viewer still works without a server.
 
 To refresh the web assets after editing the master, run this command from the repository root with Blender 5.2 and cwebp on PATH.
 

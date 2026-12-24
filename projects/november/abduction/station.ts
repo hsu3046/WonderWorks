@@ -2,7 +2,7 @@
 import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { box, lamp, material, mesh, point, random, rod, tex } from '../shared/studio';
-import { downlight } from '../shared/film';
+import { downlight, shadows, solid } from '../shared/film';
 import { batch, detail, enamel } from './finish';
 import { stockShelves } from './drinks';
 import { glow } from './roadside';
@@ -225,7 +225,8 @@ export function station(scene: T.Scene) {
     detail(shop, bulb, x, 2.56, -0.954, 0.086, 0.116, 0.087);
     box(shop, iron, x, 2.71, -0.994, 0.28, 0.064, 0.331);
     for (const dx of [-0.084, 0, 0.084]) box(shop, iron, x + dx, 2.56, -0.86, 0.011, 0.24, 0.014);
-    downlight(shop, 0xffb365, x === -7.19 ? 8 : 2, x, 2.65, -0.64, 1.288);
+    const light = downlight(shop, 0xffb365, x === -7.19 ? 8 : 2, x, 2.65, -0.64, 1.288);
+    if (x === -7.19) shadows(light);
   }
   glow(shop, -10.33, 2.53, -2.97, 3, 2.5, 0xffbb79, 0.4);
   detail(shop, bulb, -10.16, 2.54, -2.97, 0.11, 0.09, 0.14);
@@ -289,6 +290,7 @@ export function station(scene: T.Scene) {
   decal(marker, 0, 1.21, 0.056, 1.938, 0.45, '#b9a889', '←  SERVICE', '#632e21', 'GAS   •   OIL   •   ICE');
   serviceVan(shop);
   batch(shop);
+  solid(shop);
 
   const court = new T.Group();
   scene.add(court);
@@ -313,6 +315,7 @@ export function station(scene: T.Scene) {
       const lx = x + s * 2.23;
       box(court, steel, lx, 3.89, z, 0.305, 0.07, 1.78);
       for (const dx of [-0.071, 0.071]) box(court, tube, lx + dx, 3.841, z, 0.042, 0.035, 1.66);
+      // These fill the frame as the camera passes. Shadows on one alone cost up to 5 ms a frame.
       downlight(court, 0xfff5da, 18, lx, 3.76, z);
       lamp(court, 0xfff4da, 2.05, 5, lx, 3.56, z);
     }

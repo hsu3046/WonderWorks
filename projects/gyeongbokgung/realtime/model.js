@@ -183,5 +183,5 @@ export async function loadModel(scene, small, time) {
     scene.add(obj);
     return obj;
   });
-  return {objects,frames:model.camera};
+  return {objects,frames:model.camera,materials:{gilding:materials.get('Gilding'),pavers:materials.get('Burnished clay pavers')}};
 }
