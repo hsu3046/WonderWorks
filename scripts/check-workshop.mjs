@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
 import {findChrome} from '../projects/golden-temple/tools/lib/chrome.mjs';
 import {projects} from '../projects/gallery/src/catalog.ts';
+import {guidesPath,languages,locales} from '../projects/gallery/src/locale.ts';
 const require=createRequire(new URL('../projects/golden-temple/package.json',import.meta.url));
 const {default:puppeteer}=await import(require.resolve('puppeteer-core'));
 const browser=await puppeteer.launch({executablePath:findChrome(),args:['--enable-gpu','--mute-audio']});
@@ -11,7 +12,7 @@ const errors=[];
 try{
  const page=await browser.newPage();
  page.on('pageerror',e=>errors.push(e.message));
- for(const path of ['/make/wonderworks-motion/SKILL.md','/make/prompts.md','/experiments/licenses.txt']){
+ for(const path of ['/make/wonderworks-motion/SKILL.md',...languages.map(language=>guidesPath(language)+'prompts.md'),'/experiments/licenses.txt']){
    const response=await page.goto(origin+path);
    assert.equal(response.status(),200,path);
    assert.match(response.headers()['content-type'],/charset=utf-8/i);
@@ -86,4 +87,44 @@ try{
  assert.equal(await page.$$eval('.prompt p',els=>els.length),3);
  assert.deepEqual(errors,[]);
  console.log('Workshop links, phone layouts, copy, selection fallback and static prompts passed.');
+ // Korean and Japanese guides: every page on a phone, then copying, a change of language and a work.
+ // Each language has its own browser. A page behind another tab stops painting.
+ await Promise.all(languages.filter(language=>language!=='en').map(async language=>{
+  const other=await puppeteer.launch({executablePath:findChrome(),args:['--enable-gpu','--mute-audio']});
+  try{
+   const page=await other.newPage(),folder=origin+guidesPath(language),{guide,frame}=locales[language];
+   page.on('pageerror',e=>errors.push(language+' '+e.message));
+   page.on('response',r=>{if(r.status()>=400)errors.push(r.status()+' '+r.url())});
+   await page.evaluateOnNewDocument(()=>Object.defineProperty(navigator,'clipboard',{value:{writeText:async text=>{
+    if(window.denyWrite)throw new Error('Permission denied');
+    window.lastCopy=text;
+   }}}));
+   const fits=async width=>assert.deepEqual(await page.evaluate(()=>{
+    const boxes=[...document.querySelectorAll('header a')].map(a=>a.getBoundingClientRect());
+    const meet=boxes.some((a,i)=>boxes.some((b,j)=>i<j&&a.left<b.right&&b.left<a.right&&a.top<b.bottom&&b.top<a.bottom));
+    return [document.documentElement.scrollWidth<=innerWidth,meet];
+   }),[true,false],page.url()+' at '+width);
+   for(const width of [1280,820,320,390]){
+    await page.setViewport({width,height:820});
+    for(const path of ['','harbor.html',...(width===390?projects.map(p=>p.id+'.html'):[])]){
+     await page.goto(folder+path,{waitUntil:'domcontentloaded'});
+     await fits(width);
+    }
+   }
+   await page.goto(folder+'harbor.html');
+   assert.equal(await page.$eval('[data-copy="step-1"]',b=>b.ariaLabel),guide.copyStep.replace('{number}','2'));
+   await page.click('[data-copy="step-1"]');
+   await page.waitForFunction(copied=>document.querySelector('.status').textContent===copied&&window.lastCopy===document.getElementById('step-1').textContent,{},guide.copied);
+   await page.evaluate(()=>{window.denyWrite=true});
+   await page.click('[data-copy="step-0"]');
+   await page.waitForFunction(failed=>document.querySelector('.status').textContent===failed,{},guide.copyFailed);
+   await Promise.all([page.waitForNavigation(),page.click('.languages a[lang=en]')]);
+   assert.equal(new URL(page.url()).pathname,'/make/harbor.html');
+   await page.goto(folder+'origami.html');
+   await Promise.all([page.waitForNavigation({waitUntil:'load'}),page.click('.lead a.button')]);
+   assert.equal(await page.$eval('#ww-back',a=>a.textContent),frame.back);
+  }finally{await other.close()}
+ }));
+ assert.deepEqual(errors,[]);
+ console.log('Korean and Japanese guides fit, copy, switch language and lead into works.');
 }finally{await browser.close()}

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 // These are new teaching exercises, deliberately smaller than the gallery scenes.
-type Lesson = [effect: string, answer: string, first: string, motion: string, remix: string, check: string];
+export type Lesson = [effect: string, answer: string, first: string, motion: string, remix: string, check: string];
 export const lessons: Record<string, Lesson> = {
   gyeongbokgung: [
     'How do I give a palace flyover depth?',

@@ -2,10 +2,10 @@
 <html lang="{{lang}}"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#111215"><link rel="icon" type="image/svg+xml" href="/mark.svg"><!-- Load layout before the module graph so the first paint is already styled. --><style>html,body{margin:0;background:#111215;color:#f2f0ea}</style><link rel="stylesheet" href="/src/style.css"><link rel="stylesheet" href="/src/explorer.css"><link rel="stylesheet" href="/signature.css"></head>
 <body>
 <!-- phosphor-icons --><!-- Copy lives in src/locales. src/render.ts fills the names in double braces for each language. -->
-<header class="masthead"><a id="ww-brand" href="#top">WONDERWORKS</a><nav aria-label="{{nav}}"><a href="#collection">{{collection}}</a><a href="/make/">{{guides}}</a><a href="#about">{{about}}</a><a href="#credits">{{credits}}</a></nav>{{languages}}<span class="header-note">{{note}}</span></header>
+<header class="masthead"><a id="ww-brand" href="#top">WONDERWORKS</a><nav aria-label="{{nav}}"><a href="#collection">{{collection}}</a><a href="{{guidesPath}}">{{guides}}</a><a href="#about">{{about}}</a><a href="#credits">{{credits}}</a></nav>{{languages}}<span class="header-note">{{note}}</span></header>
 <main id="top">
 <section class="hero" aria-labelledby="hero-title">
-<div class="hero-copy"><p class="eyebrow"><span class="tiny-line"></span> {{heroEyebrow}}</p><h1 id="hero-title">{{heroTitle}}</h1><p class="hero-description">{{heroText}}<br><a class="learn-link" href="/make/">{{heroLink}} <svg class="icon" aria-hidden="true"><use href="#icon-arrow-right"></use></svg></a></p></div>
+<div class="hero-copy"><p class="eyebrow"><span class="tiny-line"></span> {{heroEyebrow}}</p><h1 id="hero-title">{{heroTitle}}</h1><p class="hero-description">{{heroText}}<br><a class="learn-link" href="{{guidesPath}}">{{heroLink}} <svg class="icon" aria-hidden="true"><use href="#icon-arrow-right"></use></svg></a></p></div>
 <div class="hero-stage" id="hero-stage"><canvas id="sculpture" tabindex="0" aria-label="{{sculpture}}"></canvas><img class="stage-fallback" src="/media/previews/ocean.jpg" alt="{{fallback}}" hidden></div>
 </section>
 <section class="collection" id="collection" aria-label="{{collection}}">
