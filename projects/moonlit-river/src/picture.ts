@@ -7,6 +7,7 @@ import {
 } from 'three';
 import {pass, passVertex, type Passes} from '../../shared/runtime/flow';
 import {compile} from '../../shared/runtime/quality';
+import type {Reveal, RevealOptions} from '../../shared/runtime/reveal';
 import type {Water} from './water';
 
 const LEVELS = 6;
@@ -15,6 +16,8 @@ export class Picture {
   readonly solid = new Scene();
   readonly wet = new Scene();
   exposure = 1.45;
+  /** The maps of what is calculated, drawn over part of the picture. */
+  over: Reveal | null = null;
   private readonly target: WebGLRenderTarget;
   private readonly glow: WebGLRenderTarget[] = [];
   private readonly copy: ShaderMaterial;
@@ -85,6 +88,11 @@ export class Picture {
       this.bloomed[i]?.setSize(w, h);
     }
   }
+  /** What the maps read of the finished frame. */
+  get finished(): Pick<RevealOptions, 'picture' | 'depth' | 'unproject' | 'exposure'> {
+    const {tDepth, uUnproject} = this.water.own;
+    return {picture: this.finish.uniforms.t!, depth: tDepth, unproject: uUnproject, exposure: () => this.exposure};
+  }
   async prepare(camera: PerspectiveCamera): Promise<void> {
     for (const scene of [this.solid, this.wet]) await compile(this.renderer, scene, camera, this.target);
   }
@@ -125,6 +133,10 @@ export class Picture {
     finish.uniforms.time!.value = time;
     finish.uniforms.aspect!.value = target.width / target.height;
     passes.draw(finish, null);
+    if (this.over?.on) {
+      this.over.aim(camera.position, target.width, target.height, 2 * Math.tan(camera.fov * Math.PI / 360) / target.height, time);
+      passes.draw(this.over.material, null);
+    }
   }
   dispose(): void {
     this.target.depthTexture?.dispose();

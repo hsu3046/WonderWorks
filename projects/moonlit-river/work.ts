@@ -13,6 +13,7 @@ export default {
     ['Water', 'Solved 240 times a second on a 1024 × 512 grid'],
     ['Direct', 'Drag the water to stir it · Drag a rock to move it'],
     ['Change', 'Wind · Current · Moon height, direction and phase'],
+    ['Compare', 'Speed of the water, foam and wind, beside the finished picture'],
     ['Camera', 'Overlook · Riverbank · Rapids · Moon'],
     ['Sound', 'Rapids, leaves and splashes · Off at first'],
   ],

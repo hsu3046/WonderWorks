@@ -13,6 +13,7 @@ export default {
     ['Fog', 'Flows over 4 km² of land on a 512 × 512 grid'],
     ['Direct', 'Drag the fog to part it · Drag the hills to look around'],
     ['Change', 'Time of day · Fog amount and height · Wind and its direction'],
+    ['Compare', 'Depth and speed of the fog, and wind, beside the finished picture'],
     ['Camera', 'Hilltop · Fog line · Pines · High'],
     ['Sound', 'Wind, needles and birds · Off at first'],
   ],

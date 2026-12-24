@@ -144,7 +144,7 @@ export function mountPanel(work,guide){
     const button=event.target.closest('button');
     if(!button)return;
     if(button.matches('[data-act=restart]')||work==='lock-in-youth'&&button.closest('aside'))guide.close();
-    if(button.matches('#strike,#browse,#transform,#toggle-card,#write-tab,#box-tab,[data-view],[data-camera]'))guide.close();
+    if(button.matches('#strike,#browse,#transform,#toggle-card,#write-tab,#box-tab,[data-view],[data-camera],[data-chart]'))guide.close();
   });
 }
 

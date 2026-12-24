@@ -6,6 +6,8 @@ import {clamp, smooth} from './land';
 import {createGlenSound} from './sound';
 import {PLACES, View, type Place} from './view';
 import {World} from './world';
+import {Reveal} from '../../shared/runtime/reveal';
+import {chartOptions, charts} from './charts';
 
 const get = <T extends HTMLElement = HTMLElement>(id: string): T => document.getElementById(id) as T;
 const canvas = get<HTMLCanvasElement>('world'), ui = get('ui'), loading = get('loading'), settings = get('settings'), pause = get<HTMLButtonElement>('pause');
@@ -85,6 +87,10 @@ async function start(): Promise<void> {
     put(item, original[i]!);
   });
 
+  const reveal = world.picture.over = new Reveal(chartOptions(world), charts(world), ui, settings, settings.querySelector('.actions')!, () => {
+    stale = true;
+    if (world.picture.over?.on) get('hint').classList.add('seen');
+  });
   function play(value: boolean): void {
     playing = value;
     pause.textContent = playing ? 'Pause' : 'Resume';
@@ -108,6 +114,7 @@ async function start(): Promise<void> {
   go('hilltop');
   function reset(): void {
     list.forEach((item, i) => put(item, original[i]!));
+    reveal.reset();
     world.wind.settle();
     world.fog.settle();
     for (let i = 0; i < 90; i++) world.fog.update(1 / 12);

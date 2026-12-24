@@ -7,6 +7,7 @@ A mountain glen early in the morning. The fog is a layer of cold, heavy air that
 | Drag the fog | Part it |
 | Drag the hills or the sky | Look around. Hold Shift, or use the right button, to look from anywhere |
 | Scroll or pinch | Come closer |
+| Controls → Show the calculation | Paint the depth of the fog, its speed or the wind over the scene. Drag the line to compare it with the finished picture |
 | Arrow keys, + and − | Look around and zoom |
 | 1 to 4 | Hilltop, Fog line, Pines, High |
 | Space | Pause or resume |
@@ -26,6 +27,7 @@ Sound starts off. With reduced motion the fog starts paused and the viewpoints c
 | [light.ts](src/light.ts), [sky.ts](src/sky.ts) | Sun, the long shadows of the ridges, and sky |
 | [ground.ts](src/ground.ts), [stones.ts](src/stones.ts), [plants.ts](src/plants.ts) | Turf, crags, grass, heather and trees |
 | [twice.ts](src/twice.ts) | Draws depth first, so hidden leaves cost no light |
+| [reveal.ts](../shared/runtime/reveal.ts), [charts.ts](src/charts.ts) | The calculation, painted on the scene beside the finished picture |
 | [hand.ts](src/hand.ts), [view.ts](src/view.ts) | Touch and camera |
 | [sound.ts](src/sound.ts) | Synthesized wind, needles and birds |
 

@@ -1,4 +1,5 @@
 @import '../../shared/ranges.css';
+@import '../../shared/reveal.css';
 :root { font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; color:#e9edf0; background:#12171b; color-scheme:dark; --sun:#e9c7a0 }
 * { box-sizing:border-box }
 [hidden] { display:none!important }

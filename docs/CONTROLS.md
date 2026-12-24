@@ -30,6 +30,7 @@
 
 - [Phosphor Regular](https://github.com/phosphor-icons/core)의 MIT 라이선스와 고정한 리비전, 파일별 출처는 [icons](../projects/gallery/src/icons/SOURCES.json)에 기록했다.
 - [공통 스타일](../projects/shared/work-controls.css), [상태 반영](../projects/shared/work-controls.js), [로컬 아이콘](../projects/shared/controls.svg), [범위 입력](../projects/shared/ranges.css)을 함께 관리한다.
+- 달빛 강과 안개 낀 산의 '계산 보기'는 [reveal.ts](../projects/shared/runtime/reveal.ts)와 [reveal.css](../projects/shared/reveal.css)를 함께 쓴다. 버튼은 `data-chart`이고, 고르면 설정창을 닫아 화면을 보여 준다. 나눔 선은 손가락, 마우스, 방향키로 옮긴다.
 - 준비 스크립트가 정적 HTML에 안내창을 넣고 로컬 SVG를 캐시 가능한 CSS로 만든다. 추가 아이콘 요청은 발생하지 않는다.
 - 배포용 빌드에서 `npm run check:ui -- 4175`와 `node scripts/check-controls.mjs 4175`를 실행한다. `WW_SCREENSHOTS`에 폴더를 지정하면 화면을 저장한다.
 

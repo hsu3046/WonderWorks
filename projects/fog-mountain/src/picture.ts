@@ -8,6 +8,7 @@ import {
 } from 'three';
 import {pass, type Passes} from '../../shared/runtime/flow';
 import {compile} from '../../shared/runtime/quality';
+import type {Reveal, RevealOptions} from '../../shared/runtime/reveal';
 import {lightGLSL, THICK} from './light';
 
 const LEVELS = 6;
@@ -34,6 +35,8 @@ vec3 placeAt(vec2 pixel,float depth){
 export class Picture {
   readonly solid = new Scene();
   exposure = 1;
+  /** The maps of what is calculated, drawn over part of the picture. */
+  over: Reveal | null = null;
   /** How many frames in a row had nothing new to show. */
   still = 0;
   private frame = 0;
@@ -254,6 +257,11 @@ export class Picture {
     }
     this.fresh = true;
   }
+  /** What the maps read of the finished frame. */
+  get finished(): Pick<RevealOptions, 'picture' | 'depth' | 'unproject' | 'exposure'> {
+    const {tDepth, uUnproject} = this.shared;
+    return {picture: this.finish.uniforms.t!, depth: tDepth!, unproject: uUnproject!, exposure: () => this.exposure};
+  }
   /** The past no longer matches: start again from the next frame. */
   fresh = true;
   async prepare(camera: PerspectiveCamera): Promise<void> { await compile(this.renderer, this.solid, camera, this.scene); }
@@ -313,6 +321,10 @@ export class Picture {
     finish.uniforms.seed!.value = n % 97 * 5.3;
     finish.uniforms.aspect!.value = width / height;
     passes.draw(finish, null);
+    if (this.over?.on) {
+      this.over.aim(camera.position, width, height, 2 * Math.tan(camera.fov * Math.PI / 360) / height, this.light.uTime!.value as number);
+      passes.draw(this.over.material, null);
+    }
   }
   dispose(): void {
     this.scene.depthTexture?.dispose();

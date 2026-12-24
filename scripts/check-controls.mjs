@@ -107,6 +107,18 @@ try {
       const fraction = await first.evaluate(e=>(e.valueAsNumber-Number(e.min))/(Number(e.max)-Number(e.min)));
       await page.touchscreen.tap(box.x+box.width*(fraction > .5 ? .25 : .75),box.y+box.height/2);
       assert.notEqual(await first.evaluate(e=>e.valueAsNumber),before,name+' did not respond to touch');
+      // The line between the picture and the calculation follows a finger.
+      if(['moonlit-river','fog-mountain'].includes(name)) {
+        await page.evaluate(()=>document.querySelector('[data-chart]').click());
+        const grip=await page.waitForSelector('.reveal-line button',{visible:true,timeout:5000});
+        const share=()=>grip.evaluate(e=>Number(e.getAttribute('aria-valuenow')));
+        const start=await share(), at=await grip.boundingBox(), x=at.x+at.width/2, y=at.y+at.height/2;
+        assert.ok(at.width>=44 && at.height>=44,'The grip is too small');
+        await page.touchscreen.touchStart(x,y);
+        await page.touchscreen.touchMove(x-80,y);
+        await page.touchscreen.touchEnd();
+        assert.ok(await share()<start-15,name+' did not move the line');
+      }
       if(film){
         const pausedDraws=await page.evaluate(()=>window.draws);
         await page.click('#ww-player >>> .toggle[aria-label="Play"]');

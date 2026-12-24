@@ -8,6 +8,7 @@ A rainforest river at night. The water is solved while you watch, so it splits a
 | Drag a rock | Move it. The river finds a new way |
 | Drag the banks, the trees or the sky | Look around. Hold Shift, or use the right button, to look from anywhere |
 | Scroll or pinch | Come closer |
+| Controls → Show the calculation | Paint the speed of the water, its foam or the wind over the scene. Drag the line to compare it with the finished picture |
 | Arrow keys, + and − | Look around and zoom |
 | 1 to 4 | Overlook, Riverbank, Rapids, Moon |
 | Space | Pause or resume |
@@ -27,6 +28,7 @@ Sound starts off. With reduced motion the river starts paused and the viewpoints
 | [light.ts](src/light.ts), [sky.ts](src/sky.ts) | Moon, shadows and sky |
 | [ground.ts](src/ground.ts), [stones.ts](src/stones.ts), [forest.ts](src/forest.ts) | Sand, rocks and trees |
 | [picture.ts](src/picture.ts) | Drawing order, glow and night vision |
+| [reveal.ts](../shared/runtime/reveal.ts), [charts.ts](src/charts.ts) | The calculation, painted on the scene beside the finished picture |
 | [hand.ts](src/hand.ts), [view.ts](src/view.ts) | Touch and camera |
 | [sound.ts](src/sound.ts) | Synthesized river, leaves, crickets and splashes |
 
