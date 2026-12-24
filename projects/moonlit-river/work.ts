@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 export default {
-  id: 'moonlit-river', number: '39', title: 'Moonlit River', state: 'published', standalone: true,
+  id: 'moonlit-river', number: '40', title: 'Moonlit River', state: 'published', standalone: true,
   year: '2026', color: '#ff9f8c', subtitle: 'Move a rock, and the river finds another way.',
   description: 'A rainforest river at night, under a low red moon. The water is calculated as it flows, so it piles up against each rock, breaks into foam and carries the foam away. Stir it with a finger, slide a boulder into the rapids, or turn the moon and the wind.',
   aliases: ['water', 'rapids', 'fluid simulation', 'moonlight', 'jungle', 'rainforest', 'foam', '강', '달빛', '바람', '물살', '여울'],

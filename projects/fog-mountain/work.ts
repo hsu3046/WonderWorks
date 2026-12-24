@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 export default {
-  id: 'fog-mountain', number: '40', title: 'Mountain Fog', state: 'published', standalone: true,
+  id: 'fog-mountain', number: '41', title: 'Mountain Fog', state: 'published', standalone: true,
   year: '2026', color: '#b9c9d6', subtitle: 'Part the fog, and it finds its way back.',
   description: 'Early morning in a mountain glen. Cold fog fills the hollows, slips round the hills and closes again behind your hand, while the low sun throws the shadow of a ridge across it. Raise the fog, turn the wind, or let the day go by.',
   aliases: ['mist', 'mountains', 'valley', 'volumetric', 'fluid simulation', 'sunrise', 'wind', 'heather', '안개', '산', '바람', '아침', '운해'],
