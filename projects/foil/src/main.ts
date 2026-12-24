@@ -93,6 +93,8 @@ async function acceptPicture(original: File): Promise<void> {
 choices('shape-options', 'shape', shapes); choices('mode-options', 'mode', modes);
 swatches('foil-options', 'foil', foils); swatches('paper-options', 'paper', papers);
 function templateUrl(fileName: string): string { return `${import.meta.env.BASE_URL}templates/${fileName}`; }
+/** Small copy for the list, made by scripts/encode-previews.mjs. The card itself always uses the original. */
+function previewUrl(fileName: string): string { return templateUrl(`previews/${fileName.replace(/\.png$/, '.webp')}`); }
 async function templateArtwork(fileName: string): Promise<HTMLCanvasElement> {
   const image = await loadImage(templateUrl(fileName));
   const surface = canvas(image.naturalWidth, image.naturalHeight); context(surface).drawImage(image, 0, 0); return surface;
@@ -100,7 +102,7 @@ async function templateArtwork(fileName: string): Promise<HTMLCanvasElement> {
 for (const template of weddingTemplates) {
   const button = document.createElement('button'); button.className = 'template-card'; button.dataset.template = template.id;
   button.setAttribute('aria-label', `Use ${template.name} wedding template`);
-  const preview = document.createElement('img'); preview.src = templateUrl(template.file); preview.alt = ''; preview.loading = 'lazy';
+  const preview = document.createElement('img'); preview.src = previewUrl(template.file); preview.alt = ''; preview.loading = 'lazy';
   const name = document.createElement('span'); name.textContent = template.name;
   button.title = template.detail; button.append(preview, name); element('wedding-templates').append(button);
   button.addEventListener('click', async () => {

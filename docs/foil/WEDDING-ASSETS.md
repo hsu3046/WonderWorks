@@ -29,4 +29,4 @@ Use case: stylized-concept. Create a finished wedding greeting card PRINT ARTWOR
 
 ## Validation
 
-Strict production build and seven state/mask/link tests passed. Browser checked all three actual artwork loads, preset colours, retained letter text, a343-character celestial link restoring its1086px artwork, and390px responsive layout with three102px thumbnails and no horizontal overflow. No browser warnings/errors. Generated source PNGs are retained unchanged; initial full artwork fetches are larger than optimized thumbnail derivatives.
+Strict production build and seven state/mask/link tests passed. Browser checked all three actual artwork loads, preset colours, retained letter text, a343-character celestial link restoring its1086px artwork, and390px responsive layout with three102px thumbnails and no horizontal overflow. No browser warnings/errors. Generated source PNGs are retained unchanged. Since 2026-12-23 the list shows small WebP copies, and an original is fetched only when its template is chosen (see the project README).

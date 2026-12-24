@@ -22,3 +22,5 @@ See [implementation and validation](../../docs/foil/ARCHITECTURE.md).
 ## Wedding collection
 
 Choose Garden vows, Something blue or Written in the stars from the three artwork thumbnails. Each loads an original AI-generated wedding cover and matching foil/paper preset while keeping the letter and sender. Cover wording is baked into the image; the letter inside remains editable. Template links use stable IDs without embedding image data. [Asset provenance and prompts](../../docs/foil/WEDDING-ASSETS.md).
+
+The list shows 384 × 512 WebP copies from `public/templates/previews`; the card itself always loads the original PNG. After adding, replacing or removing a cover, run `node projects/foil/scripts/encode-previews.mjs` (needs `cwebp`, from `brew install webp`). `npm test` fails while a preview does not match its original.
