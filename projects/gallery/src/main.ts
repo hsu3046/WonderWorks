@@ -3,13 +3,15 @@ import {mountExplorer} from './explorer';
 import {projects} from './catalog';
 import {createSculpture} from './sculpture';
 import {createPreviews} from './previews';
-import {renderCredits,renderCards} from './render';
 const query=<T extends HTMLElement>(selector:string)=>{const result=document.querySelector<T>(selector);if(!result)throw new Error(`Missing element: ${selector}`);return result;};
 const hero=createSculpture(query<HTMLCanvasElement>('#sculpture'));
 const grid=query('#projects');
-// The initial HTML includes descriptions, controls, credits and source links on GitHub.
-if(!query('#project-credits').children.length)query('#project-credits').innerHTML=renderCredits(projects);
-if(!grid.children.length)grid.innerHTML=renderCards(projects);
+// Works and the way back from them follow the language of this page.
+try{localStorage.setItem('ww-language',document.documentElement.lang);}catch{/* Storage is off. Works stay in English. */}
+document.querySelectorAll<HTMLAnchorElement>('.languages a').forEach(link=>{
+ const home=link.pathname;
+ link.addEventListener('click',()=>{link.href=home+location.search+location.hash;});
+});
 const previews=createPreviews();
 for(const project of projects){
  const card=query(`#project-${project.id}`),host=card.querySelector<HTMLElement>('.artwork')!;

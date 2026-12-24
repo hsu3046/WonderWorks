@@ -8,7 +8,7 @@ const opener = document.querySelector('#ww-open');
 const back = document.querySelector('#ww-back');
 if(document.referrer && history.length>1){
   const from=new URL(document.referrer);
-  if(from.origin===location.origin && ['/', '/index.html'].includes(from.pathname)){
+  if(from.origin===location.origin && /^\/((ko|ja)\/)?(index\.html)?$/.test(from.pathname)){
     back.href=from.href.split('#')[0]+back.hash;
     back.addEventListener('click',event=>{
       if(event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
@@ -17,7 +17,8 @@ if(document.referrer && history.length>1){
     });
   }
 }
-const korean = document.documentElement.lang === 'ko';
+// The frame follows the collection the visitor came from, then the work's own language.
+const language = Math.max(0, ['en','ko','ja'].indexOf(document.querySelector('#ww-signature').lang || document.documentElement.lang));
 const work = document.body.dataset.wwWork;
 if(['citrus','melon'].includes(work)){
   const section=document.createElement('div');
@@ -108,7 +109,7 @@ if (document.fullscreenEnabled) {
   toggle.id = 'ww-fullscreen';
   const update = () => {
     const full = !!document.fullscreenElement;
-    toggle.title = full ? (korean ? '전체 화면 종료' : 'Exit fullscreen') : (korean ? '전체 화면' : 'Fullscreen');
+    toggle.title = (full ? ['Exit fullscreen','전체 화면 종료','全画面を終了'] : ['Fullscreen','전체 화면','全画面'])[language];
     toggle.setAttribute('aria-label',toggle.title);
     toggle.dataset.wwIcon = full ? 'arrows-in' : 'arrows-out';
   };
@@ -119,7 +120,7 @@ if (document.fullscreenEnabled) {
       guide.close();
     } catch (error) {
       console.warn('Fullscreen unavailable',error);
-      toggle.title = korean ? '전체 화면을 사용할 수 없습니다' : 'Fullscreen unavailable';
+      toggle.title = ['Fullscreen unavailable','전체 화면을 사용할 수 없습니다','全画面を使用できません'][language];
     }
   });
   document.addEventListener('fullscreenchange',update);
@@ -131,7 +132,7 @@ if (document.fullscreenEnabled) {
   } else guide.querySelector('#ww-actions').prepend(toggle);
 }
 
-mountActions(work,guide,korean);
+mountActions(work,guide,language);
 
 // These studios keep unfinished work in the browser. The button appears once there is some.
 if(['foil','bloom','prism','cassette','origami','dearly'].includes(work)){

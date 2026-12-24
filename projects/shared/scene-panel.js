@@ -221,15 +221,15 @@ function cathedralPanel(guide,gui){
 
 // Forward common actions through their original buttons. This preserves scene
 // shortcuts, delegated events, export formats and the native disabled state.
-export function mountActions(work,guide,korean){
+export function mountActions(work,guide,language){
   const bar=guide.querySelector('#ww-actions');
   const close=bar.querySelector('[data-ww-close]');
   const names={
-    reset:['Reset view','보기 초기화','arrow-counter-clockwise'],
-    restart:['Restart','다시 시작','arrow-counter-clockwise'],
-    pause:['Pause','일시 정지','pause'],
-    play:['Resume','계속 재생','play'],
-    capture:['Save frame','화면 저장','camera'],
+    reset:['Reset view','보기 초기화','視点をリセット','arrow-counter-clockwise'],
+    restart:['Restart','다시 시작','最初から','arrow-counter-clockwise'],
+    pause:['Pause','일시 정지','一時停止','pause'],
+    play:['Resume','계속 재생','再生','play'],
+    capture:['Save frame','화면 저장','画像を保存','camera'],
   };
   const special={
     foil:'#reset-view',
@@ -259,9 +259,8 @@ export function mountActions(work,guide,korean){
       const sync=()=>{
         const stopped=/^(play|resume|continue|재생|계속|▷|▶)/i.test(source.ariaLabel||source.innerText.trim());
         const action=key==='pause'&&stopped?'play':key==='reset'&&restart.includes(work)?'restart':key;
-        const [en,ko,icon]=names[action];
-        button.title=button.ariaLabel=korean?ko:en;
-        button.dataset.wwIcon=icon;
+        button.title=button.ariaLabel=names[action][language];
+        button.dataset.wwIcon=names[action][3];
         button.disabled=source.disabled;
         button.hidden=source.hidden;
       };

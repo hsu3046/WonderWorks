@@ -4,6 +4,7 @@ import { projects as published, sourceURL } from './catalog.ts';
 import { exercise, guidePath, guideTitle, intro, skillPath, workshopIndex, workshopPage } from './workshop.ts';
 import {flatten} from './tags.ts';
 import { escapeHTML as escape } from './render.ts';
+import { homePath, languages, locales, openGraph, put, translate, type Language } from './locale.ts';
 import dates from './dates.json' with { type: 'json' };
 
 function details(project: Project, variant: Variant) {
@@ -70,6 +71,48 @@ export function neighbours(project: Project, works: readonly Project[] = publish
   };
 }
 
+// The page itself is English. This rewrites the frame for visitors who came
+// from the Korean or Japanese collection, before the work has painted.
+function translateFrame(project: Project, variant: Variant) {
+  const at = project.variants.indexOf(variant);
+  const { previous, next } = neighbours(project);
+  const words = Object.fromEntries(languages.filter(language => language !== 'en').map(language => {
+    const { frame, works } = locales[language];
+    const work = translate(project, language), hint = works?.[project.id]?.hint;
+    const several = work.variants.length > 1;
+    const before = translate(previous, language), after = translate(next, language);
+    return [language, {
+      home: homePath(language) + '#project-' + project.id,
+      text: {
+        '#ww-title': several ? work.title + ' · ' + work.variants[at]!.name : work.title,
+        '#ww-back': frame.back,
+        '.ww-step[rel=prev]': frame.previous,
+        '.ww-step[rel=next]': frame.next,
+        ...(hint ? { '#ww-description': typeof hint === 'string' ? hint : hint[at] } : {}),
+        ...Object.fromEntries(several ? work.variants.map((v, i) => [`.ww-variants>:nth-child(${i + 1})`, v.name]) : []),
+      },
+      // An accessible name, then a tooltip where there is one.
+      label: {
+        '#ww-travel': [frame.works],
+        '.ww-step[rel=prev]': [put(frame.previousWork, before), before.title],
+        '.ww-step[rel=next]': [put(frame.nextWork, after), after.title],
+        '#ww-guide': [frame.settings],
+        '#ww-open': [frame.settings, frame.settings + ' (?)'],
+        '[data-ww-close]': [frame.closeSettings],
+      },
+    }];
+  }));
+  return `<script id="ww-words">(all=>{
+let lang,words;try{lang=localStorage.getItem('ww-language');words=all[lang]}catch{}
+if(!words)return;
+document.getElementById('ww-signature').lang=lang;
+const each=(list,change)=>{for(const key in list)for(const node of document.querySelectorAll(key))change(node,list[key])};
+each(words.text,(node,text)=>{node.textContent=text});
+each(words.label,(node,[label,title])=>{node.setAttribute('aria-label',label);if(title)node.title=title});
+for(const link of document.querySelectorAll('#ww-brand,#ww-back'))link.href=words.home;
+})(${JSON.stringify(words).replaceAll('<', '\\u003c')})</script>`;
+}
+
 function step(rel: 'prev' | 'next', work: Project, lang: string) {
   const korean = lang === 'ko';
   const text = rel === 'prev' ? (korean ? '이전' : 'Previous') : (korean ? '다음' : 'Next');
@@ -98,7 +141,7 @@ export function renderGuide(project: Project, variant: Variant) {
     ${variants}
     ${instruction ? `<p id="ww-description">${escape(instruction)}</p>` : ''}
     <div id="ww-content"></div>
-  </dialog>`;
+  </dialog>${translateFrame(project, variant)}`;
 }
 
 const publisher = {
@@ -127,9 +170,12 @@ type Metadata = {
   video?: Film & { url: string };
   name: string; description: string; url: string; image: string; lang: string;
   graph: object[];
+  /** The same page in every language, itself included. */
+  alternates?: Alternate[];
 };
+type Alternate = { language: Language | 'x-default'; url: string };
 
-function inject(html: string, { name, description, url, image, lang, graph, video }: Metadata) {
+function inject(html: string, { name, description, url, image, lang, graph, video, alternates = [] }: Metadata) {
   // The supplied Bubble Day document places a title and second viewport in the
   // body. Regularize the published copy without changing the upstream archive.
   let viewportSeen = false;
@@ -148,11 +194,13 @@ function inject(html: string, { name, description, url, image, lang, graph, vide
     <title>${fullTitle}</title>
     <meta name="description" content="${summary}">
     <meta name="robots" content="max-image-preview:large">
-    <link rel="canonical" href="${escape(url)}">
+    <link rel="canonical" href="${escape(url)}">${alternates.map(alternate => `
+    <link rel="alternate" hreflang="${alternate.language}" href="${escape(alternate.url)}">`).join('')}
     ${/rel=["']icon["']/i.test(cleaned) ? '' : '<link rel="icon" href="/mark.svg">'}
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="Wonderworks">
-    <meta property="og:locale" content="${lang === 'ko' ? 'ko_KR' : 'en_US'}">
+    <meta property="og:locale" content="${openGraph[lang as Language]}">${alternates.filter(({ language }) => language !== lang && language !== 'x-default').map(({ language }) => `
+    <meta property="og:locale:alternate" content="${openGraph[language as Language]}">`).join('')}
     <meta property="og:title" content="${fullTitle}">
     <meta property="og:description" content="${summary}">
     <meta property="og:url" content="${escape(url)}">
@@ -174,8 +222,15 @@ function inject(html: string, { name, description, url, image, lang, graph, vide
 export function discovery(projects: Project[], origin: string) {
   const canonical = (path: string) => new URL(path, origin).href;
   const home = canonical('/');
-  const title = 'Wonderworks — Interactive Art, Motion Graphics & AI Prompts';
-  const description = `Explore ${projects.length} interactive works and learn how to make motion graphics with AI. Start with copyable prompts, a reusable skill and project code from AIB Inc.`;
+  const about = (language: Language) => {
+    const { title, description } = locales[language].text;
+    return { title, description: put(description, { count: projects.length }) };
+  };
+  const { title, description } = about('en');
+  const homes: Alternate[] = [
+    ...languages.map(language => ({ language, url: canonical(homePath(language)) })),
+    { language: 'x-default', url: home },
+  ];
   const website = {
     '@type': 'WebSite', '@id': canonical('/#website'), name: 'Wonderworks',
     url: home, publisher: { '@id': publisher['@id'] },
@@ -207,17 +262,18 @@ export function discovery(projects: Project[], origin: string) {
     return { project, variant, metadata, work };
   }));
 
-  function gallery(html: string) {
+  function gallery(html: string, language: Language) {
+    const { title: name, description } = about(language), url = canonical(homePath(language));
     const mainEntity = {
       '@type': 'ItemList', numberOfItems: projects.length,
-      itemListElement: projects.map((project, i) => ({
+      itemListElement: projects.map(project => translate(project, language)).map((project, i) => ({
         '@type': 'ListItem', position: i + 1, name: project.title,
         url: canonical(project.variants[0]!.path), image: canonical(project.image),
       })),
     };
     return inject(html, {
-      name: title, description, lang: 'en', url: home, image: canonical('/media/og-wonderworks-v2.jpg'),
-      graph: [publisher, website, { ...collection, mainEntity }],
+      name, description, lang: language, url, image: canonical('/media/og-wonderworks-v2.jpg'), alternates: homes,
+      graph: [publisher, website, { ...collection, '@id': url + '#collection', url, name, description, inLanguage: language, mainEntity }],
     });
   }
 
@@ -286,8 +342,8 @@ export function discovery(projects: Project[], origin: string) {
 
   const works = dates.works as Record<string, string>;
   type FilmData = NonNullable<ReturnType<typeof films.get>>[number];
-  const entries: { url: string; changed: string | undefined; films?: FilmData[] }[] = [
-    { url: home, changed: dates.gallery },
+  const entries: { url: string; changed: string | undefined; films?: FilmData[]; alternates?: Alternate[] }[] = [
+    ...languages.map(language => ({ url: canonical(homePath(language)), changed: dates.gallery, alternates: homes })),
     ...pages.map(({ project, metadata }) => ({ url: metadata.url, changed: works[project.id] })),
     { url: learn, changed: dates.guides },
     ...projects.map(project => ({ url: canonical(guidePath(project)), changed: dates.guides, films: films.get(project.id) })),
@@ -302,11 +358,13 @@ export function discovery(projects: Project[], origin: string) {
       <video:publication_date>${video.uploadDate}</video:publication_date>
     </video:video>`;
   const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:video="http://www.google.com/schemas/sitemap-video/1.1">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:video="http://www.google.com/schemas/sitemap-video/1.1" xmlns:xhtml="http://www.w3.org/1999/xhtml">
 ${entries.map(entry => {
   if (!entry.changed) throw new Error(`No date for ${entry.url}. Run npm run update:dates.`);
   const video = entry.films ? entry.films.map(filmEntry).join('') + '\n  ' : '';
-  return `  <url><loc>${escape(entry.url)}</loc><lastmod>${entry.changed}</lastmod>${video}</url>`;
+  const links = (entry.alternates ?? []).map(({ language, url }) =>
+    `\n    <xhtml:link rel="alternate" hreflang="${language}" href="${escape(url)}"/>`).join('') + (entry.alternates ? '\n  ' : '');
+  return `  <url><loc>${escape(entry.url)}</loc><lastmod>${entry.changed}</lastmod>${links}${video}</url>`;
 }).join('\n')}
 </urlset>
 `;
@@ -319,6 +377,7 @@ ${entries.map(entry => {
     'Use a browser with JavaScript. See the gallery credits for creators, code licenses and separate asset terms.',
     '', '## Collection', '',
     `- [Wonderworks](${home}) – Catalog, previews and source links on GitHub`,
+    `- [Korean catalog](${canonical(homePath('ko'))}) and [Japanese catalog](${canonical(homePath('ja'))}) – The same works described in Korean and Japanese`,
     '- [Source repository](https://github.com/hsu3046/WonderWorks) – Build instructions and implementation notes',
     `- [Creator credits and licenses](${home}#credits) – Inspiration and source attribution`,
     '', '## Make your own', '',

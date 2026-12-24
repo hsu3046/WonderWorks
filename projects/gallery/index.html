@@ -1,33 +1,34 @@
 <!doctype html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#111215"><meta name="description" content="Wonderworks — an interactive collection of little worlds. Explore soap bubbles, a living ocean, and soft-body fruit jelly."><title>Wonderworks — Things that feel alive</title><link rel="icon" type="image/svg+xml" href="/mark.svg"><!-- Load layout before the module graph so the first paint is already styled. --><style>html,body{margin:0;background:#111215;color:#f2f0ea}</style><link rel="stylesheet" href="./src/style.css"><link rel="stylesheet" href="./src/explorer.css"><link rel="stylesheet" href="/signature.css"></head>
+<html lang="{{lang}}"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#111215"><link rel="icon" type="image/svg+xml" href="/mark.svg"><!-- Load layout before the module graph so the first paint is already styled. --><style>html,body{margin:0;background:#111215;color:#f2f0ea}</style><link rel="stylesheet" href="/src/style.css"><link rel="stylesheet" href="/src/explorer.css"><link rel="stylesheet" href="/signature.css"></head>
 <body>
-<!-- phosphor-icons -->
-<header class="masthead"><a id="ww-brand" href="#top">WONDERWORKS</a><nav aria-label="Main navigation"><a href="#collection">Collection</a><a href="/make/">Guides</a><a href="#about">About</a><a href="#credits">Credits</a></nav><span class="header-note">INDEPENDENT WEB EXPERIMENTS</span></header>
+<!-- phosphor-icons --><!-- Copy lives in src/locales. src/render.ts fills the names in double braces for each language. -->
+<header class="masthead"><a id="ww-brand" href="#top">WONDERWORKS</a><nav aria-label="{{nav}}"><a href="#collection">{{collection}}</a><a href="/make/">{{guides}}</a><a href="#about">{{about}}</a><a href="#credits">{{credits}}</a></nav>{{languages}}<span class="header-note">{{note}}</span></header>
 <main id="top">
 <section class="hero" aria-labelledby="hero-title">
-<div class="hero-copy"><p class="eyebrow"><span class="tiny-line"></span> A COLLECTION OF DIGITAL CURIOSITIES</p><h1 id="hero-title">Things that<br>feel <em>alive.</em></h1><p class="hero-description">Play with interactive art, then make your own.<br><a class="learn-link" href="/make/">Explore AI prompts and guides <svg class="icon" aria-hidden="true"><use href="#icon-arrow-right"></use></svg></a></p></div>
-<div class="hero-stage" id="hero-stage"><canvas id="sculpture" tabindex="0" aria-label="Glass and chrome sculpture. Drag or use the arrow keys to rotate. Press Home to reset."></canvas><img class="stage-fallback" src="/media/previews/ocean.jpg" alt="A luminous underwater shoal" hidden></div>
+<div class="hero-copy"><p class="eyebrow"><span class="tiny-line"></span> {{heroEyebrow}}</p><h1 id="hero-title">{{heroTitle}}</h1><p class="hero-description">{{heroText}}<br><a class="learn-link" href="/make/">{{heroLink}} <svg class="icon" aria-hidden="true"><use href="#icon-arrow-right"></use></svg></a></p></div>
+<div class="hero-stage" id="hero-stage"><canvas id="sculpture" tabindex="0" aria-label="{{sculpture}}"></canvas><img class="stage-fallback" src="/media/previews/ocean.jpg" alt="{{fallback}}" hidden></div>
 </section>
-<section class="collection" id="collection" aria-label="Collection">
-<section id="explorer" aria-label="Filter works" hidden>
- <div class="tag-tabs" role="group" aria-label="Tag groups"></div>
- <div id="options" role="group" aria-label="Available tags"></div>
- <div class="selection"><div id="picked"></div><button type="button" data-clear hidden>Clear all</button></div>
+<section class="collection" id="collection" aria-label="{{collection}}">
+<section id="explorer" aria-label="{{filter}}" hidden>
+ <div class="tag-tabs" role="group" aria-label="{{groups}}"></div>
+ <div id="options" role="group" aria-label="{{options}}"></div>
+ <div class="selection"><div id="picked"></div><button type="button" data-clear hidden>{{clear}}</button></div>
 </section>
-<p id="no-results" role="status" hidden>No works match this selection. <button data-clear>Show all works</button></p>
+<p id="no-results" role="status" hidden>{{empty}} <button data-clear>{{showAll}}</button></p>
 <div id="projects" class="project-grid"></div></section>
-<section class="lab-note" id="about"><img class="lab-symbol" src="/mark.svg" width="76" height="76" alt="" aria-hidden="true"><div><p class="eyebrow">ABOUT WONDERWORKS</p><h2>A place to follow<br>the <em>“what if?”</em></h2></div><div class="lab-copy"><p>“I made this in one shot.”</p>
-<p>I see that line a lot on X, Instagram and YouTube, usually under an animation I can’t stop watching. Then I try it myself. Getting a whole scene right with a single prompt is harder than it looks.</p>
-<p>I believe anyone can use AI to create a masterpiece of their own. I built Wonderworks to give you a better chance of getting an effect right in one shot. For each piece, I’ve distilled what worked into a starter prompt you can give to an AI assistant.</p>
-<p>You can try it even if you’ve never written a line of code. Then explore the source, meet the artists who inspired the work and see where your own “what if?” takes you.</p>
-<p class="special-thanks">Special thanks to GPT and Claude, the two AI artists I worked with on every piece. How many shots did it take me? I lost count.</p><a class="text-button" href="#credits">Credits and licenses <svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-arrow-right"></use></svg></a> <a class="text-button" href="https://github.com/hsu3046/WonderWorks" target="_blank" rel="noopener noreferrer">GitHub <svg class="icon" aria-hidden="true"><use href="#icon-github-logo"></use></svg></a></div></section>
+<section class="lab-note" id="about"><img class="lab-symbol" src="/mark.svg" width="76" height="76" alt="" aria-hidden="true"><div><p class="eyebrow">{{aboutEyebrow}}</p><h2>{{aboutTitle}}</h2></div><div class="lab-copy"><p>{{about1}}</p>
+<p>{{about2}}</p>
+<p>{{about3}}</p>
+<p>{{about4}}</p>
+<p class="special-thanks">{{about5}}</p><a class="text-button" href="#credits">{{creditsLink}} <svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-arrow-right"></use></svg></a> <a class="text-button" href="https://github.com/hsu3046/WonderWorks" target="_blank" rel="noopener noreferrer">GitHub <svg class="icon" aria-hidden="true"><use href="#icon-github-logo"></use></svg></a></div></section>
 <section class="credits-section" id="credits" aria-labelledby="credits-title">
-<div class="credits-heading"><p class="eyebrow">CREDITS AND LICENSES</p><h2 id="credits-title">Curiosity,<br><em>with credit.</em></h2></div>
+<div class="credits-heading"><p class="eyebrow">{{creditsEyebrow}}</p><h2 id="credits-title">{{creditsTitle}}</h2></div>
 <div class="credits-copy"><div id="project-credits"></div>
-<p>AIB original code · GPL-3.0-only</p>
-<p><a class="credit-link" href="/experiments/licenses.txt">Licenses and asset notices</a></p></div>
+<p>{{ownCode}}</p>
+<p><a class="credit-link" href="/experiments/licenses.txt">{{notices}}</a></p></div>
 </section>
 </main>
-<footer><a class="brand" href="#top"><span class="brand-wordmark">wonderworks<span class="brand-period">.</span></span></a><span>MADE TO MAKE YOU LOOK TWICE.</span><span><a class="credit-link" href="https://www.aib.vote" target="_blank" rel="noopener noreferrer">© 2026 AIB Inc.</a></span></footer>
+<footer><a class="brand" href="#top"><span class="brand-wordmark">wonderworks<span class="brand-period">.</span></span></a><span>{{closing}}</span><span><a class="credit-link" href="https://www.aib.vote" target="_blank" rel="noopener noreferrer">© 2026 AIB Inc.</a></span></footer>
+<script type="application/json" id="words">{{words}}</script>
 <script type="module" src="/src/main.ts"></script>
 </body></html>

@@ -3,7 +3,8 @@ import {defineConfig, type Connect} from 'vite';
 import {readFileSync,writeFileSync,existsSync,mkdirSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {projects} from './src/catalog.ts';
-import {renderCards,renderCredits} from './src/render.ts';
+import {renderCollection} from './src/render.ts';
+import {homePath,languages,type Language} from './src/locale.ts';
 import {renderIconSprite,icon} from './src/icons.ts';
 import {discovery,siteOrigin} from './src/discovery.ts';
 import {crawlerApi} from '../crawler/server/plugin.mjs';
@@ -19,6 +20,7 @@ const textEncoding: Connect.NextHandleFunction = (req,res,next)=>{
 const origin=siteOrigin(process.env.PUBLIC_SITE_URL ||
  'https://wonderworks.aib.vote');
 const site=discovery(projects,origin);
+const collection=(template:string,language:Language)=>site.gallery(renderCollection(template,projects,language),language);
 export default defineConfig({optimizeDeps:{entries:['index.html']},plugins:[crawlerApi(),{
  name:'wonderworks-static-seo',
  configurePreviewServer(server){
@@ -33,16 +35,29 @@ export default defineConfig({optimizeDeps:{entries:['index.html']},plugins:[craw
    res.setHeader('Content-Type',(path.endsWith('.md')?'text/markdown':'text/html')+'; charset=utf-8');
    res.end(content);
   });
+  server.middlewares.use(async(req,res,next)=>{
+   const path=req.url?.split('?')[0] || '';
+   if(path==='/' || !languages.some(language=>homePath(language)===path))return next();
+   try{
+    const template=readFileSync(resolve(import.meta.dirname,'index.html'),'utf8');
+    res.setHeader('Content-Type','text/html; charset=utf-8');
+    res.end(await server.transformIndexHtml(path,template,req.originalUrl));
+   }catch(error){next(error);}
+  });
  },
- transformIndexHtml(html){
-  return site.gallery(html)
-   .replace('<!-- phosphor-icons -->',()=>renderIconSprite())
-   .replace('<div id="projects" class="project-grid"></div>',()=>`<div id="projects" class="project-grid">${renderCards(projects)}</div>`)
-   .replace('<div id="project-credits"></div>',()=>`<div id="project-credits">${renderCredits(projects)}</div>`);
+ // The build keeps the names until writeBundle, when every asset has its final path.
+ transformIndexHtml(html,{server,path}){
+  return server?collection(html,languages.find(language=>homePath(language)===path)??'en'):html;
  },
  // writeBundle runs after Vite copies public assets, never on dev server shutdown.
  writeBundle(options){
   const directory=resolve(options.dir || 'dist');
+  const template=readFileSync(resolve(directory,'index.html'),'utf8');
+  for(const language of languages){
+   const folder=resolve(directory,'.'+homePath(language));
+   mkdirSync(folder,{recursive:true});
+   writeFileSync(resolve(folder,'index.html'),collection(template,language));
+  }
   mkdirSync(resolve(directory,'make'),{recursive:true});
   for(const [path,content] of site.workshop)writeFileSync(resolve(directory,'.'+path),content);
   for(const page of site.pages){

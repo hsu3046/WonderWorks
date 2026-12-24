@@ -88,3 +88,28 @@ a .icon:has(use[href="#icon-link-simple"]) {color:var(--orange)}
 .project-actions .solid-button:hover {background:var(--orange)}
 
 .artwork-open{-webkit-touch-callout:none;user-select:none}
+.masthead .languages{align-items:baseline;margin-left:0;gap:14px;border-left:1px solid var(--line);padding-left:25px}
+.masthead .languages a{color:#8e9097}
+.masthead .languages a:hover,.masthead .languages [aria-current]{color:#fff}
+/* Korean and Japanese have wide, square letters: smaller display sizes, open tracking, no broken words. */
+:lang(ko){word-break:keep-all;overflow-wrap:break-word}
+:lang(ja){line-break:strict;word-break:auto-phrase}
+html:lang(ko){font-family:"Avenir Next","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif}
+html:lang(ja){font-family:"Avenir Next","Hiragino Sans","Noto Sans JP","Yu Gothic",Meiryo,sans-serif}
+:lang(ko) em{font-family:"Bodoni 72",AppleMyungjo,"Nanum Myeongjo","Noto Serif KR",Batang,serif}
+:lang(ja) em{font-family:"Hiragino Mincho ProN","Noto Serif JP","Yu Mincho",serif}
+:is(:lang(ko),:lang(ja)) :is(em,.special-thanks){font-style:normal}
+:is(:lang(ko),:lang(ja)) .hero-copy h1{font-size:clamp(46px,6.2vw,96px);letter-spacing:-.05em;line-height:1.16}
+:is(:lang(ko),:lang(ja)) .hero-copy h1 em{letter-spacing:-.05em;white-space:nowrap}
+:is(:lang(ko),:lang(ja)) :is(.lab-note,.credits-heading) h2{font-size:clamp(28px,2.9vw,40px);line-height:1.35;letter-spacing:-.035em}
+:is(:lang(ko),:lang(ja)) :is(.eyebrow,.header-note,footer>span){letter-spacing:.04em}
+:is(:lang(ko),:lang(ja)) #projects .project-title-row h3{letter-spacing:-.03em}
+:lang(ko) #about .special-thanks{font-family:AppleMyungjo,"Nanum Myeongjo","Noto Serif KR",serif;line-height:1.75}
+:lang(ja) #about .special-thanks{font-family:"Hiragino Mincho ProN","Noto Serif JP","Yu Mincho",serif;line-height:1.85}
+@media(max-width:950px){.masthead .languages{padding-left:18px}}
+@media(max-width:650px){
+ /* A second row, aligned with the menu above it. */
+ .masthead .languages{position:absolute;right:5vw;top:50px;margin:0;border:0;padding:0;gap:14px!important}
+ :is(:lang(ko),:lang(ja)) .hero-copy h1{font-size:min(14.5vw,66px)}
+}
+@media(max-width:380px){.masthead .languages{top:18px;right:3vw;width:auto}}
