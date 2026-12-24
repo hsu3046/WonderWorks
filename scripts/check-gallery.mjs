@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
 import {findChrome} from '../projects/golden-temple/tools/lib/chrome.mjs';
 import {projects} from '../projects/gallery/src/catalog.ts';
+import {homePath,languages,locales,translate} from '../projects/gallery/src/locale.ts';
 const require=createRequire(new URL('../projects/golden-temple/package.json',import.meta.url));
 const {default:puppeteer}=await import(require.resolve('puppeteer-core'));
 const browser=await puppeteer.launch({executablePath:findChrome(),args:['--enable-gpu','--mute-audio']});
@@ -208,5 +209,47 @@ try{
   await page.close();
   console.log(touch?'Touch':'Mouse and keyboard','preview playback, variant switch and stop passed');
  }
+ // Follow a visitor from each collection into a work, back again and on to the next language.
+ const origin='http://127.0.0.1:'+Number(process.argv[2]||4175);
+ await Promise.all(languages.map(async (language,i)=>{
+  const context=await browser.createBrowserContext(),page=await context.newPage();
+  page.on('pageerror',e=>errors.push(language+' '+e.message));
+  const words=locales[language],work=translate(projects.find(p=>p.id==='origami'),language),home=homePath(language);
+  for(const width of [360,390,820,1280]){
+   await page.setViewport({width,height:800});
+   await page.goto(origin+home+'?tag=Paper',{waitUntil:'load'});
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),language+' '+width);
+   // The brand, the menu and the languages never touch.
+   assert.deepEqual(await page.evaluate(()=>{
+    const boxes=['#ww-brand','.masthead nav','.languages'].map(s=>[...document.querySelectorAll(s+(s==='#ww-brand'?'':'>a'))].map(a=>a.getBoundingClientRect()));
+    const meet=(a,b)=>a.left<b.right&&b.left<a.right&&a.top<b.bottom&&b.top<a.bottom;
+    const [brand,menu]=[boxes[0],boxes[1].filter(a=>!boxes[2].some(b=>a.x===b.x&&a.y===b.y))];
+    return [...menu,...boxes[2]].filter(box=>meet(box,brand[0])).length+menu.filter(a=>boxes[2].some(b=>meet(a,b))).length;
+   }),0,language+' header at '+width);
+  }
+  const text=s=>page.$eval(s,el=>el.textContent);
+  assert.equal(await text('#picked button'),'#'+(words.tags?.Paper??'Paper')+' ×');
+  assert.equal(await text('#project-origami h3'),work.title);
+  await page.$eval('#project-origami .expand',b=>b.click());
+  assert.equal(await page.$eval('#project-origami .expand',b=>b.ariaLabel),words.live.lessAbout.replace('{title}',work.title));
+  await Promise.all([page.waitForNavigation({waitUntil:'load'}),page.$eval('#project-origami .solid-button',a=>a.click())]);
+  assert.equal(await text('#ww-title'),work.title);
+  assert.equal(await text('#ww-back'),words.frame.back);
+  assert.equal(await page.$eval('#ww-open',b=>b.ariaLabel),words.frame.settings);
+  await page.waitForSelector('#ww-guide>[lang]');
+  // A screen reader picks its voice from the nearest lang attribute. The frame
+  // follows the visitor and the controls inside it follow the work.
+  assert.deepEqual(await page.evaluate(()=>{
+   const voices=selector=>[...new Set([...document.querySelectorAll(selector)].map(el=>el.closest('[lang]').lang))];
+   return [voices('#ww-signature *,#ww-open,#ww-fullscreen,#ww-guide,#ww-actions *,#ww-description'),voices('#ww-guide>:not([id^=ww-],.ww-variants)')];
+  }),[[language],['en']],'voices');
+  await Promise.all([page.waitForNavigation({waitUntil:'load'}),page.$eval('#ww-back',a=>a.click())]);
+  assert.equal(new URL(page.url()).pathname+new URL(page.url()).search,home+'?tag=Paper');
+  const next=homePath(languages[(i+1)%languages.length]);
+  await Promise.all([page.waitForNavigation({waitUntil:'load'}),page.$eval(`.languages a[href="${next}"]`,a=>a.click())]);
+  assert.equal(new URL(page.url()).pathname+new URL(page.url()).search,next+'?tag=Paper');
+  await context.close();
+ }));
+ console.log('English, Korean and Japanese collections lead into works and back');
 }finally{await browser.close()}
 assert.deepEqual(errors,[]);

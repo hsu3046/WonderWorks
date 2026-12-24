@@ -1,0 +1,58 @@
+// SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
+import type {Attribution, Work} from './catalog.ts';
+import type {Group} from './tags.ts';
+import * as en from './locales/en.ts';
+import * as ko from './locales/ko.ts';
+import * as ja from './locales/ja.ts';
+
+type Same<T> = {[Key in keyof T]: string};
+export type WorkText = {
+  title: string; subtitle: string; description: string;
+  specs: [string, string][];
+  /** One name for each variant, only when there are several. */
+  variants?: string[];
+  /** The gesture hint in the settings panel, or one for each variant. */
+  hint?: string | string[];
+};
+export type Locale = {
+  page: Same<typeof en.page>; text: Same<typeof en.text>;
+  live: Same<typeof en.live>; frame: Same<typeof en.frame>;
+  groups?: Record<Group, string>;
+  /** Tags without an entry, such as Three.js, stay as they are. */
+  tags?: Record<string, string>;
+  attribution?: Record<Attribution['label'], string>;
+  works?: Record<string, WorkText>;
+};
+
+export const languages = ['en', 'ko', 'ja'] as const;
+export type Language = typeof languages[number];
+export const locales: Record<Language, Locale> = {en, ko, ja};
+export const languageNames: Record<Language, string> = {en: 'English', ko: '한국어', ja: '日本語'};
+export const openGraph: Record<Language, string> = {en: 'en_US', ko: 'ko_KR', ja: 'ja_JP'};
+export const homePath = (language: Language) => language === 'en' ? '/' : `/${language}/`;
+
+export const put = (template: string, values: object) =>
+  template.replace(/\{(\w+)\}/g, (whole, key: string) => String((values as Record<string, unknown>)[key] ?? whole));
+
+/** A new work appears in English until its text is added to locales/. */
+export function translate(work: Work, language: Language): Work {
+  const text = locales[language].works?.[work.id];
+  if (!text) return work;
+  const {title, subtitle, description, specs} = text;
+  return {...work, title, subtitle, description, specs,
+    variants: work.variants.map((variant, i) => ({...variant, name: text.variants?.[i] ?? title}))};
+}
+
+/** Works whose text is absent or no longer has the same details as the English. */
+export function untranslated(works: readonly Work[], language: Language) {
+  const all = locales[language].works;
+  return all ? works.filter(({id, specs, variants}) =>
+    all[id]?.specs.length !== specs.length || (all[id].variants?.length ?? 1) !== variants.length).map(work => work.id) : [];
+}
+
+/** What explorer.ts reads from the page. */
+export function liveWords(language: Language) {
+  const {live, groups, tags} = locales[language];
+  return {...live, groups: (groups ?? {}) as Partial<Record<Group, string>>, tags: tags ?? {}};
+}
+export type LiveWords = ReturnType<typeof liveWords>;

@@ -7,6 +7,7 @@ import {notices} from '../projects/gallery/scripts/notices.mjs';
 import {exercise,guidePath,skillPath} from '../projects/gallery/src/workshop.ts';
 import {escapeHTML} from '../projects/gallery/src/render.ts';
 import {projects,sourceFolder,sourceURL} from '../projects/gallery/src/catalog.ts';
+import {homePath,languages,locales,translate,untranslated} from '../projects/gallery/src/locale.ts';
 const root=resolve(import.meta.dirname,'../projects/gallery/dist'),html=await readFile(resolve(root,'index.html'),'utf8');
 // Lock the public order independently of the catalog so a merge cannot silently drop a work.
 const published = [
@@ -110,7 +111,8 @@ if (process.env.VERCEL || process.env.PUBLIC_SITE_URL) {
  assert.ok(!['127.0.0.1', 'localhost', '[::1]'].includes(new URL(home).hostname), 'Production canonical must be public');
 }
 const url = path => new URL(path, home).href;
-const pages = [home, ...variants.map(v => url(v.path)),url('/make/'),...projects.map(p=>url(guidePath(p)))];
+const homes = languages.map(language => url(homePath(language)));
+const pages = [...homes, ...variants.map(v => url(v.path)),url('/make/'),...projects.map(p=>url(guidePath(p)))];
 const titles = new Set(), descriptions = new Set();
 function checkMetadata(page, canonical, image) {
  const head = page.match(/<head\b[^>]*>([\s\S]*?)<\/head>/i)?.[1];
@@ -134,13 +136,43 @@ function checkMetadata(page, canonical, image) {
  const entities = new Map(data['@graph'].map(entity => [entity['@type'], entity]));
  assert.equal(entities.get('WebSite')?.url, home);
  assert.equal(entities.get('Organization')?.name, 'AIB Inc.');
- if(entities.has('CollectionPage'))assert.equal(entities.get('CollectionPage').url, canonical===url('/make/')?canonical:home);
+ if(entities.has('CollectionPage'))assert.equal(entities.get('CollectionPage').url, canonical===url('/make/')||homes.includes(canonical)?canonical:home);
  return entities;
 }
 const list = checkMetadata(html, home, '/media/og-wonderworks-v2.jpg').get('CollectionPage').mainEntity;
 assert.deepEqual(list.itemListElement.map(item => item.url), projects.map(p => url(p.variants[0].path)));
 
 const artifact = path => readFile(resolve(root, path), 'utf8');
+// Korean and Japanese pages hold the same works, links and filters as the English one.
+const facts = page => ({
+ cards: Array.from(page.matchAll(/ id="project-([^"]+)"/g), m => m[1]),
+ tags: Array.from(page.matchAll(/data-tag="([^"]+)"/g), m => m[1]),
+ links: Array.from(page.replace(/<nav class="languages"[\s\S]*?<\/nav>/, '').matchAll(/<a\b[^>]* href="([^"]+)"/g), m => m[1]),
+ media: Array.from(page.matchAll(/<(?:img|script|link rel="stylesheet")[^>]* (?:src|href)="([^"]+)"/g), m => m[1]),
+ details: (page.match(/<dt>/g) ?? []).length,
+});
+for (const language of languages) {
+ const path = homePath(language), page = await artifact('.' + path + 'index.html');
+ assert.equal(page.match(/<html lang="([^"]+)"/)[1], language, path);
+ assert.doesNotMatch(page, /\{\{\w+\}\}/, path + ' has unfilled copy');
+ const translated = projects.map(project => translate(project, language));
+ for (const {title, subtitle, description} of translated) {
+  for (const text of [title, subtitle, description]) assert.ok(page.includes(escapeHTML(text)), path + ' ' + text);
+ }
+ const alternates = Array.from(page.matchAll(/<link rel="alternate" hreflang="([^"]+)" href="([^"]+)"/g), m => [m[1], m[2]]);
+ assert.deepEqual(alternates, [...languages.map((l, i) => [l, homes[i]]), ['x-default', home]], path);
+ assert.equal((page.match(/aria-current="page"/g) ?? []).length, 1, path);
+ if (language === 'en') continue;
+ assert.deepEqual(facts(page), facts(html), path);
+ const items = checkMetadata(page, url(path), '/media/og-wonderworks-v2.jpg').get('CollectionPage').mainEntity.itemListElement;
+ assert.deepEqual(items.map(item => item.name), translated.map(project => project.title), path);
+ const labels = Object.entries(locales[language].tags);
+ assert.equal(new Set(labels.map(([, label]) => label)).size, labels.length, path + ' has two tags with one name');
+ const known = new Set(projects.flatMap(project => Object.values(project.tags).flat()));
+ for (const [tag] of labels) assert.ok(known.has(tag), path + ' translates an unused tag: ' + tag);
+ const missing = untranslated(projects, language);
+ if (missing.length) console.warn(`${path} shows English or outdated text for: ${missing.join(', ')}. Update projects/gallery/src/locales/${language}.ts.`);
+}
 const llms = await artifact('llms.txt');
 for (const p of projects) for (const v of p.variants) {
  const page = await artifact('.' + v.path);
@@ -164,6 +196,14 @@ for (const p of projects) for (const v of p.variants) {
  assert.doesNotMatch(guide, /href="\/#project-|ww-tech|Watch recorded preview/, v.path);
  for (const sibling of p.variants) if (sibling !== v) assert.ok(guide.includes(`href="${sibling.path}"`), v.path);
  assert.ok(llms.includes(`[${work.name}](${work.url})`), v.path);
+ // The frame can switch to the language of the collection the visitor came from.
+ const words = JSON.parse(page.match(/<script id="ww-words">[\s\S]*?\}\)\((\{[\s\S]*\})\)<\/script>/)[1]);
+ assert.deepEqual(Object.keys(words), languages.filter(language => language !== 'en'), v.path);
+ for (const [language, {home, text}] of Object.entries(words)) {
+  assert.equal(home, `${homePath(language)}#project-${p.id}`);
+  assert.ok(text['#ww-title'].includes(translate(p, language).title), v.path);
+  if (!untranslated([p], language).length) assert.equal('#ww-description' in text, page.includes('id="ww-description"'), `${v.path} ${language} hint`);
+ }
 }
 const learn=await artifact('make/index.html');
 const guides=checkMetadata(learn,url('/make/'),'/media/og-wonderworks-v2.jpg').get('CollectionPage').mainEntity;
@@ -235,6 +275,6 @@ for(const path of ['/', ...projects.flatMap(p=>p.variants.map(v=>v.path))]){
  }
  if(path.includes('/jelly/')){
    assert.match(document,/<html lang="en"/);
-   assert.doesNotMatch(document,/dani-wordmark|[가-힣]/);
+   assert.doesNotMatch(document.replace(/<script id="ww-words">[\s\S]*?<\/script>/,''),/dani-wordmark|[가-힣]/);
  }
 }
