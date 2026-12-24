@@ -3,7 +3,8 @@
 // it fills the glen, laps round spurs and pours over saddles. The shared solver moves its depth;
 // this file adds the wind, the trees that slow it, and the hand that parts it.
 import {
-  DataTexture, FloatType, HalfFloatType, LinearFilter, RGBAFormat, RedFormat, Vector2, Vector3, Vector4, WebGLRenderTarget, type IUniform, type ShaderMaterial, type WebGLRenderer,
+  DataTexture, FloatType, HalfFloatType, LinearFilter, RGBAFormat, RedFormat, Vector2, Vector3, Vector4, WebGLRenderTarget,
+  UnsignedByteType, type IUniform, type ShaderMaterial, type TextureDataType, type WebGLRenderer,
 } from 'three';
 import {Flow, flowGLSL, pass, type Passes} from '../../shared/runtime/flow';
 import {windGLSL, type Wind} from '../../shared/runtime/wind';
@@ -15,6 +16,8 @@ export const HASTE = 2.4;
 /** The pictures of fog that ride on the flow are renewed this often, in the fog's own seconds. */
 const RENEW = 110;
 const EYE = 128;
+/** The hand and the ear get heights as three bytes, because not every phone can draw into floats. */
+const LOWEST = -1024, FINENESS = 256;
 
 export const fogGLSL = /* glsl */`
 uniform sampler2D tLayer; // level of the top, depth, speed towards +x and +z
@@ -36,7 +39,8 @@ export class Fog {
   private readonly shrinking: ShaderMaterial;
   private readonly drifting: ShaderMaterial;
   private readonly own = {uLevel: {value: 30}, uHand: {value: new Vector4(0, 0, 1, 0)}, uPull: {value: new Vector2()}, uClock: {value: 0}, uEager: {value: 0}};
-  private readonly seen = new Float32Array(EYE * EYE * 4);
+  private readonly bytes = new Uint8Array(EYE * EYE * 4);
+  private readonly seen = new Float32Array(EYE * EYE);
   private reading = false;
   private clock = 0;
   private spare = 0;
@@ -81,10 +85,10 @@ export class Fog {
       bed[j * CELLS + i] = sum / share ** 2;
     }
     this.flow.bedTexture.needsUpdate = true;
-    const target = (size: number, type: typeof HalfFloatType | typeof FloatType) =>
+    const target = (size: number, type: TextureDataType) =>
       new WebGLRenderTarget(size, size, {type, format: RGBAFormat, minFilter: LinearFilter, magFilter: LinearFilter, depthBuffer: false});
     this.layer = target(CELLS, HalfFloatType);
-    this.small = target(EYE, FloatType);
+    this.small = target(EYE, UnsignedByteType);
     this.drift = [target(CELLS, HalfFloatType), target(CELLS, HalfFloatType)];
     // Beyond the shore the level is carried on for a few cells, so that it meets the slope smoothly.
     this.packing = pass(flowGLSL + /* glsl */`
@@ -100,7 +104,13 @@ export class Fog {
       float around=share>.02?min(sum/share,bed+.5):bed-8.;
       result=vec4(mix(around,level,wet),s.x,.5*(s.y+w.y),.5*(s.z+d.z));
     }`, this.flow.uniforms);
-    this.shrinking = pass('precision highp float;uniform highp sampler2D t;in vec2 vUv;out vec4 result;void main(){result=texture(t,vUv);}', {t: {value: this.layer.texture}});
+    this.shrinking = pass(/* glsl */`
+    precision highp float;precision highp int;
+    uniform highp sampler2D t;in vec2 vUv;out vec4 result;
+    void main(){
+      uint height=uint(clamp((texture(t,vUv).x-(${LOWEST.toFixed(1)}))*${FINENESS.toFixed(1)},0.,16777215.));
+      result=vec4(float(height&255u),float((height>>8u)&255u),float((height>>16u)&255u),255.)/255.;
+    }`, {t: {value: this.layer.texture}});
     this.drifting = pass(/* glsl */`
     precision highp float;precision highp sampler2D;
     uniform sampler2D tLayer,tLast;uniform vec3 uGo;in vec2 vUv;out vec4 result;
@@ -130,10 +140,7 @@ export class Fog {
     this.own.uHand.value.set(x, z, radius, strength);
     this.own.uPull.value.set(pullX, pullZ);
   }
-  private pack(): void {
-    this.flow.uniforms.tFlow!.value = this.flow.texture;
-    this.passes.draw(this.packing, this.layer);
-  }
+  private pack(): void { this.passes.draw(this.packing, this.layer); }
   private move(seconds: number, fresh = false): void {
     const {uniforms} = this.drifting, go = uniforms.uGo!.value as Vector3;
     const phase = (t: number) => (t / RENEW % 1 + 1) % 1, a = phase(this.clock), b = phase(this.clock + RENEW / 2);
@@ -175,13 +182,15 @@ export class Fog {
     this.reading = true;
     try {
       this.passes.draw(this.shrinking, this.small);
-      await renderer.readRenderTargetPixelsAsync(this.small, 0, 0, EYE, EYE, this.seen);
+      const {bytes, seen} = this;
+      await renderer.readRenderTargetPixelsAsync(this.small, 0, 0, EYE, EYE, bytes);
+      for (let i = 0, k = 0; i < seen.length; i++, k += 4) seen[i] = (bytes[k]! + bytes[k + 1]! * 256 + bytes[k + 2]! * 65536) / FINENESS + LOWEST;
     } finally { this.reading = false; }
   }
   /** Height of the fog's top here, as last seen. */
   top(x: number, z: number): number {
     const u = clamp((x - WEST) / (WIDE * FINE) * EYE - .5, 0, EYE - 1.001), v = clamp((z - NORTH) / (WIDE * FINE) * EYE - .5, 0, EYE - 1.001);
-    const i = Math.floor(u), j = Math.floor(v), s = u - i, t = v - j, at = (a: number, b: number) => this.seen[((j + b) * EYE + i + a) * 4]!;
+    const i = Math.floor(u), j = Math.floor(v), s = u - i, t = v - j, at = (a: number, b: number) => this.seen[(j + b) * EYE + i + a]!;
     return (at(0, 0) * (1 - s) + at(1, 0) * s) * (1 - t) + (at(0, 1) * (1 - s) + at(1, 1) * s) * t;
   }
   dispose(): void {

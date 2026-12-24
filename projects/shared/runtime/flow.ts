@@ -22,7 +22,8 @@ export function pass(fragmentShader: string, uniforms: Record<string, IUniform>)
 /** One full-screen triangle, shared by every pass that a scene runs. */
 export class Passes {
   private readonly quad = new FullScreenQuad();
-  constructor(readonly renderer: WebGLRenderer) {}
+  readonly renderer: WebGLRenderer;
+  constructor(renderer: WebGLRenderer) { this.renderer = renderer; }
   /** `slice` picks one layer of a target that has depth. */
   draw(material: ShaderMaterial, target: WebGLRenderTarget | null, slice = 0): void {
     const before = this.renderer.getRenderTarget();
@@ -108,6 +109,8 @@ export interface FlowOptions {
 }
 
 export class Flow {
+  readonly options: FlowOptions;
+  private readonly passes: Passes;
   readonly bed: Float32Array;
   readonly bedTexture: DataTexture;
   private readonly targets: [WebGLRenderTarget, WebGLRenderTarget];
@@ -118,7 +121,9 @@ export class Flow {
   private readonly shared: Record<string, IUniform>;
   private spare = 0;
 
-  constructor(private readonly passes: Passes, readonly options: FlowOptions) {
+  constructor(passes: Passes, options: FlowOptions) {
+    this.passes = passes;
+    this.options = options;
     const {columns, rows, cell, step} = options, {extensions} = passes.renderer;
     this.bed = new Float32Array(columns * rows);
     this.bedTexture = new DataTexture(this.bed, columns, rows, RedFormat, FloatType);
@@ -128,7 +133,7 @@ export class Flow {
     const make = () => new WebGLRenderTarget(columns, rows, {type, format: RGBAFormat, minFilter: NearestFilter, magFilter: NearestFilter, depthBuffer: false});
     this.targets = [make(), make()];
     this.shared = {
-      tFlow: {value: null}, tBed: {value: this.bedTexture}, uCells: {value: new Vector2(columns, rows)},
+      tFlow: {value: this.texture}, tBed: {value: this.bedTexture}, uCells: {value: new Vector2(columns, rows)},
       uCell: {value: cell}, uStep: {value: step}, uGravity: {value: options.gravity}, uRough: {value: options.roughness},
       uSlip: {value: options.slip ?? .7}, uThick: {value: options.thick ?? .35}, uFastest: {value: options.fastest}, ...options.uniforms,
     };
@@ -190,6 +195,7 @@ export class Flow {
   }
 
   get texture() { return this.targets[0].texture; }
+  /** `tFlow` always names the current state, so a scene may read it at any time, even while nothing moves. */
   get uniforms(): Record<string, IUniform> { return this.shared; }
 
   /** Replace the whole state: four numbers a cell, the fourth unused. */
@@ -213,15 +219,10 @@ export class Flow {
     this.raise.uniforms.tLevel!.value = level;
     this.run(this.raise);
   }
-  async read(): Promise<Float32Array> {
-    const {columns, rows} = this.options, state = new Float32Array(columns * rows * 4);
-    await this.passes.renderer.readRenderTargetPixelsAsync(this.targets[0], 0, 0, columns, rows, state);
-    return state;
-  }
   private run(material: ShaderMaterial): void {
-    this.shared.tFlow!.value = this.targets[0].texture;
     this.passes.draw(material, this.targets[1]);
     this.targets.reverse();
+    this.shared.tFlow!.value = this.texture;
   }
   once(): void {
     this.run(this.speed);
