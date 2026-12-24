@@ -67,22 +67,26 @@ export class Ground {
         vec4 water=texture(tWater,uv);
         // Averaged over a hand's width, so that the wet edge does not show the grid.
         float damp=0.;
-        for(int i=0;i<8;i++){float a=float(i)*.785+patchy*6.;damp+=texture(tFoam,riverUv(p+(.05+.07*float(i%3))*vec2(cos(a),sin(a)))).b*.125;}
+        if(water.w>.1)damp=1.;
+        else if(water.w>-1.)for(int i=0;i<8;i++){float a=float(i)*.785+patchy*6.;damp+=texture(tFoam,riverUv(p+(.05+.07*float(i%3))*vec2(cos(a),sin(a)))).b*.125;}
         bool inside=abs(uv.y-.5)<.499;
         float above=vPlace.y-water.x;
         // Sand draws water up from the river, so a dark band runs ahead of the edge.
         float wet=inside?max(damp,isSand*smoothstep(.19,.02,above+(patchy-.5)*.10)):smoothstep(.3,0.,above);
         wet=max(wet,smoothstep(.30,.85,vKind.z+(patchy-.5)*.5));
-        float film=smoothstep(.62,1.,wet)*(1.-isSoil)*mix(.55,1.,isSand);
+        // Under the river the ground is wet but has no surface of its own to shine.
+        float film=smoothstep(.62,1.,wet)*(1.-isSoil)*mix(.55,1.,isSand)*smoothstep(.12,.02,water.w);
         albedo*=mix(1.,.46,wet);
         n=normalize(mix(n,normalize(vNormal),film*isSand*.72));
-        float open=mix(1.,.45,isSoil);
+        float open=mix(1.,.75,isSoil);
         result=vec4(solid(vPlace,n,v,albedo,film,mix(.05,.012,film*isSand),open),1.);
       }`,
     });
     this.mesh = new Mesh(geometry, material);
     this.mesh.layers.enable(CASTER);
     this.mesh.frustumCulled = false;
+    // After the forest and the rocks, which hide much of it.
+    this.mesh.renderOrder = 1;
     this.mesh.userData.shadow = new ShaderMaterial({glslVersion: GLSL3, vertexShader: plainVertex, fragmentShader: 'precision highp float;out vec4 r;void main(){r=vec4(1.);}'});
   }
 }

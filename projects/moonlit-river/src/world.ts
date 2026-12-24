@@ -41,7 +41,7 @@ export class World {
     this.water = new Water(ripples(), chop(), uniforms);
     this.picture = new Picture(renderer, this.passes, this.water);
     const forest = new Forest(assets, uniforms);
-    this.picture.solid.add(ground.mesh, ...this.stones.meshes, ...forest.meshes, this.sky.mesh);
+    this.picture.solid.add(...this.stones.meshes, ...forest.meshes, ground.mesh, this.sky.mesh);
     this.picture.wet.add(this.water.mesh, new Spray(uniforms, this.water.own.uScreen).points);
     this.casters = [ground.mesh, ...this.stones.meshes, ...forest.meshes];
     this.around = new WebGLCubeRenderTarget(192, {type: HalfFloatType, generateMipmaps: true, minFilter: LinearMipmapLinearFilter, magFilter: LinearFilter});

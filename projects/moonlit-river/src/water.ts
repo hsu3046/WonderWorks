@@ -100,21 +100,21 @@ export class Water {
         ride(p,speed,a,b,w);
         float gust=gustAt(p),blow=uWind.z*gust;
         // Slopes add up; what is too fine to draw at this distance adds to the roughness instead.
-        vec2 slope=incline.xy*.42;float lost=.0026+.0004*blow+.03*foam.a+.006*foam.g;
+        vec2 slope=incline.xy*.36;float lost=.0026+.0004*blow+.03*foam.a+.006*foam.g;
         vec4 s;float k;
         float calm=smoothstep(.03,.25,water.w);
         vec4 broad=mix(texture(tRipple,a/3.3),texture(tRipple,b/3.3),w);
-        k=(.008+.012*min(quick,3.))*calm;slope+=broad.xy*k;lost+=k*k*max(0.,broad.z-dot(broad.xy,broad.xy));
+        k=(.006+.010*min(quick,3.))*calm;slope+=broad.xy*k;lost+=k*k*max(0.,broad.z-dot(broad.xy,broad.xy));
         s=mix(texture(tRipple,a.yx/.58+.3),texture(tRipple,b.yx/.58+.3),w);
-        k=(.020+.013*min(quick,3.))*calm;slope+=s.yx*k;lost+=k*k*max(0.,s.z-dot(s.xy,s.xy));
+        k=(.013+.010*min(quick,3.))*calm;slope+=s.yx*k;lost+=k*k*max(0.,s.z-dot(s.xy,s.xy));
         vec4 broken=mix(texture(tChop,a/2.6),texture(tChop,b/2.6),w);
         k=.03*smoothstep(1.2,2.8,quick)+.30*foam.a+.05*foam.r;slope+=broken.xy*k;lost+=k*k*max(0.,broken.z-dot(broken.xy,broken.xy));
         // Wind writes its own ripples, finer and only where a gust touches down.
         vec2 along=vec2(dot(p,uWind.xy),dot(p,vec2(-uWind.y,uWind.x)));
         s=texture(tRipple,vec2(along.x-uTime*(.25+.05*uWind.z),along.y*.62)/1.05);
-        k=.0165*pow(blow,1.15);slope+=(s.x*uWind.xy+s.y*.62*vec2(-uWind.y,uWind.x))*k;lost+=k*k*max(0.,s.z-dot(s.xy,s.xy));
+        k=.0125*pow(blow,1.25);slope+=(s.x*uWind.xy+s.y*.62*vec2(-uWind.y,uWind.x))*k;lost+=k*k*max(0.,s.z-dot(s.xy,s.xy));
         s=texture(tRipple,vec2(along.x-uTime*(.7+.09*uWind.z),along.y*.55)/4.6);
-        k=.010*blow;slope+=(s.x*uWind.xy+s.y*.55*vec2(-uWind.y,uWind.x))*k;
+        k=.008*blow;slope+=(s.x*uWind.xy+s.y*.55*vec2(-uWind.y,uWind.x))*k;
         vec3 n=normalize(vec3(-slope.x,1.,-slope.y));
         if(dot(n,v)<.05)n=normalize(n+v*(.05-dot(n,v)));
 
@@ -143,6 +143,9 @@ export class Water {
         vec3 h=normalize(v+uMoonDir);
         // A wide soft lobe for ripples too small to see, and hard points where one of them faces the moon.
         vec3 spark=uMoonGlint*3.14159*seen*fresnel(dot(v,h))*(.26*glint(n,v,uMoonDir,lost)+.09*glint(n,v,uMoonDir,lost*.14));
+        // Away from the place where still water would mirror the moon, only stray points are left.
+        float off=dot(h.xz,h.xz)/max(h.y*h.y,.01);
+        spark*=.24+.94*exp(-off/(.010+.0011*blow));
         spark/=1.+max(spark.r,max(spark.g,spark.b))*.35;
         vec3 c=mix(body,mirror,f)+spark;
 
@@ -153,7 +156,7 @@ export class Water {
         cover=max(cover*.93,.30*smoothstep(.12,.5,foam.r)*smoothstep(-.4,1.6,fine+broken.a*.6));
         vec3 m=normalize(vec3(-slope.x*.8-.10*broken.x,1.,-slope.y*.8-.10*broken.y));
         float grain=.80+.13*fine;
-        vec3 froth=vec3(.66,.71,.78)*grain*(uMoonLight*seen*(.75*max(dot(m,uMoonDir),0.)+.16)+skyLight(m)*1.1);
+        vec3 froth=vec3(.70,.78,.87)*grain*(uMoonLight*seen*(.80*max(dot(m,uMoonDir),0.)+.16)+skyLight(m)*1.35);
         c=mix(c,froth,cover);
 
         // Where the water thins to nothing it lets the ground through.

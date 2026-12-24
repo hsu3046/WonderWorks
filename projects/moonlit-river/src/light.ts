@@ -42,12 +42,19 @@ vec3 skyLight(vec3 n){
 float moonSeen(vec3 p,vec3 n){
   vec4 s=uShadowMatrix*vec4(p+n*.05,1.);
   vec3 q=s.xyz*.5+.5;
-  float cloud=1.-.42*veil(p.xz*.012+uMoonDir.xz*2.);
+  // A cloud far above throws no sharp shadow, so its two largest shapes are enough.
+  vec2 w=p.xz*.012+uMoonDir.xz*2.+uWindTravel*.004;
+  float cloud=1.-.42*smoothstep(.36,.80,windNoise(w*1.7)*.62+windNoise(w*3.9+4.1)*.38);
   if(any(lessThan(q,vec3(.002)))||any(greaterThan(q,vec3(.998))))return cloud;
   q.z-=.0006;
-  float sum=0.;
-  for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++)
-    sum+=textureLod(tShadow,vec3(q.xy+vec2(i,j)*${(1.6 / SHADOW).toFixed(7)},q.z),0.);
+  const vec2 o=vec2(${(1.6 / SHADOW).toFixed(7)},0.);
+  float sum=textureLod(tShadow,vec3(q.xy+o.xx,q.z),0.)+textureLod(tShadow,vec3(q.xy-o.xx,q.z),0.)
+    +textureLod(tShadow,vec3(q.xy+vec2(o.x,-o.x),q.z),0.)+textureLod(tShadow,vec3(q.xy+vec2(-o.x,o.x),q.z),0.);
+  // Four corners that agree are not on an edge. Only edges need the other five.
+  if(sum<.001)return 0.;
+  if(sum>3.999)return cloud;
+  sum+=textureLod(tShadow,q,0.)+textureLod(tShadow,vec3(q.xy+o.xy,q.z),0.)+textureLod(tShadow,vec3(q.xy-o.xy,q.z),0.)
+    +textureLod(tShadow,vec3(q.xy+o.yx,q.z),0.)+textureLod(tShadow,vec3(q.xy-o.yx,q.z),0.);
   return cloud*sum/9.;
 }
 // The bright lobe around a mirror direction, for a surface whose slopes vary by a2.

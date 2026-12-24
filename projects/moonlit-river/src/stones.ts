@@ -17,6 +17,8 @@ export const layout = (): Rock[] => [
   rock('dome', -6.6, 9.1, 2.35, 5.1, .95, .35), rock('boulder', -10.4, -5.6, .9, 3.6, 1), rock('dome', -3.1, 1.1, .7, 1.1, .8, .42),
   // Upstream.
   rock('boulder', -19.5, 1.4, 1.1, .2, 1), rock('dome', -23.5, 5, .95, 4, .9), rock('boulder', -16.4, -6.2, 1.5, 2.8, 1), rock('dome', -28.5, -1.2, 1.2, .9, .9), rock('dome', -15.2, .2, .62, 3, .9, .4),
+  // Just under the surface further up, where they only show as white water.
+  rock('dome', -21.5, -2.6, .9, 2.1, .8, .5), rock('boulder', -25.4, 2.2, 1, 4.6, .8, .5), rock('dome', -26.6, 7.2, .8, 1.2, .9, .4), rock('boulder', -31.5, 3.4, 1.05, 3.1, .85, .42), rock('dome', -18.2, 5.4, .8, 5.2, .85, .45),
   // The head of the sandbar.
   rock('dome', -1.4, -7.4, 1.05, .3, .9), rock('boulder', -2.9, -8.3, 1.2, 1.4, .9), rock('dome', -.2, -8.7, .7, 3.3, .9), rock('boulder', -4.6, -9.4, 1.1, 5, 1),
   // Downstream.

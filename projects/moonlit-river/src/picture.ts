@@ -44,7 +44,7 @@ export class Picture {
       c*=exposure*(1.-.42*smoothstep(.25,.95,length(q)));
       // Dim light reaches only the rods of the eye: it loses its colour and drifts towards blue.
       float dim=dot(c,vec3(.12,.60,.28)),day=smoothstep(.0,.36,dot(c,vec3(.2126,.7152,.0722)));
-      c=mix(mix(c,dim*vec3(.86,1.,1.16),.66),c,day);
+      c=mix(mix(c,dim*vec3(.80,1.,1.24),.70),c,day);
       // A film curve that keeps the glitter from burning out to flat white.
       c=max(c-.0009,0.);
       c=c*(2.51*c+.03)/(c*(2.43*c+.59)+.14)*1.02;
@@ -62,6 +62,8 @@ export class Picture {
     const back = new Mesh(new PlaneGeometry(2, 2), this.copy);
     back.frustumCulled = false;
     back.renderOrder = -10;
+    // Most browsers still hold the picture with its samples. Headsets throw it away, so it is put back.
+    back.visible = /OculusBrowser/.test(navigator.userAgent);
     this.wet.add(back);
     for (let i = 0; i < LEVELS; i++) {
       const make = () => new WebGLRenderTarget(4, 4, {type: HalfFloatType, format: RGBAFormat, minFilter: LinearFilter, magFilter: LinearFilter, depthBuffer: false});
@@ -92,10 +94,13 @@ export class Picture {
     own.tDepth.value = target.depthTexture;
     own.uProject.value.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
     own.uUnproject.value.copy(own.uProject.value).invert();
+    target.resolveDepthBuffer = true;
     renderer.setRenderTarget(target);
     renderer.clear();
     renderer.render(this.solid, camera);
     // The depth of the solid things stays, so water still hides behind rocks with smooth edges.
+    // Nothing reads the depth after the water, so it need not be gathered again.
+    target.resolveDepthBuffer = false;
     renderer.render(this.wet, camera);
     renderer.setRenderTarget(null);
     const {shrink, grow, finish} = this;

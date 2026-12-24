@@ -65,7 +65,7 @@ async function start(): Promise<void> {
   const sound = createRiverSound(get<HTMLButtonElement>('sound'));
 
   function size(): void {
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2, Math.sqrt(3.2e6 / (innerWidth * innerHeight))));
     renderer.setSize(innerWidth, innerHeight, false);
     world.picture.size(canvas.width, canvas.height);
     view.size(innerWidth, innerHeight);
