@@ -3,6 +3,8 @@
 --at     render these frames and put them on a contact sheet (work/NN/sheet.png)
 --sound  write work/NN/sound.wav and its picture (work/NN/sound.png)
 --final  all frames, sound, encode to out/NN-name.mp4
+
+A folder with a scene.py is drawn on the graphics card first (see gl.py); frame() may then add to it.
 """
 
 import argparse
@@ -68,6 +70,23 @@ def render(number, frames, folder, jobs, chunk=None):
     print(f"{done} frames in {time.time() - began:.0f} s")
 
 
+def shade(film, folder, frames, target, chunk=120):
+    """Let Blender's graphics card draw these frames."""
+    baked = target.parent / "baked"
+    baked.mkdir(parents=True, exist_ok=True)
+    if hasattr(film, "bake"):
+        film.bake(baked)
+    steps = "STEPS = True" in (folder / "scene.py").read_text()
+    size = len(frames) if steps else chunk
+    for i in range(0, len(frames), size):
+        part = ",".join(map(str, frames[i:i + size]))
+        run = sp.run([paths.BLENDER, "-b", "--factory-startup", "-P", str(HERE / "gl.py"), "--", str(folder), str(baked), str(target), part], capture_output=True, text=True)
+        text = [v for v in (run.stdout + run.stderr).splitlines() if v.strip() and not v.startswith(("Blender", "Info", "Push constants"))]
+        if run.returncode:
+            raise SystemExit("\n".join(text[-40:]))
+        print("\n".join(text[-4:]), flush=True)
+
+
 def sheet(files, target, columns, width):
     cells = []
     for file in files:
@@ -97,7 +116,10 @@ if __name__ == "__main__":
     if a.at:
         frames = [int(v) for v in a.at.split(",")]
         tests = base / "tests"
-        render(a.number, frames, tests, min(a.jobs, len(frames)))
+        if (folder / "scene.py").exists():
+            shade(film, folder, frames, base / "tests" if not hasattr(film, "frame") else base / "card")
+        if hasattr(film, "frame"):
+            render(a.number, frames, tests, min(a.jobs, len(frames)))
         sheet([tests / f"{f:04d}.png" for f in frames], base / "sheet.png", a.columns, a.width)
     if a.sound or a.final:
         mix = film.sound()
@@ -115,6 +137,9 @@ if __name__ == "__main__":
             again |= set(range(first, last + 1))
         keep = a.resume or again
         todo = [f for f in range(film.FRAMES) if f in again or not (keep and (picture / f"{f:04d}.png").exists())]
-        render(a.number, todo, picture, a.jobs)
+        if (folder / "scene.py").exists():
+            shade(film, folder, todo, picture if not hasattr(film, "frame") else base / "card")
+        if hasattr(film, "frame"):
+            render(a.number, todo, picture, a.jobs)
         sp.run([sys.executable, str(HERE / "deliver.py"), str(picture), str(base / "sound.wav"),
                 str(paths.OUT / f"{folder.name}.mp4"), "--frames", str(film.FRAMES), "--fps", str(film.FPS), "--lufs", str(a.lufs), "--crf", str(getattr(film, "CRF", 17))], check=True)

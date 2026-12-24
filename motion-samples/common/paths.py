@@ -9,6 +9,7 @@ FONTS = CACHE / "fonts"
 STUDIO = CACHE / "cinetic-studio" / "scripts"
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "out"
+BLENDER = os.environ.get("BLENDER", "/Applications/Blender.app/Contents/MacOS/Blender")
 
 if str(STUDIO) not in sys.path:
     sys.path.insert(0, str(STUDIO))
