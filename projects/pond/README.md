@@ -18,6 +18,7 @@ Use the full Wonderworks checkout for the shared controls and build tools.
 - Garden / Waterline / Dive in / Lily pads: smooth camera transitions.
 - Feed the fish: scatter food and attract the fish.
 - Tune the garden: sunlight, dusk, rain, water clarity, breeze and swimming activity.
+- Sound: breeze, rain, birds, crickets and water, made in code. It is off until pressed, and dulls under water.
 - Space: pause. 1–4: viewpoints. F: feed. Escape: close settings.
 - Save a moment: export the current canvas as PNG.
 

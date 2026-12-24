@@ -17,6 +17,8 @@ import {
   tex,
 } from '../shared/studio';
 import { buildSilk, silkMaterials } from './silk';
+import { near } from '../../shared/runtime/sound';
+import { createSilkSound } from './sound';
 import { period, phaseAt, stressAt, suspend } from './suspension';
 import { createWeb } from './web';
 import './style.css';
@@ -194,6 +196,9 @@ run(() => {
     seek(0);
     pause(false);
   });
+  const speaker = btn('Sound', () => {});
+  speaker.id = 'sound';
+  const sound = createSilkSound(speaker);
   const timeline = document.createElement('input');
   timeline.type = 'range';
   timeline.min = '0';
@@ -343,6 +348,18 @@ run(() => {
           clock.textContent = '0:' + String(Math.floor(at)).padStart(2, '0') + ' / 0:26';
         lastTick = tick;
       }
+      sound.update(!paused, () => ({
+        time,
+        husks: cocoons.map((c) => ({
+          age: c.age,
+          heat: c.heat,
+          started: c.started,
+          visible: c.body.visible,
+          pan: clamp((c.support.position.x - camera.position.x) / 3, -0.8, 0.8),
+          near: near(Math.max(0, camera.position.distanceTo(c.support.position) - 4), 2.2),
+          tears: c.motion.tears,
+        })),
+      }));
     },
     6,
     () => !paused,

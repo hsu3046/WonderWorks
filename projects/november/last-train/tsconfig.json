@@ -20,7 +20,6 @@
     ]
   },
   "include": [
-    "*.ts",
-    "runtime/**/*.ts"
+    "*.ts"
   ]
 }

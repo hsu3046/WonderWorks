@@ -211,9 +211,11 @@ try{
     if(id==='tension'){
       await page.waitForSelector('#ww-guide #controls button');
       assert.equal(await page.$('#ww-actions [data-action=reset]'),null);
-      assert.ok(await page.$eval('#ww-guide #controls',row=>row.children.length===4&&Array.from(row.children).every(button=>
-        Math.abs(button.getBoundingClientRect().width-row.clientWidth)<1
-      )));
+      assert.ok(await page.$eval('#ww-guide #controls',row=>{
+        // The work's own sound button stays here, hidden behind the gallery's speaker.
+        const shown=Array.from(row.children).filter(button=>button.getClientRects().length);
+        return shown.length===4&&shown.every(button=>Math.abs(button.getBoundingClientRect().width-row.clientWidth)<1);
+      }));
       // The canvas itself must update even with the settings dialog still open.
       const sample=()=>page.$eval('#scene',canvas=>new Promise(resolve=>requestAnimationFrame(()=> {
         const probe=document.createElement('canvas');

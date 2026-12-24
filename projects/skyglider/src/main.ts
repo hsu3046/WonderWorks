@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc. https://www.aib.vote
 import {createScene,type Settings,type Readout} from './scene';
+import {createFlightSound} from './sound';
 const $=<E extends HTMLElement=HTMLElement>(selector:string):E=>{const element=document.querySelector<E>(selector);if(!element)throw new Error(`Missing element: ${selector}`);return element;};
 const settings:Settings={paused:matchMedia('(prefers-reduced-motion:reduce)').matches,speed:1,golden:false,cinema:false};
 const preview=new URLSearchParams(location.search).has('preview');
@@ -26,7 +27,7 @@ function onStatus(state:Readout){
   $('#control-hint').textContent=grounded?'WASD / ARROWS TO WALK · R TO RETURN TO THE OAK':flying?'DRAG TO LOOK AROUND · SCROLL TO GET CLOSER':'WASD / ARROWS TO WALK THE BOUGH · SPACE TO FLY';syncPause();
 }
 try{
-  const world=await createScene($<HTMLCanvasElement>('#world'),settings,onStatus,text=>$('#load-message').textContent=text,fail);
+  const world=await createScene($<HTMLCanvasElement>('#world'),settings,onStatus,text=>$('#load-message').textContent=text,fail,createFlightSound($<HTMLButtonElement>('#sound')));
   $('#loading').hidden=true;document.body.classList.add('ready');syncPause();
   const pause=()=>{settings.paused=!settings.paused;world.pause();syncPause();};
   $('#takeoff').onclick=()=>{if(grounded)world.home();else if(flying)pause();else{world.depart();syncPause();}};

@@ -16,6 +16,7 @@ import {
   tex,
   webgl,
 } from '../shared/studio';
+import { createCellSound } from './sound';
 
 type Node = { x: number; y: number; vx: number; vy: number; ox: number; oy: number; rest: number };
 run(() => {
@@ -547,6 +548,9 @@ run(() => {
     if (e.key === '-') zoom = clamp(zoom / 1.12, 0.62, 2.2);
     if (e.key === '0') zoom = 1;
   });
+  const speaker = btn('Sound', () => {});
+  speaker.id = 'sound';
+  const sound = createCellSound(speaker);
   instructions('Stretch and release to test elasticity · Pull farther to rupture · Drag outside to tilt');
   reset();
   draw();
@@ -573,6 +577,15 @@ run(() => {
         camera.zoom = nextZoom;
         camera.updateProjectionMatrix();
       }
+      const loud = nodes[tear >= 0 ? tear : held];
+      sound.update(!paused, () => ({
+        time: performance.now() / 1000,
+        pull: held >= 0 ? stretch : 0,
+        torn: tear >= 0,
+        spilled: deadTime,
+        pan: loud ? clamp(loud.x / 3.2, -0.8, 0.8) : 0,
+        cell: seed,
+      }));
     },
     2.5,
     () => !paused,

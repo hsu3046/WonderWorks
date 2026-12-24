@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { box, material, mesh, oval, random, smooth } from './runtime/studio';
+import { box, material, mesh, oval, random, smooth } from '../shared/studio';
 import { batch, finish } from './surfaces';
 
 // Each drain has a different height as the carriage pitches. Use the same outlets for

@@ -5,7 +5,7 @@ import { grazingHerd } from './herd';
 import type { Flight } from './flight';
 import { MarchingCubes } from 'three/addons/objects/MarchingCubes.js';
 import { SimplexNoise } from 'three/addons/math/SimplexNoise.js';
-import { material, mesh, point, random, smooth } from './runtime/studio';
+import { material, mesh, point, random, smooth } from '../shared/studio';
 
 // Cross sections follow the spine from muzzle to tail, or each limb from hoof
 // to shoulder/hip. Each row gives station, lower and upper contour, half width.

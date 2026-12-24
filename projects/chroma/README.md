@@ -19,6 +19,8 @@ Development: http://127.0.0.1:4176/. `dist/` is a static site with relative asse
 
 Choose a movement or let **Original mix** cycle through the reference-inspired scenes. Select a palette, then change tempo, elasticity, twist and multiplicity. Fine adjustments expose grain, scale and phase. Drag the artwork to orbit. Space pauses, R restarts, H hides the interface; buttons provide the same pause/restart controls. Mobile keeps page scrolling and cancels a drag if a scroll takes over.
 
+The **♪** button turns on three voices, one for each part of the shape. They follow its height, change chord with each movement and change key with the palette. `src/sound.ts` makes them in code.
+
 **Surprise me** remixes the current movement. **Save frame** generates a PNG. **Copy variation link** encodes all parameters in the URL; if clipboard access fails, the URL still updates for manual sharing. Animation position/camera orbit are not included in presets. Reduced motion starts paused.
 
 ## Implementation

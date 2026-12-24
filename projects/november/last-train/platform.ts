@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 import * as T from 'three';
-import { box, mesh, material, smooth, tex } from './runtime/studio';
-import { downlight } from './runtime/film';
+import { box, mesh, material, smooth, tex } from '../shared/studio';
+import { downlight } from '../shared/film';
 import { batch, finish } from './surfaces';
 import { exitSign, pillarName, platformGuide, stationBoard } from './signage';
 

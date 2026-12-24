@@ -47,12 +47,13 @@ const entries: Study[] = [
     subtitle: 'One yellow car in a midnight snowstorm.',
     color: '#adc8f2',
     author: '@fuzzwaa',
-    tech: ['Three.js', 'Drift physics', 'Instanced tracks'],
+    tech: ['Three.js', 'Drift physics', 'Instanced tracks', 'Web Audio'],
     description:
       'Slide around snowy city blocks as the patrol grows. Clip a hydrant to freeze the road behind you and release a drift to gain speed.',
     specs: [
       ['Driving', 'Arrow keys or drag to steer · Hold to drift'],
       ['Pursuit', 'Timed reinforcements · Ice traps'],
+      ['Sound', 'Engine, sliding tires and closing sirens · Muted by default'],
     ],
   },
   {
@@ -62,12 +63,13 @@ const entries: Study[] = [
     title: 'Seaside Skate',
     subtitle: 'Drop in for a free skate by the sea.',
     color: '#aed7f2',
-    tech: ['Three.js', 'WebGPU / WebGL2', 'Inverse kinematics'],
+    tech: ['Three.js', 'WebGPU / WebGL2', 'Inverse kinematics', 'Web Audio'],
     description:
       'Carve the quarter-pipes, roll over the painted mound and line up an ollie with the rails.',
     specs: [
       ['Controls', 'Arrow keys or WASD · Space to jump · Drag to steer'],
       ['Skating', 'Steer · Push · Brake · Ollie · Grind'],
+      ['Sound', 'Wheels, rails and the sea · Muted by default'],
     ],
   },
   {
@@ -77,12 +79,13 @@ const entries: Study[] = [
     subtitle: 'Light warms the silk from within.',
     color: '#eaba76',
     author: '@akella',
-    tech: ['Three.js', 'Procedural fibres', 'Additive light'],
+    tech: ['Three.js', 'Procedural fibres', 'Additive light', 'Web Audio'],
     description:
       'Tap one of nine silk cocoons to kindle an amber glow. Watch the threads take its weight and snap one by one, or scroll closer to inspect the falling silk.',
     specs: [
       ['Sequence', '26-second loop'],
       ['Interaction', 'Tap to release · Drag to look · Scroll to zoom · Scrub'],
+      ['Sound', 'Humming light and parting silk · Muted by default'],
     ],
   },
   {
@@ -92,13 +95,14 @@ const entries: Study[] = [
     subtitle: 'A record shelf you can hold.',
     color: '#d8c7a9',
     author: '@yixiang6688',
-    tech: ['Three.js', 'Physical materials', 'Procedural print'],
+    tech: ['Three.js', 'Physical materials', 'Procedural print', 'Web Audio'],
     description:
       'Explore 100 classic albums from 1955 to 1999, including 15 Korean records. Search the index or browse four arrangements, then turn a case over to read its notes and flip the lid open.',
     specs: [
       ['Collection', '100 albums · 1955–1999'],
       ['Layouts', 'Skewed · Wave · Shelf · Arc'],
       ['Case', '360° rotation · 180° hinged lid'],
+      ['Sound', 'Passing cases, catches and lids · Muted by default'],
     ],
   },
   {
@@ -140,12 +144,13 @@ const entries: Study[] = [
     subtitle: 'How far can a cell stretch before it tears?',
     color: '#c5a0d0',
     author: '@grgrdvrt',
-    tech: ['Three.js', 'Spring membrane', 'Microscope slide'],
+    tech: ['Three.js', 'Spring membrane', 'Microscope slide', 'Web Audio'],
     description:
       'Explore elasticity and rupture in a simulated cell. Pull gently and release to see the membrane recover. Pull past its limit and watch particles escape through the tear.',
     specs: [
       ['Interaction', 'Grab · Stretch · Rupture'],
       ['Microscope', 'Tilt · Zoom · Generate a cell'],
+      ['Sound', 'Tightening, recoil and rupture · Muted by default'],
     ],
   },
   {
@@ -158,12 +163,13 @@ const entries: Study[] = [
     credit: 'Web simulation by',
     licenseText:
       'Web physics, weather and garden geometry © Adam Chernick (MIT). Local rendering © AIB Inc. (GPL v3).',
-    tech: ['Three.js', 'Position-based dynamics', 'Instanced dew'],
+    tech: ['Three.js', 'Position-based dynamics', 'Instanced dew', 'Web Audio'],
     description:
       'An orb web hangs between twigs. Pull the silk and the spiders follow its surviving threads. A hard pull can snap a strand.',
     specs: [
       ['Physics', 'Original web solver · Breakable silk'],
       ['Weather', 'Dawn · Golden silk · Moonlit · Storm'],
+      ['Sound', 'Plucked silk, footsteps and weather · Muted by default'],
     ],
   },
 ];

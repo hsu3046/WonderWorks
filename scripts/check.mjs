@@ -12,7 +12,7 @@ const suites=[
  node('harbor',['projects/harbor/tests/environment.test.mjs']),
  node('afterglow',['time','live'].map(name=>`projects/afterglow/tests/${name}.test.mjs`)),
  node('november',['koenji/walk','abduction/flight','last-train/timing','whiteout/physics','cd-collection/framing','cd-collection/catalog',
-  'cocoon/suspension','commerce-globe/physics','quarantine/crowd','pendulum/resolution'].map(name=>`projects/november/${name}.test.mjs`)),
+  'cocoon/suspension','shared/scores','commerce-globe/physics','quarantine/crowd','pendulum/resolution'].map(name=>`projects/november/${name}.test.mjs`)),
  ...['shared','chroma','foliage','crawler'].map(name=>node(name,tests(`${name}/tests`))),
  node('jelly',['citrus','melon','jelly-shared'].flatMap(name=>tests(`jelly/${name}`))),
  ...['foil','bloom','prism','dearly','cassette','golden-temple','origami','watershed','canopy','christmas','lock-in-youth','aquarium','studio-8277']

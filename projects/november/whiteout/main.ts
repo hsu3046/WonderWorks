@@ -11,11 +11,12 @@ import {
   run,
   setReadout,
   webgl,
-} from './runtime/studio';
-import { studyHidden } from './runtime/reference';
+} from '../shared/studio';
+import { studyHidden } from '../shared/reference';
 import { city, glowMap } from './city';
 import { fleet, snowfall, trails } from './effects';
 import { chase, step, tick } from './physics';
+import { createChaseSound, hear } from './sound';
 import './style.css';
 
 run(() => {
@@ -63,6 +64,12 @@ run(() => {
     document.body.append(center);
     start.hidden = reset.hidden = true;
   }
+  // Give the arrow keys back to the taxi after the speaker is pressed.
+  const speaker = btn('Sound', () => {
+    if (state === 'playing') canvas.focus({ preventScroll: true });
+  });
+  speaker.id = 'sound';
+  const sound = createChaseSound(speaker);
   const drift = btn('Drift', () => {});
   drift.setAttribute('aria-label', 'Hold to drift');
   function release() {
@@ -221,6 +228,7 @@ run(() => {
       camera.position.set(x, 32, z - 9.3);
       camera.lookAt(x, 0, z);
       snow(dt, x, z, elapsed);
+      sound.update(state !== 'paused', () => hear(game, elapsed, state === 'playing', state === 'over'));
     },
     11.4,
     () => state === 'ready' || state === 'playing',

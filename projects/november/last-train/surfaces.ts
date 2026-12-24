@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 import * as T from 'three';
-import { material, random, tex } from './runtime/studio';
+import { material, random, tex } from '../shared/studio';
 
 // While the doors open both sets of lights are active. Skip the specular and
 // diffuse work for lights whose cone or range ends before this fragment.

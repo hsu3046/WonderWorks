@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc. (https://www.aib.vote)
 import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { box, lamp, material, mesh, point, random, rod, tex } from './runtime/studio';
-import { downlight } from './runtime/film';
+import { box, lamp, material, mesh, point, random, rod, tex } from '../shared/studio';
+import { downlight } from '../shared/film';
 import { batch, detail, enamel } from './finish';
 import { stockShelves } from './drinks';
 import { glow } from './roadside';

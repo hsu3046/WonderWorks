@@ -3,6 +3,7 @@ import * as T from 'three';
 import {
   animate,
   box,
+  btn,
   canvas,
   clamp,
   daylight,
@@ -22,6 +23,7 @@ import { coastalBackdrop } from './coast';
 import { plantPalms } from './palms';
 import { skidMarks, splashEffect } from './effects';
 import { skater } from './skater';
+import { createSkateSound, hear } from './sound';
 import './style.css';
 import {
   advance,
@@ -292,6 +294,10 @@ run(async () => {
     },
   });
   const touch = matchMedia('(pointer: coarse)');
+  // Give the arrow keys back to the skater after the speaker is pressed.
+  const speaker = btn('Sound', () => canvas.focus({ preventScroll: true }));
+  speaker.id = 'sound';
+  const sound = createSkateSound(speaker);
   aimChase();
   const invalidate = animate(
     renderer,
@@ -329,6 +335,7 @@ run(async () => {
           'ZXY',
         );
       }
+      sound.update(!paused, () => hear(rider, input, time));
       instructions(
         paused
           ? 'Resume to keep skating'

@@ -5,6 +5,7 @@ import {updateNormals} from '../jelly-shared/surface.js';
 import * as THREE from 'three';
 import {nativeMode,nativeActive,connectNative} from '../jelly-shared/native.js';
 import {SoftBody,createSkin,STEP} from './physics.js';
+import {jellySound,stir} from '../jelly-shared/sound.js';
 const $=s=>document.querySelector(s),canvas=$('#scene'),status=$('#status');
 let renderer;
 try {renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'});}
@@ -62,7 +63,9 @@ function start(){
  const wirePositions=new Float32Array(body.edges.length*6),wireGeometry=new THREE.BufferGeometry();wireGeometry.setAttribute('position',new THREE.BufferAttribute(wirePositions,3).setUsage(THREE.DynamicDrawUsage));
  const wire=new THREE.LineSegments(wireGeometry,new THREE.LineBasicMaterial({color:'#586449',transparent:true,opacity:.48,depthTest:false}));wire.visible=false;wire.renderOrder=5;wire.frustumCulled=false;scene.add(wire);
  const raycaster=new THREE.Raycaster(),ndc=new THREE.Vector2(),hitTarget=new THREE.Vector3(),normal=new THREE.Vector3();
- const contacts=new GrabContacts(canvas);
+ const contacts=new GrabContacts(canvas),sound=jellySound($('.controls'));
+ let bounces=0,resets=0;
+ const bounce=()=>{body.nudge();bounces++;wake();};
  let last=0,accumulator=0,raf=0,contextLost=false,sleeping=false,settled=0,frameCount=0,physicsMS=0,surfaceMS=0,renderMS=0;
  const screenPoint=e=>{const r=canvas.getBoundingClientRect();ndc.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);raycaster.setFromCamera(ndc,camera);};
  const stopGrab=()=>{contacts.clear();canvas.classList.remove('held');};
@@ -74,9 +77,9 @@ function start(){
  });
  canvas.addEventListener('pointermove',e=>{const contact=contacts.get(e.pointerId);if(!contact)return;screenPoint(e);if(raycaster.ray.intersectPlane(contact.plane,hitTarget))contact.body.moveGrab(hitTarget.toArray(),e.pointerId);wake();});
  for(const type of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(type,e=>{if(contacts.end(e.pointerId)){if(!contacts.size)canvas.classList.remove('held');wake();}});
- canvas.addEventListener('keydown',e=>{if(e.code==='Space'){e.preventDefault();body.nudge();wake();}if(e.key==='Escape')stopGrab();});
- $('#nudge').addEventListener('click',()=>{body.nudge();wake();});
- $('#reset').addEventListener('click',()=>{stopGrab();body.reset();wake();});
+ canvas.addEventListener('keydown',e=>{if(e.code==='Space'){e.preventDefault();bounce();}if(e.key==='Escape')stopGrab();});
+ $('#nudge').addEventListener('click',bounce);
+ $('#reset').addEventListener('click',()=>{stopGrab();body.reset();resets++;wake();});
  $('#mesh').addEventListener('click',e=>{wire.visible=!wire.visible;e.currentTarget.setAttribute('aria-pressed',String(wire.visible));wake();});
  $('#firmness').addEventListener('input',e=>{body.firmness=Number(e.target.value)/100;$('#firmness-value').value=body.firmness<.3?'Very soft':body.firmness<.7?'Soft':'Firm';wake();});
  $('#damping').addEventListener('input',e=>{body.damping=Number(e.target.value)/100;$('#damping-value').value=body.damping<.4?'Slow':body.damping<.75?'Medium':'Fast';wake();});
@@ -96,6 +99,7 @@ function start(){
   start=performance.now();updateSurface();surfaceMS=surfaceMS*.92+(performance.now()-start)*.08;start=performance.now();
   renderer.render(scene,camera);renderMS=renderMS*.92+(performance.now()-start)*.08;
   if(frameCount++%12===0&&!nativeMode){const metrics=body.metrics();$('#volume').innerHTML=`${(metrics.volume*100).toFixed(1)}<span>%</span>`;$('#motion').textContent=metrics.motion.toFixed(2);$('#lift').textContent=metrics.lift.toFixed(2);$('#diagnostics').textContent=`${body.p.length/3} nodes · ${body.tets.length} tetrahedra · Inversions ${metrics.inverted} · Guarded steps ${metrics.guardedSteps} · Peak local volume error ${(metrics.maxVolumeError*100).toFixed(1)}% · Physics ${physicsMS.toFixed(1)}ms · Surface ${surfaceMS.toFixed(1)}ms · Render submission ${renderMS.toFixed(1)}ms (excludes GPU time)`;}
+  sound.update(()=>({...stir([body]),held:contacts.size,pieces:1,bounces,resets}));
   let speed2=0;for(let i=0;i<body.v.length;i++)speed2+=body.v[i]*body.v[i];
   if(!body.grab&&Math.sqrt(speed2/(body.v.length/3))<.004)settled+=elapsed;else settled=0;
   if(settled<1.5){raf=requestAnimationFrame(frame);}else{sleeping=true;last=0;accumulator=0;}

@@ -69,7 +69,7 @@ void main(){
  gl_FragColor=vec4(max(col,vec3(0.)),1.);
  #include <colorspace_fragment>
 }`;
-export function createScene(canvas:HTMLCanvasElement,s:Settings,onMode:(mode:Mode)=>void,onError:(message:string)=>void){
+export function createScene(canvas:HTMLCanvasElement,s:Settings,onMode:(mode:Mode)=>void,onError:(message:string)=>void,onFrame?:(playing:boolean,time:number,yaw:number)=>void){
  const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'});
  renderer.setClearColor('#000000');renderer.outputColorSpace=THREE.SRGBColorSpace;
  const morph=createMorph(s);
@@ -151,7 +151,7 @@ export function createScene(canvas:HTMLCanvasElement,s:Settings,onMode:(mode:Mod
   frames++;
  }
 
- function frame(now:number){raf=0;if(disposed||lost||!active||document.hidden)return;const dt=last?Math.min((now-last)/1000,.05):0;last=now;if(!paused)time+=dt*s.speed;draw();if(!paused&&s.speed>0)raf=requestAnimationFrame(frame);}
+ function frame(now:number){raf=0;if(disposed||lost||!active||document.hidden)return;const dt=last?Math.min((now-last)/1000,.05):0;last=now;if(!paused)time+=dt*s.speed;draw();onFrame?.(!paused&&s.speed>0,time,yaw);if(!paused&&s.speed>0)raf=requestAnimationFrame(frame);}
  function invalidate(){if(disposed||lost||!active||document.hidden||raf)return;raf=requestAnimationFrame(frame);}
  function stop(){cancelAnimationFrame(raf);raf=0;last=0;}
  function resize(){const w=Math.round(canvas.clientWidth),h=Math.round(canvas.clientHeight);if(!w||!h)return;const dpr=Math.min(devicePixelRatio,2,Math.sqrt(2200000/(w*h)));if(w===width&&h===height&&pixelRatio===dpr)return;width=w;height=h;pixelRatio=dpr;renderer.setDrawingBufferSize(w,h,dpr);const aspect=w/h,extent=aspect<1?3.15/aspect:3.15;camera.left=-extent*aspect;camera.right=extent*aspect;camera.top=extent;camera.bottom=-extent;camera.updateProjectionMatrix();invalidate();}

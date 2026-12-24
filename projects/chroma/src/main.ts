@@ -2,6 +2,7 @@
 import './style.css';
 import {sequenceDuration} from './sequence';
 import {createScene} from './scene';
+import {createChromaSound,hear} from './sound';
 import {defaults,modes,palettes,modeInfo,readSettings,type Mode,type Palette,type Settings} from './state';
 const settings=readSettings(location.search),preview=new URLSearchParams(location.search).has('preview');
 const $=<T extends HTMLElement>(q:string)=>{const el=document.querySelector<T>(q);if(!el)throw new Error(`Missing ${q}`);return el;};
@@ -11,7 +12,7 @@ $('#app').innerHTML=`
 <main>
  <section class="workspace" aria-label="Motion canvas">
   <div class="intro"><div><p class="eyebrow">COLOUR IN MOTION / A GENERATIVE PLAYGROUND</p><h1>Chroma <em>Motion.</em></h1></div><p class="intro-copy">A little shape.<br>A lot of possibility.</p></div>
-  <div class="stage" id="stage"><canvas id="scene" aria-label="Interactive gradient sculpture. Drag to orbit." tabindex="0"></canvas><div class="stage-top"><span class="live"><i></i><span id="play-state">LIVE STUDY</span></span><span id="scene-name">ELASTIC COLUMNS</span></div><div class="stage-bottom"><span>DRAG TO ORBIT</span><div><button id="pause" aria-label="Pause animation">Ⅱ</button><button id="restart" aria-label="Restart animation and reset view">↺</button><button id="fullscreen" aria-label="Enter fullscreen">⛶</button></div></div><div id="loading" data-ww-loading role="status">Preparing colour & motion…</div></div>
+  <div class="stage" id="stage"><canvas id="scene" aria-label="Interactive gradient sculpture. Drag to orbit." tabindex="0"></canvas><div class="stage-top"><span class="live"><i></i><span id="play-state">LIVE STUDY</span></span><span id="scene-name">ELASTIC COLUMNS</span></div><div class="stage-bottom"><span>DRAG TO ORBIT</span><div><button id="pause" aria-label="Pause animation">Ⅱ</button><button id="restart" aria-label="Restart animation and reset view">↺</button><button id="sound" type="button" aria-label="Sound" title="Sound">♪</button><button id="fullscreen" aria-label="Enter fullscreen">⛶</button></div></div><div id="loading" data-ww-loading role="status">Preparing colour & motion…</div></div>
   <div class="caption"><span class="caption-index">↳</span><p id="caption">${modeInfo[settings.mode].note}</p><button id="snapshot">Save frame <span>↗</span></button></div>
  </section>
  <aside aria-label="Effect controls"><div class="panel-heading"><div><p class="eyebrow">MAKE IT YOUR OWN</p><h2>The controls<span>.</span></h2></div><button id="reset" title="Reset this effect">Reset ↺</button></div>
@@ -27,8 +28,9 @@ let noticeTimer=0;
 function notice(message:string){const el=$('#notice');el.textContent=message;el.hidden=false;clearTimeout(noticeTimer);noticeTimer=window.setTimeout(()=>el.hidden=true,4500);}
 function error(message:string){const el=$('#loading');el.removeAttribute('data-ww-loading');el.hidden=false;el.innerHTML='';const text=document.createElement('p');text.textContent=message;const button=document.createElement('button');button.textContent='Reload studio';button.onclick=()=>location.reload();el.append(text,button);}
 let scene:ReturnType<typeof createScene>;
+const sound=createChromaSound($<HTMLButtonElement>('#sound'));
 try{
- let displayMode='';scene=createScene($<HTMLCanvasElement>('#scene'),settings,mode=>{if(displayMode!==mode){displayMode=mode;$('#scene-name').textContent=modeInfo[mode].name.toUpperCase();}},error);
+ let displayMode='';scene=createScene($<HTMLCanvasElement>('#scene'),settings,mode=>{if(displayMode!==mode){displayMode=mode;$('#scene-name').textContent=modeInfo[mode].name.toUpperCase();}},error,(playing,time,yaw)=>sound.update(playing,()=>hear(settings,time,yaw)));
  $('#loading').hidden=true;
 }catch(cause){console.error(cause);error('This browser could not start the 3D canvas. WebGL2 is required.');throw cause;}
 function sync(){

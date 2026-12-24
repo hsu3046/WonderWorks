@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc. (https://www.aib.vote)
 import * as T from 'three';
-import { box, lamp, material, mesh, random, tex } from './runtime/studio';
+import { box, lamp, material, mesh, random, tex } from '../shared/studio';
 import { batch, detail, enamel } from './finish';
 
 const halo = tex(192, 192, (c) => {

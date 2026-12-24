@@ -16,10 +16,12 @@ Three.js / WebGL2 physical materials; tetrahedral XPBD constraints and volume pr
 
 Integration changes are limited to import-map, asset and test vendor paths and the home link. Physics and rendering remain from Dani. The Wonderworks import manifest records original source hashes.
 
+In the gallery a speaker button turns on squishes, wobbles, landings and cuts, made in code by `jelly-shared/sound.js`. They need the shared audio module that the gallery build provides, so the study is silent when it is opened on its own.
+
 ## Tests
 
 ```sh
-node --test citrus/physics.test.mjs melon/geometry.test.mjs melon/activity.test.mjs jelly-shared/grabs.test.mjs jelly-shared/surface.test.mjs jelly-shared/native.test.mjs
+node --test citrus/physics.test.mjs melon/geometry.test.mjs melon/activity.test.mjs jelly-shared/grabs.test.mjs jelly-shared/surface.test.mjs jelly-shared/native.test.mjs jelly-shared/sound.test.mjs
 ```
 
 GNU GPL v3. Copyright © 2026 AIB Inc. (https://www.aib.vote). Three.js and fonts retain their bundled licenses.

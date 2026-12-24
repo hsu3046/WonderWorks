@@ -14,6 +14,7 @@ import { Pipeline, DEFAULT_POST } from './core/post.js';
 import { materials, patch, std, phys, glow, PROC, depthMaterialFor } from './core/materials.js';
 import * as geom from './core/geom.js';
 import { rng } from './core/rng.js';
+import { createTempleSound } from './sound.ts';
 import { L } from './layout.js';
 import { SHOTS, evalShot, SHOT_DUR, FILM_DURATION } from './shots.js';
 
@@ -558,7 +559,9 @@ function runRealtime() {
   detail.textContent=adaptive?'Balanced':'High detail';
   detail.setAttribute('aria-pressed',String(!adaptive));
   detail.setAttribute('aria-label','High detail');
-  toolbar.append(pause,orbit,detail);document.body.append(toolbar);
+  const speaker=document.createElement('button');speaker.id='sound';speaker.textContent='Sound';
+  const sound=createTempleSound(speaker,L),right=new THREE.Vector3();
+  toolbar.append(pause,orbit,detail,speaker);document.body.append(toolbar);
   // Resize once per display frame, including while paused or after a long load.
   let viewportDirty=fluid;
   if(fluid) window.addEventListener('resize',()=>{viewportDirty=true;schedule();},{signal:abort.signal});
@@ -631,6 +634,10 @@ function runRealtime() {
         controls.target.copy(view.look);
       }
       else{free.pos.copy(camera.position);free.look.copy(controls.target);renderFrame({getCam:()=>free,T:freeTime,tLocal:freeTime,spp:1});}
+      sound.update(playing,()=>{
+        right.setFromMatrixColumn(camera.matrixWorld,0);
+        return {time:G.uTime.value,position:camera.position.toArray(),right:right.toArray()};
+      });
       if(hud){const text=(shot>=0?`shot ${shot+1}/10  ${SHOTS[shot].name}`:(innerWidth<680?'Drag to orbit':'Drag to orbit · 1–0 play shots · Space pause'))+(playing?'':' · paused');if(hud.textContent!==text)hud.textContent=text;}
       if (!window.__READY) {
         document.body.classList.remove('loading');
