@@ -273,7 +273,7 @@ export function discovery(projects: Project[], origin: string) {
       })),
     };
     return inject(html, {
-      name, description, lang: language, url, image: canonical('/media/og-wonderworks-v2.jpg'), alternates: inEvery(homePath),
+      name, description, lang: language, url, image: canonical('/media/og-wonderworks-v3.jpg'), alternates: inEvery(homePath),
       graph: [publisher, website, { ...collection, '@id': url + '#collection', url, name, description, inLanguage: language, mainEntity }],
     });
   }
@@ -316,7 +316,7 @@ export function discovery(projects: Project[], origin: string) {
     }));
     workshop.set(folder+'index.html', inject(workshopIndex(projects,language), {
       name: name + ' | Wonderworks', description:intro, url:learn, lang:language, alternates:inEvery(guidesPath),
-      image:canonical('/media/og-wonderworks-v2.jpg'),
+      image:canonical('/media/og-wonderworks-v3.jpg'),
       graph:[publisher, website, {
         '@type':'CollectionPage', '@id':learn+'#guides', name, url:learn,
         description:intro, isPartOf:{'@id':website['@id']}, inLanguage:language,
@@ -324,7 +324,7 @@ export function discovery(projects: Project[], origin: string) {
       }],
     }));
     for(const p of projects){
-      const { question, answer, text } = exercise(p,language);
+      const { question, answer, text, sources } = exercise(p,language);
       const url=canonical(guidePath(p,language)), image=canonical(p.image), shown=films(p,language);
       const themes = new Set(p.tags.theme);
       const score = (w:Project)=>w.tags.theme.filter(tag=>themes.has(tag)).length*2+
@@ -334,9 +334,9 @@ export function discovery(projects: Project[], origin: string) {
         '@type':'LearningResource','@id':url+'#lesson',url,name:question,description:answer,
         image,inLanguage:language,learningResourceType:'Tutorial',educationalLevel:'Beginner',
         publisher:{'@id':publisher['@id']},isPartOf:{'@id':learn+'#guides'},
-        video:shown.map(video=>({'@id':video['@id']})),
+        teaches:answer,keywords:p.tech,video:shown.map(video=>({'@id':video['@id']})),
         about:translate(p,language).variants.map(v=>({'@id':canonical(v.path)+'#work',name:v.name,url:canonical(v.path)})),
-        citation:[sourceURL(p),...(p.attribution?[p.attribution.url]:[])],
+        citation:[sourceURL(p),...sources.map(source=>source.url),...(p.attribution?[p.attribution.url]:[])],
       };
       workshop.set(guidePath(p,language),inject(workshopPage(p,related,language),{
         name:question+' | Wonderworks',description:answer,url,image,lang:language,alternates:inEvery(to=>guidePath(p,to)),
@@ -389,7 +389,7 @@ ${entries.map(entry => {
   // server-rendered catalog remain the primary discovery paths.
   const llms = [
     '# Wonderworks', '', '> ' + description, '',
-    'Wonderworks is published by AIB Inc. The beginner exercises use one local HTML file. They teach one effect at a time. The full gallery works have separate source code and asset credits.',
+    'Wonderworks is published by AIB Inc. Each guide pairs the video demo with the source files, rendering techniques and a prompt for a coding assistant. The full gallery works have separate source code and asset credits.',
     'Use a browser with JavaScript. See the gallery credits for creators, code licenses and separate asset terms.',
     '', '## Collection', '',
     `- [Wonderworks](${home}) – Catalog, previews and source links on GitHub`,
@@ -397,11 +397,11 @@ ${entries.map(entry => {
     '- [Source repository](https://github.com/hsu3046/WonderWorks) – Build instructions and implementation notes',
     `- [Creator credits and licenses](${home}#credits) – Inspiration and source attribution`,
     '', '## Make your own', '',
-    `- [Beginner guides](${canonical(guidesPath('en'))}) – Three copyable prompts per project`,
-    `- [Korean guides](${canonical(guidesPath('ko'))}) and [Japanese guides](${canonical(guidesPath('ja'))}) – The same exercises with prompts in Korean and Japanese`,
+    `- [Beginner guides](${canonical(guidesPath('en'))}) – Build the effect with one prompt and two optional follow-ups`,
+    `- [Korean guides](${canonical(guidesPath('ko'))}) and [Japanese guides](${canonical(guidesPath('ja'))}) – The same guides with prompts in Korean and Japanese`,
     `- [Shared motion skill](${canonical(skillPath)}) – Teaching workflow for coding assistants`,
     `- [All prompts](${canonical('/make/prompts.md')})`,
-    ...projects.map(p=>`- [${p.title}](${canonical(guidePath(p))}) – ${exercise(p).question}`),
+    ...projects.map(p=>`- [${p.title}](${canonical(guidePath(p))}) – ${exercise(p).question} ${p.tech.join(", ")}`),
     '', '## Experiences', '',
     ...pages.map(({ work }) =>
       `- [${work.name}](${work.url}) – ${work.description} (${work.keywords.join(', ')})`),

@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
 import {findChrome} from '../projects/golden-temple/tools/lib/chrome.mjs';
+import {exercise} from '../projects/gallery/src/workshop.ts';
 import {projects} from '../projects/gallery/src/catalog.ts';
 import {guidesPath,languages,locales} from '../projects/gallery/src/locale.ts';
 const require=createRequire(new URL('../projects/golden-temple/package.json',import.meta.url));
@@ -66,6 +67,22 @@ try{
        b.ariaLabel && !b.textContent.trim() && b.querySelector('.copy-sheets').getBoundingClientRect().width>0)));
      assert.equal(await page.$$eval('.next a img',images=>images.length),2);
      assert.ok(await page.$('.lesson a.button[download] use[href="#icon-download-simple"]'));
+     const guide=exercise(p);
+     assert.equal(await page.$eval('.stack',el=>el.textContent),guide.stack);
+     assert.deepEqual(await page.$$eval('.sources a',links=>links.map(a=>a.href)),guide.sources.map(s=>s.url));
+     assert.deepEqual(await page.$$eval('video',videos=>videos.map(video=>video.getAttribute('src'))),p.variants.map(v=>v.movie));
+     assert.equal(await page.$eval('figcaption a[download]',a=>a.getAttribute('href')),guide.movie);
+     if(width===390){
+       await page.$$eval('video',videos=>Promise.all(videos.map(async video=>{
+         await video.play();
+         video.pause();
+         if(!video.videoWidth)throw Error('Demo unavailable '+video.src);
+       })));
+       for(const [i,{prompt}] of guide.steps.entries()){
+         await page.$eval('[data-copy="step-'+i+'"]',b=>b.click());
+         assert.equal(await page.evaluate(()=>window.lastCopy),prompt,p.id);
+       }
+     }
      if(p!==projects[0])continue;
      await page.$eval('.next',nav=>nav.scrollIntoView());
      await page.waitForFunction(()=>[...document.querySelectorAll('.next img')].every(img=>img.naturalWidth>0));

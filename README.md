@@ -6,11 +6,11 @@ I believe anyone can use AI to create a masterpiece of their own. I share the co
 
 ## Make your first sketch
 
-Open **Prompts** on a gallery card or browse [the beginner guides](https://wonderworks.aib.vote/make/), also in [Korean](https://wonderworks.aib.vote/ko/make/) and [Japanese](https://wonderworks.aib.vote/ja/make/). Start a fresh chat with a coding assistant. Send the three prompts one at a time and preview each result. Each exercise isolates one effect in a single HTML file. You can also attach the [shared motion skill](projects/gallery/public/make/wonderworks-motion/SKILL.md) or read [the lesson source](projects/gallery/src/lessons.ts).
+Open **Prompts** on a gallery card or browse [the beginner guides](https://wonderworks.aib.vote/make/), also in [Korean](https://wonderworks.aib.vote/ko/make/) and [Japanese](https://wonderworks.aib.vote/ja/make/). Paste prompt 01 into a coding assistant and add one sentence about your own idea. The prompt supplies the GitHub project, two source files and the video demo, with implementation details and a visual check. Prompts 02 and 03 refine or remix the result. If links are inaccessible, attach the source files and the MP4 or three frames. You can also attach the [shared motion skill](projects/gallery/public/make/wonderworks-motion/SKILL.md) or read [the lesson source](projects/gallery/src/lessons.ts).
 
 ## Tagline-en
 
-Step into a little wonder. Play with living 3D worlds, bend soft fruit, and explore the code that brings them to life.
+Make interactive art with AI. Video demos. Source code. Prompts.
 
 ## Tagline-ko
 

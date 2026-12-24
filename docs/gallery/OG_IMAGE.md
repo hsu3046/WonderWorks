@@ -2,6 +2,10 @@
 
 © 2026 AIB Inc. (https://www.aib.vote). GNU GPL v3.
 
+## Version 3 — 2026-12-14
+
+The homepage and workshop index share `projects/gallery/public/media/og-wonderworks-v3.jpg` (1733 × 908). The image generation tool revised the existing card to match the homepage headline “Make interactive art with AI.” and supporting line “Video demos. Source code. Prompts.” The card keeps the Wonderworks name. AIB Inc. remains the publisher in the website footer and structured data. The previous asset stays available for cached shares.
+
 ## Version 2 — 2026-09-30
 
 Original promotional artwork created with the built-in image generation tool. A single imagined water-and-glass world replaces the screenshot collage. It is promotional concept art, not a screenshot of a running experiment.

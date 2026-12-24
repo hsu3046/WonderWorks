@@ -219,6 +219,11 @@ try{
    await page.setViewport({width,height:800});
    await page.goto(origin+home+'?tag=Paper',{waitUntil:'load'});
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),language+' '+width);
+   // The first screen clips a long headline without widening the page, so measure the words.
+   assert.ok(await page.evaluate(()=>{
+    const words=document.createRange();words.selectNodeContents(document.querySelector('#hero-title'));
+    return words.getBoundingClientRect().right<=innerWidth;
+   }),language+' headline at '+width);
    // The brand, the menu and the languages never touch.
    assert.deepEqual(await page.evaluate(()=>{
     const boxes=['#ww-brand','.masthead nav','.languages'].map(s=>[...document.querySelectorAll(s+(s==='#ww-brand'?'':'>a'))].map(a=>a.getBoundingClientRect()));

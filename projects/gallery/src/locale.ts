@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 import type {Attribution, Work} from './catalog.ts';
 import type {Group} from './tags.ts';
-import type {Lesson} from './lessons.ts';
+import type {LessonText} from './lessons.ts';
 import * as en from './locales/en.ts';
 import * as ko from './locales/ko.ts';
 import * as ja from './locales/ja.ts';
@@ -19,7 +19,7 @@ export type Locale = {
   page: Same<typeof en.page>; text: Same<typeof en.text>;
   live: Same<typeof en.live>; frame: Same<typeof en.frame>;
   guide: Same<typeof en.guide>;
-  lessons?: Record<string, Lesson>;
+  lessons?: Record<string, LessonText>;
   groups?: Record<Group, string>;
   /** Tags without an entry, such as Three.js, stay as they are. */
   tags?: Record<string, string>;

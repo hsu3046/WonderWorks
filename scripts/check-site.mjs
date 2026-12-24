@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 import {readFile,access,readdir} from 'node:fs/promises';
-import {basename,resolve} from 'node:path';
+import {basename,relative,resolve,sep} from 'node:path';
 import assert from 'node:assert/strict';
 import {fishSpecies} from '../projects/pond/src/fish-species.ts';
 import {notices} from '../projects/gallery/scripts/notices.mjs';
@@ -84,7 +84,7 @@ assert.equal(new Set(variants.map(v=>v.movie)).size,variants.length);
 for(const asset of ['work-controls.js','work-controls.css','ranges.css'])await access(resolve(root,'experiments/shared',asset));
 
 for (const path of [
- '/media/og-wonderworks-v2.jpg', '/404.html', ...projects.map(p => p.image),
+ '/media/og-wonderworks-v3.jpg', '/404.html', ...projects.map(p => p.image),
  ...variants.flatMap(v => [v.image, v.movie, v.path].filter(Boolean)),
 ]) await access(resolve(root, '.' + path));
 
@@ -143,7 +143,7 @@ function checkMetadata(page, canonical, image) {
  if(entities.has('CollectionPage'))assert.equal(entities.get('CollectionPage').url, guides.includes(canonical)||homes.includes(canonical)?canonical:home);
  return entities;
 }
-const list = checkMetadata(html, home, '/media/og-wonderworks-v2.jpg').get('CollectionPage').mainEntity;
+const list = checkMetadata(html, home, '/media/og-wonderworks-v3.jpg').get('CollectionPage').mainEntity;
 assert.deepEqual(list.itemListElement.map(item => item.url), projects.map(p => url(p.variants[0].path)));
 
 const artifact = path => readFile(resolve(root, path), 'utf8');
@@ -168,11 +168,16 @@ for (const language of languages) {
   for (const text of [title, subtitle, description]) assert.ok(page.includes(escapeHTML(text)), path + ' ' + text);
  }
  checkAlternates(page, homePath);
+ // The headline, the shared card and the search result say the same thing.
+ const headline = page.match(/<h1 id="hero-title">(.*?)<\/h1>/)[1].replace(/<[^>]+>/g, '').trim();
+ if (language === 'en') assert.equal(headline, 'Make interactive art with AI.');
+ for (const start of ['<title>', 'property="og:title" content="', 'name="twitter:title" content="'])
+  assert.ok(page.includes(start + headline.slice(0, -1) + ' | Wonderworks'), path + ' ' + start);
  assert.equal((page.match(/aria-current="page"/g) ?? []).length, 1, path);
  if (language === 'en') continue;
  assert.deepEqual(facts(page), facts(html), path);
  for (const project of projects) assert.ok(page.includes(`href="${guidePath(project, language)}"`), path + ' ' + project.id);
- const items = checkMetadata(page, url(path), '/media/og-wonderworks-v2.jpg').get('CollectionPage').mainEntity.itemListElement;
+ const items = checkMetadata(page, url(path), '/media/og-wonderworks-v3.jpg').get('CollectionPage').mainEntity.itemListElement;
  assert.deepEqual(items.map(item => item.name), translated.map(project => project.title), path);
  const labels = Object.entries(locales[language].tags);
  assert.equal(new Set(labels.map(([, label]) => label)).size, labels.length, path + ' has two tags with one name');
@@ -213,17 +218,19 @@ for (const p of projects) for (const v of p.variants) {
   if (!untranslated([p], language).length) assert.equal('#ww-description' in text, page.includes('id="ww-description"'), `${v.path} ${language} hint`);
  }
 }
-assert.match(await artifact('.'+skillPath),/^---\nname: wonderworks-motion\ndescription:/);
+const skill=await artifact('.'+skillPath);
+assert.match(skill,/^---\nname: wonderworks-motion\ndescription:/);
+assert.doesNotMatch(skill,/one self-contained index.html/);
 const prompts=new Set();
 for(const language of languages){
  const folder=guidesPath(language),learn=await artifact('.'+folder+'index.html');
- const index=checkMetadata(learn,url(folder),'/media/og-wonderworks-v2.jpg').get('CollectionPage').mainEntity;
+ const index=checkMetadata(learn,url(folder),'/media/og-wonderworks-v3.jpg').get('CollectionPage').mainEntity;
  assert.equal(index.numberOfItems,projects.length);
  checkAlternates(learn,guidesPath);
  const bundle=await artifact('.'+folder+'prompts.md');
  for(const p of projects){
   const path=guidePath(p,language),page=await artifact('.'+path);
-  const {question,answer,text,steps}=exercise(p,language);
+  const {question,answer,text,steps,stack,sources,movie,demo}=exercise(p,language);
   const data=checkMetadata(page,url(path),p.image);
   const lesson=data.get('LearningResource');
   assert.equal(page.match(/<html lang="([^"]+)"/)[1],language,path);
@@ -241,6 +248,26 @@ for(const language of languages){
   }
   assert.equal(lesson.name,question);
   assert.equal(lesson.description,answer);
+  assert.equal(lesson.teaches,answer);
+  assert.deepEqual(lesson.keywords,p.tech);
+  assert.ok(learn.includes(escapeHTML(p.tech.slice(0,2).join(' · '))),path);
+  assert.ok(page.includes(escapeHTML(stack))&&text.includes(stack)&&steps[0].prompt.includes(stack),path);
+  // The demo is the film that plays on the gallery card.
+  assert.equal(movie,p.highlight||p.variants[0].movie);
+  await access(resolve(root,'.'+movie));
+  assert.ok(page.includes('href="'+movie+'" download'),path);
+  // Every guide names two places in the published source.
+  assert.equal(sources.length,2);
+  for(const {file,symbol,url:link} of sources){
+   const local=resolve(repository,sourceFolder(p),file);
+   assert.ok((await readFile(local,'utf8')).includes(symbol),local+' missing '+symbol);
+   assert.equal(link,'https://github.com/hsu3046/WonderWorks/blob/main/'+relative(repository,local).split(sep).join('/'));
+   assert.ok(lesson.citation.includes(link)&&page.includes('href="'+link+'"')&&text.includes(link),path);
+  }
+  for(const {prompt} of steps){
+   assert.doesNotMatch(prompt,/no dependencies|one complete index.html|localhost|127\.0\.0\.1/,path);
+   for(const value of [sourceURL(p),demo,p.tech[0],...sources.flatMap(source=>[source.file,source.symbol])])assert.ok(prompt.includes(value),path+' missing '+value);
+  }
   assert.equal(data.get('WebPage').mainEntity['@id'],lesson['@id']);
   assert.ok(learn.includes('href="'+path+'"'),path);
   assert.ok(bundle.includes(text),path);

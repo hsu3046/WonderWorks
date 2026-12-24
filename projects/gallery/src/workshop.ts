@@ -14,22 +14,30 @@ const copyIcon = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" st
 
 /** A lesson that has no translation yet stays in English. */
 export function exercise(p: Work, language: Language = 'en') {
-  const { guide, attribution, lessons: translated } = locales[language];
-  const lesson = translated?.[p.id] ?? lessons[p.id];
-  if (!lesson) throw Error('Add a beginner lesson for ' + p.id);
-  const [question, answer, scene, motion, remix, check] = lesson;
+  const { guide, attribution, lessons: translated } = locales[language], original = lessons[p.id];
+  if (!original) throw Error('Add a workshop guide for ' + p.id);
+  const { question, principle: answer, build, refine, remix, check } = translated?.[p.id] ?? original;
+  const stack = p.tech.join(' · '), title = translate(p, language).title;
+  const folder = sourceURL(p);
+  const sources = original.files.map(([file, symbol]) => ({ file, symbol, url: new URL(file, folder.replace('/tree/main/', '/blob/main/') + '/').href }));
+  const movie = p.highlight || p.variants[0]!.movie;
+  // A prompt pasted from a local preview must still work outside the developer's network.
+  const demo = new URL(movie, 'https://wonderworks.aib.vote').href;
+  const [first, second] = sources as [typeof sources[number], typeof sources[number]];
+  const references = put(guide.references, { folder, demo, symbol1: first.symbol, file1: first.file, symbol2: second.symbol, file2: second.file });
+  const words = { title, tool: p.tech[0], references, stack, answer, build, refine, remix, check };
   const steps = [
-    { label: guide.scene, prompt: put(guide.askScene, { step: scene }) },
-    { label: guide.motion, prompt: put(guide.askMotion, { step: motion }) },
-    { label: guide.remix, prompt: put(guide.askRemix, { step: remix }) },
+    { label: guide.build, prompt: put(guide.askBuild, words) },
+    { label: guide.refine, prompt: put(guide.askRefine, words) },
+    { label: guide.remix, prompt: put(guide.askRemix, words) },
   ];
   const credit = p.attribution;
-  const text = ['# ' + translate(p, language).title, question, answer, guide.setup, ...steps.map(({ label, prompt }, i) =>
-    '## ' + (i+1) + '. ' + label + '\n\n' + prompt), '## ' + guide.check, check,
-    guide.source + ' — ' + sourceURL(p),
+  const text = ['# ' + title, question, stack, answer, guide.setup, guide.fallback,
+    ...sources.map(({ file, symbol, url }) => `[${file} · ${symbol}](${url})`),
+    ...steps.map(({ label, prompt }, i) => '## 0' + (i+1) + '. ' + label + '\n\n' + prompt), '## ' + guide.check, check,
     ...(credit ? [(attribution?.[credit.label] ?? credit.label) + ' ' + credit.name + ' — ' + credit.url] : []),
     p.license, guide.rights + ' · https://www.aib.vote'].join('\n\n') + '\n';
-  return { question, answer, steps, check, text };
+  return { question, answer, steps, check, text, stack, sources, movie, demo };
 }
 
 function shell(content: string, language: Language, path: (language: Language) => string) {
@@ -58,20 +66,22 @@ export function workshopIndex(works: Work[], language: Language) {
 <p>${put(guide.start, { chroma: folder + 'chroma.html', shabon: folder + 'shabon.html' })}</p>
 <div class="actions"><a class="button" href="#guides">${esc(put(guide.browse, { count: works.length }))}</a><a href="#skill">${esc(guide.getSkill)}</a><a class="button" href="${folder}prompts.md" download="wonderworks-prompts.md">${esc(guide.downloadAll)} ${icon('download-simple')}</a></div></section>
 <section id="guides" class="guides" aria-label="${esc(guide.list)}">${works.map(p=>
-    `<a href="${guidePath(p, language)}"><img src="${p.image}" alt="" width="600" height="400" loading="lazy"><div><h2>${esc(translate(p, language).title)}</h2><p>${esc(exercise(p, language).question)}</p></div></a>`).join('')}</section>${toolkit(language)}`, language, guidesPath);
+    `<a href="${guidePath(p, language)}"><img src="${p.image}" alt="" width="600" height="400" loading="lazy"><div><h2>${esc(translate(p, language).title)}</h2><p>${esc(exercise(p, language).question)}</p><small>${esc(p.tech.slice(0, 2).join(' · '))}</small></div></a>`).join('')}</section>${toolkit(language)}`, language, guidesPath);
 }
 
 export function workshopPage(original: Work, related: Work[], language: Language) {
   const { guide, text, attribution } = locales[language], p = translate(original, language);
-  const { question, answer, steps, check } = exercise(p, language);
+  const { question, answer, steps, check, stack, sources, movie } = exercise(p, language);
   const credit = p.attribution, several = p.variants.length > 1;
   return shell(`<article>
 <section class="lead"><div><p class="kicker">${esc(p.title)}</p>
-<h1>${esc(question)}</h1><p>${esc(answer)}</p>
+<h1>${esc(question)}</h1><p class="stack">${esc(stack)}</p><p>${esc(answer)}</p>
 <div class="actions">${p.variants.map(v=>`<a class="button" href="${v.path}">${esc(several ? put(text.launchWork, { title: v.name }) : text.launch)} ${icon('rocket-launch')}</a>`).join('')}<a href="#prompts">${esc(guide.tryIt)} ${icon('arrow-down')}</a></div></div>
-<div class="films">${p.variants.map(v=>`<video controls muted loop playsinline preload="none" src="${v.movie}" poster="${v.image}" width="900" height="600" aria-label="${esc((several?p.title+' · '+v.name:p.title)+' — '+p.subtitle)}"></video>`).join('')}</div></section>
+<figure class="films">${p.variants.map(v=>`<video controls muted loop playsinline preload="none" src="${v.movie}" poster="${v.image}" width="900" height="600" aria-label="${esc((several?p.title+' · '+v.name:p.title)+' — '+p.subtitle)}"></video>`).join('')}
+<figcaption><a href="${sourceURL(p)}">GitHub ${icon('github-logo')}</a><a href="${movie}" download>${esc(guide.demo)} ${icon('download-simple')}</a></figcaption></figure></section>
 <section class="lesson" id="prompts"><div class="steps"><p class="kicker">${esc(guide.exercise)}</p><h2>${esc(guide.prompts)}</h2>
-<p>${esc(guide.setup)}</p><p>${esc(put(guide.study, { tech: p.tech.join(', ') }))}</p>
+<p>${esc(guide.setup)}</p><p>${esc(guide.fallback)}</p>
+<ul class="sources">${sources.map(({ file, symbol, url })=>`<li><a href="${url}">${icon('github-logo')} ${esc(file)} <code>${esc(symbol)}</code></a></li>`).join('')}</ul>
 <div class="actions"><a class="button" href="${guidesPath(language)}${p.id}.md" download>${esc(guide.download)} ${icon('download-simple')}</a><a href="#skill">${esc(guide.skill)}</a></div></div>
 <div>${steps.map(({ label, prompt }, i)=>`<section class="prompt"><div><h3><span>0${i+1}</span> ${esc(label)}</h3><button type="button" hidden data-copy="step-${i}" aria-label="${esc(put(guide.copyStep, { number: i+1 }))}" title="${esc(guide.copy)}">${copyIcon}</button></div><p id="step-${i}">${esc(prompt)}</p></section>`).join('')}
 <p class="check"><strong>${esc(guide.check)}</strong> ${esc(check)}</p><span role="status" class="status" data-copied="${esc(guide.copied)}" data-failed="${esc(guide.copyFailed)}"></span></div></section>
