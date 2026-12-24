@@ -82,6 +82,7 @@ A beautiful animation often leaves you wondering how it works. Wonderworks turns
 | [Studio 8277](projects/studio-8277/README.md) | Explore a photo studio and its office across 40 winter heating setups | Three.js, WebGL 2, thermal simulation |
 | [From Quarks to the Cosmos](projects/quarks-to-cosmos/README.md) | Zoom from Earth down to quarks or out to the edge of the observable universe | WebGL 2 without a 3D library, GLSL, real star and galaxy catalogs |
 | [Moonlit River](projects/moonlit-river/README.md) | Stir a river at night, move its rocks and change the moon, wind and current | Three.js, shallow-water solver on the GPU, Blender foliage atlas, synthesized sound |
+| [Mountain Fog](projects/fog-mountain/README.md) | Part the fog in a mountain glen and change the hour, the wind and the height of the fog | Three.js, fog flow on the GPU, volumetric light, synthesized sound |
 
 ## 🚀 Try It Now
 

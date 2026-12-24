@@ -15,7 +15,7 @@ const suites=[
   'cocoon/suspension','shared/scores','commerce-globe/physics','quarantine/crowd','pendulum/resolution'].map(name=>`projects/november/${name}.test.mjs`)),
  ...['shared','chroma','foliage','crawler'].map(name=>node(name,tests(`${name}/tests`))),
  node('jelly',['citrus','melon','jelly-shared'].flatMap(name=>tests(`jelly/${name}`))),
- ...['foil','bloom','prism','dearly','cassette','golden-temple','origami','watershed','canopy','christmas','lock-in-youth','aquarium','studio-8277','quarks-to-cosmos','moonlit-river']
+ ...['foil','bloom','prism','dearly','cassette','golden-temple','origami','watershed','canopy','christmas','lock-in-youth','aquarium','studio-8277','quarks-to-cosmos','moonlit-river','fog-mountain']
   .map(name=>[`${name} tests`,'npm','test','--prefix',`projects/${name}`]),
 ];
 await runAll('Types and tests',[...types,...suites]);

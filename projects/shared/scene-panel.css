@@ -1,7 +1,7 @@
 /* The scene keeps its canvas and direct interaction surface. */
 body[data-ww-work=lightning] #app :is(header,.stage-label,footer,.fineprint),
 body[data-ww-work=pond] #ui :is(header,footer),
-body[data-ww-work=moonlit-river] #ui>footer,
+body:is([data-ww-work=moonlit-river],[data-ww-work=fog-mountain]) #ui>footer,
 body[data-ww-work=harbor] :is(header.hud,footer.hud),
 body[data-ww-work=skyglider] #ui :is(header,footer,.place,.flight-actions,.flight-progress,.tools,.telemetry),
 body[data-ww-work=foliage] #app :is(header,.botanical,.year-label,footer),
@@ -231,8 +231,8 @@ body[data-ww-work=pendulum] #ww-guide .ww-cathedral {--range-color:var(--ww-acce
 body:is([data-ww-work=whiteout],[data-ww-work=cocoon],[data-ww-work=membrane],[data-ww-work=commerce-globe]) #chrome footer,
 body[data-ww-work=lock-in-youth]>nav {display:none!important}
 body[data-ww-work=lightning] #ww-guide .ww-scene #strike {width:100%;flex:1 0 100%;justify-content:center}
-body:is([data-ww-work=pond],[data-ww-work=moonlit-river]) #ww-guide .ww-scene nav[aria-label="Camera viewpoints"]:not([hidden]) {display:grid!important;order:-1;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}
-body:is([data-ww-work=pond],[data-ww-work=moonlit-river]) #ww-guide .ww-scene nav button {width:100%;justify-content:center;padding-inline:6px;min-width:0}
+body:is([data-ww-work=pond],[data-ww-work=moonlit-river],[data-ww-work=fog-mountain]) #ww-guide .ww-scene nav[aria-label="Camera viewpoints"]:not([hidden]) {display:grid!important;order:-1;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}
+body:is([data-ww-work=pond],[data-ww-work=moonlit-river],[data-ww-work=fog-mountain]) #ww-guide .ww-scene nav button {width:100%;justify-content:center;padding-inline:6px;min-width:0}
 body[data-ww-work=pond] #ww-guide .ww-scene .moods button {flex:1 1 0;padding-inline:5px}
 body[data-ww-work=foliage] #ww-guide .ww-scene :is(nav,.season-ticks,.weather-options):not([hidden]) {display:flex;flex-wrap:wrap;width:100%;gap:7px}
 body[data-ww-work=foliage] #ww-guide .ww-scene :is(nav,.season-ticks,.weather-options) button {
@@ -266,9 +266,9 @@ body[data-ww-work=foliage] #ww-guide .ww-scene [data-weather] {text-transform:ca
 body[data-ww-work=foliage] #ww-guide .ww-scene [data-weather] svg {width:16px;height:16px;flex:none}
 body[data-ww-work=foliage] #ww-guide .ww-scene nav button {min-height:44px}
 body[data-ww-work=pond] #ww-guide .ww-scene #settings label,
-body[data-ww-work=moonlit-river] #ww-guide .ww-scene #settings label,
+body:is([data-ww-work=moonlit-river],[data-ww-work=fog-mountain]) #ww-guide .ww-scene #settings label,
 body[data-ww-work=harbor] #ww-guide .ww-scene #settings label {margin:0;gap:4px}
 body[data-ww-work=pond] #ww-guide .ww-scene #settings input,
-body[data-ww-work=moonlit-river] #ww-guide .ww-scene #settings input,
+body:is([data-ww-work=moonlit-river],[data-ww-work=fog-mountain]) #ww-guide .ww-scene #settings input,
 body[data-ww-work=harbor] #ww-guide .ww-scene #settings input {margin:0}
 body[data-ww-work] #ww-guide .ww-scene .ww-editor .section-title {flex-wrap:wrap;gap:6px}

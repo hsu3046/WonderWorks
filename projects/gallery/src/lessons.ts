@@ -337,6 +337,15 @@ export const lessons: Record<string, Lesson> = {
     remix: "Let me drag a rock through the river. While it moves, keep the water level where it was instead of the depth, so the river answers at once and does not flood or drain.",
     check: "Drop a rock into the middle. Water piles up in front, a calm patch forms behind it, and the total amount of water stays steady.",
   },
+  "fog-mountain": {
+    files: [["src/fog.ts", "Fog"], ["src/picture.ts", "Picture"]],
+    question: "How do I fill a valley with fog that moves?",
+    principle: "Cold fog is a little heavier than the air around it, so it behaves like very lazy water. A grid stores how deep it is and how fast it moves, and the picture adds up the light along each line of sight through it.",
+    build: "Build a Three.js valley from a height map of 256 by 256 cells and fill it with fog. Solve the shallow-water equations in fragment shaders with a weak gravity, so the fog runs downhill, fills hollows and goes round hills. Then draw it in a full-screen pass: walk each line of sight through the layer in up to 48 steps, multiply the density by 3D noise that drifts with the flow, and stop at the depth of the ground. Work at half resolution and combine frames to remove the grain.",
+    refine: "Compare the fog facing the sun with the fog in shadow. At each step, test whether a ridge hides the sun and how much fog lies between that point and the light. Make the light stronger when looking towards the sun, and let the blue of the sky fill the shadows.",
+    remix: "Let me drag through the fog. Turn the pointer into a place on top of the layer, push the fog away in a soft circle, and let the flow close the gap again without any extra animation.",
+    check: "Drag a gap and let go. The fog closes from the sides within several seconds, hilltops stay clear, and the edge along each slope is soft.",
+  },
   "lock-in-youth": {
     files: [["src/optics.ts", "aperture"], ["src/glazing.ts", "reflectThroughGlass"]],
     question: "How do I light a storefront at dusk?",

@@ -6,6 +6,7 @@ const layouts={
   harbor:['#settings'],
   pond:['nav[aria-label="Camera viewpoints"]','#settings'],
   'moonlit-river':['nav[aria-label="Camera viewpoints"]','#settings'],
+  'fog-mountain':['nav[aria-label="Camera viewpoints"]','#settings'],
   aquarium:['#tank-controls'],
   foliage:['.botanical nav','.console'],
   'golden-temple':['#controls'],
@@ -44,7 +45,7 @@ export function soundControl(toggle){
 }
 
 function bindSound(work){
-  const selector={afterglow:'#sound',lightning:'#sound',dearly:'#sound',foliage:'#sound',pond:'#sound','moonlit-river':'#sound',skyglider:'#sound',whiteout:'#sound','golden-temple':'#sound',
+  const selector={afterglow:'#sound',lightning:'#sound',dearly:'#sound',foliage:'#sound',pond:'#sound','moonlit-river':'#sound','fog-mountain':'#sound',skyglider:'#sound',whiteout:'#sound','golden-temple':'#sound',
     'commerce-globe':'#sound',cocoon:'#sound','cd-collection':'#sound',membrane:'#sound',tension:'#sound',chroma:'#sound',citrus:'#sound',melon:'#sound',shabon:'[data-act=sound]',quarantine:'#controls button'}[work];
   if(!selector)return;
   function bind(){
@@ -137,7 +138,7 @@ export function mountPanel(work,guide){
       panel.querySelector('#tabs:not([hidden]) button')?.click();
     }
     if(work==='lock-in-youth')panel.querySelector('aside').hidden=false;
-    if(['pond','harbor','moonlit-river'].includes(work))panel.querySelector('#settings').hidden=false;
+    if(['pond','harbor','moonlit-river','fog-mountain'].includes(work))panel.querySelector('#settings').hidden=false;
   });
   panel.addEventListener('click',event=>{
     const button=event.target.closest('button');

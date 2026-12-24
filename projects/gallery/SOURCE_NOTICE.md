@@ -21,6 +21,7 @@ For other soundtracks see [Before the Last Light Fades](../afterglow/README.md),
 ## Models and imagery
 
 - [Moonlit River](../moonlit-river/SOURCE_NOTICE.md) uses plants, rocks and ground textures from Poly Haven (CC0) and a Moon map from the NASA Scientific Visualization Studio.
+- [Mountain Fog](../fog-mountain/SOURCE_NOTICE.md) uses rocks, a fir and ground textures from Poly Haven (CC0).
 - [From Quarks to the Cosmos](../quarks-to-cosmos/SOURCE_NOTICE.md) uses the HYG star database (CC BY-SA 4.0), OpenStreetMap and Overture map data (ODbL), Solar System Scope textures (CC BY 4.0) and NASA and Copernicus imagery. Its music was generated with ElevenLabs Music on Higgsfield.
 - [Aquarium](../aquarium/SOURCE_NOTICE.md) and the live [Koi Pond](../pond/public/models/ATTRIBUTION.md) use Nachat Aquarium assets (CC0). The pond’s frog and earlier somitsu fish have separate CC BY 4.0 credits. See also [pond textures](../pond/public/textures/ATTRIBUTION.md) and [Flying Squirrel scenery](../skyglider/public/assets/ATTRIBUTION.md). Some supplied models lack documented redistribution terms.
 - [Night Pop-Up in Seongsu](../lock-in-youth/README.md#street-imagery) credits ONE DIRECTION M&C for the exhibition and Tjwlgns for the adapted street photography (CC BY 4.0). SK-II retains its brand rights.
