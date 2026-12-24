@@ -276,8 +276,7 @@ async function open(): Promise<void> {
     pull(false);
     counts.serves++;
     await cross(poster.theme.ribbon, () => {
-      const last = shop.shelves.items.find(i => i.group === shop.tool?.model);
-      if (last) { last.group.position.copy(last.home); last.group.quaternion.identity(); shop.tool = undefined; }
+      shop.putBack();
       treat.sauce.stop(); treat.sauce.sweep(); treat.crumbs.sweep();
       if (!treat.bites.count) treat.drips.prepare(treat.pile);
       if (!poster.title) { poster.title = TITLES[Math.floor(Math.random() * TITLES.length)]; words.value = poster.title; }
@@ -366,7 +365,7 @@ async function open(): Promise<void> {
   }
 
   const sound = createSound(el<HTMLButtonElement>('#sound'), compose, {volume: .55, room: 1.1});
-  let last = performance.now(), clock = 0, shadow = 0;
+  let last = performance.now(), clock = 0, shadow = NaN;
   function frame(now: number): void {
     const dt = Math.min(.04, Math.max(0, (now - last) / 1000));
     last = now;
@@ -385,8 +384,10 @@ async function open(): Promise<void> {
     if (scene === 'poster' && document.activeElement !== melt) melt.value = String(Math.round(treat.melt * 100));
 
     if (scene === 'shop') shop.update(dt, clock); else poster.update(dt, clock);
-    renderer!.shadowMap.needsUpdate = true;
-    shadow++;
+    // A shop where nothing moves keeps the shadows it has.
+    const stir = scene === 'shop' ? shop.stir : clock;
+    renderer!.shadowMap.needsUpdate = stir !== shadow;
+    shadow = stir;
     renderer!.render(scene === 'shop' ? shop.scene : poster.scene, scene === 'shop' ? shop.camera : poster.camera);
 
     mark();
@@ -413,7 +414,10 @@ async function open(): Promise<void> {
     stage.dataset.ready = '';
   });
   // Prepare the second scene while the first one is being looked at.
-  setTimeout(() => { if (scene === 'shop') void renderer!.compileAsync(poster.scene, poster.camera).catch(() => undefined); }, 1500);
+  setTimeout(() => {
+    if (scene !== 'shop') return;
+    renderer!.compileAsync(poster.scene, poster.camera).then(() => scene === 'shop' ? renderer!.compileAsync(treat.group, poster.camera, poster.scene) : undefined).catch(() => undefined);
+  }, 1200);
   if (import.meta.env.DEV) Object.assign(window, {softServe: {shop, treat, poster, renderer, CONTAINER_ORDER, TOPPINGS,
     /** Run the shop without drawing it, for quick checks. */
     skip: (seconds: number) => { for (let i = 0; i < seconds * 60; i++) { clock += 1 / 60; shop.update(1 / 60, clock); } },

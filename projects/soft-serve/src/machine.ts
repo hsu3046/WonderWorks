@@ -45,11 +45,14 @@ export const tube = (r: number, h: number, r2 = r, sides = 64) => new CylinderGe
 export const lathe = (points: [number, number][], sides = 96) => new LatheGeometry(points.map(([x, y]) => new Vector2(x, y)), sides);
 
 function screw(): Group {
-  const g = new Group(), head = part(lathe([[0, .22], [.3, .22], [.42, .12], [.44, 0]], 32), chrome);
+  const g = new Group(), head = part(lathe([[.44, 0], [.42, .12], [.3, .22], [0, .22]], 32), chrome);
   head.rotation.x = Math.PI / 2;
   const slot = part(box(.5, .09, .06, .02, 1), dark, 0, 0, .2, false);
   slot.rotation.z = .6;
-  g.add(head, slot);
+  // A thin dark gap keeps the head apart from the plate behind it.
+  const gap = part(tube(.5, .04), dark, 0, 0, .02, false);
+  gap.rotation.x = Math.PI / 2;
+  g.add(gap, head, slot);
   return g;
 }
 
@@ -214,6 +217,9 @@ export class Machine {
   /** The tip turns with the strand it shapes. */
   turnTip(angle: number): void { this.tip.rotation.y = -angle; }
   setTank(i: number, color: Color): void { this.tanks[i].mix.material.color.copy(color); }
+
+  /** Changes when a part that casts a shadow moves. */
+  get stir(): number { return this.pull * 43 + this.needle.rotation.z * 47 + this.tanks.reduce((sum, t) => sum + t.level * 53, 0); }
 
   update(dt: number, state: {flow: number; pulled: boolean; height: number; filled: boolean[]}): void {
     this.pull += ((state.pulled ? 1 : 0) - this.pull) * (1 - Math.exp(-dt * 11));

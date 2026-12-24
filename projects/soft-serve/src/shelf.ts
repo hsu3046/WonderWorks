@@ -148,7 +148,7 @@ export class Shelves {
         for (const s of [-1, 1]) this.group.add(part(tube(.17, rim - 5.8), chrome, x + s * (spec.outside(spec.height - 4.6) + .2), (rim - 4.6 + 1.2) / 2, .4));
       } else this.shadow(x, 1.3, .6, 7, 7, .6);
       const name = tag(spec.name, 6.4);
-      name.position.set(x, .72, 6.56);
+      name.position.set(x, .88, 6.68);
       this.group.add(name);
     });
   }
@@ -157,22 +157,26 @@ export class Shelves {
     const shell = lathe([[0, 0], [2.55, 0], [2.86, .22], [2.92, .6], [2.92, 6], [2.75, 6.7], [2.45, 7.1], [2.45, 7.5], [2.62, 7.62], [2.62, 7.86], [2.4, 7.9], [2.28, 7.75], [2.28, 7.05], [2.62, 6.5], [2.74, 5.9], [2.74, .55], [2.5, .3], [0, .3]], 72);
     const m = new Matrix4(), q = new Quaternion(), e = new Euler(), one = new Vector3(1, 1, 1), at = new Vector3(), color = new Color();
     TOPPINGS.forEach((topping, i) => {
-      const g = new Group(), x = 19 + (i % 4) * 8, y = i < 4 ? 34.4 : 21, count = Math.round(Math.min(1050, 62 / topping.size ** 1.5));
+      const g = new Group(), x = 19 + (i % 4) * 8, y = i < 4 ? 34.4 : 21, count = Math.round(Math.min(1100, 54 / topping.size ** 1.5));
       const fill = new InstancedMesh(pieceGeometry(topping.id, true), pieceMaterial(topping.id), count);
       const top = 5.1;
       for (let n = 0; n < count; n++) {
-        // Only the pieces against the glass and on top are ever seen.
-        const onTop = n < count * .22, a = random() * Math.PI * 2, r = onTop ? Math.sqrt(random()) * 2.4 : 2.66 - topping.size * 1.02 - random() * .14;
+        // Only the pieces on top and against the front of the glass are ever seen.
+        const onTop = n < count * .28, a = onTop ? random() * Math.PI * 2 : random() * (Math.PI + .6) - .3, r = onTop ? Math.sqrt(random()) * 2.4 : 2.66 - topping.size * 1.02 - random() * .14;
         at.set(Math.cos(a) * r, onTop ? top + random() * topping.size + (1 - r / 2.7) * .5 : .3 + topping.size + random() * (top - .4), Math.sin(a) * r);
         e.set(random() * 6.3, random() * 6.3, random() * 6.3);
         fill.setMatrixAt(n, m.compose(at, q.setFromEuler(e), one));
         fill.setColorAt(n, color.set(topping.colors[Math.floor(random() * topping.colors.length)]).multiplyScalar(.82 + random() * .18));
       }
-      const core = part(cylinderCore(2.5 - topping.size * .9, top - .3), new MeshPhysicalMaterial({color: topping.colors.reduce((sum, c) => sum.add(new Color(c).multiplyScalar(.32 / topping.colors.length)), new Color(0)), roughness: .9}), 0, .3 + (top - .3) / 2, 0, false);
-      fill.castShadow = fill.receiveShadow = true;
+      const core = part(cylinderCore(2.56 - topping.size * .8, top - .3), new MeshPhysicalMaterial({color: topping.colors.reduce((sum, c) => sum.add(new Color(c).multiplyScalar(.6 / topping.colors.length)), new Color(0)), roughness: .9}), 0, .3 + (top - .3) / 2, 0, false);
+      // The core has the same outline, so it can cast the shadow for all of them.
+      core.castShadow = fill.receiveShadow = true;
       const jar = part(shell, glass, 0, 0, 0, false);
       jar.renderOrder = 3;
-      g.add(core, fill, jar);
+      const contents = new Group();
+      contents.add(core, fill);
+      g.add(contents, jar);
+      g.userData.contents = contents;
       this.add('topping', i, topping.name, g, new Vector3(x, y, -15), [7.4, 9.4, 8, 4]);
       this.shadow(x, y, -14.8, 8, 8, .6);
       const name = tag(topping.name, 7.2);
@@ -193,7 +197,7 @@ export class Shelves {
       this.add('sauce', i, sauce.name, g, new Vector3(x, 1.32, .4), [7.4, 14, 8, 6]);
       this.shadow(x, 1.3, .6, 7, 7, .6);
       const name = tag(sauce.name, 7.4);
-      name.position.set(x, .72, 6.56);
+      name.position.set(x, .88, 6.68);
       this.group.add(name);
     });
   }

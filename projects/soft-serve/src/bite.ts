@@ -15,7 +15,17 @@ export class Bites {
   private readonly pile: Pile;
   private readonly strand: Strand;
 
-  constructor(pile: Pile, strand: Strand) { this.pile = pile; this.strand = strand; }
+  /** Keeps the shader ready, so the first bite does not stall. */
+  private readonly warm: Mesh;
+
+  constructor(pile: Pile, strand: Strand) {
+    this.pile = pile; this.strand = strand;
+    this.warm = new Mesh(new SphereGeometry(1, 3, 2), this.material(0));
+    this.warm.geometry.setAttribute('color', new BufferAttribute(new Float32Array(this.warm.geometry.attributes.position.count * 3), 3));
+    this.warm.visible = false;
+    this.warm.receiveShadow = true;
+    this.group.add(this.warm);
+  }
 
   get full(): boolean { return this.count >= BITES; }
 
@@ -56,6 +66,13 @@ export class Bites {
     }
     g.setAttribute('color', new BufferAttribute(color, 3));
     g.computeVertexNormals();
+    const mesh = new Mesh(g, this.material(which));
+    mesh.frustumCulled = false;
+    mesh.receiveShadow = true;
+    return mesh;
+  }
+
+  private material(which: number): MeshPhysicalMaterial {
     const material = extend(new MeshPhysicalMaterial({vertexColors: true, roughness: .62, clearcoat: .16, clearcoatRoughness: .35, side: BackSide}), 'soft-serve-bite', shader => {
       Object.assign(shader.uniforms, this.strand.uniforms, {uWhich: material.userData.which});
       shader.vertexShader = DEFORM + 'varying vec3 vRest;varying vec3 vRestN;\n' + swap(shader.vertexShader, 'begin_vertex', 'vRest=position;vRestN=-normal;vec3 transformed=deform(position);');
@@ -82,16 +99,12 @@ export class Bites {
       shader.fragmentShader = f;
     });
     material.userData.which = {value: which};
-    const mesh = new Mesh(g, material);
-    mesh.frustumCulled = false;
-    mesh.receiveShadow = true;
-    return mesh;
+    return material;
   }
 
   clear(): void {
     this.count = 0;
     this.strand.uniforms.uBiteCount.value = 0;
-    for (const o of this.group.children as Mesh<SphereGeometry, MeshPhysicalMaterial>[]) { o.geometry.dispose(); o.material.dispose(); }
-    this.group.clear();
+    for (const o of [...this.group.children] as Mesh<SphereGeometry, MeshPhysicalMaterial>[]) if (o !== this.warm) { o.geometry.dispose(); o.material.dispose(); this.group.remove(o); }
   }
 }

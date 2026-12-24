@@ -58,15 +58,15 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--teal);outline-o
 #tabs [aria-selected=true]::after{content:"";position:absolute;left:18%;right:18%;bottom:3px;height:4px;border-radius:2px;background:var(--coral)}
 #lists>div{display:flex;gap:6px;overflow-x:auto;padding:4px 12px 6px;scrollbar-width:none;scroll-padding:0 40px}
 #lists>div::-webkit-scrollbar{display:none}
-#lists button{flex:0 0 78px;height:86px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:1px;border-radius:14px;font-size:13px;line-height:1.1;touch-action:pan-x;position:relative}
-#lists canvas{width:64px;height:64px;pointer-events:none}
-#lists span{max-width:78px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-bottom:4px}
+#lists button{flex:0 0 auto;min-width:80px;padding:0 5px;height:86px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:1px;border-radius:14px;font-size:13px;line-height:1.1;touch-action:pan-x;position:relative}
+#lists canvas{width:64px;height:64px;pointer-events:none;mix-blend-mode:multiply}
+#lists span{white-space:nowrap;padding-bottom:4px}
 #lists [aria-pressed=true]{background:#ffdccf}
 #lists b{position:absolute;top:4px;right:4px;min-width:20px;height:20px;border-radius:10px;background:var(--coral);color:#fff;font:700 13px/20px inherit;font-family:inherit;text-align:center}
 #lists b:empty{display:none}
 [data-narrow] #bar{left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));transform:none;padding:0;background:none;box-shadow:none}
 [data-narrow] #pour{flex:1;min-width:0;padding:0 8px 2px}
-[data-narrow] #hint{top:calc(100% - var(--tray) - 50px);bottom:auto;width:max-content}
+[data-narrow] #hint{bottom:calc(var(--tray) + 12px);width:max-content}
 [data-narrow] #card{left:0;right:0;bottom:0;transform:none;border-radius:0;display:grid;grid-template-columns:1fr auto;gap:8px 14px;padding:14px 14px calc(14px + env(safe-area-inset-bottom));box-shadow:0 -6px 24px rgba(70,40,25,.16)}
 [data-narrow] #title{grid-column:1/-1}[data-narrow] #words{flex:1;width:auto;min-width:0}
 [data-narrow] #warm input{width:100%;min-width:60px}[data-narrow] #themes{gap:0}

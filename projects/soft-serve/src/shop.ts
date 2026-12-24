@@ -139,12 +139,16 @@ export class Shop {
     this.events.pick++;
   }
   /** Drop whatever is in hand at once, so the next thing can be picked up. */
-  private putBack(): void {
+  putBack(): void {
     const {tool} = this;
     if (!tool) return;
     this.treat.sauce.stop();
     if (tool.item.kind === 'container') this.scene.remove(tool.model);
-    else { tool.model.position.copy(tool.item.home); tool.model.quaternion.identity(); }
+    else {
+      tool.model.position.copy(tool.item.home); tool.model.quaternion.identity();
+      const contents = tool.model.userData.contents as Object3D | undefined;
+      if (contents) contents.position.y = 0;
+    }
     this.tool = undefined;
   }
 
@@ -181,6 +185,8 @@ export class Shop {
     this.treat.sauce.stop();
   }
 
+  private clock = 0;
+
   pull(on: boolean): void {
     if (on && !this.held) {
       this.steer.set(0, 0);
@@ -214,10 +220,19 @@ export class Shop {
     return {item: first?.object.userData.item as Item | undefined, zone: first?.object.userData.zone as Zone};
   }
 
+  /** Changes whenever something that casts a shadow has moved. */
+  get stir(): number {
+    const {treat, tool, swap, gone, out, rim, offset} = this, {pile, crumbs, sauce, drips} = treat;
+    if (pile.busy || crumbs.busy || sauce.busy || tool || swap || this.vanish) return this.clock;
+    const lifted = this.shelves.items.reduce((sum, i) => sum + i.group.position.y, 0);
+    return Math.round((treat.angle * 1.7 + gone * 3 + out * 7 + rim * 11 + offset.x * 13 + offset.y * 17 + treat.lean.x * 19 + treat.lean.y * 23 + lifted * 29 + this.containerIndex * 31 + pile.count * 37 + treat.melt * 41 + this.machine.stir) * 2e3) + (drips.mesh.visible ? .5 : 0);
+  }
+
   /** Height of the counter, or of the machine's foot. */
   readonly ground = (x: number, z: number): number => Math.abs(x) < 12.6 && z < 9.8 ? 3.32 : 0;
 
   update(dt: number, time: number): void {
+    this.clock = time;
     const {treat, machine, shelves} = this, {pile, group} = treat;
     this.moveTool(dt, time);
     this.moveCone(dt);
@@ -296,11 +311,14 @@ export class Shop {
     if (!tool) return;
     tool.time += dt;
     const {item, model} = tool, cone = treat.group.position;
+    // What is in the jar slides down to its shoulder and jumps with every shake.
+    const contents = model.userData.contents as Object3D | undefined;
+    if (contents) contents.position.y += ((tool.mode !== 'back' && tool.tilt > 1.35 ? 1 + Math.min(.3, tool.speed * .005) * Math.sin(tool.time * 31) : 0) - contents.position.y) * ease(dt, 13);
     if (tool.mode === 'back') {
       const t = Math.min(1, tool.time / .42), u = sweep(t);
       model.position.lerpVectors(tool.from, item.home, u);
       model.quaternion.slerpQuaternions(tool.turned, down.identity(), u);
-      if (t >= 1) { this.events.place++; this.tool = undefined; }
+      if (t >= 1) { if (contents) contents.position.y = 0; this.events.place++; this.tool = undefined; }
       return;
     }
     if (item.kind === 'container') {

@@ -11,7 +11,7 @@ export function thumbnails(renderer: WebGLRenderer, light: Texture, items: Item[
   const size = renderer.getSize(new Vector2()), ratio = renderer.getPixelRatio(), box = new Box3(), middle = new Vector3(), extent = new Vector3();
   scene.environment = light;
   scene.environmentIntensity = .8;
-  scene.background = new Color('#fff6e6');
+  scene.background = new Color('#ffffff');
   sun.position.copy(SUN);
   scene.add(sun);
   renderer.setPixelRatio(1);

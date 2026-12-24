@@ -271,8 +271,14 @@ export class Poster {
     }
     c.fillStyle = this.theme.ink; c.textAlign = 'center'; c.textBaseline = 'alphabetic';
     const total = best!.sizes.reduce((a, b) => a + b * gap, 0);
-    let y = (H - total) / 2;
-    best!.lines.forEach((line, i) => { const size = best!.sizes[i]; y += size * gap; c.font = `400 ${size}px ${DISPLAY}`; c.fillText(line, W / 2, y - size * .06); });
+    // Tall paper gets tall letters.
+    const tall = Math.min(2.1, Math.max(1, H * .92 / total));
+    c.save();
+    c.translate(W / 2, H / 2);
+    c.scale(1, tall);
+    let y = -total / 2;
+    best!.lines.forEach((line, i) => { const size = best!.sizes[i]; y += size * gap; c.font = `400 ${size}px ${DISPLAY}`; c.fillText(line, 0, y - size * .06); });
+    c.restore();
     map.needsUpdate = true;
   }
 
@@ -280,7 +286,7 @@ export class Poster {
   private arrange(): void {
     const {camera, stickers} = this, half = Math.tan(camera.fov * Math.PI / 360), {aspect} = camera;
     this.aspect = aspect;
-    const high = Math.max(15, 12 / aspect), far = high / half;
+    const high = Math.max(15, 10.6 / aspect), far = high / half;
     camera.position.set(0, -.6, far);
     camera.lookAt(0, -.6, 0);
     camera.userData.far = far;
@@ -355,7 +361,7 @@ export class Poster {
       camera.updateProjectionMatrix();
       this.arrange();
       // Stickers keep their place relative to the edges of the paper.
-      const from = Math.max(15, 12 / aspect) * aspect, to = Math.max(15, 12 / camera.aspect) * camera.aspect;
+      const from = Math.max(15, 10.6 / aspect) * aspect, to = Math.max(15, 10.6 / camera.aspect) * camera.aspect;
       for (const s of this.stickers) s.mesh.position.set(s.moved ? s.at.x * Math.min(1, to / from) : s.at.x, s.at.y, s.mesh.position.z);
       look.zoom = 1;
       camera.position.z = camera.userData.far as number;
