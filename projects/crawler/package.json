@@ -12,5 +12,5 @@
     "build": "tsc --noEmit && vite build --base=./",
     "preview": "vite preview --host 127.0.0.1 --port 4183 --strictPort"
   },
-  "devDependencies": { "typescript": "7.0.2", "vite": "8.3.1" }
+  "devDependencies": { "typescript": "7.0.2", "vite": "8.3.8" }
 }
