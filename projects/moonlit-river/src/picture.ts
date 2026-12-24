@@ -133,7 +133,7 @@ export class Picture {
     finish.uniforms.time!.value = time;
     finish.uniforms.aspect!.value = target.width / target.height;
     passes.draw(finish, null);
-    if (this.over?.on) {
+    if (this.over?.due) {
       this.over.aim(camera.position, target.width, target.height, 2 * Math.tan(camera.fov * Math.PI / 360) / target.height, time);
       passes.draw(this.over.material, null);
     }

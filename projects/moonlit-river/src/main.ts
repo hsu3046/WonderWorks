@@ -196,5 +196,6 @@ async function start(): Promise<void> {
   document.body.dataset.ready = '';
   if (import.meta.env.DEV) Object.assign(window, {river: {world, view, hand, renderer}});
   sync();
+  await reveal.prepare(renderer);
 }
 start().catch((cause: unknown) => fail('The river could not be loaded. Check your connection and reload the page.', cause));

@@ -321,7 +321,7 @@ export class Picture {
     finish.uniforms.seed!.value = n % 97 * 5.3;
     finish.uniforms.aspect!.value = width / height;
     passes.draw(finish, null);
-    if (this.over?.on) {
+    if (this.over?.due) {
       this.over.aim(camera.position, width, height, 2 * Math.tan(camera.fov * Math.PI / 360) / height, this.light.uTime!.value as number);
       passes.draw(this.over.material, null);
     }

@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 // Shows what a scene calculates. Right of a line that the visitor can drag, the finished picture
 // gives way to a map of one calculated value, painted on the surface it belongs to.
-import {Vector2, Vector3, type IUniform, type Matrix4, type ShaderMaterial, type Texture} from 'three';
+import {BufferGeometry, Camera, Mesh, Scene, Vector2, Vector3, type IUniform, type Matrix4, type ShaderMaterial, type Texture, type WebGLRenderer} from 'three';
 import {pass} from './flow';
+import {compile} from './quality';
 import {windGLSL} from './wind';
 
 export interface Chart {
@@ -111,7 +112,7 @@ export function revealPass({picture, depth, unproject, uniforms, declare}: Revea
 }
 
 export class Reveal {
-  /** Draw this over the finished picture while `on`. */
+  /** Draw this over the finished picture while `due`. */
   readonly material: ShaderMaterial;
   private readonly own = {
     uEye: {value: new Vector3()}, uScreen: {value: new Vector2(1, 1)}, uSplit: {value: .5}, uMost: {value: 1}, uClock: {value: 0},
@@ -124,6 +125,8 @@ export class Reveal {
   private readonly title = document.createElement('b');
   private readonly high = document.createElement('span');
   private chosen = -1;
+  private share = .5;
+  private untried = false;
 
   /** The buttons go into `controls` before `next`, the line and the scale into `screen`. */
   constructor(private readonly options: RevealOptions, private readonly charts: readonly Chart[], screen: HTMLElement, controls: HTMLElement, next: Element, private readonly changed: () => void) {
@@ -164,23 +167,33 @@ export class Reveal {
       const step = {ArrowLeft: -.02, ArrowRight: .02, PageDown: -.1, PageUp: .1, Home: -1, End: 1}[event.key];
       if (!step) return;
       event.preventDefault();
-      this.split(this.own.uSplit.value + step);
+      this.split(this.share + step);
     });
     this.split(.5);
     this.choose(-1);
   }
   get on(): boolean { return this.chosen >= 0; }
+  get due(): boolean { return this.on || this.untried; }
+  /**
+   * Call this once the scene runs, so that the first press answers at once. Some drivers finish
+   * a program only when it first draws, so the next frame draws it once with nothing to show.
+   */
+  async prepare(renderer: WebGLRenderer): Promise<void> {
+    await compile(renderer, new Scene().add(new Mesh(new BufferGeometry(), this.material)), new Camera());
+    this.untried = true;
+    this.changed();
+  }
 
   private choose(index: number): void {
     this.chosen = index;
-    this.own.uMap.value = index;
+    this.own.uMap.value = Math.max(0, index);
     this.buttons.forEach((button, i) => button.setAttribute('aria-pressed', String(i === index)));
     this.line.hidden = this.scale.hidden = index < 0;
     if (index >= 0) this.title.textContent = this.charts[index]!.name;
     this.changed();
   }
   private split(share: number): void {
-    const {line, grip, scale, own} = this, at = own.uSplit.value = Math.min(.98, Math.max(.02, share));
+    const {line, grip, scale} = this, at = this.share = Math.min(.98, Math.max(.02, share));
     line.style.left = `${at * 100}%`;
     scale.style.setProperty('--at', `${at * 100}%`);
     grip.setAttribute('aria-valuenow', String(Math.round(at * 100)));
@@ -192,13 +205,16 @@ export class Reveal {
   }
   /** Before drawing: the eye, the size of the picture, the angle of one pixel and the time. */
   aim(eye: Vector3, width: number, height: number, pixel: number, time: number): void {
-    const {own} = this, chart = this.charts[this.chosen]!, most = chart.most(), text = `${most < 10 ? +most.toFixed(1) : Math.round(most)} ${chart.unit}`;
+    const {own} = this, chart = this.charts[Math.max(0, this.chosen)]!, most = chart.most(), text = `${most < 10 ? +most.toFixed(1) : Math.round(most)} ${chart.unit}`;
     own.uEye.value.copy(eye);
     own.uScreen.value.set(width, height);
     own.uPixel.value = pixel;
     own.uClock.value = time;
     own.uExposure.value = this.options.exposure();
     own.uMost.value = most;
+    // Past the right edge nothing shows.
+    own.uSplit.value = this.on ? this.share : 2;
+    this.untried = false;
     if (this.high.textContent !== text) this.high.textContent = text;
   }
 }
