@@ -503,7 +503,7 @@ def sound():
     # 2 stabs and blades
     tune(1, lambda n: s.stab((n, n[0] + str(int(n[1]) + 1)), 0.24, 3), -12, room=-12)
     for j in range(9):
-        d.play(s.paint(0.09, 5200, 1.2, lambda p: np.sin(np.pi * p) ** 1.5, 320 + j), 62 + j * 2.4, -20, (-1) ** j * 0.7, room=-16)
+        d.play(s.paint(0.09, lambda p: 5200 + 0 * p, 1.2, lambda p: np.sin(np.pi * p) ** 1.5, 320 + j), 62 + j * 2.4, -20, (-1) ** j * 0.7, room=-16)
     # 3 a wall of clicks
     r = np.random.default_rng(303)
     for j in range(150):

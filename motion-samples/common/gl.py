@@ -7,6 +7,7 @@ every frame from 0. Frames are written as PNG.
 """
 
 import importlib.util
+import math
 import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -104,6 +105,14 @@ class GL:
         t.filter_mode(smooth)
         t.extend_mode("REPEAT" if repeat else "EXTEND")
         return t
+
+    @staticmethod
+    def table(x, width=1024):
+        """Rows of up to four numbers, to be read in the shader with texelFetch(t, ivec2(i % width, i / width), 0)."""
+        x = np.asarray(x, "f4")
+        full = np.zeros((math.ceil(len(x) / width) * width, 4), "f4")
+        full[: len(x), : x.shape[1]] = x
+        return gpu.types.GPUTexture((width, len(full) // width), format="RGBA32F", data=gpu.types.Buffer("FLOAT", full.size, full.ravel()))
 
     def mean(self, w, h, n, shoot, name=""):
         """Average of n exposures. shoot(target, i) draws exposure i. Results with different names live side by side."""
