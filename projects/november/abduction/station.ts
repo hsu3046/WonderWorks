@@ -187,7 +187,7 @@ function merchandise(parent: T.Group) {
   lamp(parent, 0xffad5e, 3.7, 4, -2.3, 1.96, -2.14);
   for (const x of [-4.5, -0.6]) {
     box(parent, tube, x, 2.675, -3.65, 1.32, 0.03, 0.075);
-    shadows(downlight(parent, 0xffc389, 6.7, x, 2.56, -3.35), 512);
+    downlight(parent, 0xffc389, 6.7, x, 2.56, -3.35);
   }
 }
 
@@ -315,7 +315,8 @@ export function station(scene: T.Scene) {
       const lx = x + s * 2.23;
       box(court, steel, lx, 3.89, z, 0.305, 0.07, 1.78);
       for (const dx of [-0.071, 0.071]) box(court, tube, lx + dx, 3.841, z, 0.042, 0.035, 1.66);
-      shadows(downlight(court, 0xfff5da, 18, lx, 3.76, z));
+      // These fill the frame as the camera passes. Shadows on one alone cost up to 5 ms a frame.
+      downlight(court, 0xfff5da, 18, lx, 3.76, z);
       lamp(court, 0xfff4da, 2.05, 5, lx, 3.56, z);
     }
     box(court, concrete, x, 0.076, z, 1.6, 0.157, 2.49);
@@ -367,5 +368,4 @@ export function station(scene: T.Scene) {
     barrel(court, x, z + 0.728, 0.155);
   }
   batch(court);
-  solid(court);
 }
