@@ -6,11 +6,13 @@
 
 - 메인에 작품명, 설명, 기술, 조작 정보, 미리보기, GitHub 소스 링크와 Prompts 링크를 정적 HTML로 제공한다. 창작자 정보는 Credits and licenses에 모은다.
 - 작품 화면에는 캔버스가 열리기 전부터 제목과 갤러리 복귀 링크가 있다. JavaScript가 꺼져 있으면 소개와 제작 가이드 링크를 표시한다.
-- [제작 가이드 목록](../projects/gallery/src/workshop.ts)은 초보자가 한 가지 효과부터 실습할 수 있게 안내한다. [작품별 원고](../projects/gallery/src/lessons.ts)에 질문, 원리, 세 단계의 프롬프트와 결과 확인법이 있다. 예제는 전체 작품을 그대로 만드는 과정을 기록한 제작 로그와 구분한다.
+- [제작 가이드 목록](../projects/gallery/src/workshop.ts)은 초보자가 한 가지 효과부터 실습할 수 있게 안내한다. [작품별 원고](../projects/gallery/src/lessons.ts)에 질문, 기술 원리, 소스 경로와 식별자, 첫 구현 지시문, 선택 가능한 후속 작업 두 가지와 결과 확인법이 있다. 소스 경로는 세 언어가 영어 원고의 것을 함께 쓴다. 예제는 전체 작품을 그대로 만드는 과정을 기록한 제작 로그와 구분한다.
 - 각 가이드는 원작 체험, 코드, 출처와 관련 실습으로 이어진다. 텍스트와 링크는 JavaScript 없이도 읽을 수 있다. 복사 버튼은 권한이 없으면 해당 문장을 선택해 둔다.
 - 공통 스킬은 `/make/wonderworks-motion/SKILL.md`, 전체 프롬프트는 `/make/prompts.md`, 개별 실습은 `/make/{id}.md`로 제공한다. 한국어와 일본어는 `/ko/make/`, `/ja/make/` 아래에 같은 이름으로 있다. 스킬 파일은 영어 하나를 함께 쓴다.
 
 ## 검색과 공유
+
+메인 제목, 공유 이미지와 소셜 카드 제목에는 “Make interactive art with AI”를 쓴다. 가이드는 사용자가 만들고 싶은 효과를 질문으로 제시하고 기술과 원리를 본문에서 설명한다. LearningResource에는 화면에 보이는 기술, 영상과 GitHub 파일을 함께 연결한다. 복사하는 프롬프트에는 로컬에서도 외부 AI가 접근할 수 있게 공개 도메인의 MP4 주소를 넣는다. 가이드 내 재생에는 현재 사이트의 상대 경로를 쓴다.
 
 [discovery.ts](../projects/gallery/src/discovery.ts)가 대표 URL과 Open Graph, Twitter 카드, JSON-LD, sitemap.xml, robots.txt, 보조 색인 llms.txt를 생성한다. 컬렉션에는 CollectionPage와 ItemList, 작품에는 CreativeWork, 가이드에는 LearningResource를 연결한다. AIB Inc.는 사이트 발행자다. 외부 창작자의 표기와 원본 코드의 권리는 각 항목에 따로 표시한다.
 
@@ -39,4 +41,4 @@
 npm run check:release
 ```
 
-[정적 검사](../scripts/check-site.mjs)가 대표 URL과 메타데이터, 실습 원고, 다운로드, 사이트맵을 비교하고 세 언어의 작품, 링크, 태그가 같은지 확인한다. [브라우저 검사](../scripts/check-workshop.mjs)는 모바일 줄바꿈, 복사 성공과 권한 거부, JavaScript 비활성화를 확인한다.
+[정적 검사](../scripts/check-site.mjs)가 대표 URL과 메타데이터, 실습 원고, 다운로드, 사이트맵을 비교하고 세 언어의 작품, 링크, 태그가 같은지 확인한다. [브라우저 검사](../scripts/check-workshop.mjs)는 모바일 줄바꿈, 시연 영상 39개 재생, 영어 프롬프트 114개 복사, 권한 거부 시 선택 동작과 JavaScript 비활성화를 확인한다.

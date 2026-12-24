@@ -35,7 +35,8 @@ em{font-family:Georgia,serif;font-weight:400}
 .lead,.lesson,.toolkit,.guides{display:grid;align-items:start;gap:clamp(32px,5vw,80px)}
 .lead{align-items:center;grid-template-columns:1fr 1fr;padding:clamp(42px,6vw,88px) 0}
 img,video{display:block;width:100%;height:auto;aspect-ratio:3/2;object-fit:cover;border-radius:10px}
-.films{display:grid;gap:16px}
+video{background:#08090b;object-fit:contain}
+.films{display:grid;gap:16px;margin:0}
 video:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 .guides{grid-template-columns:repeat(3,minmax(0,1fr));gap:46px 24px;padding:0 0 74px}
 .guides a:hover h2{color:var(--accent)}
@@ -50,7 +51,16 @@ video:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 [data-copy]:not([hidden]){display:grid;place-items:center}
 [data-copy]:hover,[data-copy].copied{color:var(--accent)}
 [data-copy]:not(.copied) .copy-check,[data-copy].copied .copy-sheets{display:none}
-.prompt p{color:#e1dfe3}
+.prompt p{color:#e1dfe3;white-space:pre-line;overflow-wrap:anywhere}
+.lead>*,.lesson>*{min-width:0}
+.lead .stack,.guides small{display:block;margin:16px 0 0;color:var(--accent);font-size:14px;font-weight:600;line-height:1.5}
+.guides small{font-size:13px;margin-top:8px}
+figcaption{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:14px}
+figcaption a{color:var(--paper)}
+figcaption .icon{margin-left:4px}
+.sources{padding:0;margin:20px 0;list-style:none;font-size:14px;line-height:2.2;overflow-wrap:anywhere}
+.sources .icon{margin-right:6px}
+.sources code{margin-left:6px;color:#bfbdc4;font-size:12px}
 h3 span{font-size:14px;letter-spacing:.04em;margin-right:10px}
 .check{border-left:2px solid var(--accent);padding-left:18px;margin-top:36px}
 .check strong{display:block;color:var(--paper)}
