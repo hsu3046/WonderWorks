@@ -43,7 +43,7 @@ export function soundControl(toggle){
 }
 
 function bindSound(work){
-  const selector={afterglow:'#sound',lightning:'#sound',dearly:'#sound',foliage:'#sound',pond:'#sound',skyglider:'#sound',whiteout:'#sound','golden-temple':'#sound',
+  const selector={afterglow:'#sound',lightning:'#sound','soft-serve':'#sound',dearly:'#sound',foliage:'#sound',pond:'#sound',skyglider:'#sound',whiteout:'#sound','golden-temple':'#sound',
     'commerce-globe':'#sound',cocoon:'#sound','cd-collection':'#sound',membrane:'#sound',tension:'#sound',chroma:'#sound',citrus:'#sound',melon:'#sound',shabon:'[data-act=sound]',quarantine:'#controls button'}[work];
   if(!selector)return;
   function bind(){

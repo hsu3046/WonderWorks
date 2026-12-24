@@ -1,6 +1,6 @@
 # Wonderworks 조작 기준
 
-갤러리의 39개 화면은 공통 제목과 컬렉션 복귀 링크를 사용한다. 각 작품이 카메라와 시뮬레이션을 제어한다.
+갤러리의 40개 화면은 공통 제목과 컬렉션 복귀 링크를 사용한다. 각 작품이 카메라와 시뮬레이션을 제어한다.
 
 | 요소 | 조작과 표현 |
 | --- | --- |
@@ -19,7 +19,7 @@
 
 ## 설정 정리 기준
 
-- 39개 경로 중 22개에서 설정을 제공한다. 공통 표시 기준은 projects/gallery/src/discovery.ts의 hasSettings에 둔다. 재생 방법을 설명하기 위한 별도 설정창은 만들지 않는다. Seaside Skate는 요청에 따라 조작법만 남긴다.
+- 40개 경로 중 22개에서 설정을 제공한다. 공통 표시 기준은 projects/gallery/src/discovery.ts의 hasSettings에 둔다. 재생 방법을 설명하기 위한 별도 설정창은 만들지 않는다. Seaside Skate는 요청에 따라 조작법만 남긴다.
 - 설정을 여는 동안 원본 화면의 밝기와 선명도를 유지한다. 선택지는 행의 폭을 나눠 사용하고, 긴 이름은 한 행에 하나씩 배치한다. 도구를 중복으로 표시하지 않고, 작업을 되돌리거나 저장할 때 필요한 기능은 남긴다.
 - The Train That Came Back Empty, The Abduction, Under the Canopy는 재생 중이나 일시정지 중 화면을 드래그해 시선을 바꾼다. R은 현재 시점에서 카메라 방향만 복원한다. 재생 막대는 시간만 바꾼다.
 - Snowbound Pursuit와 Zombie Ward는 종료 시 중앙에 결과와 RESTART를 표시한다. Flying Squirrel은 중앙 START로 이륙한다. Christmas는 하단 지구본으로 자막 언어를 바꾼다.
