@@ -94,7 +94,8 @@ async function start(): Promise<void> {
   }
   play(playing);
   pause.addEventListener('click', () => play(!playing));
-  const nav = ui.querySelector('nav')!;
+  // In the gallery the shared panel may already have taken the buttons' row out of #ui.
+  const nav = document.querySelector('nav[aria-label="Camera viewpoints"]')!;
   function go(place: Place): void {
     view.go(place, calm.matches);
     for (const button of nav.children) button.setAttribute('aria-pressed', String((button as HTMLElement).dataset.view === place));

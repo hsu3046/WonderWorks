@@ -279,5 +279,8 @@ export class Forest {
       this.cards.push({tile: 'vine', at: new Vector3(x, ground(x, z) + this.range(1.2, 4), z), turn: new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), Math.PI / 2 - a), wide: size, tall: size,
         out: new Vector3(Math.cos(a), .3, Math.sin(a)).normalize(), swing: .6, open: .6, hue: this.range(.2, .5), pin: 1, bend: .1});
     }
+    // Thick bushes on the crest, or the sky would shine through under the last row of crowns.
+    for (let x = -80; x < 62; x += .8)
+      this.bush(x, middle(x) + half(x) + this.range(21, 28), this.range(2.6, 3.8), ['broad', 'broad2', 'fine2', 'fine3'], 5, this.range(.2, .5), this.range(0, 1.4));
   }
 }

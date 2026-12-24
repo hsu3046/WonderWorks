@@ -20,7 +20,7 @@ try {
     const film = ['abduction','last-train','canopy'].includes(name);
     const idle = film || ['cocoon','membrane','whiteout','cd-collection'].includes(name);
     const settings = {aquarium:'#tabs button:nth-child(5)', prism:'[data-zone="art"]', chroma:'[data-mode="columns"]'};
-    if (!idle && !(name in settings) && !['ocean','harbor','pond','citrus','melon','foliage','lightning','crawler','foil','cassette','origami'].includes(name)) continue;
+    if (!idle && !(name in settings) && !['ocean','harbor','pond','citrus','melon','foliage','lightning','crawler','foil','cassette','origami','moonlit-river'].includes(name)) continue;
     const page = await browser.newPage();
     page.on('pageerror', error => issues.push([name,error.message]));
     try {

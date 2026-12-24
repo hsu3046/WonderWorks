@@ -45,6 +45,7 @@ const instructions: Record<string,string> = {
   harbor: '', // Drift shows its instructions above the camera cards.
   lightning: 'Tap for lightning. This scene contains flashing lights.',
   pond: 'Tap for ripples. Drag to look around.',
+  'moonlit-river': 'Drag the water or a rock. Drag the banks to look around.',
   foliage: 'Drag to orbit. Scroll to zoom.',
   crawler: 'Tap a word to feed a spider.',
   citrus: 'Drag to stretch. Double-click to switch fruit.',

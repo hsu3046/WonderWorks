@@ -328,6 +328,15 @@ export const lessons: Record<string, Lesson> = {
     remix: "Add a fifth stop with an object of your own. Look up its real size, label the source and let the ruler place it in order.",
     check: "Zoom in, then back out. Neighboring scenes match in size while they fade, and the scale bar agrees with both.",
   },
+  "moonlit-river": {
+    files: [["../shared/runtime/flow.ts", "Flow"], ["src/river.ts", "River"]],
+    question: "How do I make a river flow around rocks?",
+    principle: "A grid stores the depth and speed of the water in every cell. Rocks are part of the riverbed’s height, so the water splits around them without any special rule.",
+    build: "Build a Three.js river that solves the shallow-water equations in fragment shaders. Keep depth and speed in half-float textures of 512 by 256 cells, with the two speeds stored on the cell edges. Read the ground height, including the rocks, from a second texture. Advance in fixed steps, limit the outflow so no cell goes below zero, let water in on one side and out on the other, and draw the level as a mesh.",
+    refine: "Compare the water in front of a rock with the water behind it. Create foam only where fast water suddenly slows down or falls steeply, carry the foam with the current and let it fade over a few seconds. Add ripples that ride on the same current.",
+    remix: "Let me drag a rock through the river. While it moves, keep the water level where it was instead of the depth, so the river answers at once and does not flood or drain.",
+    check: "Drop a rock into the middle. Water piles up in front, a calm patch forms behind it, and the total amount of water stays steady.",
+  },
   "lock-in-youth": {
     files: [["src/optics.ts", "aperture"], ["src/glazing.ts", "reflectThroughGlass"]],
     question: "How do I light a storefront at dusk?",
