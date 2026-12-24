@@ -18,10 +18,10 @@ Models share no external asset services. Blender source + reproducible scripts a
 
 - `models.ts`: GLB loads with visible progress/error; fine grain via material shader; emissive windows/lamps; four point lights; boat rocking driven by navigation pose; independently rigged original oars and a 96-stamp world-space wake.
 - `landscape.ts`: seeded rock deformation/color strata, instanced pine canopies and trunks, island stair, These surroundings are generated in Three.js.
-- `environment.ts`: procedural cloud sky, generated tileable water-normal texture, Three.js Water planar reflection (768²), directional + hemisphere lighting, distance fog, rain segments. Five environment presets.
+- `environment.ts`: procedural cloud sky, generated tileable water-normal texture, Three.js Water planar reflection (768²), a directional sun, a prefiltered picture of the sky and sea as ambient light (made again only when the weather changes) with a low hemisphere fill, distance fog, rain segments. Five environment presets.
 - `main.ts`: one renderer + composer, bloom + OutputPass; camera modes, keyboard/touch helm ownership, boat-follow orbit, responsive dimensions, visible lifecycle, same-origin preview messages.
 
-Water reflects the live geometry into a secondary render target. Bloom is composed before ACES output. Drawing buffers cap at 2.4M pixels / DPR 1.65. Shadow maps update on atmosphere changes and periodically rather than every frame. Dynamic boat shadow positions can lag slightly; their water reflections update every rendered frame.
+Water reflects the live geometry into a secondary render target. Bloom is composed before ACES output. Drawing buffers cap at 2.4M pixels / DPR 1.65. The shadow map updates on atmosphere changes, every 120 frames, and whenever the rowboat has moved 3 cm or turned a third of a degree within reach of the map. Rain adds shallow sheets of water to the deck and steps, which mirror the full brightness of the sky.
 
 ## Manual navigation (2026-09-29)
 
