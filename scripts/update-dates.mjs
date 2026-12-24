@@ -29,7 +29,7 @@ const films=Object.fromEntries(await Promise.all(projects.flatMap(p=>p.variants)
 })));
 const dates={
   gallery:await modified('projects/gallery/src','projects/gallery/index.html',':!projects/gallery/src/dates.json',':!projects/gallery/src/loads.json'),
-  guides:await modified('projects/gallery/src/lessons.ts','projects/gallery/src/workshop.ts','projects/gallery/public/make'),
+  guides:await modified('projects/gallery/src/lessons.ts','projects/gallery/src/workshop.ts','projects/gallery/src/locales','projects/gallery/public/make'),
   works,films,
 };
 const target=new URL('../projects/gallery/src/dates.json',import.meta.url),next=JSON.stringify(dates,null,2)+'\n';

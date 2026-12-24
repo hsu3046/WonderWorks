@@ -7,6 +7,10 @@ header,footer,.prompt>div{justify-content:space-between}
 header{min-height:80px;border-bottom:1px solid var(--line)}
 header #ww-brand{position:static}
 nav,footer,.actions{font-size:14px}
+header>nav:first-of-type{margin-left:auto}
+.languages{gap:14px;border-left:1px solid var(--line);padding-left:22px}
+.languages a{color:#8e9097}
+.languages a:hover,.languages [aria-current]{color:#fff}
 footer{padding:30px 0 44px}
 header a,footer a,.guides a{color:inherit}
 a,button,span,.kicker,em{color:var(--accent)}
@@ -83,3 +87,22 @@ h3 span{font-size:14px;letter-spacing:.04em;margin-right:10px}
 .actions .button[download]{display:inline-flex;align-items:center;justify-content:center;gap:6px;border-color:#ffffff35;color:#dedee3}
 .actions .button[download]:hover{background:#ffffff0c;border-color:#ffffff70}
 .actions .button[download] .icon{margin:0}
+
+/* Korean and Japanese set larger on the line and need room between the lines. */
+:lang(ko){word-break:keep-all;overflow-wrap:break-word}
+:lang(ja){line-break:strict;word-break:auto-phrase}
+html:lang(ko){font-family:"Avenir Next","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif}
+html:lang(ja){font-family:"Avenir Next","Hiragino Sans","Noto Sans JP","Yu Gothic",Meiryo,sans-serif}
+:lang(ko) em{font-family:AppleMyungjo,"Nanum Myeongjo","Noto Serif KR",Batang,serif}
+:lang(ja) em{font-family:"Hiragino Mincho ProN","Noto Serif JP","Yu Mincho",serif}
+:is(:lang(ko),:lang(ja)) em{font-style:normal}
+:is(:lang(ko),:lang(ja)) :is(h1,h2,h3){line-height:1.32;letter-spacing:-.03em}
+:is(:lang(ko),:lang(ja)) h1{font-size:clamp(30px,3.7vw,52px)}
+:is(:lang(ko),:lang(ja)) h2{font-size:clamp(25px,2.6vw,33px)}
+:is(:lang(ko),:lang(ja)) :is(h3,.guides h2){font-size:20px}
+:is(:lang(ko),:lang(ja)) .intro h1{font-size:clamp(40px,5.2vw,72px);line-height:1.2}
+:is(:lang(ko),:lang(ja)) .kicker{letter-spacing:.04em}
+@media(max-width:700px){
+ header{padding:12px 0;row-gap:6px}
+ .languages{flex-basis:100%;justify-content:flex-end;border:0;padding:0;font-size:12px}
+}

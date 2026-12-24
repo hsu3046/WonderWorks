@@ -7,7 +7,7 @@ import {notices} from '../projects/gallery/scripts/notices.mjs';
 import {exercise,guidePath,skillPath} from '../projects/gallery/src/workshop.ts';
 import {escapeHTML} from '../projects/gallery/src/render.ts';
 import {projects,sourceFolder,sourceURL} from '../projects/gallery/src/catalog.ts';
-import {homePath,languages,locales,translate,untranslated} from '../projects/gallery/src/locale.ts';
+import {guidesPath,homePath,languages,locales,translate,untranslated} from '../projects/gallery/src/locale.ts';
 const root=resolve(import.meta.dirname,'../projects/gallery/dist'),html=await readFile(resolve(root,'index.html'),'utf8');
 // Lock the public order independently of the catalog so a merge cannot silently drop a work.
 const published = [
@@ -115,7 +115,8 @@ if (process.env.VERCEL || process.env.PUBLIC_SITE_URL) {
 }
 const url = path => new URL(path, home).href;
 const homes = languages.map(language => url(homePath(language)));
-const pages = [...homes, ...variants.map(v => url(v.path)),url('/make/'),...projects.map(p=>url(guidePath(p)))];
+const guides = languages.map(language => url(guidesPath(language)));
+const pages = [...homes, ...variants.map(v => url(v.path)), ...languages.flatMap(language => [guidesPath(language), ...projects.map(p => guidePath(p, language))].map(url))];
 const titles = new Set(), descriptions = new Set();
 function checkMetadata(page, canonical, image) {
  const head = page.match(/<head\b[^>]*>([\s\S]*?)<\/head>/i)?.[1];
@@ -139,7 +140,7 @@ function checkMetadata(page, canonical, image) {
  const entities = new Map(data['@graph'].map(entity => [entity['@type'], entity]));
  assert.equal(entities.get('WebSite')?.url, home);
  assert.equal(entities.get('Organization')?.name, 'AIB Inc.');
- if(entities.has('CollectionPage'))assert.equal(entities.get('CollectionPage').url, canonical===url('/make/')||homes.includes(canonical)?canonical:home);
+ if(entities.has('CollectionPage'))assert.equal(entities.get('CollectionPage').url, guides.includes(canonical)||homes.includes(canonical)?canonical:home);
  return entities;
 }
 const list = checkMetadata(html, home, '/media/og-wonderworks-v2.jpg').get('CollectionPage').mainEntity;
@@ -147,10 +148,14 @@ assert.deepEqual(list.itemListElement.map(item => item.url), projects.map(p => u
 
 const artifact = path => readFile(resolve(root, path), 'utf8');
 // Korean and Japanese pages hold the same works, links and filters as the English one.
+const checkAlternates = (page, path) => assert.deepEqual(
+ Array.from(page.matchAll(/<link rel="alternate" hreflang="([^"]+)" href="([^"]+)"/g), m => [m[1], m[2]]),
+ [...languages.map(language => [language, url(path(language))]), ['x-default', url(path('en'))]], path('en'));
+// A link into the guides leads to the guide in the same language.
 const facts = page => ({
  cards: Array.from(page.matchAll(/ id="project-([^"]+)"/g), m => m[1]),
  tags: Array.from(page.matchAll(/data-tag="([^"]+)"/g), m => m[1]),
- links: Array.from(page.replace(/<nav class="languages"[\s\S]*?<\/nav>/, '').matchAll(/<a\b[^>]* href="([^"]+)"/g), m => m[1]),
+ links: Array.from(page.replace(/<nav class="languages"[\s\S]*?<\/nav>/, '').matchAll(/<a\b[^>]* href="([^"]+)"/g), m => m[1].replace(/^\/(ko|ja)\//, '/')),
  media: Array.from(page.matchAll(/<(?:img|script|link rel="stylesheet")[^>]* (?:src|href)="([^"]+)"/g), m => m[1]),
  details: (page.match(/<dt>/g) ?? []).length,
 });
@@ -162,11 +167,11 @@ for (const language of languages) {
  for (const {title, subtitle, description} of translated) {
   for (const text of [title, subtitle, description]) assert.ok(page.includes(escapeHTML(text)), path + ' ' + text);
  }
- const alternates = Array.from(page.matchAll(/<link rel="alternate" hreflang="([^"]+)" href="([^"]+)"/g), m => [m[1], m[2]]);
- assert.deepEqual(alternates, [...languages.map((l, i) => [l, homes[i]]), ['x-default', home]], path);
+ checkAlternates(page, homePath);
  assert.equal((page.match(/aria-current="page"/g) ?? []).length, 1, path);
  if (language === 'en') continue;
  assert.deepEqual(facts(page), facts(html), path);
+ for (const project of projects) assert.ok(page.includes(`href="${guidePath(project, language)}"`), path + ' ' + project.id);
  const items = checkMetadata(page, url(path), '/media/og-wonderworks-v2.jpg').get('CollectionPage').mainEntity.itemListElement;
  assert.deepEqual(items.map(item => item.name), translated.map(project => project.title), path);
  const labels = Object.entries(locales[language].tags);
@@ -208,39 +213,47 @@ for (const p of projects) for (const v of p.variants) {
   if (!untranslated([p], language).length) assert.equal('#ww-description' in text, page.includes('id="ww-description"'), `${v.path} ${language} hint`);
  }
 }
-const learn=await artifact('make/index.html');
-const guides=checkMetadata(learn,url('/make/'),'/media/og-wonderworks-v2.jpg').get('CollectionPage').mainEntity;
-assert.equal(guides.numberOfItems,projects.length);
 assert.match(await artifact('.'+skillPath),/^---\nname: wonderworks-motion\ndescription:/);
-const bundle=await artifact('make/prompts.md');
 const prompts=new Set();
-for(const p of projects){
- const path=guidePath(p);
- const page=await artifact('.'+path);
- const {question,answer,text,prompts:steps}=exercise(p);
- const data=checkMetadata(page,url(path),p.image);
- const lesson=data.get('LearningResource');
- assert.equal(lesson.url,url(path));
- // Search engines ignore a film that the page describes but does not play.
- const graph=JSON.parse(page.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1])['@graph'];
- const films=graph.filter(entity=>entity['@type']==='VideoObject');
- assert.deepEqual(films.map(film=>film.contentUrl),p.variants.map(v=>url(v.movie)),path);
- assert.deepEqual(Array.from(page.matchAll(/<video [^>]*src="([^"]+)" poster="([^"]+)"/g),m=>[m[1],m[2]]),p.variants.map(v=>[v.movie,v.image]),path);
- for(const film of films){
-   assert.ok(film.name&&film.description&&/^PT[1-9]\d*S$/.test(film.duration)&&Number.isFinite(Date.parse(film.uploadDate)),path);
-   assert.ok(lesson.video.some(video=>video['@id']===film['@id']),path);
+for(const language of languages){
+ const folder=guidesPath(language),learn=await artifact('.'+folder+'index.html');
+ const index=checkMetadata(learn,url(folder),'/media/og-wonderworks-v2.jpg').get('CollectionPage').mainEntity;
+ assert.equal(index.numberOfItems,projects.length);
+ checkAlternates(learn,guidesPath);
+ const bundle=await artifact('.'+folder+'prompts.md');
+ for(const p of projects){
+  const path=guidePath(p,language),page=await artifact('.'+path);
+  const {question,answer,text,steps}=exercise(p,language);
+  const data=checkMetadata(page,url(path),p.image);
+  const lesson=data.get('LearningResource');
+  assert.equal(page.match(/<html lang="([^"]+)"/)[1],language,path);
+  assert.equal(lesson.inLanguage,language,path);
+  assert.equal(lesson.url,url(path));
+  checkAlternates(page,to=>guidePath(p,to));
+  // Search engines ignore a film that the page describes but does not play.
+  const graph=JSON.parse(page.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1])['@graph'];
+  const films=graph.filter(entity=>entity['@type']==='VideoObject');
+  assert.deepEqual(films.map(film=>film.contentUrl),p.variants.map(v=>url(v.movie)),path);
+  assert.deepEqual(Array.from(page.matchAll(/<video [^>]*src="([^"]+)" poster="([^"]+)"/g),m=>[m[1],m[2]]),p.variants.map(v=>[v.movie,v.image]),path);
+  for(const film of films){
+    assert.ok(film.name&&film.description&&/^PT[1-9]\d*S$/.test(film.duration)&&Number.isFinite(Date.parse(film.uploadDate)),path);
+    assert.ok(lesson.video.some(video=>video['@id']===film['@id']),path);
+  }
+  assert.equal(lesson.name,question);
+  assert.equal(lesson.description,answer);
+  assert.equal(data.get('WebPage').mainEntity['@id'],lesson['@id']);
+  assert.ok(learn.includes('href="'+path+'"'),path);
+  assert.ok(bundle.includes(text),path);
+  if(language==='en')assert.ok(llms.includes(url(path)),path);
+  assert.equal(await artifact('.'+folder+p.id+'.md'),text);
+  // A brace here is a placeholder that nothing filled.
+  assert.doesNotMatch(text,/[{}]|undefined/,path);
+  for(const href of [skillPath,sourceURL(p),...p.variants.map(v=>v.path)])assert.ok(page.includes('href="'+href+'"'),href);
+  assert.equal((page.match(/data-copy="/g)||[]).length,3);
+  for(const {prompt} of steps){assert.ok(page.includes(escapeHTML(prompt)),path);prompts.add(prompt);}
  }
- assert.equal(lesson.name,question);
- assert.equal(lesson.description,answer);
- assert.equal(data.get('WebPage').mainEntity['@id'],lesson['@id']);
- for(const doc of [learn,html])assert.ok(doc.includes('href="'+path+'"'),path);
- assert.ok(llms.includes(url(path))&&bundle.includes(text));
- assert.equal(await artifact('make/'+p.id+'.md'),text);
- for(const href of [skillPath,sourceURL(p),...p.variants.map(v=>v.path)])assert.ok(page.includes('href="'+href+'"'),href);
- assert.equal((page.match(/data-copy="/g)||[]).length,3);
- for(const step of steps){assert.ok(page.includes(escapeHTML(step)));prompts.add(step);}
 }
-assert.equal(prompts.size,projects.length*3);
+assert.equal(prompts.size,projects.length*3*languages.length,'Each language has its own prompts');
 // Include linked research pages and standalone companion documents in the link audit.
 for(const file of await readdir(resolve(root,'experiments'),{recursive:true})){
  if(!file.endsWith('.html'))continue;
@@ -254,7 +267,7 @@ const today = new Date(Date.now() + 864e5).toISOString().slice(0, 10);
 const changed = [...sitemap.matchAll(/<lastmod>([^<]+)<\/lastmod>/g)].map(match => match[1]);
 assert.equal(changed.length, pages.length, 'Each page has a date');
 for (const date of changed) assert.ok(/^\d{4}-\d\d-\d\d$/.test(date) && date <= today, date);
-assert.deepEqual([...sitemap.matchAll(/<video:content_loc>([^<]+)</g)].map(match => match[1]).sort(), variants.map(v => url(v.movie)).sort());
+assert.deepEqual([...sitemap.matchAll(/<video:content_loc>([^<]+)</g)].map(match => match[1]).sort(), languages.flatMap(() => variants.map(v => url(v.movie))).sort());
 assert.deepEqual([...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => match[1]), pages);
 assert.ok((await artifact('robots.txt')).includes(`Sitemap: ${url('/sitemap.xml')}`));
 for (const path of [
@@ -263,7 +276,7 @@ for (const path of [
 ]) {
  assert.match(await artifact(path), /<meta name="robots" content="noindex"/);
 }
-console.log(`Static SEO and asset checks passed for ${projects.length} works, ${variants.length} experiences, ${projects.length} prompt guides and ${pages.length} canonical pages.`);
+console.log(`Static SEO and asset checks passed for ${projects.length} works, ${variants.length} experiences, ${projects.length} prompt guides in ${languages.length} languages and ${pages.length} canonical pages.`);
 
 for(const path of ['/', ...projects.flatMap(p=>p.variants.map(v=>v.path))]){
  const document=path==='/'?html:await readFile(resolve(root,'.'+path),'utf8');
