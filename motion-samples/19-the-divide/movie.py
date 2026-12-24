@@ -46,13 +46,13 @@ def bake(folder):
     np.save(folder / "layout.npy", np.array([wide, tall, middle, beam_on_screen], "f4"))
 
 
-LINES = (("EVERYONE GOT THE SAME KEY.", 84, 140), ("NOT EVERYONE FOUND THE DOOR.", 238, 296))
+LINES = (("EVERYONE GOT THE SAME KEY.", 84, 140, 0.68), ("NOT EVERYONE FOUND THE DOOR.", 238, 296, 0.3))
 
 
 def frame(f):
     y = cv2.cvtColor(cv2.imread(str(work("19") / "card" / f"{f:04d}.png")), cv2.COLOR_BGR2RGB).astype("f4") / 255
-    for words, a, b in LINES:
-        if a <= f < b:
+    for words, a, b, dim in LINES:
+        if a - 6 <= f < b:
             run = fm.text("Barlow-Medium.ttf", words, 30, W / 2, H - 74, align=0.5, tracking=0.34)
             n = len(run.clusters)
 
@@ -61,9 +61,14 @@ def frame(f):
                     p = fm.smooth(f, a + 9 * i / n, a + 9 * i / n + 9) * (1 - fm.smooth(f, b - 9, b - 1))
                     c.drawPath(piece.path, fm.paint("#F6E7D2", 0.95 * p))
             top = fm.Surface(W, H).draw(draw)
-            soft = 2.2 * fm.blur(top[:, :, 3:], 16)
-            soft = soft if soft.ndim == 3 else soft[:, :, None]
-            y = fm.over(y * (1 - 0.72 * np.clip(soft, 0, 1)), top)
+            # The light passes behind the words, so the foot of the picture dims while they stand there.
+            here = fm.smooth(f, a - 6, a + 12) * (1 - fm.smooth(f, b - 12, b))
+            row = np.clip((np.arange(H)[:, None] - (H - 300)) / 210, 0, 1)
+            foot = dim * here * row * row * (3 - 2 * row)
+            near = np.clip(3.0 * fm.blur(top[:, :, 3], 6), 0, 1)
+            soft = (1 - (1 - foot) * (1 - 0.6 * near))[:, :, None]
+            warm = 1 - foot[:, :, None] * np.array([0.0, 0.22, 0.55], "f4")
+            y = fm.over(y * (1 - soft) * warm, top)
     return y
 
 
