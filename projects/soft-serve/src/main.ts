@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
-import {Vector2} from 'three';
+import {Vector2, type PerspectiveCamera} from 'three';
 import {createSound} from '../../shared/runtime/sound.ts';
 import {compose} from './audio.ts';
 import {fonts} from './label.ts';
@@ -12,7 +12,7 @@ import {thumbnails} from './thumbs.ts';
 import {Treat} from './treat.ts';
 
 const el = <T extends Element>(q: string): T => document.querySelector<T>(q)!;
-const stage = el<HTMLElement>('#stage'), canvas = el<HTMLCanvasElement>('#view'), hint = el<HTMLElement>('#hint'), pour = el<HTMLButtonElement>('#pour'), serve = el<HTMLButtonElement>('#serve');
+const stage = el<HTMLElement>('#stage'), canvas = el<HTMLCanvasElement>('#view'), tip = el<HTMLElement>('#tip'), pour = el<HTMLButtonElement>('#pour'), serve = el<HTMLButtonElement>('#serve');
 const card = el<HTMLElement>('#card'), bar = el<HTMLElement>('#bar'), words = el<HTMLInputElement>('#words'), melt = el<HTMLInputElement>('#melt'), wipe = el<HTMLElement>('#wipe');
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 const GROUPS: readonly {kind: Kind; name: string; key: string}[] = [{kind: 'flavor', name: 'Flavors', key: 'f'}, {kind: 'container', name: 'Cones', key: 'c'}, {kind: 'topping', name: 'Toppings', key: 't'}, {kind: 'sauce', name: 'Sauces', key: 's'}];
@@ -30,6 +30,12 @@ async function open(): Promise<void> {
   settings();
 
   // Size
+  /** Fit a view between what covers its top and bottom. The scene goes on underneath. */
+  function fit(camera: PerspectiveCamera, w: number, h: number, top: number, bottom: number): void {
+    camera.aspect = w / (h - top - bottom);
+    if (top + bottom) camera.setViewOffset(w, h - top - bottom, 0, -top, w, h); else camera.clearViewOffset();
+    camera.updateProjectionMatrix();
+  }
   let narrow = false;
   function resize(): void {
     narrow = innerWidth < innerHeight * 1.12;
@@ -40,9 +46,10 @@ async function open(): Promise<void> {
     if (!w || !h) return;
     renderer!.setPixelRatio(Math.min(2, devicePixelRatio));
     renderer!.setSize(w, h, false);
-    shop.camera.aspect = w / h;
-    shop.camera.updateProjectionMatrix();
-    poster.frame(w, h, !narrow && scene === 'poster' && card.offsetHeight ? Math.min(h * .3, innerHeight - card.getBoundingClientRect().top) : 0);
+    // The gallery prints its name and links in the corner. Leave most of that height free.
+    const corner = document.querySelector('#ww-signature')?.getBoundingClientRect().bottom ?? 0, top = Math.min(h * .12, corner * .52);
+    fit(shop.camera, w, h, narrow ? top : 0, 0);
+    fit(poster.camera, w, h, top, !narrow && scene === 'poster' && card.offsetHeight ? Math.min(h * .3, innerHeight - card.getBoundingClientRect().top) : 0);
     if (narrow) makeThumbs();
   }
 
@@ -396,7 +403,7 @@ async function open(): Promise<void> {
 
     mark();
     const text = moving ? '' : advice(dt);
-    if (hint.textContent !== text) hint.textContent = text;
+    if (tip.textContent !== text) tip.textContent = text;
     pour.style.setProperty('--full', String(Math.min(1, treat.pile.count / 760)));
     const off = !canServe();
     if (serve.disabled !== off) serve.disabled = off;

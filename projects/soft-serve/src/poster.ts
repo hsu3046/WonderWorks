@@ -289,14 +289,6 @@ export class Poster {
     map.needsUpdate = true;
   }
 
-  /** Compose for the part of the canvas above the controls. The paper goes on underneath them. */
-  frame(width: number, height: number, covered: number): void {
-    const {camera} = this;
-    camera.aspect = width / (height - covered);
-    if (covered) camera.setViewOffset(width, height - covered, 0, 0, width, height); else camera.clearViewOffset();
-    camera.updateProjectionMatrix();
-  }
-
   /** Lay out for a shape of paper. */
   private arrange(): void {
     const {camera, stickers} = this, half = Math.tan(camera.fov * Math.PI / 360), {aspect} = camera;
@@ -311,7 +303,7 @@ export class Poster {
     this.words.scale.set(box, box / a, 1);
     this.words.position.y = -.6;
     this.printWords();
-    const x = Math.min(high * aspect * .74, 14), y = high * .6, spots: [number, number][] = [[-x, y * .92], [x * .98, y * .2], [-x * .94, -y * 1.02]];
+    const x = Math.min(high * aspect * .74, 14), y = high * .6, spots: [number, number][] = [[x * 1.02, y * 1.02], [-x, y * .16], [x * .9, -y * 1.02]];
     stickers.forEach((s, i) => { if (!s.moved) s.at.set(...spots[i]).multiplyScalar((far - FACE) / far); });
   }
 

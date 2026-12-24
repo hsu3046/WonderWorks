@@ -58,7 +58,7 @@ export async function direct(id,page,wait){
  }
  case 'soft-serve': {
    await page.waitForSelector('#stage[data-ready]',{timeout:60000});
-   await hide('#bar,#hint,#tray,#ww-signature,#ww-signature *,#ww-sound');
+   await hide('#bar,#tip,#tray,#ww-signature,#ww-signature *,#ww-sound');
    // Without its controls the poster fills the whole frame.
    await page.addStyleTag({content:'#card{display:none!important}'});
    // Let the poster's shaders compile before the film starts.

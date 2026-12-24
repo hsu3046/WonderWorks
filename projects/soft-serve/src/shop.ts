@@ -377,7 +377,7 @@ export class Shop {
   private look(dt: number): void {
     const {aim, camera, orbit, narrow} = this, {pile} = this.treat, tool = this.tool;
     const busy = pile.busy || (this.held && this.started), dressing = !!tool && tool.item.kind !== 'container' && tool.mode !== 'back' && (tool.pouring || tool.mode === 'auto');
-    let y = narrow ? 24 : 23.6, high = narrow ? 23 : 27, wide = narrow ? 14.5 : 49, yaw = 0, pitch = .058, z = 0;
+    let y = narrow ? 26 : 23.6, high = narrow ? 23 : 27, wide = narrow ? 14.5 : 49, yaw = 0, pitch = .058, z = 0;
     if (narrow && this.out > .5) { y = 20; high = 19; z = 8; }
     if (!this.calm && (busy || dressing)) {
       if (busy) { y = 21.5; high = narrow ? 17.5 : 18.5; wide = narrow ? 11 : 22; yaw = .05; pitch = .09; }
