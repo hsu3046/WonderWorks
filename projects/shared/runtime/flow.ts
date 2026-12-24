@@ -23,9 +23,10 @@ export function pass(fragmentShader: string, uniforms: Record<string, IUniform>)
 export class Passes {
   private readonly quad = new FullScreenQuad();
   constructor(readonly renderer: WebGLRenderer) {}
-  draw(material: ShaderMaterial, target: WebGLRenderTarget | null): void {
+  /** `slice` picks one layer of a target that has depth. */
+  draw(material: ShaderMaterial, target: WebGLRenderTarget | null, slice = 0): void {
     const before = this.renderer.getRenderTarget();
-    this.renderer.setRenderTarget(target);
+    this.renderer.setRenderTarget(target, slice);
     this.quad.material = material;
     this.quad.render(this.renderer);
     this.renderer.setRenderTarget(before);

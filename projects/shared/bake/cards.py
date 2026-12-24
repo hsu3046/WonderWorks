@@ -97,7 +97,8 @@ def shoot(objects, view, box, size, margin=1.04):
         centre = right * right.dot(centre) + up * up.dot(centre)
     depth = points @ np.array(back)
     camera = bpy.data.objects.new('c', bpy.data.cameras.new('c'))
-    camera.data.type, camera.data.ortho_scale, camera.data.clip_end = 'ORTHO', scale, 100
+    # Blender measures the longer side of the picture, `scale` its width.
+    camera.data.type, camera.data.ortho_scale, camera.data.clip_end = 'ORTHO', scale * max(1, size[1] / size[0]), 100
     camera.matrix_world = Matrix.Translation(centre + back * (float(depth.max()) + 5)) @ Matrix((right, up, back)).transposed().to_4x4()
     bpy.context.collection.objects.link(camera)
     scene = bpy.context.scene
