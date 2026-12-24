@@ -23,8 +23,24 @@ const query = new URLSearchParams(location.search);
 const { clamp, degToRad, radToDeg } = MathUtils;
 const paused = () => document.hidden || document.querySelector<HTMLDialogElement>('#ww-guide')?.open === true;
 
+let stopped = false;
+/** Say what went wrong. Files still on their way must not write over it. */
+function stop(message: string) {
+  if (stopped) return;
+  stopped = true;
+  loading.hidden = false;
+  loading.classList.remove('gone');
+  // The gallery covers its loading screen with a picture and lifts it for this class.
+  loading.classList.add('error');
+  status.textContent = message;
+}
+
 async function start() {
   const renderer = new WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false });
+  canvas.addEventListener('webglcontextlost', (e) => {
+    e.preventDefault();
+    stop('The graphics connection was lost. Reload the page to go on.');
+  });
   if (!renderer.extensions.has('EXT_color_buffer_float')) throw new Error('This device cannot draw into a wide-range picture.');
   renderer.toneMapping = NoToneMapping;
   // Every pass covers the whole picture, so clearing colours first would be wasted.
@@ -34,7 +50,7 @@ async function start() {
   const render = darkroom(renderer, camera);
   setClock(DUSK);
   const { scene, mirror, pixels, walk } = await buildWorld(renderer, render.samples, Math.min(innerWidth, innerHeight) <= 650, (share) => {
-    status.textContent = share < 1 ? `Loading the lane… ${Math.round(share * 100)}%` : 'Lighting the lane…';
+    if (!stopped) status.textContent = share < 1 ? `Loading the lane… ${Math.round(share * 100)}%` : 'Lighting the lane…';
   });
 
   let x = 0,
@@ -46,7 +62,7 @@ async function start() {
     zoom = 1;
   let index = 0,
     changed = true,
-    lost = false,
+    frozen = false,
     before = 0,
     drawn = 0,
     walked = 0;
@@ -187,7 +203,7 @@ async function start() {
     requestAnimationFrame(frame);
     const dt = before ? Math.min(0.1, (now - before) / 1000) : 0;
     before = now;
-    if (lost || paused()) {
+    if (stopped || frozen || paused()) {
       before = 0;
       return;
     }
@@ -307,13 +323,6 @@ async function start() {
     });
   new ResizeObserver(resize).observe(canvas);
   still.addEventListener('change', () => (changed = true));
-  canvas.addEventListener('webglcontextlost', (e) => {
-    e.preventDefault();
-    lost = true;
-    loading.hidden = false;
-    loading.classList.remove('gone');
-    status.textContent = 'The graphics connection was lost. Reload the page to go on.';
-  });
 
   views.forEach((v, i) => {
     const button = document.createElement('button');
@@ -343,11 +352,12 @@ async function start() {
   mirror.now();
   render(scene);
   await settled(renderer.getContext() as WebGL2RenderingContext);
+  if (stopped) return;
   bar.hidden = false;
   loading.classList.add('gone');
   // The gallery shows its speaker once this is closed for good, so close it after the fade.
   setTimeout(() => {
-    if (!lost) loading.hidden = true;
+    if (!stopped) loading.hidden = true;
   }, 500);
   document.body.dataset.ready = '';
   if (import.meta.env.DEV)
@@ -362,7 +372,7 @@ async function start() {
         photo(R: number[][], C: number[], f: number, h: number, minutes: number) {
           setMinutes(minutes);
           mirror.now();
-          lost = true;
+          frozen = true;
           resize();
           camera.position.set(C[0], C[2], -C[1]);
           const turn = (r: number[]) => new Vector3(r[0], r[2], -r[1]);
@@ -381,6 +391,5 @@ async function start() {
 
 start().catch((error: unknown) => {
   console.error(error);
-  loading.classList.remove('gone');
-  status.textContent = 'The lane could not be opened. Reload in a recent version of Chrome, Safari, Edge or Firefox.';
+  stop('The lane could not be opened. Reload in a recent version of Chrome, Safari, Edge or Firefox.');
 });
