@@ -63,12 +63,16 @@ export class Water {
         vProbe=probe;
         vec2 p=position.xz,uv=riverUv(probe),a,b;float w;
         vec4 water=textureLod(tWater,uv,0.),foam=textureLod(tFoam,uv,0.);
+        // The mesh is coarser than the solver, so it needs the level round about and not at one point.
+        const float o=.085;
+        float level=(water.x*2.+textureLod(tWater,riverUv(probe+vec2(o,0)),0.).x+textureLod(tWater,riverUv(probe-vec2(o,0)),0.).x
+          +textureLod(tWater,riverUv(probe+vec2(0,o)),0.).x+textureLod(tWater,riverUv(probe-vec2(0,o)),0.).x)/6.;
         ride(p,water.yz,a,b,w);
         // Broken water heaves. The solver sees only its average height.
         float heave=mix(textureLod(tChop,a/5.3,4.).a,textureLod(tChop,b/5.3,4.).a,w);
         float still=textureLod(tRipple,p/7.1+vec2(0.,uTime*.012),3.5).a;
         float quick=length(water.yz),deep=smoothstep(.02,.3,water.w);
-        float y=water.x+deep*(heave*(.012+.085*foam.a)+still*.013*min(quick,3.));
+        float y=level+deep*(heave*(.012+.085*foam.a)+still*.013*min(quick,3.));
         vPlace=vec3(p.x,y,p.y);
         gl_Position=projectionMatrix*viewMatrix*vec4(vPlace,1.);
       }`,
@@ -91,19 +95,20 @@ export class Water {
         vec2 p=vPlace.xz,uv=riverUv(vProbe),screen=gl_FragCoord.xy/uScreen;
         vec3 v=normalize(cameraPosition-vPlace);
         vec4 water=texture(tWater,uv),foam=texture(tFoam,uv),incline=texture(tSlope,uv);
+        if(water.w<-.4)discard;
         vec2 speed=water.yz,a,b;float w,quick=length(speed);
         ride(p,speed,a,b,w);
         float gust=gustAt(p),blow=uWind.z*gust;
         // Slopes add up; what is too fine to draw at this distance adds to the roughness instead.
-        vec2 slope=incline.xy*.85;float lost=.0014+.00045*blow;
+        vec2 slope=incline.xy*.42;float lost=.0026+.0004*blow+.03*foam.a+.006*foam.g;
         vec4 s;float k;
         float calm=smoothstep(.03,.25,water.w);
         vec4 broad=mix(texture(tRipple,a/3.3),texture(tRipple,b/3.3),w);
-        k=(.045+.05*min(quick,3.))*calm;slope+=broad.xy*k;lost+=k*k*max(0.,broad.z-dot(broad.xy,broad.xy));
-        s=mix(texture(tRipple,a.yx/1.27+.3),texture(tRipple,b.yx/1.27+.3),w);
-        k=(.03+.035*min(quick,3.))*calm;slope+=s.yx*k;lost+=k*k*max(0.,s.z-dot(s.xy,s.xy));
+        k=(.008+.012*min(quick,3.))*calm;slope+=broad.xy*k;lost+=k*k*max(0.,broad.z-dot(broad.xy,broad.xy));
+        s=mix(texture(tRipple,a.yx/.58+.3),texture(tRipple,b.yx/.58+.3),w);
+        k=(.020+.013*min(quick,3.))*calm;slope+=s.yx*k;lost+=k*k*max(0.,s.z-dot(s.xy,s.xy));
         vec4 broken=mix(texture(tChop,a/2.6),texture(tChop,b/2.6),w);
-        k=.04*smoothstep(1.,2.6,quick)+.34*foam.a+.05*foam.r;slope+=broken.xy*k;lost+=k*k*max(0.,broken.z-dot(broken.xy,broken.xy));
+        k=.03*smoothstep(1.2,2.8,quick)+.30*foam.a+.05*foam.r;slope+=broken.xy*k;lost+=k*k*max(0.,broken.z-dot(broken.xy,broken.xy));
         // Wind writes its own ripples, finer and only where a gust touches down.
         vec2 along=vec2(dot(p,uWind.xy),dot(p,vec2(-uWind.y,uWind.x)));
         s=texture(tRipple,vec2(along.x-uTime*(.25+.05*uWind.z),along.y*.62)/1.05);
@@ -127,25 +132,28 @@ export class Water {
         float seen=moonSeen(vPlace,vec3(0,1,0)),down=max(uMoonDir.y,0.);
         vec3 sky=skyLight(vec3(0,1,0)),lit=uMoonLight*down*seen+sky;
         vec3 keep=exp(-vec3(1.55,1.02,.98)*(path+max(0.,vPlace.y-bed.y)*.7));
-        vec3 milk=lit*mix(vec3(.010,.017,.019),vec3(.20,.27,.29),clamp(foam.g*.8,0.,.75));
+        vec3 milk=lit*mix(vec3(.058,.076,.088),vec3(.22,.28,.30),clamp(foam.g*.8,0.,.75));
         vec3 body=below*keep+milk*(1.-keep*mix(1.,.3,foam.g));
 
         // Off the surface.
-        float nv=max(dot(n,v),.03),f=fresnel(nv);
+        float nv=max(dot(n,v),.03),f=.04+.96*pow(1.-nv,3.1);
         vec3 r=reflect(-v,n);r.y=max(r.y,.015);r=normalize(r);
-        vec3 mirror=around(vPlace,r,clamp(log2(1.+lost*160.),0.,5.));
+        // Gaps between the leaves let some sky through, which the small cube picture has lost.
+        vec3 mirror=mix(around(vPlace,r,clamp(log2(1.+lost*160.),0.,5.)),skyAt(r),.5);
         vec3 h=normalize(v+uMoonDir);
-        vec3 spark=uMoonGlint*3.14159*seen*fresnel(dot(v,h))*glint(n,v,uMoonDir,lost);
-        vec3 c=mix(body,mirror,f)+min(spark,vec3(24.));
+        // A wide soft lobe for ripples too small to see, and hard points where one of them faces the moon.
+        vec3 spark=uMoonGlint*3.14159*seen*fresnel(dot(v,h))*(.26*glint(n,v,uMoonDir,lost)+.09*glint(n,v,uMoonDir,lost*.14));
+        spark/=1.+max(spark.r,max(spark.g,spark.b))*.35;
+        vec3 c=mix(body,mirror,f)+spark;
 
         // Foam: a lace of bubbles that thins into streaks.
         float fine=mix(texture(tChop,a/.93+.4).a,texture(tChop,b/.93+.4).a,w);
         float lace=broken.a*.26+fine*.22+broad.a*.07;
-        float cover=smoothstep(.36,.86,foam.r*1.02+lace*(.55+.45*foam.r)-.06);
+        float cover=smoothstep(.30,.98,foam.r*1.02+lace*(.55+.45*foam.r)-.06);
         cover=max(cover*.93,.30*smoothstep(.12,.5,foam.r)*smoothstep(-.4,1.6,fine+broken.a*.6));
         vec3 m=normalize(vec3(-slope.x*.8-.10*broken.x,1.,-slope.y*.8-.10*broken.y));
         float grain=.80+.13*fine;
-        vec3 froth=vec3(.74,.77,.80)*grain*(uMoonLight*seen*(.75*max(dot(m,uMoonDir),0.)+.16)+skyLight(m)*1.1);
+        vec3 froth=vec3(.66,.71,.78)*grain*(uMoonLight*seen*(.75*max(dot(m,uMoonDir),0.)+.16)+skyLight(m)*1.1);
         c=mix(c,froth,cover);
 
         // Where the water thins to nothing it lets the ground through.

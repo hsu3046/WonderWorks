@@ -65,7 +65,8 @@ vec3 solid(vec3 p,vec3 n,vec3 v,vec3 albedo,float gloss,float a2,float open){
   if(gloss>.01){
     vec3 r=reflect(-v,n);r.y=abs(r.y);
     vec3 h=normalize(v+uMoonDir);
-    c+=gloss*(uMoonGlint*3.14159*seen*fresnel(dot(v,h))*glint(n,v,uMoonDir,a2)*step(0.,nl)+skyAt(r)*fresnel(dot(n,v))*open);
+    vec3 spark=uMoonGlint*3.14159*seen*fresnel(dot(v,h))*glint(n,v,uMoonDir,a2)*step(0.,nl);
+    c+=gloss*(.55*spark/(1.+spark.r)+skyAt(r)*fresnel(dot(n,v))*open);
   }
   return c;
 }
@@ -80,8 +81,8 @@ const tint = (stops: [number, number, number, number][], at: number): Color => {
 
 export class Light {
   /** Degrees above the horizon, degrees around it, and the lit part from 0 to 1. */
-  height = 34;
-  bearing = 139;
+  height = 37;
+  bearing = 136;
   phase = 1;
   readonly uniforms = {
     uMoonDir: {value: new Vector3(0, 1, 0)}, uMoonLight: {value: new Color()}, uMoonGlint: {value: new Color()}, uSkyUp: {value: new Color()}, uSkySide: {value: new Color()},
@@ -104,16 +105,16 @@ export class Light {
   aim(): void {
     const up = this.height * Math.PI / 180, round = this.bearing * Math.PI / 180, {uMoonDir, uMoonLight, uMoonGlint, uSkyUp, uSkySide} = this.uniforms;
     uMoonDir.value.set(Math.cos(round) * Math.cos(up), Math.sin(up), Math.sin(round) * Math.cos(up));
-    const colour = tint([[3, 1, .22, .08], [12, 1, .38, .23], [26, 1, .52, .42], [38, 1, .66, .58], [52, .98, .86, .82], [72, .86, .93, 1]], this.height);
+    const colour = tint([[3, 1, .15, .04], [12, 1, .25, .13], [26, 1, .19, .14], [38, 1, .23, .19], [54, .98, .80, .74], [72, .86, .93, 1]], this.height);
     // A half moon gives far less than half the light, because its craters fill with shadow.
     const strength = (.12 + .88 * this.phase ** 1.7) * mix(.42, 1, smooth(3, 40, this.height));
     // Mirrored light is bright enough to keep its colour. What it falls on looks paler to the eye.
-    uMoonGlint.value.copy(colour).multiplyScalar(1.15 * strength);
+    uMoonGlint.value.copy(colour).multiplyScalar(1.25 * strength);
     const pale = colour.r * .3 + colour.g * .5 + colour.b * .2;
-    uMoonLight.value.setRGB(mix(pale, colour.r, .34), mix(pale * 1.01, colour.g, .34), mix(pale * 1.08, colour.b, .34)).multiplyScalar(1.15 * strength);
+    uMoonLight.value.setRGB(mix(pale, colour.r, .26), mix(pale * 1.01, colour.g, .26), mix(pale * 1.08, colour.b, .26)).multiplyScalar(.95 * strength);
     const glow = .35 + .65 * strength;
-    uSkyUp.value.setRGB(.046, .062, .088).multiplyScalar(glow);
-    uSkySide.value.setRGB(.088, .108, .138).multiplyScalar(glow).add(colour.multiplyScalar(.018 * strength * smooth(45, 8, this.height)));
+    uSkyUp.value.setRGB(.060, .090, .134).multiplyScalar(glow);
+    uSkySide.value.setRGB(.112, .156, .206).multiplyScalar(glow).add(colour.multiplyScalar(.018 * strength * smooth(45, 8, this.height)));
   }
 
   /** Draw the shadow map: the scene from the moon. */

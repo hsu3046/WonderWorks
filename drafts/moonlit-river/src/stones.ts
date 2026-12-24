@@ -40,7 +40,7 @@ void main(){
   float wet=smoothstep(.16,-.05,vPlace.y-level-.12*patchy-.55*churn);
   // Moss keeps to the tops, clear of the water.
   float moss=smoothstep(.45,.85,n.y+.35*(patchy-.5))*smoothstep(.25,.7,vPlace.y-level)*.55;
-  albedo=mix(mix(vec3(dot(albedo,vec3(.3,.5,.2))),albedo,.5)*vec3(.52,.53,.55),vec3(.035,.05,.018)*(.6+.8*patchy),moss);
+  albedo=mix(mix(vec3(dot(albedo,vec3(.3,.5,.2))),albedo,.5)*vec3(.72,.74,.78),vec3(.035,.05,.018)*(.6+.8*patchy),moss);
   albedo*=mix(1.,.38,wet);
   float open=.45+.55*smoothstep(-.6,.7,n.y);
   result=vec4(solid(vPlace,m,v,albedo,wet*.9,.035,open),1.);

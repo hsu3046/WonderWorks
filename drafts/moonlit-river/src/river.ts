@@ -4,15 +4,15 @@
 import {HalfFloatType, LinearFilter, RGBAFormat, Vector4, WebGLRenderTarget, type IUniform, type ShaderMaterial} from 'three';
 import {Flow, flowGLSL, pass, type Passes} from '../runtime/flow';
 import {windGLSL, type Wind} from '../runtime/wind';
-import {CELL, COLUMNS, LENGTH, ROWS, WIDTH, fall, ground, middle, half} from './land';
+import {CELL, COLUMNS, LENGTH, ROWS, WIDTH, fall, ground, middle, half, sandbar} from './land';
 
 const STEP = 1 / 240, SOURCE = -LENGTH / 2;
 
 /** Reads the river anywhere in the scene. */
 export const riverGLSL = /* glsl */`
-uniform sampler2D tWater; // level, speed x, speed z, depth
+uniform sampler2D tWater; // level, speed x, speed z, and depth, or how far away the water is as a negative number
 uniform sampler2D tFoam; // foam on the surface, air under it, wet ground, churn
-uniform sampler2D tSlope; // slope x and z of the level, speed at which it rises, breaking
+uniform sampler2D tSlope; // slope x and z of the level, curl, how hard the current is squeezed
 const vec2 RIVER_SIZE=vec2(${LENGTH.toFixed(4)},${WIDTH.toFixed(4)});
 vec2 riverUv(vec2 p){return p/RIVER_SIZE+.5;}
 `;
@@ -24,13 +24,14 @@ export class River {
   current = 1;
   private readonly push = {uTime: {value: 0}, uInflow: {value: new Vector4()}, uSwell: {value: 0},
     uTouch: {value: new Vector4(0, 0, 1, 0)}, uTouchPush: {value: new Vector4()}};
-  private readonly water: WebGLRenderTarget;
+  private readonly water: [WebGLRenderTarget, WebGLRenderTarget];
   private readonly slope: WebGLRenderTarget;
   private readonly foam: [WebGLRenderTarget, WebGLRenderTarget];
   private readonly show: ShaderMaterial;
   private readonly incline: ShaderMaterial;
   private readonly froth: ShaderMaterial;
   private readonly frothTime = {value: 0};
+  private readonly before: IUniform = {value: null};
   private readonly natural: Float32Array;
   private arriving = 1;
 
@@ -70,35 +71,36 @@ export class River {
       this.natural[k] = ground((i + .5 - COLUMNS / 2) * CELL, (j + .5 - ROWS / 2) * CELL);
     this.flow.bed.set(this.natural);
     const make = () => new WebGLRenderTarget(COLUMNS, ROWS, {type: HalfFloatType, format: RGBAFormat, minFilter: LinearFilter, magFilter: LinearFilter, depthBuffer: false});
-    this.water = make();
+    this.water = [make(), make()];
     this.slope = make();
     this.foam = [make(), make()];
-    this.uniforms = {tWater: {value: this.water.texture}, tFoam: {value: this.foam[0].texture}, tSlope: {value: this.slope.texture}};
+    this.uniforms = {tWater: {value: this.water[0].texture}, tFoam: {value: this.foam[0].texture}, tSlope: {value: this.slope.texture}};
     const head = flowGLSL + 'in vec2 vUv;out vec4 result;\n';
-    // Carry the level a little way under the banks and rocks, so that the drawn surface meets them
-    // along a clean line instead of ending on the edge of a cell.
+    // Carry the level on under the banks and rocks, a cell further each time, so that the drawn
+    // surface meets them along a clean line instead of ending on the edge of a cell.
     this.show = pass(head + /* glsl */`
+    uniform sampler2D tBefore;
     void main(){
       ivec2 c=ivec2(gl_FragCoord.xy);
       vec4 s=cellAt(c);
       vec2 speed=.5*(s.yz+vec2(cellAt(c-ivec2(1,0)).y,cellAt(c-ivec2(0,1)).z));
-      float bed=bedAt(c),level=bed+s.x;
+      float bed=bedAt(c),level=bed+s.x,depth=s.x;
       if(s.x<.012){
-        float sum=0.,weight=0.;
-        for(int k=0;k<32;k++){
-          float r=k<8?1.:k<16?2.:k<24?4.:8.,a=float(k%8)*.7853982;
-          ivec2 o=c+ivec2(round(r*vec2(cos(a),sin(a))));
-          vec4 n=cellAt(o);
-          if(n.x<.012)continue;
-          float g=1./(r*r*r);
-          sum+=g*(n.x+bedAt(o));weight+=g;
+        float sum=0.,weight=0.,most=-99.,nearest=-3.;
+        for(int k=0;k<8;k++){
+          float a=float(k)*.7853982;
+          ivec2 o=clamp(c+ivec2(round(1.42*vec2(cos(a),sin(a)))),ivec2(0),ivec2(uCells)-1);
+          vec2 there=texelFetch(tBefore,o,0).xw;float near=there.x;
+          nearest=max(nearest,min(there.y,0.));
+          if(cellAt(o).x>.012){sum+=near;weight++;}
+          most=max(most,near);
         }
-        level=weight>0.?sum/weight:bed-.6;
+        level=max(weight>0.?sum/weight:most-${(CELL * .2).toFixed(5)},bed-1.5);
         if(level>bed)level=mix(level,bed,.85);
-        speed=vec2(0);
+        speed=vec2(0);depth=max(nearest-${(CELL * 1.2).toFixed(5)},-3.);
       }
-      result=vec4(level,speed,s.x);
-    }`, this.flow.uniforms);
+      result=vec4(level,speed,depth);
+    }`, {...this.flow.uniforms, tBefore: this.before});
     this.incline = pass(/* glsl */`
     precision highp float;precision highp sampler2D;
     uniform sampler2D tWater;in vec2 vUv;out vec4 result;
@@ -133,13 +135,13 @@ export class River {
       float speed=length(water.yz),depth=water.w,wet=step(.012,depth);
       // Froude's number: above one the water outruns its own waves, and has to break to slow down.
       float quick=speed/sqrt(9.81*max(depth,.04));
-      float jump=max(0.,slope.w-.7)*speed*smoothstep(.1,.3,depth);
+      float jump=max(0.,slope.w-.5)*speed*smoothstep(.1,.3,depth);
       float steep=smoothstep(.22,.6,length(slope.xy))*smoothstep(.7,2.2,speed);
       float shear=smoothstep(3.5,10.,abs(slope.z))*smoothstep(.8,2.,speed);
-      float broken=jump*.95+steep*1.3+shear*.10+smoothstep(1.4,2.2,quick)*smoothstep(1.6,3.,speed)*smoothstep(.05,.2,depth)*.16;
+      float broken=jump*1.0+steep*1.2+shear*.05+smoothstep(1.4,2.2,quick)*smoothstep(1.6,3.,speed)*smoothstep(.05,.2,depth)*.16;
       broken=max(0.,broken-.16)*smoothstep(.02,.07,vUv.x);
       float churn=mix(old.a,min(broken*.5,1.),1.-exp(-uSeconds*3.));
-      float foam=(old.r+uSeconds*broken*2.6*(1.15-old.r))*exp(-uSeconds*(1.05+.5*smoothstep(.9,.2,speed)));
+      float foam=(old.r+uSeconds*broken*3.6*(1.15-old.r))*exp(-uSeconds*(.22+1.7*old.r+.5*smoothstep(.9,.2,speed)));
       float air=(old.g+uSeconds*broken*1.5*(1.-old.g))*exp(-uSeconds*.8);
       float damp=max(depth>.012?1.:0.,here.b-uSeconds*.025);
       result=vec4(clamp(foam,0.,1.2)*wet,clamp(air,0.,1.)*wet,damp,churn*wet);
@@ -158,7 +160,7 @@ export class River {
 
   private arrive(amount: number): void {
     // Manning's formula for a wide channel gives the depth and speed that belong to this much water.
-    const depth = .74 * amount ** .6, speed = 1.75 * amount ** .4;
+    const depth = .8 * amount ** .6, speed = 1.35 * amount ** .4;
     this.push.uInflow.value.set(fall(SOURCE) + .02 + depth - .62, speed, middle(SOURCE), half(SOURCE));
   }
 
@@ -167,7 +169,7 @@ export class River {
     const state = new Float32Array(COLUMNS * ROWS * 4), {bed} = this.flow;
     for (let j = 0, k = 0; j < ROWS; j++) for (let i = 0; i < COLUMNS; i++, k++) {
       const x = (i + .5 - COLUMNS / 2) * CELL, z = (j + .5 - ROWS / 2) * CELL;
-      const depth = Math.max(0, fall(x) + .1 - bed[k]!) * (z > middle(x) - half(x) - 2 ? 1 : 0);
+      const depth = Math.max(0, fall(x) + .1 - bed[k]!) * (z > middle(x) - half(x) - 2 && sandbar(x, z) < .12 ? 1 : 0);
       state[k * 4] = depth;
       state[k * 4 + 1] = depth > .05 ? 1.7 * Math.min(1, depth / .5) : 0;
     }
@@ -185,7 +187,10 @@ export class River {
     this.arrive(this.arriving);
     this.push.uSwell.value = seconds ? .6 * Math.log(this.arriving / before) / seconds : 0;
     this.flow.update(seconds);
-    this.passes.draw(this.show, this.water);
+    this.before.value = this.water[0].texture;
+    this.passes.draw(this.show, this.water[1]);
+    this.water.reverse();
+    this.uniforms.tWater.value = this.water[0].texture;
     this.passes.draw(this.incline, this.slope);
     this.frothTime.value = seconds;
     this.uniforms.tFoam.value = this.foam[0].texture;
@@ -196,7 +201,7 @@ export class River {
 
   dispose(): void {
     this.flow.dispose();
-    for (const target of [this.water, this.slope, ...this.foam]) target.dispose();
+    for (const target of [...this.water, this.slope, ...this.foam]) target.dispose();
     for (const material of [this.show, this.incline, this.froth]) material.dispose();
   }
 }

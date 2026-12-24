@@ -39,7 +39,14 @@ export class Sky {
           vec3 tint=uMoonLight/max(max(uMoonLight.r,uMoonLight.g),max(uMoonLight.b,1e-4));
           c=mix(c,tint*ground*(5.5*lit+.03),smoothstep(1.05,.95,r2));
         }
+        // Hills far beyond the forest close the valley.
+        float bearing=atan(d.z,d.x);
         c=mix(c,uSkySide*1.1+uMoonLight*(.02+.35*pow(max(dot(d,uMoonDir),0.),60.)),cloud*.62);
+        for(int i=0;i<3;i++){
+          float k=float(i),ridge=.115-.03*k+.075*(windNoise(vec2(bearing*(2.2+k)+k*7.,k*3.))-.5)+.02*(windNoise(vec2(bearing*(13.+5.*k),k))-.5)+.005*windNoise(vec2(bearing*160.,k));
+          vec3 hill=mix(uSkySide*.62+uMoonLight*.010,vec3(.012,.017,.018),.25+.28*k);
+          c=mix(c,hill,smoothstep(.0015,-.0015,d.y-ridge));
+        }
         result=vec4(c,1.);
       }`,
     });

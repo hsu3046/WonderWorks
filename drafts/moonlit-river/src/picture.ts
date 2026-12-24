@@ -13,7 +13,7 @@ const LEVELS = 6;
 export class Picture {
   readonly solid = new Scene();
   readonly wet = new Scene();
-  exposure = 1;
+  exposure = 1.45;
   private readonly target: WebGLRenderTarget;
   private readonly glow: WebGLRenderTarget[] = [];
   private readonly copy: ShaderMaterial;
@@ -43,7 +43,7 @@ export class Picture {
       c*=exposure*(1.-.42*smoothstep(.25,.95,length(q)));
       // Dim light reaches only the rods of the eye: it loses its colour and drifts towards blue.
       float dim=dot(c,vec3(.12,.60,.28)),day=smoothstep(.0,.36,dot(c,vec3(.2126,.7152,.0722)));
-      c=mix(mix(c,dim*vec3(.88,.99,1.16),.5),c,day);
+      c=mix(mix(c,dim*vec3(.86,1.,1.16),.66),c,day);
       // A film curve that keeps the glitter from burning out to flat white.
       c=max(c-.0009,0.);
       c=c*(2.51*c+.03)/(c*(2.43*c+.59)+.14)*1.02;

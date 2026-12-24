@@ -105,11 +105,11 @@ export class Forest {
         float seen=moonSeen(vPlace,normalize(vOut)*1.6),nl=dot(n,uMoonDir);
         // Light passes through leaves, so the far side of a moonlit bough glows a little.
         vec3 c=albedo*uMoonLight*seen*(max(nl*.85+.15,0.)*1.1+.55*max(-dot(leaf,uMoonDir),0.)*vec3(.9,1.15,.45));
-        c+=albedo*skyLight(n)*open*2.6;
+        c+=albedo*skyLight(n)*open*3.1;
         vec3 h=normalize(v+uMoonDir);
         c+=uMoonLight*seen*open*(.030*pow(max(dot(leaf,h),0.),18.));
         vec3 r=reflect(-v,leaf);
-        c+=skyAt(vec3(r.x,abs(r.y),r.z))*fresnel(max(dot(leaf,v),0.))*open*.55*smoothstep(-.2,.6,r.y);
+        c+=skyAt(vec3(r.x,abs(r.y),r.z))*fresnel(max(dot(leaf,v),.25))*open*.5*smoothstep(-.2,.6,r.y);
         result=vec4(c,clamp(a,0.,1.));
       }`,
     });
@@ -240,8 +240,8 @@ export class Forest {
     };
     const broad: Tile[] = ['broad', 'broad2', 'broad', 'fine2'], fine: Tile[] = ['fine', 'fine2', 'fine3', 'broad2'];
     // The far bank, front rows first: they matter most and claim their ground.
-    for (let tries = 0; tries < 2600; tries++) {
-      const x = this.range(-62, 44), deep = this.range(0, 1) ** 1.35 * 27, z = middle(x) + half(x) + 2.4 + deep;
+    for (let tries = 0; tries < 3600; tries++) {
+      const x = this.range(-80, 62), deep = this.range(0, 1) ** 1.35 * 27, z = middle(x) + half(x) + 2.4 + deep;
       const kind = next();
       if (kind < .17 && deep < 13) { if (free(x, z, 1.15)) this.crown(x, z, this.range(1.2, 3.6), this.range(2.1, 3), 'treefern', .35); }
       else if (kind < .26) { if (free(x, z, 1.3)) this.crown(x, z, this.range(2.6, 7), this.range(2.6, 3.8), 'palm', .45); }
@@ -249,23 +249,22 @@ export class Forest {
       else if (free(x, z, deep < 4 ? 1.7 : 2.05)) this.tree(x, z, this.range(4.6, 7.4) + deep * .16, next() < .55 ? broad : fine, this.range(.15, .6));
     }
     // The near bank behind the sandbar, thinner so that the river stays in view.
-    for (let tries = 0; tries < 900; tries++) {
-      const x = this.range(-50, 44), bar = Math.max(sandbar(x, middle(x) - half(x) - 3), sandbar(x, middle(x) - half(x) - 6)), z = middle(x) - half(x) - 3 - 7.5 * smooth(0, .4, bar) - next() ** 1.3 * 16;
-      if (Math.hypot(x - 14, z + 14) < 5.5 || z < -13 && x > 6 && x < 24) continue;
+    for (let tries = 0; tries < 1500; tries++) {
+      const x = this.range(-78, 62), bar = Math.max(sandbar(x, middle(x) - half(x) - 3), sandbar(x, middle(x) - half(x) - 6)), z = middle(x) - half(x) - 3 - 6 * smooth(0, .4, bar) - next() ** 1.3 * 16;
+      if (Math.hypot(x - 18, z + 18) < 6.5) continue;
       const kind = next();
       if (kind < .24) { if (free(x, z, 1.1)) this.crown(x, z, this.range(.4, 1.8), this.range(1.8, 2.5), 'treefern', .4); }
       else if (kind < .36) { if (free(x, z, 1.1)) this.crown(x, z, .3, this.range(1.8, 2.6), 'palm', .45); }
       else if (free(x, z, 1.8)) this.tree(x, z, x < -4 ? this.range(3.6, 6) : this.range(2.4, 3.6), next() < .6 ? broad : fine, this.range(.2, .6));
     }
     // Undergrowth hides the ground between the trunks and spills over the bank.
-    const low: Tile[] = ['anthurium', 'calathea', 'fern', 'broad2', 'fine3', 'broad'];
-    for (let i = 0; i < 1900; i++) {
-      const x = this.range(-58, 42), z = middle(x) + half(x) + 1.0 + next() ** 1.7 * 15;
+    const low: Tile[] = ['anthurium', 'fern', 'fern', 'broad2', 'fine3', 'broad', 'fine'];
+    for (let i = 0; i < 2100; i++) {
+      const x = this.range(-64, 46), z = middle(x) + half(x) + 1.0 + next() ** 1.7 * 15;
       this.bush(x, z, this.range(.7, 1.6), low, 3 + Math.floor(next() * 3), this.range(.2, .6));
     }
-    for (let i = 0; i < 620; i++) {
-      const x = this.range(-50, 42), bar = Math.max(sandbar(x, middle(x) - half(x) - 3), sandbar(x, middle(x) - half(x) - 6)), z = middle(x) - half(x) - 1.7 - 6.9 * smooth(0, .4, bar) - next() ** 1.5 * 10;
-      if (Math.hypot(x - 14, z + 14) < 2.4) continue;
+    for (let i = 0; i < 2100; i++) {
+      const x = this.range(-52, 40), bar = Math.max(sandbar(x, middle(x) - half(x) - 3), sandbar(x, middle(x) - half(x) - 6)), z = middle(x) - half(x) - 1.3 - 5.2 * smooth(0, .4, bar) - next() ** 1.8 * 11;
       this.bush(x, z, this.range(.6, 1.35), low, 3 + Math.floor(next() * 3), this.range(.25, .65));
     }
     // Reeds and thin shrubs at the water's edge.
