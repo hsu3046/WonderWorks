@@ -13,6 +13,7 @@ import { createFurnishings } from './furnishings.js';
 import { createVertexBake, BAKE_SCALE } from './vertexbake.js';
 import { createSoundscape } from './soundscape.js';
 import { createSky, createSunTint, sunDirection } from './sky.js';
+import { createBallShade } from './ball-shade.js';
 
 const nextFrame = () => new Promise(requestAnimationFrame);
 // The grey of the surfaces in the view of the baked light alone (&view=light).
@@ -139,6 +140,8 @@ export async function startExperiment(initialLight) {
   const crossing = createPendulum(crossingAnchor(), settings, CROSSING_SWING);
   const pendulums = [pendulum, crossing];
   const balls = pendulums.map(({ ball }) => ball.position);
+  // Wonderworks: the balls' own shadows, in the sun and in the baked light.
+  const ballShade = createBallShade(pendulums);
   for (const { group } of pendulums) scene.add(group);
   const triangles = scene.children.concat(furnishings.group.children).reduce((sum, o) => sum + (o.isMesh && !o.isInstancedMesh ? o.geometry.index.count / 3 : 0), 0);
 
@@ -163,7 +166,9 @@ export async function startExperiment(initialLight) {
     const viewing = settings.bakedLight;
     settings.bakedLight = false; showBakedLight();
     for (const { group } of pendulums) group.visible = false;
+    ballShade.enabled.value = 0;
     plainFloor(() => probeCamera.update(renderer, scene));
+    ballShade.enabled.value = 1;
     for (const { group } of pendulums) group.visible = true;
     settings.bakedLight = viewing; showBakedLight();
     pmrem.fromCubemap(probeTarget.texture, prefiltered);
@@ -185,7 +190,7 @@ export async function startExperiment(initialLight) {
   furnishings.group.traverse(object => { if (object.isMesh) object.receiveShadow = true; });
   const tint = createSunTint(glass, stainedGlass);
   tint.renderGlass(renderer);
-  sky.sun.colorNode = sky.radiance.mul(tint.node);
+  sky.sun.colorNode = sky.radiance.mul(tint.node).mul(ballShade.sun);
   sky.sun.castShadow = true;
   Object.assign(sky.sun.shadow, { bias: -.0002, normalBias: .05, autoUpdate: false });
   // Each lighting setup (the view's, the floor mirror's nested one, the
@@ -212,6 +217,7 @@ export async function startExperiment(initialLight) {
     settings.bakedLight = false; showBakedLight();
     sky.setSun(BAKE_SCALE * throughGlass);
     tint.enabled.value = 0;
+    ballShade.enabled.value = 0;
     scene.background = settings.daylight > 0 ? sky.texture : null;
     scene.backgroundIntensity = sky.intensity(BAKE_SCALE * throughGlass);
     return () => {
@@ -219,12 +225,13 @@ export async function startExperiment(initialLight) {
       scene.backgroundIntensity = backgroundIntensity;
       sky.setSun(1);
       tint.enabled.value = 1;
+      ballShade.enabled.value = 1;
       for (const object of shown) object.visible = true;
       settings.bakedLight = viewing; showBakedLight();
     };
   }
   const building = new Box3(new Vector3(...BOUNDS.min), new Vector3(...BOUNDS.max));
-  for (const material of [materials.stone, materials.floor, materials.plainFloor, materials.planks, materials.panels]) material.lightMapNode = bake.node;
+  for (const material of [materials.stone, materials.floor, materials.plainFloor, materials.planks, materials.panels]) material.lightMapNode = bake.node.mul(ballShade.ambient);
   for (const material of [materials.stone, materials.planks, materials.panels]) withProbe(material);
   // The baked light alone (&view=light, or the panel): the baked surfaces
   // drawn grey, lit by nothing else, to watch the vertices take their light.
@@ -269,6 +276,7 @@ export async function startExperiment(initialLight) {
   function fitSun() {
     const { sun } = sky, shadow = sun.shadow, cam = shadow.camera;
     sunDirection(settings, toSun);
+    ballShade.toSun.copy(toSun);
     building.getCenter(sun.target.position);
     sun.position.copy(sun.target.position).addScaledVector(toSun, 200);
     sun.updateMatrixWorld(); sun.target.updateMatrixWorld();
@@ -361,6 +369,7 @@ export async function startExperiment(initialLight) {
     if (!settings.paused) simTime += dt;
     viewer.update(dt, !settings.paused);
     for (const p of pendulums) p.update(simTime);
+    ballShade.update(settings.radius);
   }
   // The sun dragged round (or dimmed): lit live at once (its direction,
   // light, sky, shadow map and the map of the windows, at most once a
@@ -459,7 +468,7 @@ export async function startExperiment(initialLight) {
   requestAnimationFrame(frame);
 
   const api = window.cathedral = {
-    renderer, scene, camera, settings, post, pendulum, pendulums, soundscape, furnishings, viewer, materials, parts, bake, probe, captureProbe, mirror, metrics, displayOutput, advance, render, resize, apply, sky, tint,
+    renderer, scene, camera, settings, post, pendulum, pendulums, soundscape, furnishings, viewer, materials, parts, bake, probe, captureProbe, mirror, metrics, displayOutput, advance, render, resize, apply, sky, tint, ballShade,
     get time() { return simTime; }, set time(value) { simTime = value; },
     get manual() { return manual; }, set manual(value) { manual = !!value; last = 0; },
     gui: panel.gui,
