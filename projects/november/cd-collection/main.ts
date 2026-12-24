@@ -22,6 +22,7 @@ import {
 import { albumAt, albums, citation, numberOf, poolSize, wrap } from './catalog';
 import { print } from './artwork';
 import { setupIndex } from './index-panel';
+import { createShelfSound } from './sound';
 import './collection.css';
 
 run(() => {
@@ -161,6 +162,9 @@ run(() => {
     next = btn('Next', () => {
       choose(Math.round(scroll) + 1);
     });
+  const speaker = btn('Sound', () => {});
+  speaker.id = 'sound';
+  const sound = createShelfSound(speaker);
   function choose(i: number) {
     selected = scroll = i;
     sleeve.material.map?.dispose();
@@ -325,7 +329,10 @@ run(() => {
     renderer,
     scene,
     camera,
-    (dt) => frame(dt),
+    (dt) => {
+      frame(dt);
+      sound.update(true, () => ({ place: Math.round(scroll), selected, open, layout }));
+    },
     6,
     () => moving,
   );

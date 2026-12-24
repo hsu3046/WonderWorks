@@ -110,3 +110,22 @@ test('a hit starts silent at the same instant as its source, even if the clock m
   }
   assert.ok(context.nodes.length > first);
 });
+test('a work that draws on demand hears the first change after a rest', async t => {
+  const {sound, press, frames, pass, contexts, page, settle} = setup(t, {onDemand: true});
+  let lid = 0;
+  const frame = () => sound.update(true, () => ({wind: 0, lid}));
+  // It drew before the speaker was pressed, and again long after.
+  frame(); await press();
+  pass(9000); lid = 1; frame();
+  assert.deepEqual([frames.at(-1).before.lid, frames.at(-1).now.lid], [0, 1]);
+  assert.ok(frames.at(-1).seconds <= .1);
+  pass(9000); lid = 2; frame();
+  assert.deepEqual([frames.at(-1).before.lid, frames.at(-1).now.lid], [1, 2]);
+  // A change made behind an open guide shows, and sounds, once the guide closes.
+  page.hidden = true; page.dispatchEvent(new Event('visibilitychange')); pass(300); await settle();
+  lid = 3; page.hidden = false; page.dispatchEvent(new Event('visibilitychange')); await settle(); frame();
+  assert.deepEqual([frames.at(-1).before.lid, frames.at(-1).now.lid], [2, 3]);
+  // What happened while the sound was off stays unheard.
+  await press(); lid = 7; frame(); await press(); frame();
+  assert.equal(frames.at(-1).before.lid, 7); assert.equal(contexts.length, 1);
+});

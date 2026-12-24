@@ -34,9 +34,12 @@ The starter uses TypeScript, Vite, Three.js and WebGL 2. It shares the gallery's
 
 - Give the work a `<button id="sound">` and call `createSound(button, compose)`. `compose` receives a mixer and returns the score, a function of this frame, the last one and the seconds between them. Keep it in the work's own `sound.ts`. Layers such as wind or an engine last and follow the scene. `strike` and `burst` are single hits.
 - Call `sound.update(running, () => state)` once a frame. The state is read only while sound is on. Put counters in it, such as collisions so far, and compare them with the last frame to trigger a hit. Turning sound on never replays what was missed.
+- A work that draws only while something moves, such as The Listening Shelf, passes `onDemand: true`. A gap between its frames is then a rest and not a pause, and the first change after it is heard.
 - Sound is off until the visitor presses the button. The module owns the audio device, limits loud moments, fades when the scene pauses and rests while the tab is hidden.
 - Add the work to `bindSound` in `projects/shared/scene-panel.js`, which shows the gallery's speaker button. Add `Web Audio` to its tags and technology.
 - `nature.ts` holds gusts, birds, crickets and water drops for outdoor works.
+- Fruit Jelly has no build step. `prepare-works.mjs` strips the types from `sound.ts` for it, and its score is `jelly/jelly-shared/sound.js`. Opened outside the gallery it has no sound button.
+- Export `compose` and test it with `projects/shared/tests/mixer.mjs`, which plays nothing and checks every level and pitch.
 - Check a new score by recording it, not only by reading it: look for clipping, silence when paused, and clicks.
 
 `projects/november/shared/` is the runtime of the November studies. `studio.ts` holds the page, input and draw loop. `film.ts` is the one projector for authored films: transport, sound on the film clock, the viewer's look and the lens. Describe a film's exposure, halo, grain, hum and cues in its `main.ts`. Put anything only that film does in its own folder as an `Effect`, as `abduction/blink.ts` and `last-train/tape.ts` do. Do not copy these files into a work.

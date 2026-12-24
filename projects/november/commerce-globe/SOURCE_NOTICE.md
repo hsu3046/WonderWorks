@@ -4,6 +4,8 @@ Single-player skateboarding by the sea. Steer, push and brake with the arrow key
 
 The original seaside park concept was inspired by @tobi / Shopify. The local game uses an original procedural skate park, character animation and skate physics. The gallery images and silent video are recordings of this game.
 
+The Sound button turns on the wheels, the rails, landings, splashes and the sea. `sound.ts` makes them in code; no recordings are used.
+
 © 2026 [AIB Inc.](https://www.aib.vote), GNU GPL v3. External libraries retain their respective licenses.
 
 ## Coastal environment

@@ -23,7 +23,7 @@
 - 설정을 여는 동안 원본 화면의 밝기와 선명도를 유지한다. 선택지는 행의 폭을 나눠 사용하고, 긴 이름은 한 행에 하나씩 배치한다. 도구를 중복으로 표시하지 않고, 작업을 되돌리거나 저장할 때 필요한 기능은 남긴다.
 - The Train That Came Back Empty, The Abduction, Under the Canopy는 재생 중이나 일시정지 중 화면을 드래그해 시선을 바꾼다. R은 현재 시점에서 카메라 방향만 복원한다. 재생 막대는 시간만 바꾼다.
 - Snowbound Pursuit와 Zombie Ward는 종료 시 중앙에 결과와 RESTART를 표시한다. Flying Squirrel은 중앙 START로 이륙한다. Christmas는 하단 지구본으로 자막 언어를 바꾼다.
-- Koi Pond, Flying Squirrel, Snowbound Pursuit, When the Maples Burn의 효과음은 코드로 만들고 처음에는 꺼져 있다. 날씨, 속도, 거리, 물속과 실내 여부에 따라 바뀌며, 일시정지하거나 탭을 숨기면 멈춘다.
+- Koi Pond, Flying Squirrel, Snowbound Pursuit, When the Maples Burn, Seaside Skate, Silk Lanterns, The Listening Shelf, Cell Under Pressure, Silk and Spiders, Chroma in Motion, Fruit Jelly의 효과음은 코드로 만들고 처음에는 꺼져 있다. 날씨, 속도, 당기는 정도 같은 화면 상태에 따라 바뀌며, 일시정지하거나 탭을 숨기면 멈춘다. The Listening Shelf와 Fruit Jelly는 만질 때만 소리가 난다.
 - Koi Pond는 두 열로 시점을 고른다. Through the Seasons는 날짜·시간·카메라 이동이 자동이며, 사용자의 동작 줄이기 환경 설정을 존중한다. Afterglow의 빛은 재생 시간에 따라 달라진다.
 
 ## 구현

@@ -20,6 +20,7 @@ import {
   webgl,
 } from '../shared/studio';
 import { createLegs } from './legs';
+import { createWebSound } from './sound';
 import { walker, approach, repair, advance } from './travel';
 import { Web } from './vendor/web';
 import { grow } from './vendor/garden';
@@ -302,6 +303,13 @@ run(async () => {
       mark();
     }),
   );
+  const speaker = btn('Sound', () => {});
+  speaker.id = 'sound';
+  const sound = createWebSound(speaker);
+  // Where on the screen a point is heard.
+  const heard = new T.Vector3();
+  const side = (at: T.Vector3) => clamp(heard.copy(at).project(camera).x * 0.8, -0.9, 0.9);
+  const taken = new T.Vector3();
   function mark() {
     choices.forEach((b, i) => b.setAttribute('aria-pressed', String(VERSIONS[i]!.value === version)));
   }
@@ -320,6 +328,7 @@ run(async () => {
       web.grabbed = hit.node;
       approach(web,spiders,hit.node);
       target.fromArray(web.position, hit.node * 3);
+      taken.copy(target);
       plane.constant = -target.z;
       web.target.set([target.x, target.y, target.z + 0.095]);
     },
@@ -406,6 +415,20 @@ run(async () => {
       camera.zoom = zoom;
       camera.updateProjectionMatrix();
     }
+    sound.update(true, () => {
+      const held = web.grabbed >= 0;
+      if (held) dst.fromArray(web.position, web.grabbed * 3);
+      return {
+        time: elapsed,
+        air: LOOKS[version].air,
+        wind: LOOKS[version].wind,
+        held,
+        pull: held ? dst.distanceTo(taken) : 0,
+        pan: held ? side(dst) : 0,
+        broken: damage,
+        steps: spiders.map((s) => ({ speed: s.speed, pan: side(s.group.position) })),
+      };
+    });
     setReadout(damage ? damage + ' threads broken' : '');
   });
 });

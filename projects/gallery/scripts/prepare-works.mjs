@@ -2,6 +2,7 @@
 import { notices } from './notices.mjs';
 import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
+import { stripTypeScriptTypes } from 'node:module';
 import path from 'node:path';
 const root=fileURLToPath(new URL('../..',import.meta.url));
 const output=path.join(root,'gallery/public/experiments');
@@ -33,6 +34,8 @@ await writeFile(path.join(palace,'index.html'),`<!doctype html>
 </main></body></html>`);
 // Jelly is copied as plain HTML/CSS rather than bundled by Vite.
 await cp(path.join(root,'shared/ranges.css'),path.join(output,'shared/ranges.css'));
+await mkdir(path.join(output,'shared/runtime'),{recursive:true});
+await writeFile(path.join(output,'shared/runtime/sound.js'),stripTypeScriptTypes(await readFile(path.join(root,'shared/runtime/sound.ts'),'utf8')));
 const ocean=path.join(output,'ocean/index.html');
 await writeFile(ocean,(await readFile(ocean,'utf8')).replaceAll('"/assets/','"./assets/'));
 // Share the already-installed Three.js distribution; keep standalone artwork sources intact.

@@ -47,10 +47,10 @@ A beautiful animation often leaves you wondering how it works. Wonderworks turns
 | When the Maples Burn | Change camera positions around a pond | Reflections, mesh LOD, Web Audio |
 | Tidelight Harbor | Steer a boat and watch a whale in changing weather | Blender, glTF, water reflection |
 | Seeing Her Again | Follow the train along the platform | Three.js, Web Audio |
-| Silk and Spiders | Move a dew-covered spiderweb | Breakable strands, refraction |
+| Silk and Spiders | Move a dew-covered spiderweb | Breakable strands, refraction, Web Audio |
 | Under the Canopy | Follow an owl through the forest | Three.js, spatial audio |
 | A Storm in Miniature | Direct branching lightning beneath a drifting thundercloud | Volumetric GLSL, seeded growth, HDR bloom |
-| Seaside Skate | Ride ramps by the sea | Board physics, ocean shading |
+| Seaside Skate | Ride ramps by the sea | Board physics, ocean shading, Web Audio |
 | Before the Last Light Fades | Watch the sun set on a lakeside drive | WebGPU, WGSL |
 | Snowbound Pursuit | Drift through snow | Vehicle physics, GPU snowfall, Web Audio |
 | The Abduction | Scrub through a rainy roadside encounter | Camera animation, wet asphalt |
@@ -66,19 +66,19 @@ A beautiful animation often leaves you wondering how it works. Wonderworks turns
 | Koi Pond | Explore a garden pond, feed fish and startle a leaping frog | Blender morphs, PBR, reflection/refraction, Web Audio |
 | Through the Seasons | Watch foliage, weather and daylight change | GPU instancing, procedural botany, Web Audio |
 | Flying Squirrel | Take off from a treetop and glide along a coast | Flight physics, procedural terrain, Web Audio |
-| Silk Lanterns | Turn a suspended silk form in the light | Depth of field, fibre rendering |
-| Cell Under Pressure | Stretch a cell until it ruptures | Spring constraints, area recovery |
+| Silk Lanterns | Turn a suspended silk form in the light | Depth of field, fibre rendering, Web Audio |
+| Cell Under Pressure | Stretch a cell until it ruptures | Spring constraints, area recovery, Web Audio |
 | Web Crawler | Give wireframe spiders a website and watch them eat its words | Canvas 2D, inverse kinematics, public HTML reader |
-| Fruit Jelly | Stretch citrus and cut a watermelon into soft pieces | WebGL2, XPBD, tetrahedral constraints |
+| Fruit Jelly | Stretch citrus and cut a watermelon into soft pieces | WebGL2, XPBD, tetrahedral constraints, Web Audio |
 | Bouquet in Code | Turn a bouquet into a scannable QR code | Instancing, QR encoding |
 | Gilded Invitations | Open and tilt a folded invitation | Paper folds, foil shading |
 | Holographic Cards | Inspect nine holographic finishes | GLSL, image textures |
-| Chroma in Motion | Remix continuously morphing shapes | Parametric geometry, GLSL, procedural motion |
+| Chroma in Motion | Remix continuously morphing shapes | Parametric geometry, GLSL, procedural motion, Web Audio |
 | A Wish in Every Fold | Fold and inspect a paper crane in 52 steps | Three.js, TypeScript, origami geometry |
 | Letters in a Box | Stamp a letter and reopen it in a local letterbox | SVG, browser storage |
 | [Night Pop-Up in Seongsu](docs/LOCK-IN-YOUTH.md) | Walk through a Seongsu pop-up and inspect its lighting and glass displays from 17 viewpoints | Three.js, WebGL 2, GLSL |
 | Mixtape | Turn a translucent holographic cassette and watch the reels rewind | Three.js, original GLSL, physical materials |
-| The Listening Shelf | Leaf through 100 classic records | Hinged cases, iridescent discs |
+| The Listening Shelf | Leaf through 100 classic records | Hinged cases, iridescent discs, Web Audio |
 | [Studio 8277](projects/studio-8277/README.md) | Explore a photo studio and its office across 40 winter heating setups | Three.js, WebGL 2, thermal simulation |
 
 ## 🚀 Try It Now

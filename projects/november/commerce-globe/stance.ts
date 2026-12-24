@@ -11,6 +11,17 @@ const smooth = (x: number) => {
 };
 const damp = (a: number, b: number, dt: number, rate: number) => a + (b - a) * (1 - Math.exp(-rate * dt));
 
+/** Strokes a second while the skater pushes. */
+export const cadence = (speed: number) => 1.08 + 0.033 * speed;
+/** Whether the rear foot can reach the ground to push. */
+export const kicks = (r: Rider, input: Inputs) =>
+  input.push &&
+  !input.brake &&
+  r.grounded &&
+  !r.grinding &&
+  Math.abs(r.bank) < 0.35 &&
+  Math.abs(r.pitch) < 0.46;
+
 export function stance() {
   const hips = new Vector3(),
     axis = new Vector3(),
@@ -30,15 +41,9 @@ export function stance() {
   const state = { hips, legs, lean: 0, crouch: 0, tuck: 0, stroke: 0, push: 0 };
   return (r: Rider, input: Inputs, dt: number, reset = false) => {
     if (reset) phase = weight = tuck = compression = lean = 0;
-    const kicking =
-      input.push &&
-      !input.brake &&
-      r.grounded &&
-      !r.grinding &&
-      Math.abs(r.bank) < 0.35 &&
-      Math.abs(r.pitch) < 0.46;
+    const kicking = kicks(r, input);
     weight = damp(weight, kicking ? 1 : 0, dt, kicking ? 13 : 24);
-    phase = weight < 0.002 ? 0 : (phase + dt * (1.08 + 0.033 * r.speed)) % 1;
+    phase = weight < 0.002 ? 0 : (phase + dt * cadence(r.speed)) % 1;
     const sweep = Math.sin(phase * 2 * Math.PI);
     const reachOut = weight * smooth(phase * 5) * smooth((1 - phase) * 4);
     const plant = smooth((reachOut - 0.75) * 4) * smooth((phase - 0.19) * 7) * smooth((0.7 - phase) * 7);

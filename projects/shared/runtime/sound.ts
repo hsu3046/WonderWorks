@@ -47,6 +47,11 @@ export interface Options {
   room?: number;
   /** When a work that is on should fall silent. By default, when its tab is hidden. */
   quiet?: () => boolean;
+  /**
+   * The work draws only while something moves. A gap between its frames is a rest and not a
+   * pause, so the first thing that happens after one is heard.
+   */
+  onDemand?: boolean;
 }
 
 /** True about `rate` times a second, however long the frame was. */
@@ -201,10 +206,10 @@ function createMixer(context: BaseAudioContext, output: AudioNode, room: number)
  * Connect a score to a work's sound button. Call `update` once a frame. The state is only
  * read while the sound is on, so a silent work does no extra work.
  */
-export function createSound<S>(button: HTMLButtonElement, compose: (mixer: Mixer) => Score<S>, {volume = .8, room = 0, quiet = () => document.hidden}: Options = {}) {
+export function createSound<S>(button: HTMLButtonElement, compose: (mixer: Mixer) => Score<S>, {volume = .8, room = 0, quiet = () => document.hidden, onDemand = false}: Options = {}) {
   let context: AudioContext | undefined, master: GainNode | undefined;
   let layers: ReturnType<typeof createMixer>['layers'] | undefined, score: Score<S> | undefined;
-  let on = false, before: S | undefined, last = 0, seen = 0, sleep = 0, watch = 0;
+  let on = false, before: S | undefined, peek: (() => S) | undefined, last = 0, seen = 0, sleep = 0, watch = 0;
   button.setAttribute('aria-pressed', 'false');
 
   function start() {
@@ -232,13 +237,17 @@ export function createSound<S>(button: HTMLButtonElement, compose: (mixer: Mixer
     clearTimeout(sleep);
     clearInterval(watch);
     if (!context || !master) return;
-    before = undefined;
+    if (!onDemand) before = undefined;
     if (on && !quiet()) {
       await context.resume();
       // The visitor may have changed their mind while the device was waking.
       if (!on || quiet()) return;
       master.gain.setTargetAtTime(volume, context.currentTime, .12);
-      watch = window.setInterval(() => { if (performance.now() - seen > STALL) hush(); }, STALL / 2);
+      watch = window.setInterval(() => {
+        if (performance.now() - seen <= STALL) return;
+        if (onDemand) layers?.(0, .3);
+        else hush();
+      }, STALL / 2);
     } else {
       master.gain.setTargetAtTime(0, context.currentTime, .04);
       sleep = window.setTimeout(() => void context?.suspend(), 250);
@@ -255,6 +264,8 @@ export function createSound<S>(button: HTMLButtonElement, compose: (mixer: Mixer
     button.setAttribute('aria-pressed', String(on));
     try {
       if (on && !context) start();
+      // Nothing may move for a while. Compare the next change with the scene as it is now.
+      before = on && onDemand ? peek?.() : undefined;
     } catch (cause) {
       fail(cause);
       return;
@@ -267,6 +278,7 @@ export function createSound<S>(button: HTMLButtonElement, compose: (mixer: Mixer
 
   return {
     update(running: boolean, read: () => S) {
+      peek = read;
       if (!on || !context || context.state !== 'running' || !score || !layers) return;
       if (!running) {
         hush();

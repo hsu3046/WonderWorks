@@ -7,6 +7,7 @@ import {SoftBody,createSkin} from '../citrus/physics.js';
 import {watermelon,makeMesh,cutPolygon,localCut,transfer} from './geometry.js';
 import {separatePieces} from './collision.js';
 import {PieceActivity} from './activity.js';
+import {jellySound,stir} from '../jelly-shared/sound.js';
 import {updateNormals} from '../jelly-shared/surface.js';
 const $=s=>document.querySelector(s),canvas=$('#scene'),status=$('#status');
 let renderer;
@@ -57,7 +58,9 @@ function start(){
    colour=mix(colour,vec3(.022,.012,.009),seed*.95);diffuseColor.rgb*=colour;
   `);
  };
- const contacts=new GrabContacts(canvas);
+ const contacts=new GrabContacts(canvas),sound=jellySound($('.controls'));
+ let bounces=0,resets=0;
+ const bounce=()=>{for(const p of pieces){p.activity.wake();p.body.nudge();}bounces++;wake();};
  const pieces=[],activities=new WeakMap();
  const contactOptions={isSleeping:body=>activities.get(body).sleeping,onContact:(a,b)=>{activities.get(a).wake();activities.get(b).wake();}};
  let referenceVolume=0,firmness=.42,damping=.35,meshVisible=false,mode='hand',pointer=null,cutStart=null,cutEnd=null;
@@ -71,7 +74,7 @@ function start(){
   const piece={body,skin,mesh,wire,linePositions,activity};mesh.userData.piece=piece;return piece;
  }
  function disposePiece(p){scene.remove(p.mesh,p.wire);p.mesh.geometry.dispose();p.wire.geometry.dispose();p.wire.material.dispose();}
- function reset(){release();for(const p of pieces)disposePiece(p);pieces.length=0;pieces.push(createPiece(watermelon()));referenceVolume=pieces[0].body.restVolume;feedback('');wake();}
+ function reset(){release();resets++;for(const p of pieces)disposePiece(p);pieces.length=0;pieces.push(createPiece(watermelon()));referenceVolume=pieces[0].body.restVolume;feedback('');wake();}
  // The knife follows the cut stroke. Blade width is parallel to the cut, with its edge on the surface.
  const knife=new THREE.Group(),steel=new THREE.MeshStandardMaterial({color:'#dbe4e5',metalness:.82,roughness:.21}),wood=new THREE.MeshStandardMaterial({color:'#382719',roughness:.55});
  const blade=new THREE.Mesh(new THREE.BoxGeometry(1.25,.56,.035),steel);blade.position.set(.28,.34,0);knife.add(blade);const edge=new THREE.Mesh(new THREE.BoxGeometry(1.25,.04,.012),new THREE.MeshStandardMaterial({color:'#f5ffff',metalness:.95,roughness:.13}));edge.position.set(.28,.055,0);knife.add(edge);const handle=new THREE.Mesh(new THREE.BoxGeometry(.7,.19,.14),wood);handle.position.set(-.7,.52,0);knife.add(handle);for(const x of[-.89,-.69,-.49]){const rivet=new THREE.Mesh(new THREE.SphereGeometry(.022,8,6),steel);rivet.position.set(x,.52,.074);knife.add(rivet);}knife.visible=false;for(const c of knife.children)c.castShadow=true;scene.add(knife);
@@ -116,12 +119,12 @@ function start(){
  }
  function setMode(next){release();mode=next;$('#hand').setAttribute('aria-pressed',String(next==='hand'));$('#knife').setAttribute('aria-pressed',String(next==='knife'));canvas.classList.toggle('cutting',next==='knife');$('#hint').innerHTML=next==='knife'?'Draw a line across the jelly.<br>Choose Grab to move each slice.':'Pull and release the jelly.<br>Each slice moves on its own.';wake();}
  $('#hand').onclick=()=>setMode('hand');$('#knife').onclick=()=>setMode('knife');$('#reset').onclick=reset;
- $('#nudge').onclick=()=>{for(const p of pieces){p.activity.wake();p.body.nudge();}wake();};
+ $('#nudge').onclick=bounce;
  $('#mesh').onclick=e=>{meshVisible=!meshVisible;for(const p of pieces){p.wire.visible=meshVisible;p.activity.dirty=true;}e.currentTarget.setAttribute('aria-pressed',String(meshVisible));wake();};
  $('#firmness').oninput=e=>{firmness=Number(e.target.value)/100;for(const p of pieces){p.body.firmness=firmness;p.activity.wake();}$('#firmness-value').value=firmness<.3?'Extra soft':firmness<.7?'Soft':'Firm';wake();};
  $('#damping').oninput=e=>{damping=Number(e.target.value)/100;for(const p of pieces){p.body.damping=damping;p.activity.wake();}$('#damping-value').value=damping<.4?'Low':damping<.75?'Medium':'High';wake();};
  for(const button of document.querySelectorAll('[data-flavor]'))button.onclick=()=>{const color={red:'#eb2943',gold:'#ffbd35',pink:'#ed7196'}[button.dataset.flavor];flesh.value.set(color);jellyMaterial.attenuationColor.set(color);for(const b of document.querySelectorAll('[data-flavor]'))b.setAttribute('aria-pressed',String(b===button));wake();};
- canvas.onkeydown=e=>{if(e.key==='Escape'){release();wake();}if(e.code==='Space'){e.preventDefault();for(const p of pieces){p.activity.wake();p.body.nudge();}wake();}};
+ canvas.onkeydown=e=>{if(e.key==='Escape'){release();wake();}if(e.code==='Space'){e.preventDefault();bounce();}};
  let lastSize;
  function resize(){release();const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;const ratio=Math.min(devicePixelRatio,1.5);
   if(lastSize&&lastSize.w===w&&lastSize.h===h&&lastSize.ratio===ratio)return;
@@ -143,6 +146,7 @@ function start(){
   renderer.render(scene,camera);renderMS=.9*renderMS+.1*(performance.now()-t);
   // Native controls hide these diagnostics; avoid volume scans and hidden DOM writes there.
   if(frameCount++%10===0&&!nativeMode){const m=metrics();$('#pieces').textContent=m.pieces;$('#volume').innerHTML=`${(m.volume*100).toFixed(1)}<span>%</span>`;$('#motion').textContent=m.motion.toFixed(2);$('#diagnostics').textContent=`${m.tets} tetrahedra · Inverted ${m.inverted} · Physics ${physicsMS.toFixed(1)}ms · Surface ${surfaceMS.toFixed(1)}ms · Render submission ${renderMS.toFixed(1)}ms (CPU time)`;}
+  sound.update(()=>({...stir(pieces.map(p=>p.body)),held:contacts.size,pieces:pieces.length,bounces,resets}));
   if(feedbackUntil&&now>feedbackUntil){$('#feedback').hidden=true;feedbackUntil=0;}
   if(pointer!==null||contacts.size>0||pieces.some(p=>!p.activity.sleeping)||!$('#feedback').hidden)raf=requestAnimationFrame(frame);
   else{last=0;accumulator=0;}
