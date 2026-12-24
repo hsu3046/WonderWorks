@@ -29,6 +29,7 @@ const records=[
   ['Gyeongbokgung in 1889','gyeongbokgung/SOURCE_NOTICE.md'],
   ['Night Pop-Up in Seongsu','lock-in-youth/README.md','## Street imagery'],
   ['Studio 8277','studio-8277/SOURCE_NOTICE.md'],
+  ['From Quarks to the Cosmos','quarks-to-cosmos/SOURCE_NOTICE.md'],
   ['Midnight Rush over Kyoto','kyoto/SOURCE_NOTICE.md'],
   ['Santa’s Visit — A Pop-Up Book','christmas/SOURCE_NOTICE.md'],
   ['Aquarium and Koi Pond · Nachat Aquarium','aquarium/SOURCE_NOTICE.md'],

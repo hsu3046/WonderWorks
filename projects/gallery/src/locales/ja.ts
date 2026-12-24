@@ -127,7 +127,7 @@ export const groups: Locale['groups'] = {theme: 'テーマ', experience: '体験
 export const tags: Locale['tags'] = {
   Architecture: '建築', History: '歴史', Nature: '自然', Water: '水', Transit: '交通', Story: '物語', Motion: '動き',
   'Living things': '生きもの', Light: '光', Music: '音楽', Snow: '雪', Night: '夜', Paper: '紙', Materials: '素材', Web: 'ウェブ',
-  Food: '食べもの', Letters: '手紙', Print: '印刷', Airflow: '気流',
+  Food: '食べもの', Letters: '手紙', Print: '印刷', Airflow: '気流', Space: '宇宙',
   Explore: '探索', Watch: '鑑賞', Browse: '見てまわる', Observe: '観察', Play: 'あそぶ', Interact: 'ふれる', Physics: '物理',
   Drive: '運転', Flight: '飛行', 'Step by step': '手順', Create: 'つくる', Customize: 'カスタマイズ', Inspect: '細部を見る', Simulate: 'シミュレーション',
   'Inverse kinematics': '逆運動学', 'Skeletal animation': 'スケルタルアニメーション',
@@ -342,5 +342,10 @@ export const works: Locale['works'] = {
     title: 'スタジオ8277', subtitle: 'フォトスタジオの暖気は、どこへ流れる？',
     description: '打ち合わせ机の横を通り、カーテンを抜けてAIBのオフィスへ。扇風機の置き場所でスタジオと机まわりの暖かさがどう変わるかを比べ、空気の流れる向きを3Dで確かめられます。',
     specs: [['探索', '9つの視点 · 寸法の調整 · GLBの書き出し'], ['操作', 'WASDで見まわす · 矢印キーで歩く · Shiftまたはスペースで速く移動'], ['暖房', '「난방」を選ぶと、3つの高さで計算済みの40通りの配置を表示 · 推定温度 · 画面は韓国語']],
+  },
+  'quarks-to-cosmos': {
+    title: 'クォークから宇宙の果てまで', subtitle: 'どこまで拡大すると、誰も知らない場所に着く？',
+    description: '地球から出発し、向かう方向を選びます。小さいほうへは半導体工場、トランジスタ、シリコン原子を通ってクォークまで。大きいほうへは月、天の川銀河、宇宙の網を越えて、最も古い光まで。星や銀河、衛星写真は実際のデータです。',
+    specs: [['旅程', '27の停車点 · 10倍ずつ64回'], ['操作', 'スクロールかピンチで拡大 · ドラッグで回転 · スペースで再生'], ['データ', '星と銀河のカタログ · 衛星写真 · 公開された寸法による模型 · 画面は英語']],
   },
 };

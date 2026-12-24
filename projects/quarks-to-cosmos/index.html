@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>From Quarks to the Cosmos</title>
+<meta name="description" content="Start at Earth and travel through 64 powers of ten. Shrink past a chip plant, a transistor and an atom to the quark, or leave the Moon, the Milky Way and the cosmic web behind for the edge of the observable universe.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#04060a">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="./src/style.css">
+</head>
+<body>
+<main id="stage">
+<canvas id="view" aria-label="A 3D view that travels from Earth down to quarks and out to the observable universe. Up and down arrows zoom, and left and right arrows turn the view. Space plays the journey. Page Down and Page Up move between stops." tabindex="0"></canvas>
+<div class="shade top"></div><div class="shade"></div><div class="shade side"></div>
+<div id="labels" aria-hidden="true"></div>
+<div id="scale"><b><span id="exp">19,000</span><small id="unit">km</small></b><div id="cap">Height of this view</div><div id="rule"><span id="bar"></span><span id="barText"></span></div><div id="ref"><svg id="refSvg" aria-hidden="true"></svg><span id="refText"></span></div></div>
+<section id="say" aria-live="polite"><h2 id="name">Earth</h2><p id="text">12,742 km across. From here you can shrink down to quarks or travel out to the edge of the universe. Choose a direction below.</p></section>
+<div id="guess" aria-hidden="true"></div>
+<div id="tip">Scroll to zoom and drag to turn</div>
+<nav id="ruler" aria-label="Scale"><div id="ticks" aria-hidden="true"></div><div id="rail"></div><div id="marks"></div><div id="thumb"></div></nav>
+<div id="tools" role="group" aria-label="Playback and settings">
+<button type="button" id="prev" aria-label="Back" title="Back"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 3.500h2v13H4zM17 3.500v13L7 10z"/></svg></button>
+<button type="button" id="tour" aria-pressed="false" aria-label="Play" title="Play"><svg class="play" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 2.500v15L17.500 10z"/></svg><svg class="stop" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 3h4.500v14H4zM11.500 3H16v14h-4.500z"/></svg></button>
+<button type="button" id="way" aria-label="Direction: smaller, down to quarks. Press to go bigger, out to the universe" title="Which way from Earth?"><span>Quarks</span><span>Universe</span></button>
+<button type="button" id="next" aria-label="Forward" title="Forward"><svg class="fwd" viewBox="0 0 20 20" aria-hidden="true"><path d="M14 3.500h2v13h-2zM3 3.500v13L13 10z"/></svg><svg class="again" viewBox="0 0 20 20" aria-hidden="true"><path class="ln" d="M4.200 6.600A7 7 0 1 1 3 10.500"/><path d="M2.600 2.200l.5 6 5.400-2.600z"/></svg></button>
+<button type="button" id="sndBtn" class="gap" aria-pressed="false" aria-label="Turn sound on" title="Turn sound on"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 7.200h3.200L10 3v14l-4.800-4.200H2z"/><path class="ln on" d="M12.600 7.200a4 4 0 0 1 0 5.600M15 4.800a7.400 7.400 0 0 1 0 10.400"/><path class="ln off" d="M13 7.700l4.600 4.600M17.600 7.700 13 12.300"/></svg></button>
+<button type="button" id="aboutBtn" aria-label="What is real and what is a model" title="Real or model?"><svg viewBox="0 0 20 20" aria-hidden="true"><circle class="ln" cx="10" cy="10" r="7.600"/><path d="M9.100 8.700h1.800v5.600H9.100zM9 5.400h2v2H9z"/></svg></button>
+<button type="button" id="full" aria-pressed="false" aria-label="Full screen" title="Full screen"><svg viewBox="0 0 20 20" aria-hidden="true"><path class="ln out" d="M3 7.500V3h4.500M12.500 3H17v4.500M17 12.500V17h-4.500M7.500 17H3v-4.500"/><path class="ln in" d="M7.500 3v4.500H3M17 7.500h-4.500V3M12.500 17v-4.500H17M3 12.500h4.500V17"/></svg></button>
+</div>
+<dialog id="about" aria-labelledby="aboutT">
+<h2 id="aboutT" tabindex="-1">What is real and what is a model</h2>
+<h3>Bigger than Earth: real observations</h3>
+<p>Every object sits at its real coordinates, measured from the Sun. The 30,000 stars, 870 nearby galaxies, 190,000 more distant galaxies and 40,000 quasars come from observational catalogs. Galaxy distances are corrected for the stretching that motion within a cluster creates. The planets start from today’s positions and then circle quickly. The 11,000 asteroids and 4,000 Kuiper belt objects also follow real orbits. The Milky Way in the sky and the surface of the Moon are maps made from observations. The outermost shell is the cosmic microwave background, measured over nine years by the WMAP satellite.</p>
+<h3>Bigger than Earth: drawn in</h3>
+<p>Planets would be invisible at their true size, so they are enlarged in the solar system scenes. The Moon’s place on its orbit was chosen so that the camera passes close by. The patterns of the Milky Way, Andromeda and Triangulum galaxies are models that follow the known spiral arms and bar, and the Milky Way’s model is reused for the other two. No one has observed the Oort cloud yet, so its points are scattered as theory predicts. Colors are exaggerated to make things easier to tell apart. Distances to faraway objects are today’s distances, allowing for the expansion of the universe. The haze of galaxies that fills the observable universe is a computed model, and its web is drawn far thicker than it really is so that you can see it. The mottling on the shell is real data, tinted with the orange of the light when it set out. Voyager 1 is in its real position with its dish facing the Sun. Its shape is simplified from published dimensions and enormously enlarged.</p>
+<h3>Real photographs</h3>
+<p>Everything from Earth down to Pyeongtaek is satellite imagery. The surface is NASA Blue Marble. The clouds were photographed by the NOAA-20 and Suomi NPP satellites on October 15, 2022, or October 16 near the date line. The city lights at night are from Suomi NPP in 2012. The Seoul area and Pyeongtaek are from Sentinel-2 on May 17, 2022. Brightness has been matched between images. The mountains use real elevation data, with heights tripled when seen at an angle. The thin clouds high above the ground are drawn in.</p>
+<h3>Models built to published dimensions</h3>
+<p>The building outlines and roads in Pyeongtaek are real map data. Building heights were estimated from clues such as the length of shadows in satellite images. Cars are about twice their real size and speed so that the traffic can be seen from far away, and the roads are widened to match. Everything from the cleanroom to the transistor is a model based on typical published dimensions, not the design of any company’s product. The 13 workers are invented and do not depict real people. Their bodies come from the MakeHuman model. The way they walk, talk and crouch comes from recordings of real human movement made at Carnegie Mellon University. The cleanroom suits are tailored to those bodies, and the folds and drape of the fabric were calculated in advance for each movement. The gloves are modeled on the 30 cm nitrile gloves used in real cleanrooms and are worn over the sleeves in the same way. The atoms in the silicon crystal follow the measured arrangement, with a lattice constant of 0.5431 nm. The points in the electron cloud are drawn from a density calculated with Slater orbitals.</p>
+<h3>What eyes cannot see</h3>
+<p>There is no color in a world smaller than an atom. The colors and light of the nucleus, the gluon field and the quarks are pictures that make the theory easier to see. The red, green and blue of the quarks stand for the three kinds of what physicists call color charge.</p>
+<h3>What no one has ever seen</h3>
+<p>The “?” stops at both ends are imagined. An infinite universe, eternal inflation and a closed universe are all seriously discussed as possibilities beyond the cosmic horizon, but none has been confirmed. The same is true below the quark. String theory, loop quantum gravity and preon models are real proposals, and no experiment has confirmed any of them. 10⁻³⁵ m is the Planck length (1.616 × 10⁻³⁵ m). It is not clear what today’s physics says about anything smaller. The dotted part of the ruler is shorter than its true proportion.</p>
+<h3>Sources</h3>
+<p>Human bodies: <a href="https://static.makehumancommunity.org/">MakeHuman</a>/MPFB2 (CC0) · Human movement: <a href="http://mocap.cs.cmu.edu/">CMU Graphics Lab Motion Capture Database</a> (supported by NSF EIA-0196217) · Three pieces of background music: generated with AI (ElevenLabs Music) on Higgsfield · Stars: <a href="https://github.com/astronexus/HYG-Database">HYG Database</a> (CC BY-SA 4.0) · Galaxies: <a href="https://doi.org/10.1051/0004-6361/201833217">Tempel et al. 2018</a> (2MRS), <a href="https://doi.org/10.1051/0004-6361/201730499">Tempel et al. 2017</a> (SDSS), <a href="https://doi.org/10.1088/0004-6256/145/4/101">Karachentsev et al. 2013</a>, SDSS DR18, and the Harris catalog for globular clusters · Orbits: NASA/JPL Horizons and Small-Body Database · Sky and Moon: NASA Scientific Visualization Studio · Planet surfaces: <a href="https://www.solarsystemscope.com/textures/">Solar System Scope</a> (CC BY 4.0) · Background radiation: NASA/WMAP Science Team · <a href="https://science.nasa.gov/solar-system/oort-cloud/">Oort cloud</a> · <a href="https://arxiv.org/abs/1409.0880">Laniakea</a></p>
+<p>NASA EOSDIS GIBS · Contains modified Copernicus Sentinel data (2022) · Buildings and roads: © OpenStreetMap contributors, Overture Maps Foundation (ODbL) · Elevation: Mapzen Terrain Tiles (AWS Open Data) · Upper limit on the quark radius: <a href="https://arxiv.org/abs/1604.01280">ZEUS Collaboration, 2016</a> · Lattice constant: <a href="https://www.physics.nist.gov/cuu/pdf/xray_2018.pdf">NIST CODATA 2018</a> · Planck length: <a href="https://www.physics.nist.gov/cgi-bin/cuu/Value?plkl">NIST CODATA 2022</a></p>
+<button type="button" data-close>Close</button>
+</dialog>
+<div id="load"><div id="loadBar"></div></div>
+<div id="fail" hidden><p>This browser cannot open the 3D view (WebGL 2).<br>Please use a recent version of Chrome, Safari or Edge.</p></div>
+</main>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>

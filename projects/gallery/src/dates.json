@@ -38,7 +38,8 @@
     "lock-in-youth": "2026-12-23",
     "cassette": "2026-12-23",
     "cd-collection": "2026-12-24",
-    "studio-8277": "2026-12-23"
+    "studio-8277": "2026-12-23",
+    "quarks-to-cosmos": "2026-12-24"
   },
   "films": {
     "/media/previews/gyeongbokgung.mp4": {
@@ -266,6 +267,12 @@
     "/media/previews/studio-8277.mp4": {
       "uploaded": "2026-12-23T15:25:29+09:00",
       "seconds": 12,
+      "width": 1200,
+      "height": 800
+    },
+    "/media/previews/quarks-to-cosmos.mp4": {
+      "uploaded": "2026-12-24T11:55:14.465Z",
+      "seconds": 30,
       "width": 1200,
       "height": 800
     }

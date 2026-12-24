@@ -43,3 +43,4 @@ Titles link to source folders. Inspiration credits identify visual references. O
 | [Mixtape](../cassette/) | Inspired by [@ann_nnng](https://x.com/ann_nnng) | [Notes](../cassette/README.md) |
 | [The Listening Shelf](../november/cd-collection/) | Inspired by [@yixiang6688](https://x.com/yixiang6688) | [Notes](../november/cd-collection/SOURCE_NOTICE.md) |
 | [Studio 8277](../studio-8277/) | Web simulation by [AIB Inc.](https://www.aib.vote/) | [Notes](../studio-8277/SOURCE_NOTICE.md) |
+| [From Quarks to the Cosmos](../quarks-to-cosmos/) | Original code by [AIB Inc.](https://www.aib.vote/) | [Notes](../quarks-to-cosmos/SOURCE_NOTICE.md) |

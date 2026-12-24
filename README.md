@@ -80,6 +80,7 @@ A beautiful animation often leaves you wondering how it works. Wonderworks turns
 | Mixtape | Turn a translucent holographic cassette and watch the reels rewind | Three.js, original GLSL, physical materials |
 | The Listening Shelf | Leaf through 100 classic records | Hinged cases, iridescent discs, Web Audio |
 | [Studio 8277](projects/studio-8277/README.md) | Explore a photo studio and its office across 40 winter heating setups | Three.js, WebGL 2, thermal simulation |
+| [From Quarks to the Cosmos](projects/quarks-to-cosmos/README.md) | Zoom from Earth down to quarks or out to the edge of the observable universe | WebGL 2 without a 3D library, GLSL, real star and galaxy catalogs |
 
 ## 🚀 Try It Now
 
