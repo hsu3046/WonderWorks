@@ -74,3 +74,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--teal);outline-o
 @media (max-height:520px){#hint{bottom:calc(76px + env(safe-area-inset-bottom))}#bar,#card{bottom:calc(8px + env(safe-area-inset-bottom))}#bar button,#card button{height:46px}#again,#sound{width:46px}}
 @media (max-width:1080px){#card{gap:12px;padding-left:18px}#words{width:160px}#melt{width:90px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* The gallery's own title sits on pale tiles or paper. */
+body[data-ww-work=soft-serve] :is(#ww-brand,#ww-title,#ww-back,.ww-step){color:var(--ink);text-shadow:0 0 6px rgba(255,250,240,.75),0 0 2px rgba(255,250,240,.6)}
+body[data-ww-work=soft-serve]:has(#stage[data-scene=poster][data-night]) :is(#ww-brand,#ww-title,#ww-back,.ww-step){color:#fff6e6;text-shadow:0 1px 5px rgba(0,0,0,.6)}

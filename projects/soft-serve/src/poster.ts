@@ -15,7 +15,7 @@ export const THEMES: readonly Theme[] = [
   {name: 'Grape soda', top: '#e9ddff', low: '#c4aaf5', ray: '#d9c8ff', ink: '#5a26b0', ribbon: '#ffd23f', back: '#d9a51c', text: '#3b1a74', seal: '#ff6f91'},
   {name: 'Midnight', top: '#2d2b5c', low: '#17163a', ray: '#353270', ink: '#ffcf5c', ribbon: '#ff5f86', back: '#c23a61', text: '#fff1e2', seal: '#7de0d2'},
 ];
-export const TITLES = ['Take it slow', 'Stay soft', 'Lick faster', 'Hold the swirl', 'Peak summer'] as const;
+export const TITLES = ['Take it slow', 'Stay soft', 'Gone by noon', 'Hold the swirl', 'Peak summer'] as const;
 
 const WALL = -9, FACE = 9;
 /** The poster is lit from closer to the front, so shadows stay on the paper. */
@@ -36,6 +36,9 @@ function star(c: CanvasRenderingContext2D, x: number, y: number, points: number,
   for (let i = 0; i < points * 2; i++) { const a = i / points * Math.PI, r = i % 2 ? inner : outer; c.lineTo(x + Math.sin(a) * r, y - Math.cos(a) * r); }
   c.closePath();
 }
+
+/** A spark with four points. It is a path because the font has none, and the browser stalls while it looks for one. */
+function spark(c: CanvasRenderingContext2D, x: number, y: number, r: number): void { star(c, x, y, 4, r, r * .34); c.fill(); }
 
 /** The cone as a printed poster that is still alive: it turns, melts and can be bitten. */
 export class Poster {
@@ -145,7 +148,7 @@ export class Poster {
       for (const l of letters) {
         const w = (c.measureText(l).width + gap) / r;
         a += w / 2;
-        c.save(); c.translate(256 + Math.cos(a) * r, 256 + Math.sin(a) * r); c.rotate(a + Math.PI / 2); c.fillText(l, 0, 0); c.restore();
+        c.save(); c.translate(256 + Math.cos(a) * r, 256 + Math.sin(a) * r); c.rotate(a + Math.PI / 2); if (l === '*') spark(c, 0, -2, 12); else c.fillText(l, 0, 0); c.restore();
         a += w / 2;
       }
     };
@@ -153,7 +156,7 @@ export class Poster {
       {size: 5.6, tilt: -.2, draw: (c, t) => {
         c.fillStyle = '#fff'; star(c, 256, 256, 18, 250, 224); c.fill();
         c.fillStyle = t.seal; star(c, 256, 256, 18, 230, 206); c.fill();
-        c.fillStyle = '#33201c'; ring(c, 'SWIRLED BY HAND ✦ SWIRLED BY HAND ✦ ', 168, 34);
+        c.fillStyle = '#33201c'; ring(c, 'SWIRLED BY HAND * SWIRLED BY HAND * ', 168, 34);
         // A small soft serve drawn with a single thick line.
         c.lineCap = c.lineJoin = 'round'; c.strokeStyle = '#33201c'; c.lineWidth = 17;
         c.beginPath(); c.moveTo(212, 262); c.lineTo(256, 352); c.lineTo(300, 262); c.stroke();
@@ -237,13 +240,17 @@ export class Poster {
   }
 
   private printBand(parts: string[]): void {
-    const {c, map} = this.bandArt, {theme: t} = this, line = parts.map(p => `${p.toUpperCase()}  ✦  `).join('');
+    const {c, map} = this.bandArt, {theme: t} = this, gap = 150, names = parts.map(p => p.toUpperCase());
     c.fillStyle = t.ribbon; c.fillRect(0, 0, 4096, 208);
     c.fillStyle = t.text; c.globalAlpha = .9; c.fillRect(0, 13, 4096, 5); c.fillRect(0, 190, 4096, 5); c.globalAlpha = 1;
     c.textBaseline = 'middle'; c.textAlign = 'left';
     c.font = `700 118px ${TYPE}`;
-    const width = c.measureText(line).width, times = Math.max(1, Math.round(4096 / width)), fit = 4096 / (width * times);
-    for (let i = 0; i < times; i++) { c.save(); c.translate(i * width * fit, 108); c.scale(fit, Math.min(1, fit * 1.15)); c.fillText(line, 0, 0); c.restore(); }
+    const wide = names.map(n => c.measureText(n).width + gap), width = wide.reduce((a, b) => a + b, 0), times = Math.max(1, Math.round(4096 / width)), fit = 4096 / (width * times);
+    for (let i = 0; i < times; i++) {
+      c.save(); c.translate(i * width * fit, 108); c.scale(fit, Math.min(1, fit * 1.15));
+      names.forEach((name, n) => { c.fillText(name, 0, 0); c.translate(wide[n], 0); spark(c, -gap / 2, -6, 48); });
+      c.restore();
+    }
     map.needsUpdate = true;
   }
 
@@ -280,6 +287,14 @@ export class Poster {
     best!.lines.forEach((line, i) => { const size = best!.sizes[i]; y += size * gap; c.font = `400 ${size}px ${DISPLAY}`; c.fillText(line, 0, y - size * .06); });
     c.restore();
     map.needsUpdate = true;
+  }
+
+  /** Compose for the part of the canvas above the controls. The paper goes on underneath them. */
+  frame(width: number, height: number, covered: number): void {
+    const {camera} = this;
+    camera.aspect = width / (height - covered);
+    if (covered) camera.setViewOffset(width, height - covered, 0, 0, width, height); else camera.clearViewOffset();
+    camera.updateProjectionMatrix();
   }
 
   /** Lay out for a shape of paper. */
@@ -351,12 +366,13 @@ export class Poster {
 
   /** Draw the poster on its own at print size, then hand back a PNG. */
   async save(renderer: WebGLRenderer): Promise<Blob> {
-    const size = renderer.getSize(new Vector2()), ratio = renderer.getPixelRatio(), {camera, look} = this, {aspect} = camera, {zoom} = look;
+    const size = renderer.getSize(new Vector2()), ratio = renderer.getPixelRatio(), {camera, look} = this, {aspect, view} = camera, {zoom} = look, covered = !!view?.enabled;
     const limit = renderer.capabilities.maxTextureSize, high = Math.min(2700, limit), wide = Math.round(high * .8);
     const kept = this.stickers.map(s => ({x: s.mesh.position.x, y: s.mesh.position.y}));
     try {
       renderer.setPixelRatio(1);
       renderer.setSize(wide, high, false);
+      if (view) view.enabled = false;
       camera.aspect = wide / high;
       camera.updateProjectionMatrix();
       this.arrange();
@@ -373,6 +389,7 @@ export class Poster {
       look.zoom = zoom;
       renderer.setPixelRatio(ratio);
       renderer.setSize(size.x, size.y, false);
+      if (view) view.enabled = covered;
       camera.aspect = aspect;
       camera.updateProjectionMatrix();
       this.arrange();

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
-import {BackSide, BoxGeometry, Color, CubeCamera, DirectionalLight, HalfFloatType, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, NeutralToneMapping, PCFShadowMap, PlaneGeometry, PMREMGenerator, Scene, ShaderChunk, Vector3, WebGLCubeRenderTarget, WebGLRenderer, type Object3D, type Texture} from 'three';
+import {BackSide, BoxGeometry, Color, CubeCamera, DirectionalLight, HalfFloatType, HemisphereLight, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, NeutralToneMapping, PCFShadowMap, PlaneGeometry, PMREMGenerator, Scene, ShaderChunk, Vector3, WebGLCubeRenderTarget, WebGLRenderer, type Object3D, type Texture} from 'three';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {textured} from './glsl.ts';
 
@@ -126,6 +126,7 @@ export function buildRoom(scene: Scene): {sun: DirectionalLight; wall: Mesh; cou
   sun.shadow.radius = 7;
   sun.shadow.bias = -.0004;
   sun.shadow.normalBias = .06;
-  scene.add(wall, counter, sun, sun.target);
+  // The poster has light bouncing off its paper. A dark twin here lets both scenes share every shader.
+  scene.add(wall, counter, sun, sun.target, new HemisphereLight('#000000', '#000000', 0));
   return {sun, wall, counter};
 }

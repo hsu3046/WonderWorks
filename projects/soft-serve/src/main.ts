@@ -40,7 +40,9 @@ async function open(): Promise<void> {
     if (!w || !h) return;
     renderer!.setPixelRatio(Math.min(2, devicePixelRatio));
     renderer!.setSize(w, h, false);
-    for (const c of [shop.camera, poster.camera]) { c.aspect = w / h; c.updateProjectionMatrix(); }
+    shop.camera.aspect = w / h;
+    shop.camera.updateProjectionMatrix();
+    poster.frame(w, h, !narrow && scene === 'poster' && card.offsetHeight ? Math.min(h * .3, innerHeight - card.getBoundingClientRect().top) : 0);
     if (narrow) makeThumbs();
   }
 
@@ -328,6 +330,7 @@ async function open(): Promise<void> {
   });
   function paper(i: number): void {
     poster.theme = THEMES[i];
+    stage.toggleAttribute('data-night', THEMES[i].name === 'Midnight');
     [...themes.children].forEach((b, n) => { b.ariaChecked = String(n === i); (b as HTMLElement).tabIndex = n === i ? 0 : -1; });
     if (scene === 'poster') poster.paint();
   }
@@ -357,6 +360,7 @@ async function open(): Promise<void> {
       return '';
     }
     if (nag) return 'Pour some ice cream first';
+    if (shop.held && !treat.pile.busy && (shop.tooTall || treat.pile.full)) return 'That is as tall as it gets';
     if (told) { const n = shop.shelves.items.filter(i => i.kind === group).length; return `${GROUPS.find(g => g.kind === group)!.name}: press 1 to ${n}`; }
     if (treat.pile.busy) return treat.pile.phase === 'lay' && shop.held && !turned ? 'Move sideways to shape the swirl' : '';
     if (treat.empty) return narrow ? 'Pick two flavors, then hold to pour' : 'Pick two flavors, then hold the lever';

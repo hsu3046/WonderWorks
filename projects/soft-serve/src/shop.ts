@@ -200,6 +200,8 @@ export class Shop {
   guide(x: number, z: number): void { this.steer.set(clamp(x, -3.4, 3.4), clamp(z, -2, 2)); }
   nudge(x: number): void { this.guide(this.steer.x + x, this.steer.y); }
   get ready(): boolean { return this.gone >= 1 && !this.vanish; }
+  /** A longer cone can lift a tall swirl past the nozzle. Then it stays in front of the machine. */
+  get tooTall(): boolean { const {pile, container} = this.treat; return !pile.busy && !this.treat.empty && pile.top > OUTLET - container.height - 4.4; }
 
   /** Throw this one away and start again. */
   renew(): void {
@@ -240,7 +242,7 @@ export class Shop {
     // The arm
     const inHand = !!this.tool && this.tool.item.kind !== 'container';
     if (inHand && this.tool!.mode !== 'back' && !pile.busy) this.wantFront = true;
-    const goal = this.wantFront ? 1 : 0;
+    const goal = this.wantFront || this.tooTall ? 1 : 0;
     this.out += clamp(goal - this.out, -dt * 1.9, dt * 1.9);
     const slide = sweep(this.out);
     const lowest = treat.container.height + 4.4, gap = pile.phase === 'pinch' ? 5.6 : pile.busy ? 4.2 : 4.7;

@@ -4,7 +4,7 @@ import {buildContainer, CONTAINERS} from './container.ts';
 import {textured} from './glsl.ts';
 import {contact, label, TYPE} from './label.ts';
 import {box, chrome, coral, enamel, glass, lathe, part, tube} from './machine.ts';
-import {CONTAINER_ORDER, FLAVORS, SAUCES, TOPPINGS} from './menu.ts';
+import {CONTAINER_ORDER, FLAVORS, SAUCES, TOPPINGS, type ToppingID} from './menu.ts';
 import {LAID_TALL, LAID_WIDE, Pile, STRIDE} from './pile.ts';
 import {cylinderCore, pieceGeometry, pieceMaterial} from './pieces.ts';
 
@@ -70,6 +70,8 @@ function tag(text: string, width: number): Mesh {
   return part(plate, new MeshPhysicalMaterial({map, roughness: .4, clearcoat: 1, clearcoatRoughness: .08}), 0, 0, 0, false);
 }
 
+/** Distance between neighboring pieces in a jar, in centimeters. */
+const GAP: Record<ToppingID, number> = {sprinkles: .3, chips: .42, peanuts: .45, marshmallows: .5, stars: .45, cookies: .44, berries: .42, loops: .5};
 const invisible = new MeshBasicMaterial({visible: false});
 let seed = 7;
 const random = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
@@ -92,10 +94,11 @@ export class Shelves {
 
   private board(x: number, y: number, width: number): void {
     this.group.add(part(box(width, 1.5, 12, .35, 4), oak, x, y - .75, -16.4));
+    // A flat bar on the wall and a strut that carries the front edge.
     for (const s of [-1, 1]) {
-      const bracket = part(new TorusGeometry(3.4, .34, 14, 28, Math.PI / 2), chrome, x + s * (width / 2 - 4), y - 1.5, -22.3);
-      bracket.rotation.y = -Math.PI / 2; bracket.rotation.z = -Math.PI / 2;
-      this.group.add(bracket);
+      const at = x + s * (width / 2 - 4), strut = part(tube(.26, Math.hypot(6, 6.8), .26, 20), enamel, at, y - 4.6, -18.7);
+      strut.rotation.x = Math.atan2(6.8, 6);
+      this.group.add(strut, part(box(1, 7.2, .34, .14), enamel, at, y - 5.1, -22.2));
     }
   }
 
@@ -157,18 +160,27 @@ export class Shelves {
     const shell = lathe([[0, 0], [2.55, 0], [2.86, .22], [2.92, .6], [2.92, 6], [2.75, 6.7], [2.45, 7.1], [2.45, 7.5], [2.62, 7.62], [2.62, 7.86], [2.4, 7.9], [2.28, 7.75], [2.28, 7.05], [2.62, 6.5], [2.74, 5.9], [2.74, .55], [2.5, .3], [0, .3]], 72);
     const m = new Matrix4(), q = new Quaternion(), e = new Euler(), one = new Vector3(1, 1, 1), at = new Vector3(), color = new Color();
     TOPPINGS.forEach((topping, i) => {
-      const g = new Group(), x = 19 + (i % 4) * 8, y = i < 4 ? 34.4 : 21, count = Math.round(Math.min(1100, 54 / topping.size ** 1.5));
-      const fill = new InstancedMesh(pieceGeometry(topping.id, true), pieceMaterial(topping.id), count);
-      const top = 5.1;
-      for (let n = 0; n < count; n++) {
-        // Only the pieces on top and against the front of the glass are ever seen.
-        const onTop = n < count * .28, a = onTop ? random() * Math.PI * 2 : random() * (Math.PI + .6) - .3, r = onTop ? Math.sqrt(random()) * 2.4 : 2.66 - topping.size * 1.02 - random() * .14;
-        at.set(Math.cos(a) * r, onTop ? top + random() * topping.size + (1 - r / 2.7) * .5 : .3 + topping.size + random() * (top - .4), Math.sin(a) * r);
+      const g = new Group(), x = 19 + (i % 4) * 8, y = i < 4 ? 34.4 : 21, top = 5.1, gap = GAP[topping.id], spots: {a: number; r: number; y: number; shade: number}[] = [];
+      // Even rows with a little disorder leave no bare patches. Only the front and the top are ever seen,
+      // and a darker layer behind fills the chinks.
+      const wide = Math.PI + .6, off = () => (random() - .5) * gap * .7;
+      for (let layer = 0; layer < 2; layer++) {
+        const r = 2.66 - topping.size * 1.02 - layer * gap * .55, step = gap * (1 + layer * .15), across = Math.ceil(wide * r / step), rows = Math.ceil((top - .2) / step);
+        for (let n = 0; n < rows; n++) for (let k = 0; k < across; k++)
+          spots.push({a: (k + (n + layer) % 2 / 2) / across * wide - .3 + off() / r, r: r - random() * .1, y: Math.max(.3 + topping.size, .3 + topping.size + n * step + off()), shade: layer ? .62 : .84 + random() * .16});
+      }
+      for (let n = 0, all = Math.round(20 / gap ** 2); n < all; n++) {
+        const r = Math.sqrt((n + .5) / all) * 2.42;
+        spots.push({a: n * 2.39996, r, y: top + random() * topping.size + (1 - r / 2.7) * .5, shade: .84 + random() * .16});
+      }
+      const fill = new InstancedMesh(pieceGeometry(topping.id, true), pieceMaterial(topping.id), spots.length);
+      spots.forEach((s, n) => {
+        at.set(Math.cos(s.a) * s.r, s.y, Math.sin(s.a) * s.r);
         e.set(random() * 6.3, random() * 6.3, random() * 6.3);
         fill.setMatrixAt(n, m.compose(at, q.setFromEuler(e), one));
-        fill.setColorAt(n, color.set(topping.colors[Math.floor(random() * topping.colors.length)]).multiplyScalar(.82 + random() * .18));
-      }
-      const core = part(cylinderCore(2.56 - topping.size * .8, top - .3), new MeshPhysicalMaterial({color: topping.colors.reduce((sum, c) => sum.add(new Color(c).multiplyScalar(.6 / topping.colors.length)), new Color(0)), roughness: .9}), 0, .3 + (top - .3) / 2, 0, false);
+        fill.setColorAt(n, color.set(topping.colors[Math.floor(random() * topping.colors.length)]).multiplyScalar(s.shade));
+      });
+      const core = part(cylinderCore(2.5 - topping.size * .9 - gap * .3, top - .3), new MeshPhysicalMaterial({color: topping.colors.reduce((sum, c) => sum.add(new Color(c).multiplyScalar(.4 / topping.colors.length)), new Color(0)), roughness: .9}), 0, .3 + (top - .3) / 2, 0, false);
       // The core has the same outline, so it can cast the shadow for all of them.
       core.castShadow = fill.receiveShadow = true;
       const jar = part(shell, glass, 0, 0, 0, false);

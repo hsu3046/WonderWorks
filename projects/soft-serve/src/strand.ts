@@ -28,7 +28,7 @@ bool bitten(vec3 p,int skip){
 const RINGS = /* glsl */`
 precision highp sampler3D;
 uniform highp sampler2D uRings;uniform sampler2D uTints;uniform sampler2D uCoat;
-uniform int uUsed;uniform vec4 uStar;
+uniform int uUsed;uniform vec4 uStar;uniform vec2 uWall;
 ${DEFORM}
 float star(float a){
   float c=.5+.5*cos(a*uStar.x);
@@ -48,7 +48,11 @@ vec3 strandAt(int i,float a,float extra){
   // Cold metal drags on the surface, which leaves slow ripples along the strand.
   float w=1.+.022*sin(B.w*3.1+a*2.)+.016*sin(B.w*6.7-a*3.+1.3);
   float r=A.w*star(a)*w+extra*step(.02,A.w);
-  return A.xyz+side*cos(b)*r*mix(1.,${LAID_WIDE.toFixed(3)},B.y)+N*sin(b)*r*mix(1.,${LAID_TALL.toFixed(3)},B.y);
+  vec3 p=A.xyz+side*cos(b)*r*mix(1.,${LAID_WIDE.toFixed(3)},B.y)+N*sin(b)*r*mix(1.,${LAID_TALL.toFixed(3)},B.y);
+  // Below the rim the cone squeezes it, so nothing comes through the wall.
+  float inside=1.-smoothstep(uWall.x+.1,uWall.x+.6,length(A.xz)),room=uWall.x+uWall.y*min(p.y,0.)+1.6*max(p.y-.05,0.),wide=length(p.xz);
+  if(wide>room)p.xz*=mix(1.,room/wide,inside);
+  return p;
 }
 `;
 
@@ -81,7 +85,7 @@ export class Strand {
     this.volume.unpackAlignment = 1;
     this.uniforms = {
       uRings: {value: this.rings}, uTints: {value: this.tints}, uCoat: {value: this.coatTexture}, uField: {value: this.volume},
-      uUsed: {value: 0}, uStar: {value: new Vector4(8, .24, .62, 0)},
+      uUsed: {value: 0}, uStar: {value: new Vector4(8, .24, .62, 0)}, uWall: {value: new Vector2(2.52, .2)},
       uBites: {value: Array.from({length: BITES}, () => new Vector4())}, uBiteAxis: {value: Array.from({length: BITES}, () => new Vector3(0, 0, 1))}, uBiteCount: {value: 0},
       uLean: {value: new Vector2()}, uMelt: {value: 0}, uTime: {value: 0},
       uPixel: {value: 5e-4}, uSun: {value: light.direction}, uSunColor: {value: light.color},
