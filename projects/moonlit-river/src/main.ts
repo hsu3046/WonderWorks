@@ -21,6 +21,8 @@ function fail(text: string, cause?: unknown): void {
   error.textContent = text;
   error.hidden = false;
 }
+/** Steps of 1/60 s that a freshly filled river needs until the rocks have shaped it. */
+const SHAPING = 300, BATCH = 12;
 const nextFrame = () => new Promise<void>(resolve => { setTimeout(resolve); });
 
 /** Eight plain directions. 0 degrees points down the river and 90 at the forest. */
@@ -62,7 +64,7 @@ async function start(): Promise<void> {
   });
 
   const world = new World(renderer, await load()), view = new View(() => world.stones.rocks), {camera} = view;
-  let playing = !calm.matches, frame = 0, last = 0, stale = true, lost = false, turned = false;
+  let playing = !calm.matches, frame = 0, last = 0, stale = true, lost = false, turned = false, unshaped = 0;
   const hand = new Hand(canvas, world, view, () => playing);
   const sound = createRiverSound(get<HTMLButtonElement>('sound'));
 
@@ -96,6 +98,7 @@ async function start(): Promise<void> {
   });
   function play(value: boolean): void {
     playing = value;
+    unshaped = 0;
     pause.textContent = playing ? 'Pause' : 'Resume';
   }
   play(playing);
@@ -121,6 +124,7 @@ async function start(): Promise<void> {
     world.stones.reset();
     world.settleRocks(true);
     world.river.fill();
+    if (!playing) unshaped = SHAPING;
     go('overlook');
   }
   get('reset').addEventListener('click', reset);
@@ -157,6 +161,13 @@ async function start(): Promise<void> {
     frame = requestAnimationFrame(tick);
     const passed = Math.min(.05, Math.max(0, (now - last) / 1000)), seconds = playing ? passed : 0;
     last = now;
+    if (unshaped) {
+      // Reset while paused: hold the last picture until the new river looks like one, as at the start.
+      for (let i = 0; i < BATCH; i++) world.update(1 / 60);
+      unshaped = Math.max(0, unshaped - BATCH);
+      if (unshaped) return;
+      stale = true;
+    }
     view.update(passed);
     hand.update(seconds);
     if (turned) { world.relight(); turned = false; }
@@ -176,9 +187,9 @@ async function start(): Promise<void> {
 
   // Run the river behind the curtain until the rocks have shaped it.
   const pixel = new Uint8Array(4);
-  for (let i = 0; i < 300; i++) {
+  for (let i = 0; i < SHAPING; i++) {
     world.update(1 / 60);
-    if (i % 12) continue;
+    if (i % BATCH) continue;
     gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
     await nextFrame();
     if (lost) return;
