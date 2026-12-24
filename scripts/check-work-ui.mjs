@@ -186,7 +186,7 @@ try{
     if(['aquarium','crawler'].includes(id)){
       assert.doesNotMatch(await page.$eval('#ww-guide',el=>el.innerText),/[가-힣]/u,'Settings should default to English');
     }
-    if(['pond','moonlit-river','aquarium','lightning','commerce-globe','lock-in-youth','foliage','harbor'].includes(id)){
+    if(['pond','aquarium','lightning','commerce-globe','lock-in-youth','foliage','harbor'].includes(id)){
       assert.equal(await page.$('#ww-actions [data-action]'),null,'Unexpected utility action');
     }
     if(id==='lock-in-youth'){

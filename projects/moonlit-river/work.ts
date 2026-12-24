@@ -16,6 +16,6 @@ export default {
     ['Camera', 'Overlook · Riverbank · Rapids · Moon'],
     ['Sound', 'Rapids, leaves and splashes · Off at first'],
   ],
-  attribution: {label: 'Inspired by', name: '@sunset_evm', url: 'https://x.com/sunset_evm/status/2134045921650397626'},
+  attribution: {label: 'Inspired by', name: '@sunset_evm', url: 'https://x.com/sunset_evm'},
   license: 'Original code © 2026 AIB Inc. · GNU GPL v3 · Models and textures CC0 by Poly Haven · Moon map by NASA',
 } as const;
