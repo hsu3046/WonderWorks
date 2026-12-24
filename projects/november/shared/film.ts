@@ -157,13 +157,15 @@ export interface Film {
   bloom: number;
   grain: number;
   sound: Sound;
+  /** The set stands still: draw its shadows once and keep them for the whole film. */
+  shadows?: boolean;
   effect?(projector: Projector): Effect;
 }
 
 export function film(
   scene: T.Scene,
   camera: T.PerspectiveCamera,
-  { duration, paint, exposure, bloom, grain, sound: score, effect: create }: Film,
+  { duration, paint, exposure, bloom, grain, sound: score, shadows = false, effect: create }: Film,
 ) {
   // Reflectors draw the same scene again from a second camera. Update the
   // hierarchy once per sampled pose, including the incoming dissolve frame.
@@ -185,6 +187,7 @@ export function film(
   };
   const renderer = webgl();
   renderer.toneMappingExposure = exposure;
+  if (shadows) Object.assign(renderer.shadowMap, { enabled: true, autoUpdate: false, needsUpdate: true });
   const { w, h } = dimensions(),
     composer = new EffectComposer(renderer);
   smoothEdges(composer);
@@ -351,4 +354,20 @@ export function downlight(
   light.target.position.set(x, y - 5, z + 0.34);
   parent.add(light, light.target);
   return light;
+}
+/** Let a downlight cast the shadows of the set. */
+export function shadows(light: T.SpotLight, size = 1024) {
+  light.castShadow = true;
+  light.shadow.mapSize.setScalar(size);
+  light.shadow.camera.near = 0.06;
+  light.shadow.bias = -0.0004;
+  light.shadow.normalBias = 0.018;
+  light.shadow.radius = 2.4;
+}
+/** Opaque lit parts of a set that stands still. Lamps, glass and glows pass the light. */
+export function solid(set: T.Object3D) {
+  set.traverse((part) => {
+    if (!(part instanceof T.Mesh) || !(part.material instanceof T.MeshStandardMaterial) || part.material.transparent) return;
+    part.castShadow = part.receiveShadow = true;
+  });
 }
