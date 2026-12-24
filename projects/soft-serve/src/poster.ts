@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
-import {BackSide, BufferGeometry, CanvasTexture, Color, DirectionalLight, DoubleSide, Float32BufferAttribute, FrontSide, Group, HemisphereLight, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, PerspectiveCamera, Plane, PlaneGeometry, Quaternion, Raycaster, RepeatWrapping, Scene, ShaderMaterial, ShadowMaterial, SRGBColorSpace, Vector2, Vector3, type Texture, type WebGLRenderer} from 'three';
+import {BackSide, BufferGeometry, CanvasTexture, Color, DirectionalLight, DoubleSide, Float32BufferAttribute, FrontSide, Group, HemisphereLight, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, PerspectiveCamera, Plane, PlaneGeometry, Quaternion, Raycaster, RepeatWrapping, Scene, ShaderMaterial, ShadowMaterial, SRGBColorSpace, Vector2, Vector3, type Texture, type WebGLRenderer, type Material} from 'three';
 import {NOISE} from './glsl.ts';
 import {DISPLAY, TYPE} from './label.ts';
 import {TOPPINGS} from './menu.ts';
@@ -203,7 +203,7 @@ export class Poster {
 
   /** A few oversized pieces of whatever was sprinkled on. */
   private scatter(): void {
-    for (const r of this.rows) { r.mesh.geometry.dispose(); r.mesh.dispose(); }
+    for (const r of this.rows) { r.mesh.geometry.dispose(); (r.mesh.material as Material).dispose(); r.mesh.dispose(); }
     this.rows.length = 0;
     this.floats.clear();
     const kinds = this.facts.toppings.slice(0, 4);

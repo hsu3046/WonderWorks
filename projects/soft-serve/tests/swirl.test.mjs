@@ -53,6 +53,18 @@ test('pouring stops by itself and clearing leaves nothing behind', () => {
   assert.ok(pour(treat, 2).count > 80, 'can pour again');
 });
 
+test('letting go before anything lands stops the flow', () => {
+  const treat = new Treat(), {pile} = treat;
+  pile.nozzle.y = 4.6;
+  pile.start();
+  treat.update(.1, 0, () => -20);
+  assert.equal(pile.phase, 'drop');
+  assert.ok(pile.flow > 0);
+  pile.stop();
+  assert.equal(pile.phase, 'idle');
+  assert.equal(pile.flow, 0);
+});
+
 test('every topping lands, comes to rest and rides on the surface', () => {
   for (let kind = 0; kind < TOPPINGS.length; kind++) {
     const treat = new Treat();

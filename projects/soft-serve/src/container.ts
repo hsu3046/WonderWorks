@@ -144,6 +144,8 @@ function baked(name: string, sugar: number): MeshPhysicalMaterial {
   }
   return m;
 }
+// Copies of the cup share one shape and one printed texture.
+let cup: Group | undefined;
 const shapes = new Map<string, BufferGeometry>();
 const once = (key: string, make: () => BufferGeometry) => { let g = shapes.get(key); if (!g) shapes.set(key, g = make()); return g; };
 
@@ -151,7 +153,7 @@ const once = (key: string, make: () => BufferGeometry) => { let g = shapes.get(k
 export function buildContainer(id: ContainerID, fine = 1): Group {
   const {height} = CONTAINERS[id], group = new Group();
   let body: Group;
-  if (id === 'cup') body = paperCup();
+  if (id === 'cup') body = (cup ??= paperCup()).clone();
   else {
     body = new Group();
     const geometry = once(id + fine, () => id === 'cake' ? wafer(fine)

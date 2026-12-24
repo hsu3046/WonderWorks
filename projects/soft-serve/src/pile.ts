@@ -94,6 +94,7 @@ export class Pile {
     if (this.phase === 'drop') {
       // Nothing has landed yet, so pull the strand back into the nozzle.
       this.phase = 'idle';
+      this.flow = 0;
       this.used = this.count;
       this.version++;
     } else if (this.phase === 'lay') {

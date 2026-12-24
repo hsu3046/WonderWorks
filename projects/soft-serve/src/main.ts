@@ -10,10 +10,11 @@ import {Shop} from './shop.ts';
 import {createRenderer, roomLight} from './studio.ts';
 import {thumbnails} from './thumbs.ts';
 import {Treat} from './treat.ts';
+import {createWipe} from './wipe.ts';
 
 const el = <T extends Element>(q: string): T => document.querySelector<T>(q)!;
 const stage = el<HTMLElement>('#stage'), canvas = el<HTMLCanvasElement>('#view'), tip = el<HTMLElement>('#tip'), pour = el<HTMLButtonElement>('#pour'), serve = el<HTMLButtonElement>('#serve');
-const card = el<HTMLElement>('#card'), bar = el<HTMLElement>('#bar'), words = el<HTMLInputElement>('#words'), melt = el<HTMLInputElement>('#melt'), wipe = el<HTMLElement>('#wipe');
+const card = el<HTMLElement>('#card'), bar = el<HTMLElement>('#bar'), words = el<HTMLInputElement>('#words'), melt = el<HTMLInputElement>('#melt'), wipe = createWipe(el<HTMLElement>('#wipe'), () => still.matches);
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 const GROUPS: readonly {kind: Kind; name: string; key: string}[] = [{kind: 'flavor', name: 'Flavors', key: 'f'}, {kind: 'container', name: 'Cones', key: 'c'}, {kind: 'topping', name: 'Toppings', key: 't'}, {kind: 'sauce', name: 'Sauces', key: 's'}];
 
@@ -22,7 +23,7 @@ async function open(): Promise<void> {
   try { renderer = createRenderer(canvas); } catch { el<HTMLElement>('#fail').hidden = false; el<HTMLElement>('#loading').hidden = true; return; }
   await fonts();
   const light = roomLight(renderer), treat = new Treat(), shop = new Shop(renderer, treat, light), poster = new Poster(treat, light);
-  let scene: 'shop' | 'poster' = 'shop', group: Kind = 'flavor', moving = false, warming = false;
+  let scene: 'shop' | 'poster' = 'shop', group: Kind = 'flavor', warming = false;
   const counts = {bites: 0, serves: 0};
 
   function settings(): void { shop.calm = poster.calm = treat.calm = still.matches; }
@@ -111,7 +112,7 @@ async function open(): Promise<void> {
     });
   }
   function choose(item: Item): void {
-    if (scene !== 'shop' || moving) return;
+    if (scene !== 'shop' || wipe.covered) return;
     if (treat.empty && (item.kind === 'topping' || item.kind === 'sauce')) nag = 2.6;
     shop.choose(item);
   }
@@ -128,7 +129,7 @@ async function open(): Promise<void> {
   const zoom = (by: number) => { const z = zoomed(); z.zoom = Math.min(scene === 'shop' ? 2.4 : 2.6, Math.max(.75, z.zoom * by)); };
 
   function pull(on: boolean): void {
-    if (on && (scene !== 'shop' || moving)) return;
+    if (on && (scene !== 'shop' || wipe.covered)) return;
     shop.pull(on);
     pour.setAttribute('aria-pressed', String(on));
   }
@@ -148,7 +149,7 @@ async function open(): Promise<void> {
     if (e.button) return;
     fingers.set(e.pointerId, {x: e.clientX, y: e.clientY});
     if (fingers.size > 1) { end(true); const [a, b] = [...fingers.values()]; pinch = Math.hypot(a.x - b.x, a.y - b.y); return; }
-    if (moving) return;
+    if (wipe.covered) return;
     canvas.setPointerCapture(e.pointerId);
     const base = {id: e.pointerId, x: e.clientX, y: e.clientY, lastX: e.clientX, lastY: e.clientY, far: false};
     if (scene === 'poster') {
@@ -171,7 +172,7 @@ async function open(): Promise<void> {
       return;
     }
     if (!press) {
-      if (e.pointerType === 'mouse' && !moving) {
+      if (e.pointerType === 'mouse' && !wipe.covered) {
         if (scene === 'shop') { const {item, zone} = shop.hit(place(e)); shop.over = item; canvas.dataset.cursor = item || zone === 'machine' ? 'tap' : zone ? 'pick' : ''; }
         else canvas.dataset.cursor = treat.touch(place(e), poster.camera) ? 'tap' : 'pick';
       }
@@ -211,7 +212,7 @@ async function open(): Promise<void> {
     button.addEventListener('pointerdown', e => { id = e.pointerId; x = e.clientX; y = e.clientY; on = false; dragged = false; });
     button.addEventListener('pointermove', e => {
       if (e.pointerId !== id) return;
-      if (!on && y - e.clientY > 14 && Math.abs(e.clientX - x) < y - e.clientY && scene === 'shop' && !moving) {
+      if (!on && y - e.clientY > 14 && Math.abs(e.clientX - x) < y - e.clientY && scene === 'shop' && !wipe.covered) {
         on = shop.grab(item);
         dragged = on;
         if (on) button.setPointerCapture(id); else { id = -1; if (item.kind !== 'flavor') nag = 2.6; }
@@ -264,27 +265,12 @@ async function open(): Promise<void> {
   }
 
   // Between the shop and the poster
-  const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
-  async function cross(color: string, change: () => void): Promise<void> {
-    moving = true;
-    wipe.style.setProperty('--wipe', color);
-    const quick = still.matches, options = {duration: quick ? 160 : 520, easing: 'cubic-bezier(.6,0,.2,1)', fill: 'forwards'} as const;
-    const shut = quick ? [{clipPath: 'none', opacity: 0}, {clipPath: 'none', opacity: 1}] : [{clipPath: 'circle(0% at 50% 46%)'}, {clipPath: 'circle(120% at 50% 46%)'}];
-    await wipe.animate(shut, options).finished;
-    change();
-    // Let the new scene draw once under the cover.
-    await wait(quick ? 60 : 140);
-    const away = quick ? [{clipPath: 'none', opacity: 1}, {clipPath: 'none', opacity: 0}] : [{clipPath: 'circle(120% at 50% 46%)', opacity: 1, transform: 'none'}, {clipPath: 'circle(120% at 50% 46%)', opacity: 1, transform: 'translateY(-101%)'}];
-    moving = false;
-    await wipe.animate(away, options).finished;
-    wipe.getAnimations().forEach(a => a.cancel());
-  }
-  const canServe = () => scene === 'shop' && !moving && treat.pile.count > 60 && !treat.pile.busy;
+  const canServe = () => scene === 'shop' && !wipe.busy && treat.pile.count > 60 && !treat.pile.busy;
   async function toPoster(): Promise<void> {
     if (!canServe()) return;
     pull(false);
     counts.serves++;
-    await cross(poster.theme.ribbon, () => {
+    await wipe.cross(poster.theme.ribbon, () => {
       shop.putBack();
       treat.sauce.stop(); treat.sauce.sweep(); treat.crumbs.sweep();
       if (!treat.bites.count) treat.drips.prepare(treat.pile);
@@ -300,9 +286,9 @@ async function open(): Promise<void> {
     });
   }
   async function toShop(fresh = false): Promise<void> {
-    if (scene !== 'poster' || moving) return;
+    if (scene !== 'poster' || wipe.busy) return;
     const clean = fresh || treat.bites.count > 0;
-    await cross('#cfe3d8', () => {
+    await wipe.cross('#cfe3d8', () => {
       scene = 'shop';
       stage.dataset.scene = scene;
       card.hidden = true; bar.hidden = false;
@@ -312,7 +298,7 @@ async function open(): Promise<void> {
       if (clean) shop.renew();
     });
   }
-  function again(): void { if (scene === 'poster') void toShop(true); else if (!moving && !treat.empty) shop.renew(); }
+  function again(): void { if (scene === 'poster') void toShop(true); else if (!wipe.covered && !treat.empty) shop.renew(); }
   el<HTMLButtonElement>('#again').onclick = again;
   el<HTMLButtonElement>('#back').onclick = () => void toShop();
   serve.onclick = () => void toPoster();
@@ -402,7 +388,7 @@ async function open(): Promise<void> {
     renderer!.render(scene === 'shop' ? shop.scene : poster.scene, scene === 'shop' ? shop.camera : poster.camera);
 
     mark();
-    const text = moving ? '' : advice(dt);
+    const text = wipe.covered ? '' : advice(dt);
     if (tip.textContent !== text) tip.textContent = text;
     pour.style.setProperty('--full', String(Math.min(1, treat.pile.count / 760)));
     const off = !canServe();
