@@ -74,12 +74,17 @@ def lifted(c, t, a, b, fn, fall=26):
         fn(show, fall * (1 - out(t, a, a + 26, 4)) - fall * phase(t, b, b + 14) ** 2)
 
 
+def swell(t):
+    """People never stand quite still: a slow wave through the crowd, as a factor for every dot."""
+    return 1 + 0.13 * np.sin(_col * 0.30 + _row * 0.17 - t * 0.085) * smooth(t, 30, 80)
+
+
 def dots(c, t):
     """All thousand people; later only the users travel on."""
     gather = np.clip((t - TURN - 8 - JIT[:USERS, 0] * 26) / 46, 0, 1)
     gather = gather * gather * (3 - 2 * gather)
     age = t - np.hypot(_col - 0, _row - 12) * 1.15 - JIT[:, 1] * 5
-    size = np.where(age > 0, 1 - np.exp(-np.maximum(age, 0) / 7) * np.cos(np.maximum(age, 0) * 0.32), 0) * DOT
+    size = np.where(age > 0, 1 - np.exp(-np.maximum(age, 0) / 7) * np.cos(np.maximum(age, 0) * 0.32), 0) * DOT * swell(t)
     # The wave: a dot jumps as it turns blue.
     for i in range(N):
         user = i < USERS
@@ -135,7 +140,8 @@ def pie(c, t, cx, cy, r, solid, saved, pull, ticks, alpha=1.0):
         if q <= 0:
             continue
         a = h / 40 * math.tau - math.pi / 2
-        long = (r * 0.075 if h % 10 == 0 else r * 0.042) * q
+        behind = (t * 0.30 - h) % 40  # the hours pass: a hand of light runs around the ticks
+        long = (r * 0.075 if h % 10 == 0 else r * 0.042) * q * (1 + 1.1 * math.exp(-behind / 2.2) * (1 - math.exp(-behind * 6)))
         r0 = r * 1.07
         c.drawLine(cx + math.cos(a) * r0, cy + math.sin(a) * r0, cx + math.cos(a) * (r0 + long), cy + math.sin(a) * (r0 + long), fm.paint(INK, 0.55 * alpha if h % 10 else alpha, r * 0.011))
 
@@ -165,7 +171,7 @@ def draw(c, t):
     # Second scene: how much.
     if t >= TURN + 60:
         cx, cy, r = mix(CX, 1435, pair), mix(CY, 372, pair), mix(R, 214, pair)
-        pull = 0.17 * r * spring(t, SLICE + 74, 26, 9)
+        pull = r * (0.17 * spring(t, SLICE + 74, 26, 9) + 0.014 * math.sin(t * 0.075) * smooth(t, SLICE + 90, SLICE + 130))
         pie(c, t, cx, cy, r, solid, SAVED(t), pull, out(t, TURN + 74, SLICE - 6, 2), 1.0)
         q = out(t, SLICE + 20, SLICE + 34, 3) * (1 - phase(t, SLICE + 70, SLICE + 80))
         if q > 0:
@@ -185,11 +191,12 @@ def draw(c, t):
         show = out(t, PAIR + 26, PAIR + 50, 3)
         pitch = 17.2
         gx, gy = 128, 372 - ROWS * pitch / 2
+        alive = swell(t)
         for i in range(N):
             q = clamp((t - PAIR - 13 - _col[i] * 0.55 - JIT[i, 0] * 6) / 14)
             if q > 0:
                 back = 1 + 1.6 * (q - 1) ** 3 + 0.6 * (q - 1) ** 2
-                c.drawCircle(gx + (_col[i] + 0.5) * pitch, gy + (_row[i] + 0.5) * pitch, 6.5 * back, fm.paint(BLUE if i < USERS else REST))
+                c.drawCircle(gx + (_col[i] + 0.5) * pitch, gy + (_row[i] + 0.5) * pitch, 6.3 * back * alive[i], fm.paint(BLUE if i < USERS else REST))
         number(c, 66.5, 176, 120, 800, BLUE, show)
         number(c, 9.2, 176, 1180, 800, INK, show)
         lines(c, ["use generative AI at work."], 50, 130, 872, show)
