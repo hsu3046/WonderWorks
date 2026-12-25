@@ -1,17 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
-// The river itself: the shared flow solver on this valley, plus the foam that breaking water
-// makes and carries away, and the textures that the picture reads.
+// The river itself: the shared flow solver on this valley, where its water breaks, what it leaves
+// wet, and the textures that the picture reads.
 import {HalfFloatType, LinearFilter, RGBAFormat, Vector4, WebGLRenderTarget, type IUniform, type ShaderMaterial} from 'three';
-import {Flow, flowGLSL, pass, type Passes} from '../../shared/runtime/flow';
-import {windGLSL, type Wind} from '../../shared/runtime/wind';
-import {CELL, COLUMNS, LENGTH, ROWS, WIDTH, fall, ground, middle, half, sandbar} from './land';
+import {Flow, flowGLSL, pass, type Passes} from '../../shared/runtime/flow.ts';
+import {windGLSL, type Wind} from '../../shared/runtime/wind.ts';
+import {CELL, COLUMNS, LENGTH, ROWS, WIDTH, fall, ground, middle, half, sandbar} from './land.ts';
 
 const STEP = 1 / 240, SOURCE = -LENGTH / 2;
 
 /** Reads the river anywhere in the scene. */
 export const riverGLSL = /* glsl */`
 uniform sampler2D tWater; // level, speed x, speed z, and depth, or how far away the water is as a negative number
-uniform sampler2D tFoam; // foam on the surface, air under it, wet ground, churn
+uniform sampler2D tChurn; // how hard the water breaks, wet ground
 uniform sampler2D tSlope; // slope x and z of the level, curl, how hard the current is squeezed
 const vec2 RIVER_SIZE=vec2(${LENGTH.toFixed(4)},${WIDTH.toFixed(4)});
 vec2 riverUv(vec2 p){return p/RIVER_SIZE+.5;}
@@ -19,25 +19,27 @@ vec2 riverUv(vec2 p){return p/RIVER_SIZE+.5;}
 
 export class River {
   readonly flow: Flow;
-  readonly uniforms: Record<'tWater' | 'tFoam' | 'tSlope', IUniform>;
+  readonly uniforms: Record<'tWater' | 'tChurn' | 'tSlope', IUniform>;
   /** How much water arrives. 1 is an ordinary night. */
   current = 1;
   private readonly push = {uTime: {value: 0}, uInflow: {value: new Vector4()}, uSwell: {value: 0},
     uTouch: {value: new Vector4(0, 0, 1, 0)}, uTouchPush: {value: new Vector4()}};
   private readonly water: [WebGLRenderTarget, WebGLRenderTarget];
   private readonly slope: WebGLRenderTarget;
-  private readonly foam: [WebGLRenderTarget, WebGLRenderTarget];
+  private readonly churn: [WebGLRenderTarget, WebGLRenderTarget];
   private readonly show: ShaderMaterial;
   private readonly incline: ShaderMaterial;
-  private readonly froth: ShaderMaterial;
-  private readonly frothTime = {value: 0};
+  private readonly breaking: ShaderMaterial;
+  private readonly breakingTime = {value: 0};
   private readonly before: IUniform = {value: null};
   private readonly natural: Float32Array;
   private readonly change = new Float32Array(COLUMNS * ROWS);
   private running = false;
   private arriving = 1;
+  private readonly passes: Passes;
 
-  constructor(private readonly passes: Passes, wind: Wind) {
+  constructor(passes: Passes, wind: Wind) {
+    this.passes = passes;
     const uniforms = {...this.push, ...wind.uniforms};
     this.flow = new Flow(passes, {
       columns: COLUMNS, rows: ROWS, cell: CELL, gravity: 9.81, roughness: .042, slip: .55, step: STEP, fastest: 6.5, uniforms,
@@ -75,8 +77,8 @@ export class River {
     const make = () => new WebGLRenderTarget(COLUMNS, ROWS, {type: HalfFloatType, format: RGBAFormat, minFilter: LinearFilter, magFilter: LinearFilter, depthBuffer: false});
     this.water = [make(), make()];
     this.slope = make();
-    this.foam = [make(), make()];
-    this.uniforms = {tWater: {value: this.water[0].texture}, tFoam: {value: this.foam[0].texture}, tSlope: {value: this.slope.texture}};
+    this.churn = [make(), make()];
+    this.uniforms = {tWater: {value: this.water[0].texture}, tChurn: {value: this.churn[0].texture}, tSlope: {value: this.slope.texture}};
     const head = flowGLSL + 'in vec2 vUv;out vec4 result;\n';
     // Carry the level on under the banks and rocks, a cell further each time, so that the drawn
     // surface meets them along a clean line instead of ending on the edge of a cell.
@@ -116,25 +118,24 @@ export class River {
       float curl=(e.z-w.z-n.y+d.y)/${(2 * CELL).toFixed(6)};
       result=vec4(slope,curl,squeeze);
     }`, {tWater: this.uniforms.tWater});
-    this.froth = pass(/* glsl */`
+    this.breaking = pass(/* glsl */`
     precision highp float;precision highp sampler2D;
-    uniform sampler2D tWater,tSlope,tFoam;uniform float uSeconds;in vec2 vUv;out vec4 result;
+    uniform sampler2D tWater,tSlope,tChurn;uniform float uSeconds;in vec2 vUv;out vec4 result;
     const vec2 SIZE=vec2(${LENGTH.toFixed(4)},${WIDTH.toFixed(4)});
-    // Catmull-Rom from nine reads. Plain linear reads would smear the foam away within a metre.
-    vec4 sharp(vec2 uv){
+    // Catmull-Rom from nine reads. Plain linear reads would smear it away within a metre.
+    float sharp(vec2 uv){
       vec2 grid=vec2(${COLUMNS}.,${ROWS}.),p=uv*grid-.5,i=floor(p),f=p-i;
       vec2 a=f*(-.5+f*(1.-.5*f)),b=1.+f*f*(-2.5+1.5*f),c=f*(.5+f*(2.-1.5*f)),d=f*f*(-.5+.5*f),m=b+c;
       vec2 u0=(i-.5)/grid,u1=(i+.5+c/m)/grid,u2=(i+2.5)/grid;
-      vec4 r=texture(tFoam,vec2(u1.x,u0.y))*m.x*a.y+texture(tFoam,vec2(u0.x,u1.y))*a.x*m.y+texture(tFoam,u1)*m.x*m.y
-            +texture(tFoam,vec2(u2.x,u1.y))*d.x*m.y+texture(tFoam,vec2(u1.x,u2.y))*m.x*d.y;
+      float r=texture(tChurn,vec2(u1.x,u0.y)).r*m.x*a.y+texture(tChurn,vec2(u0.x,u1.y)).r*a.x*m.y+texture(tChurn,u1).r*m.x*m.y
+             +texture(tChurn,vec2(u2.x,u1.y)).r*d.x*m.y+texture(tChurn,vec2(u1.x,u2.y)).r*m.x*d.y;
       return max(r/(m.x*a.y+a.x*m.y+m.x*m.y+d.x*m.y+m.x*d.y),0.);
     }
     void main(){
-      vec4 water=texture(tWater,vUv),slope=texture(tSlope,vUv),here=texture(tFoam,vUv);
+      vec4 water=texture(tWater,vUv),slope=texture(tSlope,vUv);
       vec2 back=water.yz*uSeconds;
       back=texture(tWater,vUv-.5*back/SIZE).yz*uSeconds;
-      vec4 old=sharp(vUv-back/SIZE);
-      float speed=length(water.yz),depth=water.w,wet=step(.012,depth);
+      float speed=length(water.yz),depth=water.w;
       // Froude's number: above one the water outruns its own waves, and has to break to slow down.
       float quick=speed/sqrt(9.81*max(depth,.04));
       float jump=max(0.,slope.w-.5)*speed*smoothstep(.1,.3,depth);
@@ -142,12 +143,10 @@ export class River {
       float shear=smoothstep(3.5,10.,abs(slope.z))*smoothstep(.8,2.,speed);
       float broken=jump*1.0+steep*1.2+shear*.05+smoothstep(1.4,2.2,quick)*smoothstep(1.6,3.,speed)*smoothstep(.05,.2,depth)*.16;
       broken=max(0.,broken-.16)*smoothstep(.02,.07,vUv.x);
-      float churn=mix(old.a,min(broken*.5,1.),1.-exp(-uSeconds*3.));
-      float foam=(old.r+uSeconds*broken*3.6*(1.15-old.r))*exp(-uSeconds*(.22+1.7*old.r+.5*smoothstep(.9,.2,speed)));
-      float air=(old.g+uSeconds*broken*1.5*(1.-old.g))*exp(-uSeconds*.8);
-      float damp=max(depth>.012?1.:0.,here.b-uSeconds*.025);
-      result=vec4(clamp(foam,0.,1.2)*wet,clamp(air,0.,1.)*wet,damp,churn*wet);
-    }`, {...this.uniforms, uSeconds: this.frothTime});
+      float churn=mix(sharp(vUv-back/SIZE),min(broken*.5,1.),1.-exp(-uSeconds*3.));
+      float damp=max(depth>.012?1.:0.,texture(tChurn,vUv).g-uSeconds*.025);
+      result=vec4(churn*step(.012,depth),damp,0.,0.);
+    }`, {...this.uniforms, uSeconds: this.breakingTime});
     this.arrive(1);
   }
 
@@ -200,16 +199,18 @@ export class River {
     this.water.reverse();
     this.uniforms.tWater.value = this.water[0].texture;
     this.passes.draw(this.incline, this.slope);
-    this.frothTime.value = seconds;
-    this.uniforms.tFoam.value = this.foam[0].texture;
-    this.passes.draw(this.froth, this.foam[1]);
-    this.foam.reverse();
-    this.uniforms.tFoam.value = this.foam[0].texture;
+    this.breakingTime.value = seconds;
+    this.passes.draw(this.breaking, this.churn[1]);
+    this.churn.reverse();
+    this.uniforms.tChurn.value = this.churn[0].texture;
   }
+
+  /** Where a hand is in the water: place, width, and how hard it presses. */
+  get hand(): IUniform<Vector4> { return this.push.uTouch; }
 
   dispose(): void {
     this.flow.dispose();
-    for (const target of [...this.water, this.slope, ...this.foam]) target.dispose();
-    for (const material of [this.show, this.incline, this.froth]) material.dispose();
+    for (const target of [...this.water, this.slope, ...this.churn]) target.dispose();
+    for (const material of [this.show, this.incline, this.breaking]) material.dispose();
   }
 }

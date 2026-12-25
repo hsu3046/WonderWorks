@@ -68,7 +68,7 @@ export class Ground {
         // Averaged over a hand's width, so that the wet edge does not show the grid.
         float damp=0.;
         if(water.w>.1)damp=1.;
-        else if(water.w>-1.)for(int i=0;i<8;i++){float a=float(i)*.785+patchy*6.;damp+=texture(tFoam,riverUv(p+(.05+.07*float(i%3))*vec2(cos(a),sin(a)))).b*.125;}
+        else if(water.w>-1.)for(int i=0;i<8;i++){float a=float(i)*.785+patchy*6.;damp+=texture(tChurn,riverUv(p+(.05+.07*float(i%3))*vec2(cos(a),sin(a)))).g*.125;}
         bool inside=abs(uv.y-.5)<.499;
         float above=vPlace.y-water.x;
         // Sand draws water up from the river, so a dark band runs ahead of the edge.

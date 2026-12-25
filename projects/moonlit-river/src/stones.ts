@@ -53,7 +53,7 @@ const around = /* glsl */`
   for(int i=0;i<3;i++){
     vec2 q=vPlace.xz+normalize(n.xz+1e-4)*(.12+.28*float(i));
     vec4 w=texture(tWater,riverUv(q));
-    if(w.w>.03){level=w.x;churn=texture(tFoam,riverUv(q)).a;break;}
+    if(w.w>.03){level=w.x;churn=texture(tChurn,riverUv(q)).r;break;}
   }`;
 
 /** The top of a rock seen from above, on a square two units wide. */
