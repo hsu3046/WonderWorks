@@ -98,7 +98,7 @@ test('same-value and away/back selections override pending template presets', as
       template: { id: 'wedding-garden', name: 'Garden vows', file: 'cover', foil: 2, paper: 1, amount: 24 },
       button: { addEventListener: (_, callback) => { select = callback; } },
       element: () => ({ setAttribute() {}, append(button) { controls.push(button); } }),
-      document: { createElement: () => ({ dataset: {}, style: { setProperty() {} }, setAttribute() {}, addEventListener(_, fn) { this.click = fn; } }) },
+      document: { createElement: () => ({ dataset: {}, style: { setProperty() {} }, setAttribute() {}, append() {}, addEventListener(_, fn) { this.click = fn; } }) },
       templateArtwork: () => new Promise(done => { resolve = done; }),
       message() {}, thumbnail() {}, sync() {}, changed() {}, dropOriginal() {}, renderer: null, errorMessage: e => { throw e; } };
     new Function('env', `with(env) { ${handlerSource} ${swatchesSource}; swatches('foil', 'foil', [{name:'Gold',colour:'#000'}, {name:'Silver',colour:'#fff'}]); }`)(env);

@@ -36,6 +36,12 @@ function changed(): void {
   window.clearTimeout(updateTimer);
   updateTimer = window.setTimeout(() => { try { renderer?.update(state, source); } catch (error) { errorMessage(error); } }, 65);
 }
+/** Set a button's words and its drawing from the icon sheet in index.html. */
+function label(id: string, text: string, name: string): void {
+  const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), use = document.createElementNS(icon.namespaceURI, 'use');
+  icon.setAttribute('class', 'icon'); icon.setAttribute('aria-hidden', 'true'); icon.setAttribute('focusable', 'false');
+  use.setAttribute('href', `#icon-${name}`); icon.append(use); element(id).replaceChildren(icon, text);
+}
 function choices<T extends 'shape' | 'mode'>(id: string, key: T, values: readonly string[]): void {
   const container = element(id);
   values.forEach((value, index) => {
@@ -48,6 +54,7 @@ function swatches(id: string, key: 'foil' | 'paper', values: readonly { name: st
   values.forEach((value, index) => {
     const button = document.createElement('button'); button.className = 'swatch'; button.dataset.value = String(index);
     button.style.setProperty('--swatch', value.gradient ?? value.colour); button.title = value.name; button.setAttribute('aria-label', value.name);
+    if (key === 'foil') button.append(document.createElement('span'));
     button.addEventListener('click', () => { settingRevisions[key]++; state[key] = index; sync(); changed(); }); container.append(button);
   });
 }
@@ -180,7 +187,7 @@ shareButton.addEventListener('click', () => {
 });
 element('close-dialog').addEventListener('click', () => dialog.close());
 element('copy-link').addEventListener('click', async () => {
-  try { await navigator.clipboard.writeText(element<HTMLInputElement>('share-url').value); element('copy-link').textContent = 'Copied. Send a little joy. ✓'; }
+  try { await navigator.clipboard.writeText(element<HTMLInputElement>('share-url').value); label('copy-link', 'Copied. Send a little joy.', 'check'); }
   catch { element<HTMLInputElement>('share-url').select(); element('share-note').textContent = 'Copy was blocked. Select the link above and copy it manually.'; }
 });
 saveButton.addEventListener('click', async () => {
@@ -230,7 +237,7 @@ async function init(): Promise<void> {
     const weddingPhoto = await loadImage(templateUrl('korean-wedding-portrait.webp'));
     renderer = new CardRenderer(stage, next => {
       opened = next; stage.setAttribute('aria-pressed', String(next));
-      element('toggle-card').textContent = next ? 'Close your card ↙' : 'Open your card ↗';
+      if (next) label('toggle-card', 'Close your card', 'card-closed'); else label('toggle-card', 'Open your card', 'card-open');
       document.querySelector('.stage-footer p')!.textContent = `Drag to turn it around · Tap to ${next ? 'close' : 'open'}`;
     }, text => { message(text, true); saveButton.disabled = true; }, weddingPhoto);
     renderer.update(state, source); element('loading').hidden = true;
