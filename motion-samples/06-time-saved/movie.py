@@ -67,11 +67,12 @@ def lines(c, words, size, x, y, alpha=1.0, font="Barlow-Medium.ttf", color=INK, 
         c.drawPath(fm.text(font, line, size, x, y + i * size * lead + dy).path, fm.paint(color, alpha))
 
 
-def lifted(c, t, a, b, fn, fall=26):
-    """Text enters rising and leaves rising."""
-    show = out(t, a, a + 22, 3) * (1 - phase(t, b, b + 14) ** 2)
+def lifted(c, t, a, b, fn, fall=26, leave=14):
+    """Text enters rising and leaves rising; it is gone at b + leave."""
+    gone = phase(t, b, b + leave) ** 2
+    show = out(t, a, a + 22, 3) * (1 - gone)
     if show > 0:
-        fn(show, fall * (1 - out(t, a, a + 26, 4)) - fall * phase(t, b, b + 14) ** 2)
+        fn(show, fall * (1 - out(t, a, a + 26, 4)) - fall * gone)
 
 
 def swell(t):
@@ -162,9 +163,9 @@ def draw(c, t):
                 side = x - 172 if share == 51.8 else x + 12
                 c.drawPath(fm.text("Barlow-SemiBold.ttf", label, 32, side, GY - 26).path, fm.paint(INK, q))
                 c.drawPath(fm.text("Barlow-Medium.ttf", f"{share}%", 32, side + 78, GY - 26).path, fm.paint(INK, q * 0.6))
-        lifted(c, t, 8, FILL - 8, lambda a, dy: lines(c, ["Take 1,000", "workers in", "South Korea."], 84, 120, 392, a, "Barlow-Bold.ttf", dy=dy, lead=1.1))
-        if t >= FILL - 4:
-            a = out(t, FILL - 4, FILL + 8, 3) * (1 - phase(t, TURN, TURN + 12))
+        lifted(c, t, 8, FILL - 10, lambda a, dy: lines(c, ["Take 1,000", "workers in", "South Korea."], 84, 120, 392, a, "Barlow-Bold.ttf", dy=dy, lead=1.1), leave=12)
+        if t >= FILL + 3:  # the count takes the place of the sentence once that is gone
+            a = out(t, FILL + 3, FILL + 14, 3) * (1 - phase(t, TURN, TURN + 12))
             if a > 0:
                 number(c, SHARE(round(t)), 212, 110, 470, BLUE, a)
         lifted(c, t, FILL + 6, TURN, lambda a, dy: lines(c, ["use generative AI", "at work."], 62, 122, 572, a, dy=dy))
@@ -179,9 +180,9 @@ def draw(c, t):
             x, y = cx + math.cos(a) * r * 1.17, cy + math.sin(a) * r * 1.17
             c.drawPath(fm.text("Barlow-SemiBold.ttf", "2025", 32, x + 10, y).path, fm.paint(INK, q))
             c.drawPath(fm.text("Barlow-Medium.ttf", "3.8%", 32, x + 90, y).path, fm.paint(INK, q * 0.6))
-    lifted(c, t, TURN + 26, SLICE - 8, lambda a, dy: lines(c, ["Now take one", "week of theirs:", "40 hours."], 84, 120, 392, a, "Barlow-Bold.ttf", dy=dy, lead=1.1))
-    if SLICE - 4 <= t:
-        a = out(t, SLICE - 4, SLICE + 8, 3) * (1 - phase(t, PAIR, PAIR + 12))
+    lifted(c, t, TURN + 26, SLICE - 10, lambda a, dy: lines(c, ["Now take one", "week of theirs:", "40 hours."], 84, 120, 392, a, "Barlow-Bold.ttf", dy=dy, lead=1.1), leave=12)
+    if t >= SLICE + 3:
+        a = out(t, SLICE + 3, SLICE + 14, 3) * (1 - phase(t, PAIR, PAIR + 12))
         if a > 0:
             number(c, SAVED(round(t)), 212, 110, 470, INK, a)
         lifted(c, t, SLICE + 6, PAIR, lambda a, dy: lines(c, ["of working time saved."], 62, 122, 572, a, dy=dy))
