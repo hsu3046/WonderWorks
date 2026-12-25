@@ -47,7 +47,8 @@ const float CYCLE=.62,BRIEF=.34;
 void ride(vec2 p,vec2 speed,float cycle,out vec2 a,out vec2 b,out float mixB){
   float t=uTime/cycle+windNoise(p*.23)*3.;
   float f=fract(t),g=fract(t+.5);
-  a=p-speed*(f-.5)*cycle;b=p-speed*(g-.5)*cycle+vec2(3.7,1.3);
+  // Each start is somewhere else on the tile, so that nobody sees the same ripple come back.
+  a=p-speed*(f-.5)*cycle+floor(t)*vec2(.377,.619);b=p-speed*(g-.5)*cycle+floor(t+.5)*vec2(.377,.619)+vec2(3.7,1.3);
   mixB=abs(2.*f-1.);
 }
 // Points of light on a grid, on average as bright as an even glow.
@@ -94,11 +95,13 @@ export class Water {
         vProbe=probe;vTwin=twin;
         vec2 p=position.xz;
         // Where water breaks, the solver raises walls as steep as its cells allow. Real white water slumps into heaps.
-        float level=curve(riverUv(probe)),soft=heap(probe);
-        level=mix(level,soft,max(smoothstep(.01,.15,textureLod(tChurn,riverUv(probe),0.).r),smoothstep(.008,.04,abs(level-soft))));
-        const vec2 o=vec2(.04,0.);
-        vec4 skin=.25*(textureLod(tSkin,riverUv(probe+o.xy),0.)+textureLod(tSkin,riverUv(probe-o.xy),0.)
-          +textureLod(tSkin,riverUv(probe+o.yx),0.)+textureLod(tSkin,riverUv(probe-o.yx),0.));
+        float level=curve(riverUv(probe)),soft=heap(probe),wild=smoothstep(.01,.15,textureLod(tChurn,riverUv(probe),0.).r);
+        level=mix(level,soft,max(wild,smoothstep(.008,.04,abs(level-soft))));
+        // Waves shorter than two steps of the mesh would come out as shingles. Their slopes still catch the light.
+        vec3 o=vec3(1.,-1.,0.)*(.1+.07*wild);
+        vec4 skin=.25*textureLod(tSkin,riverUv(probe),0.)
+          +.125*(textureLod(tSkin,riverUv(probe+o.xz),0.)+textureLod(tSkin,riverUv(probe+o.yz),0.)+textureLod(tSkin,riverUv(probe+o.zx),0.)+textureLod(tSkin,riverUv(probe+o.zy),0.))
+          +.0625*(textureLod(tSkin,riverUv(probe+o.xx),0.)+textureLod(tSkin,riverUv(probe+o.yy),0.)+textureLod(tSkin,riverUv(probe+o.xy),0.)+textureLod(tSkin,riverUv(probe+o.yx),0.));
         skin=mix(textureLod(tSkin,riverUv(twin),0.),skin,smoothstep(3.,0.,abs(probe.x-p.x)));
         float y=level+skin.r+FOAM_BULK*skin.b;
         vPlace=vec3(p.x,y,p.y);
@@ -182,24 +185,33 @@ export class Water {
         spark/=1.+max(spark.r,max(spark.g,spark.b))*.35;
         vec3 c=mix(body,mirror,f)+spark;
 
-        // Foam: thick and bright where it is young, a lace of bubbles where it wears thin.
-        // Bubbles are so small that a short ride is enough. A longer one would draw them out into hair.
-        ride(p,speed,BRIEF,a,b,w);
-        vec4 bubble=vec4(0),grain=vec4(0);
-        // Smeared a little along the current, bubbles line up into threads that show which way the water runs.
-        // The steps must stay shorter than a bubble, or its copies show side by side.
-        for(int i=-2;i<=2;i++){
-          vec2 on=speed*float(i)*.0034;
-          bubble+=.25*mix(texture(tChop,(a+on*2.2)/.55+.4),texture(tChop,(b+on*2.2)/.55+.4),w);
-          grain+=.27*mix(texture(tChop,(a+on)/.19+.7),texture(tChop,(b+on)/.19+.7),w);
+        // Foam: thick and bright where it is young, a lace of bubbles where it wears thin. Most water has none.
+        vec2 dx=dFdx(p),dy=dFdy(p);
+        if(white>.02){
+          // Bubbles are so small that a short ride is enough. A longer one would draw them out into hair.
+          // Bent a little, and turned for the finer ones: straight rows would give the tile away.
+          const mat2 TURN=mat2(.8,.6,-.6,.8);
+          ride(p+.09*vec2(windNoise(p*1.9),windNoise(p*1.9+37.)),speed,BRIEF,a,b,w);
+          vec4 bubble=vec4(0),grain=vec4(0);
+          // Smeared a little along the current, bubbles line up into threads that show which way the water runs.
+          // The steps must stay shorter than a bubble, or its copies show side by side.
+          vec2 dxb=dx/.55,dyb=dy/.55,dxg=TURN*dx/.23,dyg=TURN*dy/.23;
+          for(int i=-2;i<=2;i++){
+            vec2 on=speed*float(i)*.0034;
+            bubble+=.25*mix(textureGrad(tChop,(a+on*2.2)/.55+.4,dxb,dyb),textureGrad(tChop,(b+on*2.2)/.55+.4,dxb,dyb),w);
+            grain+=.27*mix(textureGrad(tChop,TURN*(a+on)/.23+.7,dxg,dyg),textureGrad(tChop,TURN*(b+on)/.23+.7,dxg,dyg),w);
+          }
+          grain.xy=grain.xy*TURN;
+          float fleck=bubble.a*.5+grain.a*.5;
+          // Young foam is packed; only where it ages do the holes between the bubbles show.
+          float thick=white+fleck*.36*smoothstep(.02,.25,white)*(1.-.6*smoothstep(.28,.62,white));
+          float cover=.13*smoothstep(.06,.40,white)+.80*smoothstep(.22,.70,thick);
+          // Hollows between the heads of foam see less of the sky.
+          float round=textureLod(tFine,uv,3.5).w,open=clamp(.80+.9*(white-round)+2.2*skin.r,.42,1.15);
+          vec3 m=normalize(vec3(-slope.x*1.25-.20*bubble.x-.14*grain.x,1.,-slope.y*1.25-.20*bubble.y-.14*grain.y));
+          vec3 froth=vec3(.66,.70,.73)*open*(.88+.12*fleck)*(uMoonLight*seen*(.86*max(dot(m,uMoonDir),0.)+.08)+skyLight(m)*1.1);
+          c=mix(c,froth,cover);
         }
-        float fleck=bubble.a*.6+grain.a*.4,thick=white+fleck*.36*smoothstep(.02,.25,white);
-        float cover=.13*smoothstep(.06,.40,white)+.80*smoothstep(.26,.70,thick);
-        // Hollows between the heads of foam see less of the sky.
-        float round=textureLod(tFine,uv,3.5).w,open=clamp(.80+.9*(white-round)+2.2*skin.r,.42,1.15);
-        vec3 m=normalize(vec3(-slope.x*1.25-.20*bubble.x-.14*grain.x,1.,-slope.y*1.25-.20*bubble.y-.14*grain.y));
-        vec3 froth=vec3(.66,.70,.73)*open*(.88+.12*fleck)*(uMoonLight*seen*(.86*max(dot(m,uMoonDir),0.)+.08)+skyLight(m)*1.1);
-        c=mix(c,froth,cover);
 
         // Where the water thins to nothing it lets the ground through.
         float edge=smoothstep(0.,.035,over);
