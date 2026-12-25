@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 import * as THREE from 'three';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { canvas, context } from './artwork';
 import { foilMask, foils, papers } from './state';
 import type { CardState } from './state';
+import { metalLight, panorama, rainbowLight, wave } from './studio';
 import { guide, hand, moved, rest, settled, swung, turned, turnRate, unwound } from './turn';
 import type { Motion, Pose } from './turn';
 
@@ -18,13 +18,15 @@ export class CardRenderer {
   private ink: THREE.MeshStandardMaterial;
   private letter: THREE.MeshStandardMaterial;
   private back: THREE.MeshStandardMaterial;
-  private foil: THREE.MeshPhysicalMaterial;
+  private foil: THREE.MeshStandardMaterial;
   private portrait: THREE.MeshPhysicalMaterial;
   private photoMount = new THREE.MeshStandardMaterial({ color: '#fffaf0', roughness: .92 });
   private portraitAspect: number;
   private foldMaterial = new THREE.MeshBasicMaterial({ color: 0x6d634f, transparent: true, opacity: .09 });
   private paperNoise: THREE.CanvasTexture;
-  private environment: THREE.WebGLRenderTarget;
+  private foilWave: THREE.CanvasTexture;
+  private studio: THREE.WebGLRenderTarget;
+  private rainbow: THREE.WebGLRenderTarget;
   private observer: ResizeObserver;
   private width = 2.7;
   private height = 3.6;
@@ -50,17 +52,32 @@ export class CardRenderer {
     this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: false });
     this.renderer.setClearColor(0xffffff, 0);
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
-    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    // Neutral keeps paper and photo in their own colours; a film curve greys the paper.
+    this.renderer.toneMapping = THREE.NeutralToneMapping;
     this.renderer.toneMappingExposure = 1;
     this.host.append(this.renderer.domElement);
-    const pmrem = new THREE.PMREMGenerator(this.renderer), room = new RoomEnvironment();
-    this.environment = pmrem.fromScene(room, .025); this.scene.environment = this.environment.texture;
-    this.scene.environmentIntensity = .3;
-    room.dispose(); pmrem.dispose();
-    this.scene.environmentRotation.set(.15, .45, .2);
-    this.scene.add(new THREE.HemisphereLight(0xffffff, 0xd5cbb4, .75));
-    const key = new THREE.DirectionalLight(0xfff5df, 1.5); key.position.set(-3, 5, 6); this.scene.add(key);
-    const fill = new THREE.DirectionalLight(0xe4ebff, .3); fill.position.set(4, -1, 3); this.scene.add(fill);
+    const pmrem = new THREE.PMREMGenerator(this.renderer);
+    [this.studio, this.rainbow] = [metalLight, rainbowLight].map(light => {
+      const width = 256, height = 128, data = new Uint16Array(width * height * 4);
+      panorama(width, height, light, (index, colour) => {
+        for (let c = 0; c < 4; c++) data[index * 4 + c] = THREE.DataUtils.toHalfFloat(colour[c] ?? 1);
+      });
+      const map = new THREE.DataTexture(data, width, height, THREE.RGBAFormat, THREE.HalfFloatType, THREE.EquirectangularReflectionMapping,
+        THREE.RepeatWrapping, THREE.ClampToEdgeWrapping, THREE.LinearFilter, THREE.LinearFilter);
+      map.needsUpdate = true;
+      const target = pmrem.fromEquirectangular(map); map.dispose(); return target;
+    }) as [THREE.WebGLRenderTarget, THREE.WebGLRenderTarget];
+    pmrem.dispose();
+    this.scene.environment = this.studio.texture; this.scene.environmentIntensity = .3;
+    this.scene.add(new THREE.HemisphereLight(0xffffff, 0xf6f6f4, 2.3));
+    const key = new THREE.DirectionalLight(0xffffff, 1.3); key.position.set(-3, 5, 6); this.scene.add(key);
+    const fill = new THREE.DirectionalLight(0xe4ebff, .35); fill.position.set(4, -1, 3); this.scene.add(fill);
+    const swell = canvas(256, 256), sw = context(swell), relief = sw.createImageData(256, 256);
+    for (let i = 0; i < relief.data.length; i += 4) {
+      relief.data[i] = relief.data[i + 1] = relief.data[i + 2] = wave(i / 4 % 256, Math.floor(i / 1024), 256); relief.data[i + 3] = 255;
+    }
+    sw.putImageData(relief, 0, 0);
+    this.foilWave = new THREE.CanvasTexture(swell); this.foilWave.wrapS = this.foilWave.wrapT = THREE.RepeatWrapping;
     const noise = canvas(256, 256), nc = context(noise), pixels = nc.createImageData(256, 256);
     let seed = 173;
     for (let i = 0; i < pixels.data.length; i += 4) {
@@ -81,19 +98,20 @@ export class CardRenderer {
     // A smooth dielectric coating catches the studio lights like glossy photo paper.
     // Keep the photograph non-metallic and its underlying ink softly lit.
     this.portrait = new THREE.MeshPhysicalMaterial({
-      map: portraitTexture, metalness: 0, roughness: .55,
+      // The grey makes room for the gleam of the coating, so the print keeps its own tones.
+      map: portraitTexture, color: new THREE.Color().setScalar(.8), metalness: 0, roughness: .55,
       clearcoat: .65, clearcoatRoughness: .13,
-      envMap: this.environment.texture, envMapIntensity: .3,
+      envMap: this.studio.texture, envMapIntensity: .7,
       bumpMap: this.paperNoise, bumpScale: .0004,
     });
-    this.foil = new THREE.MeshPhysicalMaterial({ color: foils[0].colour, metalness: 1, roughness: .24, envMap: this.environment.texture,
-      envMapIntensity: 1.8, clearcoat: .35, clearcoatRoughness: .2, bumpMap: this.paperNoise, bumpScale: .007,
+    this.foil = new THREE.MeshStandardMaterial({ color: foils[0].colour, metalness: 1, roughness: .22, envMap: this.studio.texture,
+      bumpMap: this.foilWave, bumpScale: .2,
       transparent: true, alphaTest: .035, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
     const shade = canvas(256, 256), sc = context(shade), gradient = sc.createRadialGradient(128, 128, 12, 128, 128, 128);
     gradient.addColorStop(0, '#3e392650'); gradient.addColorStop(.55, '#3e392620'); gradient.addColorStop(1, '#3e392600');
     sc.fillStyle = gradient; sc.fillRect(0, 0, 256, 256);
     const shadeTexture = new THREE.CanvasTexture(shade);
-    this.shadow = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: shadeTexture, transparent: true, depthWrite: false, opacity: .43 }));
+    this.shadow = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: shadeTexture, transparent: true, depthWrite: false, opacity: .8 }));
     this.shadow.position.set(.06, -.2, -.35); this.scene.add(this.shadow);
     this.root.add(this.book); this.scene.add(this.root); this.reset();
     this.observer = new ResizeObserver(() => { this.cancel(); this.resize(); }); this.observer.observe(host);
@@ -140,7 +158,7 @@ export class CardRenderer {
     c.putImageData(pixels, 0, 0);
     this.replaceMap(this.ink, 'map', art, true); this.replaceMap(this.foil, 'alphaMap', mask, false);
     this.stock.color.copy(paper); this.foil.color.set(foils[state.foil]!.colour);
-    this.foil.iridescence = state.foil === 5 ? 1 : 0; this.foil.iridescenceIOR = 1.45; this.foil.iridescenceThicknessRange = [180, 420]; this.foil.needsUpdate = true;
+    this.foil.envMap = (foils[state.foil]!.name === 'Holographic' ? this.rainbow : this.studio).texture;
     this.updateLetter(state);
     this.updateBack(state);
     // Changing foil, ink or paper does not invalidate an existing hinge.
@@ -267,7 +285,9 @@ export class CardRenderer {
     const shadowDepth = Math.hypot(this.width * 1.5, this.height / 2, .06) + .1;
     const shadowProjection = (distance + shadowDepth) / (distance + .35);
     this.shadow.position.set(.06 * shadowProjection, -.2 * shadowProjection, -shadowDepth);
-    this.shadow.scale.set(visibleWidth * 1.65 * shadowProjection, this.height * 1.5 * shadowProjection, 1);
+    // A card seen from the side blocks less light, so its shadow narrows with it.
+    const facing = Math.abs(Math.cos(this.motion.pose.yaw));
+    this.shadow.scale.set(visibleWidth * (.35 + 1.3 * facing) * shadowProjection, this.height * 1.5 * shadowProjection, 1);
     this.renderer.render(this.scene, this.camera);
     if (this.opening !== Number(this.opened) || !settled(this.motion, this.goal)) this.invalidate();
     // The next move starts its own clock instead of counting the time spent at rest.
@@ -340,6 +360,6 @@ export class CardRenderer {
     this.disposed = true; this.abort.abort(); this.observer.disconnect(); cancelAnimationFrame(this.frame); this.cancel();
     this.scene.traverse(object => { if (object instanceof THREE.Mesh) object.geometry.dispose(); });
     for (const material of [this.stock, this.ink, this.letter, this.back, this.foil, this.portrait, this.photoMount]) { material.map?.dispose(); material.alphaMap?.dispose(); material.dispose(); }
-    this.shadow.material.map?.dispose(); this.shadow.material.dispose(); this.foldMaterial.dispose(); this.paperNoise.dispose(); this.environment.dispose(); this.renderer.dispose(); this.renderer.domElement.remove();
+    this.shadow.material.map?.dispose(); this.shadow.material.dispose(); this.foldMaterial.dispose(); this.paperNoise.dispose(); this.foilWave.dispose(); this.studio.dispose(); this.rainbow.dispose(); this.renderer.dispose(); this.renderer.domElement.remove();
   }
 }

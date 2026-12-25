@@ -124,7 +124,7 @@ for (const template of weddingTemplates) {
       if (settingRevisions.paper === before.paper) state.paper = template.paper;
       if (settingRevisions.amount === before.amount) state.amount = template.amount;
       if (settingRevisions.shape === before.shape) state.shape = 0;
-      if (settingRevisions.mode === before.mode) state.mode = 0;
+      if (settingRevisions.mode === before.mode) state.mode = template.mode;
       if (settingRevisions.border === before.border) state.border = false;
       thumbnail(); sync(); changed(); renderer?.setOpen(false);
       message(`${template.name} is ready. Your letter stays inside.`);
@@ -149,7 +149,8 @@ element<HTMLInputElement>('target-colour').addEventListener('input', event => { 
 element('surprise').addEventListener('click', () => {
   settingRevisions.foil++; settingRevisions.paper++; settingRevisions.mode++; settingRevisions.amount++;
   state.foil = Math.floor(Math.random() * foils.length); state.paper = Math.floor(Math.random() * 5);
-  state.mode = Math.floor(Math.random() * 2); state.amount = 25 + Math.floor(Math.random() * 40); sync(); changed();
+  // Enough foil to shine, while the picture and its words still show between it.
+  state.mode = Math.floor(Math.random() * 2); state.amount = (state.mode ? 42 : 12) + Math.floor(Math.random() * 20); sync(); changed();
 });
 function updateLetter(): void {
   draft.save(); state.letter = letter.value; state.sender = sender.value; element('letter-count').textContent = `${state.letter.length} / 600`;
