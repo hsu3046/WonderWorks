@@ -5,6 +5,7 @@ import {test} from 'node:test';
 import {CELL, COLUMNS, LENGTH, ROWS, WIDTH, across, behind, fall, ground, half, middle, sandbar, surface} from '../src/land.ts';
 import {Matrix4, PerspectiveCamera, Vector2} from 'three';
 import {Hand} from '../src/hand.ts';
+import {Light} from '../src/light.ts';
 import {Picture} from '../src/picture.ts';
 import {PLACES, View} from '../src/view.ts';
 import work from '../work.ts';
@@ -125,6 +126,12 @@ test('a tap or a flick between two frames still moves the water', () => {
     assert.equal(pressed.some(touch => Math.hypot(touch[4], touch[5]) > 1), flick > 0, 'only a flick pushes');
     assert.equal(touches.at(-1)[3], 0, 'and then the hand is gone');
     assert.equal(h.sweep, 0);
+  }
+});
+test('the shadow map is as fine as the device takes, and no larger', () => {
+  for (const [most, size] of [[16384, 4096], [4096, 4096], [2048, 2048]]) {
+    const {image} = new Light(most).uniforms.tShadow.value;
+    assert.deepEqual([image.width, image.height], [size, size]);
   }
 });
 test('the water never draws into the picture it looks through, with or without samples', () => {

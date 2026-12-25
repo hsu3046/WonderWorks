@@ -14,8 +14,11 @@ const canvas = get<HTMLCanvasElement>('world'), ui = get('ui'), loading = get('l
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const RAPID = new Vector3(-6, 0, 0);
 
+let lost = false;
 function fail(text: string, cause?: unknown): void {
   if (cause) console.error(cause);
+  // Once the graphics connection is gone, whatever was still loading fails as well. The first cause is the one to read.
+  if (lost) return;
   loading.hidden = true;
   const error = get('error');
   error.textContent = text;
@@ -56,12 +59,12 @@ async function start(): Promise<void> {
   }
   renderer.outputColorSpace = LinearSRGBColorSpace;
   renderer.autoClear = false;
-  let playing = !calm.matches, frame = 0, last = 0, stale = true, lost = false, turned = false, unshaped = 0;
+  let playing = !calm.matches, frame = 0, last = 0, stale = true, turned = false, unshaped = 0;
   canvas.addEventListener('webglcontextlost', event => {
     event.preventDefault();
     cancelAnimationFrame(frame);
-    lost = true;
     fail('The graphics connection was lost. Reload the page to bring the river back.');
+    lost = true;
   });
 
   const assets = await load();
@@ -71,7 +74,7 @@ async function start(): Promise<void> {
   const sound = createRiverSound(get<HTMLButtonElement>('sound'));
 
   function size(): void {
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 2, Math.sqrt(3.2e6 / (innerWidth * innerHeight))));
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2, Math.sqrt(3.2e6 / (innerWidth * innerHeight)), renderer.capabilities.maxTextureSize / Math.max(innerWidth, innerHeight)));
     renderer.setSize(innerWidth, innerHeight, false);
     world.picture.size(canvas.width, canvas.height);
     view.size(innerWidth, innerHeight);

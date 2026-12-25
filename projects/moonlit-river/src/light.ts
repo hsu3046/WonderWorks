@@ -4,9 +4,10 @@ import {
   Color, DepthTexture, FloatType, LessEqualCompare, LinearFilter, Matrix4, OrthographicCamera, RedFormat, UnsignedByteType, Vector3,
   WebGLRenderTarget, type Material, type Mesh, type Scene, type WebGLRenderer,
 } from 'three';
-import {windGLSL} from '../../shared/runtime/wind';
-import {clamp, mix, smooth} from './land';
+import {windGLSL} from '../../shared/runtime/wind.ts';
+import {clamp, mix, smooth} from './land.ts';
 
+/** Texels along the shadow map. WebGL 2 itself promises only 2048. */
 const SHADOW = 4096;
 /** Things on this layer cast a shadow. */
 export const CASTER = 1;
@@ -47,7 +48,7 @@ float moonSeen(vec3 p,vec3 n){
   float cloud=1.-.42*smoothstep(.36,.80,windNoise(w*1.7)*.62+windNoise(w*3.9+4.1)*.38);
   if(any(lessThan(q,vec3(.002)))||any(greaterThan(q,vec3(.998))))return cloud;
   q.z-=.0006;
-  const vec2 o=vec2(${(1.6 / SHADOW).toFixed(7)},0.);
+  vec2 o=vec2(1.6/float(textureSize(tShadow,0).x),0.);
   float sum=textureLod(tShadow,vec3(q.xy+o.xx,q.z),0.)+textureLod(tShadow,vec3(q.xy-o.xx,q.z),0.)
     +textureLod(tShadow,vec3(q.xy+vec2(o.x,-o.x),q.z),0.)+textureLod(tShadow,vec3(q.xy+vec2(-o.x,o.x),q.z),0.);
   // Four corners that agree are not on an edge. Only edges need the other five.
@@ -98,11 +99,12 @@ export class Light {
   private readonly target: WebGLRenderTarget;
   private readonly camera = new OrthographicCamera(-1, 1, 1, -1, 1, 150);
 
-  constructor() {
-    const depth = new DepthTexture(SHADOW, SHADOW, FloatType);
+  /** `most` is the size of the largest texture that the device takes. */
+  constructor(most: number) {
+    const size = Math.min(SHADOW, most), depth = new DepthTexture(size, size, FloatType);
     depth.compareFunction = LessEqualCompare;
     depth.minFilter = depth.magFilter = LinearFilter;
-    this.target = new WebGLRenderTarget(SHADOW, SHADOW, {format: RedFormat, type: UnsignedByteType, depthTexture: depth});
+    this.target = new WebGLRenderTarget(size, size, {format: RedFormat, type: UnsignedByteType, depthTexture: depth});
     this.uniforms.tShadow.value = depth;
     this.camera.layers.set(CASTER);
     this.aim();
