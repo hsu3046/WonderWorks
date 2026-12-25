@@ -4,8 +4,8 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { canvas, context } from './artwork';
 import { foilMask, foils, papers } from './state';
 import type { CardState } from './state';
-import { glided, rest, settle, tracked, turned, turnRate, unwound } from './turn';
-import type { Pose, Speed } from './turn';
+import { guide, hand, moved, rest, settled, swung, turned, turnRate, unwound } from './turn';
+import type { Motion, Pose } from './turn';
 
 export class CardRenderer {
   private renderer: THREE.WebGLRenderer;
@@ -30,14 +30,17 @@ export class CardRenderer {
   private height = 3.6;
   private opened = false;
   private opening = 0;
+  private openingSpeed = 0;
   private frame = 0;
   private lastTime = 0;
   private disposed = false;
-  private target: Pose = rest;
-  private pose: Pose = { yaw: 0, lean: 0 };
+  private motion: Motion = { pose: { yaw: 0, lean: 0 }, speed: { yaw: 0, lean: 0 } };
+  /** Where the card is being taken, and by what; null while it coasts. */
+  private goal: Pose | null = rest;
+  private pull = guide;
   private raycaster = new THREE.Raycaster();
   private pointer: { id: number; x: number; y: number; startX: number; startY: number; moved: boolean; time: number;
-    onCard: boolean; rate: number; speed: Speed; last: number } | null = null;
+    onCard: boolean; rate: number } | null = null;
   private gestures = new Set<number>();
   private abort = new AbortController();
   private shadow: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
@@ -231,7 +234,8 @@ export class CardRenderer {
     texture.anisotropy = this.renderer.capabilities.getMaxAnisotropy(); material[key] = texture; material.needsUpdate = true;
   }
   setOpen(opened: boolean): void { this.opened = opened; this.onToggle(opened); this.invalidate(); }
-  reset(): void { this.pose = unwound(this.pose, rest); this.target = rest; this.invalidate(); }
+  reset(): void { this.motion = { ...this.motion, pose: unwound(this.motion.pose, rest) }; this.guideTo(rest); }
+  private guideTo(goal: Pose): void { this.goal = goal; this.pull = guide; this.invalidate(); }
   private resize(): void {
     const { width, height } = this.host.getBoundingClientRect(); if (!width || !height || this.disposed) return;
     const canvas = this.renderer.domElement, ratio = Math.min(devicePixelRatio, 2);
@@ -244,12 +248,15 @@ export class CardRenderer {
   private draw = (time: number): void => {
     this.frame = 0; if (document.hidden || this.disposed) return;
     const dt = Math.min(.05, (time - (this.lastTime || time - 16)) / 1000); this.lastTime = time;
-    const factor = this.reduced.matches ? 1 : 1 - Math.exp(-dt * 10);
-    this.opening += ((this.opened ? 1 : 0) - this.opening) * factor;
-    // Under the hand the card follows exactly; let go, it eases to where it is heading.
-    const turning = this.pointer?.moved || this.reduced.matches ? 1 : 1 - Math.exp(-dt * settle);
-    this.pose = { yaw: this.pose.yaw + (this.target.yaw - this.pose.yaw) * turning, lean: this.pose.lean + (this.target.lean - this.pose.lean) * turning };
-    this.root.rotation.set(this.pose.lean, this.pose.yaw, 0);
+    if (this.reduced.matches) {
+      this.opening = Number(this.opened); this.openingSpeed = 0;
+      this.motion = { pose: this.goal ?? this.motion.pose, speed: { yaw: 0, lean: 0 } };
+    } else {
+      const cover = swung({ open: this.opening, speed: this.openingSpeed }, Number(this.opened), dt);
+      this.opening = cover.open; this.openingSpeed = cover.speed;
+      this.motion = moved(this.motion, this.goal, this.pull, dt);
+    }
+    this.root.rotation.set(this.motion.pose.lean, this.motion.pose.yaw, 0);
     this.cover.rotation.y = -this.opening * Math.PI * .955;
     this.book.position.x = -this.width / 2 * (1 - this.opening);
     const visibleWidth = this.width * (1 + this.opening * .95);
@@ -262,7 +269,9 @@ export class CardRenderer {
     this.shadow.position.set(.06 * shadowProjection, -.2 * shadowProjection, -shadowDepth);
     this.shadow.scale.set(visibleWidth * 1.65 * shadowProjection, this.height * 1.5 * shadowProjection, 1);
     this.renderer.render(this.scene, this.camera);
-    if (Math.abs(this.opening - Number(this.opened)) > .0001 || Math.hypot(this.pose.yaw - this.target.yaw, this.pose.lean - this.target.lean) > .0001) this.invalidate();
+    if (this.opening !== Number(this.opened) || !settled(this.motion, this.goal)) this.invalidate();
+    // The next move starts its own clock instead of counting the time spent at rest.
+    else this.lastTime = 0;
   };
   /** Width of the card, or of the open spread, in CSS pixels when it faces you. */
   private cardWidth(): number {
@@ -280,10 +289,10 @@ export class CardRenderer {
     this.host.setPointerCapture(event.pointerId);
     this.gestures.add(event.pointerId);
     if (this.gestures.size > 1) { this.pointer = null; return; }
-    // Catch the card where it is now, even in the middle of a glide.
-    this.target = this.pose;
+    // Catch the card where it is now, even while it is still turning.
+    this.goal = this.motion.pose; this.pull = hand; this.invalidate();
     this.pointer = { id: event.pointerId, x: event.clientX, y: event.clientY, startX: event.clientX, startY: event.clientY, moved: false, time: performance.now(),
-      onCard: this.hit(event), rate: turnRate(this.cardWidth()), speed: { x: 0, y: 0 }, last: event.timeStamp };
+      onCard: this.hit(event), rate: turnRate(this.cardWidth()) };
   };
   private move = (event: PointerEvent): void => {
     const p = this.pointer; if (!p || p.id !== event.pointerId) return;
@@ -297,17 +306,15 @@ export class CardRenderer {
     }
     const dx = event.clientX - p.x, dy = event.clientY - p.y;
     if (!dx && !dy) return;
-    this.target = turned(this.target, dx * p.rate, dy * p.rate); this.invalidate();
-    p.speed = tracked(p.speed, dx, dy, event.timeStamp - p.last);
-    p.x = event.clientX; p.y = event.clientY; p.last = event.timeStamp;
+    this.goal = turned(this.goal ?? this.motion.pose, dx * p.rate, dy * p.rate); this.invalidate();
+    p.x = event.clientX; p.y = event.clientY;
   };
   private up = (event: PointerEvent): void => {
     const p = this.pointer; this.gestures.delete(event.pointerId);
     if (p?.id === event.pointerId) {
-      if (p.moved) {
-        if (!this.reduced.matches) this.target = glided(this.target, p.speed, p.rate, event.timeStamp - p.last);
-        this.invalidate();
-      } else if (p.onCard && performance.now() - p.time < 500 && Math.hypot(event.clientX - p.startX, event.clientY - p.startY) < 6) this.setOpen(!this.opened);
+      // Let go, the card runs on at the speed it really has.
+      if (p.moved) { if (!this.reduced.matches) this.goal = null; this.invalidate(); }
+      else if (p.onCard && performance.now() - p.time < 500 && Math.hypot(event.clientX - p.startX, event.clientY - p.startY) < 6) this.setOpen(!this.opened);
       this.pointer = null;
     }
     if (this.host.hasPointerCapture(event.pointerId)) this.host.releasePointerCapture(event.pointerId);
@@ -319,7 +326,7 @@ export class CardRenderer {
     else if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)) {
       event.preventDefault(); const horizontal = event.key === 'ArrowLeft' || event.key === 'ArrowRight';
       const sign = event.key === 'ArrowLeft' || event.key === 'ArrowUp' ? -1 : 1;
-      this.target = turned(this.target, horizontal ? .15 * sign : 0, horizontal ? 0 : .15 * sign); this.invalidate();
+      this.guideTo(turned(this.goal ?? this.motion.pose, horizontal ? .15 * sign : 0, horizontal ? 0 : .15 * sign));
     }
   };
   private visibility = (): void => { this.cancel(); if (document.hidden) { cancelAnimationFrame(this.frame); this.frame = 0; } else { this.lastTime = 0; this.invalidate(); } };

@@ -4,25 +4,25 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { stripTypeScriptTypes } from 'node:module';
 import { defaultState } from '../src/state.ts';
-import { glided, tracked, turned, turnRate } from '../src/turn.ts';
+import { hand, moved, turned, turnRate } from '../src/turn.ts';
 
 // Execute the actual handlers with small host doubles; no GPU or browser needed.
 function compiled(name) {
   return stripTypeScriptTypes(readFileSync(new URL(`../src/${name}.ts`, import.meta.url), 'utf8'), { mode: 'transform' });
 }
 const renderer = compiled('renderer');
-const handlers = 'turned, tracked, glided, turnRate, performance';
+const handlers = 'turned, turnRate, hand, performance';
 function handler(name, next) {
   const body = renderer.slice(renderer.indexOf(`    ${name} = `) + name.length + 7, renderer.indexOf(`    ${next} = `));
   return new Function(handlers, `return (${body.trim().replace(/;$/, '')});`);
 }
 const down = handler('down', 'move'), move = handler('move', 'up'), up = handler('up', 'cancel');
 let now = 0;
-const bind = (make, host) => make.call(host, turned, tracked, glided, turnRate, { now: () => now });
+const bind = (make, host) => make.call(host, turned, turnRate, hand, { now: () => now });
 function stage(captured = new Set()) {
   const host = { gestures: new Set(), pointer: null, hit: e => e.hit ?? true, cardWidth: () => 600, invalidate() {}, reduced: { matches: false },
     host: { setPointerCapture: id => captured.add(id), hasPointerCapture: id => captured.has(id), releasePointerCapture: id => captured.delete(id) },
-    pose: { yaw: 0, lean: 0 }, target: { yaw: 0, lean: 0 }, opened: false, toggles: 0, setOpen(next) { this.opened = next; this.toggles++; } };
+    motion: { pose: { yaw: 0, lean: 0 }, speed: { yaw: 0, lean: 0 } }, goal: null, opened: false, toggles: 0, setOpen(next) { this.opened = next; this.toggles++; } };
   const send = (handle, x, y, time, more = {}) => { now = time; handle({ pointerId: 1, button: 0, pointerType: 'mouse', clientX: x, clientY: y, timeStamp: time, ...more }); };
   const [d, m, u] = [down, move, up].map(make => bind(make, host));
   return { host, down: (...a) => send(d, ...a), move: (...a) => send(m, ...a), up: (...a) => send(u, ...a) };
@@ -45,32 +45,33 @@ test('a drag that starts beside the card turns it, but only a tap on the card op
   card.down(0, 0, 0, { hit: false }); card.up(0, 0, 50);
   assert.equal(card.host.toggles, 0);
   card.down(0, 0, 100, { hit: false }); card.move(10, 0, 116); card.move(110, 0, 132);
-  assert.ok(Math.abs(card.host.target.yaw - (110 - 6) * turnRate(600)) < 1e-9);
+  assert.ok(Math.abs(card.host.goal.yaw - (110 - 6) * turnRate(600)) < 1e-9);
   card.up(110, 0, 400);
   assert.equal(card.host.toggles, 0);
   card.down(0, 0, 500); card.up(1, 1, 560);
   assert.equal(card.host.toggles, 1);
 });
 
-test('a glide follows a flick, not a drag that was held still, and a press catches it', () => {
-  const card = stage(), drag = () => { card.down(0, 0, 0); for (let i = 1; i <= 10; i++) card.move(i * 12, 0, i * 16); return card.host.target.yaw; };
-  const held = drag(); card.up(120, 0, 400);
-  assert.equal(card.host.target.yaw, held);
-  card.host.target = card.host.pose;
-  const flicked = drag(); card.up(120, 0, 162);
-  const glide = card.host.target.yaw - flicked;
-  assert.ok(glide > .1 && glide < 1.01, `${glide}`);
-  card.host.pose = { yaw: 1, lean: 0 }; card.down(0, 0, 200);
-  assert.equal(card.host.target.yaw, 1);
-  card.host.reduced.matches = true; const calm = (card.move(10, 0, 210), card.move(60, 0, 220), card.host.target.yaw); card.up(60, 0, 222);
-  assert.equal(card.host.target.yaw, calm);
+test('a flick keeps turning, a drag that is held still does not, and a press catches the card', () => {
+  const card = stage(), host = card.host;
+  const run = ms => { for (let t = 0; t < ms; t += 16) host.motion = moved(host.motion, host.goal, hand, .016); };
+  const drag = () => { card.down(0, 0, 0); for (let i = 1; i <= 10; i++) { card.move(i * 12, 0, i * 16); run(16); } };
+  drag(); run(400); card.up(120, 0, 560); const held = host.motion.pose.yaw; run(2000);
+  assert.ok(Math.abs(host.motion.pose.yaw - held) < .01, 'stays where it was held');
+  drag(); card.up(120, 0, 162); assert.equal(host.goal, null); const let_go = host.motion.pose.yaw; run(3000);
+  assert.ok(host.motion.pose.yaw - let_go > .7, `${host.motion.pose.yaw - let_go}`);
+  drag(); card.up(120, 0, 162); run(100); card.down(0, 0, 300);
+  assert.equal(host.goal, host.motion.pose); const caught = host.goal.yaw; run(600);
+  assert.ok(Math.abs(host.motion.pose.yaw - caught) < .01);
+  host.reduced.matches = true; card.move(60, 0, 310); const calm = host.goal; card.up(60, 0, 312);
+  assert.equal(host.goal, calm, 'no coasting with reduced motion');
 });
 
 test('a touch that starts downwards is left to the page', () => {
   const card = stage();
   card.down(0, 0, 0, { pointerType: 'touch' }); card.move(4, 12, 16, { pointerType: 'touch' }); card.move(90, 14, 32, { pointerType: 'touch' });
   assert.equal(card.host.pointer, null);
-  assert.deepEqual(card.host.target, { yaw: 0, lean: 0 });
+  assert.deepEqual(card.host.goal, { yaw: 0, lean: 0 });
 });
 
 const main = compiled('main');
