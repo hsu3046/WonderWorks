@@ -82,7 +82,7 @@ def leaves():
             cuts = np.linspace(a, b, 3 if s else 3)
             cuts[1] += .06*(1 if s else -1)
             for u, v in zip(cuts, cuts[1:]):
-                box(u+.0015, v-.0015, y, y+.045, z0, z1, 'plank', paint('6c493b', 'plank')*rng.normal(1, .09), step=.07, bevel=.003, grain=2)
+                box(u+.0015, v-.0015, y, y+.045, z0, z1, 'plank', paint('5d4035', 'plank')*rng.normal(1, .09), step=.07, bevel=.003, grain=2, aux=.27)
     # Flower nails in rows.
     rows = [(1.63, .115), (2.33, .115), (2.95, .115)]
     pts = [(x, y-.001, z) for z, g in rows for x in np.arange(x0+.09, x1-.04, g) if not (z == 2.33 and abs(x-mid) < .17)]

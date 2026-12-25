@@ -164,10 +164,27 @@ def mend(v, a, grey, night):
     return v
 
 
+def known(a, span, path):
+    """Light from an earlier bake for every chunk whose vertices have not moved, and which vertices those are."""
+    d = np.load(path)
+    old = {str(name): slice(*v) for name, v in zip(d['names'], d['span'])}
+    kept, light = np.zeros(len(a['p']), bool), np.zeros((len(a['p']), 7), 'f4')
+    p, both = d['p'], np.c_[d['sky'], d['lamp'], d['dark']]
+    for name, (lo, hi) in span.items():
+        far = np.abs(p[old[name]]-a['p'][lo:hi]).max() if name in old and len(p[old[name]]) == hi-lo else np.inf
+        if far < .025:
+            kept[lo:hi], light[lo:hi] = True, both[old[name]]
+        print(f"{'keep' if far < .025 else 'bake'} {name} {far:.4f}", flush=True)
+    return kept, light
+
+
 def bake(objects, gpu, args, sky, place_lamps):
+    """args: output, samples, and optionally an earlier output whose light still holds for unchanged chunks."""
     out = args[0]
     samples = int(args[1]) if len(args) > 1 else 192
     a, span = fields(objects)
+    # The seventh column says whether the vertex was buried.
+    kept, light = known(a, span, args[2]) if len(args) > 2 else (np.zeros(len(a['p']), bool), None)
     s = gpu(samples)
     s.cycles.use_denoising = False
     s.cycles.sample_clamp_indirect = 6
@@ -178,10 +195,10 @@ def bake(objects, gpu, args, sky, place_lamps):
     for name in LIT:
         if name in span:
             own[slice(*span[name])] = True
-    sets = [(probes(a, name, pick), pick) for name, pick in (('probes', ~own), ('probes only', own)) if pick.any()]
+    sets = [(probes(a, name, pick), pick) for name, pick in (('probes', ~own & ~kept), ('probes only', own & ~kept)) if pick.any()]
 
     def every():
-        v = np.empty((len(own), 3), 'f4')
+        v = np.zeros((len(own), 3), 'f4')
         for o, pick in sets:
             v[pick] = run(o)
         return v
@@ -194,9 +211,11 @@ def bake(objects, gpu, args, sky, place_lamps):
     place_lamps()
     night = every()
     grey = day.mean(1)
-    dark = (grey < .006) & (night.mean(1) < .004)
+    dark = (grey < .006) & (night.mean(1) < .004) & ~kept
     print('buried', int(dark.sum()), 'of', len(dark), 'mean sky', grey.mean().round(3))
     both = mend(heal(np.c_[day, night], a, dark), a, grey, night.mean(1))
+    if light is not None:
+        both[kept], dark[kept] = light[kept, :6], light[kept, 6] > 0
     np.savez(out, p=a['p'].astype('f4'), n=a['n'].astype('f4'), uv=a['uv'].astype('f4'), m=a['m'].astype('u1'), c=a['c'].astype('f4'), a=a['a'].astype('f4'), i=a['i'].astype('u4'),
              dark=dark, sky=both[:, :3].astype('f4'), lamp=both[:, 3:].astype('f4'), names=np.array(list(span)), span=np.array(list(span.values())))
     print('saved', out, os.path.getsize(out)//1000000, 'MB')

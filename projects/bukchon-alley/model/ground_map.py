@@ -1,6 +1,7 @@
 """Marks on the lane: newer tarmac, yellow lines, cracks, cement dust and stains, as distance fields.
 
 python3 model/ground_map.py <out dir>     writes ground-a.png (patch, yellow, crack) and ground-b.png (cement, stain, white)
+Cement up to .8 is dust; above that it is a solid gutter.
 """
 # SPDX-License-Identifier: GPL-3.0-only © 2026 AIB Inc.
 import sys
@@ -127,6 +128,7 @@ CRACKS = [
     ([(-12.9, 5.0), (-14.1, 4.4), (-15.5, 4.7)], .45), ([(-6.2, 8.2), (-5.7, 10.5), (-5.9, 13.2), (-5.4, 16.)], .6), ([(-5.7, 10.5), (-4.6, 10.9)], .5),
     ([(-3.2, 2.2), (-1.2, 1.7), (1.4, 1.9), (4.5, 1.5)], .6),
 ]
+GUTTERS = [[(-22.2, 6.65), (-18.0, 6.18), (-14.72, 5.82)], [(-11.45, 5.61), (-7.5, 5.57)], [(-6.93, 6.05), (-6.75, 9.45)]]
 WHITE = [P((783, 76), (789, 76)), P((786, 76), (786, 94)), P((782, 110), (795, 110)), P((788, 98), (788, 112)), P((755, 141), (770, 141)), P((763, 130), (763, 141))]
 
 
@@ -159,6 +161,22 @@ def main(out):
     # Trodden dust breaks up into crusts, scrapes and splashes.
     n = .8*grain(21, .09, .9)+.2*grain(22, .02, .10)
     cement[:] = np.where(cement > .04, np.clip((cement-.36+.17*n)*1.05+.14, 0, .80)*np.clip(cement*3, 0, 1), 0)
+    # Concrete gutters at the foot of the tiled walls, cast in bays about a metre long.
+    gutter = np.zeros_like(cement)
+    for path in GUTTERS:
+        stripe(gutter, path, .37)
+        p = np.asarray(path, float)
+        for a, b in zip(p, p[1:]):
+            e = (b-a)/np.linalg.norm(b-a)
+            # The joint against the tarmac opens and fills with dirt.
+            for side in (-.185, .185):
+                crack(cracks, [a+side*np.array([-e[1], e[0]]), b+side*np.array([-e[1], e[0]])], int(a[0]*-100), .012, .92, 6)
+            for t in np.arange(.55, np.linalg.norm(b-a), 1.12):
+                m = a+e*t
+                crack(cracks, [m+.17*np.array([-e[1], e[0]]), m-.17*np.array([-e[1], e[0]])], int(t*1000), .02, .95)
+    # Mortar beds the sill of the stone gate.
+    area(gutter, [(-14.351, 6.040), (-11.757, 5.868), (-11.737, 6.167), (-14.331, 6.339)])
+    cement[:] = np.where(gutter > .5, 1, np.minimum(cement, .8))
     # Damp dirt gathers along walls and kerbs; oil sits where cars stand.
     for path, w, k in ((P((640, 660), (640, 1083)), .16, .8), ([(-7.32, -4.), (-7.75, -10.), (-7.5, -14.)], .18, .75), (P((135, 625), (225, 770), (330, 830), (336, 1083)), .15, .85),
                        ([(-11.2, -4.), (-10.9, -7.), (-10.3, -12.)], .16, .8), ([(-13.1, 2.05), (-13.75, 2.72), (-17.3, 2.95), (-24.6, 2.2)], .16, .7), ([(-26.5, 6.95), (-20., 5.95), (-14.6, 5.62), (-9.6, 5.35), (-7.3, 5.9), (-7.0, 9.), (-6.6, 16.)], .27, .80),

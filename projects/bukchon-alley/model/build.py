@@ -79,7 +79,11 @@ def gpu(samples):
     p.get_devices()
     for d in p.devices:
         d.use = d.type != 'CPU'
-    s.cycles.device, s.cycles.samples = 'GPU', samples
+    # CPU=1 leaves the graphics card to whoever is using it; for one small part that is quick enough.
+    cpu = bool(os.environ.get('CPU'))
+    s.cycles.device, s.cycles.samples = 'CPU' if cpu else 'GPU', samples
+    if cpu:
+        s.render.threads_mode, s.render.threads = 'FIXED', 6
     s.cycles.max_bounces, s.cycles.diffuse_bounces = 5, 5
     return s
 

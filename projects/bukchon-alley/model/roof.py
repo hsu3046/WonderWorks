@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-only © 2026 AIB Inc.
 from kit import *
 
-CLAY = paint('5d6166', 'clay')
+CLAY = paint('484b4f', 'clay')
 LIME = paint('d9d6cd', 'plaster')
 SOOT = paint('241c18', 'wood')
 CHALK = paint('cfccc2', 'plaster')

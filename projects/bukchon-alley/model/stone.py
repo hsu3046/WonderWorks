@@ -640,7 +640,7 @@ def lane_side():
             e = np.linspace(x0, x1, m+1)
             for u, v in zip(e, e[1:]):
                 y = .035+r.uniform(0, .008)
-                box(u+.002, v-.002, y, y+.04, z+.10, 2.62, 'plank', tint*r.normal(1, .11), step=.3, bevel=.004, grain=2)
+                box(u+.002, v-.002, y, y+.04, z+.10, 2.62, 'plank', tint*r.normal(1, .11), step=.3, bevel=.004, grain=2, aux=.36)
             box(x0, x1, -.05, .14, z-.12, z+.12, 'granite', PALE*.72, step=.3, bevel=.012)
             # A rail, then short boards up to the beam.
             box(x0, x1, -.005, .11, 2.60, 2.70, 'wood', old, step=.3, bevel=.006)

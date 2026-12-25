@@ -30,12 +30,18 @@ The lane is not a scan and holds no photograph. Python scripts in [model](model/
 
 Blender Cycles measures two kinds of light at every vertex: how much of the sky it sees and how much the lamps give it. The page keeps them apart and mixes them by the clock, so any time of the evening costs the same to draw. Reflections, relief and contact shadows are computed live.
 
+Seventeen surfaces, from split granite and glazed tile to juniper bark, are computed from noise as colour, slope and height. A finer grain takes over at arm's length. One map of stains, runs and grime lies over the whole lane in metres, so dirt gathers where rain would leave it: at the foot of walls, under copings and between roof tiles.
+
 To rebuild `lane.bin` with Blender 5.2, run these two commands from this folder. The bake takes several minutes on a GPU.
 
 ```sh
 blender -b --factory-startup -P model/build.py -- bake baked.npz 160
 blender -b --factory-startup -P model/build.py -- pack baked.npz src/assets
 ```
+
+After a change to one part, `bake new.npz 160 baked.npz` measures only what moved and keeps the rest. Set `CPU=1` to leave the graphics card free for such a small part.
+
+[textures.py](model/textures.py) and [ground_map.py](model/ground_map.py) draw into a folder, and [encode.py](model/encode.py) compresses that folder into `src/assets`.
 
 ## Run locally
 

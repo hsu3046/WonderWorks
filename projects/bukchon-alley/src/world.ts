@@ -7,6 +7,7 @@ import {
   Mesh,
   NoColorSpace,
   PMREMGenerator,
+  RepeatWrapping,
   Scene,
   SRGBColorSpace,
   Texture,
@@ -29,9 +30,10 @@ import groundA from './assets/ground-a.webp';
 import groundB from './assets/ground-b.avif';
 import leavesUrl from './assets/leaves.avif';
 import signsUrl from './assets/signs.webp';
+import weatherUrl from './assets/weather.avif';
 
 const files = import.meta.glob<string>('./assets/*-[an].avif', { eager: true, query: '?url', import: 'default' });
-const urls = (kind: 'a' | 'n') => Object.keys(LAYERS).map((name) => files[`./assets/${name}-${kind}.avif`]);
+const urls = (kind: 'a' | 'n') => LAYERS.map((name) => files[`./assets/${name}-${kind}.avif`]);
 
 async function flat(renderer: WebGLRenderer, url: string, colour: boolean): Promise<Texture> {
   const map = new Texture(await picture(url));
@@ -39,6 +41,7 @@ async function flat(renderer: WebGLRenderer, url: string, colour: boolean): Prom
   map.colorSpace = colour ? SRGBColorSpace : NoColorSpace;
   map.minFilter = LinearMipmapLinearFilter;
   map.magFilter = LinearFilter;
+  map.wrapS = map.wrapT = RepeatWrapping;
   map.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
   map.needsUpdate = true;
   renderer.initTexture(map);
@@ -120,22 +123,23 @@ export async function buildWorld(renderer: WebGLRenderer, samples: number, small
   scene.matrixWorldAutoUpdate = false;
   const size = small ? 512 : 1024;
   let done = 0;
-  const count = 32 + 5;
+  const count = LAYERS.length * 2 + 6;
   const one = () => progress(++done / count);
   const mark = <V>(value: V) => {
     one();
     return value;
   };
-  const [lane, albedo, relief, marksA, marksB, leaves, signs] = await Promise.all([
+  const [lane, albedo, relief, marksA, marksB, weather, leaves, signs] = await Promise.all([
     fetch(laneUrl).then(inflate).then(unpack).then(mark),
     stack(renderer, urls('a'), size, true, one),
     stack(renderer, urls('n'), size, false, one),
     flat(renderer, groundA, false).then(mark),
     flat(renderer, groundB, false).then(mark),
+    flat(renderer, weatherUrl, false).then(mark),
     flat(renderer, leavesUrl, false).then(mark),
     flat(renderer, signsUrl, true).then(mark),
   ]);
-  const maps = { albedo, relief, marksA, marksB };
+  const maps = { albedo, relief, marksA, marksB, weather };
   for (const { name, geometry, origin, size: span, uv } of lane.chunks) {
     const mesh = new Mesh(geometry, name === 'leaves' ? foliage(leaves, uv, samples > 0) : surface(maps, uv));
     mesh.name = name;

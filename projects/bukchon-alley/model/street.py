@@ -3,9 +3,7 @@
 from kit import *
 
 COEFF = (.48, -.107, 1.238, -.031, .487, .643)
-YELLOW = paint('d8a93c', 'paint')
-WHITE = paint('b9bbb8', 'paint')
-IRON = paint('45423f', 'plain')
+IRON = paint('6d6861', 'plain')
 PATCH = paint('4b4c4e', 'asphalt')
 CEMENT = paint('a3a29b', 'concrete')
 

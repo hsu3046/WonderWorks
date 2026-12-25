@@ -65,7 +65,10 @@ def compact(i, *arrays):
 
 
 def encode(name, p, n, uv, mat, tint, aux, sky, lamp, tri):
+    from street import ground
     tri, (p, n, uv, mat, tint, aux, sky, lamp) = compact(tri, p, n, uv, mat, tint, aux, sky, lamp)
+    # Rain splashes the foot of every wall; the page needs to know how far up a point is.
+    rise = np.clip(np.round((p[:, 2]-ground(p[:, 0], p[:, 1]))/.02), 0, 127)
     p, n = turn(p), turn(n)
     lo = p.min(0)
     size = float((p.max(0)-lo).max())+1e-6
@@ -79,6 +82,7 @@ def encode(name, p, n, uv, mat, tint, aux, sky, lamp, tri):
     out += [plane8(np.round(np.sqrt(np.clip(tint[:, k]/4, 0, 1))*255)) for k in range(3)]
     out += [plane8(np.round(np.sqrt(np.clip(sky[:, k], 0, 1))*255)) for k in range(3)]
     out += [plane8(v) for v in shared_exponent(lamp).T]
+    out.append(plane8(rise.astype('i2')))
     out.append(indices(tri))
     info = dict(name=name, vertices=len(p), indices=tri.size, origin=r3(lo), size=round(size, 5), uv=round(reach, 5))
     return info, b''.join(out)
@@ -249,7 +253,7 @@ def pack(source, folder):
         if name == 'wires':
             continue
         fresh = kit.chunks[name].arrays() if name in kit.chunks else None
-        col, aux, uvs = (fresh['c'], fresh['a'], fresh['uv']) if fresh is not None and len(fresh['p']) == hi-lo else (c[lo:hi], a[lo:hi], uv[lo:hi])
+        mat, col, aux, uvs = [fresh[k] for k in ('m', 'c', 'a', 'uv')] if fresh is not None and len(fresh['p']) == hi-lo else (m[lo:hi], c[lo:hi], a[lo:hi], uv[lo:hi])
         if fresh is None or len(fresh['p']) != hi-lo:
             print('kept baked colours:', name)
         t = i[(i[:, 0] >= lo) & (i[:, 0] < hi)].astype('i8')-lo
@@ -267,7 +271,7 @@ def pack(source, folder):
         keep = ~(deep[t].all(1) & (long < .09))
         keep &= np.linalg.norm(np.cross(q[:, 1]-q[:, 0], q[:, 2]-q[:, 0]), axis=1) > 1e-9
         dropped += int((~keep).sum())
-        info, blob = encode(name, p[lo:hi], n[lo:hi], uvs, m[lo:hi], col, aux, sky[lo:hi], lamp[lo:hi], t[keep])
+        info, blob = encode(name, p[lo:hi], n[lo:hi], uvs, mat, col, aux, sky[lo:hi], lamp[lo:hi], t[keep])
         infos.append(info), blobs.append(blob)
     L = tree.leaves()
     k = len(L['p'])

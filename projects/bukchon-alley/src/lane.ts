@@ -110,7 +110,7 @@ function attribute(array: Uint16Array | Int16Array | Uint8Array | Int8Array, siz
  * The lamp light on a vertex has no direction of its own. Point it at the lamps around the
  * vertex, weighted by what each would add, so that relief and polish can answer to them.
  */
-function aim(part: Part, at: Uint16Array, face: Int8Array, lamps: Lamp[]) {
+function aim(part: Part, at: Uint16Array, face: Int8Array, rise: Uint8Array, lamps: Lamp[]) {
   const out = new Int8Array(part.vertices * 4);
   const middle = part.origin.map((o) => o + part.size / 2);
   const reach = part.size * 0.87 + 14;
@@ -141,6 +141,8 @@ function aim(part: Part, at: Uint16Array, face: Int8Array, lamps: Lamp[]) {
     out[i] = Math.round((u / total) * 127);
     out[i + 1] = Math.round((v / total) * 127);
     out[i + 2] = Math.round((w / total) * 127);
+    // The fourth number has nothing to do with lamps: height above the ground in steps of 2 cm.
+    out[i + 3] = rise[i / 4];
   }
   return out;
 }
@@ -168,9 +170,11 @@ export async function unpack(bytes: Uint8Array): Promise<Lane> {
     for (let k = 0; k < 3; k++) reader.plane(n, tint, k, 4);
     for (let k = 0; k < 3; k++) reader.plane(n, sky, k, 4);
     for (let k = 0; k < 4; k++) reader.plane(n, lamp, k, 4);
+    const rise = new Uint8Array(n);
+    reader.plane(n, rise, 0, 1);
     const geometry = new BufferGeometry();
     geometry.setIndex(new BufferAttribute(reader.triangles(part.indices, n), 1));
-    const ray = aim(part, at, face, head.lamps);
+    const ray = aim(part, at, face, rise, head.lamps);
     const sphere = new Sphere();
     const low = new Vector3(1, 1, 1),
       high = new Vector3();

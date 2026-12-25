@@ -4,10 +4,10 @@ from kit import *
 from roof import *
 from street import ground
 
-STONE = paint('c4bfb4', 'granite')
+STONE = paint('cec7be', 'granite')
 IRON = paint('1d1c1c')
 WHITE_WASH = paint('d6d2c6', 'plaster')
-MAROON = paint('643b3a')
+MAROON = paint('643b3a', 'glaze')
 GROUT = paint('b9b2a6', 'concrete')
 GATE = facing((-14.67, 5.76), (-11.50, 5.55))
 
@@ -16,8 +16,10 @@ def pier(x0, x1, depth, floor, courses, cap, side_seed):
     """Base block, pitch-faced courses with drafted margins, and a plain cap stone."""
     m = .018
     box(x0+m, x1-m, m, depth, floor-.25, courses[0], 'granite', STONE, bevel=.006, step=.2)
-    core = STONE*.55
-    box(x0+.03, x1-.03, .03, depth-.02, courses[0]-.01, cap[0]+.01, 'granite', core, bevel=0.001, step=.3)
+    # Mortar shows in the open joints. Its vertices must lie in the open too, or the baked light finds them buried.
+    o = rng.uniform(0, 4, 2)
+    for z in (*courses, cap[0]):
+        box(x0+.013, x1-.013, .013, depth, z-.0068, z+.0068, 'concrete', paint('8c867b', 'concrete'), bevel=.001, step=.06, uv0=o+z)
     for k, (z0, z1) in enumerate(zip(courses, courses[1:])):
         z0, z1 = z0+.007, z1-.007
         c = STONE*rng.normal(1, .035)
@@ -26,10 +28,8 @@ def pier(x0, x1, depth, floor, courses, cap, side_seed):
             length = w if f['angle'] == 0 else d
             with at(**f):
                 hewn(0, length, z0, z1, .012, 'granite', c, margin=.046, bulge=.027, step=.0125, seed=side_seed+k*3+int(f['angle']*2))
-        # Upper and lower beds of the block, visible inside the grooves.
-        for z, up in ((z1, 1), (z0, -1)):
-            a = [(x0+.012, .012, z), (x1-.012, .012, z), (x1-.012, d, z), (x0+.012, d, z)]
-            quad(*(a if up > 0 else a[::-1]), 'granite', c*.8, step=.3)
+        # Four numbers nobody needs: they keep everything built later exactly where it was baked.
+        rng.uniform(size=4)
     box(x0-.004, x1+.004, -.004, depth, cap[0]+.004, cap[1], 'granite', STONE*1.02, bevel=.008, step=.15)
 
 
@@ -52,7 +52,7 @@ def doors(x0, x1, y, z0, z1):
             c = paint('8c6046', 'plank')*rng.normal(1, .10)*np.array([1, rng.normal(1, .03), rng.normal(1, .06)])
             y1 = y+rng.normal(0, .0025)
             # The two leaves meet with a slightly proud lap.
-            box(a+.0022, a+w-.0022, y1-(.012 if i in (7,) else 0), y1+.05, z0+.012, z1-.004, 'plank', c, step=.10, bevel=.004, grain=2)
+            box(a+.0022, a+w-.0022, y1-(.012 if i in (7,) else 0), y1+.05, z0+.012, z1-.004, 'plank', c, step=.10, bevel=.004, grain=2, aux=.30)
     rows = [z0+f*(z1-z0) for f in (.275, .465, .650, .835)]
     pts = np.array([(x0+(i+f)*w, y-.001, z) for z in rows for i in range(n) for f in (.27, .73)])
     pts[:, 2] += rng.normal(0, .003, len(pts))
@@ -208,7 +208,7 @@ def tile_wall(path, z0, z1, tw, th, joint, colour, stagger=False, seed=0, depth=
     odd = rng.random(k) < .06
     tint[odd] *= 1.35
     half = np.stack([wide/2-joint/2, np.full(k, depth/2), np.full(k, th/2-joint/2)], 1)
-    boxes(centre, half, 'plain', tint, axes=axes, bevel=.0028, skip='+y', aux=rng.normal(-.52, .04, k))
+    boxes(centre, half, 'glaze', tint, axes=axes, bevel=.0028, skip='+y', aux=rng.normal(-.52, .04, k))
 
 
 def plinth(path, z0, z1, seed=0, courses=3, mat='granite', tint=paint('c3b8a6', 'granite')):
@@ -400,7 +400,7 @@ def walls():
     path = LEFT
     plinth(offset(path, .02), ground(-18, 6.2)-.06, 1.03, 9)
     band(path, 1.03, 1.135, .05)
-    tile_wall(path, 1.137, 2.74, .1385, .0615, .008, paint('6b4146'), stagger=True, seed=2)
+    tile_wall(path, 1.137, 2.74, .1385, .0615, .008, paint('704548', 'glaze'), stagger=True, seed=2)
     for a, b in zip(path, path[1:]):
         with at(**facing(a, b)):
             coping(np.linalg.norm(b-a), .10, 2.70, .25, paint('70757a', 'clay'), .205, back=False, radius=.056, rise=.13)

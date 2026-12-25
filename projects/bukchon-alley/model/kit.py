@@ -13,7 +13,8 @@ LAYERS = {
     'plain': (.5, .5, .5), 'granite': (.52, .50, .46), 'wood': (.30, .17, .09), 'clay': (.155, .165, .18),
     'plaster': (.74, .73, .70), 'asphalt': (.235, .235, .24), 'brick': (.50, .50, .50), 'paver': (.42, .42, .42),
     'slate': (.215, .225, .235), 'concrete': (.47, .46, .43), 'bark': (.21, .145, .10), 'soil': (.17, .12, .08),
-    'rubble': (.36, .34, .31), 'paint': (.62, .62, .62), 'zinc': (.33, .34, .36), 'plank': (.33, .19, .095),
+    'rubble': (.36, .34, .31), 'glaze': (.13, .13, .13), 'zinc': (.33, .34, .36), 'plank': (.33, .19, .095),
+    'hewn': (.52, .50, .46),
 }
 ID = {name: i for i, name in enumerate(LAYERS)}
 MEAN = np.array(list(LAYERS.values()))
@@ -68,7 +69,7 @@ def world(p):
 
 
 def emit(p, n, uv, mat, col, tri, aux=0., both=False):
-    """aux: -1…0 glossier, 0…1 rougher; values of 2 or more shine with strength aux-2."""
+    """aux: -1…0 glossier, 0…1 rougher or, for boards and split stone, more weathered; 2 or more shines with strength aux-2."""
     p, n = np.asarray(p, float).reshape(-1, 3), np.asarray(n, float).reshape(-1, 3)
     k = len(p)
     for o, axes in reversed(state['frames']):
@@ -547,12 +548,14 @@ def hewn(x0, x1, z0, z1, y, mat='granite', col=(1, 1, 1), margin=.028, bulge=.02
     q = np.stack([X, Z, np.zeros_like(X)+seed*3.7], -1)
     ragged = margin*(1+.45*fbm(q, 28., 2, seed+3))
     hump = np.clip((e-ragged)/.011, 0, 1)
-    r = .62+.75*facets(X, Z, chip, seed)+.30*facets(X, Z, chip*.45, seed+7)+.16*fbm(q, 40., 2, seed)
+    # Only the large breaks are modelled; the texture carries everything smaller.
+    r = .74+.40*facets(X, Z, chip*1.3, seed)+.16*facets(X, Z, chip*.6, seed+7)+.14*fbm(q, 22., 2, seed)
     Y = y-lip*np.clip(e/.006, 0, 1)-hump*bulge*np.clip(r, .12, 1.4)
     # The drafted margin is clean and pale; dirt sits in the hollows of the rough middle.
-    tone = (1+.07*fbm(q, 9., 3, seed+9))*(1.16-hump*(.44-.26*np.clip(r, 0, 1.2)))
-    # Facing -y means ∂x × ∂z.
-    sheet(np.stack([X, Y, Z], -1), mat, np.asarray(col)*tone.reshape(-1, 1), uv=np.stack([X, Z], -1)+rng.uniform(0, 3, 2))
+    tone = (1+.05*fbm(q, 9., 3, seed+9))*(1.12-hump*(.34-.24*np.clip(r, 0, 1.2)))
+    # Facing -y means ∂x × ∂z. For this layer `aux` says how broken the face is: the margin is dressed smooth.
+    sheet(np.stack([X, Y, Z], -1), 'hewn' if mat == 'granite' else mat, np.asarray(col)*tone.reshape(-1, 1), uv=np.stack([X, Z], -1)+rng.uniform(0, 3, 2),
+          aux=.12+.88*hump)
 
 
 @contextmanager

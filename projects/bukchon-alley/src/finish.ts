@@ -166,7 +166,9 @@ const developShader = /* glsl */ `
 const STEPS = 6;
 
 export function darkroom(renderer: WebGLRenderer, camera: PerspectiveCamera) {
-  const samples = edgeSamples(renderer);
+  // Bare twigs, wires and creepers are thinner than a pixel. Without samples they break into dots,
+  // on a phone too, so the width that would switch the samples off there is left out.
+  const samples = edgeSamples(renderer, Infinity);
   const frame = new WebGLRenderTarget(1, 1, {
     type: HalfFloatType,
     samples,

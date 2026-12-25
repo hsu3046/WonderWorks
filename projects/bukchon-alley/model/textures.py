@@ -1,6 +1,7 @@
-"""Surface textures, computed from noise: albedo and normal+roughness for every layer in kit.LAYERS.
+"""Surface textures, computed from noise: albedo and relief for every layer in kit.LAYERS, and one map of weather.
 
-python3 model/textures.py <out dir> [layer…]        writes <layer>-a.png (sRGB) and <layer>-n.png (normal xy, roughness)
+python3 model/textures.py <out dir> [layer… | weather]
+    writes <layer>-a.png (sRGB), <layer>-n.png (slope along u and v, height) and weather.png (stains, runs, grime)
 """
 # SPDX-License-Identifier: GPL-3.0-only © 2026 AIB Inc.
 import struct
@@ -24,8 +25,8 @@ from kit import LAYERS
 
 N = 1024
 # Metres covered by one repeat; src/surface.ts uses the same numbers.
-SIZE = dict(plain=1., granite=1.2, wood=1.2, clay=.8, plaster=1.6, asphalt=2., brick=1.2, paver=1.2,
-            slate=1.5, concrete=2., bark=.8, soil=.8, rubble=1., paint=1., zinc=1.5, plank=1.2)
+SIZE = dict(plain=1., granite=1.2, wood=1.2, clay=.8, plaster=1.6, asphalt=1.5, brick=1.2, paver=1.2,
+            slate=1.5, concrete=2., bark=.8, soil=.8, rubble=1., glaze=.6, zinc=1.5, plank=1.2, hewn=1.2)
 
 fy, fx = np.meshgrid(np.fft.fftfreq(N)*N, np.fft.rfftfreq(N)*N, indexing='ij')
 Y, X = np.meshgrid((np.arange(N)+.5)/N, (np.arange(N)+.5)/N, indexing='ij')
@@ -83,30 +84,94 @@ def sample(img, x, y):
     return (g(j, i)*(1-a)+g(j, i+1)*a)*(1-b)+(g(j+1, i)*(1-a)+g(j+1, i+1)*a)*b
 
 
+def chipped(n, seed, tilt=1., round_=.35, warp=.25):
+    """Broken stone: the highest of many tilted planes, so that flat facets meet along sharp ridges. About −1…1."""
+    r = np.random.default_rng(seed)
+    ox, oy = r.uniform(.08, .92, (2, n, n))
+    lift, tx, ty = r.uniform(-.5, .5, (n, n)), r.normal(0, tilt, (n, n)), r.normal(0, tilt, (n, n))
+    u, v = X*n+warp*cloud(seed+1, 1.5, 2, n*3), Y*n+warp*cloud(seed+2, 1.5, 2, n*3)
+    iu, iv = np.floor(u).astype(int), np.floor(v).astype(int)
+    best = np.full((N, N), -9.)
+    for j in (-1, 0, 1):
+        for i in (-1, 0, 1):
+            a, b = (iu+i) % n, (iv+j) % n
+            du, dv = u-(iu+i)-ox[b, a], v-(iv+j)-oy[b, a]
+            best = np.maximum(best, lift[b, a]+tx[b, a]*du+ty[b, a]*dv-round_*3*(du*du+dv*dv))
+    best -= best.mean()
+    return best/best.std()*.5
+
+
+def crystals(seed, across, dark=.11):
+    """Granite: milky feldspar, grey quartz and flakes of black mica that gather in clusters."""
+    w = (cloud(seed, .8, 40, 300)*.20, cloud(seed+1, .8, 40, 300)*.20)
+    d1, d2, i = cells(across, across, seed+2, warp=w)
+    pick = np.random.default_rng(seed+3).uniform(size=i.max()+1)[i]
+    milk = pick < .56
+    tone = np.where(milk, .66+.055*take(i, seed+4), .45+.055*take(i, seed+5))
+    warm = np.where(milk, .035+.030*take(i, seed+6), -.01)
+    e1, e2, j = cells(int(across*1.6), int(across*1.6), seed+7, warp=w)
+    chance = np.random.default_rng(seed+8).uniform(size=j.max()+1)[j]
+    mica = chance < dark*(1+.75*np.clip(cloud(seed+9, 1.2, 6, 60), -1.1, 2))
+    tone = np.where(mica, .15+.09*np.random.default_rng(seed+10).uniform(size=j.max()+1)[j], tone)
+    warm = np.where(mica, 0, warm)
+    tone, warm = blur(tone, .5), blur(warm, .8)
+    return np.stack([tone*(1+warm), tone, tone*(1-warm*1.5)], -1), mica, milk
+
+
+def level(v):
+    """The same field with every value equally common, 0…1."""
+    return (np.argsort(np.argsort(v, axis=None))/(v.size-1)).reshape(v.shape)
+
+
 def rgb(v, warm=0.):
     """Grey value to colour, leaning warm (+) or cool (−)."""
     v = np.asarray(v, float)
     return np.stack([v*(1+warm), v, v*(1-warm)], -1)
 
 
-# Every maker returns albedo (any scale; the mean is fixed later), height in metres and roughness.
+# Every maker returns albedo (any scale; the mean is fixed later) and height in metres.
+# Broad stains would show where a tile repeats, so they belong to weather() and not here.
+
+def scratches(seed, count, length, width=.0006):
+    r = np.random.default_rng(seed)
+    out = np.zeros((N, N))
+    for _ in range(count):
+        x0, y0, a, L = r.uniform(), r.uniform(), r.uniform(0, np.pi), length*r.uniform(.2, 1)
+        k = int(L*N/2)+3
+        ys, xs = np.mgrid[-k:k+1, -k:k+1]/N
+        s, t = xs*np.cos(a)+ys*np.sin(a), -xs*np.sin(a)+ys*np.cos(a)+r.uniform(-1.5, 1.5)*(xs**2+ys**2)
+        m = np.clip(1.3-np.abs(t)/width, 0, 1)*np.clip(1-(2*s/L)**2, 0, 1)
+        q = np.ix_(np.arange(int(y0*N)-k, int(y0*N)+k+1) % N, np.arange(int(x0*N)-k, int(x0*N)+k+1) % N)
+        out[q] = np.maximum(out[q], m*r.uniform(.3, 1))
+    return out
+
 
 def plain():
-    v = 1+.035*cloud(1, 1.4, 2, 120)+.018*cloud(2, .4, 60, 500)
-    return rgb(v), .00012*cloud(3, .8, 20, 400), .50+.05*cloud(4, 1.4, 2, 90)
+    """Painted metal and plastic: brush marks, scuffs, dust in the hollows."""
+    speck = step(1.7, 2.8, cloud(5, .5, 60, 420))
+    scuff = scratches(6, 150, .14)
+    v = (1+.05*cloud(1, 1.4, 4, 160)+.035*cloud(2, .4, 60, 500))*(1-.35*speck)*(1+.35*scuff)
+    return rgb(v, .01*cloud(7, 1.4, 3, 60)), .00016*cloud(3, .8, 20, 400)-.0004*speck-.00022*scuff
 
 
 def granite():
-    w = (cloud(10, .8, 40, 300)*.16, cloud(11, .8, 40, 300)*.16)
-    d1, d2, i = cells(400, 400, 12, warp=w)
-    pick = np.random.default_rng(13).uniform(size=i.max()+1)[i]
-    tone = np.where(pick < .40, .54+.03*take(i, 14), np.where(pick < .74, .49+.03*take(i, 15), np.where(pick < .92, .43+.03*take(i, 16), .27)))
-    warm = np.where(pick < .40, .055, .012)
-    v = blur(tone, .6)*(1+.07*cloud(17, 1.7, 1, 30)+.04*cloud(18, .5, 80, 480))
-    stain = step(.6, 2.4, cloud(19, 1.8, 1, 24))*.16
-    pits = step(1.0, 2.6, cloud(20, .5, 40, 300))
-    h = .00030*cloud(21, .7, 12, 260)-.0007*pits
-    return np.stack([v*(1+warm), v*(1+warm*.25), v*(1-warm)], -1)*(1-stain-.12*pits)[..., None], h, .78+.05*cloud(22, 1, 8, 200)
+    """Bush-hammered granite: crystals a few millimetres wide and a face pecked all over."""
+    c, mica, milk = crystals(10, 340)
+    peck = np.minimum(cells(110, 110, 21, jitter=1.)[0]*1.6, 1)
+    pits = step(1.3, 2.6, cloud(20, .6, 40, 260))
+    h = .00055*peck+.00024*cloud(23, .5, 60, 420)+.00016*milk-.0009*pits
+    return c*(1+.05*cloud(18, 1.2, 6, 80)-.28*pits)[..., None], h
+
+
+def hewn():
+    """The same stone split with a pitching tool: broken planes, steps and bruised white edges."""
+    big, mid, small = chipped(14, 410, 1.1, .35), chipped(33, 415, 1.25, .30), chipped(80, 420, 1.2, .4)
+    c, mica, milk = crystals(425, 340, .11)
+    h = .0050*big+.0034*mid+.0014*small+.00035*cloud(440, .5, 50, 420)
+    # Ridges are bruised pale where the tool hit; hollows hold dust.
+    edge = h-blur(h, 14)
+    edge = np.clip(edge/edge.std(), -2.2, 2.2)
+    return c*(1+.085*edge+.04*cloud(441, 1.2, 6, 80))[..., None], h
 
 
 def grain(seed, rings, wander, sharp=.72):
@@ -136,25 +201,23 @@ def checks(seed, count, length, depth=1.):
 
 
 def wood():
-    """Old structural timber: weathered, checked, stained."""
+    """Old structural timber: stained dark, then weathered until the grain stands up."""
     late, pores, fibre = grain(30, 44, .016)
-    crack = np.maximum(checks(36, 22, .62), .6*checks(37, 90, .22, .55))
+    crack = np.maximum(checks(36, 34, .62), .7*checks(37, 150, .22, .55))
     base = np.array([1.16, 1., .84])
-    worn = step(-.8, 1.6, cloud(38, 1.8, 1, 26, 1, .5))
-    v = (1.12-.34*late)*(1+.13*fibre+.07*pores)*(.74+.40*worn)*(1+.06*cloud(39, 1.6, 1, 14))
-    grey = step(.9, 2.2, cloud(40, 1.6, 2, 40, 1, .35))*.35
-    c = rgb(v)*base
-    c = c*(1-grey[..., None])+rgb(v*1.18)*grey[..., None]
-    c *= (1-.80*crack)[..., None]
-    return c, .00045*fibre+.00050*(1-late)-.0028*blur(crack, .8), .70+.06*fibre-.10*worn+.15*crack
+    bare = step(.25, 1.5, cloud(38, 1.5, 3, 90, 1, .22)+.35*fibre)
+    v = (1.16-.46*late)*(1+.17*fibre+.12*pores)*(1+.05*cloud(39, 1.3, 4, 50, 1, .3))
+    c = rgb(v)*base*(1-.22*bare)[..., None]+rgb(v*1.32)*np.array([1.05, 1., .92])*(.34*bare)[..., None]
+    c *= (1-.86*crack)[..., None]
+    return c, .00075*fibre+.00085*(1-late)-.0036*blur(crack, .8)
 
 
 def plank():
-    """Sawn boards: cleaner, with visible figure and a few knots."""
+    """Sawn boards: open grain, dark pores and a few knots."""
     r = np.random.default_rng(50)
     late, pores, fibre = grain(51, 38, .017, .78)
     knot = np.zeros((N, N))
-    v = (1.10-.36*late)*(1+.09*fibre+.05*pores)
+    v = (1.14-.50*late)*(1+.13*fibre+.10*pores)
     for _ in range(4):
         x0, y0, s = r.uniform(), r.uniform(), r.uniform(.006, .011)
         dx, dy = (X-x0+.5) % 1-.5, (Y-y0+.5) % 1-.5
@@ -164,48 +227,54 @@ def plank():
         v = v*(1-halo*.30)+halo*.10*ring
         knot = np.maximum(knot, 1-step(.75, 1.05, q))
     v *= 1-.62*knot
-    crack = checks(62, 7, .35, .7)
-    c = rgb(v*(1+.06*cloud(63, 1.6, 1, 16)))*np.array([1.14, 1., .85])*(1-.75*crack)[..., None]
-    return c, .00022*fibre+.00022*(1-late)-.0016*blur(crack, .7), .55+.05*fibre+.05*late+.2*crack
+    line = step(1.0, 2.3, cloud(64, .5, 40, 480, 1., .035))
+    crack = np.maximum(checks(62, 12, .35, .7), .5*checks(65, 60, .16, .5))
+    c = rgb(v*(1-.38*line))*np.array([1.14, 1., .85])*(1-.80*crack)[..., None]
+    return c, .00040*fibre+.00055*(1-late)-.00035*line-.0022*blur(crack, .7)
 
 
 def clay():
-    """Fired grey tile: silvery bloom over a dark, slightly porous skin."""
-    bloom = step(-1.2, 1.8, cloud(70, 1.7, 2, 36))
-    pit = step(1.9, 2.9, cloud(71, .5, 60, 420))
+    """Fired grey tile: silvery bloom over a dark, sandy skin, with crusts of lichen."""
+    bloom = step(-1.1, 1.7, cloud(70, 1.4, 4, 90))
+    pit = step(1.6, 2.7, cloud(71, .5, 60, 420))
     brush = cloud(72, .8, 10, 300, 1., .10)
-    v = (.91+.17*bloom)*(1+.05*brush+.05*cloud(73, .3, 90, 500))*(1-.45*pit)
-    lichen = step(2.1, 3.0, cloud(74, 1.2, 8, 90))*.5
-    c = rgb(v, -.015)*(1-lichen[..., None])+rgb(1.75*np.ones((N, N)), .03)*lichen[..., None]
-    return c, .00020*brush-.0007*pit+.0004*lichen, .60-.10*bloom+.03*cloud(75, .8, 20, 300)+.15*lichen
+    sand = cloud(73, .3, 90, 500)
+    d1, _, i = cells(26, 26, 76, warp=(cloud(77, 1., 8, 160)*.16, cloud(78, 1., 8, 160)*.16))
+    size = np.random.default_rng(79).uniform(-.55, .36, i.max()+1)[i]*step(-.4, 1.2, cloud(74, 1.4, 2, 12))
+    lichen = step(0, .06, size-d1)*(1-.45*step(.10, .30, size-d1))
+    v = (.80+.38*bloom)*(1+.09*brush+.09*sand)*(1-.55*pit)
+    c = rgb(v, -.015)*(1-lichen*.75)[..., None]+np.array([1.75, 1.82, 1.60])*(1+.10*sand)[..., None]*(lichen*.75)[..., None]
+    return c, .00034*brush+.00016*sand-.0010*pit+.0007*lichen
 
 
 def plaster():
+    """Lime and paint over sand: trowel arcs, hairline cracks, blisters."""
     trowel = np.abs(cloud(80, 1.5, 3, 60, 1., .55))
-    crack = np.clip(1-np.abs(cloud(81, 1.9, 2, 70))/.018, 0, 1)*step(.7, 1.6, cloud(82, 1.6, 1, 8))
-    stain = step(.7, 2.4, cloud(83, 1.7, 1, 26, 1., .5))
-    v = 1+.022*cloud(84, 1.3, 2, 60)-.030*trowel+.02*cloud(85, .3, 90, 500)
-    c = rgb(v)*(1-stain[..., None]*np.array([.07, .10, .16]))*(1-.30*crack)[..., None]
-    return c, .00045*cloud(86, 1.2, 5, 140)+.00012*cloud(87, .3, 120, 500)-.0008*crack, .86+.03*cloud(88, 1, 10, 200)
+    crack = np.clip(1-np.abs(cloud(81, 1.7, 3, 90))/.022, 0, 1)*step(.4, 1.5, cloud(82, 1.6, 2, 10))
+    chip = step(2.0, 2.25, cloud(89, 1.1, 8, 160))
+    sand = cloud(87, .3, 120, 500)
+    v = (1+.035*cloud(84, 1.2, 4, 80)-.045*trowel+.035*sand)*(1-.45*crack)*(1-.22*chip)
+    return rgb(v, .012*chip), .0007*cloud(86, 1.2, 5, 140)+.00022*sand-.0012*crack-.0008*chip
 
 
 def asphalt():
-    """Worn lane: rounded stones standing out of darker binder."""
-    w = (cloud(90, .9, 16, 160)*.30, cloud(91, .9, 16, 160)*.30)
-    d1, d2, i = cells(190, 190, 92, warp=w)
-    e1, e2, j = cells(330, 330, 93)
-    big = step(.04, .30, d2-d1)*(np.random.default_rng(94).uniform(size=i.max()+1)[i] < .62)
-    small = step(.05, .34, e2-e1)
-    pick = np.random.default_rng(95).uniform(size=i.max()+1)[i]
-    stone = np.where(pick < .13, .37, np.where(pick < .60, .275, .215))*(1+.13*take(i, 96))
-    fine = .165+.080*small*(1+.45*take(j, 97))
-    wear = .62+.38*step(-1.4, 1.4, cloud(98, 1.4, 7, 60))
-    v = fine*(1-big*wear)+stone*big*wear
-    # Broad stains would show as a pattern where the tile repeats; the page adds those itself.
+    """Worn lane: crushed stones, a few of them nearly white, set in black binder with open pores."""
+    w = (cloud(90, .9, 16, 160)*.34, cloud(91, .9, 16, 160)*.34)
+    d1, d2, i = cells(215, 215, 92, warp=w)
+    e1, e2, j = cells(400, 400, 93, warp=w)
+    pick, small_pick = (np.random.default_rng(k).uniform(size=q.max()+1)[q] for k, q in ((95, i), (99, j)))
+    shown = np.random.default_rng(94).uniform(size=i.max()+1)[i] < .60
+    big = step(.10, .26, d2-d1)*shown
+    small = step(.10, .32, e2-e1)*(small_pick < .72)
+    stone = np.where(pick < .07, .50, np.where(pick < .36, .285, .215))*(1+.16*take(i, 96))
+    chip = np.where(small_pick < .05, .42, .205)*(1+.18*take(j, 97))
+    pore = step(1.0, 2.2, cloud(101, .7, 50, 380))*(1-big)
+    v = .135*(1-small)+chip*small
+    v = (v*(1-big)+stone*(1+.06*cloud(102, .5, 60, 480))*big)*(1-.50*pore)
     v /= blur(v, 60)/v.mean()
-    h = .0012*big*wear+.0006*small+.0003*cloud(100, .6, 40, 400)
-    warm = np.where(pick < .2, .03, 0)*big
-    return rgb(v, warm), blur(h, .6), .90-.16*big*wear
+    h = .0007*big+.0004*small+.00020*cloud(100, .6, 40, 400)-.0011*pore
+    warm = np.where(pick < .5, .022*take(i, 103), 0)*big
+    return rgb(v, warm), blur(h, .5)
 
 
 def courses(cols, rows, joint, seed, chips, drift=.004):
@@ -226,107 +295,149 @@ def courses(cols, rows, joint, seed, chips, drift=.004):
 
 
 def brick():
-    face, i, d = courses(6, 18, .010, 110, .30, .0025)
-    v = (1+.10*take(i, 111))*(1+.05*cloud(112, 1.1, 8, 200)+.03*cloud(113, .3, 100, 500))
-    warm = .016*take(i, 114)+.02
-    pit = step(2., 3., cloud(115, .6, 40, 300))
-    drag = cloud(116, .6, 30, 400, .12, 1.)
-    mortar = .80*(1+.06*cloud(117, .8, 20, 400))
-    streak = 1-.10*step(.4, 2.2, cloud(118, 1.6, 2, 40, 1., .12).T)
-    c = rgb(v*(1-.35*pit), warm)*face[..., None]+rgb(mortar, .015)*(1-face)[..., None]
-    return c*streak[..., None], .0042*face+.00022*drag*face-.0010*pit*face+.0004*cloud(119, .8, 30, 400)*(1-face), .84+.05*(1-face)
+    """Wire-cut face, burnt spots, chipped arrises and salt near the joints."""
+    face, i, d = courses(6, 18, .010, 110, .55, .0025)
+    sand = cloud(113, .3, 100, 500)
+    v = (1+.13*take(i, 111))*(1+.08*cloud(112, 1.0, 8, 220)+.06*sand)
+    warm = .024*take(i, 114)+.02
+    pit = step(1.5, 2.6, cloud(115, .6, 40, 300))
+    burnt = step(1.2, 2.2, cloud(120, 1.1, 10, 120))*.30
+    drag = cloud(116, .6, 30, 400, .10, 1.)
+    salt = step(.9, 2.3, cloud(121, 1.2, 5, 140))*np.exp(-np.maximum(d, 0)/.010)*.40
+    mortar = .80*(1+.12*cloud(117, .6, 20, 460))
+    c = rgb(v*(1-.50*pit)*(1-burnt)*(1+.05*drag), warm)
+    c = c*(1-salt)[..., None]+rgb(1.5*np.ones((N, N)))*salt[..., None]
+    c = c*face[..., None]+rgb(mortar, .015)*(1-face)[..., None]
+    return c, .0046*face+.00045*drag*face-.0014*pit*face+.00018*sand+.0006*cloud(119, .8, 30, 400)*(1-face)
 
 
 def paver():
     face, i, d = courses(6, 14, .0105, 130, .9, .014)
     dome = 1-np.exp(-np.maximum(d, 0)/.006)
-    v = (1+.21*take(i, 131))*(1+.08*cloud(132, 1.2, 4, 160)+.04*cloud(133, .3, 100, 500))
-    dust = step(.3, 2., cloud(134, 1.5, 3, 80))*.22
-    grit = .19*(1+.25*cloud(135, .5, 60, 420))
-    c = rgb(v, .014*take(i, 136))*(1-dust[..., None])+rgb(1.45*np.ones((N, N)), .01)*dust[..., None]
+    speck = cloud(133, .25, 90, 500)
+    pit = step(1.5, 2.6, cloud(141, .6, 40, 300))
+    v = (1+.21*take(i, 131))*(1+.10*cloud(132, 1.2, 4, 160)+.11*speck)*(1-.45*pit)
+    rub = np.exp(-np.maximum(d, 0)/.010)*.18
+    grit = .19*(1+.38*cloud(135, .5, 60, 460))
+    c = rgb(v, .014*take(i, 136))*(1-rub[..., None])+rgb(1.35*np.ones((N, N)), .01)*rub[..., None]
     c = c*face[..., None]+rgb(grit, .05)*(1-face)[..., None]
-    tilt = (X*6 % 1-.5)*take(i, 137, .0010)+(Y*14 % 1-.5)*take(i, 138, .0010)
-    return c, (.0050*dome+tilt+take(i, 139, .0004))*face+.0004*cloud(140, .7, 20, 300), .80+.08*(1-face)-.05*dust
+    across = (X*6+.5*(np.floor(Y*14) % 2)) % 1-.5
+    tilt = across*take(i, 137, .0012)+(Y*14 % 1-.5)*take(i, 138, .0012)
+    return c, (.0052*dome+tilt+take(i, 139, .0005))*face+.0005*cloud(140, .7, 20, 300)+.00018*speck-.0010*pit*face
 
 
 def slate():
-    """Honed dark stone cladding with faint cleft and rain marks."""
+    """Flamed dark stone cladding: fine crystals, faint cleft and pale veins."""
     vein = np.exp(-(cloud(150, 1.8, 2, 40, 1., .6)/.05)**2)*step(.2, 1.4, cloud(151, 1.6, 1, 10))
-    speck = cloud(152, .2, 120, 500)
-    run = step(.3, 2.2, cloud(153, 1.5, 3, 70, .10, 1.))
-    v = 1+.10*cloud(154, 1.7, 1, 40)+.045*speck+.03*cloud(155, .8, 20, 200)
-    v = v*(1+.05*vein)*(1-.12*run)
-    cleft = cloud(156, 1.5, 3, 120)
-    return rgb(v, -.012+.012*cloud(157, 1.6, 1, 12)), .00045*cleft+.00010*speck, .66+.06*cloud(158, 1.4, 2, 60)+.06*run
+    c, mica, milk = crystals(152, 420, .20)
+    g = c.mean(-1)
+    cleft = cloud(156, 1.4, 4, 160)
+    v = (.62+.72*g/g.mean()*.55)*(1+.10*cloud(154, 1.4, 4, 60)+.06*cloud(155, .8, 20, 200))*(1+.16*vein)
+    return rgb(v, -.012+.012*cloud(157, 1.6, 2, 12)), .00075*cleft+.00022*cloud(158, .3, 90, 500)-.0003*mica
 
 
 def concrete():
-    pore = step(2.25, 2.9, cloud(170, .7, 30, 260))
-    run = step(.2, 2.2, cloud(171, 1.5, 3, 60, .10, 1.))
-    crack = np.clip(1-np.abs(cloud(172, 1.9, 1, 60))/.012, 0, 1)*step(.9, 1.8, cloud(173, 1.6, 1, 7))
-    v = (1+.085*cloud(174, 1.7, 1, 30)+.035*cloud(175, .3, 90, 500))*(1-.45*pore)*(1-.14*run)*(1-.5*crack)
-    return rgb(v, .008), .00035*cloud(176, 1., 10, 300)-.0016*pore-.001*crack, .85+.04*cloud(177, 1, 6, 100)
+    """Cast against boards: air holes, sand showing through the skin, hairline cracks."""
+    pore = step(2.0, 2.6, cloud(170, .7, 24, 220))
+    crack = np.clip(1-np.abs(cloud(172, 1.7, 2, 80))/.016, 0, 1)*step(.7, 1.7, cloud(173, 1.6, 1, 7))
+    worn = step(.2, 1.5, cloud(178, 1.0, 5, 140))
+    d1, d2, i = cells(330, 330, 179)
+    sand = step(.05, .3, d2-d1)*(1+.30*take(i, 180))
+    v = (1+.07*cloud(174, 1.4, 4, 60)+.05*cloud(175, .3, 90, 500))*(1-.55*pore)*(1-.55*crack)*(1+(.22*sand-.24)*worn)
+    return rgb(v, .008), .00045*cloud(176, 1., 10, 300)+.00050*sand*worn-.0022*pore-.0014*crack
 
 
 def bark():
-    """Juniper: long shredding ribbons that split and overlap along the limb."""
-    bend = cloud(190, 2., 1, 12, 1., .4)*.010
-    r1 = cloud(191, .9, 7, 110, 1., .055)
-    ribbon = np.abs(sample(r1, X, Y+bend))
-    ridge = np.clip(1-ribbon*1.35, 0, 1)
-    split = step(.2, 1.4, cloud(192, .8, 20, 260, 1., .035))
-    gap = step(.55, .95, 1-ridge)
-    v = (.70+.60*ridge)*(1+.16*cloud(193, .6, 20, 420, 1, .06))*(1-.35*split)*(1-.50*gap)
-    pale = step(.5, 2., cloud(194, 1.4, 2, 50, 1., .3))
+    """Juniper: long shredding ribbons that split, lift and overlap along the limb."""
+    bend = cloud(190, 2., 1, 8, 1., .5)*.012
+    strips = sample(cloud(191, 1.1, 6, 70, 11., 1.), X, Y+bend)
+    # Every contour of a stretched field is a ribbon with one lifted edge.
+    turn = strips*1.25+.12*cloud(196, .8, 20, 200, 7., 1.)
+    ribbon = turn-np.floor(turn)
+    lift = ribbon**1.6
+    gap = step(.90, 1., ribbon)+(1-step(0, .10, ribbon))
+    hair = sample(cloud(195, .5, 50, 480, 16., 1.), X, Y+bend)
+    split = step(1.1, 2.1, sample(cloud(192, .7, 30, 300, 18., 1.), X, Y+bend))
+    v = (.72+.46*lift)*(1+.15*hair+.08*cloud(193, .5, 60, 460))*(1-.55*split)*(1-.62*gap)
+    pale = step(.4, 1.9, cloud(194, 1.4, 2, 50, 1., .3))
     c = np.stack([v*(1.10-.06*pale), v*(1+.02*pale), v*(.90+.16*pale)], -1)
-    return c, .0052*ridge**.7-.0022*split-.0026*gap, .92-.05*ridge
+    return c, .0040*lift-.0018*split-.0022*gap+.00040*hair
 
 
 def soil():
     d1, d2, i = cells(70, 70, 210, warp=(cloud(211, .8, 10, 90)*.4, cloud(212, .8, 10, 90)*.4))
     clod = np.sqrt(np.clip(1-d1**2*1.6, 0, 1))
     e1, e2, j = cells(210, 210, 213)
-    v = (.55+.55*clod)*(1+.12*take(i, 214))*(1+.12*cloud(215, .5, 30, 480))
+    v = (.40+.70*clod)*(1+.16*take(i, 214))*(1+.18*cloud(215, .5, 30, 480))
     needle = np.zeros((N, N))
     r = np.random.default_rng(216)
-    for _ in range(420):
-        x0, y0, a, L = r.uniform(), r.uniform(), r.uniform(0, np.pi), r.uniform(.010, .030)
+    for _ in range(700):
+        x0, y0, a, L = r.uniform(), r.uniform(), r.uniform(0, np.pi), r.uniform(.010, .036)
         px, py = int(x0*N), int(y0*N)
         k = int(L*N)+3
         ys, xs = np.mgrid[-k:k+1, -k:k+1]/N
         s, t = xs*np.cos(a)+ys*np.sin(a), -xs*np.sin(a)+ys*np.cos(a)
         m = np.clip(1.6-np.abs(t)*N, 0, 1)*(np.abs(s) < L/2)
         q = np.ix_(np.arange(py-k, py+k+1) % N, np.arange(px-k, px+k+1) % N)
-        needle[q] = np.maximum(needle[q], m*r.uniform(.5, 1))
+        needle[q] = np.maximum(needle[q], m*r.uniform(.4, 1))
     c = rgb(v)*np.array([1.05, 1., .92])
     c = c*(1-needle[..., None]*.8)+np.array([2.3, 1.55, .85])*needle[..., None]*.8
-    return c, .0050*clod+.0010*(1-e1)+.0010*needle, .95-.02*needle
+    return c, .0050*clod+.0010*(1-e1)+.0010*needle
 
 
 def rubble():
-    d1, d2, i = cells(9, 9, 230, warp=(cloud(231, 1.4, 3, 60)*.35, cloud(232, 1.4, 3, 60)*.35))
-    facet = (X*9 % 1-.5)*take(i, 233, .006)+(Y*9 % 1-.5)*take(i, 234, .006)
-    v = (1+.10*cloud(235, 1.5, 2, 80)+.09*cloud(236, .5, 40, 480)+.05*take(i, 237))
-    iron = step(.8, 2.4, cloud(238, 1.5, 2, 40))[..., None]
-    c = rgb(v, .02)*(1-iron*np.array([.0, .10, .24]))
-    return c, facet+.0018*cloud(239, 1.3, 4, 160)+.0004*cloud(240, .4, 80, 400), .88+.03*cloud(241, 1, 6, 90)
+    """Field stone: weathered planes, coarse grain and iron stains."""
+    big, mid, small = chipped(7, 230, 1., .5), chipped(24, 233, 1.1, .5), chipped(70, 236, 1.1, .5)
+    c, mica, milk = crystals(242, 230, .10)
+    g = c.mean(-1)
+    iron = step(.6, 2.2, cloud(238, 1.4, 3, 50))[..., None]
+    v = (.30+.70*g/g.mean())*(1+.16*np.clip(mid, -2, 1.2)+.10*cloud(235, 1.4, 3, 80)+.09*cloud(236, .5, 40, 480))
+    return rgb(v, .02)*(1-iron*np.array([.0, .12, .28])), .0060*big+.0030*mid+.0012*small+.0005*cloud(240, .4, 80, 400)
 
 
-def paint_():
-    run = step(.6, 2.4, cloud(250, 1.4, 3, 60, .10, 1.))
-    peel = step(2.2, 2.6, cloud(251, 1.3, 4, 120))
-    v = (1+.02*cloud(252, 1.4, 2, 60))*(1-.08*run)*(1-.35*peel)
-    return rgb(v), .00022*cloud(253, .7, 60, 300)-.0004*peel, .58+.05*cloud(254, 1.3, 2, 60)+.25*peel
+def glaze():
+    """Glazed tile: the skin pools and ripples, with pinholes, fine crazing and splashes of lime."""
+    d1, d2, i = cells(34, 34, 250, warp=(cloud(251, 1.2, 4, 60)*.25, cloud(252, 1.2, 4, 60)*.25))
+    craze = np.clip(1-(d2-d1)/.030, 0, 1)*step(-.3, 1., cloud(253, 1.4, 2, 14))
+    hole = step(2.5, 3.0, cloud(254, .5, 60, 420))
+    pool = cloud(255, 1.3, 3, 50)
+    d3, _, k = cells(44, 44, 256, jitter=1., warp=(cloud(257, 1., 8, 90)*.08, cloud(258, 1., 8, 90)*.08))
+    drop = np.random.default_rng(259).uniform(-1.4, .20, k.max()+1)[k]
+    lime = np.exp(-((d3-drop)/.030)**2)*(drop > .08)*.12+step(1.9, 3.2, cloud(247, .9, 10, 260))*.10
+    v = (1+.045*pool+.03*cloud(248, .8, 20, 200))*(1-.30*craze)*(1-.6*hole)
+    c = rgb(v)*(1-lime)[..., None]+rgb(4.2*np.ones((N, N)), .02)*lime[..., None]
+    return c, .00042*cloud(249, 1.6, 6, 60)+.00006*pool-.00012*craze-.0005*hole+.00006*lime
 
 
 def zinc():
-    v = 1+.06*cloud(260, 1.8, 1, 30)+.02*cloud(261, .5, 40, 480, 1., .1)
-    spot = step(1.6, 2.8, cloud(262, 1.2, 6, 90))
-    return rgb(v*(1+.12*spot), -.01), .0010*cloud(263, 2.6, 1, 10)+.00004*cloud(264, .4, 60, 500), .42+.06*cloud(265, 1.4, 2, 70)+.10*spot
+    """Weathered sheet: a soft patina, handling scratches and white bloom."""
+    spot = step(1.3, 2.6, cloud(262, 1.1, 6, 120))
+    grainy = cloud(261, .5, 40, 480, 1., .1)
+    scuff = scratches(266, 110, .22)
+    v = (1+.07*cloud(260, 1.4, 4, 60)+.045*grainy)*(1+.26*spot)*(1+.22*scuff)
+    return rgb(v, -.01), .0010*cloud(263, 2.6, 1, 10)+.00008*cloud(264, .4, 60, 500)-.00012*scuff
+
+
+def weather():
+    """Five metres of what rain and dust do to a wall: broad stains, runs that fade downwards, and grime."""
+    r = np.random.default_rng(300)
+    runs = np.zeros((N, N))
+    wander = cloud(301, 1.8, 1, 14, 1., 1.)*.0035
+    for _ in range(420):
+        x0, top, L, w = r.uniform(), r.uniform(), r.uniform(.05, .50)**1.2, r.uniform(.0008, .0060)
+        down = (top-Y) % 1
+        near = np.abs((X+wander-x0+.5) % 1-.5)
+        body = np.clip(1-down/L, 0, 1)**.8*np.clip(down/.006, 0, 1)
+        runs = np.maximum(runs, np.exp(-(near/(w*(.45+.75*down/L)))**2)*body*r.uniform(.25, 1))
+    veil = step(-.4, 2.2, cloud(302, 1.2, 4, 160)*.25+cloud(303, 1.1, 6, 200, .06, 1.)*.9)
+    runs = np.clip(.85*runs*(1+.25*cloud(304, .6, 30, 400))+.42*veil, 0, 1)
+    stains = level(cloud(305, 1.65, 1, 220))
+    grime = level(cloud(306, 1.05, 5, 460))
+    return np.stack([stains, runs, grime], -1)
 
 
 MAKERS = dict(plain=plain, granite=granite, wood=wood, clay=clay, plaster=plaster, asphalt=asphalt, brick=brick, paver=paver, slate=slate,
-              concrete=concrete, bark=bark, soil=soil, rubble=rubble, paint=paint_, zinc=zinc, plank=plank)
+              concrete=concrete, bark=bark, soil=soil, rubble=rubble, glaze=glaze, zinc=zinc, plank=plank, hewn=hewn)
 
 
 def png(path, a):
@@ -346,20 +457,28 @@ def encode(v):
 def main(out, names):
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
-    for name in names or LAYERS:
-        c, h, r = MAKERS[name]()
+    for name in names or [*LAYERS, 'weather']:
+        if name == 'weather':
+            png(out/'weather.png', 255*weather())
+            continue
+        c, h = MAKERS[name]()
         c = np.maximum(c, 0)
         # Tints in the model are ratios to the mean colour, so the mean must be exact.
-        for _ in range(4):
+        for _ in range(6):
             c = np.clip(c*np.array(LAYERS[name])/c.mean((0, 1)), 0, 1)
         d = SIZE[name]/N
         gx, gy = (np.roll(h, -1, 1)-np.roll(h, 1, 1))/(2*d), (np.roll(h, -1, 0)-np.roll(h, 1, 0))/(2*d)
         k = 1/np.sqrt(1+gx*gx+gy*gy)
         # Image rows run down while v runs up: textures load unflipped, so row 0 is v = 0.
         n = np.stack([-gx*k, -gy*k], -1)
+        # Height is relative: its mean must sit at the middle, where the page changes nothing.
+        z = (h-h.mean())/h.std()*.20
+        for _ in range(4):
+            z = np.clip(z-z.mean(), -.5, .5)
         png(out/f'{name}-a.png', encode(c))
-        png(out/f'{name}-n.png', np.concatenate([127.5+127.5*n, 255*np.clip(r, .04, 1)[..., None]], -1))
-        print(f'{name:9s} mean {c.mean((0, 1)).round(3)} slope {np.hypot(gx, gy).mean():.3f} rough {r.mean():.2f}', flush=True)
+        png(out/f'{name}-n.png', np.concatenate([127.5+127.5*n, 255*(z+.5)[..., None]], -1))
+        lum = c.mean(-1)
+        print(f'{name:9s} mean {c.mean((0, 1)).round(3)} contrast {lum.std()/lum.mean():.2f} slope {np.hypot(gx, gy).mean():.3f}', flush=True)
 
 
 if __name__ == '__main__':
