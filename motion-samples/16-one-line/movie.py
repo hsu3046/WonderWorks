@@ -5,6 +5,7 @@ import math
 import numpy as np
 import skia as sk
 from scipy.interpolate import PchipInterpolator
+from scipy.ndimage import gaussian_filter1d
 
 import draw2d as fm
 import grade
@@ -169,57 +170,112 @@ def stitches(c, length, view, scale):
                 c.drawLine(float(m[0] - ux * 4 - nx * r), float(m[1] - uy * 4 - ny * r), float(m[0] + ux * 4 + nx * r), float(m[1] + uy * 4 + ny * r), body)
 
 
-def heading(t):
-    """Where the needle points: the recent direction of travel, without the wobble of small loops."""
-    here = at(float(CLOCK(t)))
-    past = np.mean([at(float(CLOCK(max(-4, t - q)))) for q in np.linspace(1, 15, 12)], 0)
-    d = here - past
-    return here, math.atan2(d[1], d[0]) if math.hypot(*d) > 1 else 0.0
+def _headings():
+    """Where the needle points in every frame. A hand keeps the needle along the row while the thread makes
+    its loops, so this is the drift of the last and next half second, not the tangent."""
+    spot = np.array([at(float(CLOCK(f))) for f in range(-4, FRAMES + 4)])
+    drift = gaussian_filter1d(np.gradient(spot, axis=0), 14, axis=0, mode="nearest")
+    return gaussian_filter1d(np.unwrap(np.arctan2(drift[:, 1], drift[:, 0])), 10, mode="nearest")
 
 
-def needle(c, x, y, angle, base, lift):
-    """Steel needle, eye at the back. The thread leaves the cloth at x, y."""
-    size = 430.0
-    hx, hy = math.cos(angle), math.sin(angle)
-    ex, ey = x + hx * 46 + 0.1 * lift * hy, y + hy * 46 - lift * 0.4
-    dark = sk.Paint(AntiAlias=True, Color4f=sk.Color4f(0.0, 0.005, 0.03, 0.5), MaskFilter=sk.MaskFilter.MakeBlur(sk.kNormal_BlurStyle, 7))
-    shape = sk.Path()
-    shape.moveTo(-8, 0)
-    shape.cubicTo(-8, -10, 20, -11, 60, -9)
-    shape.cubicTo(200, -8, 330, -6, size, 0)
-    shape.cubicTo(330, 6, 200, 8, 60, 9)
-    shape.cubicTo(20, 11, -8, 10, -8, 0)
-    shape.close()
-    eye = sk.Path()
-    eye.addRoundRect(fm.rect(8, -4, 44, 8), 4, 4)
-    body = sk.Op(shape, eye, sk.kDifference_PathOp)
-    c.save()
-    c.translate(ex + 14 + lift * 0.35, ey + 22 + lift * 0.5)
-    c.rotate(math.degrees(angle))
-    c.drawPath(body, dark)
-    c.restore()
-    # Slack thread from the last stitch into the eye.
-    slack = sk.Path()
-    slack.moveTo(x, y)
-    slack.cubicTo(x + hx * 14 - hy * 16, y + hy * 14 + hx * 16, x + hx * 34 + hy * 10, y + hy * 34 - hx * 10, ex + hx * 28, ey + hy * 28)
-    for wide, color in ((THICK * 0.9, tint(base, 0.5)), (THICK * 0.6, tint(base, 0.9)), (THICK * 0.24, tint(base, 1.0, 1, 0.25))):
-        p = sk.Paint(AntiAlias=True, Color4f=color)
-        p.setStyle(sk.Paint.kStroke_Style)
-        p.setStrokeCap(sk.Paint.kRound_Cap)
-        p.setStrokeWidth(wide)
-        c.drawPath(slack, p)
-    c.save()
-    c.translate(ex, ey)
-    c.rotate(math.degrees(angle))
-    up = math.cos(angle + 0.6)  # which side of the shaft faces the light
-    tones = [0.98, 0.72, 0.30, 0.16, 0.46]
-    if up < 0:
-        tones.reverse()
-    shader = sk.GradientShader.MakeLinear([sk.Point(0, -10), sk.Point(0, 10)], [sk.ColorSetARGB(255, int(v * 240), int(v * 247), int(v * 255)) for v in tones], [0, 0.28, 0.55, 0.78, 1])
-    c.drawPath(body, sk.Paint(AntiAlias=True, Shader=shader))
-    c.drawPath(eye, sk.Paint(AntiAlias=True, Color4f=sk.Color4f(0.02, 0.02, 0.06, 0.9), Style=sk.Paint.kStroke_Style, StrokeWidth=1.6))
-    c.drawLine(44, 0, 30, 0, sk.Paint(AntiAlias=True, Color4f=tint(base, 0.85), Style=sk.Paint.kStroke_Style, StrokeWidth=7))
-    c.restore()
+HEADING = _headings()
+NEEDLE, DIVES, RISES = 390.0, 196.0, 240.0  # length; the cloth covers the shaft between these two
+_girth = PchipInterpolator([0, 5, 18, 44, 78, 120, 200, 290, 350, NEEDLE], [4, 9, 12, 12, 9.4, 8.4, 7.8, 6.0, 3.0, 0.2])
+
+
+def shaft(a, b):
+    """Outline from a to b. Where the cloth lies over the round steel, its edge is a shallow arc."""
+    x, w = np.linspace(a, b, 48), np.linspace(-1, 1, 9)
+    ends = lambda at_, way: np.stack([at_ + way * 4.5 * (1 - w * w), w * _girth(at_)], 1)  # noqa: E731
+    front = ends(b, -1) if b < NEEDLE else np.zeros((0, 2))
+    rear = ends(a, 1)[::-1] if a > 0 else np.zeros((0, 2))
+    return np.concatenate([np.stack([x, -_girth(x)], 1), front, np.stack([x, _girth(x)], 1)[::-1], rear])
+
+
+def closed(points):
+    path = sk.Path()
+    path.moveTo(*map(float, points[0]))
+    for q in points[1:]:
+        path.lineTo(*map(float, q))
+    path.close()
+    return path
+
+
+def soft(alpha, sigma, color=(0.0, 0.005, 0.03)):
+    return sk.Paint(AntiAlias=True, Color4f=sk.Color4f(*color, alpha), MaskFilter=sk.MaskFilter.MakeBlur(sk.kNormal_BlurStyle, sigma))
+
+
+def needle(c, head, length, angle, base):
+    """Steel needle on its way through the linen: down into the cloth, up again, with the thread in its eye."""
+    along = np.array([math.cos(angle), math.sin(angle)])
+    side = np.array([-along[1], along[0]])
+    start = head + along * 62
+    place = lambda q: start + q[:, :1] * along + q[:, 1:] * side  # noqa: E731
+
+    # Height above the cloth, seen in the shadow: it closes where the steel goes in and where it comes out.
+    def shadow(part):
+        x = part[:, 0]
+        high = np.where(x < DIVES, 30 * (1 - x / DIVES), 20 * (x - RISES) / (NEEDLE - RISES))
+        return place(part) + np.maximum(high, 0)[:, None] * [0.62, 1.0] + [1.5, 2.5]
+
+    rear, front = shaft(0, DIVES), shaft(RISES, NEEDLE)
+    for part in (rear, front):
+        c.drawPath(closed(shadow(part)), soft(0.62, 4.5))
+    # The cloth over the hidden part swells a little: its weave stays, lighter toward the lamp, darker behind.
+    lie = np.array([[DIVES - 2, 0.0], [RISES + 2, 0.0]])
+    for push, wide, color, blend in ((np.array([4.5, 8.0]), 15, (0.30, 0.32, 0.42), sk.BlendMode.kMultiply), (np.array([-1.5, -2.5]), 12, (0.13, 0.16, 0.27), sk.BlendMode.kScreen)):
+        (x0, y0), (x1, y1) = place(lie) + push
+        paint = soft(1.0, 3.5, color)
+        paint.setBlendMode(blend)
+        paint.setStyle(sk.Paint.kStroke_Style)
+        paint.setStrokeCap(sk.Paint.kButt_Cap)
+        paint.setStrokeWidth(wide)
+        c.drawLine(float(x0), float(y0), float(x1), float(y1), paint)
+
+    # Thread: leaves the last stitch in its own direction, rises, and thins as it is pulled into the eye.
+    back = at(max(0, length - 26))
+    way = (head - back) / max(1e-6, math.hypot(*(head - back)))
+    eye = start + along * 47
+    u = np.linspace(0, 1, 26)[:, None]
+    bend = min(52.0, 0.5 * math.hypot(*(eye - head)))
+    curve = (1 - u) ** 3 * head + 3 * u * (1 - u) ** 2 * (head + way * bend) + 3 * u * u * (1 - u) * (eye - along * bend) + u ** 3 * eye
+    wide = THICK * (0.92 - 0.42 * u[:, 0] ** 0.8)
+    line = sk.Paint(AntiAlias=True)
+    line.setStyle(sk.Paint.kStroke_Style)
+    line.setStrokeCap(sk.Paint.kRound_Cap)
+    normal = np.gradient(curve, axis=0)
+    normal = np.stack([-normal[:, 1], normal[:, 0]], 1) / np.maximum(1e-6, np.hypot(*normal.T))[:, None]
+    normal = normal * np.where((normal @ [-0.55, -0.83]) < 0, -1, 1)[:, None]
+    fall = curve + np.array([0.62, 1.0]) * (4 + 20 * u)
+    c.drawPath(closed(np.concatenate([fall + normal * wide[:, None] * 0.55, (fall - normal * wide[:, None] * 0.55)[::-1]])), soft(0.5, 4.5))
+    for lift, k, color in ((0.0, 1.0, tint(base, 0.50)), (0.09, 0.70, tint(base, 0.88)), (0.17, 0.30, tint(base, 1.05, 1, 0.24))):
+        line.setColor4f(color, None)
+        for j in range(len(curve) - 1):
+            shift = normal[j] * lift * wide[j]
+            (x0, y0), (x1, y1) = curve[j] + shift, curve[j + 1] + shift
+            line.setStrokeWidth(float(wide[j] * k))
+            c.drawLine(float(x0), float(y0), float(x1), float(y1), line)
+    line.setColor4f(tint(base, 0.42, 0.6), None)  # plies
+    line.setStrokeWidth(1.6)
+    for j in range(2, 24, 2):
+        a, b = curve[j] - normal[j] * wide[j] * 0.40, curve[j + 1] + normal[j] * wide[j] * 0.40
+        c.drawLine(float(a[0]), float(a[1]), float(b[0]), float(b[1]), line)
+
+    # Steel. The bright band sits on the side of the lamp, a weak one opposite.
+    facing = -0.55 * side[0] - 0.83 * side[1]
+    q = np.linspace(-1, 1, 11)
+    tone = 0.13 + 0.86 * np.exp(-((q - facing * 0.45) / 0.30) ** 2) + 0.30 * np.exp(-((q + facing * 0.80) / 0.20) ** 2)
+    a, b = start - side * 10, start + side * 10
+    steel = sk.GradientShader.MakeLinear([sk.Point(*map(float, a)), sk.Point(*map(float, b))], [sk.ColorSetARGB(255, *(int(min(255, v * w)) for w in (238, 246, 255))) for v in tone], [float(v) for v in (q + 1) / 2])
+    slot = np.array([(14 + 5.0 * (1 - math.cos(v)) + (34 if math.pi / 2 < v < 3 * math.pi / 2 else 0), 5.0 * math.sin(v)) for v in np.linspace(0, math.tau, 40, endpoint=False)])
+    slot = closed(place(slot))
+    c.drawPath(sk.Op(closed(place(rear)), slot, sk.kDifference_PathOp), sk.Paint(AntiAlias=True, Shader=steel))
+    c.drawPath(closed(place(front)), sk.Paint(AntiAlias=True, Shader=steel))
+    for hole, way in ((DIVES, -1), (RISES, 1)):  # the edge of the cloth throws a thin shadow on the steel
+        ends = place(np.array([[hole + way * 26.0, 0.0], [hole + way * 1.0, 0.0]]))
+        dim = sk.GradientShader.MakeLinear([sk.Point(*map(float, v)) for v in ends], [sk.ColorSetARGB(0, 6, 8, 26), sk.ColorSetARGB(215, 6, 8, 26)], [0.0, 1.0])
+        c.drawPath(closed(place(rear if way < 0 else front)), sk.Paint(AntiAlias=True, Shader=dim))
+    c.drawPath(slot, sk.Paint(AntiAlias=True, Color4f=sk.Color4f(0.02, 0.02, 0.06, 0.9), Style=sk.Paint.kStroke_Style, StrokeWidth=1.6))
 
 
 def draw(c, t):
@@ -242,9 +298,8 @@ def draw(c, t):
     length = float(CLOCK(t))
     half = W / 2 / z * 1.05, H / 2 / z * 1.08
     stitches(c, length, (x - half[0], y - half[1], x + half[0], y + half[1]), z)
-    head, angle = heading(t)
     base = THREAD[min(int(length / STITCH), len(THREAD) - 1)]
-    needle(c, float(head[0]), float(head[1]), angle, base, 14 + 12 * math.sin(length / 160))
+    needle(c, at(length), length, float(np.interp(t, np.arange(-4, FRAMES + 4), HEADING)), base)
     c.restore()
 
 
@@ -259,7 +314,7 @@ def frame(f):
         yy, xx = np.mgrid[0:H, 0:W].astype("f4")
         d = np.hypot((xx - W * 0.36) / W, (yy - H * 0.26) / W)
         _light = np.clip(1.52 - 1.05 * d ** 1.25, 0.62, 1.55)[:, :, None]
-    x = fm.exposed(lambda t: _surface.draw(lambda c: draw(c, t))[:, :, :3], f, 11 if 60 < f < 735 else 4, 0.5)
+    x = fm.exposed(lambda t: _surface.draw(lambda c: draw(c, t))[:, :, :3], f, 9 if 40 < f < 735 else 4, 0.22)
     v = grade.decode(x) * _light * np.array([1.05, 1.0, 0.95], "f4")
     v = v + fm.blur(np.maximum(v - 0.45, 0), 18) * 0.30
     v = np.where(v > 0.75, 0.75 + 0.25 * np.tanh((v - 0.75) / 0.25), v)

@@ -101,8 +101,9 @@ class Piece:
         self.path = cut(path, 1700 + self.seed, step, wobble) if rough else path
         self.color = color
 
-    def draw(self, c, x, y, turn=0.0, lift=0.0, sx=1.0, sy=1.0, tone=1.0, still=False):
-        """Lift is the height above the table; it moves and softens the shadow."""
+    def draw(self, c, x, y, turn=0.0, lift=0.0, sx=1.0, sy=1.0, tone=1.0, still=False, path=None):
+        """Lift is the height above the table; it moves and softens the shadow. path is the same piece, bent."""
+        path = path or self.path
         if not still:
             rng = np.random.default_rng([self.seed, _drawing[0]])
             x, y, turn = x + rng.normal(0, 0.9), y + rng.normal(0, 0.9), turn + rng.normal(0, 0.28)
@@ -114,24 +115,24 @@ class Piece:
             c.translate(x + off * 0.62, y + off)
             c.rotate(turn)
             c.scale(sx, sy)
-            c.drawPath(self.path, sk.Paint(AntiAlias=True, Color4f=sk.Color4f(0.02, 0.04, 0.12, dark), MaskFilter=sk.MaskFilter.MakeBlur(sk.kNormal_BlurStyle, soft)))
+            c.drawPath(path, sk.Paint(AntiAlias=True, Color4f=sk.Color4f(0.02, 0.04, 0.12, dark), MaskFilter=sk.MaskFilter.MakeBlur(sk.kNormal_BlurStyle, soft)))
             c.restore()
         c.save()
         c.translate(x, y)
         c.rotate(turn)
         c.scale(sx, sy)
-        c.drawPath(self.path, sk.Paint(AntiAlias=True, Color4f=shade_of(self.color, tone)))
+        c.drawPath(path, sk.Paint(AntiAlias=True, Color4f=shade_of(self.color, tone)))
         shift = sk.Matrix.Translate(self.seed * 137 % 900, self.seed * 311 % 900)
         cloth = _fiber.makeShader(sk.TileMode.kRepeat, sk.TileMode.kRepeat, sk.SamplingOptions(sk.FilterMode.kLinear, sk.MipmapMode.kLinear), shift)
-        c.drawPath(self.path, sk.Paint(AntiAlias=True, Shader=cloth, BlendMode=sk.BlendMode.kMultiply))
+        c.drawPath(path, sk.Paint(AntiAlias=True, Shader=cloth, BlendMode=sk.BlendMode.kMultiply))
         # The cut edge catches the lamp on one side and turns away on the other.
         a = math.radians(-turn)
         lx, ly = math.cos(a) * 1.3 - math.sin(a) * 1.8, math.sin(a) * 1.3 + math.cos(a) * 1.8
-        c.clipPath(self.path, True)
+        c.clipPath(path, True)
         for sign, color in ((1, sk.Color4f(1, 1, 1, 0.50)), (-1, sk.Color4f(0.05, 0.03, 0.08, 0.16))):
             c.save()
             c.translate(lx * sign, ly * sign)
-            c.drawPath(self.path, sk.Paint(AntiAlias=True, Color4f=color, Style=sk.Paint.kStroke_Style, StrokeWidth=2.6))
+            c.drawPath(path, sk.Paint(AntiAlias=True, Color4f=color, Style=sk.Paint.kStroke_Style, StrokeWidth=2.6))
             c.restore()
         c.restore()
 
@@ -160,8 +161,8 @@ def build():
             index += 1
     p["letters"] = letters
     kept = [k["ink"] for k in letters if k["keep"]]
-    p["under"] = (min(k[0] for k in kept) - 26, 616 + 46, max(k[2] for k in kept) + 34)
-    p["strip_w"] = p["under"][2] - p["under"][0]
+    p["line"] = (min(k[0] for k in kept) - 26, 616 + 46, max(k[2] for k in kept) + 34)
+    p["strip_w"] = p["line"][2] - p["line"][0]
     p["whole"] = Piece(box(p["strip_w"], 640), YELLOW, step=60, wobble=2.0)
     # Both parts come out of the same sheet, so edges and fibers run through the cut.
     blade_line = cut(box(p["strip_w"] + 80, 700), 61, 40, 1.6)
@@ -171,16 +172,21 @@ def build():
     rest.offset(0, -291)
     p["strip"] = Piece(rest, YELLOW, rough=False)
     p["table"] = Piece(box(3000, 2000), TABLE, rough=False)
-    blade = blob([(-10, -20), (60, -30), (420, -7), (432, 4), (60, 16), (-10, 18)])
-    p["blade"] = [Piece(blade, "#C9CED6", step=40, wobble=0.8), Piece(blade, "#AEB5C0", step=40, wobble=0.8)]
-    ring = sk.Path()
-    ring.addOval(sk.Rect.MakeLTRB(-196, -66, -10, 62))
-    ring.addOval(sk.Rect.MakeLTRB(-164, -36, -44, 32))
-    ring.setFillType(sk.PathFillType.kEvenOdd)
-    p["handle"] = [Piece(ring, "#1E2B5E", step=26), Piece(ring, "#1E2B5E", step=26)]
+    # Scissors, closed, pivot at 0, 0, pointing left. The half whose blade opens upward has its ring below.
+    for name, side, steel in (("over", 1, "#CDD3DB"), ("under", -1, "#B3BAC5")):
+        flat = lambda points, side=side: blob([(x, y * side) for x, y in points])  # noqa: E731
+        ring = sk.Path()
+        ring.addOval(fm.rect(118, side * 64 - 55, 168, 110))
+        ring = sk.Op(ring, flat([(8, -17), (60, -14), (150, 22), (190, 60), (150, 84), (96, 40), (8, 17)]), sk.kUnion_PathOp)
+        hole = sk.Path()
+        hole.addOval(fm.rect(146, side * 65 - 32, 112, 64))
+        p[name] = {
+            "blade": Piece(flat([(30, -17), (-20, -25), (-90, -27), (-260, -20), (-392, -6), (-424, EDGE - 2), (-404, EDGE), (30, EDGE + 4)]), steel, step=44, wobble=0.5),
+            "ground": Piece(flat([(-70, EDGE - 9), (-300, EDGE - 8), (-404, EDGE - 5), (-418, EDGE - 1), (-404, EDGE), (-70, EDGE)]), "#EEF1F5", step=60, wobble=0.2),
+            "handle": Piece(sk.Op(ring, hole, sk.kDifference_PathOp), "#1E2B5E", step=17, wobble=0.8)}
     dot = sk.Path()
-    dot.addCircle(0, 0, 13)
-    p["pin"] = Piece(dot, "#F6EBD2", step=9, wobble=0.6)
+    dot.addCircle(0, 0, 12)
+    p["pin"] = Piece(dot, "#F6EBD2", step=9, wobble=0.5)
     p["plane"] = [Piece(blob([(190, 0), (-170, -104), (-120, -8)]), "#FFF9EC", step=60), Piece(blob([(190, 0), (-120, -8), (-150, 26)]), "#CFD6E6", step=60), Piece(blob([(190, 0), (-150, 26), (-96, 104)]), "#FFFFFF", step=60)]
     leaf = sk.Path()
     leaf.moveTo(0, 0)
@@ -200,23 +206,63 @@ def build():
 
 # Drawing numbers: 12 a second.
 CUT_Y = 752
+EDGE = 7.0       # how far each cutting edge reaches past the middle when the scissors are closed
+SNIP = 194.0     # paper cut by one snip
+FIRST = 1350.0   # where the blades meet before the first one
 CUT_END, SHEET_OFF, LETTERS, CRAWL, PLANE, PUSH, GROW = 17, 19, 23, 57, 79, 88, 93
 
 
-def scissors(c, x, y, turn, gap, lift):
+def meet(gap):
+    """Distance from the pivot to the point where the two edges cross."""
+    return EDGE / math.sin(math.radians(gap))
+
+
+OPEN = 14.0
+SHUT = math.degrees(math.asin(EDGE / (meet(OPEN) + SNIP)))
+
+
+def snip(d):
+    """Pivot, opening of each blade in degrees and end of the cut. The paper is cut where the edges meet:
+    open, half shut, shut, then slide on while opening again."""
+    k, n = divmod(int(d), 4)
+    if d < 15:
+        pivot = FIRST - k * SNIP + meet(OPEN)
+        gap = (OPEN, 6.0, SHUT, 8.5)[n]
+        return pivot - (SNIP * 0.5 if n == 3 else 0), gap, (pivot - meet(gap) if n < 3 else FIRST - (k + 1) * SNIP)
+    away = (70, 210, 430, 730, 1090, 1500)[min(5, int(d) - 15)]
+    return FIRST - 3 * SNIP + meet(OPEN) - away, 2.5, FIRST - 4 * SNIP
+
+
+def scissors(c, d, under):
+    """One blade goes under the paper; draw it first. The rest lies on top."""
     p = _set
-    c.save()
-    c.translate(x, y)
-    c.rotate(turn)
-    for k, side in ((0, 1), (1, -1)):
-        c.save()
-        c.rotate(side * gap)
-        c.scale(1, side)
-        p["handle"][k].draw(c, 0, 0, 0, lift, still=True)
-        p["blade"][k].draw(c, 0, 0, 0, lift, still=True)
-        c.restore()
-    p["pin"].draw(c, 24, 0, 0, 2, still=True)
-    c.restore()
+    pivot, gap, _ = snip(d)
+    rng = np.random.default_rng([29, int(d)])
+    x, y = pivot + rng.normal(0, 0.8), CUT_Y + rng.normal(0, 0.8)
+    if under:
+        p["under"]["blade"].draw(c, x, y, -gap, 1, still=True)
+        p["under"]["ground"].draw(c, x, y, -gap, 0, still=True)
+        return
+    p["under"]["handle"].draw(c, x, y, -gap, 14, still=True)
+    p["over"]["blade"].draw(c, x, y, gap, 12, still=True)
+    p["over"]["ground"].draw(c, x, y, gap, 0, still=True)
+    p["over"]["handle"].draw(c, x, y, gap, 18, still=True)
+    p["pin"].draw(c, x, y, 0, 2, still=True)
+
+
+def hanging(d, end):
+    """The strip while it is being cut: still part of the sheet at the end of the cut, sinking away behind it."""
+    path, half = sk.Path(_set["strip"].path), _set["strip_w"] / 2
+    loose = clamp((d - 14) / 3)
+    meter, bent = sk.PathMeasure(path, True, 1.0), sk.Path()
+    n = int(meter.getLength() / 9)
+    for k in range(n):
+        x, y = fm.path_at(meter, k / n * meter.getLength())
+        sunk = 15 * clamp((x + 960 - end) / (2 * half)) ** 1.7
+        y += mix(sunk, 15, loose)
+        bent.moveTo(x, y) if k == 0 else bent.lineTo(x, y)
+    bent.close()
+    return bent
 
 
 def strip(c, x0, y, d):
@@ -240,7 +286,7 @@ def strip(c, x0, y, d):
 
 def strip_place(d):
     """Left end and height of the strip."""
-    x1, y1, _ = _set["under"]
+    x1, y1, _ = _set["line"]
     start = x1 - 0.46 * _set["strip_w"] * 3
     if d < CRAWL:
         p = smooth(d, SHEET_OFF, SHEET_OFF + 5)
@@ -259,7 +305,7 @@ def draw(c, d):
     p = _set
     # Camera pushes in on what is left.
     q = smooth(d, PUSH, PUSH + 20)
-    ux = (p["under"][0] + p["under"][2]) / 2
+    ux = (p["line"][0] + p["line"][2]) / 2
     zoom = 1.0 + 0.62 * q + 0.004 * max(0, d - PUSH - 20)
     c.save()
     c.translate(960, 540)
@@ -268,18 +314,18 @@ def draw(c, d):
     p["table"].draw(c, 960, 540, still=True)
 
     sx, sy = strip_place(d)
-    cutting = clamp((d - 1) / (CUT_END - 1))
-    half = p["strip_w"] / 2
-    if d < CUT_END:  # one sheet left of the scissors, two pieces right of them
-        x_cut = round(mix(960 + half + 60, 960 - half - 60, cutting))
+    if d < 21:
+        scissors(c, d, True)
+    if d < CUT_END:  # one sheet ahead of the scissors, two pieces behind them
+        end = snip(d)[2]
         c.save()
-        c.clipRect(sk.Rect.MakeLTRB(0, 0, x_cut, H), False)
+        c.clipRect(sk.Rect.MakeLTRB(-2000, 0, round(end), H), False)
         p["whole"].draw(c, 960, 490, 0, 5, still=True)
         c.restore()
         c.save()
-        c.clipRect(sk.Rect.MakeLTRB(x_cut, 0, W, H), False)
+        c.clipRect(sk.Rect.MakeLTRB(round(end), 0, 3000, H), False)
         p["sheet"].draw(c, 960, 490, 0, 5, still=True)
-        p["strip"].draw(c, 960, CUT_Y + 29 + 15 * cutting, 1.8 * cutting, 2, still=True)
+        p["strip"].draw(c, 960, CUT_Y + 29, 0, 5, still=True, path=hanging(d, end))
         c.restore()
     elif d < CRAWL + 18:
         away = clamp((d - SHEET_OFF) / 6) ** 1.6
@@ -293,16 +339,16 @@ def draw(c, d):
             if grown <= 0:
                 continue
             side = -1 if k % 2 else 1
-            x = mix(p["under"][0] + 60, p["under"][2] - 60, (k * 0.618 + 0.06) % 1)
+            x = mix(p["line"][0] + 60, p["line"][2] - 60, (k * 0.618 + 0.06) % 1)
             turn = 62 + 26 * math.sin(k * 2.4) if side > 0 else 112 + 20 * math.sin(k * 1.7)
-            p["leaf"][k].draw(c, x, p["under"][1] + 14, turn, 3, sx=grown * 1.12, sy=grown * 1.12)
+            p["leaf"][k].draw(c, x, p["line"][1] + 14, turn, 3, sx=grown * 1.12, sy=grown * 1.12)
         strip(c, sx, sy, d)
         for k in range(4):
             grown = (0, 0.5, 1.18, 1.0)[int(clamp(d - GROW - 7 - k * 2, 0, 3))]
             if grown <= 0:
                 continue
-            x = mix(p["under"][0] + 30, p["under"][2] - 26, (0.02, 0.98, 0.36, 0.70)[k])
-            y = p["under"][1] + (62, -6, 78, 70)[k]
+            x = mix(p["line"][0] + 30, p["line"][2] - 26, (0.02, 0.98, 0.36, 0.70)[k])
+            y = p["line"][1] + (62, -6, 78, 70)[k]
             p["flower"][k].draw(c, x, y, k * 21, 8, sx=grown, sy=grown)
             p["heart"][k].draw(c, x, y, 0, 3, sx=grown, sy=grown)
 
@@ -339,9 +385,8 @@ def draw(c, d):
             continue
         item["piece"].draw(c, x, y, turn, lift, sx=flip if abs(flip) > 0.08 else 0.08, tone=1.0 if flip > 0 else 0.86)
 
-    if d < SHEET_OFF + 5:
-        x = mix(960 + half + 60, 960 - half - 60, cutting) if d < CUT_END else mix(960 - half - 60, -700, clamp((d - CUT_END) / 5))
-        scissors(c, x + 110, CUT_Y, 180, (14, 9, 3, 9)[int(d) % 4], 26)
+    if d < 21:
+        scissors(c, d, False)
     if PLANE - 1 <= d <= PLANE + 9:
         y = 560 - 260 * math.sin(clamp((d - PLANE) / 9) * math.pi) * 0.5
         for wing in p["plane"]:
@@ -379,9 +424,9 @@ def sound():
         crackle = np.interp(np.arange(len(y)), np.linspace(0, len(y), 40), rng.uniform(0.2, 1, 40) ** 2)
         return s.fade(y * crackle * np.exp(-s.time(seconds) * sharp), 0.002, 0.02)
 
-    for k in range(0, CUT_END, 4):  # two blades meet, paper gives way
+    for k in range(0, 16, 4):  # paper gives way, then the blades are shut
         d.play(paper(0.16, 2500, 11000, 1710 + k, 14), at(k + 1), -13, 0.3 - k * 0.04, room=-14)
-        d.play(s.add(s.tick(5200, 0.03, 1711 + k), 0.6 * s.tick(3100, 0.03, 1712 + k)), at(k + 2.5), -14, 0.3 - k * 0.04, room=-12)
+        d.play(s.add(s.tick(5200, 0.03, 1711 + k), 0.6 * s.tick(3100, 0.03, 1712 + k)), at(k + 2), -14, 0.3 - k * 0.04, room=-12)
     d.play(paper(0.5, 700, 7000, 1730, 5), at(SHEET_OFF), -12, (-0.2, 0.2), room=-12)
     for item in range(24):
         n = LETTERS + item * 1.12 + 4.6
