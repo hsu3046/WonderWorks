@@ -5,6 +5,69 @@ export function canvas(width: number, height: number): HTMLCanvasElement {
 export function context(surface: HTMLCanvasElement): CanvasRenderingContext2D {
   const ctx = surface.getContext('2d'); if (!ctx) throw new Error('Your browser could not prepare the card artwork.'); return ctx;
 }
+/** The colour of the sheet a picture is drawn on. A cream or tinted sheet counts when one plain
+ *  bright colour fills much of the picture; anything else, such as a photo, is taken as white. */
+export function sheetColour(data: Uint8ClampedArray): [number, number, number] {
+  const counts = new Uint32Array(32 ** 3), bright = (i: number): boolean => Math.min(data[i]!, data[i + 1]!, data[i + 2]!) > 178;
+  let most = 0;
+  for (let i = 0; i < data.length; i += 4) if (bright(i)) {
+    const bin = (data[i]! >> 3) << 10 | (data[i + 1]! >> 3) << 5 | data[i + 2]! >> 3;
+    if (++counts[bin]! > counts[most]!) most = bin;
+  }
+  const middle = [most >> 10, most >> 5 & 31, most & 31].map(value => value * 8 + 4), sum: [number, number, number] = [0, 0, 0];
+  let near = 0;
+  const [red, green, blue] = middle as [number, number, number];
+  for (let i = 0; i < data.length; i += 4) if (Math.abs(data[i]! - red) <= 10 && Math.abs(data[i + 1]! - green) <= 10 && Math.abs(data[i + 2]! - blue) <= 10) {
+    near++; sum[0] += data[i]!; sum[1] += data[i + 1]!; sum[2] += data[i + 2]!;
+  }
+  return near * 4 >= data.length / 4 ? [sum[0] / near, sum[1] / near, sum[2] / near] : [255, 255, 255];
+}
+/** Lets the chosen paper show wherever the picture's own sheet does. Cream flowers are as pale as
+ *  the sheet, so each has a circle around it (centre and radius in pixels): its heart stays as
+ *  drawn, and towards the edge anything shaded or warmer than the sheet counts as a petal. */
+export function ontoPaper(data: Uint8ClampedArray, width: number, paper: readonly number[], flowers: readonly (readonly [number, number, number])[] = []): void {
+  const sheet = sheetColour(data), clamp = (value: number): number => Math.max(0, Math.min(1, value));
+  const count = data.length / 4, height = count / width, heart = new Float32Array(flowers.length && count), edge = new Float32Array(heart.length);
+  for (const [x, y, radius] of flowers) {
+    for (let down = Math.max(0, Math.ceil(y - radius)); down < Math.min(height, y + radius); down++) {
+      for (let across = Math.max(0, Math.ceil(x - radius)); across < Math.min(width, x + radius); across++) {
+        const away = Math.hypot(across - x, down - y) / radius, i = down * width + across;
+        heart[i] = Math.max(heart[i]!, clamp((.8 - away) / .1)); edge[i] = Math.max(edge[i]!, clamp((1 - away) / .05));
+      }
+    }
+  }
+  // A drawn sheet has grain, so slightly darker spots still count as bare paper.
+  const span = sheet.every(value => value === 255) ? .3 : .25;
+  for (let i = 0; i < count; i++) {
+    const at = i * 4, red = data[at]! / sheet[0], blue = data[at + 2]! / sheet[2], light = Math.min(red, data[at + 1]! / sheet[1], blue);
+    let bare = clamp((light - .7) / span);
+    if (!bare) continue;
+    if (edge[i]) bare *= (1 - heart[i]!) * (1 - edge[i]! * clamp(Math.max((.975 - light) / .03, (red - blue - .01) / .012)));
+    data[at] = data[at]! * (1 - bare) + paper[0]! * bare;
+    data[at + 1] = data[at + 1]! * (1 - bare) + paper[1]! * bare;
+    data[at + 2] = data[at + 2]! * (1 - bare) + paper[2]! * bare;
+  }
+}
+/** Text with even letter spacing, which canvas cannot do in every browser. */
+function spaced(c: CanvasRenderingContext2D, text: string, x: number, y: number, gap: number): void {
+  const widths = [...text].map(letter => c.measureText(letter).width);
+  let at = x - (widths.reduce((sum, width) => sum + width, 0) + gap * (widths.length - 1)) / 2;
+  c.textAlign = 'left'; [...text].forEach((letter, index) => { c.fillText(letter, at, y); at += widths[index]! + gap; });
+}
+/** The mark on the back: two linked rings under a small glint. */
+export function backMark(c: CanvasRenderingContext2D, x: number, y: number): void {
+  c.save(); c.translate(x, y); c.lineWidth = 1.7; c.lineCap = 'round';
+  const radius = 25, apart = 16, crossing = Math.acos(apart / radius), gap = .13;
+  // Each ring passes under the other once, at the top and at the bottom.
+  for (const [side, under] of [[-1, -crossing], [1, Math.PI - crossing]] as const) {
+    c.beginPath(); c.arc(side * apart, 0, radius, under + gap, under + Math.PI * 2 - gap); c.stroke();
+  }
+  c.beginPath(); c.moveTo(0, -53);
+  for (const [toX, toY] of [[11, -42], [0, -31], [-11, -42], [0, -53]] as const) c.quadraticCurveTo(0, -42, toX, toY);
+  c.fill(); c.restore();
+  c.textAlign = 'center'; c.font = 'italic 29px Georgia, serif'; c.fillText('With love, always.', x, y + 92);
+  c.globalAlpha = .75; c.font = '12px Georgia, serif'; spaced(c, 'A LITTLE WONDER', x, y + 125, 3.8);
+}
 export function sampleArtwork(index: number): HTMLCanvasElement {
   const surface = canvas(900, 1200), c = context(surface);
   c.fillStyle = '#fffdf5'; c.fillRect(0, 0, 900, 1200);

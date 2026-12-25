@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 import * as THREE from 'three';
-import { canvas, context } from './artwork';
+import { backMark, canvas, context, ontoPaper } from './artwork';
 import { foilMask, foils, papers } from './state';
 import type { CardState } from './state';
+import { flowersOf } from './templates';
 import { metalLight, panorama, rainbowLight, wave } from './studio';
 import { guide, hand, moved, rest, settled, swung, turned, turnRate, unwound } from './turn';
 import type { Motion, Pose } from './turn';
@@ -146,15 +147,13 @@ export class CardRenderer {
     c.fillStyle = '#ffffff'; c.fillRect(0, 0, w, h);
     const scale = Math.max(w / source.width, h / source.height);
     c.imageSmoothingQuality='high';
-    c.drawImage(source, (w - source.width * scale) / 2, (h - source.height * scale) / 2, source.width * scale, source.height * scale);
+    const left = (w - source.width * scale) / 2, top = (h - source.height * scale) / 2, across = source.width * scale;
+    c.drawImage(source, left, top, across, source.height * scale);
     const pixels = c.getImageData(0, 0, w, h), mask = canvas(w, h), mc = context(mask), maskPixels = mc.createImageData(w, h);
     maskPixels.data.set(foilMask(pixels.data, w, h, state)); mc.putImageData(maskPixels, 0, 0);
     const paper = new THREE.Color(papers[state.paper]!.colour);
     const rgb = papers[state.paper]!.colour.match(/\w\w/g)!.map(v => parseInt(v, 16));
-    for (let i = 0; i < pixels.data.length; i += 4) {
-      const white = Math.max(0, (Math.min(pixels.data[i]!, pixels.data[i + 1]!, pixels.data[i + 2]!) / 255 - .7) / .3);
-      for (let channel = 0; channel < 3; channel++) pixels.data[i + channel] = pixels.data[i + channel]! * (1 - white) + rgb[channel]! * white;
-    }
+    ontoPaper(pixels.data, w, rgb, flowersOf(state.template).map(([x, y, radius]) => [left + x * across, top + y * across, radius * across] as const));
     c.putImageData(pixels, 0, 0);
     this.replaceMap(this.ink, 'map', art, true); this.replaceMap(this.foil, 'alphaMap', mask, false);
     this.stock.color.copy(paper); this.foil.color.set(foils[state.foil]!.colour);
@@ -190,28 +189,13 @@ export class CardRenderer {
   }
 
   private updateBack(state: CardState): void {
-    const surface = canvas(Math.round(1000 * this.width / this.height), 1000), c = context(surface);
-    c.fillStyle = papers[state.paper]!.colour; c.fillRect(0, 0, surface.width, surface.height);
-    const tint = state.paper === 5 ? '#c5b895' : '#8b896e';
-    c.save(); c.translate(surface.width / 2, 420); c.strokeStyle = tint; c.fillStyle = tint;
-    c.lineWidth = 1.6;
-    for (const side of [-1, 1]) {
-      c.save(); c.scale(side, 1);
-      c.beginPath(); c.moveTo(0, 52); c.bezierCurveTo(40, 18, 51, -22, 42, -69); c.stroke();
-      for (let i = 0; i < 5; i++) {
-        const y = 27 - i * 19, x = 21 + i * 5;
-        c.save(); c.translate(x, y); c.rotate(i % 2 ? -.55 : .7);
-        c.beginPath(); c.ellipse(0, -11, 4.5, 14, 0, 0, Math.PI * 2); c.globalAlpha = .65; c.fill(); c.restore();
-      }
-      c.restore();
-    }
-    c.beginPath(); c.arc(0, -13, 12, 0, Math.PI * 2); c.stroke();
-    c.beginPath(); c.arc(10, -13, 12, 0, Math.PI * 2); c.stroke();
-    c.restore(); c.textAlign = 'center'; c.fillStyle = tint;
-    c.font = 'italic 29px Georgia, serif'; c.fillText('With love, always.', surface.width / 2, 534);
-    c.globalAlpha = .65; c.font = '13px Georgia, serif';
-    c.fillText('A  L I T T L E  W O N D E R', surface.width / 2, 574);
-    c.font = '11px Georgia, serif'; c.fillText('AIB Inc. · www.aib.vote', surface.width / 2, 922);
+    // Fine lines and small type need more pixels than the letter does.
+    const width = 1000 * this.width / this.height, detail = 1.5;
+    const surface = canvas(Math.round(width * detail), 1000 * detail), c = context(surface);
+    c.fillStyle = papers[state.paper]!.colour; c.fillRect(0, 0, surface.width, surface.height); c.scale(detail, detail);
+    c.fillStyle = c.strokeStyle = state.paper === 5 ? '#c5b895' : '#8b896e';
+    backMark(c, width / 2, 432);
+    c.textAlign = 'center'; c.font = '11px Georgia, serif'; c.fillText('AIB Inc. · www.aib.vote', width / 2, 922);
     this.replaceMap(this.back, 'map', surface, true);
   }
 
