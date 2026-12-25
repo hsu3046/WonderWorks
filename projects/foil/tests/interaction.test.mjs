@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { stripTypeScriptTypes } from 'node:module';
 import { defaultState } from '../src/state.ts';
+import { weddingTemplates } from '../src/templates.ts';
 import { hand, moved, turned, turnRate } from '../src/turn.ts';
 
 // Execute the actual handlers with small host doubles; no GPU or browser needed.
@@ -76,7 +77,7 @@ test('a touch that starts downwards is left to the page', () => {
 
 const main = compiled('main');
 const initSource = main.slice(main.indexOf('async function init()'), main.indexOf('void init();'));
-function pendingRestore({ hash = '#card=test', kept = null, original = null } = {}) {
+function pendingRestore({ hash = '#card=test', kept = null, original = null, ...changes } = {}) {
   let resolve;
   const image = new Promise(done => { resolve = done; });
   const restored = { ...defaultState(), template: 'wedding-celestial', letter: 'Original' };
@@ -84,9 +85,9 @@ function pendingRestore({ hash = '#card=test', kept = null, original = null } = 
     importImage: async () => 'original photo', generation: 0, artworkRevision: 0, state: defaultState(), source: 'initial',
     decodeCard: () => restored, sync() {}, document: { body: { classList: { add() {} } } }, message() {},
     weddingTemplates: [{ id: 'wedding-celestial', file: 'cover.png' }], templateArtwork: () => image,
-    thumbnail() {}, loadImage: async () => ({}), templateUrl: x => x, stage: {}, renderer: null,
+    thumbnail() {}, loadImage: async () => ({}), templateUrl: x => x, previewUrl: x => x, stage: {}, renderer: null,
     element: () => ({}), saveButton: {}, errorMessage: e => { throw e; },
-    CardRenderer: class { update(state, source) { env.rendered = { letter: state.letter, source }; } } };
+    CardRenderer: class { update(state, source) { env.rendered = { letter: state.letter, source }; } }, ...changes };
   const run = new Function('env', `with (env) { return (${initSource})(); }`)(env);
   return { env, resolve, run };
 }
@@ -97,6 +98,19 @@ test('editing the letter during shared artwork decoding survives restoration', a
   resolve('shared cover'); await run;
   assert.deepEqual(env.rendered, { letter: 'New words', source: 'shared cover' });
 });
+test('a first visit opens Garden vows, or the drawn sample when the cover cannot load', async () => {
+  const visit = async cover => {
+    const files = [], { env, run } = pendingRestore({ hash: '', source: 'drawn sample', errorMessage() {},
+      weddingTemplates, templateArtwork: async file => { files.push(file); return cover(); } });
+    await run; return { env, files };
+  };
+  const { env, files } = await visit(() => 'garden cover');
+  assert.deepEqual(files, ['wedding-garden.png']);
+  assert.equal(env.rendered.source, 'garden cover'); assert.equal(env.state.template, 'wedding-garden');
+  const { env: failed } = await visit(() => { throw new Error('offline'); });
+  assert.equal(failed.rendered.source, 'drawn sample');
+  assert.equal(failed.state.template, undefined, 'the settings and the picture must agree');
+});
 test('a shared card leaves the card being made in this browser alone', async () => {
   const { env, resolve, run } = pendingRestore({ kept: { card: { ...defaultState(), letter: 'Mine' }, picture: null } });
   resolve('shared cover'); await run;
@@ -104,7 +118,7 @@ test('a shared card leaves the card being made in this browser alone', async () 
   assert.equal(env.state.letter, 'Original');
 });
 test('a card in progress reopens with its original photo, or its link-sized copy without one', async () => {
-  const card = { ...defaultState(), letter: 'Mine', image: 'data:image/jpeg;base64,YWJj' };
+  const card = { ...defaultState(), template: undefined, letter: 'Mine', image: 'data:image/jpeg;base64,YWJj' };
   for (const original of [new Blob(['photo'], { type: 'image/png' }), null]) {
     const { env, run } = pendingRestore({ hash: '', original, kept: { card, picture: 'photo-1' } });
     Object.assign(env, { loadImage: async () => ({ naturalWidth: 4, naturalHeight: 3 }), canvas: () => 'copy', context: () => ({ drawImage() {} }) });
@@ -128,6 +142,21 @@ test('failed or still-pending replacements retain the successfully restored artw
   resolve('shared cover'); await run;
   assert.equal(env.rendered.source, 'shared cover');
   assert.equal(env.state.template, 'wedding-celestial');
+});
+
+test('an uploaded photo gets a lighter touch of foil, unless the foil was already chosen', async () => {
+  const start = main.indexOf('async function acceptPicture('), accept = main.slice(start, main.indexOf("choices('shape-options'", start));
+  const upload = async settings => {
+    const env = { generation: 0, artworkRevision: 0, picture: null, source: 'cover', state: { ...defaultState(), ...settings }, weddingTemplates,
+      importImage: async () => 'photo', shareImage: () => 'data:image/jpeg;base64,YWJj', keepOriginal: async () => {}, file: {}, element: () => ({ setAttribute() {} }),
+      message() {}, sync() {}, thumbnail() {}, changed() {}, errorMessage: error => { throw error; } };
+    await new Function('env', `with (env) { ${accept} return acceptPicture(new Blob()); }`)(env);
+    assert.equal(env.source, 'photo'); assert.equal(env.state.template, undefined);
+    return [env.state.mode, env.state.amount];
+  };
+  assert.deepEqual(await upload({}), [0, 16]);
+  assert.deepEqual(await upload({ amount: 30 }), [1, 30]);
+  assert.deepEqual(await upload({ mode: 2 }), [2, 50]);
 });
 
 // Exercise the real template and swatch callbacks while template decoding is delayed.

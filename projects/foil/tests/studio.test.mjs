@@ -65,6 +65,11 @@ test('the ripples in the foil repeat without a seam', () => {
   }
 });
 
+test('a new card is Garden vows, and every template starts with half the foil', () => {
+  const { template, foil, paper, mode, amount } = defaultState();
+  assert.deepEqual({ id: template, foil, paper, mode, amount }, { id: 'wedding-garden', foil: 2, paper: 0, mode: 1, amount: 50 });
+  assert.deepEqual(weddingTemplates.map(template => template.amount), [50, 50, 50]);
+});
 test('the starting card and every template use settings that exist', () => {
   for (const { foil, paper, mode, amount } of [defaultState(), ...weddingTemplates]) {
     assert.ok(foils[foil] && papers[paper] && modes[mode] && amount > 0 && amount <= 100);

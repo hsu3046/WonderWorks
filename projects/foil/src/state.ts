@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
-import { isWeddingTemplateId } from './templates.ts';
+import { isWeddingTemplateId, weddingTemplates } from './templates.ts';
 import type { WeddingTemplateId } from './templates.ts';
 export const shapes = ['Original', 'Portrait', 'Square', 'Landscape'] as const;
 export const modes = ['Details', 'Shadows', 'A colour'] as const;
@@ -22,8 +22,10 @@ export interface CardState {
   sample: number; image: string | null;
   template?: WeddingTemplateId;
 }
+/** A new card starts as the first wedding template. */
 export function defaultState(): CardState {
-  return { version: 1, shape: 0, mode: 0, foil: 0, paper: 0, amount: 16, gloss: 65, border: false,
+  const { id: template, foil, paper, mode, amount } = weddingTemplates[0];
+  return { version: 1, template, shape: 0, mode, foil, paper, amount, gloss: 65, border: false,
     target: '#bb6f70', letter: 'A little reminder,\n\nthe world is lovelier\nwith you in it.', sender: '', sample: 0, image: null };
 }
 export function validateState(value: unknown): CardState {

@@ -90,7 +90,11 @@ async function acceptPicture(original: File): Promise<void> {
   try {
     const next = await importImage(original); if (request !== generation) return;
     // Commit only the new image; edits made while decoding remain in the latest state.
-    const linkImage = shareImage(next); source = next; artworkRevision++; state.image = linkImage; delete state.template; picture = null; sync();
+    const linkImage = shareImage(next); source = next; artworkRevision++; state.image = linkImage; delete state.template; picture = null;
+    // The covers' foil would paint a dark suit as one flat shape. Unless it was changed, a photo gets a lighter touch.
+    const [cover] = weddingTemplates;
+    if (state.mode === cover.mode && state.amount === cover.amount) { state.mode = 0; state.amount = 16; }
+    sync();
     thumbnail(); changed(); message('Your picture is ready. Turn it toward the light.');
     void keepOriginal(original);
   } catch (error) { if (request === generation) errorMessage(error); }
@@ -208,34 +212,38 @@ async function init(): Promise<void> {
   // Somebody else's card must not replace the one being made in this browser.
   if (received) draft.stop();
   const kept = received ? null : draft.load();
-  if (received || kept) {
-    const request = ++generation;
-    const beforeArtwork = artworkRevision;
-    try {
-      const restored = kept?.card ?? decodeCard(location.hash.slice(6));
-      // Apply settings synchronously, before image decoding lets the user edit them.
-      state = restored; picture = kept?.picture ?? null; sync();
-      if (kept) message('Welcome back. Your card is just as you left it.');
-      else {
-        document.body.classList.add('recipient');
-        message(restored.sender ? `A little card from ${restored.sender}. Tap to look inside.` : 'Someone made this for you. Tap to look inside.');
-      }
-      let next: HTMLCanvasElement;
-      const original = picture ? await draft.keptPicture(picture).catch(() => null) : null;
-      if (original) next = await importImage(new File([original], 'picture', { type: original.type }));
-      else if (restored.image) {
-        const image = await loadImage(restored.image); next = canvas(image.naturalWidth, image.naturalHeight); context(next).drawImage(image, 0, 0);
-      } else if (restored.template) {
-        const template = weddingTemplates.find(item => item.id === restored.template)!;
-        next = await templateArtwork(template.file);
-      } else next = sampleArtwork(restored.sample);
-      // Only a successful replacement supersedes restored artwork; failed requests keep it.
-      if (beforeArtwork === artworkRevision) source = next;
-    } catch (error) { if (request === generation) errorMessage(error); }
+  const request = ++generation, beforeArtwork = artworkRevision, blank = state;
+  // Both pictures are large, so they load side by side. A failure is reported where the photo is used.
+  const photo = loadImage(templateUrl('korean-wedding-portrait.webp')); photo.catch(() => undefined);
+  try {
+    const card = kept?.card ?? (received ? decodeCard(location.hash.slice(6)) : blank);
+    // Apply settings synchronously, before image decoding lets the user edit them.
+    state = card; picture = kept?.picture ?? null; sync();
+    if (kept) message('Welcome back. Your card is just as you left it.');
+    else if (received) {
+      document.body.classList.add('recipient');
+      message(card.sender ? `A little card from ${card.sender}. Tap to look inside.` : 'Someone made this for you. Tap to look inside.');
+    }
+    let next: HTMLCanvasElement;
+    const original = picture ? await draft.keptPicture(picture).catch(() => null) : null;
+    if (original) next = await importImage(new File([original], 'picture', { type: original.type }));
+    else if (card.image) {
+      const image = await loadImage(card.image); next = canvas(image.naturalWidth, image.naturalHeight); context(next).drawImage(image, 0, 0);
+    } else if (card.template) {
+      const template = weddingTemplates.find(item => item.id === card.template)!;
+      element<HTMLImageElement>('thumbnail').src = previewUrl(template.file);
+      next = await templateArtwork(template.file);
+    } else next = sampleArtwork(card.sample);
+    // Only a successful replacement supersedes restored artwork; failed requests keep it.
+    if (beforeArtwork === artworkRevision) source = next;
+  } catch (error) {
+    // A new card without its cover falls back to the drawn sample, and its settings must say so.
+    if (state === blank && beforeArtwork === artworkRevision) delete state.template;
+    if (request === generation) errorMessage(error);
   }
   sync(); thumbnail();
   try {
-    const weddingPhoto = await loadImage(templateUrl('korean-wedding-portrait.webp'));
+    const weddingPhoto = await photo;
     renderer = new CardRenderer(stage, next => {
       opened = next; stage.setAttribute('aria-pressed', String(next));
       if (next) label('toggle-card', 'Close your card', 'card-closed'); else label('toggle-card', 'Open your card', 'card-open');
