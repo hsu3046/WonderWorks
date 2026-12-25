@@ -80,3 +80,47 @@ test('a new cone starts without the last one’s topping', () => {
   shop.renew(); run(3);
   assert.deepEqual([treat.pile.count, shop.used.toppings.size, shop.tool], [0, 0, undefined]);
 });
+
+test('the cone stays near the middle, however far a hand goes, and returns after the peak', () => {
+  const {shop, run, treat} = open();
+  shop.pull(true); run(1); shop.guide(30); run(1);
+  assert.ok(treat.group.position.x > 1 && treat.group.position.x < 1.7, `${treat.group.position.x} cm`);
+  shop.pull(false); run(.3);
+  assert.ok(treat.group.position.x > 1, 'waits for the peak');
+  run(3);
+  assert.ok(Math.abs(treat.group.position.x) < .01);
+});
+
+test('the flow, the cone and the lever work at the same time', () => {
+  const {shop, run, treat, pile} = open();
+  shop.pull(true); run(.5);
+  const {flow} = pile;
+  shop.push = 1; for (let i = 0; i < 20; i++) { shop.press(.02); run(.05); }
+  assert.ok(pile.flow > flow + .2, `${flow} then ${pile.flow}`);
+  assert.ok(treat.group.position.x > 1);
+  shop.push = 0; run(1);
+  assert.ok(pile.busy && Math.abs(treat.group.position.x) < .1, 'letting go of the key brings the cone back');
+});
+
+test('toppings and sauce land on the ice cream, even when it leans', () => {
+  for (const side of [0, 1.6]) for (const from of [0, 5]) {
+    const {shop, run, item, treat} = open(), {crumbs, sauce} = treat;
+    shop.pull(true); run(.3); shop.guide(side); run(3); shop.pull(false); run(3);
+    const hand = () => { shop.tool.want.copy(treat.group.position); shop.tool.want.x += from; shop.tool.want.y += 13; };
+    let dropped = 0;
+    const drop = crumbs.drop.bind(crumbs);
+    crumbs.drop = (...a) => { dropped++; drop(...a); };
+    shop.grab(item('topping', 0)); hand(); run(3); shop.release(); run(2);
+    assert.ok(dropped > 60 && crumbs.stuck > dropped * .85, `side ${side}, hand ${from}: ${crumbs.stuck} of ${dropped} stayed on`);
+    shop.grab(item('sauce', 0)); hand(); run(3); shop.release(); run(1);
+    assert.ok(sauce.poured > 1, `side ${side}, hand ${from}: poured for ${sauce.poured} s`);
+    assert.equal(sauce.puddles.count, 0, 'nothing on the counter');
+  }
+});
+
+test('a jar held away from the cone does not pour', () => {
+  const {shop, run, item, treat} = open();
+  shop.pull(true); run(2); shop.pull(false); run(3);
+  shop.grab(item('sauce', 0)); shop.tool.want.copy(treat.group.position); shop.tool.want.x += 9; shop.tool.want.y += 13; run(2);
+  assert.ok(!shop.tool.pouring);
+});

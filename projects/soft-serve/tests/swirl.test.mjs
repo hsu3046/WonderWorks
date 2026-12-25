@@ -4,13 +4,14 @@ import assert from 'node:assert/strict';
 import {Color, Vector3} from 'three';
 import {deform, upright} from '../src/deform.ts';
 import {CONTAINER_ORDER, FLAVORS, SAUCES, TOPPINGS} from '../src/menu.ts';
-import {MAX, STRIDE} from '../src/pile.ts';
+import {GUSH, MAX, STRIDE, THICK, TRICKLE} from '../src/pile.ts';
 import {Treat} from '../src/treat.ts';
 
 const DT = 1 / 60;
 /** Pour for a while with the nozzle at a fixed distance above the ice cream. */
-function pour(treat, seconds, x = 0) {
+function pour(treat, seconds, x = 0, power = 1) {
   const {pile} = treat;
+  pile.power = power;
   pile.nozzle.x = x; pile.nozzle.y = 4.6;
   pile.start();
   for (let t = 0; t < seconds + 3; t += DT) {
@@ -33,6 +34,39 @@ test('a centered pour stands up, comes to a point and stays balanced', () => {
   let widest = 0;
   for (let i = 0; i < pile.count; i++) widest = Math.max(widest, Math.hypot(pile.rings[i * STRIDE], pile.rings[i * STRIDE + 2]));
   assert.ok(widest > 1.4 && widest < 4.2, `widest ${widest}`);
+});
+
+/** Points every 2 mm along the strand above the rim, up to where it thins into the tip. */
+function above(pile) {
+  const points = [];
+  let last;
+  for (let i = 0; i < pile.count; i++) {
+    const r = pile.rings.subarray(i * STRIDE, i * STRIDE + 8);
+    if (last && Math.hypot(r[0] - last[0], r[1] - last[1], r[2] - last[2]) < .2) continue;
+    points.push(last = [...r]);
+  }
+  const rim = points.findIndex(p => p[1] > 1.2);
+  return points.slice(rim);
+}
+
+test('the strand narrows once, into the peak, and never bends more sharply than it is thick', () => {
+  for (const [power, seconds] of [[.7, 4], [1, 2.5], [1, 4.5], [GUSH, 3]]) {
+    const points = above(pour(new Treat(), seconds, 0, power)), label = `flow ${power} for ${seconds} s`;
+    for (let i = 1; i < points.length - 1; i++) {
+      const [a, b, c] = [points[i - 1], points[i], points[i + 1]], u = [0, 1, 2].map(k => b[k] - a[k]), v = [0, 1, 2].map(k => c[k] - b[k]);
+      const lu = Math.hypot(...u), lv = Math.hypot(...v), turn = Math.acos(Math.min(1, (u[0] * v[0] + u[1] * v[1] + u[2] * v[2]) / lu / lv));
+      assert.ok(turn / ((lu + lv) / 2) * b[3] < 1.7, `${label}: folds at height ${b[1].toFixed(1)}`);
+      // A dent would grow back. Only the last lap thins, and it stays thin.
+      if (b[3] < THICK * .5) assert.ok(c[3] <= b[3] + 1e-3, `${label}: pinched at height ${b[1].toFixed(1)}`);
+    }
+  }
+});
+
+test('the lever sets how fast and how thick it comes', () => {
+  const weak = pour(new Treat(), 3, 0, TRICKLE), usual = pour(new Treat(), 3), strong = pour(new Treat(), 3, 0, GUSH);
+  assert.ok(weak.count < usual.count * .7 && strong.count > usual.count * 1.2, `${weak.count} ${usual.count} ${strong.count} rings`);
+  const middle = pile => pile.rings[Math.floor(pile.count * .4) * STRIDE + 3];
+  assert.ok(middle(weak) < middle(usual) && middle(usual) < middle(strong), `${middle(weak)} ${middle(usual)} ${middle(strong)}`);
 });
 
 test('a pour to one side leans that way and a longer pour is taller', () => {
@@ -114,6 +148,7 @@ test('a tap finds the upright point under any lean and melt', () => {
   for (const melt of [0, .4, .8]) for (const x of [-.3, 0, .3]) for (const y of [-.2, .25]) for (let h = 0; h < 10; h += .7) {
     const p = {x: Math.cos(h) * 2, y: h, z: Math.sin(h * 2) * 1.6}, lean = {x, y};
     upright(deform(p, lean, melt, out), lean, melt, back);
+    assert.deepEqual(upright(out, lean, melt, out), back, 'one object can go in and come out');
     assert.ok(Math.hypot(back.x - p.x, back.y - p.y, back.z - p.z) < .01, `${JSON.stringify(p)} became ${JSON.stringify(back)}`);
   }
 });

@@ -221,9 +221,10 @@ export class Machine {
   /** Changes when a part that casts a shadow moves. */
   get stir(): number { return this.pull * 43 + this.needle.rotation.z * 47 + this.tanks.reduce((sum, t) => sum + t.level * 53, 0); }
 
-  update(dt: number, state: {flow: number; pulled: boolean; height: number; filled: boolean[]}): void {
-    this.pull += ((state.pulled ? 1 : 0) - this.pull) * (1 - Math.exp(-dt * 11));
-    this.lever.rotation.x = 1.02 + this.pull * .82;
+  /** `pulled` is how far down the lever is, from 0 to 1. */
+  update(dt: number, state: {flow: number; pulled: number; height: number; filled: boolean[]}): void {
+    this.pull += (state.pulled - this.pull) * (1 - Math.exp(-dt * 11));
+    this.lever.rotation.x = 1.02 + this.pull * 1.1;
     const to = (135 - Math.min(14, state.height) / 14 * 270) * Math.PI / 180;
     this.needle.rotation.z += (to - this.needle.rotation.z) * (1 - Math.exp(-dt * 7));
     this.tanks.forEach((tank, i) => {

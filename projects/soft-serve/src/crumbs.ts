@@ -173,7 +173,8 @@ export class Crumbs {
             if (into < 0) for (let j = 0; j < 3; j++) k.speed[a + j] = (k.speed[a + j] - (j === 0 ? normal.x : j === 1 ? normal.y : normal.z) * into * 1.16) * (p.y > 0 ? .5 : .86);
             if (into < -30) this.heard.soft++;
             if (p.y > .2 || normal.y > .9) {
-              const grip = STICKY[k.id] * (normal.y > .4 ? 1 : normal.y > 0 ? .3 + normal.y : normal.y > -.4 ? .16 : .02);
+              // Cold cream catches a piece more easily each time it is hit.
+              const grip = STICKY[k.id] * (normal.y > .4 ? 1 : normal.y > 0 ? .55 + normal.y : normal.y > -.4 ? .3 : .02) + k.touches[i] * .08;
               if (Math.random() < grip || ++k.touches[i] > 18) {
                 k.state[i] = STUCK;
                 p.x -= normal.x * size * .22; p.y -= normal.y * size * .22; p.z -= normal.z * size * .22;

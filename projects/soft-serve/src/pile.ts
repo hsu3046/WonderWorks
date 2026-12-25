@@ -11,8 +11,14 @@ export const STEP = .15, LIVE = 56, NUB = 14, MAX = 1200, STRIDE = 8;
 /** Radius of the strand as it leaves the nozzle. */
 export const THICK = 1.2;
 export const LAID_WIDE = 1.07, LAID_TALL = .82;
+/** The flow with the lever barely open and all the way down. 1 is the usual pour. */
+export const TRICKLE = .35, GUSH = 1.4;
 /** The tip turns a little on every lap, so the two flavors take turns facing the front. */
 const ROLL = .37, SPEED = 9.8, CEILING = 13.2, TAU = Math.PI * 2;
+/** Seconds of flow after the lever is let go, and how narrow a lap may get. */
+const CLOSING = .5, TIGHT = .8;
+/** The strand's last lap climbs to a point: how far it turns, and how tall it is for its thickness. */
+const TWIRL = TAU * 1.2, PEAK = 3.2;
 
 export type Phase = 'idle' | 'drop' | 'lay' | 'close' | 'pinch';
 export type Shape = {
@@ -42,7 +48,9 @@ export class Pile {
   tintVersion = 0;
   /** Where the strand is landing now. */
   readonly landing: Point = {x: 0, y: 0, z: 0};
-  /** Fraction of full flow. */
+  /** How much the lever asks for, from TRICKLE to GUSH. */
+  power = 1;
+  /** What is flowing now. It follows `power` with a short delay. */
   flow = 0;
   /** Length poured so far, in centimeters. */
   poured = 0;
@@ -53,7 +61,13 @@ export class Pile {
 
   private turn = 0;
   private radius = 0;
+  /** How fast `radius` is changing. It never jumps, or the strand would bend at a sharp angle. */
+  private drift = 0;
+  /** A weak flow comes out thin and a strong one swells. */
+  private width = THICK;
   private heading = 0;
+  /** The way the strand is moving right now. `heading` follows it a little later. */
+  private course = 0;
   private fed = 0;
   private time = 0;
   private front = 0;
@@ -76,6 +90,21 @@ export class Pile {
     this.tintVersion++;
   }
 
+  private get body(): number { return THICK * (.7 + .3 * this.power); }
+  /** The middle of the ice cream, which is not always the middle of the cone. */
+  middle(out: Point): Point {
+    const {x, z, mass} = this.moment;
+    out.x = mass ? x / mass : 0; out.y = this.top * .6; out.z = mass ? z / mass : 0;
+    return out;
+  }
+  /** Radius around a point where a drop from above always meets ice cream. */
+  covered(x: number, z: number): number {
+    const step = .25;
+    for (let r = step; r < 5; r += step) for (let i = 0; i < 16; i++)
+      if (this.field.height(x + Math.cos(i * TAU / 16) * r, z + Math.sin(i * TAU / 16) * r) < .4) return r - step;
+    return 5;
+  }
+
   /** How far the tip has turned. */
   get roll(): number { return this.turn * ROLL; }
   get busy(): boolean { return this.phase !== 'idle'; }
@@ -89,7 +118,8 @@ export class Pile {
     this.front = 0;
     this.time = 0;
     this.fed = 0;
-    this.radius = 0;
+    this.radius = this.drift = 0;
+    this.width = this.body;
     // A second pour starts a new strand. Two rings of no width hide the jump.
     this.travel += 2;
   }
@@ -109,7 +139,7 @@ export class Pile {
 
   /** Average surface height under the strand. An unsupported side sags instead of dropping. */
   private support(x: number, z: number): number {
-    const {field} = this, r = THICK * .55;
+    const {field} = this, r = this.width * .55;
     let high = field.height(x, z), sum = 0;
     const heights = [high];
     for (let i = 0; i < 6; i++) {
@@ -117,7 +147,7 @@ export class Pile {
       heights.push(h);
       high = Math.max(high, h);
     }
-    if (high === -Infinity) return this.landing.y - THICK * 1.4;
+    if (high === -Infinity) return this.landing.y - this.width * 1.4;
     for (const h of heights) sum += Math.max(h, high - 1.1);
     return sum / heights.length;
   }
@@ -152,9 +182,15 @@ export class Pile {
     this.tints.set(this.colors[1], (MAX + n) * 4);
   }
 
+  /**
+   * How far the strand runs along the surface before it rises to a height. A strand that turns
+   * up more sharply than it is thick folds into itself, and the ridges tear at that spot.
+   */
+  private sweep(height: number): number { return 1.68 * Math.sqrt(Math.max(.6, height - this.landing.y) * this.width); }
+
   /** A smooth curve from the landing point up to `end`, written into the rings after `from`. */
   private hang(from: number, end: Point, lift: number, drag: number, width: (u: number) => number, laid: number): number {
-    const {rings, landing: a} = this, dx = Math.cos(this.heading) * drag, dz = Math.sin(this.heading) * drag;
+    const {rings, landing: a} = this, dx = Math.cos(this.course) * drag, dz = Math.sin(this.course) * drag;
     const rise = Math.max(.4, end.y - a.y) * lift;
     let x = a.x, y = a.y, z = a.z, s = this.travel;
     for (let n = 0; n < LIVE; n++) {
@@ -172,12 +208,27 @@ export class Pile {
     return from + LIVE;
   }
 
+  /** Wind the hanging part around the middle, up to a point. `pull` goes from hanging to wound. */
+  private twirl(from: number, pull: number, curl: number): void {
+    const {rings, landing: a, apex} = this, wide = Math.hypot(a.x - apex.x, a.z - apex.z), start = Math.atan2(a.z - apex.z, a.x - apex.x);
+    let x = a.x, y = a.y, z = a.z, s = this.travel;
+    for (let n = 0; n < LIVE; n++) {
+      const u = n / (LIVE - 1), i = (from + n) * STRIDE, angle = u * TWIRL, r = wide * (1 - Math.pow(u, 1.5)), bow = curl * u * u * u;
+      const px = apex.x + Math.cos(start + angle) * r + Math.cos(start + 1) * bow, pz = apex.z + Math.sin(start + angle) * r + Math.sin(start + 1) * bow;
+      const py = a.y + (apex.y - a.y) * u * (.3 + .7 * u) - bow * .3;
+      rings[i] += (px - rings[i]) * pull; rings[i + 1] += (py - rings[i + 1]) * pull; rings[i + 2] += (pz - rings[i + 2]) * pull;
+      s += Math.hypot(rings[i] - x, rings[i + 1] - y, rings[i + 2] - z);
+      x = rings[i]; y = rings[i + 1]; z = rings[i + 2];
+      rings[i + 4] += angle * pull; rings[i + 6] += angle * pull * ROLL; rings[i + 7] = s;
+    }
+  }
+
   /** The short stub that stays in the nozzle after the strand breaks. */
   private stub(from: number, length: number): number {
     const {rings, nozzle: o} = this;
     for (let n = 0; n < NUB; n++) {
       const u = n / (NUB - 1);
-      rings.set([o.x, o.y - length * (1 - u), o.z, THICK * .97 * Math.pow(u, .55), this.heading, 0, this.roll, this.travel + 6 + u * length], (from + n) * STRIDE);
+      rings.set([o.x, o.y - length * (1 - u), o.z, Math.min(THICK * .97, this.width) * Math.pow(u, .55), this.heading, 0, this.roll, this.travel + 6 + u * length], (from + n) * STRIDE);
       this.paint(from + n);
     }
     return from + NUB;
@@ -187,15 +238,17 @@ export class Pile {
     if (this.phase === 'idle') return;
     this.time += dt;
     const {landing, nozzle} = this;
+    this.width += (this.body - this.width) * (1 - Math.exp(-dt * 6));
     if (this.phase === 'drop') {
-      this.flow += (1 - this.flow) * (1 - Math.exp(-dt * 9));
-      this.front += this.flow * SPEED * 1.5 * dt;
-      const y = nozzle.y - this.front, rest = this.support(nozzle.x, nozzle.z) + THICK * .72;
+      this.flow += (this.power - this.flow) * (1 - Math.exp(-dt * 9));
+      // Even a trickle falls at a fair speed.
+      this.front += this.flow / this.power * (.6 + .4 * this.power) * SPEED * 1.5 * dt;
+      const y = nozzle.y - this.front, rest = this.support(nozzle.x, nozzle.z) + this.width * .72;
       landing.x = nozzle.x; landing.z = nozzle.z; landing.y = Math.max(y, rest);
       const length = nozzle.y - landing.y;
       this.used = this.hang(this.count, nozzle, 1, 0, u => {
         const from = u * length;
-        return THICK * Math.sqrt(clamp(1 - (1 - Math.min(1, from / THICK)) ** 2)) + 1e-4;
+        return Math.min(this.width, THICK) * Math.sqrt(clamp(1 - (1 - Math.min(1, from / THICK)) ** 2)) + 1e-4;
       }, 0);
       if (y <= rest) { this.phase = 'lay'; this.time = 0; this.radius = .05; }
       this.version++;
@@ -207,26 +260,21 @@ export class Pile {
       const steps = Math.max(1, Math.ceil(dt * 300));
       this.time -= dt;
       for (let i = 0; i < steps; i++) this.lay(dt / steps);
-      const near = this.count ? this.rings[(this.count - 1) * STRIDE + 3] : THICK;
-      const drag = this.phase === 'close' ? 1.9 - 1.3 * smooth(0, .6, this.time) : 1.9 * this.flow;
-      this.used = this.hang(this.count, nozzle, .85, drag, u => near + (THICK * .97 - near) * smooth(0, .4, u), 1);
+      const near = this.count ? this.rings[(this.count - 1) * STRIDE + 3] : this.width, far = Math.min(THICK * .97, this.width);
+      this.used = this.hang(this.count, nozzle, .85, this.sweep(nozzle.y), u => near + (far - near) * smooth(0, .4, u), 1);
       if (this.phase === 'lay' && this.full) this.stop();
-      if (this.phase === 'close' && this.time > .62) {
+      if (this.phase === 'close' && this.time > CLOSING) {
         this.phase = 'pinch';
         this.time = 0;
-        this.apex = {x: landing.x * .4 + nozzle.x * .6, y: landing.y + 2.5, z: landing.z * .4 + nozzle.z * .6};
+        this.apex = {x: nozzle.x, y: landing.y + near * PEAK, z: nozzle.z};
       }
     } else {
-      // The strand thins, breaks, and its loose end falls over into a small curl.
+      // The strand thins, breaks, and its loose end winds up into a peak.
       this.flow *= Math.exp(-dt * 12);
-      const t = clamp(this.time / .5), pull = smooth(0, .7, t), curl = smooth(.35, 1, t) * .75;
-      const reach = (nozzle.y - landing.y) * (1 - pull) + (this.apex.y - landing.y) * pull;
-      const end = {
-        x: nozzle.x + (this.apex.x - nozzle.x) * pull + Math.cos(this.heading + 1) * curl,
-        y: landing.y + reach - curl * .35, z: nozzle.z + (this.apex.z - nozzle.z) * pull + Math.sin(this.heading + 1) * curl,
-      };
-      const near = this.count ? this.rings[(this.count - 1) * STRIDE + 3] : THICK, thin = smooth(0, .55, t);
-      this.used = this.hang(this.count, end, .8, .6 - pull * .25, u => near * (1 - thin * Math.pow(u, 1.25)) + 1e-4, 1);
+      const t = clamp(this.time / .6), pull = smooth(0, .8, t);
+      const near = this.count ? this.rings[(this.count - 1) * STRIDE + 3] : this.width, thin = smooth(0, .55, t);
+      this.used = this.hang(this.count, nozzle, .85, this.sweep(nozzle.y), u => near * (1 - thin * Math.pow(u, 1.15)) + 1e-4, 1);
+      this.twirl(this.count, pull, smooth(.4, 1, t) * .4);
       if (pull > .3) {
         // Hide the join between the peak and the stub with rings of no width.
         this.rings[(this.used - 1) * STRIDE + 3] = 0;
@@ -243,20 +291,22 @@ export class Pile {
     this.time += dt;
     const {landing, nozzle} = this;
     const closing = this.phase === 'close';
-    this.flow += ((closing ? .78 : 1) - this.flow) * (1 - Math.exp(-dt * 7));
+    this.flow += ((closing ? .78 : 1) * this.power - this.flow) * (1 - Math.exp(-dt * 7));
     const {spread, peak} = this.shape, level = landing.y;
     const open = spread * (.5 + .5 * smooth(0, .8, level)) * (1 - Math.pow(clamp(level / peak), 1.35));
-    const aim = closing ? .1 : Math.max(.6, open);
-    this.radius += (aim - this.radius) * (1 - Math.exp(-dt * (closing ? 5.5 : 3.4)));
+    const aim = closing ? Math.min(this.radius, 1.05) : Math.max(TIGHT, open);
+    this.drift += ((aim - this.radius) * (closing ? 3.2 : 3.4) - this.drift) * (1 - Math.exp(-dt * 11));
+    this.radius = Math.max(.05, this.radius + this.drift * dt);
     const speed = this.flow * SPEED;
     this.turn += Math.min(speed / Math.max(.9, this.radius), 8.4) * dt;
     const x = nozzle.x + Math.cos(this.turn) * this.radius, z = nozzle.z + Math.sin(this.turn) * this.radius;
-    const rest = this.support(x, z) + THICK * LAID_TALL * .7;
+    const rest = this.support(x, z) + this.width * LAID_TALL * .7;
     const y = landing.y + (rest - landing.y) * (1 - Math.exp(-dt * speed * .85));
     // The strand points the way it is being laid, including the visitor's own movement.
     const mx = x - landing.x, mz = z - landing.z, moved = Math.hypot(mx, mz);
     const swing = this.turn + Math.PI / 2;
     let to = moved > 1e-4 && this.radius > .3 ? Math.atan2(mz, mx) : swing;
+    this.course = to;
     to += Math.round((this.heading - to) / TAU) * TAU;
     this.heading += (to - this.heading) * (1 - Math.exp(-dt * 22));
     const before = this.fed;
@@ -264,9 +314,10 @@ export class Pile {
     const stretch = clamp(Math.sqrt(speed * dt / Math.max(1e-4, Math.hypot(moved, y - landing.y))), .74, 1.08);
     for (let next = STEP; next <= this.fed && this.count < MAX - LIVE - NUB; next += STEP) {
       const t = clamp((next - before) / Math.max(1e-5, this.fed - before));
-      const start = Math.min(1, this.time * SPEED / (THICK * 1.4)), round = Math.sqrt(1 - (1 - start) ** 2);
+      // Only the loose end of a new strand is round. `time` starts over when the lever is let go.
+      const start = closing ? 1 : Math.min(1, this.time * SPEED / (THICK * 1.4)), round = Math.sqrt(1 - (1 - start) ** 2);
       this.commit(landing.x + mx * t, landing.y + (y - landing.y) * t, landing.z + mz * t,
-        THICK * Math.max(.001, round) * stretch * (closing ? 1 - .16 * smooth(0, .5, this.time) : 1));
+        this.width * Math.max(.001, round) * stretch * (closing ? 1 - .2 * smooth(0, CLOSING, this.time) : 1));
     }
     this.fed %= STEP;
     landing.x = x; landing.y = y; landing.z = z;

@@ -106,8 +106,8 @@ export async function direct(id,page,wait){
    // Zoom in small steps, so the wheel reads as one camera move.
    const glide=(s,factor)=>{for(let n=0;n<14;n++)at(s+n*.055,()=>m.wheel({deltaY:-Math.log(factor)/.0014/14}))};
    click(.15,254,305);click(.5,378,446);click(.8,378,446);click(.8,253,164);
-   // Small circles under the nozzle, narrowing toward the tip.
-   during(1.2,path([600,130],6300,f=>{const a=f*Math.PI*11,r=34*(1-f)*Math.min(1,f*5);return [600+Math.sin(a)*r,130+Math.cos(a)*r*.7-r*.7]}));
+   // Pull harder for the wide laps, then ease off toward the tip.
+   during(1.2,path([600,130],4900,f=>[600,130+70*Math.sin(Math.PI*Math.min(1,f*1.15))-60*ease((f-.55)/.45)]));
    // Step back to the shelves for each ingredient. Both moves must end before the next jar is picked up.
    glide(1.9,1.45);glide(8.2,1/1.45);
    during(10.1,shake([813,225],[600,190],2500,46,2.4));glide(10.9,1.3);glide(12.6,1/1.3);

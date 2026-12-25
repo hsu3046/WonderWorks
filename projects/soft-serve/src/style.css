@@ -28,6 +28,13 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--teal);outline-o
 #serve:hover:not(:disabled),#save:hover{background:#16524f}
 #serve:disabled{background:var(--soft);color:#8c7767;cursor:default}
 
+#power{display:flex;align-items:center;gap:10px;padding:0 6px 0 4px;font-weight:600;font-size:16px}
+#flow{--way:90deg;inline-size:104px;block-size:44px;margin:0;appearance:none;-webkit-appearance:none;background:none;cursor:pointer;touch-action:none}
+#flow::-webkit-slider-runnable-track{block-size:8px;border-radius:4px;background:linear-gradient(var(--way),var(--coral) var(--level,60%),var(--soft) 0)}
+#flow::-moz-range-track{block-size:8px;border-radius:4px;background:linear-gradient(var(--way),var(--coral) var(--level,60%),var(--soft) 0)}
+#flow::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;margin-block-start:-8px;border-radius:50%;background:#fff;border:3px solid var(--coral)}
+#flow::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:#fff;border:3px solid var(--coral)}
+
 /* The shelves are the menu on a wide screen. The same buttons stay there for the keyboard. */
 #tray{position:absolute;left:0;bottom:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 
@@ -66,7 +73,12 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--teal);outline-o
 #lists b:empty{display:none}
 [data-narrow] #bar{left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));transform:none;padding:0;background:none;box-shadow:none}
 [data-narrow] #pour{flex:1;min-width:0;padding:0 8px 2px}
+/* A lever for the other thumb. Down is more, as on the machine. */
+[data-narrow] #power{position:absolute;left:0;bottom:calc(var(--tray) - env(safe-area-inset-bottom) + 2px);width:52px;flex-direction:column;gap:0;padding:12px 0 8px;border-radius:26px;background:var(--cream);box-shadow:0 4px 16px rgba(70,40,25,.22);font-size:14px}
+[data-narrow] #flow{--way:180deg;writing-mode:vertical-lr;inline-size:112px}
 [data-narrow] #tip{bottom:calc(var(--tray) + 12px);width:max-content}
+/* On a phone the hint is centered in the room beside the flow lever. */
+@media (max-width:600px){[data-narrow][data-scene=shop] #tip{left:calc(50% + 32px);max-width:calc(100% - 80px);border-radius:20px}}
 [data-narrow] #card{left:0;right:0;bottom:0;transform:none;border-radius:0;display:grid;grid-template-columns:1fr auto;gap:8px 14px;padding:14px 14px calc(14px + env(safe-area-inset-bottom));box-shadow:0 -6px 24px rgba(70,40,25,.16)}
 [data-narrow] #title{grid-column:1/-1}[data-narrow] #words{flex:1;width:auto;min-width:0}
 [data-narrow] #warm input{width:100%;min-width:60px}[data-narrow] #themes{gap:0}

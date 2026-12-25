@@ -35,6 +35,9 @@ export class Treat {
   private readonly speed = new Vector3();
   private readonly moved = new Vector3();
   private lastAngle = 0;
+  private readonly middle = new Vector3();
+  private measured = -1;
+  private wide = 0;
   private body: Group;
 
   constructor() {
@@ -66,7 +69,17 @@ export class Treat {
   /** Height of the ice cream above the rim. */
   get tall(): number { return this.empty ? 0 : this.pile.top; }
 
+  /** Where to drop something so that it lands on the ice cream: a circle in the room, seen from the cone. */
+  aim(): {x: number; z: number; radius: number} {
+    const {pile, middle} = this, c = Math.cos(this.angle), s = Math.sin(this.angle);
+    pile.middle(middle);
+    if (this.measured !== pile.count) { this.measured = pile.count; this.wide = pile.covered(middle.x, middle.z); }
+    deform(middle, this.lean, this.melt, middle);
+    return {x: middle.x * c + middle.z * s, z: middle.z * c - middle.x * s, radius: Math.max(.5, this.wide * .85)};
+  }
+
   clear(): void {
+    this.measured = -1;
     this.pile.clear();
     this.crumbs.clear();
     this.sauce.clear();
