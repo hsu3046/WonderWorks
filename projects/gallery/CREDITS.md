@@ -47,3 +47,4 @@ Titles link to source folders. Inspiration credits identify visual references. O
 | [Moonlit River](../moonlit-river/) | Inspired by [@sunset_evm](https://x.com/sunset_evm) | [Notes](../moonlit-river/SOURCE_NOTICE.md) |
 | [Mountain Fog](../fog-mountain/) | Inspired by [@sunset_evm](https://x.com/sunset_evm) | [Notes](../fog-mountain/SOURCE_NOTICE.md) |
 | [Dusk in a Bukchon Alley](../bukchon-alley/) | Original code by [AIB Inc.](https://www.aib.vote/) | [Notes](../bukchon-alley/SOURCE_NOTICE.md) |
+| [Twenty Ways to Move](../motion-reel/) | Inspired by [Leonxlnx (cinetic)](https://github.com/Leonxlnx/cinetic) | [Notes](../motion-reel/SOURCE_NOTICE.md) |

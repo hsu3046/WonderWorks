@@ -31,7 +31,7 @@ function details(project: Project, variant: Variant) {
 // Keep the button, keyboard shortcut and accessible description in sync.
 const withoutSettings = new Set([
   'watershed','kyoto','canopy','koenji','last-train','abduction','gyeongbokgung','christmas',
-  'quarantine','shabon','afterglow','whiteout','skyglider','cocoon','membrane','studio-8277','quarks-to-cosmos','soft-serve',
+  'quarantine','shabon','afterglow','whiteout','skyglider','cocoon','membrane','studio-8277','quarks-to-cosmos','soft-serve','motion-reel',
 ]);
 export const hasSettings = (id: string) => !withoutSettings.has(id);
 

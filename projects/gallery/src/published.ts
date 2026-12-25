@@ -6,6 +6,7 @@ import softServe from '../../soft-serve/work.ts';
 import moonlitRiver from '../../moonlit-river/work.ts';
 import fogMountain from '../../fog-mountain/work.ts';
 import bukchonAlley from '../../bukchon-alley/work.ts';
+import motionReel from '../../motion-reel/work.ts';
 import type {Work} from './catalog.ts';
 import type {Group} from './tags.ts';
 
@@ -19,7 +20,7 @@ type Entry = Pick<Work,'id'|'title'|'description'|'subtitle'|'color'|'year'|'lic
 
 // Import a reviewed project's work.ts here and append it to this ordered list.
 // Draft folders are never globbed by the browser, bundler or source exporter.
-const entries:Entry[]=[aquarium,studio8277,quarksToCosmos,softServe,moonlitRiver,fogMountain,bukchonAlley];
+const entries:Entry[]=[aquarium,studio8277,quarksToCosmos,softServe,moonlitRiver,fogMountain,bukchonAlley,motionReel];
 
 export function published(offset:number):Work[]{
   // Numbers may be reserved by a work that has not opened yet.

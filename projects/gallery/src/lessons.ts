@@ -364,6 +364,15 @@ export const lessons: Record<string, Lesson> = {
     remix: "Add a street lamp with a color of its own as a third layer. Give it a switch and let it flicker for a moment when it comes on.",
     check: "Move the slider to both ends. Shadows under the eaves stay in place, windows take over as the light in the lane, and the frame rate does not change.",
   },
+  "motion-reel": {
+    files: [["../../motion-samples/04-where-you-stand/movie.py", "pairs"], ["../../motion-samples/common/draw2d.py", "exposed"]],
+    question: "How do I build one sculpture that reads as two letters?",
+    principle: "From the front you see only the columns of a sculpture, and from the side only its rows. In every layer, a piece placed where a filled column of one letter crosses a filled column of the other fills both at once.",
+    build: "Draw an A and a B on a grid 24 cells high. For every layer, list the filled columns of A and the filled columns of B, shuffle both lists and pair them until each column has at least one partner. Place a small block at every pair: the column of A gives its x, the column of B its z, the layer its y. Cut each block with a GLSL distance field of both letters, so the outlines are smooth. Look with a long lens from the front, and let me drag to walk around to the side.",
+    refine: "Compare the two views with the flat letters. Every filled cell needs a block in front of it, and from halfway between them no letter may be readable. If you can still read one, shuffle with another seed. Then average several moments of a fast turn into one picture to get real motion blur.",
+    remix: "Let me type any two letters. Add two lamps so that the shadow on one wall shows the first letter and the shadow on the other wall the second.",
+    check: "Turn from front to side. The first letter falls apart, nothing is readable in the middle, and the second letter closes without a gap.",
+  },
   "cassette": {
     files: [["src/viewer.ts", "stepReels"], ["src/holo.ts", "labelFragment"]],
     question: "How do I animate the reels of a cassette?",
