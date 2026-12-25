@@ -10,6 +10,7 @@ ICE, NEON, CHROME, FELT, GOLD, MARBLE, MIXED = range(7)
 WIPES = ((136, ICE, NEON), (262, NEON, CHROME), (388, CHROME, FELT), (496, FELT, MIXED))
 FLIP, CHOICE = 500, (ICE, NEON, CHROME, FELT, GOLD, MARBLE)
 SAMPLES, GUIDES = 48, 16
+PASS, HALF = 34, 0.268  # frames for one passage of the plane; half the height of the view
 
 SHOT = r"""
 /* P[0]: sample, frame, what to draw (0 light, 1 facing and depth, 2 color), seconds   P[1]: eye, half height of view   P[2]: aim, aperture   P[3]: map width, height, focus, exposure of neon
@@ -289,8 +290,36 @@ def between(t, *keys):
     return keys[-1][1]
 
 
+def camera(t):
+    """Eye, aim and distance at frame t."""
+    away = between(t, (0, 2.5), (96, 7.2), (150, 7.2), (262, 6.6), (330, 7.0), (388, 6.9), (470, 6.5), (530, 7.2), (600, 6.5))
+    side = between(t, (0, -1.15), (96, 0.0), (136, 0.10), (240, -0.42), (350, 0.40), (450, -0.22), (520, 0.0), (600, 0.05))
+    aim = between(t, (0, -0.95), (96, 0.0), (136, 0.05), (240, -0.34), (350, 0.34), (450, -0.20), (520, 0.0), (600, 0.0))
+    rise = between(t, (0, 0.55), (96, 0.62), (240, 0.50), (350, 0.72), (450, 1.10), (530, 0.66), (600, 0.66))
+    return (aim + away * math.sin(side), rise, away * math.cos(side)), (aim, 0.52, 0.0)
+
+
+def reach(start):
+    """How far the plane must travel to come from outside the picture and to leave it again."""
+    low, high = 1e9, -1e9
+    for t in (start, start + PASS / 2, start + PASS):
+        eye, aim = (np.array(v) for v in camera(t))
+        ahead = (aim - eye) / np.linalg.norm(aim - eye)
+        right = np.cross(ahead, (0, 1, 0))
+        right /= np.linalg.norm(right)
+        up = np.cross(right, ahead)
+        for x in (-1.02, 1.02):
+            for y in np.linspace(-1, 1, 9):
+                ray = ahead + right * x * HALF * W / H + up * y * HALF
+                far = min((v for v in ((-2.9 - eye[2]) / ray[2], -eye[1] / ray[1]) if v > 0), default=0)
+                for at in (eye, eye + ray * far):
+                    low, high = min(low, at[0] + 0.22 * at[1]), max(high, at[0] + 0.22 * at[1])
+    return low - 0.1, high + 0.1
+
+
 class Scene:
     def __init__(self, gl):
+        self.reach = {start: reach(start) for start, _, _ in WIPES}
         self.gl = gl
         self.word, self.sewn = gl.load("word"), gl.load("sewn")
         self.wide, self.tall, *cells = np.load(gl.baked / "layout.npy").tolist()
@@ -301,16 +330,12 @@ class Scene:
 
     def values(self, t):
         start, old, new = next((w for w in reversed(WIPES) if t >= w[0]), (0, ICE, ICE))
-        p = (t - start) / 34
-        front = -3.4 + 7.4 * ease(p, 0, 1) if start else -90.0
-        seam = max(0.0, min(1.0, (1 - p) * 8)) if start and p < 1 else 0.0
-        if start and p >= 1:
-            front, seam = 90.0, 0.0
-        away = between(t, (0, 2.5), (96, 7.2), (150, 7.2), (262, 6.6), (330, 7.0), (388, 6.9), (470, 6.5), (530, 7.2), (600, 6.5))
-        side = between(t, (0, -1.15), (96, 0.0), (136, 0.10), (240, -0.42), (350, 0.40), (450, -0.22), (520, 0.0), (600, 0.05))
-        aim = between(t, (0, -0.95), (96, 0.0), (136, 0.05), (240, -0.34), (350, 0.34), (450, -0.20), (520, 0.0), (600, 0.0))
-        rise = between(t, (0, 0.55), (96, 0.62), (240, 0.50), (350, 0.72), (450, 1.10), (530, 0.66), (600, 0.66))
-        eye = (aim + away * math.sin(side), rise, away * math.cos(side))
+        front, seam = -90.0, 0.0
+        if start:
+            p = (t - start) / PASS
+            low, high = self.reach[start]
+            front, seam = (low + (high - low) * 0.5 * (p + ease(p, 0, 1)), 1.0) if p < 1 else (90.0, 0.0)
+        eye, aim = camera(t)
         letters, hops = [], []
         for i, (x, half) in enumerate(self.cells):
             q = (t - FLIP - 7 * i) / 26
@@ -318,8 +343,8 @@ class Scene:
             letters.append((x, half, turn, CHOICE[i] if turn > math.pi * 0.5 else FELT))
             hops.append(0.42 * math.sin(math.pi * min(1, max(0, q))) ** 1.2 + (0.05 * math.sin(math.pi * min(1, max(0, (q - 1) / 0.45))) if q > 1 else 0))
         aperture = 0.030 if t < 90 else 0.018
-        return [(*eye, 0.268), (aim, 0.52, 0.0, aperture), (self.wide, self.tall, math.dist(eye, (aim, 0.52, 0.12)), 1.0), (front, new, old, seam),
-                (1.0, max(0.0, t - start - 34) if new == NEON else 0.0), (), (), *letters, tuple(hops[:4]), tuple(hops[4:])]
+        return [(*eye, HALF), (*aim, aperture), (self.wide, self.tall, math.dist(eye, (aim[0], 0.52, 0.12)), 1.0), (front, new, old, seam),
+                (1.0, 0.0 if new == NEON else 1000.0), (), (), *letters, tuple(hops[:4]), tuple(hops[4:])]
 
     def draw(self, f):
         run = self.flip if f >= FLIP - 1 else self.calm
