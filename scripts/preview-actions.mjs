@@ -56,6 +56,51 @@ export async function direct(id,page,wait){
    move(28.7,560,400,90,8,1300);
    break;
  }
+ case 'soft-serve': {
+   await page.waitForSelector('#stage[data-ready]',{timeout:60000});
+   await hide('#bar,#tip,#tray,#ww-signature,#ww-signature *,#ww-sound');
+   // Without its controls the poster fills the whole frame.
+   await page.addStyleTag({content:'#card{display:none!important}'});
+   // Let the poster's shaders compile before the film starts.
+   await wait(2600);
+   const m=page.mouse;
+   // Follow a path given as a function of progress, holding the button down.
+   const path=(from,length,point)=>async()=>{
+     await m.move(...from);await m.down();
+     const t=performance.now();
+     for(let f=0;f<1;){f=Math.min(1,(performance.now()-t)/length);await m.move(...point(f));await wait(16)}
+     await m.up();
+   };
+   const ease=f=>(1-Math.cos(Math.PI*Math.min(1,Math.max(0,f))))/2,mix=(a,b,f)=>a+(b-a)*f;
+   // Carry something from its shelf, shake it over the cone and let it go home.
+   const shake=(from,over,length,swing,beats)=>path(from,length,f=>{
+     const k=ease(f*length/700),w=Math.sin(Math.max(0,f*length-700)/1000*beats*Math.PI*2);
+     return [mix(from[0],over[0]+w*swing,k),mix(from[1],over[1]+Math.abs(w)*6,k)];
+   });
+   const click=(s,x,y)=>at(s,()=>m.click(x,y));
+   // Long drags run alongside the camera moves instead of holding them up.
+   const pending=[],during=(s,fn)=>at(s,()=>{pending.push(fn())});
+   at(29.9,()=>Promise.all(pending));
+   // Zoom in small steps, so the wheel reads as one camera move.
+   const glide=(s,factor)=>{for(let n=0;n<14;n++)at(s+n*.055,()=>m.wheel({deltaY:-Math.log(factor)/.0014/14}))};
+   click(.15,254,305);click(.5,378,446);click(.8,378,446);click(.8,253,164);
+   // Small circles under the nozzle, narrowing toward the tip.
+   during(1.2,path([600,130],6300,f=>{const a=f*Math.PI*11,r=34*(1-f)*Math.min(1,f*5);return [600+Math.sin(a)*r,130+Math.cos(a)*r*.7-r*.7]}));
+   // Step back to the shelves for each ingredient. Both moves must end before the next jar is picked up.
+   glide(1.9,1.45);glide(8.2,1/1.45);
+   during(10.1,shake([813,225],[600,190],2500,46,2.4));glide(10.9,1.3);glide(12.6,1/1.3);
+   during(14.4,shake([75,599],[600,180],2900,44,.8));glide(15.2,1.3);glide(17.3,1/1.3);
+   move(18,600,330,280,0,1200);
+   at(19.4,press,'Enter');
+   move(21.1,610,330,260,40,1500);
+   click(22.9,640,300);
+   at(23.7,()=>page.evaluate(()=>document.querySelectorAll('#themes button')[1].click()));
+   move(23.9,610,330,-180,-30,1100);
+   at(25.2,()=>page.evaluate(()=>document.querySelectorAll('#themes button')[4].click()));
+   move(25.5,610,330,380,6,4300);
+   for(let n=1;n<=20;n++)at(26+n*.1,input,'#melt',n*3);
+   break;
+ }
  case 'lock-in-youth': {
    await page.waitForSelector('output[hidden]',{timeout:60000});
    // Compile each room's materials before capture. Use clean cuts between stops.

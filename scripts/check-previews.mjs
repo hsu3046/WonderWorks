@@ -48,6 +48,7 @@ const formats=new Map([
   ['quarantine.mp4',[9,30]],
   ['shabon-hq.mp4',[3,60]],
   ['skyglider.mp4',[12,30]],
+  ['soft-serve.mp4',[30,30]],
   ['studio-8277.mp4',[12,30]],
   ['tension.mp4',[15,30]],
   ['watershed.mp4',[12,30]],

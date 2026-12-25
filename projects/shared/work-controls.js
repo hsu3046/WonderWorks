@@ -179,6 +179,8 @@ function bind(button) {
   if(work==='studio-8277' && button.closest('#studio-toolbar'))return;
   // This journey draws its own transport icons.
   if(work==='quarks-to-cosmos' && button.closest('#tools'))return;
+  // The ice cream counter and the poster card have their own buttons.
+  if(work==='soft-serve' && button.closest('#bar,#card'))return;
   // Aquarium already owns its SVG controls and state labels.
   if(work==='aquarium' && button.closest('#tank-controls'))return;
   if(button.id==='sound' && button.querySelector('svg'))return;
