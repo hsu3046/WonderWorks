@@ -40,6 +40,7 @@ with tempfile.TemporaryDirectory(dir=a.output.parent) as tmp:
             "-frames:v", str(a.frames), "-an", "-vf", COLOR, "-color_range", "tv", "-colorspace", "bt709",
             "-color_primaries", "bt709", "-color_trc", "bt709", "-c:v", "libx264", "-preset", "slow", "-crf", str(a.crf),
             "-g", str(a.fps * 2), "-threads", "6", "-movflags", "+faststart", str(picture)], check=True)
-    a.output.unlink(missing_ok=True)
-    stage.finish(picture, a.output, a.frames / a.fps, a.fps, mix.astype("f4"), fade=0.05, lufs=a.lufs)
+    done = Path(tmp) / a.output.name
+    stage.finish(picture, done, a.frames / a.fps, a.fps, mix.astype("f4"), fade=0.05, lufs=a.lufs)
+    done.replace(a.output)  # the film before this one stays until the new one is ready
 print(a.output.name, round(a.output.stat().st_size / 1e6, 1), "MB")

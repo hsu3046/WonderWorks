@@ -142,12 +142,14 @@ class GL:
 
 
 def write(path, x):
-    out = oiio.ImageOutput.create(str(path))
+    part = path.with_suffix(".part.png")  # an interrupted picture must not look finished to --resume
+    out = oiio.ImageOutput.create(str(part))
     spec = oiio.ImageSpec(x.shape[1], x.shape[0], 3, "uint8")
     spec["png:compressionLevel"] = 1
-    out.open(str(path), spec)
+    out.open(str(part), spec)
     out.write_image(x)
     out.close()
+    part.replace(path)
 
 
 def main():

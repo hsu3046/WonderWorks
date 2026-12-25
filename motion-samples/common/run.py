@@ -55,7 +55,9 @@ def _save(job):
             x = grade.to8(x, f)
         if x.shape != (_film.H, _film.W, 3):
             raise ValueError(f"Frame {f} is {x.shape}")
-        cv2.imwrite(str(Path(folder) / f"{f:04d}.png"), x[:, :, ::-1], [cv2.IMWRITE_PNG_COMPRESSION, 1])
+        part = Path(folder) / f"{f:04d}.part.png"  # an interrupted picture must not look finished to --resume
+        cv2.imwrite(str(part), x[:, :, ::-1], [cv2.IMWRITE_PNG_COMPRESSION, 1])
+        part.replace(part.with_name(f"{f:04d}.png"))
     return len(frames)
 
 
