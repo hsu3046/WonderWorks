@@ -6,7 +6,7 @@ Wonderworks deploys as one static Vercel site at https://wonderworks.aib.vote. S
 
 Use Node.js 24 or newer. Run `npm run setup` to install pinned dependencies under fish, bloom and golden-temple and link the shared toolchain.
 
-`npm run build` builds the projects in `scripts/link-tools.mjs`, compiles and verifies Kyoto, copies the standalone works and palace film, and generates the gallery. The build checks the order of artwork links and cards against the published work IDs in `scripts/check-site.mjs`. Add new works to both the catalog and the expected list. The gallery has 39 works and 40 destinations including both Fruit Jelly variants.
+`npm run build` builds the projects in `scripts/link-tools.mjs`, compiles and verifies Kyoto, copies the standalone works and palace film, and generates the gallery. The build checks the order of artwork links and cards against the published work IDs in `scripts/check-site.mjs`. Add new works to both the catalog and the expected list. The gallery has 42 works and 43 destinations including both Fruit Jelly variants.
 
 Vercel settings are in the root `vercel.json`:
 

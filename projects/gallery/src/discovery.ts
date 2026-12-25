@@ -31,7 +31,7 @@ function details(project: Project, variant: Variant) {
 // Keep the button, keyboard shortcut and accessible description in sync.
 const withoutSettings = new Set([
   'watershed','kyoto','canopy','koenji','last-train','abduction','gyeongbokgung','christmas',
-  'quarantine','shabon','afterglow','whiteout','skyglider','cocoon','membrane','studio-8277','quarks-to-cosmos',
+  'quarantine','shabon','afterglow','whiteout','skyglider','cocoon','membrane','studio-8277','quarks-to-cosmos','soft-serve',
 ]);
 export const hasSettings = (id: string) => !withoutSettings.has(id);
 
@@ -45,6 +45,8 @@ const instructions: Record<string,string> = {
   harbor: '', // Drift shows its instructions above the camera cards.
   lightning: 'Tap for lightning. This scene contains flashing lights.',
   pond: 'Tap for ripples. Drag to look around.',
+  'moonlit-river': 'Drag the water or a rock. Drag the banks to look around.',
+  'fog-mountain': 'Drag the fog to part it. Drag the hills to look around.',
   foliage: 'Drag to orbit. Scroll to zoom.',
   crawler: 'Tap a word to feed a spider.',
   citrus: 'Drag to stretch. Double-click to switch fruit.',

@@ -23,10 +23,10 @@ const published = [
   'bloom', 'foil', 'prism',
   'chroma', 'origami', 'dearly',
   'lock-in-youth', 'cassette', 'cd-collection',
-  'studio-8277', 'quarks-to-cosmos', 'bukchon-alley',
+  'studio-8277', 'quarks-to-cosmos', 'soft-serve', 'moonlit-river', 'fog-mountain', 'bukchon-alley',
 ];
 assert.deepEqual(projects.map(p=>p.id),published,'Published works in gallery order');
-assert.deepEqual(projects.map(p=>p.number).sort(),Array.from({length:39},(_,i)=>String(i+1).padStart(2,'0')));
+assert.deepEqual(projects.map(p=>p.number).sort(),Array.from({length:42},(_,i)=>String(i+1).padStart(2,'0')));
 assert.match(html,/anyone can use AI to create a masterpiece of their own/);
 assert.deepEqual(Array.from(html.matchAll(/class="artwork-open" href="([^"]+)" data-work="([^"]+)"/g),m=>[m[2],m[1]]),
  projects.map(p=>[p.id,p.variants[0].path]),'Artwork destinations and order');

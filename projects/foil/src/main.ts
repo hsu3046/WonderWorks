@@ -227,7 +227,7 @@ async function init(): Promise<void> {
   }
   sync(); thumbnail();
   try {
-    const weddingPhoto = await loadImage(templateUrl('korean-wedding-portrait.png'));
+    const weddingPhoto = await loadImage(templateUrl('korean-wedding-portrait.webp'));
     renderer = new CardRenderer(stage, next => {
       opened = next; stage.setAttribute('aria-pressed', String(next));
       element('toggle-card').textContent = next ? 'Close your card ↙' : 'Open your card ↗';

@@ -40,6 +40,9 @@
     "cd-collection": "2026-12-24",
     "studio-8277": "2026-12-23",
     "quarks-to-cosmos": "2026-12-24",
+    "soft-serve": "2026-12-25",
+    "moonlit-river": "2026-12-25",
+    "fog-mountain": "2026-12-25",
     "bukchon-alley": "2026-12-25"
   },
   "films": {
@@ -273,6 +276,24 @@
     },
     "/media/previews/quarks-to-cosmos.mp4": {
       "uploaded": "2026-12-24T20:56:44+09:00",
+      "seconds": 30,
+      "width": 1200,
+      "height": 800
+    },
+    "/media/previews/soft-serve.mp4": {
+      "uploaded": "2026-12-25T02:55:46+09:00",
+      "seconds": 30,
+      "width": 1200,
+      "height": 800
+    },
+    "/media/previews/moonlit-river.mp4": {
+      "uploaded": "2026-12-25T03:27:35+09:00",
+      "seconds": 30,
+      "width": 1200,
+      "height": 800
+    },
+    "/media/previews/fog-mountain.mp4": {
+      "uploaded": "2026-12-25T04:28:34+09:00",
       "seconds": 30,
       "width": 1200,
       "height": 800

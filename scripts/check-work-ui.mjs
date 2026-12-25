@@ -21,7 +21,7 @@ try{
   try{
    for(const [width,height] of [[1200,800],[390,844]]){
     await page.setViewport({width,height,deviceScaleFactor:width===390?2:1});
-    const passive=['watershed','kyoto','canopy','koenji','last-train','abduction','quarantine','gyeongbokgung','shabon','afterglow','whiteout','christmas','skyglider','cocoon','membrane','studio-8277','quarks-to-cosmos'].includes(id);
+    const passive=['watershed','kyoto','canopy','koenji','last-train','abduction','quarantine','gyeongbokgung','shabon','afterglow','whiteout','christmas','skyglider','cocoon','membrane','studio-8277','quarks-to-cosmos','soft-serve'].includes(id);
     if(width===1200){
      await page.goto('http://127.0.0.1:'+port+path,{waitUntil:'domcontentloaded',timeout:60000});
      if(id==='lock-in-youth')await page.waitForSelector('output[hidden]',{timeout:60000});

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {edgeSamples, smoothEdges, warm} from '../runtime/quality.ts';
+import {edgeSamples, samplesFor, smoothEdges, warm} from '../runtime/quality.ts';
 
 const device = (counts, hdr = true) => ({
   extensions: {has: name => hdr && name === 'EXT_color_buffer_float'},
@@ -19,6 +19,13 @@ test('asks about the buffer format the device really uses', () => {
   assert.equal(edgeSamples(device({half: [], byte: [4]}), 1280), 0);
   assert.equal(edgeSamples(device({half: [], byte: [4]}, false), 1280), 4);
   assert.equal(edgeSamples(device({half: [2]}), 1280), 2);
+});
+
+test('counts the samples of one format, whatever the screen', () => {
+  const gpu = device({half: [8, 4, 2], byte: [2]}, false);
+  assert.deepEqual([samplesFor(gpu, 'RGBA16F'), samplesFor(gpu, 'RGBA8')], [4, 2]);
+  assert.equal(samplesFor(device({}), 'RGBA16F'), 0);
+  assert.equal(samplesFor({getContext: () => ({})}, 'RGBA16F'), 0);
 });
 
 test('draws every frame into the smoothed buffer, even after an odd number of swaps', () => {

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 export default {
-  id: 'bukchon-alley', number: '39', title: 'Dusk in a Bukchon Alley', state: 'published', standalone: true,
+  id: 'bukchon-alley', number: '42', title: 'Dusk in a Bukchon Alley', state: 'published', standalone: true,
   aliases: ['Bukchon', 'Seoul', 'hanok', 'Jae-dong', 'Jongno', '북촌', '한옥', '골목', '재동', '北村', '韓屋'],
   year: '2026', color: '#f0a35e', subtitle: 'Old tiled roofs, new brick walls and one bend in the lane.',
   description: 'Walk a lane in Jae-dong, Seoul, a minute after sunset. A timber gate, an old juniper and a public hanok share the corner with new brick houses. Move the clock into the night and watch the lamps take over from the sky.',

@@ -81,6 +81,9 @@ A beautiful animation often leaves you wondering how it works. Wonderworks turns
 | The Listening Shelf | Leaf through 100 classic records | Hinged cases, iridescent discs, Web Audio |
 | [Studio 8277](projects/studio-8277/README.md) | Explore a photo studio and its office across 40 winter heating setups | Three.js, WebGL 2, thermal simulation |
 | [From Quarks to the Cosmos](projects/quarks-to-cosmos/README.md) | Zoom from Earth down to quarks or out to the edge of the observable universe | WebGL 2 without a 3D library, GLSL, real star and galaxy catalogs |
+| [Soft Serve](projects/soft-serve/README.md) | Pour, top and bite an ice cream cone you stack by hand | Three.js, distance field, strand and topping physics, Web Audio |
+| [Moonlit River](projects/moonlit-river/README.md) | Stir a river at night, move its rocks and change the moon, wind and current | Three.js, shallow-water solver on the GPU, Blender foliage atlas, synthesized sound |
+| [Mountain Fog](projects/fog-mountain/README.md) | Part the fog in a mountain glen and change the hour, the wind and the height of the fog | Three.js, fog flow on the GPU, volumetric light, synthesized sound |
 | [Dusk in a Bukchon Alley](projects/bukchon-alley/README.md) | Walk a hanok lane in Seoul from sunset into the night | Three.js, GLSL, Blender Python, light baked per vertex |
 
 ## 🚀 Try It Now
@@ -94,7 +97,7 @@ A beautiful animation often leaves you wondering how it works. Wonderworks turns
 | Language | TypeScript with strict checks; JavaScript for supplied/ported studies |
 | Rendering | Three.js 0.186, WebGL2, WebGPU, GLSL, TSL/WGSL |
 | Asset authoring | Blender, glTF/GLB, procedural geometry and local PBR maps |
-| Build | Vite 8.3.1, TypeScript 7.0.2, Node.js 24+ |
+| Build | Vite 8.3.8, TypeScript 7.0.2, Node.js 24+ |
 | Gallery | Semantic HTML, CSS, direct navigation, Phosphor SVG icons, viewport-based video playback |
 | Search & sharing | Prerendered collection, canonical URLs, sitemap, Open Graph and JSON-LD |
 | Hosting | Vercel static gallery + bounded Node reader API for Web Crawler; no API keys required |

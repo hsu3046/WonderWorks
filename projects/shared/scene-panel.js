@@ -5,6 +5,8 @@ const layouts={
   lightning:['.instruments','.actions'],
   harbor:['#settings'],
   pond:['nav[aria-label="Camera viewpoints"]','#settings'],
+  'moonlit-river':['nav[aria-label="Camera viewpoints"]','#settings'],
+  'fog-mountain':['nav[aria-label="Camera viewpoints"]','#settings'],
   aquarium:['#tank-controls'],
   'bukchon-alley':['#settings'],
   foliage:['.botanical nav','.console'],
@@ -44,8 +46,8 @@ export function soundControl(toggle){
 }
 
 function bindSound(work){
-  const selector={afterglow:'#sound',lightning:'#sound',dearly:'#sound',foliage:'#sound',pond:'#sound',skyglider:'#sound',whiteout:'#sound','golden-temple':'#sound',
-    'bukchon-alley':'#sound','commerce-globe':'#sound',cocoon:'#sound','cd-collection':'#sound',membrane:'#sound',tension:'#sound',chroma:'#sound',citrus:'#sound',melon:'#sound',shabon:'[data-act=sound]',quarantine:'#controls button'}[work];
+  const selector={afterglow:'#sound',lightning:'#sound','soft-serve':'#sound',dearly:'#sound',foliage:'#sound',pond:'#sound','moonlit-river':'#sound','fog-mountain':'#sound','bukchon-alley':'#sound',skyglider:'#sound',whiteout:'#sound','golden-temple':'#sound',
+    'commerce-globe':'#sound',cocoon:'#sound','cd-collection':'#sound',membrane:'#sound',tension:'#sound',chroma:'#sound',citrus:'#sound',melon:'#sound',shabon:'[data-act=sound]',quarantine:'#controls button'}[work];
   if(!selector)return;
   function bind(){
     const original=[...document.querySelectorAll(selector)].find(b=>work!=='quarantine'||/^Sound (on|off)$/.test(b.textContent.trim()));
@@ -137,13 +139,13 @@ export function mountPanel(work,guide){
       panel.querySelector('#tabs:not([hidden]) button')?.click();
     }
     if(work==='lock-in-youth')panel.querySelector('aside').hidden=false;
-    if(work==='pond'||work==='harbor')panel.querySelector('#settings').hidden=false;
+    if(['pond','harbor','moonlit-river','fog-mountain'].includes(work))panel.querySelector('#settings').hidden=false;
   });
   panel.addEventListener('click',event=>{
     const button=event.target.closest('button');
     if(!button)return;
     if(button.matches('[data-act=restart]')||work==='lock-in-youth'&&button.closest('aside'))guide.close();
-    if(button.matches('#strike,#browse,#transform,#toggle-card,#write-tab,#box-tab,[data-view],[data-camera]'))guide.close();
+    if(button.matches('#strike,#browse,#transform,#toggle-card,#write-tab,#box-tab,[data-view],[data-camera],[data-chart]'))guide.close();
   });
 }
 

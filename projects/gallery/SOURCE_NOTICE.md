@@ -20,6 +20,8 @@ For other soundtracks see [Before the Last Light Fades](../afterglow/README.md),
 
 ## Models and imagery
 
+- [Moonlit River](../moonlit-river/SOURCE_NOTICE.md) uses plants, rocks and ground textures from Poly Haven (CC0) and a Moon map from the NASA Scientific Visualization Studio.
+- [Mountain Fog](../fog-mountain/SOURCE_NOTICE.md) uses rocks, a fir and ground textures from Poly Haven (CC0).
 - [Dusk in a Bukchon Alley](../bukchon-alley/SOURCE_NOTICE.md) follows OpenStreetMap building outlines (ODbL) and sets its signs in Noto Sans KR and Maru Buri (OFL). Its models and textures are original.
 - [From Quarks to the Cosmos](../quarks-to-cosmos/SOURCE_NOTICE.md) uses the HYG star database (CC BY-SA 4.0), OpenStreetMap and Overture map data (ODbL), Solar System Scope textures (CC BY 4.0) and NASA and Copernicus imagery. Its music was generated with ElevenLabs Music on Higgsfield.
 - [Aquarium](../aquarium/SOURCE_NOTICE.md) and the live [Koi Pond](../pond/public/models/ATTRIBUTION.md) use Nachat Aquarium assets (CC0). The pond’s frog and earlier somitsu fish have separate CC BY 4.0 credits. See also [pond textures](../pond/public/textures/ATTRIBUTION.md) and [Flying Squirrel scenery](../skyglider/public/assets/ATTRIBUTION.md). Some supplied models lack documented redistribution terms.
