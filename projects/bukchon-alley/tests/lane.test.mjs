@@ -5,6 +5,7 @@ import test from 'node:test';
 import { gunzipSync } from 'node:zlib';
 import { unpack } from '../src/lane.ts';
 import { fieldOfView, route, stroll, views } from '../src/plan.ts';
+import { glide, wayBack } from '../src/rejoin.ts';
 import { side } from '../src/sound.ts';
 import { BODY, height, room, step } from '../src/walk.ts';
 
@@ -64,6 +65,57 @@ test('a visitor slides along walls and never through them', () => {
         [x, z] = [nx, nz];
       }
     }
+});
+
+/** Every spot that can be reached on foot from the first view. */
+function reachable() {
+  const cell = (x, z) => Math.floor((z - walk.z) / walk.cell) * walk.width + Math.floor((x - walk.x) / walk.cell);
+  const found = new Set([cell(views[0].x, views[0].z)]);
+  for (const i of found) for (const d of [1, -1, walk.width, -walk.width]) if (walk.room[i + d] >= BODY * 100) found.add(i + d);
+  return [...found].map((i) => ({ x: walk.x + ((i % walk.width) + 0.5) * walk.cell, z: walk.z + (Math.floor(i / walk.width) + 0.5) * walk.cell }));
+}
+
+test('the walk is rejoined from anywhere without passing through a wall', () => {
+  const tour = route(stroll),
+    spots = reachable();
+  assert.ok(spots.length > 10000);
+  let round = 0;
+  // In a tight gap beside the first of these, an early version pushed back and forth for ever.
+  spots.unshift({ x: -4.55, z: -0.45 }, { x: -12.5, z: 0.8 });
+  for (let n = 0; n < spots.length; n += n < 2 ? 1 : 7) {
+    const from = { ...spots[n], bearing: n ? (n * 191) % 360 : 208 };
+    const { way, clock } = wayBack(walk, tour, from);
+    const name = `from ${from.x.toFixed(2)}, ${from.z.toFixed(2)} facing ${from.bearing}`;
+    if (way.length > 1) round++;
+    let { x, z } = from,
+      seconds = 0;
+    // Slow computers take long steps.
+    const dt = n % 2 ? 1 / 60 : 0.1;
+    const go = (to) => {
+      const before = { x, z };
+      [x, z] = glide(walk, before, to, dt);
+      assert.ok(Math.hypot(x - before.x, z - before.z) < 0.4, `${name} jumps`);
+      assert.ok(room(walk, x, z) >= BODY - 0.06, `${name} touches a wall at ${x.toFixed(2)}, ${z.toFixed(2)}`);
+    };
+    for (const to of way) for (; Math.hypot(to.x - x, to.z - z) >= 0.3; seconds += dt) {
+      assert.ok(seconds < 30, `${name} gets stuck at ${x.toFixed(2)}, ${z.toFixed(2)}`);
+      go(to);
+    }
+    for (let t = 0; t < 4; t += dt) go(tour.at(clock + t));
+    const p = tour.at(clock + 4);
+    assert.ok(Math.hypot(p.x - x, p.z - z) < 0.6, `${name} loses the walk`);
+  }
+  assert.ok(round > 10, 'some spots need a way around a corner');
+});
+
+test('the whole walk can be followed step by step', () => {
+  const tour = route(stroll);
+  let { x, z } = tour.at(0);
+  for (let t = 0; t < tour.length * 1.1; t += 1 / 30) {
+    const p = tour.at(t);
+    [x, z] = glide(walk, { x, z }, p, 1 / 30);
+    assert.ok(room(walk, x, z) >= BODY - 0.06 && Math.hypot(p.x - x, p.z - z) < 0.6, `${t.toFixed(1)} s`);
+  }
 });
 
 test('a tall window sees more height and a wide one more width', () => {

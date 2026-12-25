@@ -4,6 +4,7 @@ import { settled } from '../../shared/runtime/quality';
 import { darkroom } from './finish';
 import { clockText, DUSK, FIRST, LAST, light, setClock } from './light';
 import { EYE, fieldOfView, route, stroll, views, type Pose } from './plan';
+import { glide, wayBack } from './rejoin';
 import { createLaneSound } from './sound';
 import { height, room, step } from './walk';
 import { buildWorld } from './world';
@@ -73,6 +74,8 @@ async function start() {
   let playing = false,
     clock = 0;
   let goal: { x: number; z: number } | null = null;
+  /** What is left of the way back to the walk. The clock waits meanwhile. */
+  let way: Pose[] = [];
   const speed = new Vector2();
   const tour = route(stroll);
   const keys = new Set<string>();
@@ -132,17 +135,7 @@ async function start() {
     play.ariaLabel = on ? 'Pause the walk' : 'Play the walk';
     play.title = `${play.ariaLabel} (Space)`;
     if (on) {
-      // Join the walk at its nearest point instead of jumping back to the start.
-      let best = Infinity;
-      for (let s = 0; s < tour.length; s += 0.5) {
-        const p = tour.at(s);
-        const turn = Math.abs(((((-radToDeg(yaw) - p.bearing) % 360) + 540) % 360) - 180);
-        const far = Math.hypot(p.x - x, p.z - z) + turn / 90;
-        if (far < best) {
-          best = far;
-          clock = s;
-        }
-      }
+      ({ way, clock } = wayBack(walk, tour, { x, z, bearing: -radToDeg(yaw) }));
       goal = null;
       speed.set(0, 0);
     }
@@ -151,8 +144,7 @@ async function start() {
   function follow(p: Pose, dt: number) {
     const k = 1 - Math.exp(-dt * 2.2);
     const was = [x, z];
-    x += (p.x - x) * k;
-    z += (p.z - z) * k;
+    [x, z] = glide(walk, { x, z }, p, dt);
     walked += Math.hypot(x - was[0], z - was[1]);
     const turn = -degToRad(p.bearing) - yaw;
     yaw += Math.atan2(Math.sin(turn), Math.cos(turn)) * k;
@@ -219,8 +211,9 @@ async function start() {
       changed = true;
     }
     if (playing) {
-      clock += dt;
-      follow(tour.at(clock), dt);
+      if (!way.length) clock += dt;
+      follow(way[0] ?? tour.at(clock), dt);
+      if (way.length && Math.hypot(way[0].x - x, way[0].z - z) < 0.3) way.shift();
       changed = true;
     } else if (move(dt)) changed = true;
     if (!still.matches) light.time.value += dt;

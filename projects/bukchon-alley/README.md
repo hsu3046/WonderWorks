@@ -26,7 +26,7 @@ The lane is not a scan and holds no photograph. Python scripts in [model](model/
 | Shapes | [kit.py](model/kit.py), [roof.py](model/roof.py), [gate.py](model/gate.py), [hanok.py](model/hanok.py), [union.py](model/union.py), [shop.py](model/shop.py), [stone.py](model/stone.py), [tree.py](model/tree.py), [far.py](model/far.py), [props.py](model/props.py), [street.py](model/street.py) |
 | Surfaces and lettering | [textures.py](model/textures.py), [ground_map.py](model/ground_map.py), [foliage.py](model/foliage.py), [signs.py](model/signs.py), [encode.py](model/encode.py) |
 | Light and packing | [bake.py](model/bake.py), [pack.py](model/pack.py), [build.py](model/build.py) |
-| Page | [lane.ts](src/lane.ts), [surface.ts](src/surface.ts), [glass.ts](src/glass.ts), [leaves.ts](src/leaves.ts), [light.ts](src/light.ts), [finish.ts](src/finish.ts) |
+| Page | [lane.ts](src/lane.ts), [surface.ts](src/surface.ts), [glass.ts](src/glass.ts), [leaves.ts](src/leaves.ts), [light.ts](src/light.ts), [finish.ts](src/finish.ts), [rejoin.ts](src/rejoin.ts) |
 
 Blender Cycles measures two kinds of light at every vertex: how much of the sky it sees and how much the lamps give it. The page keeps them apart and mixes them by the clock, so any time of the evening costs the same to draw. Reflections, relief and contact shadows are computed live.
 
