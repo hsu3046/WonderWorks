@@ -61,6 +61,7 @@ export class Pile {
   private waiting: number[] = [];
   private moment = {x: 0, z: 0, mass: 0};
   private apex: Point = {x: 0, y: 0, z: 0};
+  /** Where the last strand landed, for when the next one is taken back. */
   private readonly last: Point = {x: 0, y: 0, z: 0};
 
   clear(): void {
@@ -78,11 +79,13 @@ export class Pile {
   /** How far the tip has turned. */
   get roll(): number { return this.turn * ROLL; }
   get busy(): boolean { return this.phase !== 'idle'; }
-  get full(): boolean { return this.count > MAX - LIVE - NUB - 60 || this.landing.y > Math.min(CEILING, this.nozzle.y - 2.1); }
+  /** A strand still falling says nothing about the height of the ice cream. */
+  get full(): boolean { return this.phase !== 'drop' && (this.count > MAX - LIVE - NUB - 60 || this.landing.y > Math.min(CEILING, this.nozzle.y - 2.1)); }
 
   start(): void {
     if (this.phase !== 'idle' || this.full) return;
     this.phase = 'drop';
+    Object.assign(this.last, this.landing);
     this.front = 0;
     this.time = 0;
     this.fed = 0;
@@ -95,6 +98,7 @@ export class Pile {
       // Nothing has landed yet, so pull the strand back into the nozzle.
       this.phase = 'idle';
       this.flow = 0;
+      Object.assign(this.landing, this.last);
       this.used = this.count;
       this.version++;
     } else if (this.phase === 'lay') {
@@ -193,7 +197,7 @@ export class Pile {
         const from = u * length;
         return THICK * Math.sqrt(clamp(1 - (1 - Math.min(1, from / THICK)) ** 2)) + 1e-4;
       }, 0);
-      if (y <= rest) { this.phase = 'lay'; this.time = 0; this.radius = .05; Object.assign(this.last, landing); }
+      if (y <= rest) { this.phase = 'lay'; this.time = 0; this.radius = .05; }
       this.version++;
       this.tintVersion++;
       return;

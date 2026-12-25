@@ -265,7 +265,7 @@ async function open(): Promise<void> {
   }
 
   // Between the shop and the poster
-  const canServe = () => scene === 'shop' && !wipe.busy && treat.pile.count > 60 && !treat.pile.busy;
+  const canServe = () => scene === 'shop' && !wipe.busy && shop.ready && treat.pile.count > 60 && !treat.pile.busy;
   async function toPoster(): Promise<void> {
     if (!canServe()) return;
     pull(false);

@@ -132,7 +132,8 @@ export class Shop {
   }
 
   private take(item: Item, mode: Tool['mode']): void {
-    if (this.tool && this.tool.item !== item) this.putBack();
+    // A jar turns around in the air. A cone is a copy, so the old one has to go.
+    if (this.tool && (this.tool.item !== item || item.kind === 'container')) this.putBack();
     let model = item.group;
     if (item.kind === 'container') { model = buildContainer(CONTAINER_ORDER[item.index]); model.position.copy(item.home); this.scene.add(model); }
     this.tool = {item, model, mode, time: 0, want: new Vector3(), mouth: model.position.clone(), tilt: 0, speed: 0, far: 0, owed: 0, from: model.position.clone(), turned: model.quaternion.clone(), pouring: false};
@@ -207,6 +208,7 @@ export class Shop {
   renew(): void {
     if (this.vanish) return;
     this.pull(false);
+    if (this.tool && this.tool.mode !== 'back') this.send(this.tool);
     this.vanish = () => {
       this.treat.clear();
       this.used.toppings.clear(); this.used.sauces.clear(); this.used.flavors.clear();
@@ -264,11 +266,10 @@ export class Shop {
     machine.ring.scale.setScalar(machine.ring.scale.x + (treat.container.hold - machine.ring.scale.x) * ease(dt, 14));
 
     // Pour only when the cone is where it should be.
-    if (this.held && !this.started && this.out < .02 && Math.abs(under - this.rim) < .5 && !this.swap && this.ready) {
+    if (this.held && !this.started && this.out < .02 && Math.abs(under - this.rim) < .5 && !this.swap && this.ready && !pile.busy) {
       this.started = true;
       this.treat.crumbs.sweep();
       this.treat.sauce.sweep();
-      for (const i of this.chosen) this.used.flavors.add(i);
       pile.start();
     }
     const c = Math.cos(treat.angle), s = Math.sin(treat.angle), x = -group.position.x, z = -group.position.z;
@@ -282,6 +283,8 @@ export class Shop {
     treat.turn.scale.setScalar(Math.max(.001, pop));
 
     treat.update(dt, time, this.ground);
+    // Flavors count once they have landed, even when they change halfway.
+    if (pile.busy && pile.phase !== 'drop') for (const i of this.chosen) this.used.flavors.add(i);
     this.zones[1].position.set(group.position.x, group.position.y - 1, group.position.z);
 
     for (let i = 0; i < 2; i++) if (machine.level(i) < .06) machine.setTank(i, this.tanks[i]);
@@ -326,7 +329,7 @@ export class Shop {
       const t = Math.min(1, tool.time / .42), u = sweep(t);
       model.position.lerpVectors(tool.from, item.home, u);
       model.quaternion.slerpQuaternions(tool.turned, down.identity(), u);
-      if (t >= 1) { if (contents) contents.position.y = 0; this.events.place++; this.tool = undefined; }
+      if (t >= 1) { this.events.place++; this.putBack(); }
       return;
     }
     if (item.kind === 'container') {
