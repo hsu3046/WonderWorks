@@ -131,7 +131,16 @@ try{
       assert.ok(await page.$eval('#thermal',el=>el.scrollWidth<=el.clientWidth));
       await page.click('.view');
       assert.ok(await page.$('#orbit[aria-pressed=true]'));
+      assert.ok(await page.$('#air[hidden]'));
+      await page.click('#heat');
+      await page.click('.live');
+      // The solver starts in a worker; wait until it has preheated the rooms for a few seconds.
+      await page.waitForFunction(()=>document.querySelector('#air progress').value>3,{timeout:30000});
+      assert.ok(await page.$$eval('.air-rooms b',items=>items.length===2&&items.every(b=>{const t=parseFloat(b.textContent);return t>8&&t<30})));
+      assert.ok(await page.$eval('#air',el=>{const r=el.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth&&r.bottom<=innerHeight&&el.scrollWidth<=el.clientWidth}));
+      await page.click('[data-air=pause]');
       await page.click('#plan');
+      assert.ok(await page.$('#air[hidden]'));
       await page.click('[data-shot="8"]');
       assert.equal(await page.$eval('#caption strong', el=>el.textContent),'AIB 사무실');
       await page.click('#heat');

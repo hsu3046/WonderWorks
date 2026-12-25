@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 import { defaults, layout } from '../src/plan.ts';
-import { createSim } from './engine.cjs';
+import { createSim } from './engine.mjs';
 export const p = layout(defaults);
 const { s, W, F, Z, T, H, A, B, C, K, L, V, X, J, Y } = p;
 // Physical coordinates from the long window and the cyclorama wall.
@@ -205,6 +205,27 @@ export function setup(fans = [], h = 0.36, kw = 5.9, mode = 'base') {
     fans: fans.map((f) => ({ ...f, pos: [f.x - w / 2, f.height, f.z - l / 2] })),
   };
 }
+// Plan coordinates of a cell centre, and the two rooms whose averages the page reports.
+const inStudio = (x, z) => z < Z - 0.1 && (z < F || x < B + 1.32);
+const inOffice = (x, z) => z > Z + 0.08 && x > o.left + 0.055 && x < Y - 0.06;
+export function livingCells({ nx, ny, nz, hx, hy, hz, solid }) {
+  const studio = [],
+    office = [];
+  for (let k = 0; k < nz; k++)
+    for (let j = 0; j < ny; j++) {
+      const y = (j + 0.5) * hy;
+      if (y < 0.1 || y > 1.8) continue;
+      for (let i = 0; i < nx; i++) {
+        const c = i + nx * (j + ny * k),
+          x = ((i + 0.5) * hx) / s,
+          z = ((k + 0.5) * hz) / s;
+        if (solid[c]) continue;
+        if (inStudio(x, z)) studio.push(c);
+        else if (inOffice(x, z)) office.push(c);
+      }
+    }
+  return { studio, office };
+}
 export function run(id, seconds, h, kw = 5.9) {
   const fans = trial[id];
   if (!fans) throw Error(id);
@@ -253,8 +274,8 @@ export function run(id, seconds, h, kw = 5.9) {
     for (let i = 0; i < nx; i++) {
       const x = ((i + 0.5) * hx) / s,
         z = ((k + 0.5) * hz) / s;
-      const use = z < Z - 0.1 && (z < F || x < B + 1.32);
-      const room = z > Z + 0.08 && x > o.left + 0.055 && x < Y - 0.06;
+      const use = inStudio(x, z);
+      const room = inOffice(x, z);
       for (let j = 0; j < ny; j++) {
         const y = (j + 0.5) * hy,
           c = cell(i, j, k),

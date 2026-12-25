@@ -1,21 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 import { defaults, layout } from './plan';
 import data from './heat-data.json';
+import { heatColour } from './heat-scale';
 export type Case = (typeof data.cases)[number];
 export type Fan = Case['fans'][number];
 const p = layout(defaults);
 const { s, W, T, A, B, F, Z, C, X, J, Y, U, D, office: o } = p;
-// The same temperature always gets the same colour across all setups and heights.
-export const scale = [
-  [10, 60, 115, 161],
-  [12, 124, 182, 203],
-  [13.5, 204, 227, 216],
-  [15, 255, 232, 174],
-  [17, 251, 161, 95],
-  [21, 223, 94, 51],
-  [30, 139, 44, 48],
-];
-export const ramp = scale.map(([t, ...rgb]) => 'rgb(' + rgb.join(',') + ') ' + (t - 10) * 5 + '%').join(',');
 function temperature(values: Case['fields'][number]) {
   const { nx, nz } = data;
   const c = document.createElement('canvas');
@@ -25,12 +15,7 @@ function temperature(values: Case['fields'][number]) {
     pixels = ctx.createImageData(nx, nz);
   values.forEach((value, i) => {
     if (value === null) return;
-    const t = Math.max(10, Math.min(value / 10, 30));
-    const end = scale.findIndex((a, k) => k > 0 && a[0] >= t);
-    const a = scale[end - 1],
-      b = scale[end],
-      f = (t - a[0]) / (b[0] - a[0]);
-    for (let j = 1; j <= 3; j++) pixels.data[i * 4 + j - 1] = a[j] * (1 - f) + b[j] * f;
+    pixels.data.set(heatColour(value / 10), i * 4);
     pixels.data[i * 4 + 3] = 255;
   });
   ctx.putImageData(pixels, 0, 0);

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createSim } from '../thermal/engine.cjs';
+import { createSim } from '../thermal/engine.mjs';
 import { setup, trial } from '../thermal/studio.mjs';
 import { readFileSync } from 'node:fs';
 

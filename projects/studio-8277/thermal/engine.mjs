@@ -13,11 +13,10 @@
    - 선풍기/서큘레이터: 액추에이터 디스크 (운동량 플럭스 보존)
    - 침기: 환기횟수(ACH) 균일 냉각
    ============================================================ */
-(function (root) {
   const RHO = 1.2, CP = 1005, G = 9.81, NU_MOL = 1.5e-5, ALPHA_MOL = 2.2e-5;
   const CS = 0.17, PRT = 0.85;
 
-  function createSim(cfg) {
+  export function createSim(cfg) {
     const h = cfg.h, W = cfg.W, L = cfg.L, H = cfg.H;
     const nx = Math.round(W / h), ny = Math.round(H / h), nz = Math.round(L / h);
     const hx = W / nx, hy = H / ny, hz = L / nz;           // 거의 같은 값, 보존을 위해 각각 사용
@@ -574,7 +573,3 @@
       step, metrics, sampleT, sampleVel, setFans, get time() { return time; }, cfg, acState, bf,
     };
   }
-
-  /* ---------- ISO 7730 PMV / PPD ---------- */
-  module.exports={createSim};
-})();
