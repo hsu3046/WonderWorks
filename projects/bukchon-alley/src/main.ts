@@ -41,7 +41,9 @@ async function start() {
     e.preventDefault();
     stop('The graphics connection was lost. Reload the page to go on.');
   });
-  if (!renderer.extensions.has('EXT_color_buffer_float')) throw new Error('This device cannot draw into a wide-range picture.');
+  // Every wide-range picture here is made of half floats, so either extension will do.
+  if (!['EXT_color_buffer_float', 'EXT_color_buffer_half_float'].some((name) => renderer.extensions.has(name)))
+    throw new Error('This device cannot draw into a wide-range picture.');
   renderer.toneMapping = NoToneMapping;
   // Every pass covers the whole picture, so clearing colours first would be wasted.
   renderer.info.autoReset = false;
@@ -52,6 +54,8 @@ async function start() {
   const { scene, mirror, pixels, walk } = await buildWorld(renderer, render.samples, Math.min(innerWidth, innerHeight) <= 650, (share) => {
     if (!stopped) status.textContent = share < 1 ? `Loading the lane… ${Math.round(share * 100)}%` : 'Lighting the lane…';
   });
+  // The graphics connection can be lost while the files are on their way.
+  if (stopped) return;
 
   let x = 0,
     z = 0,
@@ -347,6 +351,7 @@ async function start() {
   setMinutes(Number.isFinite(minutes) ? clamp(minutes, FIRST, LAST) : DUSK);
   aim();
   await render.prepare(scene);
+  if (stopped) return;
   // Twice, so that windows in the picture mirror something too.
   mirror.now();
   mirror.now();

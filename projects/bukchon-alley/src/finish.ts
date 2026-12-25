@@ -20,7 +20,7 @@ import {
   type Scene,
   type WebGLRenderer,
 } from 'three';
-import { edgeSamples, warm } from '../../shared/runtime/quality';
+import { samplesFor, warm } from '../../shared/runtime/quality';
 import { light } from './light';
 
 const vertexShader = /* glsl */ `
@@ -167,8 +167,8 @@ const STEPS = 6;
 
 export function darkroom(renderer: WebGLRenderer, camera: PerspectiveCamera) {
   // Bare twigs, wires and creepers are thinner than a pixel. Without samples they break into dots,
-  // on a phone too, so the width that would switch the samples off there is left out.
-  const samples = edgeSamples(renderer, Infinity);
+  // on a phone too, so every screen gets as many as the device has for this format.
+  const samples = samplesFor(renderer, 'RGBA16F');
   const frame = new WebGLRenderTarget(1, 1, {
     type: HalfFloatType,
     samples,
