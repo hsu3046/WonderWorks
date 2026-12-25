@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
-import lockInYouth from '../../lock-in-youth/work.ts';
 import studio8277 from '../../studio-8277/work.ts';
 import aquarium from '../../aquarium/work.ts';
 import quarksToCosmos from '../../quarks-to-cosmos/work.ts';
@@ -20,7 +19,7 @@ type Entry = Pick<Work,'id'|'title'|'description'|'subtitle'|'color'|'year'|'lic
 
 // Import a reviewed project's work.ts here and append it to this ordered list.
 // Draft folders are never globbed by the browser, bundler or source exporter.
-const entries:Entry[]=[lockInYouth,aquarium,studio8277,quarksToCosmos,softServe,moonlitRiver,fogMountain,bukchonAlley];
+const entries:Entry[]=[aquarium,studio8277,quarksToCosmos,softServe,moonlitRiver,fogMountain,bukchonAlley];
 
 export function published(offset:number):Work[]{
   // Numbers may be reserved by a work that has not opened yet.

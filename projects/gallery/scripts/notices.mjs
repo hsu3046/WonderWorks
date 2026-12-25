@@ -27,7 +27,6 @@ const records=[
   ['Koi Pond · textures','pond/public/textures/ATTRIBUTION.md'],
   ['Flying Squirrel · scenery','skyglider/public/assets/ATTRIBUTION.md'],
   ['Gyeongbokgung in 1889','gyeongbokgung/SOURCE_NOTICE.md'],
-  ['Night Pop-Up in Seongsu','lock-in-youth/README.md','## Street imagery'],
   ['Studio 8277','studio-8277/SOURCE_NOTICE.md'],
   ['From Quarks to the Cosmos','quarks-to-cosmos/SOURCE_NOTICE.md'],
   ['Soft Serve','soft-serve/SOURCE_NOTICE.md'],

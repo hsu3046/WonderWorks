@@ -126,28 +126,6 @@ export async function direct(id,page,wait){
    for(let n=1;n<=20;n++)at(26+n*.1,input,'#melt',n*3);
    break;
  }
- case 'lock-in-youth': {
-   await page.waitForSelector('output[hidden]',{timeout:60000});
-   // Compile each room's materials before capture. Use clean cuts between stops.
-   await hide('#veil');
-   await press('h');
-   for(const i of [2,4,5,6,7,8,9,0]){
-     await click('aside button',i);
-     await page.waitForFunction(i=>document.querySelectorAll('aside button')[i].getAttribute('aria-current')==='true',{},i);
-     await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
-   }
-   await wait(800);
-   // Use the tour's camera controls, including stop 05A between the two rooms.
-   move(.2,540,390,62,6,3000);
-   at(3.6,press,'3');move(4.2,610,400,-70,-10,2800);
-   at(7.4,press,'5');move(8.2,600,400,36,5,2400);
-   select(11,'aside button',5);move(11.9,600,400,-17,0,2400);
-   at(14.9,press,'6');move(15.6,600,400,-86,-8,2700);
-   at(18.6,press,'7');move(19.3,605,405,52,4,2300);
-   at(22,press,'8');move(22.8,610,400,-14,0,2600);
-   at(25.8,press,'9');move(26.5,610,400,-85,-15,3100);
-   break;
- }
  case 'aquarium': {
    await page.waitForSelector('#tank-controls:not([hidden])',{timeout:60000});
    await hide('#tank-controls,#status');

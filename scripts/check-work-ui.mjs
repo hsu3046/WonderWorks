@@ -24,7 +24,6 @@ try{
     const passive=['watershed','kyoto','canopy','koenji','last-train','abduction','quarantine','gyeongbokgung','shabon','afterglow','whiteout','christmas','skyglider','cocoon','membrane','studio-8277','quarks-to-cosmos','soft-serve'].includes(id);
     if(width===1200){
      await page.goto('http://127.0.0.1:'+port+path,{waitUntil:'domcontentloaded',timeout:60000});
-     if(id==='lock-in-youth')await page.waitForSelector('output[hidden]',{timeout:60000});
      if(id==='aquarium')await page.waitForSelector('#tank-controls:not([hidden])',{timeout:60000});
      if(id==='golden-temple')await page.waitForFunction(()=>window.__READY&&document.querySelector('#controls button'),{timeout:180000});
      if(['harbor','shabon','skyglider','ocean'].includes(id))await page.waitForFunction(()=>document.getElementById('loading')?.hidden||!!document.querySelector('[data-ww-mode=recording] video'),{timeout:60000});
@@ -197,14 +196,8 @@ try{
     if(['aquarium','crawler'].includes(id)){
       assert.doesNotMatch(await page.$eval('#ww-guide',el=>el.innerText),/[가-힣]/u,'Settings should default to English');
     }
-    if(['pond','aquarium','lightning','commerce-globe','lock-in-youth','foliage','harbor'].includes(id)){
+    if(['pond','aquarium','lightning','commerce-globe','foliage','harbor'].includes(id)){
       assert.equal(await page.$('#ww-actions [data-action]'),null,'Unexpected utility action');
-    }
-    if(id==='lock-in-youth'){
-      assert.ok(await page.$('#ww-actions #day'));
-      assert.equal(await page.$('#prev,#next,#download'),null);
-      assert.ok(await page.$$eval('#ww-guide aside button',buttons=>buttons.length===17 &&
-        buttons.every(b=>b.scrollWidth<=b.clientWidth+1 && Math.abs(b.offsetWidth-buttons[0].offsetWidth)<=1)));
     }
     if(id==='lightning'){
       assert.equal(await page.$('[data-ground],[data-time]'),null);

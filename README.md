@@ -76,7 +76,6 @@ A beautiful animation often leaves you wondering how it works. Wonderworks turns
 | Chroma in Motion | Remix continuously morphing shapes | Parametric geometry, GLSL, procedural motion, Web Audio |
 | A Wish in Every Fold | Fold and inspect a paper crane in 52 steps | Three.js, TypeScript, origami geometry |
 | Letters in a Box | Stamp a letter and reopen it in a local letterbox | SVG, browser storage |
-| [Night Pop-Up in Seongsu](docs/LOCK-IN-YOUTH.md) | Walk through a Seongsu pop-up and inspect its lighting and glass displays from 17 viewpoints | Three.js, WebGL 2, GLSL |
 | Mixtape | Turn a translucent holographic cassette and watch the reels rewind | Three.js, original GLSL, physical materials |
 | The Listening Shelf | Leaf through 100 classic records | Hinged cases, iridescent discs, Web Audio |
 | [Studio 8277](projects/studio-8277/README.md) | Explore a photo studio and its office across 40 winter heating setups | Three.js, WebGL 2, thermal simulation |

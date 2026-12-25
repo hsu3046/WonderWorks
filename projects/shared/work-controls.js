@@ -173,8 +173,6 @@ const compact = {
 };
 const observed=new WeakSet();
 function bind(button) {
-  // Tour navigation already includes inline SVG arrows.
-  if(work==='lock-in-youth' && button.closest('nav'))return;
   // Studio navigation and zoom already supply their own icons and labels.
   if(work==='studio-8277' && button.closest('#studio-toolbar'))return;
   // This journey draws its own transport icons.

@@ -6,7 +6,6 @@ body[data-ww-work=harbor] :is(header.hud,footer.hud),
 body[data-ww-work=skyglider] #ui :is(header,footer,.place,.flight-actions,.flight-progress,.tools,.telemetry),
 body[data-ww-work=foliage] #app :is(header,.botanical,.year-label,footer),
 body[data-ww-work=shabon] :is(#snd,#menuBtn),
-body[data-ww-work=lock-in-youth] #tools,
 body[data-ww-work=golden-temple]>:is(#controls,#hud),
 body[data-ww-work] #chrome header :is(#number,#byline),
 body.ww-studio :is(body>header,#app>header,.world-bottom,.scene-caption,.specimen,.collection-caption,.card-caption,.stage-top,.stage-bottom,.desk-footer,.vertical,.reader-metadata,.reader-end,.scene-label,.browser-bar),
@@ -51,8 +50,6 @@ body[data-ww-work=lightning] #ww-guide #strike {height:38px;padding:6px 12px}
 body[data-ww-work=lightning] #ww-guide #strike :is(span,kbd) {display:none}
 body[data-ww-work=tension] #ww-guide #controls button {width:100%}
 body[data-ww-work=lightning] #ww-guide .instruments button {width:auto;height:auto;min-width:0}
-body[data-ww-work=lock-in-youth] #ww-guide aside {display:grid;grid-template-columns:minmax(0,1fr);gap:6px}
-body[data-ww-work=lock-in-youth] #ww-guide aside button {white-space:normal}
 body[data-ww-work=gyeongbokgung] #stage {display:block;width:100%;height:100dvh;max-width:none;margin:0;padding:0}
 body[data-ww-work=gyeongbokgung] video#film {width:100%;height:100%;object-fit:contain}
 body.ww-studio :is(main,.workspace,.world,.app-shell,#app,.studio:not(aside)) {grid-template-columns:minmax(0,1fr);max-width:none}
@@ -228,8 +225,7 @@ body[data-ww-work=dearly] #ww-guide {transform:none}
 body[data-ww-work=dearly] #ww-guide #letter-form .send-area:not([hidden]) {padding-top:18px}
 body[data-ww-work=pendulum] #ww-guide .ww-cathedral {--range-color:var(--ww-accent);accent-color:var(--ww-accent)}
 
-body:is([data-ww-work=whiteout],[data-ww-work=cocoon],[data-ww-work=membrane],[data-ww-work=commerce-globe]) #chrome footer,
-body[data-ww-work=lock-in-youth]>nav {display:none!important}
+body:is([data-ww-work=whiteout],[data-ww-work=cocoon],[data-ww-work=membrane],[data-ww-work=commerce-globe]) #chrome footer {display:none!important}
 body[data-ww-work=lightning] #ww-guide .ww-scene #strike {width:100%;flex:1 0 100%;justify-content:center}
 body:is([data-ww-work=pond],[data-ww-work=moonlit-river],[data-ww-work=fog-mountain]) #ww-guide .ww-scene nav[aria-label="Camera viewpoints"]:not([hidden]) {display:grid!important;order:-1;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}
 body:is([data-ww-work=pond],[data-ww-work=moonlit-river],[data-ww-work=fog-mountain]) #ww-guide .ww-scene nav button {width:100%;justify-content:center;padding-inline:6px;min-width:0}
@@ -240,9 +236,6 @@ body[data-ww-work=foliage] #ww-guide .ww-scene :is(nav,.season-ticks,.weather-op
 }
 body[data-ww-work=foliage] #ww-guide .ww-scene nav button {flex-basis:115px}
 body[data-ww-work=foliage] #ww-guide .ww-scene .season-ticks button {flex-basis:60px}
-body[data-ww-work=lock-in-youth] #ww-guide .ww-scene aside button {width:100%;justify-content:flex-start;white-space:normal}
-body[data-ww-work=lock-in-youth] #ww-guide #ww-actions #day {display:flex;align-items:center;justify-content:center;border-radius:50%;padding:0}
-body[data-ww-work=lock-in-youth] #ww-guide #day svg {width:19px;height:19px}
 body[data-ww-work] #ww-guide .ww-jelly :is(.tools,.minor-actions) {display:flex;gap:8px;background:none;box-shadow:none;border:0;padding:0}
 body[data-ww-work] #ww-guide .ww-jelly :is(.tools button,#mesh,#nudge) {flex:1 1 0;display:flex;align-items:center;justify-content:center;gap:8px;min-height:40px;width:100%;box-shadow:none}
 body[data-ww-work] #ww-guide .ww-jelly :is(.tools button,#mesh)[aria-pressed=true] {background:#ffe6d4;color:#241e1b;outline:none}

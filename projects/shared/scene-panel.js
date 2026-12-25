@@ -11,7 +11,6 @@ const layouts={
   'bukchon-alley':['#settings'],
   foliage:['.botanical nav','.console'],
   'golden-temple':['#controls'],
-  'lock-in-youth':['body>aside'],
   'cd-collection':['#browse','#controls'],
   tension:['#readout','#controls'],
   quarantine:['#controls'],
@@ -97,10 +96,6 @@ export function mountPanel(work,guide){
   if(['aquarium','prism','bloom','pendulum','dearly','chroma','foil','origami'].includes(work)){
     guide.classList.add('ww-wide');
   }
-  if(work==='lock-in-youth'){
-    const day=document.querySelector('#day');
-    guide.querySelector('[data-ww-close]').before(day);
-  }
   const selectors=layouts[work];
   if(!selectors)return;
   const panel=document.createElement('div');
@@ -138,13 +133,12 @@ export function mountPanel(work,guide){
     if(work==='aquarium'&&panel.querySelector('#panel[hidden]')){
       panel.querySelector('#tabs:not([hidden]) button')?.click();
     }
-    if(work==='lock-in-youth')panel.querySelector('aside').hidden=false;
     if(['pond','harbor','moonlit-river','fog-mountain'].includes(work))panel.querySelector('#settings').hidden=false;
   });
   panel.addEventListener('click',event=>{
     const button=event.target.closest('button');
     if(!button)return;
-    if(button.matches('[data-act=restart]')||work==='lock-in-youth'&&button.closest('aside'))guide.close();
+    if(button.matches('[data-act=restart]'))guide.close();
     if(button.matches('#strike,#browse,#transform,#toggle-card,#write-tab,#box-tab,[data-view],[data-camera],[data-chart]'))guide.close();
   });
 }

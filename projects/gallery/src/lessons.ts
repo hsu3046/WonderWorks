@@ -364,15 +364,6 @@ export const lessons: Record<string, Lesson> = {
     remix: "Add a street lamp with a color of its own as a third layer. Give it a switch and let it flicker for a moment when it comes on.",
     check: "Move the slider to both ends. Shadows under the eaves stay in place, windows take over as the light in the lane, and the frame rate does not change.",
   },
-  "lock-in-youth": {
-    files: [["src/optics.ts", "aperture"], ["src/glazing.ts", "reflectThroughGlass"]],
-    question: "How do I light a storefront at dusk?",
-    principle: "The warm storefront pairs physical glass with a small additive shader halo. Both the lens and its halo share a pivot as the camera moves.",
-    build: "Model a street corner in Three.js with a recessed shop, glass panels and a glowing interior. Use MeshPhysicalMaterial for glazing. Place a GLSL additive halo at each lamp pivot with depth testing on and depth writes off. On tap, ease the camera from the street to the entrance.",
-    refine: "Compare the lamp center and its glow from both viewpoints. Keep the flare on the optical axis, reduce bloom on the sign and check for light leaking through walls.",
-    remix: "Add a rainy twilight preset with darker paving and a long soft reflection. Keep the shop interior visible through the glass.",
-    check: "Move between views. The doorway stays readable and each halo stays on its lamp.",
-  },
   "cassette": {
     files: [["src/viewer.ts", "stepReels"], ["src/holo.ts", "labelFragment"]],
     question: "How do I animate the reels of a cassette?",
