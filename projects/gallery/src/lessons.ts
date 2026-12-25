@@ -328,6 +328,15 @@ export const lessons: Record<string, Lesson> = {
     remix: "Add a fifth stop with an object of your own. Look up its real size, label the source and let the ruler place it in order.",
     check: "Zoom in, then back out. Neighboring scenes match in size while they fade, and the scale bar agrees with both.",
   },
+  "soft-serve": {
+    files: [["src/pile.ts", "Pile"], ["src/field.ts", "Field"]],
+    question: "How do I stack a swirl of soft serve?",
+    principle: "The swirl is a single strand made of rings. Each new ring lands on whatever lies below it, so the path of the hand becomes the shape.",
+    build: "Build a soft serve nozzle and a cone in Three.js. While a button is held, add a ring every 0.15 units along a strand. Let the pointer move the cone, and place each ring at the height of the ice cream already below it. Keep the finished shape in a 64 × 88 × 64 distance field so one lookup finds the surface. Give the strand a star-shaped cross-section drawn with 96 points and twist it slowly. Drop sprinkles from a jar, slide them down the slope of the field and stop them where they touch.",
+    refine: "Compare a careful swirl with one stacked to the left. Find the center of the weight above the rim and bend the whole shape toward it. Simulate everything in the upright shape and bend only the picture, using the same formula in the shader and in the pointer test.",
+    remix: "Let a tap take a bite. Subtract a sphere from the distance field, hide the strand inside it and cap the hole with a rough surface marked by teeth.",
+    check: "Pour while moving in a small circle, then pour again while leaning to one side. The first swirl stands and the second tilts. Sprinkles rest in the grooves without floating.",
+  },
   "moonlit-river": {
     files: [["../shared/runtime/flow.ts", "Flow"], ["src/river.ts", "River"]],
     question: "How do I make a river flow around rocks?",

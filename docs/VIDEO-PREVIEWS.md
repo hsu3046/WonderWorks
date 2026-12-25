@@ -58,6 +58,7 @@ ffmpeg -i input.mp4 -an -c:v libx264 -preset fast -crf 22 -maxrate 2650k -bufsiz
 | `membrane` | 5.4 | 세포막을 당겨 터뜨리고 다시 생성 |
 | `tension` | 5.4 | 네 가지 빛에서 거미줄을 당기고 끊기 |
 | `quarks-to-cosmos` | 신규 | 지구에서 양성자까지 내려갔다가 우주에서 가장 오래된 빛까지 물러나기 |
+| `soft-serve` | 신규 | 콘을 움직이며 뽑고 토핑과 소스를 얹은 뒤 포스터에서 돌리고 베어 물기 |
 | `moonlit-river` | 신규 | 물을 젓고 바위를 옮긴 뒤 여울과 강가, 달을 둘러보기 |
 | `fog-mountain` | 신규 | 언덕에서 안개를 가르고, 해를 마주 본 뒤 소나무 사이로 안개 높이기 |
 
