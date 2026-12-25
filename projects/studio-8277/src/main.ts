@@ -1,5 +1,6 @@
 import './style.css';
 import { heating } from './heat';
+import { liveAir } from './live';
 import * as T from 'three';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
 import { create } from './space';
@@ -154,20 +155,49 @@ p.stops.forEach(([name], i) => {
   el('shots').append(b);
 });
 let officePreview = false;
-const heater = heating(el('thermal'), (focus) => {
-  officePreview = focus !== 'studio';
-  setMode('orbit');
-  // Look from the doorway for low fans so the rear wall cannot hide them.
-  const angles = {
-    window: [Math.PI, 1.15, 1],
-    seat: [0, 1.49, 1],
-    studio: [1.48, 1.21, 1.27],
-  };
-  [yaw, pitch, zoom] = angles[focus];
-  heater.preview.visible = true;
-});
+const air = liveAir(scene, el('air'));
+const airAngle = (office: boolean) => (office ? [2.25, 1.02, 0.86] : [0.98, 0.8, 1.02]);
+const heater = heating(
+  el('thermal'),
+  (focus) => {
+    officePreview = focus !== 'studio';
+    setMode('orbit');
+    // Look from the doorway for low fans so the rear wall cannot hide them.
+    const angles = {
+      window: [Math.PI, 1.15, 1],
+      seat: [0, 1.49, 1],
+      studio: [1.48, 1.21, 1.27],
+    };
+    [yaw, pitch, zoom] = angles[focus];
+    heater.preview.visible = true;
+  },
+  (id, name, office) => {
+    officePreview = office;
+    setMode('orbit');
+    [yaw, pitch, zoom] = airAngle(office);
+    heater.preview.visible = true;
+    air.start(id, name, office);
+    darken(true);
+  },
+);
+// The studio is white, so the live view turns its lights down until the air glows.
+const lampLevel = new WeakMap<T.Material, number>();
+function darken(on: boolean) {
+  document.body.classList.toggle('airflow', on);
+  sun.intensity = on ? 0.1 : 0.93;
+  sky.intensity = on ? 0.2 : 2.57;
+  model.root.traverse((o) => {
+    if (!(o instanceof T.Mesh) || !o.material.emissive) return;
+    const level = lampLevel.get(o.material) ?? o.material.emissiveIntensity;
+    lampLevel.set(o.material, level);
+    o.material.emissiveIntensity = on ? level * 0.07 : level;
+  });
+  if (on) scene.background = new T.Color(0x0d1216);
+}
 function setMode(next: string) {
   cancel();
+  air.stop();
+  darken(false);
   if (next === 'orbit') {
     yaw = 2.58;
     pitch = 0.997;
@@ -223,8 +253,10 @@ function render() {
     axo.position.setFromSphericalCoords(45, half - pitch, yaw).add(center);
     axo.lookAt(center);
     const f = r * Math.max(1.16 / eye.aspect, 1.12);
-    axo.top = f;
-    axo.bottom = -f;
+    // The live panel covers the foot of the screen, so the model sits above it.
+    const lift = air.active ? f * 0.13 : 0;
+    axo.top = f - lift;
+    axo.bottom = -f - lift;
     axo.right = f * eye.aspect;
     axo.left = -axo.right;
     axo.updateProjectionMatrix();
@@ -278,6 +310,7 @@ function tick(now: number) {
     move(delta.x, delta.z);
     if (dist < 0.02 || old.distanceTo(eye.position) < 0.0001) destination = null;
   }
+  if (air.move(dt)) dirty = true;
   if (dirty) render();
   requestAnimationFrame(tick);
 }
@@ -400,7 +433,13 @@ el('full').onclick = async () => {
 };
 el('prev').onclick = () => choose(index - 1);
 el('next').onclick = () => choose(index + 1);
-el('reset').onclick = () => (mode === 'walk' ? choose() : setMode(mode));
+el('reset').onclick = () => {
+  if (air.active) {
+    [yaw, pitch, zoom] = airAngle(officePreview);
+    dirty = true;
+  } else if (mode === 'walk') choose();
+  else setMode(mode);
+};
 el('minus').onclick = () => magnify(1 / 1.15);
 el('plus').onclick = () => magnify(1.15);
 el('help').onclick = () => {

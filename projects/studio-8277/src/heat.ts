@@ -2,7 +2,8 @@
 import './heat.css';
 import { Group } from 'three';
 import data from './heat-data.json';
-import { heatMap, ramp, type Fan } from './heat-map';
+import { heatMap, type Fan } from './heat-map';
+import { ramp } from './heat-scale';
 import { previewFans } from './fan';
 
 const find = (id: string) => data.cases.find((item) => item.id === id)!;
@@ -78,6 +79,11 @@ const alternatives: Record<string, string>[] = [
     winterThree: '창 60° 포함 + 단열·틈새',
   },
 ];
+const names: Record<string, string> = Object.assign({}, ...alternatives, roomOptions, {
+  officeLow: '사무실 창가 25㎝',
+  officeHigh: '사무실 창가 70㎝',
+  officeStand: '사무실 선풍기',
+});
 const methods: Record<string, string> = {
   base: '촬영장 천장형 2대와 사무실 벽걸이 1대를 켜고 커튼을 열었습니다.',
   officeOff: '사무실 벽걸이를 끄고 촬영장 천장형 두 대만 켰습니다.',
@@ -86,7 +92,11 @@ const methods: Record<string, string> = {
   blinds: '단열 커튼 등으로 창의 열저항을 높였다고 가정했습니다.',
   winter: '창 단열과 창틀·문틈 외풍 보완을 함께 적용했습니다.',
 };
-export function heating(root: HTMLElement, view: (focus: 'studio' | 'window' | 'seat') => void) {
+export function heating(
+  root: HTMLElement,
+  view: (focus: 'studio' | 'window' | 'seat') => void,
+  live: (id: string, name: string, office: boolean) => void,
+) {
   const preview = new Group();
   let room = new URLSearchParams(location.search).get('heat') === 'office';
   let selected = room ? 'officeStand' : main[2],
@@ -104,7 +114,8 @@ export function heating(root: HTMLElement, view: (focus: 'studio' | 'window' | '
  <h1>서큘레이터 배치</h1>
  <div class="counts" role="group" aria-label="팬 배치"></div>
  <div class="decision" aria-live="polite"></div>
- <div class="utility"><button class="view">3D 모형에서 보기　↗</button><button class="best">기본 추천으로</button></div>
+ <button class="live">실시간 대류 보기</button>
+ <div class="utility"><button class="view">팬 위치 보기　↗</button><button class="best">기본 추천으로</button></div>
  <button class="warmest" data-case="${studioBest.id}"></button>
  <div class="different" hidden>입력한 치수와 달라 기본 도면의 난방 결과만 표시합니다.</div>
  <details class="other"><summary>다른 위치와 난방 방법 비교</summary><div class="choices"></div></details>
@@ -114,6 +125,7 @@ export function heating(root: HTMLElement, view: (focus: 'studio' | 'window' | '
  <p>실외 3°C, 시작 14°C, 천장 3.2m 기준입니다. 약 30cm 격자로 10분간 계산한 마지막 3분의 평균입니다. 생활 높이는 선택한 공간의 바닥 위 0.1~1.8m입니다.</p>
  <p>서큘레이터는 지름 25cm에 토출 4m/s, 선풍기는 35cm에 2.5m/s로 가정했습니다. 높이는 바닥에서 팬 중심까지, 각도는 수평에서 위로 잽니다. 3D 화살표는 토출 방향입니다.</p>
  <p>기본 도면에서 40개 조합을 미리 계산한 결과로, 치수를 바꿔도 다시 계산되지 않습니다. 창 단열·외풍·히터 세기에 따라 순위가 바뀔 수 있습니다. 소수점 차이보다 변화 방향을 보세요. 실제 실온이나 전기료 절감률을 뜻하지 않습니다.</p>
+ <p>‘실시간 대류 보기’는 고른 배치를 같은 방정식으로 이 기기에서 처음부터 풉니다. 화면의 온도는 그 순간의 값이라 위의 3분 평균과 조금 다릅니다. 휴대폰과 태블릿은 약 36cm 격자를 씁니다.</p>
  </details>
  <div class="assumptions">10분 예열 · 실외 3°C · 천장 3.2m · 기본 도면 추정치</div>
  </div></div>`;
@@ -131,11 +143,12 @@ export function heating(root: HTMLElement, view: (focus: 'studio' | 'window' | '
     q('.other').removeAttribute('open');
   }
   switchZone();
+  const inOffice = (fans: Fan[]) => room && fans.every((f) => f.site === 'office' || f.site === 'seat');
   function draw() {
     const item = find(selected);
     const { fans, summary: a } = item;
     const n = fans.length;
-    const focus = room && fans.every((f) => f.site === 'office' || f.site === 'seat');
+    const focus = inOffice(fans);
     const metric = room ? 'office' : 'all';
     const compare = (id: string) => diff(find(id).summary[metric], baseline[metric]);
     const stand = fans.filter((f) => f.type === 'stand').length;
@@ -187,6 +200,7 @@ export function heating(root: HTMLElement, view: (focus: 'studio' | 'window' | '
         button.querySelector('small')!.textContent = current.id === 'base' ? '기준' : compare(current.id);
       });
     q('.view').hidden = !n || !q('.different').hidden;
+    q('.live').hidden = !q('.different').hidden;
     root
       .querySelectorAll<HTMLElement>('[data-case]')
       .forEach((el) =>
@@ -206,6 +220,12 @@ export function heating(root: HTMLElement, view: (focus: 'studio' | 'window' | '
       const { fans } = find(selected);
       previewFans(preview, fans);
       view(room && fans.length === 1 ? (fans[0].site === 'office' ? 'window' : 'seat') : 'studio');
+      return;
+    }
+    if (target.matches('.live')) {
+      const { fans } = find(selected);
+      previewFans(preview, fans, false);
+      live(selected, names[selected], inOffice(fans));
       return;
     }
     if (target.dataset.layer) layer = Number(target.dataset.layer);

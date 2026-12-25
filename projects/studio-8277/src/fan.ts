@@ -3,7 +3,7 @@ import * as T from 'three';
 import type { Fan } from './heat-map';
 
 // Markers live outside the architectural model so exports keep the original furniture.
-export function previewFans(group: T.Group, fans: Fan[]) {
+export function previewFans(group: T.Group, fans: Fan[], guide = true) {
   group.traverse((o) => {
     if (o instanceof T.Mesh) {
       o.geometry.dispose();
@@ -40,8 +40,11 @@ export function previewFans(group: T.Group, fans: Fan[]) {
       head.add(spoke);
     }
     // Dashed guide shows just the outlet axis, not the solved air trajectories.
-    for (let i = 0; i < 5; i++) disc(head, 0.038, 0.185, 0.33 + i * 0.277, mint);
-    disc(head, 0.16, 0.34, 1.73, mint, 0);
+    // The live view leaves it out because the dust shows where the air really goes.
+    if (guide) {
+      for (let i = 0; i < 5; i++) disc(head, 0.038, 0.185, 0.33 + i * 0.277, mint);
+      disc(head, 0.16, 0.34, 1.73, mint, 0);
+    }
     disc(body, 0.27, 0.01, 0.009, mint);
   }
 }

@@ -498,6 +498,10 @@ body[data-ww-work="studio-8277"]:not(.inside) :is(#ww-brand,#ww-title,#ww-back,.
   color:#30322f;
   text-shadow:0 1px 4px #fff9;
 }
+body[data-ww-work="studio-8277"].airflow:not(.inside) :is(#ww-brand,#ww-title,#ww-back,.ww-step) {
+  color:#fff;
+  text-shadow:0 1px 4px #0009;
+}
 body[data-ww-work="studio-8277"]:has(#studio-toolbar[hidden]) #ww-signature {display:none}
 @media(max-width:740px) and (min-height:551px), (max-width:550px) and (orientation:portrait) {
   body[data-ww-work="studio-8277"] nav {top:88px}
