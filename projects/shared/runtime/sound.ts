@@ -250,6 +250,8 @@ export function createSound<S>(button: HTMLButtonElement, compose: (mixer: Mixer
       await context.resume();
       // The visitor may have changed their mind while the device was waking.
       if (!on || resting || quiet()) return;
+      // Or changed it twice: then an earlier call has come this far too, and its watch must not stay behind.
+      clearInterval(watch);
       master.gain.setTargetAtTime(volume, context.currentTime, .12);
       watch = window.setInterval(() => {
         // A paused scene may simply stop drawing, so nothing tells its sound to stop.
