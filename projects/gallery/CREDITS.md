@@ -45,3 +45,5 @@ Titles link to source folders. Inspiration credits identify visual references. O
 | [Studio 8277](../studio-8277/) | Web simulation by [AIB Inc.](https://www.aib.vote/) | [Notes](../studio-8277/SOURCE_NOTICE.md) |
 | [From Quarks to the Cosmos](../quarks-to-cosmos/) | Original code by [AIB Inc.](https://www.aib.vote/) | [Notes](../quarks-to-cosmos/SOURCE_NOTICE.md) |
 | [Soft Serve](../soft-serve/) | Inspired by [Hakan Ertan (@hakan_ertann)](https://x.com/hakan_ertann) | [Notes](../soft-serve/SOURCE_NOTICE.md) |
+| [Moonlit River](../moonlit-river/) | Inspired by [@sunset_evm](https://x.com/sunset_evm) | [Notes](../moonlit-river/SOURCE_NOTICE.md) |
+| [Mountain Fog](../fog-mountain/) | Inspired by [@sunset_evm](https://x.com/sunset_evm) | [Notes](../fog-mountain/SOURCE_NOTICE.md) |

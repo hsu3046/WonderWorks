@@ -279,6 +279,23 @@ export async function direct(id,page,wait){
    select(11,'[data-camera=pier]');select(16,'[data-weather=moon]');
    select(17,'[data-camera=drift]');select(22,'[data-weather=dawn]');
    select(23,'[data-camera=overview]');break;
+ case 'moonlit-river':
+   await ready();await hide('#ui,#ww-sound,#ww-signature,#ww-signature *');
+   // Stir the calm water, push a boulder into the current, then visit the other views.
+   move(.8,190,570,300,-130,2300);move(3.4,500,470,-290,60,2200);
+   move(6.3,772,296,-150,50,2600);
+   select(10,'[data-view=rapids]');at(12.5,input,'#current',150);
+   select(16,'[data-view=bank]');at(17.5,input,'#wind',9);
+   select(22,'[data-view=moon]');for(let i=0;i<70;i++)at(24+i*.05,input,'#height',37-i*.32);
+   break;
+ case 'fog-mountain':
+   await ready();await hide('#ui,#ww-sound,#ww-signature,#ww-signature *');
+   // Part the fog from the hilltop, meet the sun at its edge, then raise it round the pines.
+   move(.9,240,440,430,-60,2500);move(3.7,690,360,-420,60,2600);
+   select(7.6,'[data-view=shore]');for(let i=0;i<90;i++)at(9.6+i*.05,input,'#hour',7+i*.012);
+   select(15,'[data-view=pines]');for(let i=0;i<60;i++)at(16.6+i*.05,input,'#level',30+i*.12);
+   select(22,'[data-view=high]');at(23.5,input,'#wind',9);
+   break;
  case 'pond':
    await ready();await wait(4300);await hide('#ui,#notice');
    select(3,'[data-view=waterline]');select(8,'[data-view=dive]');

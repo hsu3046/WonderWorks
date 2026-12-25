@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#12171b">
+  <meta name="description" content="Morning fog in a mountain glen. It pools in the hollows, flows round the hills and lets the low sun through.">
+  <title>Mountain Fog · Wonderworks</title>
+  <link rel="icon" href="data:,">
+  <style>html,body{margin:0;background:#12171b;color:#e9edf0}</style>
+  <link rel="stylesheet" href="./src/style.css">
+</head>
+<body>
+  <canvas id="world" tabindex="0" aria-label="A mountain glen filled with fog. Drag the fog to part it, drag the hills to look around, scroll or pinch to come closer."></canvas>
+  <div id="ui" hidden>
+    <p id="hint">Drag the fog to part it, or drag the hills to look around</p>
+    <nav aria-label="Camera viewpoints"></nav>
+    <footer>
+      <button id="settings-toggle" type="button" aria-expanded="false" aria-controls="settings">Controls</button>
+      <button id="sound" type="button">Sound</button>
+    </footer>
+    <aside id="settings" aria-label="Glen controls" hidden>
+      <label for="hour">Time <output for="hour"></output><input id="hour" type="range" min="5" max="20" step=".05"></label>
+      <label for="amount">Fog <output for="amount"></output><input id="amount" type="range" min="0" max="250" step="1"></label>
+      <label for="level">Fog height <output for="level"></output><input id="level" type="range" min="8" max="60" step="1"></label>
+      <label for="wind">Wind <output for="wind"></output><input id="wind" type="range" min="0" max="12" step=".1"></label>
+      <label for="heading">Wind blows <output for="heading"></output><input id="heading" type="range" min="0" max="360" step="1"></label>
+      <div class="actions">
+        <button id="pause" type="button">Pause</button>
+        <button id="reset" type="button">Reset</button>
+      </div>
+    </aside>
+  </div>
+  <div id="loading" role="status"><span></span><p>Letting the fog settle in the glen</p></div>
+  <p id="error" role="alert" hidden></p>
+  <script type="module" src="./src/main.ts"></script>
+</body>
+</html>

@@ -1,6 +1,6 @@
 # Wonderworks 조작 기준
 
-갤러리의 40개 화면은 공통 제목과 컬렉션 복귀 링크를 사용한다. 각 작품이 카메라와 시뮬레이션을 제어한다.
+갤러리의 42개 화면은 공통 제목과 컬렉션 복귀 링크를 사용한다. 각 작품이 카메라와 시뮬레이션을 제어한다.
 
 | 요소 | 조작과 표현 |
 | --- | --- |
@@ -19,17 +19,18 @@
 
 ## 설정 정리 기준
 
-- 40개 경로 중 22개에서 설정을 제공한다. 공통 표시 기준은 projects/gallery/src/discovery.ts의 hasSettings에 둔다. 재생 방법을 설명하기 위한 별도 설정창은 만들지 않는다. Seaside Skate는 요청에 따라 조작법만 남긴다.
+- 42개 경로 중 24개에서 설정을 제공한다. 공통 표시 기준은 projects/gallery/src/discovery.ts의 hasSettings에 둔다. 재생 방법을 설명하기 위한 별도 설정창은 만들지 않는다. Seaside Skate는 요청에 따라 조작법만 남긴다.
 - 설정을 여는 동안 원본 화면의 밝기와 선명도를 유지한다. 선택지는 행의 폭을 나눠 사용하고, 긴 이름은 한 행에 하나씩 배치한다. 도구를 중복으로 표시하지 않고, 작업을 되돌리거나 저장할 때 필요한 기능은 남긴다.
 - The Train That Came Back Empty, The Abduction, Under the Canopy는 재생 중이나 일시정지 중 화면을 드래그해 시선을 바꾼다. R은 현재 시점에서 카메라 방향만 복원한다. 재생 막대는 시간만 바꾼다.
 - Snowbound Pursuit와 Zombie Ward는 종료 시 중앙에 결과와 RESTART를 표시한다. Flying Squirrel은 중앙 START로 이륙한다. Christmas는 하단 지구본으로 자막 언어를 바꾼다.
-- Koi Pond, Flying Squirrel, Snowbound Pursuit, When the Maples Burn, Seaside Skate, Silk Lanterns, The Listening Shelf, Cell Under Pressure, Silk and Spiders, Chroma in Motion, Fruit Jelly의 효과음은 코드로 만들고 처음에는 꺼져 있다. 날씨, 속도, 당기는 정도 같은 화면 상태에 따라 바뀌며, 일시정지하거나 탭을 숨기면 멈춘다. The Listening Shelf와 Fruit Jelly는 만질 때만 소리가 난다.
-- Koi Pond는 두 열로 시점을 고른다. Through the Seasons는 날짜·시간·카메라 이동이 자동이며, 사용자의 동작 줄이기 환경 설정을 존중한다. Afterglow의 빛은 재생 시간에 따라 달라진다.
+- Koi Pond, Moonlit River, Mountain Fog, Flying Squirrel, Snowbound Pursuit, When the Maples Burn, Seaside Skate, Silk Lanterns, The Listening Shelf, Cell Under Pressure, Silk and Spiders, Chroma in Motion, Fruit Jelly의 효과음은 코드로 만들고 처음에는 꺼져 있다. 날씨, 속도, 당기는 정도 같은 화면 상태에 따라 바뀌며, 일시정지하거나 탭을 숨기면 멈춘다. The Listening Shelf와 Fruit Jelly는 만질 때만 소리가 난다.
+- Koi Pond와 Moonlit River, Mountain Fog는 두 열로 시점을 고른다. Moonlit River는 물이나 바위를 끌면 만지고, 그 밖의 곳을 끌면 둘러본다. Mountain Fog는 안개를 끌면 가르고, 산과 하늘을 끌면 둘러본다. 두 작품은 설정을 여는 동안에도 계속 흘러 바뀐 바람과 빛을 바로 볼 수 있다. Through the Seasons는 날짜·시간·카메라 이동이 자동이며, 사용자의 동작 줄이기 환경 설정을 존중한다. Afterglow의 빛은 재생 시간에 따라 달라진다.
 
 ## 구현
 
 - [Phosphor Regular](https://github.com/phosphor-icons/core)의 MIT 라이선스와 고정한 리비전, 파일별 출처는 [icons](../projects/gallery/src/icons/SOURCES.json)에 기록했다.
 - [공통 스타일](../projects/shared/work-controls.css), [상태 반영](../projects/shared/work-controls.js), [로컬 아이콘](../projects/shared/controls.svg), [범위 입력](../projects/shared/ranges.css)을 함께 관리한다.
+- 달빛 강과 안개 낀 산의 '계산 보기'는 [reveal.ts](../projects/shared/runtime/reveal.ts)와 [reveal.css](../projects/shared/reveal.css)를 함께 쓴다. 버튼은 `data-chart`이고, 고르면 설정창을 닫아 화면을 보여 준다. 나눔 선은 손가락, 마우스, 방향키로 옮긴다.
 - 준비 스크립트가 정적 HTML에 안내창을 넣고 로컬 SVG를 캐시 가능한 CSS로 만든다. 추가 아이콘 요청은 발생하지 않는다.
 - 배포용 빌드에서 `npm run check:ui -- 4175`와 `node scripts/check-controls.mjs 4175`를 실행한다. `WW_SCREENSHOTS`에 폴더를 지정하면 화면을 저장한다.
 
