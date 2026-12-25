@@ -56,6 +56,7 @@ async function start(): Promise<void> {
   }
   renderer.outputColorSpace = LinearSRGBColorSpace;
   renderer.autoClear = false;
+  let playing = !calm.matches, frame = 0, last = 0, stale = true, lost = false, turned = false, unshaped = 0;
   canvas.addEventListener('webglcontextlost', event => {
     event.preventDefault();
     cancelAnimationFrame(frame);
@@ -63,8 +64,9 @@ async function start(): Promise<void> {
     fail('The graphics connection was lost. Reload the page to bring the river back.');
   });
 
-  const world = new World(renderer, await load()), view = new View(() => world.stones.rocks), {camera} = view;
-  let playing = !calm.matches, frame = 0, last = 0, stale = true, lost = false, turned = false, unshaped = 0;
+  const assets = await load();
+  if (lost) return;
+  const world = new World(renderer, assets), view = new View(() => world.stones.rocks), {camera} = view;
   const hand = new Hand(canvas, world, view, () => playing);
   const sound = createRiverSound(get<HTMLButtonElement>('sound'));
 

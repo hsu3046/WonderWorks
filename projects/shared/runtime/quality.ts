@@ -4,18 +4,22 @@
 import type {Camera, Object3D, WebGLRenderer, WebGLRenderTarget} from 'three';
 import type {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
 
+/** The samples, up to four, that this device can give a buffer of one format. None of them is certain for half floats. */
+export function samplesFor(renderer: WebGLRenderer, format: 'RGBA16F' | 'RGBA8'): number {
+  const gl = renderer.getContext();
+  if (!('getInternalformatParameter' in gl)) return 0;
+  const counts = gl.getInternalformatParameter(gl.RENDERBUFFER, gl[format], gl.SAMPLES) as Int32Array | null;
+  return counts?.find(count => count <= 4) ?? 0;
+}
+
 /**
  * How many samples an off-screen scene buffer should use. The canvas's own `antialias`
  * never reaches such a buffer. Phones keep their frame rate: their pixels are finer.
  */
 export function edgeSamples(renderer: WebGLRenderer, width = innerWidth): number {
   if (width <= 650) return 0;
-  const gl = renderer.getContext();
-  if (!('getInternalformatParameter' in gl)) return 0;
   // Some devices render to half-float buffers but cannot multisample them.
-  const hdr = renderer.extensions.has('EXT_color_buffer_float');
-  const counts = gl.getInternalformatParameter(gl.RENDERBUFFER, hdr ? gl.RGBA16F : gl.RGBA8, gl.SAMPLES) as Int32Array | null;
-  return counts?.find(count => count <= 4) ?? 0;
+  return samplesFor(renderer, renderer.extensions.has('EXT_color_buffer_float') ? 'RGBA16F' : 'RGBA8');
 }
 
 /**

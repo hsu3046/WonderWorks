@@ -51,6 +51,7 @@ async function start(): Promise<void> {
   renderer.extensions.has('OES_texture_float_linear');
   renderer.outputColorSpace = LinearSRGBColorSpace;
   renderer.autoClear = false;
+  let playing = !calm.matches, frame = 0, last = 0, stale = true, lost = false, turned = false, settling = true;
   canvas.addEventListener('webglcontextlost', event => {
     event.preventDefault();
     cancelAnimationFrame(frame);
@@ -58,8 +59,9 @@ async function start(): Promise<void> {
     fail('The graphics connection was lost. Reload the page to bring the glen back.');
   });
 
-  const world = new World(renderer, await load()), view = new View(world.land), {camera} = view;
-  let playing = !calm.matches, frame = 0, last = 0, stale = true, lost = false, turned = false, settling = true;
+  const assets = await load();
+  if (lost) return;
+  const world = new World(renderer, assets), view = new View(world.land), {camera} = view;
   const hand = new Hand(canvas, world, view, () => playing);
   const sound = createGlenSound(get<HTMLButtonElement>('sound'));
 

@@ -2,11 +2,11 @@
 // Turns the scene into a picture: solid things, then water that looks through to them, then glow
 // and the way eyes see at night.
 import {
-  DepthTexture, FloatType, HalfFloatType, LinearFilter, Mesh, NearestFilter, PlaneGeometry, RGBAFormat, Scene, ShaderMaterial, GLSL3, Vector2, WebGLRenderTarget,
+  AlwaysDepth, DepthTexture, FloatType, HalfFloatType, LinearFilter, Mesh, NearestFilter, PlaneGeometry, RGBAFormat, Scene, ShaderMaterial, GLSL3, Vector2, WebGLRenderTarget,
   type PerspectiveCamera, type WebGLRenderer,
 } from 'three';
-import {pass, passVertex, type Passes} from '../../shared/runtime/flow';
-import {compile} from '../../shared/runtime/quality';
+import {pass, passVertex, type Passes} from '../../shared/runtime/flow.ts';
+import {compile, samplesFor} from '../../shared/runtime/quality.ts';
 import type {Reveal, RevealOptions} from '../../shared/runtime/reveal';
 import type {Water} from './water';
 
@@ -18,7 +18,10 @@ export class Picture {
   exposure = 1.45;
   /** The maps of what is calculated, drawn over part of the picture. */
   over: Reveal | null = null;
+  /** The solid things. */
   private readonly target: WebGLRenderTarget;
+  /** The solid things and the water. */
+  private readonly whole: WebGLRenderTarget;
   private readonly glow: WebGLRenderTarget[] = [];
   private readonly copy: ShaderMaterial;
   private readonly shrink = pass(/* glsl */`
@@ -56,17 +59,30 @@ export class Picture {
       result=vec4(clamp(c,0.,1.),1.);
     }`, {t: {value: null}, glow: {value: null}, exposure: {value: 1}, time: {value: 0}, aspect: {value: 1}});
 
-  constructor(private readonly renderer: WebGLRenderer, private readonly passes: Passes, private readonly water: Water) {
-    this.target = new WebGLRenderTarget(4, 4, {type: HalfFloatType, format: RGBAFormat, samples: 4, minFilter: LinearFilter, magFilter: LinearFilter, depthTexture: this.depth()});
+  private readonly renderer: WebGLRenderer;
+  private readonly passes: Passes;
+  private readonly water: Water;
+
+  constructor(renderer: WebGLRenderer, passes: Passes, water: Water) {
+    this.renderer = renderer;
+    this.passes = passes;
+    this.water = water;
+    const samples = samplesFor(renderer, 'RGBA16F'), options = {type: HalfFloatType, format: RGBAFormat, minFilter: LinearFilter, magFilter: LinearFilter};
+    this.target = new WebGLRenderTarget(4, 4, {...options, samples, depthTexture: this.depth()});
+    // The water looks through to the solid things while it is being drawn. With samples, the texture that it
+    // reads is a finished copy. Without them it is the buffer itself, so the water goes into another one.
+    const apart = !samples;
+    this.whole = apart ? new WebGLRenderTarget(4, 4, options) : this.target;
     this.copy = new ShaderMaterial({
-      glslVersion: GLSL3, uniforms: {t: {value: this.target.texture}}, depthTest: false, depthWrite: false,
-      vertexShader: passVertex, fragmentShader: 'precision highp float;uniform sampler2D t;in vec2 vUv;out vec4 result;void main(){result=texture(t,vUv);}',
+      glslVersion: GLSL3, uniforms: {t: {value: this.target.texture}, depth: {value: this.target.depthTexture}},
+      depthFunc: AlwaysDepth, depthTest: apart, depthWrite: apart, vertexShader: passVertex,
+      fragmentShader: `precision highp float;uniform highp sampler2D t,depth;in vec2 vUv;out vec4 result;void main(){result=texture(t,vUv);${apart ? 'gl_FragDepth=texture(depth,vUv).r;' : ''}}`,
     });
     const back = new Mesh(new PlaneGeometry(2, 2), this.copy);
     back.frustumCulled = false;
     back.renderOrder = -10;
     // Most browsers still hold the picture with its samples. Headsets throw it away, so it is put back.
-    back.visible = /OculusBrowser/.test(navigator.userAgent);
+    back.visible = apart || /OculusBrowser/.test(navigator.userAgent);
     this.wet.add(back);
     for (let i = 0; i < LEVELS; i++) {
       const make = () => new WebGLRenderTarget(4, 4, {type: HalfFloatType, format: RGBAFormat, minFilter: LinearFilter, magFilter: LinearFilter, depthBuffer: false});
@@ -80,7 +96,7 @@ export class Picture {
     return depth;
   }
   size(width: number, height: number): void {
-    this.target.setSize(width, height);
+    for (const target of new Set([this.target, this.whole])) target.setSize(width, height);
     this.water.own.uScreen.value.set(width, height);
     for (let i = 0; i < LEVELS; i++) {
       const w = Math.max(1, width >> i + 1), h = Math.max(1, height >> i + 1);
@@ -94,10 +110,11 @@ export class Picture {
     return {picture: this.finish.uniforms.t!, depth: tDepth, unproject: uUnproject, exposure: () => this.exposure};
   }
   async prepare(camera: PerspectiveCamera): Promise<void> {
-    for (const scene of [this.solid, this.wet]) await compile(this.renderer, scene, camera, this.target);
+    await compile(this.renderer, this.solid, camera, this.target);
+    await compile(this.renderer, this.wet, camera, this.whole);
   }
   draw(camera: PerspectiveCamera, time: number): void {
-    const {renderer, target, passes, water: {own}} = this;
+    const {renderer, target, whole, passes, water: {own}} = this;
     own.tSolid.value = target.texture;
     own.tDepth.value = target.depthTexture;
     own.uProject.value.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
@@ -109,10 +126,14 @@ export class Picture {
     // The depth of the solid things stays, so water still hides behind rocks with smooth edges.
     // Nothing reads the depth after the water, so it need not be gathered again.
     target.resolveDepthBuffer = false;
+    if (whole !== target) {
+      renderer.setRenderTarget(whole);
+      renderer.clear();
+    }
     renderer.render(this.wet, camera);
     renderer.setRenderTarget(null);
     const {shrink, grow, finish} = this;
-    let from = target;
+    let from = whole;
     this.glow.forEach((level, i) => {
       shrink.uniforms.t!.value = from.texture;
       (shrink.uniforms.texel!.value as Vector2).set(1 / from.width, 1 / from.height);
@@ -127,7 +148,7 @@ export class Picture {
       passes.draw(grow, this.bloomed[i]!);
       from = this.bloomed[i]!;
     }
-    finish.uniforms.t!.value = target.texture;
+    finish.uniforms.t!.value = whole.texture;
     finish.uniforms.glow!.value = from.texture;
     finish.uniforms.exposure!.value = this.exposure;
     finish.uniforms.time!.value = time;
@@ -140,7 +161,7 @@ export class Picture {
   }
   dispose(): void {
     this.target.depthTexture?.dispose();
-    for (const target of [this.target, ...this.glow, ...this.bloomed]) target.dispose();
+    for (const target of new Set([this.target, this.whole, ...this.glow, ...this.bloomed])) target.dispose();
     for (const material of [this.shrink, this.grow, this.finish, this.copy]) material.dispose();
   }
 }

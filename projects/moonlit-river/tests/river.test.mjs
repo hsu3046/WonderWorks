@@ -3,8 +3,9 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {test} from 'node:test';
 import {CELL, COLUMNS, LENGTH, ROWS, WIDTH, across, behind, fall, ground, half, middle, sandbar, surface} from '../src/land.ts';
-import {PerspectiveCamera} from 'three';
+import {Matrix4, PerspectiveCamera, Vector2} from 'three';
 import {Hand} from '../src/hand.ts';
+import {Picture} from '../src/picture.ts';
 import {PLACES, View} from '../src/view.ts';
 import work from '../work.ts';
 
@@ -124,5 +125,30 @@ test('a tap or a flick between two frames still moves the water', () => {
     assert.equal(pressed.some(touch => Math.hypot(touch[4], touch[5]) > 1), flick > 0, 'only a flick pushes');
     assert.equal(touches.at(-1)[3], 0, 'and then the hand is gone');
     assert.equal(h.sweep, 0);
+  }
+});
+test('the water never draws into the picture it looks through, with or without samples', () => {
+  for (const counts of [[8, 4, 2], [2], []]) {
+    const own = {tSolid: {value: null}, tDepth: {value: null}, uProject: {value: new Matrix4()}, uUnproject: {value: new Matrix4()}, uScreen: {value: new Vector2()}};
+    const gl = {RENDERBUFFER: 'buffer', SAMPLES: 'samples', RGBA16F: 'half', RGBA8: 'byte', getInternalformatParameter: (_, format) => Int32Array.from(format === 'half' ? counts : [4])};
+    let target = null, joined = null, shown = null;
+    const renderer = {
+      getContext: () => gl, clear() {}, setRenderTarget(next) { target = next; },
+      render(scene) {
+        assert.deepEqual([target.width, target.height], [640, 360]);
+        if (target.samples) assert.ok(counts.includes(target.samples), `asks for ${target.samples} samples of [${counts}]`);
+        if (scene !== picture.wet) return;
+        joined = target;
+        if (target.samples) return;
+        assert.notEqual(own.tSolid.value, target.texture, 'reads the colours it draws');
+        assert.notEqual(own.tDepth.value, target.depthTexture, 'reads the depth it draws');
+        assert.ok(scene.children[0].visible && scene.children[0].material.depthWrite, 'the solid things come along');
+      },
+    };
+    const picture = new Picture(renderer, {draw(material, into) { if (!into) shown = material.uniforms.t.value; }}, {own});
+    picture.size(640, 360);
+    picture.draw(new PerspectiveCamera(), 0);
+    assert.equal(shown, joined.texture, 'the finished picture has the water in it');
+    picture.dispose();
   }
 });
