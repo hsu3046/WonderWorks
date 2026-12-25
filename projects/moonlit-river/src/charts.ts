@@ -2,9 +2,10 @@
 // What the work calculates, as maps: how fast the water runs, where it foams, and the gusts.
 import type {Chart, RevealOptions} from '../../shared/runtime/reveal';
 import {riverGLSL} from './river';
+import {skinGLSL} from './skin';
 import type {World} from './world';
 
-const declare = riverGLSL + /* glsl */`
+const declare = riverGLSL + skinGLSL + /* glsl */`
 bool sheet(vec3 eye,vec3 way,float far,out float t){
   t=0.;
   if(way.y>-.002)return false;
@@ -32,7 +33,7 @@ vec4 chartAt(vec3 p,bool layer){
   // Beyond the ends of the solved river the picture only repeats it, so there is nothing to show.
   float there=layer?smoothstep(0.,.05,water.w)*smoothstep(1.,2.,min(rim.x,rim.y)):0.;
   float shade=clamp(1.+dot(texture(tSlope,uv).xy,vec2(-1.1,.8)),.6,1.4);
-  return vec4((uMap==0?length(water.yz):texture(tFoam,uv).r*100.)/uMost,there*.94,shade,0.);
+  return vec4((uMap==0?length(water.yz):min(1.,texture(tSkin,uv).b)*100.)/uMost,there*.94,shade,0.);
 }`;
 
 export const charts = ({wind}: World): Chart[] => [
@@ -40,4 +41,4 @@ export const charts = ({wind}: World): Chart[] => [
   {id: 'foam', button: 'Foam', name: 'Foam on the water', unit: '%', most: () => 100},
   {id: 'wind', button: 'Wind', name: 'Wind', unit: 'm/s', most: () => Math.max(4, wind.now * 1.9)},
 ];
-export const chartOptions = ({river, wind, picture}: World): RevealOptions => ({...picture.finished, uniforms: {...wind.uniforms, ...river.uniforms}, declare});
+export const chartOptions = ({river, skin, wind, picture}: World): RevealOptions => ({...picture.finished, uniforms: {...wind.uniforms, ...river.uniforms, ...skin.uniforms}, declare});

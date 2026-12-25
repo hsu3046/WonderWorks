@@ -3,13 +3,16 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {test} from 'node:test';
 import {CELL, COLUMNS, LENGTH, ROWS, WIDTH, across, behind, fall, ground, half, middle, sandbar, surface} from '../src/land.ts';
-import {Matrix4, PerspectiveCamera, Vector2} from 'three';
+import {Matrix4, PerspectiveCamera, Texture, Vector2, Vector4} from 'three';
 import {Hand} from '../src/hand.ts';
 import {Light} from '../src/light.ts';
 import {Picture} from '../src/picture.ts';
+import {Skin} from '../src/skin.ts';
 import {PLACES, View} from '../src/view.ts';
+import {Water} from '../src/water.ts';
 import work from '../work.ts';
 
+const ROWS_ACROSS = 224;
 const steps = (low, high, by) => Array.from({length: Math.floor((high - low) / by) + 1}, (_, i) => low + i * by);
 
 test('the grid covers the valley with square cells', () => {
@@ -158,4 +161,42 @@ test('the water never draws into the picture it looks through, with or without s
     assert.equal(shown, joined.texture, 'the finished picture has the water in it');
     picture.dispose();
   }
+});
+test('foam and short waves run at the same pace on a slow and a fast screen', () => {
+  for (const rate of [30, 60, 90, 120, 144]) {
+    const drawn = new Map();
+    const passes = {draw: (material, target) => { assert.ok(target); drawn.set(material, (drawn.get(material) ?? 0) + 1); }};
+    const skin = new Skin(passes, {uniforms: {}, hand: {value: new Vector4()}}, new Texture());
+    for (let i = 0; i < rate * 2; i++) skin.update(1 / rate, i / rate);
+    const [steps] = drawn.values();
+    assert.ok(Math.abs(steps - 120) <= 1, `${steps} steps in two seconds at ${rate} pictures a second`);
+    // A picture that comes late must not be followed by a burst that makes the next one late too.
+    const before = steps;
+    skin.update(2, 4);
+    assert.ok([...drawn.values()][0] - before <= 4);
+    // Nor may a paused river move.
+    const paused = [...drawn.values()][0];
+    skin.update(0, 4);
+    assert.equal([...drawn.values()][0], paused);
+  }
+});
+test('beyond the solved river the short waves come from inside it, without a jump', () => {
+  const {position, probe, twin} = new Water(new Texture(), new Texture(), {}).mesh.geometry.attributes, inside = LENGTH / 2;
+  let beyond = 0, repeated = 0;
+  for (let i = 0; i < position.count; i++) {
+    const x = position.getX(i);
+    assert.ok(Math.abs(twin.getX(i)) < inside && Math.abs(twin.getY(i)) < WIDTH / 2, `reads outside the river at ${x}`);
+    if (Math.abs(x) < inside - 2) {
+      assert.ok(Math.abs(twin.getX(i) - x) < 1e-4 && Math.abs(twin.getY(i) - position.getZ(i)) < 1e-4);
+    } else if (Math.abs(probe.getX(i) - x) > .5) beyond++;
+    const next = i + ROWS_ACROSS;
+    if (next < position.count && Math.abs(x) > inside + 1 && x * position.getX(next) > 0) {
+      const went = Math.abs(twin.getX(next) - twin.getX(i)), far = Math.abs(position.getX(next) - x);
+      assert.ok(went <= far + 1e-3, `jumps at ${x}`);
+      if (went < far * .5) repeated++;
+    }
+  }
+  assert.ok(beyond > 1000);
+  // One column read again and again is what drew rings. Only where the way back begins may two be alike.
+  assert.ok(repeated <= ROWS_ACROSS * 2, repeated + ' repeated');
 });

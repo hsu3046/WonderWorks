@@ -9,6 +9,7 @@ import {Ground} from './ground';
 import {Light} from './light';
 import {Picture} from './picture';
 import {River} from './river';
+import {Skin} from './skin';
 import {Sky} from './sky';
 import {Spray} from './spray';
 import {Stones} from './stones';
@@ -19,6 +20,7 @@ export class World {
   readonly wind = new Wind(2.6, 2.75);
   readonly light: Light;
   readonly river: River;
+  readonly skin: Skin;
   readonly stones: Stones;
   readonly picture: Picture;
   readonly sky: Sky;
@@ -35,11 +37,13 @@ export class World {
     this.passes = new Passes(renderer);
     this.light = new Light(renderer.capabilities.maxTextureSize);
     this.river = new River(this.passes, this.wind);
-    const uniforms: Record<string, IUniform> = {...this.wind.uniforms, ...this.light.uniforms, ...this.river.uniforms};
+    const ripple = ripples();
+    this.skin = new Skin(this.passes, this.river, ripple);
+    const uniforms: Record<string, IUniform> = {...this.wind.uniforms, ...this.light.uniforms, ...this.river.uniforms, ...this.skin.uniforms};
     this.stones = new Stones(assets, uniforms);
     this.sky = new Sky(assets.moon, uniforms);
     const ground = new Ground(assets, uniforms);
-    this.water = new Water(ripples(), chop(), uniforms);
+    this.water = new Water(ripple, chop(), uniforms);
     this.picture = new Picture(renderer, this.passes, this.water);
     const forest = new Forest(assets, uniforms);
     this.picture.solid.add(...this.stones.meshes, ...forest.meshes, ground.mesh, this.sky.mesh);
@@ -72,6 +76,7 @@ export class World {
     this.light.uniforms.uTime.value = this.time;
     this.wind.update(seconds);
     this.river.update(seconds, this.time);
+    this.skin.update(seconds, this.time);
   }
   draw(camera: PerspectiveCamera): void {
     if (this.dark) this.light.shade(this.renderer, this.picture.solid, this.casters, new Vector3(-5, 0, 3), 38);
