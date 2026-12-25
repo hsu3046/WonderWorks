@@ -14,7 +14,7 @@
 </head>
 <body>
 <main id="stage" data-scene="shop">
-<canvas id="view" tabindex="0" aria-label="A soft serve machine with shelves of flavors, toppings and sauces. Hold Space to pour and use the arrow keys to move or turn the cone. Number keys choose from the open tray, and F, C, T and S switch trays. Enter serves, and R starts again."></canvas>
+<canvas id="view" tabindex="0" aria-label="A soft serve machine with shelves of flavors, toppings and sauces. Hold Space to pour. Meanwhile the down and up arrow keys make the flow stronger or weaker, and left and right move the cone. After pouring, left and right turn it. Number keys choose from the open tray, and F, C, T and S switch trays. Enter serves, and R starts again."></canvas>
 <p id="tip" aria-live="polite"></p>
 <section id="tray" aria-label="Ingredients">
 <div id="tabs" role="tablist" aria-label="Trays"></div>
@@ -22,6 +22,7 @@
 </section>
 <div id="bar" role="group" aria-label="Machine">
 <button type="button" id="again" aria-label="New cone" title="New cone (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9a8 8 0 1 1-.6 5.500"/><path d="M4.500 3.500V9H10"/></svg></button>
+<label id="power"><span>Flow</span><input id="flow" type="range" min="0" max="100" value="60" step="1" title="Flow (↓ more, ↑ less)"></label>
 <button type="button" id="pour"><span>Hold to pour</span></button>
 <button type="button" id="serve" disabled>Serve</button>
 <button type="button" id="sound" aria-pressed="false" aria-label="Turn sound on" title="Turn sound on"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="fill" d="M3 9h4l5-4.500v15L7 15H3z"/><path class="on" d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.300a8 8 0 0 1 0 11.400"/><path class="off" d="M16 9.500l5 5M21 9.500l-5 5"/></svg></button>

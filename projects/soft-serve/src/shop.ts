@@ -1,14 +1,20 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 import {BoxGeometry, Color, Euler, Group, Mesh, MeshBasicMaterial, PerspectiveCamera, Plane, Quaternion, Raycaster, Scene, Vector2, Vector3, type Object3D, type Texture, type WebGLRenderer} from 'three';
 import {buildContainer, CONTAINERS} from './container.ts';
+import {upright} from './deform.ts';
 import {Machine, metals, OUTLET, type Star} from './machine.ts';
 import {CONTAINER_ORDER, FLAVORS, SAUCES, TOPPINGS} from './menu.ts';
+import {GUSH, TRICKLE} from './pile.ts';
 import {Shelves, type Item} from './shelf.ts';
 import {buildRoom, localLight, SUN} from './studio.ts';
 import type {Treat} from './treat.ts';
 
 /** How far the arm slides out, so that a jar fits above the cone. */
 const FRONT = 14, FRONT_RIM = 17.6, JAR_MOUTH = 7.9, SPOUT = 12.1;
+/** How far the cone can move to a side, and how fast the keys move it, in centimeters. */
+const SIDE = 1.6, PUSH = 3.4;
+/** A jar closer than CATCH is drawn over the ice cream. Past LOOSE it follows the hand alone. */
+const CATCH = 6, LOOSE = 8.5;
 const STAR: Star = {lobes: 8, depth: .24, power: .62};
 const ease = (dt: number, rate: number) => 1 - Math.exp(-dt * rate);
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
@@ -40,6 +46,10 @@ export class Shop {
   readonly events = {pick: 0, place: 0, choose: 0};
   tool: Tool | undefined;
   held = false;
+  /** How far down the lever goes while it is held, from 0 to 1. */
+  strength = .6;
+  /** -1 or 1 while an arrow key pushes the cone to a side. */
+  push = 0;
   /** 0 when the cone is under the nozzle, 1 when it is out in front. */
   out = 0;
   narrow = false;
@@ -47,8 +57,9 @@ export class Shop {
   readonly orbit = {yaw: 0, pitch: 0, zoom: 1};
 
   private readonly treat: Treat;
-  private readonly steer = new Vector2();
-  private readonly offset = new Vector2();
+  private steer = 0;
+  private pushed = 0;
+  private offset = 0;
   private readonly aim: Aim = {target: new Vector3(0, 23.5, 0), high: 27, wide: 49, yaw: 0, pitch: .058};
   private readonly ray = new Raycaster();
   private readonly tanks = [new Color(), new Color()];
@@ -190,16 +201,17 @@ export class Shop {
 
   pull(on: boolean): void {
     if (on && !this.held) {
-      this.steer.set(0, 0);
+      this.steer = 0;
       if (this.tool && this.tool.mode !== 'back') this.send(this.tool);
       this.wantFront = false;
     }
     this.held = on;
     if (!on) { this.started = false; this.treat.pile.stop(); }
   }
-  /** Move the cone under the nozzle, in centimeters. */
-  guide(x: number, z: number): void { this.steer.set(clamp(x, -3.4, 3.4), clamp(z, -2, 2)); }
-  nudge(x: number): void { this.guide(this.steer.x + x, this.steer.y); }
+  /** Move the cone under the nozzle, in centimeters. It returns to the middle after the pour. */
+  guide(x: number): void { this.steer = clamp(x, -SIDE, SIDE); }
+  /** Push the lever further down, or let it come up. */
+  press(by: number): void { this.strength = clamp(this.strength + by, 0, 1); }
   get ready(): boolean { return this.gone >= 1 && !this.vanish; }
   /** A longer cone can lift a tall swirl past the nozzle. Then it stays in front of the machine. */
   get tooTall(): boolean { const {pile, container} = this.treat; return !pile.busy && !this.treat.empty && pile.top > OUTLET - container.height - 4.4; }
@@ -213,7 +225,7 @@ export class Shop {
       this.treat.clear();
       this.used.toppings.clear(); this.used.sauces.clear(); this.used.flavors.clear();
       this.wantFront = false;
-      this.offset.set(0, 0);
+      this.offset = 0;
     };
     this.events.place++;
   }
@@ -235,7 +247,7 @@ export class Shop {
     const {treat, tool, swap, gone, out, rim, offset} = this, {pile, crumbs, sauce, drips} = treat;
     if (pile.busy || crumbs.busy || sauce.busy || tool || swap || this.vanish) return this.clock;
     const lifted = this.shelves.items.reduce((sum, i) => sum + i.group.position.y, 0);
-    return Math.round((treat.angle * 1.7 + gone * 3 + out * 7 + rim * 11 + offset.x * 13 + offset.y * 17 + treat.lean.x * 19 + treat.lean.y * 23 + lifted * 29 + this.containerIndex * 31 + pile.count * 37 + treat.melt * 41 + this.machine.stir) * 2e3) + (drips.mesh.visible ? .5 : 0);
+    return Math.round((treat.angle * 1.7 + gone * 3 + out * 7 + rim * 11 + offset * 13 + treat.lean.x * 19 + treat.lean.y * 23 + lifted * 29 + this.containerIndex * 31 + pile.count * 37 + treat.melt * 41 + this.machine.stir) * 2e3) + (drips.mesh.visible ? .5 : 0);
   }
 
   /** Height of the counter, or of the machine's foot. */
@@ -257,10 +269,12 @@ export class Shop {
     const level = pile.busy ? Math.max(0, pile.landing.y) : treat.empty ? 0 : pile.top - 1.6;
     const under = Math.max(lowest, OUTLET - gap - level);
     this.rim += (under - this.rim) * ease(dt, 5);
-    const steerable = pile.busy && this.held;
-    this.offset.x += ((steerable ? this.steer.x : 0) - this.offset.x) * ease(dt, 7);
-    this.offset.y += ((steerable ? this.steer.y : 0) - this.offset.y) * ease(dt, 7);
-    group.position.set(this.offset.x, this.rim + (FRONT_RIM + Math.max(0, treat.container.height - 12.4) - this.rim) * slide, this.offset.y + (FRONT - this.offset.y) * slide);
+    pile.power = TRICKLE + (GUSH - TRICKLE) * this.strength;
+    // Keys push the cone while they are down, and it slides back when they are not.
+    // The peak winds up where the strand came down, so the cone waits until that is done.
+    if (this.held || !pile.busy) this.pushed += clamp((this.held ? this.push : 0) * SIDE - this.pushed, -PUSH * dt, PUSH * dt);
+    this.offset += ((pile.busy ? clamp(this.steer + this.pushed, -SIDE, SIDE) : 0) - this.offset) * ease(dt, 6);
+    group.position.set(this.offset, this.rim + (FRONT_RIM + Math.max(0, treat.container.height - 12.4) - this.rim) * slide, FRONT * slide);
     machine.carriage.position.set(group.position.x, group.position.y - treat.container.grip, 0);
     machine.reach(group.position.z);
     machine.ring.scale.setScalar(machine.ring.scale.x + (treat.container.hold - machine.ring.scale.x) * ease(dt, 14));
@@ -288,7 +302,7 @@ export class Shop {
     this.zones[1].position.set(group.position.x, group.position.y - 1, group.position.z);
 
     for (let i = 0; i < 2; i++) if (machine.level(i) < .06) machine.setTank(i, this.tanks[i]);
-    machine.update(dt, {flow: pile.flow, pulled: this.held, height: treat.tall, filled: [0, 1].map(i => i < this.chosen.length && this.tankMatches(i))});
+    machine.update(dt, {flow: pile.flow, pulled: this.held ? .3 + .7 * this.strength : 0, height: treat.tall, filled: [0, 1].map(i => i < this.chosen.length && this.tankMatches(i))});
     shelves.update(dt, this.over, this.chosen, new Set(this.tool ? [this.tool.model] : []));
     this.look(dt);
   }
@@ -336,21 +350,27 @@ export class Shop {
       model.position.lerp(v.copy(tool.want).setZ(Math.max(tool.want.z, 6)), ease(dt, 22));
       return;
     }
-    const long = item.kind === 'sauce', length = long ? SPOUT : JAR_MOUTH, top = cone.y + Math.max(2.5, treat.tall * (1 - .36 * treat.melt)) + 3;
+    const long = item.kind === 'sauce', length = long ? SPOUT : JAR_MOUTH, spot = treat.aim(), reach = spot.radius, middle = cone.x + spot.x, top = cone.y + Math.max(2.5, treat.tall * (1 - .36 * treat.melt)) + 3;
     if (tool.mode === 'auto') {
       const span = long ? 3.1 : 2.2, t = tool.time - .55;
       // Sweep from side to side while the cone turns underneath.
-      tool.want.set(cone.x + (t < 0 ? 5 : Math.cos(t * (long ? 5.4 : 6.6)) * (long ? 2.1 : 1.5)), top + 1.2, FRONT);
+      tool.want.set(middle + (t < 0 ? 5 : Math.cos(t * (long ? 5.4 : 6.6)) * reach * (long ? .92 : .5)), top + 1.2, FRONT);
       if (t > span) { this.send(tool); return; }
     }
-    const near = Math.abs(tool.want.x - cone.x) < 8.5 && tool.want.y > cone.y - 6 && this.out > .9;
+    const aside = tool.want.x - middle, away = Math.min(Math.abs(aside), Math.abs(tool.want.x - cone.x)), close = away < LOOSE && tool.want.y > cone.y - 6, near = close && this.out > .9;
     w.copy(tool.want);
-    if (Math.abs(tool.want.x - cone.x) < 8.5 && tool.want.y > cone.y - 6) w.y = Math.max(w.y, top);
+    if (close) {
+      // Hold the opening over the ice cream, so that little falls past it.
+      const most = reach * (long ? .92 : .45), free = sweep(clamp((away - CATCH) / (LOOSE - CATCH), 0, 1));
+      w.x = (middle + most * Math.tanh(aside / most)) * (1 - free) + tool.want.x * free;
+      w.z = cone.z + spot.z;
+      w.y = clamp(w.y, top, top + 3.5);
+    }
     v.copy(tool.mouth);
     tool.mouth.lerp(w, ease(dt, tool.mode === 'auto' ? 9 : 18));
     const moved = tool.mouth.distanceTo(v) / Math.max(dt, .001);
     tool.speed += (Math.min(90, moved) - tool.speed) * ease(dt, 9);
-    const ready = near && Math.abs(tool.mouth.x - cone.x) < 7.5 && tool.time > .3;
+    const ready = near && Math.abs(tool.mouth.x - middle) < reach + .3 && tool.time > .3;
     tool.tilt += ((ready ? long ? Math.PI : 2.05 : near ? .5 : .12) - tool.tilt) * ease(dt, 10);
     model.quaternion.setFromEuler(euler.set(0, 0, long ? -tool.tilt : tool.tilt));
     model.position.copy(tool.mouth).sub(v.set(0, length, 0).applyQuaternion(model.quaternion));
@@ -360,7 +380,7 @@ export class Shop {
       const sauce = SAUCES[item.index];
       if (tool.pouring) {
         this.used.sauces.add(item.index);
-        const from = {x: tool.mouth.x - cone.x, y: tool.mouth.y - cone.y, z: Math.sin(time * 2.7) * .7};
+        const from = {x: tool.mouth.x - cone.x, y: tool.mouth.y - cone.y, z: tool.mouth.z - cone.z + Math.sin(time * 2.7) * reach * .35};
         const tint = new Color().setRGB(sauce.color[0] / 255, sauce.color[1] / 255, sauce.color[2] / 255, 'srgb');
         treat.sauce.pour(dt, from, treat.angle, cone, this.ground(tool.mouth.x, FRONT) - cone.y, sauce.color, tint, time);
       } else treat.sauce.stop();
@@ -369,9 +389,10 @@ export class Shop {
       tool.owed += dt * TOPPINGS[item.index].rate * (.75 + Math.min(2.6, tool.speed / 16));
       const c = Math.cos(treat.angle), s = Math.sin(treat.angle);
       for (; tool.owed >= 1; tool.owed--) {
-        const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()) * 1.75, x = tool.mouth.x - cone.x + Math.cos(a) * r, z = Math.sin(a) * r * 1.15;
-        const vx = -6 - Math.random() * 14 + (Math.random() - .5) * 14, vz = (Math.random() - .5) * 26;
-        treat.crumbs.drop(item.index, x * c - z * s, tool.mouth.y - cone.y - .2 - Math.random() * .5, x * s + z * c, vx * c - vz * s, -30 - Math.random() * 30, vx * s + vz * c);
+        const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()) * Math.min(1.5, reach * .6), x = tool.mouth.x - cone.x + Math.cos(a) * r, z = tool.mouth.z - cone.z + Math.sin(a) * r;
+        const vx = (Math.random() - .5) * 12, vz = (Math.random() - .5) * 12;
+        upright(v.set(x * c - z * s, tool.mouth.y - cone.y - .2 - Math.random() * .5, x * s + z * c), treat.lean, treat.melt, v);
+        treat.crumbs.drop(item.index, v.x, v.y, v.z, vx * c - vz * s, -30 - Math.random() * 30, vx * s + vz * c);
       }
     }
   }

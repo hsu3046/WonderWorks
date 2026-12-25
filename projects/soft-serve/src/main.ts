@@ -13,7 +13,7 @@ import {Treat} from './treat.ts';
 import {createWipe} from './wipe.ts';
 
 const el = <T extends Element>(q: string): T => document.querySelector<T>(q)!;
-const stage = el<HTMLElement>('#stage'), canvas = el<HTMLCanvasElement>('#view'), tip = el<HTMLElement>('#tip'), pour = el<HTMLButtonElement>('#pour'), serve = el<HTMLButtonElement>('#serve');
+const stage = el<HTMLElement>('#stage'), canvas = el<HTMLCanvasElement>('#view'), tip = el<HTMLElement>('#tip'), pour = el<HTMLButtonElement>('#pour'), serve = el<HTMLButtonElement>('#serve'), flow = el<HTMLInputElement>('#flow');
 const card = el<HTMLElement>('#card'), bar = el<HTMLElement>('#bar'), words = el<HTMLInputElement>('#words'), melt = el<HTMLInputElement>('#melt'), wipe = createWipe(el<HTMLElement>('#wipe'), () => still.matches);
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 const GROUPS: readonly {kind: Kind; name: string; key: string}[] = [{kind: 'flavor', name: 'Flavors', key: 'f'}, {kind: 'container', name: 'Cones', key: 'c'}, {kind: 'topping', name: 'Toppings', key: 't'}, {kind: 'sauce', name: 'Sauces', key: 's'}];
@@ -118,7 +118,7 @@ async function open(): Promise<void> {
   }
 
   // Pointers. One finger acts and two fingers zoom.
-  type Press = {id: number; x: number; y: number; lastX: number; lastY: number; far: boolean; role: 'item' | 'pour' | 'turn' | 'orbit' | 'sticker' | 'eat'; item?: Item};
+  type Press = {id: number; x: number; y: number; lastX: number; lastY: number; far: boolean; role: 'item' | 'pour' | 'move' | 'turn' | 'orbit' | 'sticker' | 'eat'; item?: Item};
   const at = new Vector2(), fingers = new Map<number, {x: number; y: number}>();
   let press: Press | undefined, pinch = 0, dragged = false, nag = 0;
   const place = (e: {clientX: number; clientY: number}): Vector2 => {
@@ -157,8 +157,10 @@ async function open(): Promise<void> {
       else press = {...base, role: 'eat'};
     } else {
       const {item, zone} = shop.hit(place(e));
-      if (item) press = {...base, role: 'item', item};
-      else if (zone === 'machine') { press = {...base, role: 'pour'}; pull(true); }
+      // While a key or the other thumb pours, this finger only moves the cone.
+      if (shop.held) press = {...base, role: 'move'};
+      else if (item) press = {...base, role: 'item', item};
+      else if (zone === 'machine') { press = {...base, role: 'pour'}; pull(true); pulled = 0; }
       else press = {...base, role: zone === 'treat' ? 'turn' : 'orbit'};
     }
     canvas.dataset.cursor = 'hold';
@@ -184,7 +186,8 @@ async function open(): Promise<void> {
       press.far = true;
       if (press.role === 'item' && press.item && !shop.grab(press.item)) { if (press.item.kind !== 'flavor') nag = 2.6; press.role = 'orbit'; }
     }
-    if (press.role === 'pour') steer(e.clientX - press.x, e.clientY - press.y);
+    if (press.role === 'pour') lever(press, e);
+    else if (press.role === 'move') shop.guide((e.clientX - press.x) * 24 / canvas.clientHeight);
     else if (press.role === 'item' && press.far) shop.carry(place(e));
     else if (press.role === 'sticker') poster.drag(place(e));
     else if (press.role === 'turn' && press.far) { treat.angle += dx * .011; treat.spin = dx * .5; }
@@ -203,8 +206,17 @@ async function open(): Promise<void> {
   canvas.addEventListener('dblclick', () => { if (scene === 'shop') Object.assign(shop.orbit, {yaw: 0, pitch: 0, zoom: 1}); });
   addEventListener('blur', () => { end(true); pull(false); keys.clear(); });
 
-  /** Pointer travel becomes centimeters under the nozzle. */
-  function steer(dx: number, dy: number): void { const cm = 36 / canvas.clientHeight; shop.guide(dx * cm * 1.15, dy * cm); }
+  /** Down pulls the lever harder. The cone moves only after a clear sideways drag, so a shaky hand still pours straight. */
+  const SHAKE = 32;
+  let pulled = 0;
+  function lever(from: {x: number; y: number}, e: PointerEvent): void {
+    const dx = e.clientX - from.x, dy = e.clientY - from.y;
+    // Add only the latest movement, so that the arrow keys can set the flow at the same time.
+    shop.press((dy - pulled) / Math.max(110, canvas.clientHeight * .2));
+    pulled = dy;
+    shop.guide(Math.sign(dx) * Math.max(0, Math.abs(dx) - SHAKE) * 20 / canvas.clientHeight);
+    if (Math.abs(dx) > SHAKE || Math.abs(dy) > SHAKE) shaped = true;
+  }
 
   // Drag up from the tray to carry something into the scene. Sideways movement scrolls.
   function bindTray(button: HTMLButtonElement, item: Item): void {
@@ -224,24 +236,31 @@ async function open(): Promise<void> {
     button.addEventListener('pointercancel', stop);
   }
 
-  // The big button works like the lever, and steers while it is held.
+  // The big button works like the lever.
   let thumb: {id: number; x: number; y: number} | undefined;
-  pour.addEventListener('pointerdown', e => { if (e.button) return; pour.setPointerCapture(e.pointerId); thumb = {id: e.pointerId, x: e.clientX, y: e.clientY}; pull(true); });
-  pour.addEventListener('pointermove', e => { if (thumb?.id === e.pointerId) steer(e.clientX - thumb.x, 0); });
+  pour.addEventListener('pointerdown', e => { if (e.button) return; pour.setPointerCapture(e.pointerId); thumb = {id: e.pointerId, x: e.clientX, y: e.clientY}; pull(true); pulled = 0; });
+  pour.addEventListener('pointermove', e => { if (thumb?.id === e.pointerId) lever(thumb, e); });
   for (const type of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) pour.addEventListener(type, () => { if (thumb) { thumb = undefined; pull(false); } });
   pour.addEventListener('contextmenu', e => e.preventDefault());
   // Assistive technology sends a click without a pointer, so pour a whole cone.
   let auto = 0;
   pour.addEventListener('click', e => { if (e.detail === 0 && !keys.has(' ')) { auto = 5.4; pull(true); } });
 
-  // Keyboard
+  // The flow stays where it was left, whichever way it was set.
+  flow.oninput = () => { shop.strength = Number(flow.value) / 100; shaped = true; };
+  // Give the arrow keys back to the cone after a drag.
+  flow.addEventListener('pointerup', () => flow.blur());
+
+  // Keyboard. Space pours while the arrow keys set the flow and move the cone.
   const keys = new Set<string>();
+  // Shift may come up before + or - does, so both signs on a key count as one.
+  const named = (e: KeyboardEvent): string => e.key === '+' ? '=' : e.key === '_' ? '-' : e.key.toLowerCase();
   addEventListener('keydown', e => {
-    if (e.ctrlKey || e.metaKey || e.altKey || e.target === words || e.target === melt) return;
-    const key = e.key.toLowerCase(), onButton = e.target instanceof HTMLButtonElement && e.target !== pour;
+    if (e.ctrlKey || e.metaKey || e.altKey || e.target === words || e.target === melt || (e.target === flow && /^(Arrow|Page|Home|End)/.test(e.key))) return;
+    const key = named(e), onButton = e.target instanceof HTMLButtonElement && e.target !== pour;
     if ((key === ' ' || key === 'enter') && onButton) return;
     if (key === ' ') { e.preventDefault(); if (!e.repeat && scene === 'shop') { keys.add(' '); pull(true); } else if (!e.repeat) bite(at.set(0, .25)); return; }
-    if (key.startsWith('arrow')) { keys.add(key); e.preventDefault(); return; }
+    if (key.startsWith('arrow') || key === '-' || key === '=') { keys.add(key); if (key.startsWith('arrow')) e.preventDefault(); return; }
     if (e.repeat) return;
     if (key === 'enter') { if (scene === 'shop') void toPoster(); }
     else if (key === 'escape') { if (scene === 'poster') void toShop(); }
@@ -252,7 +271,7 @@ async function open(): Promise<void> {
       else if (/^[1-9]$/.test(key)) { const item = shop.shelves.items.find(i => i.kind === group && i.index === Number(key) - 1); if (item) choose(item); }
     }
   });
-  addEventListener('keyup', e => { const key = e.key.toLowerCase(); if (keys.delete(key) && key === ' ') pull(false); });
+  addEventListener('keyup', e => { const key = named(e); if (keys.delete(key) && key === ' ') pull(false); });
 
   function bite(pointer: Vector2): void {
     if (treat.bites.full) { nag = 2.4; return; }
@@ -344,7 +363,7 @@ async function open(): Promise<void> {
   };
 
   // One sentence at a time, only while it is still useful.
-  let told = 0, turned = false, ate = 0;
+  let told = 0, shaped = false, ate = 0;
   function advice(dt: number): string {
     nag = Math.max(0, nag - dt); told = Math.max(0, told - dt);
     if (scene === 'poster') {
@@ -355,7 +374,7 @@ async function open(): Promise<void> {
     if (nag) return 'Pour some ice cream first';
     if (shop.held && !treat.pile.busy && (shop.tooTall || treat.pile.full)) return 'That is as tall as it gets';
     if (told) { const n = shop.shelves.items.filter(i => i.kind === group).length; return `${GROUPS.find(g => g.kind === group)!.name}: press 1 to ${n}`; }
-    if (treat.pile.busy) return treat.pile.phase === 'lay' && shop.held && !turned ? 'Move sideways to shape the swirl' : '';
+    if (treat.pile.busy) return !shop.held || shaped ? '' : narrow ? 'Slide down for more, or sideways to move the cone' : 'Space pours · ↓ more · ↑ less · ← → move the cone';
     if (treat.empty) return narrow ? 'Pick two flavors, then hold to pour' : 'Pick two flavors, then hold the lever';
     if (!treat.crumbs.stuck && !treat.sauce.poured) return narrow ? 'Drag a topping up onto the cone' : 'Drag a jar over the cone and shake it';
     return '';
@@ -368,13 +387,16 @@ async function open(): Promise<void> {
     last = now;
     clock += dt;
     if (auto) { auto = Math.max(0, auto - dt); if (!auto || treat.pile.full) { auto = 0; pull(false); } }
-    // Arrow keys move the cone while it fills and turn it afterwards.
+    // While it pours, the arrow keys work the lever and the cone. Afterwards ← and → turn the ice cream.
     const x = (keys.has('arrowright') ? 1 : 0) - (keys.has('arrowleft') ? 1 : 0), y = (keys.has('arrowdown') ? 1 : 0) - (keys.has('arrowup') ? 1 : 0);
-    if (x && scene === 'shop' && shop.pouring) { shop.nudge(x * dt * 7); turned = true; }
-    else if (x) treat.spin += (x * 2.6 - treat.spin) * Math.min(1, dt * 10);
+    shop.push = scene === 'shop' && shop.held ? x : 0;
+    if (shop.push || (scene === 'shop' && y)) shaped = true;
+    if (shop.push) treat.spin = 0;
+    else if (x && !shop.pouring) treat.spin += (x * 2.6 - treat.spin) * Math.min(1, dt * 10);
     if (y && scene === 'poster') poster.look.pitch = Math.min(.75, Math.max(-.6, poster.look.pitch + y * dt));
-    else if (y) zoom(1 - y * dt);
-    if (press?.role === 'pour' && press.far) turned = true;
+    else if (y) shop.press(y * dt * .75);
+    const near = (keys.has('=') ? 1 : 0) - (keys.has('-') ? 1 : 0);
+    if (near) zoom(1 + near * dt);
     if (press && (press.role === 'turn' || press.role === 'eat')) treat.spin *= Math.exp(-dt * 20);
     else treat.spin *= Math.exp(-dt * (shop.tool?.pouring ? 0 : 1.7));
     if (warming && scene === 'poster') { treat.melt = Math.min(.8, treat.melt + dt / 95); }
@@ -390,6 +412,9 @@ async function open(): Promise<void> {
     mark();
     const text = wipe.covered ? '' : advice(dt);
     if (tip.textContent !== text) tip.textContent = text;
+    const level = String(Math.round(shop.strength * 100));
+    if (flow.value !== level) flow.value = level;
+    flow.style.setProperty('--level', `${level}%`);
     pour.style.setProperty('--full', String(Math.min(1, treat.pile.count / 760)));
     const off = !canServe();
     if (serve.disabled !== off) serve.disabled = off;

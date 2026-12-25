@@ -36,11 +36,13 @@ export function deform(p: Point, lean: {x: number; y: number}, melt: number, out
 const guess = {x: 0, y: 0, z: 0};
 /** The upright point that ends up at `p`. */
 export function upright(p: Point, lean: {x: number; y: number}, melt: number, out: Point): Point {
-  let {x, y, z} = p;
+  // `out` may be the same object as `p`.
+  const {x: px, y: py, z: pz} = p;
+  let x = px, y = py, z = pz;
   for (let i = 0; i < 18; i++) {
     out.x = x; out.y = y; out.z = z;
     deform(out, lean, melt, guess);
-    x += p.x - guess.x; y += p.y - guess.y; z += p.z - guess.z;
+    x += px - guess.x; y += py - guess.y; z += pz - guess.z;
   }
   out.x = x; out.y = y; out.z = z;
   return out;

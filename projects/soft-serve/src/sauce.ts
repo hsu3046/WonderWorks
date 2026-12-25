@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 import {BufferGeometry, Color, DynamicDrawUsage, Float32BufferAttribute, InstancedMesh, Matrix4, Mesh, MeshPhysicalMaterial, SphereGeometry, Vector3} from 'three';
+import {upright} from './deform.ts';
 import type {Point} from './field.ts';
 import {LAID_TALL, LAID_WIDE, MAX, STRIDE, type Pile} from './pile.ts';
 import {SIDES, type Strand} from './strand.ts';
@@ -113,10 +114,12 @@ export class Sauce {
   pour(dt: number, spout: Point, angle: number, at: Vector3, floor: number, color: readonly [number, number, number], tint: Color, time: number): void {
     this.prepare(400);
     const c = Math.cos(angle), s = Math.sin(angle), from = {x: spout.x * c - spout.z * s, y: spout.y, z: spout.x * s + spout.z * c};
-    const {field} = this.pile;
+    const {field} = this.pile, {uLean, uMelt} = this.strand.uniforms, spot = {x: from.x, y: from.y, z: from.z};
     let y = from.y, hit = false;
     for (let i = 0; i < 160; i++) {
-      const d = field.at(from.x, y, from.z, field.ice);
+      // The stream falls straight in the room, while the ice cream may lean under it.
+      upright({x: from.x, y, z: from.z}, uLean.value as {x: number; y: number}, uMelt.value as number, spot);
+      const d = field.at(spot.x, spot.y, spot.z, field.ice);
       if (d < .04) { hit = true; break; }
       y -= Math.max(.06, d * .8);
       if (y < floor) { y = floor; break; }
@@ -128,14 +131,14 @@ export class Sauce {
     if (!arrived) { this.flowing = false; return; }
     if (!hit) { this.flowing = false; if (y <= floor) this.puddle(at.x + spout.x, at.y + y, at.z + spout.z, tint, dt); return; }
     this.poured += dt;
-    if (!this.flowing) this.last.set(from.x, y, from.z);
+    if (!this.flowing) this.last.set(spot.x, spot.y, spot.z);
     // Fill the path since the last frame, so a fast hand still draws a line.
-    const moved = Math.hypot(from.x - this.last.x, from.z - this.last.z), steps = Math.min(40, Math.max(1, Math.ceil(moved / .12)));
+    const moved = Math.hypot(spot.x - this.last.x, spot.z - this.last.z), steps = Math.min(40, Math.max(1, Math.ceil(moved / .12)));
     const to = {x: 0, y: 0, z: 0};
     for (let i = 1; i <= steps; i++) {
       const u = i / steps;
-      to.x = this.last.x + (from.x - this.last.x) * u; to.z = this.last.z + (from.z - this.last.z) * u;
-      to.y = Math.max(y, this.last.y) + .4;
+      to.x = this.last.x + (spot.x - this.last.x) * u; to.z = this.last.z + (spot.z - this.last.z) * u;
+      to.y = Math.max(spot.y, this.last.y) + .4;
       for (let g = 0; g < 40; g++) { const d = field.at(to.x, to.y, to.z, field.ice); if (d < .05) break; to.y -= Math.max(.05, d * .8); }
       this.splat(to.x, to.y, to.z, .43, Math.min(.75, .3 + dt * 7 / steps), color);
       this.through += Math.max(moved / steps, dt / steps * 2.6);
@@ -144,7 +147,7 @@ export class Sauce {
         this.runs.push({...to, volume: .7 + Math.random() ** 2 * 5, width: .27 + Math.random() * .2, color, age: 0, still: 0});
       }
     }
-    this.last.set(from.x, y, from.z);
+    this.last.set(spot.x, spot.y, spot.z);
     this.flowing = true;
   }
 

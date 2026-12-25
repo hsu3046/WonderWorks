@@ -11,8 +11,8 @@ export default {
   },
   specs: [
     ['Menu', '9 flavors · 3 cones and a cup · 8 toppings · 4 sauces'],
-    ['Controls', 'Hold to pour · Move to steer · Drag a jar over the cone and shake'],
-    ['Keys', 'Space to pour · Arrows to steer or turn · 1–9 to choose · Enter to serve'],
+    ['Controls', 'Hold to pour · Slide down for more, sideways to move the cone · Drag a jar over the cone and shake'],
+    ['Keys', 'Space to pour · ↓ ↑ for more or less · ← → to move or turn the cone · 1–9 to choose · Enter to serve'],
     ['Poster', '5 papers · Your own title · Melting · Bites · PNG export'],
   ],
   attribution: {label: 'Inspired by', name: 'Hakan Ertan (@hakan_ertann)', url: 'https://x.com/hakan_ertann'},
