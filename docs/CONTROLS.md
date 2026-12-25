@@ -13,7 +13,8 @@
 | 갤러리 | 보이는 썸네일은 무음으로 반복한다. 길게 누르거나 포커스 후 스페이스 키로 재생을 전환한다. 동작 줄이기 설정에서는 직접 재생한다. |
 | 시작 | 시작이 필요한 작품은 중앙의 반투명 ▶ START 버튼으로 시작한다. 게임이 끝나면 같은 자리에서 RESTART로 다시 시작한다. |
 | 전체 화면 | 진입 시 조작 UI를 숨긴다. From Quarks to the Cosmos는 눈금과 재생 버튼을 계속 표시한다. 마우스를 움직이거나 화면을 탭하면 제목, 복귀 링크, 소리와 재생 막대가 함께 나타나고 2.4초 후 사라진다. |
-| 경복궁 실시간 투어 | 드래그나 방향키로 시선을 바꾸고, 스크롤·핀치·+/−로 확대한다. 직접 조작하면 자동 투어가 멈춘다. WASD로 장면 안에서 이동하고 R로 시점을 초기화한다. 재생을 누르면 카메라 경로에 복귀한다. |
+| 걸어 다니는 공간 | WASD로 이동하고, 화살표 키는 드래그처럼 시선을 바꾼다. Shift는 누를 때마다 빠른 이동을 켜고 끄며, 바뀐 상태를 화면 위쪽에 잠깐 알린다. 스페이스는 재생과 일시정지다. Dusk in a Bukchon Alley, Night Pop-Up in Seongsu, Studio 8277, Cathedral Pendulums, 경복궁, Midnight Rush over Kyoto에 적용한다. Midnight Rush over Kyoto는 멈춰 있을 때만 이동하고, 시선은 재생 중에도 바꿀 수 있다. Studio 8277의 실내 화면에는 재생할 것이 없어, 스페이스는 실시간 대류에서만 쓴다. Zombie Ward도 같은 키로 걷고 둘러보지만, 게임이라 스페이스는 발사다. |
+| 경복궁 실시간 투어 | 드래그나 방향키로 시선을 바꾸고, 스크롤·핀치·+/−로 확대한다. 직접 조작하면 자동 투어가 멈춘다. WASD로 장면 안에서 이동하고 Shift로 빠른 이동을 켜고 끄며 R로 시점을 초기화한다. 재생을 누르면 카메라 경로에 복귀한다. |
 | 경복궁 자료 | 하단 사진 10개를 선택해 설명과 출처를 읽는다. 자료를 열거나 닫아도 기존 재생 상태를 유지한다. 화살표로 자료를 넘기고 Play Scene으로 해당 장면부터 재생한다. |
 | 대형 설정창 | Aquarium, Prism, Bloom, Cathedral Pendulums, Chroma, Foil, Origami, Letters in a Box는 중앙 모달을 사용한다. |
 
@@ -31,6 +32,7 @@
 
 - [Phosphor Regular](https://github.com/phosphor-icons/core)의 MIT 라이선스와 고정한 리비전, 파일별 출처는 [icons](../projects/gallery/src/icons/SOURCES.json)에 기록했다.
 - [공통 스타일](../projects/shared/work-controls.css), [상태 반영](../projects/shared/work-controls.js), [로컬 아이콘](../projects/shared/controls.svg), [범위 입력](../projects/shared/ranges.css)을 함께 관리한다.
+- 걸어 다니는 공간의 키 입력은 [walk-keys.ts](../projects/shared/runtime/walk-keys.ts)가 맡는다. Cathedral Pendulums와 Midnight Rush over Kyoto는 따로 빌드하는 코드라 같은 규칙을 각자 구현한다. 키는 글자가 아니라 자판 위치로 읽어 한글 입력 상태에서도 작동한다.
 - 달빛 강과 안개 낀 산의 '계산 보기'는 [reveal.ts](../projects/shared/runtime/reveal.ts)와 [reveal.css](../projects/shared/reveal.css)를 함께 쓴다. 버튼은 `data-chart`이고, 고르면 설정창을 닫아 화면을 보여 준다. 나눔 선은 손가락, 마우스, 방향키로 옮긴다.
 - 준비 스크립트가 정적 HTML에 안내창을 넣고 로컬 SVG를 캐시 가능한 CSS로 만든다. 추가 아이콘 요청은 발생하지 않는다.
 - 배포용 빌드에서 `npm run check:ui -- 4175`와 `node scripts/check-controls.mjs 4175`를 실행한다. `WW_SCREENSHOTS`에 폴더를 지정하면 화면을 저장한다.

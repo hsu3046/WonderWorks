@@ -9,6 +9,8 @@ export class CameraControl {
   yaw=0
   pitch=0
   offset={...home}
+  /** Whether a drag has panned since Shift went down. */
+  panned=false
   private keys=new Set<string>()
   private last=0
   private returning?:{start:number,yaw:number,pitch:number,x:number,y:number,z:number,zoom:number}
@@ -47,12 +49,12 @@ export class CameraControl {
     this.offset.z+=right*v[6]*inv+along*v[axis+2]+up
   }
   key(code:string,down:boolean) {
-    if(!['KeyW','KeyS','KeyA','KeyD','KeyQ','KeyE'].includes(code)) return false
+    if(!/^(Key[WASDQE]|Arrow(Up|Down|Left|Right))$/.test(code)) return false
     if(down) this.keys.add(code)
     else this.keys.delete(code)
     return true
   }
-  step(stamp:number,fast:boolean) {
+  step(stamp:number,fast:boolean,flying:boolean) {
     if(this.returning) {
       const r=this.returning
       const f=clamp((stamp-r.start)/530,0,1)
@@ -66,9 +68,12 @@ export class CameraControl {
       if(f===1) this.returning=undefined
     } else if(this.keys.size) {
       const dt=this.last?clamp((stamp-this.last)/1000,0,.05):1/60
-      const delta=(pos:string,neg:string)=>Number(this.keys.has('Key'+pos))-Number(this.keys.has('Key'+neg))
-      const x=delta('D','A'),y=delta('W','S'),z=delta('E','Q')
-      const dist=(fast?16:3.6)*dt/Math.max(1,Math.hypot(x,y,z))
+      const delta=(pos:string,neg:string)=>Number(this.keys.has(pos))-Number(this.keys.has(neg))
+      const x=delta('KeyD','KeyA'),y=delta('KeyW','KeyS'),z=delta('KeyE','KeyQ')
+      // The same turn as a drag of 300 pixels a second across and 220 up.
+      const look=delta('ArrowRight','ArrowLeft'),nod=delta('ArrowDown','ArrowUp')
+      if(look || nod) this.turn(look*300*dt,nod*220*dt,flying)
+      const dist=(fast?32:7.2)*dt/Math.max(1,Math.hypot(x,y,z))
       this.translate(x*dist,y*dist,z*dist)
     }
     this.last=this.keys.size?stamp:0
@@ -108,6 +113,7 @@ export function pointerControls(canvas:HTMLCanvasElement,camera:CameraControl,
       camera.translate(-dx*pan/2,dy*pan/2,0,true)
     } else if(!playing() && (p.button===2 || e.shiftKey)) {
       camera.translate(-dx*pan,dy*pan,0,true)
+      camera.panned=true
     } else if(p.button===0) camera.turn(dx,dy,playing())
     p.x=e.clientX;p.y=e.clientY
     invalidate()

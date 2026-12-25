@@ -3,12 +3,13 @@ import { NAVE, derived, M } from './cathedral.js';
 
 // The camera tours the building from the start, until the visitor moves it:
 // drag to look (a mouse turns the camera the way it moves, as in a game; a
-// finger drags the view, as on a map), W A S D or arrows to walk (Shift
-// faster, Q / E to rise and sink), pinch to zoom. The walker stays
+// finger drags the view, as on a map), the arrows to look, W A S D to walk
+// (Shift turns the faster pace on and off, Q / E to rise and sink), pinch
+// to zoom. The walker stays
 // on the plan's floor (nave, transept, choir, ambulatory and chapels) and
 // out of the piers. R goes back to the tour, joining it where it passes
 // nearest and easing in.
-const EYE = 1.65, TOUR_SPEED = 1.05;
+const EYE = 1.65, TOUR_SPEED = 1.05, WALK_SPEED = 4, FAST_SPEED = 12;
 
 // The tour: a loop at a brisk walk, each stop a place and what to look at
 // there, both eased between (Catmull-Rom). It keeps clear of the two bobs,
@@ -88,13 +89,13 @@ function nearestTourTime(point, steps = 2000) {
 
 // `tourRate`: tour seconds a second (main.js plays it a little off its pace
 // so that it loops with the pendulums).
-export function createViewer(camera, canvas, { reducedMotion = false, plan = { walkable: [], piers: [] }, tour = true, tourRate = 1 } = {}) {
+export function createViewer(camera, canvas, { reducedMotion = false, plan = { walkable: [], piers: [] }, tour = true, tourRate = 1, onPace = () => {} } = {}) {
   const pose = tourPose(0);
   const position = pose.position.clone();
   const tourFov = camera.fov;
   let yaw = 0, pitch = 0, fov = camera.fov, mode = tour ? 'tour' : 'free', blend = 1, tourTime = 0;
   const keys = new Set(), pointers = new Map();
-  let pinch = 0;
+  let pinch = 0, fast = false;
 
   const lookAngles = (from, to) => {
     const d = to.clone().sub(from);
@@ -126,9 +127,9 @@ export function createViewer(camera, canvas, { reducedMotion = false, plan = { w
   window.addEventListener('keydown', e => {
     if (/INPUT|SELECT|TEXTAREA/.test(e.target.tagName) || e.metaKey || e.ctrlKey) return;
     if (/^(KeyW|KeyA|KeyS|KeyD|KeyQ|KeyE|Arrow\w+)$/.test(e.code)) { keys.add(e.code); takeOver(); if (e.code.startsWith('Arrow')) e.preventDefault(); }
-    if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') keys.add('Shift');
+    if (e.code.startsWith('Shift') && !e.repeat) { fast = !fast; onPace(fast); }
   });
-  window.addEventListener('keyup', e => { keys.delete(e.code); if (e.code.startsWith('Shift')) keys.delete('Shift'); });
+  window.addEventListener('keyup', e => keys.delete(e.code));
   window.addEventListener('blur', () => keys.clear());
 
   const forward = new Vector3(), right = new Vector3(), look = new Vector3(), velocity = new Vector3(), safe = position.clone();
@@ -163,18 +164,21 @@ export function createViewer(camera, canvas, { reducedMotion = false, plan = { w
         yaw += dyaw * k; pitch += (target.pitch - pitch) * k;
         fov += (tourFov - fov) * (1 - Math.exp(-dt));
       } else {
+        const turn = (keys.has('ArrowRight') - keys.has('ArrowLeft')) * 1.4, nod = keys.has('ArrowUp') - keys.has('ArrowDown');
+        yaw += turn * dt * fov / 60; pitch = MathUtils.clamp(pitch + nod * dt * fov / 60, -1.45, 1.45);
         forward.set(-Math.sin(yaw), 0, Math.cos(yaw)); right.set(-forward.z, 0, forward.x);
-        const speed = keys.has('Shift') ? 6 : 2;
         const wish = new Vector3();
-        if (keys.has('KeyW') || keys.has('ArrowUp')) wish.add(forward);
-        if (keys.has('KeyS') || keys.has('ArrowDown')) wish.sub(forward);
-        if (keys.has('KeyD') || keys.has('ArrowRight')) wish.add(right);
-        if (keys.has('KeyA') || keys.has('ArrowLeft')) wish.sub(right);
+        if (keys.has('KeyW')) wish.add(forward);
+        if (keys.has('KeyS')) wish.sub(forward);
+        if (keys.has('KeyD')) wish.add(right);
+        if (keys.has('KeyA')) wish.sub(right);
         if (keys.has('KeyE')) wish.y += 1;
         if (keys.has('KeyQ')) wish.y -= 1;
-        if (wish.lengthSq() > 0) wish.normalize().multiplyScalar(speed);
+        if (wish.lengthSq() > 0) wish.normalize().multiplyScalar(fast ? FAST_SPEED : WALK_SPEED);
         velocity.lerp(wish, 1 - Math.exp(-dt * 6));
-        position.addScaledVector(velocity, dt);
+        // Short steps, so that the faster pace cannot jump over a pier.
+        const steps = Math.max(1, Math.ceil(velocity.length() * dt / .2));
+        for (let i = 0; i < steps; i++) { position.addScaledVector(velocity, dt / steps); collide(position); }
       }
       collide(position);
       camera.position.copy(position);

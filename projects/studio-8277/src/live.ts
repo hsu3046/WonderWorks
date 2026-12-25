@@ -216,13 +216,16 @@ export function liveAir(scene: T.Scene, panel: HTMLElement) {
     };
     send({ type: 'start', id, spacing, speed });
   }
-  panel.onclick = (event) => {
-    const button = (event.target as Element).closest<HTMLElement>('[data-air]');
-    if (button?.dataset.air === 'again') start(...current);
-    if (button?.dataset.air !== 'pause') return;
+  function toggle() {
+    if (!worker || finished) return;
     paused = !paused;
     pause.textContent = paused ? '계속' : '멈춤';
     send({ type: 'run', on: !paused });
+  }
+  panel.onclick = (event) => {
+    const button = (event.target as Element).closest<HTMLElement>('[data-air]');
+    if (button?.dataset.air === 'again') start(...current);
+    if (button?.dataset.air === 'pause') toggle();
   };
   // A hidden tab has nothing to show, so the solver rests until it returns.
   document.addEventListener('visibilitychange', () => {
@@ -231,6 +234,7 @@ export function liveAir(scene: T.Scene, panel: HTMLElement) {
   return {
     start,
     stop,
+    toggle,
     get active() {
       return worker !== null;
     },

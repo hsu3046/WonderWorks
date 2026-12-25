@@ -38,7 +38,7 @@ export const hasSettings = (id: string) => !withoutSettings.has(id);
 // Gallery cards carry the full description and specs. Only gestures belong here.
 const instructions: Record<string,string> = {
   ocean: 'Move to scatter the school. Tap for ripples.',
-  pendulum: 'Drag to look. Walk with WASD or the arrow keys. R restarts the tour.',
+  pendulum: 'Drag or use the arrow keys to look. Walk with WASD. R restarts the tour.',
   aquarium: 'Tap a fish to follow it. Pinch or scroll to zoom.',
   tension: 'Pluck a strand to attract the spiders. Pull harder to break it.',
   'golden-temple': 'Drag to orbit. Press 1–9 or 0 to switch views.',
@@ -57,9 +57,9 @@ const instructions: Record<string,string> = {
   chroma: '',
   origami: 'Drag to rotate. Pinch or scroll to zoom.',
   dearly: '',
-  'lock-in-youth': 'Drag to look. Tap the floor or use WASD to walk. Scroll or pinch to zoom.',
+  'lock-in-youth': 'Drag or use the arrow keys to look. Tap the floor or use WASD to walk. Press Shift to speed up.',
   cassette: '',
-  'bukchon-alley': 'Drag to look. Walk with WASD or a tap on the ground. Press 1–9 or 0 to switch views.',
+  'bukchon-alley': 'Drag or use the arrow keys to look. Walk with WASD or a tap on the ground. Press Shift to speed up.',
   'cd-collection': 'Select an album to inspect its case. Drag to rotate it.',
   'commerce-globe': 'Steer with WASD, arrow keys or a drag. Press Space or tap on mobile to jump.',
 };

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only © 2026 AIB Inc.
 import {MathUtils, Vector3, Quaternion} from 'three';
+import {announce} from '../../shared/runtime/walk-keys.js';
 
 const up = new Vector3(0,0,1);
 const ranges = [18,18,10,7,4,2,6,3,17,8];
@@ -12,12 +13,13 @@ const horizons = [
 ].map(pair => pair?.map(MathUtils.degToRad));
 const clamp = MathUtils.clamp;
 
+// WASD moves and the arrows look around, as a drag does. Shift turns the faster pace on and off.
 // Offsets are relative to the current shot. Seeking or resuming returns to the tour.
 export function explore(canvas, clock, redraw) {
   const keys = new Set(), pointers = new Map();
   const offset = new Vector3(), right = new Vector3(), forward = new Vector3();
   const turn = new Quaternion(), look = new Quaternion();
-  let yaw = 0, pitch = 0, zoom = 1, dragged = false, revealOnly = false, started = false;
+  let yaw = 0, pitch = 0, zoom = 1, dragged = false, revealOnly = false, started = false, fast = false;
   function stopInput() {
     pointers.clear();
     keys.clear();
@@ -85,6 +87,10 @@ export function explore(canvas, clock, redraw) {
     if (!started || e.metaKey || e.ctrlKey || e.altKey || document.querySelector('dialog[open]') ||
       e.composedPath()[0].matches?.('input,textarea')) return;
     if (e.code === 'KeyR') return reset();
+    if (e.code.startsWith('Shift') && !e.repeat) {
+      fast = !fast;
+      return announce(fast ? 'Fast walk on' : 'Fast walk off');
+    }
     if (e.code === 'Equal' || e.code === 'Minus') return magnify(e.code === 'Equal' ? 1.12 : 1/1.12);
     if (!['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)) return;
     e.preventDefault();
@@ -100,7 +106,7 @@ export function explore(canvas, clock, redraw) {
   return (camera, chapter, dt, interactive) => {
     const active = interactive && !!canvas.dataset.exploring;
     const axis = (a,b) => Number(keys.has(a))-Number(keys.has(b));
-    if (active) rotate(axis('ArrowLeft','ArrowRight')*dt, axis('ArrowUp','ArrowDown')*dt);
+    if (active) rotate(axis('ArrowLeft','ArrowRight')*1.4*dt/zoom, axis('ArrowUp','ArrowDown')*dt/zoom);
     let pan = active ? yaw : 0, tilt = active ? pitch : 0;
     camera.zoom = active ? zoom : 1;
     if (horizons[chapter]) {
@@ -138,8 +144,9 @@ export function explore(canvas, clock, redraw) {
     const range = ranges[chapter];
     right.applyQuaternion(camera.quaternion);
     forward.crossVectors(up,right);
-    offset.addScaledVector(right,axis('KeyD','KeyA')*range*.55*dt)
-      .addScaledVector(forward,axis('KeyW','KeyS')*range*.55*dt).clampLength(0,range);
+    const pace = range*(fast ? 2.2 : 1.1)*dt;
+    offset.addScaledVector(right,axis('KeyD','KeyA')*pace)
+      .addScaledVector(forward,axis('KeyW','KeyS')*pace).clampLength(0,range);
     camera.position.add(offset);
     return keys.size > 0;
   };

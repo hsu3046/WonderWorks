@@ -56,15 +56,16 @@ export async function direct(id,page,wait){
        await wait(60);
      }
    });
-   hold(.3,'w',4.6);move(1,560,400,60,8,3200);
+   // Walks last half as long as they did before the pace doubled, so the framing stays the same.
+   hold(.3,'w',2.3);move(1,560,400,60,8,3200);
    at(5.4,press,'2');move(5.9,600,330,-70,90,2900);
    at(9.2,press,'8');move(9.7,560,420,70,-30,2700);
    at(12.8,press,'5');move(13.3,600,340,40,70,2500);
    at(16.2,press,'4');clock(16.9,317,408,4.6);
    // The streets beyond the lane have no key of their own.
    const look=id=>page.evaluate(id=>document.querySelector(`[data-view="${id}"]`).click(),id);
-   at(22,look,'hill');hold(22.4,'w',3.2);
-   at(25.9,look,'street');hold(26.3,'w',3.8);
+   at(22,look,'hill');hold(22.4,'w',1.6);
+   at(25.9,look,'street');hold(26.3,'w',1.9);
    break;
  }
  case 'quarks-to-cosmos': {
@@ -230,16 +231,16 @@ export async function direct(id,page,wait){
    break;
  }
  case 'quarantine':
-   await click('#controls button');hold(.2,'w',1.05);
+   await click('#ww-game-start');hold(.2,'ArrowUp',1.05);
    for(let i=0;i<45;i++){
      at(i*.62+1.05,()=>page.evaluate(()=>{
-       const start=document.querySelector('#controls button');if(!start.hidden)start.click();
+       const start=document.querySelector('#ww-game-start');if(!start.hidden)start.click();
      }));
      at(i*.62+1.16,press,'Space');
    }
    move(1.3,560,390,-66,18,670);move(6,510,390,98,-20,990);
-   hold(8,'a',.7);move(11,616,410,-148,24,1100);hold(15,'s',.9);
-   move(19,425,400,156,-12,850);hold(25,'d',.62);break;
+   hold(8,'ArrowLeft',.7);move(11,616,410,-148,24,1100);hold(15,'ArrowDown',.9);
+   move(19,425,400,156,-12,850);hold(25,'ArrowRight',.62);break;
  case 'membrane':
    for(let i=0;i<3;i++){
      const t=i*10;move(t+.2,780,415,295,-150,1400);move(t+2.3,435,390,-275,180,1500);

@@ -11,7 +11,7 @@ export default {
   },
   specs: [
     ['Explore', 'Nine views · Adjustable dimensions · GLB export'],
-    ['Controls', 'WASD to look · Arrow keys to walk · Hold Shift or Space to move faster'],
+    ['Controls', 'WASD to walk · Arrow keys or drag to look · Shift for fast walk on or off · Space to pause the live airflow'],
     ['Heating', 'Choose 난방 for 40 precomputed layouts at three heights · Estimated temperatures · Korean interface'],
     ['Live airflow', 'Press 실시간 대류 보기 to solve the chosen layout in the browser · Temperature sections and drifting currents'],
   ],

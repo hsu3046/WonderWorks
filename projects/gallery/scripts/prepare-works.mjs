@@ -30,14 +30,14 @@ await writeFile(path.join(palace,'index.html'),`<!doctype html>
 <script defer src="./watch/chapters.js"></script></head>
 <body><main id="stage">
 <div id="loading" role="status">Loading</div>
-<canvas id="palace-view" aria-label="Gyeongbokgung. Drag to look around, scroll or pinch to zoom, WASD to move, R to reset."></canvas>
+<canvas id="palace-view" aria-label="Gyeongbokgung. Drag to look around, scroll or pinch to zoom, WASD to move, arrow keys to look, R to reset."></canvas>
 <video id="film" hidden playsinline loop preload="auto" aria-label="Gyeongbokgung Palace with ritual singing, bells and stone chimes"></video>
 <p hidden id="error" role="alert">Playback interrupted. <a href="./watch/Gyeongbokgung.mp4">Open video</a></p>
 </main></body></html>`);
 // Jelly is copied as plain HTML/CSS rather than bundled by Vite.
 await cp(path.join(root,'shared/ranges.css'),path.join(output,'shared/ranges.css'));
 await mkdir(path.join(output,'shared/runtime'),{recursive:true});
-await writeFile(path.join(output,'shared/runtime/sound.js'),stripTypeScriptTypes(await readFile(path.join(root,'shared/runtime/sound.ts'),'utf8')));
+for(const name of ['sound','walk-keys'])await writeFile(path.join(output,'shared/runtime',name+'.js'),stripTypeScriptTypes(await readFile(path.join(root,'shared/runtime',name+'.ts'),'utf8')));
 const ocean=path.join(output,'ocean/index.html');
 await writeFile(ocean,(await readFile(ocean,'utf8')).replaceAll('"/assets/','"./assets/'));
 // Share the already-installed Three.js distribution; keep standalone artwork sources intact.

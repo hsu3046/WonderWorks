@@ -74,7 +74,7 @@ async function init() {
   let position=0, origin=0, raf=0, lastUI=-Infinity, lastMove=0
   let next=0, previous=0, quality=1, frames=0, lastCount=0, missed=0, good=0, hz=0
   const camera=new CameraControl(renderer.view)
-  let shift=false, sample=0, refine=0, settle=0
+  let fast=false, sample=0, refine=0, settle=0
   const help=element('help')
   const hints=element('hints')
   const toggleHints=(open:boolean)=>{
@@ -111,7 +111,7 @@ async function init() {
     const run=!!source
     if(run && (stamp+1<next || stamp-previous<frame*.57)) {schedule();return}
     const time=now()
-    camera.step(stamp,shift)
+    camera.step(stamp,fast,run)
     const moving=run || dragging || camera.active
     if(moving) sample=-1
     else if(sample<0 && stamp>=settle) sample=0
@@ -217,37 +217,37 @@ async function init() {
   element('stats').onclick=stats
   document.onfullscreenchange=()=>{label(element('full'),document.fullscreenElement?'Exit full screen':'Full screen','F');invalidate()}
   document.onvisibilitychange=sync
+  const pace=()=>{fast=!fast;notify(fast?'Fast flight on':'Fast flight off')}
   document.onkeydown=e=>{
     if(e.ctrlKey||e.metaKey||e.altKey) return
     reveal()
     if(e.target===seek && e.code.startsWith('Arrow')) return
-    // Enter activates the focused control. Space always controls playback.
-    if(!intent && camera.key(e.code,true)) {
+    // The arrows look around like a drag, in flight too. The focused time bar keeps them.
+    if((!intent || e.code.startsWith('Arrow')) && camera.key(e.code,true)) {
       e.preventDefault()
-      shift=e.shiftKey
       toggleHints(false)
       if(!e.repeat) invalidate()
       return
     }
-    if(e.code.startsWith('Shift')) shift=true
-    if(e.repeat && !e.code.startsWith('Arrow')) return
+    if(e.code.startsWith('Shift') && !e.repeat && !intent) {pace();camera.panned=false}
+    if(e.repeat) return
+    // Enter activates the focused control. Space always controls playback.
     switch(e.code) {
       case 'Space':toggle();break
       case 'KeyF':void fullscreen();break
       case 'KeyI':stats();break
       case 'KeyM':mute();break
       case 'Escape':toggleHints(false);break
-      case 'ArrowRight':jump(now()+3);break
-      case 'ArrowLeft':jump(now()-3);break
       default:return
     }
     e.preventDefault()
   }
   document.onkeyup=e=>{
     if(camera.key(e.code,false)) invalidate()
-    if(e.code.startsWith('Shift')) shift=false
+    // The key was held for a drag, so it leaves the pace as it was.
+    if(e.code.startsWith('Shift') && camera.panned) {pace();camera.panned=false}
   }
-  window.addEventListener('blur',()=>{shift=false;camera.release()})
+  window.addEventListener('blur',()=>camera.release())
   seek.onpointerdown=e=>{dragging=true;seek.setPointerCapture(e.pointerId);sync()}
   seek.oninput=()=>jump(seek.valueAsNumber)
   seek.onlostpointercapture=()=>{dragging=false;sync()}

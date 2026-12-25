@@ -5,8 +5,9 @@ Walk a lane in Jae-dong, Seoul, a minute after sunset. A timber gate, an old jun
 | Control | Action |
 | --- | --- |
 | Drag | Look around |
-| W, A, S and D, or a tap on the ground | Walk. Hold Shift to walk faster |
-| Arrow keys | Turn the head |
+| W, A, S and D, or a tap on the ground | Walk |
+| Shift | Turn the fast walk on or off |
+| Arrow keys | Look around |
 | Scroll or pinch | Zoom |
 | Space | Play or pause the walk |
 | 1 to 9 and 0 | Jump to one of the first ten views; the settings list all twelve |

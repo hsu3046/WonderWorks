@@ -57,14 +57,32 @@ controls.center()
 controls.turn(Math.PI/.0046,0,false)
 render()
 assert(view[13]*initial[13]<-.99)
+// The arrows turn like a drag, within the same limits in flight, and never move the camera.
+for(const flying of [true,false]) {
+  controls.center()
+  controls.key('ArrowRight',true);controls.key('ArrowUp',true)
+  for(let k=0;k<60;k++) controls.step(1000+k*20,false,flying)
+  assert(controls.yaw>.1 && controls.pitch>.1)
+  assert(!flying || controls.yaw<.17 && controls.pitch<.11)
+  assert(!controls.offset.x && !controls.offset.y && !controls.offset.z)
+}
+// WASD moves at twice the pace it had, and faster still once Shift is on.
+const travel=fast=>{
+  controls.center();controls.key('KeyW',true)
+  for(let k=0;k<=50;k++) controls.step(1000+k*20,fast,false)
+  return Math.hypot(controls.offset.x,controls.offset.y,controls.offset.z)
+}
+assert(travel(true)>travel(false)*4)
+controls.center()
+controls.turn(Math.PI/.0046,0,false)
 controls.key('KeyW',true)
-controls.step(100,true)
+controls.step(100,true,false)
 controls.release()
 controls.magnify(100)
 render()
 assert(view[1]<initial[1] && controls.offset.zoom===4.5)
 controls.resume()
-controls.step(performance.now()+600,false)
+controls.step(performance.now()+600,false,true)
 render()
 assert.deepEqual(view,initial)
 let last=-1,peak=0,held=0

@@ -4,7 +4,7 @@
 
 The Wonderworks gallery renders the palace in Three.js and WebGL 2. START begins a 60-second tour, synchronized to the original soundtrack. The ten archive plates open independently of playback. Play Scene moves the camera and score to the selected chapter.
 
-Drag to look around, scroll or pinch to zoom, or use the arrow keys and +/−. The tour pauses when you take control. Use WASD to move within the current scene, R to reset the view, and Play to resume the camera path. Each exterior shot limits the field of view to its mountain panorama, including the sky reflected in the pond. Zooming in gives you more room to pan. Each chapter has a limited travel radius. The sets are built for the ten viewpoints and have no collision system.
+Drag or use the arrow keys to look around. Scroll, pinch or press +/− to zoom. The tour pauses when you take control. Use WASD to move within the current scene, Shift to turn the fast walk on or off, R to reset the view, and Play to resume the camera path. Each exterior shot limits the field of view to its mountain panorama, including the sky reflected in the pond. Zooming in gives you more room to pan. Each chapter has a limited travel radius. The sets are built for the ten viewpoints and have no collision system.
 
 With Web Audio, pausing freezes the view immediately and lets the score fade out over 0.55 seconds. Resuming fades the music back in from the paused position.
 
