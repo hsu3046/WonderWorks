@@ -85,7 +85,7 @@ async function start() {
     const w = Math.max(1, canvas.clientWidth),
       h = Math.max(1, canvas.clientHeight);
     const most = coarse ? 3.2e6 : 6e6;
-    const ratio = Math.min(2, devicePixelRatio, Math.sqrt(most / (w * h)));
+    const ratio = Math.min(2, devicePixelRatio, Math.sqrt(most / (w * h)), renderer.capabilities.maxTextureSize / Math.max(w, h));
     renderer.setPixelRatio(ratio);
     renderer.setSize(w, h, false);
     renderer.getDrawingBufferSize(pixels.value);
