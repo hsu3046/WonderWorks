@@ -84,6 +84,7 @@ A beautiful animation often leaves you wondering how it works. Wonderworks turns
 | [Moonlit River](projects/moonlit-river/README.md) | Stir a river at night, move its rocks and change the moon, wind and current | Three.js, shallow-water solver on the GPU, Blender foliage atlas, synthesized sound |
 | [Mountain Fog](projects/fog-mountain/README.md) | Part the fog in a mountain glen and change the hour, the wind and the height of the fog | Three.js, fog flow on the GPU, volumetric light, synthesized sound |
 | [Dusk in a Bukchon Alley](projects/bukchon-alley/README.md) | Walk a hanok lane in Seoul from sunset into the night | Three.js, GLSL, Blender Python, light baked per vertex |
+| [Twenty Ways to Move](projects/motion-reel/README.md) | Watch twenty short motion graphics films, each in its own genre | Python, Skia, GLSL, Blender, synthesized sound |
 
 ## 🚀 Try It Now
 

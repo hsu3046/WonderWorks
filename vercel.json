@@ -11,6 +11,6 @@
     {"source":"/(.*)\\.txt","headers":[{"key":"Content-Type","value":"text/plain; charset=utf-8"}]},
     {"source":"/experiments/vendor/(.*)","headers":[{"key":"X-Robots-Tag","value":"noindex"}]},
     {"source":"/media/(.*)","headers":[{"key":"Cache-Control","value":"public, max-age=86400, stale-while-revalidate=604800"}]},
-    {"source":"/((?!experiments/jelly/).*)assets/(.*)-([A-Za-z0-9_-]{8})\\.(js|css|wasm|glb|jpg|png|webp|avif|svg|bin|mp3|m4a|wav|woff2|json)","headers":[{"key":"Cache-Control","value":"public, max-age=31536000, immutable"}]}
+    {"source":"/((?!experiments/jelly/).*)assets/(.*)-([A-Za-z0-9_-]{8})\\.(js|css|wasm|glb|jpg|png|webp|avif|svg|bin|mp3|mp4|m4a|wav|woff2|json)","headers":[{"key":"Cache-Control","value":"public, max-age=31536000, immutable"}]}
   ]
 }
