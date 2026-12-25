@@ -17,7 +17,7 @@ import {Water} from './water';
 
 export class World {
   readonly wind = new Wind(2.6, 2.75);
-  readonly light = new Light();
+  readonly light: Light;
   readonly river: River;
   readonly stones: Stones;
   readonly picture: Picture;
@@ -33,6 +33,7 @@ export class World {
 
   constructor(private readonly renderer: WebGLRenderer, assets: Assets) {
     this.passes = new Passes(renderer);
+    this.light = new Light(renderer.capabilities.maxTextureSize);
     this.river = new River(this.passes, this.wind);
     const uniforms: Record<string, IUniform> = {...this.wind.uniforms, ...this.light.uniforms, ...this.river.uniforms};
     this.stones = new Stones(assets, uniforms);

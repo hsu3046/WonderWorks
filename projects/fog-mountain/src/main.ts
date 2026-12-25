@@ -13,8 +13,11 @@ const get = <T extends HTMLElement = HTMLElement>(id: string): T => document.get
 const canvas = get<HTMLCanvasElement>('world'), ui = get('ui'), loading = get('loading'), settings = get('settings'), pause = get<HTMLButtonElement>('pause');
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
+let lost = false;
 function fail(text: string, cause?: unknown): void {
   if (cause) console.error(cause);
+  // Once the graphics connection is gone, whatever was still loading fails as well. The first cause is the one to read.
+  if (lost) return;
   loading.hidden = true;
   const error = get('error');
   error.textContent = text;
@@ -51,12 +54,12 @@ async function start(): Promise<void> {
   renderer.extensions.has('OES_texture_float_linear');
   renderer.outputColorSpace = LinearSRGBColorSpace;
   renderer.autoClear = false;
-  let playing = !calm.matches, frame = 0, last = 0, stale = true, lost = false, turned = false, settling = true;
+  let playing = !calm.matches, frame = 0, last = 0, stale = true, turned = false, settling = true;
   canvas.addEventListener('webglcontextlost', event => {
     event.preventDefault();
     cancelAnimationFrame(frame);
-    lost = true;
     fail('The graphics connection was lost. Reload the page to bring the glen back.');
+    lost = true;
   });
 
   const assets = await load();
@@ -66,7 +69,7 @@ async function start(): Promise<void> {
   const sound = createGlenSound(get<HTMLButtonElement>('sound'));
 
   function size(): void {
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 2, Math.sqrt(3.2e6 / (innerWidth * innerHeight))));
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2, Math.sqrt(3.2e6 / (innerWidth * innerHeight)), renderer.capabilities.maxTextureSize / Math.max(innerWidth, innerHeight)));
     renderer.setSize(innerWidth, innerHeight, false);
     world.picture.size(canvas.width, canvas.height);
     view.size(innerWidth, innerHeight);

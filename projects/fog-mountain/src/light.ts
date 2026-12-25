@@ -10,7 +10,9 @@ import {windGLSL} from '../../shared/runtime/wind';
 import {fogGLSL} from './fog';
 import {CELL, CELLS, clamp, mix, smooth} from './land';
 
-const SHADOW = 4096, WIDE = CELLS * CELL;
+/** Texels along the shadow map. WebGL 2 itself promises only 2048. */
+const SHADOW = 4096;
+const WIDE = CELLS * CELL;
 /** Things on this layer cast a sharp shadow near the visitor. */
 export const CASTER = 1;
 /** Light lost in a metre of thick fog. */
@@ -68,7 +70,7 @@ float sunSeen(vec3 p,vec3 n){
   vec3 q=s.xyz*.5+.5;
   if(any(lessThan(q,vec3(.002)))||any(greaterThan(q,vec3(.998))))return land;
   q.z-=.0005;
-  const vec2 o=vec2(${(1.6 / SHADOW).toFixed(7)},0.);
+  vec2 o=vec2(1.6/float(textureSize(tShadow,0).x),0.);
   float sum=textureLod(tShadow,vec3(q.xy+o.xx,q.z),0.)+textureLod(tShadow,vec3(q.xy-o.xx,q.z),0.)
     +textureLod(tShadow,vec3(q.xy+vec2(o.x,-o.x),q.z),0.)+textureLod(tShadow,vec3(q.xy+vec2(-o.x,o.x),q.z),0.)+textureLod(tShadow,q,0.);
   return land*sum*.2;
@@ -108,10 +110,10 @@ export class Light {
 
   /** `tops` holds the height of the ground, or of the trees that stand on it. */
   constructor(private readonly passes: Passes, tops: Float32Array) {
-    const depth = new DepthTexture(SHADOW, SHADOW, FloatType);
+    const size = Math.min(SHADOW, passes.renderer.capabilities.maxTextureSize), depth = new DepthTexture(size, size, FloatType);
     depth.compareFunction = LessEqualCompare;
     depth.minFilter = depth.magFilter = LinearFilter;
-    this.target = new WebGLRenderTarget(SHADOW, SHADOW, {format: RedFormat, type: UnsignedByteType, depthTexture: depth});
+    this.target = new WebGLRenderTarget(size, size, {format: RedFormat, type: UnsignedByteType, depthTexture: depth});
     this.camera.layers.set(CASTER);
     const map = new DataTexture(tops, CELLS, CELLS, RedFormat, FloatType);
     map.needsUpdate = true;

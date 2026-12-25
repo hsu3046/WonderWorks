@@ -74,6 +74,17 @@ test('a hidden page rests the device and wakes it again only if sound is still o
   page.dispatchEvent(new Event('visibilitychange')); await settle();
   assert.equal(contexts[0].state, 'suspended'); assert.equal(contexts.length, 1);
 });
+test('changes that overlap while the device wakes leave nothing running once the sound is off', async t => {
+  const waking = [], {sound, press, page, contexts, settle, pass} = setup(t, {resume: () => new Promise(done => waking.push(done))});
+  await press(); page.dispatchEvent(new Event('visibilitychange')); await settle();
+  assert.equal(waking.length, 2);
+  for (const done of waking) done();
+  await settle(); await settle();
+  sound.update(true, () => ({wind: .1})); await press();
+  const asked = () => contexts[0].nodes.reduce((sum, {gain}) => sum + gain.targets.length, 0), before = asked();
+  pass(60000); await settle();
+  assert.equal(asked(), before);
+});
 test('layers fade when a paused scene stops drawing', async t => {
   const {sound, press, contexts, pass} = setup(t);
   await press();
