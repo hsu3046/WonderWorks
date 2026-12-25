@@ -23,7 +23,10 @@ def ground(x, y):
     # An apron of tarmac climbs to the steps of the hanok at the bend.
     s, t = -.168*(x+26.377)+.986*(y-4.204), .986*(x+26.377)+.168*(y-4.204)
     ease = lambda v: np.clip(v, 0, 1)**2*(3-2*np.clip(v, 0, 1))
-    return z+.012*np.maximum(-5.2-y, 0)-.085*dip+.27*ease((2.3-t)/1.5)*ease((s+.55)/.7)
+    # Beyond the lane the hill goes on to the north, and the street to the east climbs a little.
+    hill = np.maximum(y-24, 0)
+    hill = .062*hill*hill/(hill+6)+.022*np.maximum(x-10, 0)*ease((-12-y)/4)
+    return z+hill+.012*np.maximum(-5.2-y, 0)-.085*dip+.27*ease((2.3-t)/1.5)*ease((s+.55)/.7)
 
 
 def offset_line(path, d):
@@ -73,13 +76,6 @@ def asphalt():
         v += .07*lane*(p[:, 0] < -10)
         return np.array([1.42, 1.44, 1.46])[None]*v[:, None]
     polygon(near, 'asphalt', shade, step=.17, height=ground)
-    far = [(-13.6, -15), (-24, -18.5), (-24, -26.6), (5, -27.4), (5, -18.5), (-3, -15)]
-    polygon(far, 'asphalt', shade, step=.6, height=ground)
-    polygon([(-8.4, 10.), (-3.4, 10.), (-1.9, 23), (0, 40), (-7, 40), (-5.8, 22)], 'asphalt', shade, step=.6, height=ground)
-    # Everything else under the houses.
-    polygon([(-40, -40), (30, -40), (30, 36), (-40, 36)], 'concrete', (.5, .5, .5), step=1.5, height=lambda x, y: ground(x, y)-.07)
-    for loop in ([(-90, -90), (90, -90), (90, -40), (-90, -40)], [(-90, 36), (90, 36), (90, 90), (-90, 90)], [(-90, -40), (-40, -40), (-40, 36), (-90, 36)], [(30, -40), (90, -40), (90, 36), (30, 36)]):
-        polygon(loop, 'concrete', (.5, .5, .5), step=9, height=lambda x, y: ground(x, y)-.07)
 
 
 def lying(x, y, angle=0.):

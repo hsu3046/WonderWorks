@@ -61,8 +61,10 @@ export async function direct(id,page,wait){
    at(9.2,press,'8');move(9.7,560,420,70,-30,2700);
    at(12.8,press,'5');move(13.3,600,340,40,70,2500);
    at(16.2,press,'4');clock(16.9,317,408,4.6);
-   at(22,press,'1');hold(22.4,'w',3.2);
-   at(25.9,press,'9');hold(26.3,'w',3.8);
+   // The streets beyond the lane have no key of their own.
+   const look=id=>page.evaluate(id=>document.querySelector(`[data-view="${id}"]`).click(),id);
+   at(22,look,'hill');hold(22.4,'w',3.2);
+   at(25.9,look,'street');hold(26.3,'w',3.8);
    break;
  }
  case 'quarks-to-cosmos': {

@@ -31,29 +31,38 @@ interface Look {
   wear: [number, number, number, number];
   /** A finer grain laid over the tile for close looks: whose relief, how often, its slope and its contrast. */
   fine: [string, number, number, number];
+  /** The picture of an old surface that lies over the tile: which one, metres across, how much of it, how deep. */
+  old?: [string, number, number, number];
 }
 
 // The order is shared with LAYERS in model/kit.py and the sizes with SIZE in model/textures.py.
 const LOOKS: Record<string, Look> = {
   plain: { size: 1, rough: [0.5, 0.2], wear: [0.08, 0.1, 0.12, 0.45], fine: ['plain', 3.7, 0.5, 0.07] },
-  granite: { size: 1.2, rough: [0.8, 0.12], wear: [0.2, 0.13, 0.26, 0.5], fine: ['granite', 3.3, 0.5, 0.16] },
-  wood: { size: 1.2, rough: [0.7, 0.2], wear: [0.42, 0.26, 0.2, 0.5], fine: ['wood', 3.1, 0.5, 0.2] },
-  clay: { size: 0.8, rough: [0.62, 0.25], wear: [0.24, 0.36, 0.12, 0.35], fine: ['concrete', 5.3, 0.9, 0.14] },
-  plaster: { size: 1.6, rough: [0.88, 0.1], wear: [0.08, 0.08, 0.26, 0.55], fine: ['concrete', 4.1, 0.8, 0.07] },
-  asphalt: { size: 1.5, rough: [0.88, 0.16], wear: [0.26, 0.07, 0, 0], fine: ['granite', 3.1, 0.35, 0.14] },
-  brick: { size: 1.2, rough: [0.86, 0.12], wear: [0.26, 0.2, 0.3, 0.6], fine: ['concrete', 5.1, 1.2, 0.16] },
-  paver: { size: 1.2, rough: [0.8, 0.16], wear: [0.3, 0.26, 0, 0.12], fine: ['granite', 3.3, 0.7, 0.18] },
-  slate: { size: 1.5, rough: [0.68, 0.16], wear: [0.16, 0.18, 0.34, 0.4], fine: ['granite', 3.9, 0.6, 0.16] },
-  concrete: { size: 2, rough: [0.86, 0.1], wear: [0.16, 0.18, 0.32, 0.5], fine: ['asphalt', 3.7, 0.45, 0.13] },
+  granite: { size: 1.2, rough: [0.8, 0.12], wear: [0.2, 0.13, 0.26, 0.5], fine: ['granite', 3.3, 0.5, 0.16], old: ['stone', 3, 0.75, 0.5] },
+  wood: { size: 1.2, rough: [0.7, 0.2], wear: [0.42, 0.26, 0.2, 0.5], fine: ['wood', 3.1, 0.5, 0.2], old: ['timber', 2.4, 0.8, 0.5] },
+  clay: { size: 0.8, rough: [0.62, 0.25], wear: [0.24, 0.36, 0.12, 0.35], fine: ['concrete', 5.3, 0.9, 0.14], old: ['roof', 3, 1, 0.35] },
+  plaster: { size: 1.6, rough: [0.88, 0.1], wear: [0.08, 0.08, 0.26, 0.55], fine: ['concrete', 4.1, 0.8, 0.07], old: ['plaster', 3, 1, 0.7] },
+  asphalt: { size: 1.5, rough: [0.88, 0.16], wear: [0.26, 0.07, 0, 0], fine: ['granite', 3.1, 0.35, 0.14], old: ['asphalt', 4, 0.85, 0.7] },
+  brick: { size: 1.2, rough: [0.86, 0.12], wear: [0.26, 0.2, 0.3, 0.6], fine: ['concrete', 5.1, 1.2, 0.16], old: ['brick', 6, 0.34, 0] },
+  paver: { size: 1.2, rough: [0.8, 0.16], wear: [0.3, 0.26, 0, 0.12], fine: ['granite', 3.3, 0.7, 0.18], old: ['asphalt', 3.3, 0.5, 0.3] },
+  slate: { size: 1.5, rough: [0.68, 0.16], wear: [0.16, 0.18, 0.34, 0.4], fine: ['granite', 3.9, 0.6, 0.16], old: ['concrete', 4, 0.8, 0.4] },
+  concrete: { size: 2, rough: [0.86, 0.1], wear: [0.16, 0.18, 0.32, 0.5], fine: ['asphalt', 3.7, 0.45, 0.13], old: ['concrete', 4, 1, 0.7] },
   bark: { size: 0.8, rough: [0.92, 0.06], wear: [0.55, 0.16, 0, 0], fine: ['wood', 2.7, 0.7, 0.24] },
-  soil: { size: 0.8, rough: [0.95, 0.04], wear: [0.5, 0.3, 0, 0], fine: ['asphalt', 2.3, 0.8, 0.24] },
-  rubble: { size: 1, rough: [0.88, 0.1], wear: [0.42, 0.26, 0.12, 0.35], fine: ['granite', 2.9, 0.8, 0.2] },
+  soil: { size: 0.8, rough: [0.95, 0.04], wear: [0.5, 0.3, 0, 0], fine: ['asphalt', 2.3, 0.8, 0.24], old: ['asphalt', 2, 0.6, 0.4] },
+  rubble: { size: 1, rough: [0.88, 0.1], wear: [0.42, 0.26, 0.12, 0.35], fine: ['granite', 2.9, 0.8, 0.2], old: ['stone', 3, 0.7, 0.4] },
   glaze: { size: 0.6, rough: [0.5, 0.05], wear: [0.03, 0.09, 0.14, 0.4], fine: ['plain', 2.3, 0.25, 0.04] },
-  zinc: { size: 1.5, rough: [0.44, 0.12], wear: [0.03, 0.24, 0.3, 0.4], fine: ['plain', 4.7, 0.35, 0.06] },
-  plank: { size: 1.2, rough: [0.56, 0.22], wear: [0.34, 0.26, 0.22, 0.4], fine: ['wood', 2.9, 0.4, 0.18] },
-  hewn: { size: 1.2, rough: [0.84, 0.1], wear: [0.26, 0.1, 0.18, 0.5], fine: ['granite', 3.3, 0.7, 0.2] },
+  zinc: { size: 1.5, rough: [0.44, 0.12], wear: [0.03, 0.24, 0.3, 0.4], fine: ['plain', 4.7, 0.35, 0.06], old: ['concrete', 5, 0.35, 0] },
+  plank: { size: 1.2, rough: [0.56, 0.22], wear: [0.34, 0.26, 0.22, 0.4], fine: ['wood', 2.9, 0.4, 0.18], old: ['timber', 2.4, 0.65, 0.4] },
+  hewn: { size: 1.2, rough: [0.84, 0.1], wear: [0.26, 0.1, 0.18, 0.5], fine: ['granite', 3.3, 0.7, 0.2], old: ['stone', 3, 0.65, 0.3] },
 };
+/** Whole house fronts and garden walls: one picture across a wall, with the light of its windows in the alpha channel. */
+const FRONTS = ['front-brick', 'front-tile', 'front-cement', 'front-dark', 'front-villa', 'front-stone', 'walls-hanok', 'walls-garden'];
+for (const name of FRONTS) LOOKS[name] = { size: 1, rough: [0.86, 0], wear: [0, 0.08, 0, 0.3], fine: ['concrete', 7, 0.35, 0.1] };
+/** Pictures of worn surfaces, each evened out to the same brightness. */
+export const OLD = ['asphalt', 'plaster', 'concrete', 'stone', 'roof', 'timber', 'brick'];
 export const LAYERS = Object.keys(LOOKS);
+/** The layers that have a relief of their own; the fronts bring theirs in the picture. */
+export const TILED = LAYERS.filter((name) => !FRONTS.includes(name));
 const looks = Object.values(LOOKS);
 const id = (name: string) => LAYERS.indexOf(name);
 const list = (type: string, rows: number[][]) =>
@@ -167,54 +176,56 @@ uniform vec3 mirrorSize;
 const vertexShader = /* glsl */ `
 in vec4 face, tint, sky, lamp, ray;
 uniform float reach;
-flat out int layer;
-flat out vec4 wear, fine;
-flat out vec2 skin;
-out vec3 place;
+flat out vec4 kind, wear, fine, old;
+out vec4 stand, skinAt;
 // At an outline, a corner of the pixel may lie beyond the surface; these must not follow it there.
 centroid out vec3 normalAt, tone, skyIn, lampIn, rayAt;
-out vec2 tile;
-out float gloss, shine, rise;
 const int COUNT = ${looks.length};
 const vec3 SKIN[COUNT] = ${list('vec3', looks.map((l) => [l.size, ...l.rough]))};
 const vec4 WEAR[COUNT] = ${list('vec4', looks.map((l) => l.wear))};
 const vec4 FINE[COUNT] = ${list('vec4', looks.map((l) => [id(l.fine[0]), l.fine[1], l.fine[2], l.fine[3]]))};
+const vec4 AGED[COUNT] = ${list('vec4', looks.map((l) => (l.old ? [OLD.indexOf(l.old[0]), l.old[1], l.old[2], l.old[3]] : [0, 1, 0, 0])))};
 void main() {
-  layer = int(tint.a * 255. + .5);
+  int layer = int(tint.a * 255. + .5);
   vec4 world = modelMatrix * vec4(position, 1.);
-  place = world.xyz;
   normalAt = face.xyz;
   float side = face.w * 127.;
-  gloss = min(side, 62.) / 62.;
-  shine = max(side - 63., 0.) * .25;
-  if (side > 62.5) gloss = 0.;
+  float gloss = side > 62.5 ? 0. : side / 62.;
   tone = tint.rgb * tint.rgb * 4.;
   // A phone lifts the shade: what sees a tenth of the sky comes out brighter than a tenth.
   skyIn = pow(sky.rgb, vec3(1.42));
   lampIn = lamp.rgb * exp2(lamp.a * 255. - 128.);
   rayAt = ray.xyz;
-  rise = ray.w * 2.54;
   wear = WEAR[layer];
   fine = FINE[layer];
-  skin = SKIN[layer].yz;
-  tile = uv * reach / SKIN[layer].x;
+  old = AGED[layer];
+  // Values travel in fours: some phones carry no more than fifteen sets between the two shaders.
+  kind = vec4(SKIN[layer], layer);
+  stand = vec4(world.xyz, ray.w * 2.54);
+  skinAt = vec4(uv * reach / SKIN[layer].x, gloss, max(side - 63., 0.) * .25);
   gl_Position = projectionMatrix * viewMatrix * world;
 }
 `;
 
 const fragmentShader = /* glsl */ `
 precision highp sampler2DArray;
-flat in int layer;
-flat in vec4 wear, fine;
-flat in vec2 skin;
-in vec3 place;
+flat in vec4 kind, wear, fine, old;
+in vec4 stand, skinAt;
+#define layer int(kind.w + .5)
+#define skin kind.yz
+#define span kind.x
+#define place stand.xyz
+#define rise stand.w
+#define tile skinAt.xy
+#define gloss skinAt.z
+#define shine skinAt.w
 centroid in vec3 normalAt, tone, skyIn, lampIn, rayAt;
-in vec2 tile;
-in float gloss, shine, rise;
 layout(location = 0) out vec4 colour;
-uniform sampler2DArray albedo, relief;
+uniform sampler2DArray albedo, relief, aged;
 uniform sampler2D marksA, marksB, weather;
-uniform float lamps, daylight;
+uniform float lamps, daylight, night;
+const int PICTURES = ${TILED.length};
+const float LEVEL = .30;
 ${skyShader}
 ${mirrorShader}
 
@@ -236,11 +247,22 @@ void main() {
   if (dot(g, eye) < 0. && !gl_FrontFacing) g = -g;
   float m = float(layer);
   vec3 px = dFdx(place), py = dFdy(place);
-  vec3 base = texture(albedo, vec3(tile, m)).rgb * tone;
+  vec4 whole = texture(albedo, vec3(tile, m));
+  vec3 base = whole.rgb * tone;
   // Slopes along the tile, and a height whose average is one half.
   vec3 bump = texture(relief, vec3(tile, m)).rgb;
+  bool picture = layer >= PICTURES;
   // The tile runs out of detail within arm's reach; a smaller grain takes over there.
   vec3 grain = texture(relief, vec3(tile * fine.y + .37, fine.x)).rgb;
+  if (picture) {
+    // What is darker in a picture of a wall mostly lies deeper: joints, cracks, the gap under a sill.
+    vec2 ux = dFdx(tile), uy = dFdy(tile);
+    const vec3 LUMA = vec3(.3, .6, .1);
+    float here = dot(whole.rgb, LUMA);
+    float right = dot(textureGrad(albedo, vec3(tile + vec2(.0012, 0.), m), ux, uy).rgb, LUMA);
+    float above = dot(textureGrad(albedo, vec3(tile + vec2(0., .0012), m), ux, uy).rgb, LUMA);
+    bump = vec3(clamp(.5 - vec2(right - here, above - here) / (here + .06) * .55, .2, .8), .5);
+  }
   vec2 slope = bump.rg * 2. - 1.;
   float height = bump.b - .5, tall = 1.;
   // Split stone keeps a dressed margin.
@@ -248,17 +270,55 @@ void main() {
   slope = slope * tall + (grain.rg * 2. - 1.) * fine.z;
   float hollow = max(1. + wear.x * 2. * height * tall, .12) * (1. + fine.w * 2. * (grain.b - .5));
   base *= hollow;
-  float rough = clamp(skin.x - skin.y * height + (layer >= 15 ? 0. : gloss * (gloss < 0. ? .75 : .4)), .05, 1.);
+  float rough = clamp(skin.x - skin.y * height + (layer == 15 || layer == 16 ? 0. : gloss * (gloss < 0. ? .75 : .4)), .05, 1.);
+  // Panes in a picture are real glass: their gloss also holds when the lamp behind them goes on.
+  bool glazed = picture && gloss < -.6;
+  if (glazed) {
+    rough = .06;
+    slope *= .05;
+  }
 
   // A glazed face is far smoother than the painted metal that shares its grain.
   if (layer == 0 || layer == 13) slope *= clamp(1. + gloss * 1.35, .2, 1.);
 
+  // Which way the wall faces decides how weather and pictures in metres lie on it.
+  vec3 way = abs(g);
+  bool flat_ = way.y > .72 || layer == 3, along = way.x > way.z;
+  vec2 at = flat_ ? place.xz : along ? place.zy : place.xy;
+  vec2 ax = flat_ ? px.xz : along ? px.zy : px.xy, ay = flat_ ? py.xz : along ? py.zy : py.xy;
+  float open = clamp(dot(skyIn, vec3(.6)), 0., 1.);
+  // Rooms are swept and papered; only what the sky sees has weathered.
+  float outside = smoothstep(.10, .30, open);
+  vec3 dent = vec3(0.);
+  if (old.z > 0.) {
+    bool grained = old.x == 5.;
+    // Boards follow their own grain; everything else lies on the lane in metres, right way up.
+    vec2 p = grained ? tile * span / old.y : at * vec2(1., -1.) / old.y;
+    vec2 dx = grained ? dFdx(tile) * span / old.y : ax * vec2(1., -1.) / old.y, dy = grained ? dFdy(tile) * span / old.y : ay * vec2(1., -1.) / old.y;
+    vec3 one = textureGrad(aged, vec3(p, old.x), dx, dy).rgb;
+    // A second look from elsewhere in the picture takes over in patches, so that no stain comes back every few metres.
+    vec2 shift = vec2(.37, .61);
+    vec3 two = textureGrad(aged, vec3(p * .83 + shift, old.x), dx * .83, dy * .83).rgb;
+    float part = smoothstep(.38, .62, noise(at * .55 + 7.) * .7 + dot(one - two, vec3(.4)) + .15);
+    vec3 seen = mix(one, two, part) / LEVEL;
+    // Its own colours are only hinted at, or dark brick would turn purple.
+    seen = mix(vec3(dot(seen, vec3(.3, .55, .15))), seen, .55);
+    float weight = old.z * mix(.3, 1., outside);
+    base *= mix(vec3(1.), seen, weight);
+    // Cracks and chips cast a little shade of their own.
+    vec2 e = vec2(.0016, 0.);
+    float l0 = dot(one, vec3(.33)), l1 = dot(textureGrad(aged, vec3(p + e, old.x), dx, dy).rgb, vec3(.33)), l2 = dot(textureGrad(aged, vec3(p + e.yx, old.x), dx, dy).rgb, vec3(.33));
+    vec2 fall = clamp((vec2(l1, l2) - l0) / LEVEL * 1.6, -.6, .6) * old.w * (1. - part);
+    dent = flat_ ? vec3(fall.x, 0., -fall.y) : along ? vec3(0., -fall.y, fall.x) : vec3(fall.x, -fall.y, 0.);
+    if (grained) dent = vec3(0.);
+  }
+
   if (layer == 5) {
     base *= vec3(.63, .612, .592);
     // Paint, patches and dirt lie on the tarmac. The maps span the junction once.
-    vec2 at = vec2(place.x + 28., 18. - place.z) / 36.;
-    if (at.x > 0. && at.x < 1. && at.y > 0. && at.y < 1.) {
-      vec3 a = texture(marksA, at).rgb, b = texture(marksB, at).rgb;
+    vec2 spot = vec2(place.x + 28., 18. - place.z) / 36.;
+    if (spot.x > 0. && spot.x < 1. && spot.y > 0. && spot.y < 1.) {
+      vec3 a = texture(marksA, spot).rgb, b = texture(marksB, spot).rgb;
       // Grain finer than a pixel would only flicker.
       float pixel = length(fwidth(place.xz));
       vec3 near = 1. - smoothstep(.25, .9, pixel * vec3(46., 121., 13.));
@@ -288,14 +348,7 @@ void main() {
     }
   } else {
     // Weather belongs to the wall and not to the brick, so it is laid over the lane in metres.
-    vec3 a = abs(g);
-    bool flat_ = a.y > .72, along = a.x > a.z;
-    vec2 at = flat_ ? place.xz : along ? place.zy : place.xy;
-    vec2 ax = flat_ ? px.xz : along ? px.zy : px.xy, ay = flat_ ? py.xz : along ? py.zy : py.xy;
     vec3 age = textureGrad(weather, at / 5., ax / 5., ay / 5.).rgb;
-    float open = clamp(dot(skyIn, vec3(.6)), 0., 1.);
-    // Rooms are swept and papered; only what the sky sees has weathered.
-    float outside = smoothstep(.10, .30, open);
     base *= 1. + wear.y * (age.r - .5) * 2. * outside;
     // Moss and soot stay in the channels between roof tiles.
     if (layer == 3) base *= mix(.42, 1.15, smoothstep(.12, .72, dot(skyIn, vec3(.333))));
@@ -312,6 +365,7 @@ void main() {
     }
     // Dirt thrown up from the road, thickest at the foot and in the hollows.
     float splash = smoothstep(.30, .95, exp(-rise * 3.4) + (age.b - .5) * .50 + (age.r - .5) * .35 - height * tall * .5) * outside;
+    if (glazed) splash = 0.;
     base = mix(base, base * vec3(.50, .455, .385) + vec3(.012, .010, .007), splash * wear.w);
     rough = mix(rough, .9, splash * wear.w);
   }
@@ -322,7 +376,7 @@ void main() {
   vec3 t = cx * ux.x + cy * uy.x, b = cx * ux.y + cy * uy.y;
   float size = max(dot(t, t), dot(b, b));
   float fit = size > 0. ? inversesqrt(size) : 0.;
-  vec3 n = normalize(g * sqrt(max(1. - dot(slope, slope), .04)) + (t * slope.x + b * slope.y) * fit);
+  vec3 n = normalize(g * sqrt(max(1. - dot(slope, slope), .04)) + (t * slope.x + b * slope.y) * fit - dent);
 
   // Baked light belongs to the smooth surface. Tilt it by how far the relief leans.
   vec3 lean = n - g;
@@ -340,17 +394,24 @@ void main() {
   vec2 fresnel = vec2(-1.04, 1.04) * k + q.zw;
   // Hollows see little of the lane and send little of it back.
   float strength = (.04 * fresnel.x + fresnel.y) * min(hollow, 1.);
-  float open = clamp(skyLevel * 1.7 + .10 + dot(lit, vec3(.4)), 0., 1.);
+  float clear = clamp(skyLevel * 1.7 + .10 + dot(lit, vec3(.4)), 0., 1.);
   // The probe stands in one spot. A lamp or lit trunk it saw is only a faint glow from elsewhere.
   vec3 seen = textureCubeUV(mirror, r, rough).rgb;
   float glare = max(seen.r - seen.b * 1.3, 0.);
-  sum += seen / (1. + 9. * glare) * strength * mix(open, 1., .12);
+  sum += seen / (1. + 9. * glare) * strength * mix(clear, 1., .12);
   // A soft highlight towards the lamps.
   vec3 half1 = normalize(eye + rayAt + 1e-4), calm = normalize(n + g * 1.5);
   float hr = max(rough, .30), a2 = hr * hr * hr * hr, nh = clamp(dot(calm, half1), 0., 1.);
   float d = nh * nh * (a2 - 1.) + 1.;
   sum += lit * min(a2 / (d * d), 2.5) * .010 * dot(rayAt, rayAt) * (1. + 6. * pow(1. - facing, 4.));
   sum += base * shine * lamps;
+  if (glazed) {
+    // Each window has its own hour, held in what is left of its gloss.
+    float turn = clamp((-gloss - .7) / .3, 0., 1.), glow = 1. - whole.a;
+    float on = smoothstep(-.06, .06, night * 1.12 - turn * .95);
+    vec3 hue = fract(turn * 7.3) > .78 ? vec3(.80, .92, 1.) : vec3(1., .60, .26);
+    sum = mix(sum, sum * .5, on * step(.05, glow)) + hue * glow * glow * on * lamps * .62;
+  }
   colour = vec4(sum, 1.);
 }
 `;
@@ -358,6 +419,7 @@ void main() {
 export interface SurfaceMaps {
   albedo: DataArrayTexture;
   relief: DataArrayTexture;
+  aged: DataArrayTexture;
   marksA: Texture;
   marksB: Texture;
   weather: Texture;
@@ -367,6 +429,7 @@ export function surface(maps: SurfaceMaps, reach: number): ShaderMaterial {
   const uniforms: Record<string, IUniform> = {
     albedo: { value: maps.albedo },
     relief: { value: maps.relief },
+    aged: { value: maps.aged },
     marksA: { value: maps.marksA },
     marksB: { value: maps.marksB },
     weather: { value: maps.weather },

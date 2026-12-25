@@ -26,7 +26,7 @@ const view = (id: string, name: string, x: number, north: number, bearing: numbe
   tall,
 });
 
-/** The first eight repeat the photographs. */
+/** The first eight repeat the photographs; the last two look along the streets that lead away. */
 export const views: View[] = [
   view('lane', 'Down the lane', -9.79, 4.15, -87.6, 2.3, 71.3),
   view('gate', 'The timber gate', -9.93, 3.08, -43.7, 3.9, 70.8),
@@ -38,6 +38,8 @@ export const views: View[] = [
   view('door', 'Door of 19-12', -18.93, 5.58, -96.5, 4.5, 35.7),
   view('back', 'Back to the fork', -21, 5.3, 96, 4, 78),
   view('south', 'From the south', -9.2, -7.5, 0, 6, 82),
+  view('hill', 'Up the hill', -4.6, 21.5, 13, 5, 70),
+  view('street', 'The street east', -7.2, -21.8, 83, 4, 68),
 ];
 
 const tan = (degrees: number) => Math.tan((degrees * Math.PI) / 360);
@@ -75,16 +77,30 @@ export const stroll: Stop[] = [
   stop(-12.6, 3.6, -226, 8, 1),
   stop(-10.6, 1.9, -178, 6, 1.5),
   stop(-9.9, -2, -170, 3),
-  stop(-9.7, -6.5, -200, 3),
-  stop(-9.4, -7.4, -330, 4, 1),
+  stop(-9.9, -8.6, -184, 3),
+  stop(-10.9, -13, -190, 4),
+  stop(-11.4, -17.6, -230, 5),
+  stop(-9.2, -20.9, -268, 4),
+  stop(-6.6, -21.6, -277, 4, 3.5),
+  stop(-8.6, -20.4, -322, 6),
+  stop(-11, -16.6, -352, 5),
+  stop(-10.4, -11.6, -346, 4),
+  stop(-9.4, -7.4, -352, 4),
   stop(-9.2, -4, -356, 5),
   stop(-8.8, 0.6, -380, 6),
   stop(-8.4, 3, -300, 5, 2.5),
   stop(-7, 4, -276, 4),
   stop(-4.6, 3.9, -270, 4),
   stop(-3.8, 4.1, -290, 3, 2),
-  stop(-5.2, 5.2, -390, 5),
-  stop(-7, 4.9, -430, 5),
+  stop(-5.3, 6.4, -340, 5),
+  stop(-5.6, 10.4, -346, 6),
+  stop(-5, 15.6, -349, 5),
+  stop(-4.6, 20.8, -347, 5, 3.5),
+  stop(-5, 19, -440, 3),
+  stop(-5.3, 15, -528, 4),
+  stop(-5.6, 9.6, -534, 6),
+  stop(-6.2, 6, -500, 5),
+  stop(-7.6, 4.6, -456, 4),
   stop(-9.8, 4.1, -448, 2.5),
 ];
 

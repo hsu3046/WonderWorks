@@ -65,6 +65,7 @@ def window(x0, x1, z0, z1, y, bars_x=(), bars_z=(), frame=.06, depth=.07, col=FR
 
 
 def main_block():
+    rows = np.random.default_rng(31)
     n = ALONG
     e = np.array([n[1], -n[0]])
     sw, nw = CORNER, CORNER+n*5.4
@@ -101,7 +102,13 @@ def main_block():
     brick(sw, se, low, top, [(.02, 1.9, 4.09, 6.13)])
     with at(**facing(sw, se)):
         window(.02, 1.9, 4.09, 6.13, -.015, frame=.075, depth=.12, kind='sky')
-        brick_box(4.6, 7.6, 0, .3, -.2, low)
+        brick_box(3.84, 7.6, 0, .3, -.2, low)
+        # Cedar boards outside too, on the wall that closes the carport.
+        k = 22
+        for i in range(k):
+            z = -.1+(low+.1)/k*i
+            quad((.55, -.004, z+.002), (3.84, -.004, z+.002), (3.84, -.004, z+(low+.1)/k-.003), (.55, -.004, z+(low+.1)/k-.003), 'plank', CEDAR*1.15*rows.normal(1, .10), step=.35)
+        quad((.55, .0, -.1), (3.84, .0, -.1), (3.84, .0, low), (.55, .0, low), 'plain', (.02, .015, .012), step=1)
         box(-.03, 7.6, -.03, .25, top, top+.05, 'plain', FRAME, step=.5, aux=-.2)
     brick(se, se+n*5.4, -.2, top)
     # Glass balustrade on the roof.
@@ -234,6 +241,15 @@ def wing():
     top = 8.2
     brick(a, b, .2, top, [(1.98, 4.35, 1.48, 6.83)])
     brick(a+n*7, a, .2, top)
+    # The sides that show from the hill road, with two plain windows to the north.
+    c, d_ = b+n*7, a+n*7
+    brick(b, c, .2, top)
+    brick(c, d_, .2, top, [(1.2, 2.0, 4.5, 6.5), (3.3, 4.7, 5.3, 6.5)])
+    with at(**facing(c, d_)):
+        for x0, x1, z0 in ((1.2, 2.0, 4.5), (3.3, 4.7, 5.3)):
+            window(x0, x1, z0, 6.5, .05, frame=.06, depth=.09, kind='dark')
+        box(-.03, 5.63, -.03, .25, top, top+.08, 'plain', FRAME, step=.6, aux=-.2)
+    quad(tuple(a)+(top-.3,), tuple(b)+(top-.3,), tuple(c)+(top-.3,), tuple(d_)+(top-.3,), 'concrete', paint('77766f', 'concrete'), step=1.2)
     with at(**facing(a, b)):
         x0, x1 = 1.98, 4.35
         window(x0, x1, 1.48, 6.83, .04, bars_x=(x0+.79, x0+1.58), bars_z=(2.25, 3.70, 4.40, 5.6), frame=.07, kind='cafe', inner=.06)
@@ -272,26 +288,35 @@ def wing():
                 signs.append(('card', (0, -.014, .125), (.32, .23)))
 
 
-KERB = [(-5.2, 14.), (-4.35, 11.2), (-4.02, 9.6), (-4.30, 7.6), (-4.32, 6.7), (-3.92, 5.5), (-3.52, 4.01), (-3.06, 3.05), (-1.12, 3.13), (1.5, 3.0), (6.2, 2.75)]
+KERB = [(-3.45, 20.3), (-4.3, 17.6), (-4.55, 14.), (-4.35, 11.2), (-4.02, 9.6), (-4.30, 7.6), (-4.32, 6.7), (-3.92, 5.5), (-3.52, 4.01), (-3.06, 3.05), (-1.12, 3.13), (1.5, 3.0), (6.2, 2.75)]
 
 
 def forecourt():
     """Red brick paving with a pale kerb and a steel strip at the property line."""
-    edge = KERB+[(6.2, 5.2), (2.4, 5.1), (1.6, 10.), (-.3, 13.6), (-2.5, 13.3), (-3.2, 20), (-5.6, 20)]
+    edge = KERB+[(6.2, 5.2), (2.4, 5.1), (1.6, 10.), (-.3, 13.6), (-2.5, 13.3), (-3.2, 20)]
     white = paint('bdbcb6', 'granite')
 
     def shade(p):
         q = np.c_[p[:, :2], np.zeros(len(p))]
         return RED*(1+.10*fbm(q, 1.1, 4, 21)+.10*fbm(q, 6, 2, 3))[:, None]
     polygon(edge, 'paver', shade, step=.18, height=court, uv_angle=.32)
-    line = curve([(x, y, 0) for x, y in KERB[:6]], .3)[:, :2]
-    line = np.concatenate([line, np.array(KERB[6:])])
+    line = curve([(x, y, 0) for x, y in KERB[:8]], .3)[:, :2]
+    line = np.concatenate([line, np.array(KERB[8:])])
     ribbon(line, .12, 'granite', white, lambda x, y: court(x, y)+.006)
     out = np.stack([line[:, 0], line[:, 1]], 1)
     from street import offset_line
     out = offset_line(out, -.06)
     z = court(out[:, 0], out[:, 1])
     sheet(np.stack([np.c_[out, ground(out[:, 0], out[:, 1])-.03], np.c_[out, z+.006]], 1), 'granite', white*.88)
+    # Where the paving ends towards the blind alley, a granite edge and a step lead down.
+    y = np.linspace(2.72, 4.72, 14)
+    x = np.full(14, 6.2)
+    low, high = ground(x, y), court(x, y)
+    sheet(np.stack([np.stack([x, y, low-.05], 1), np.stack([x, y, (low+high)/2], 1), np.stack([x, y, high+.004], 1)], 1), 'granite', white*.85)
+    drop = float((high-low).mean())
+    if drop > .12:
+        with at(6.2, 0, 0):
+            box(-.02, .34, 2.95, 4.45, float(low.min())-.2, float(low.mean())+drop*.52, 'granite', white*.92, bevel=.012, step=.3)
     ribbon([CORNER+ALONG*5.3, CORNER], .03, 'plain', paint('b0b2b2'), lambda x, y: court(x, y)+.003)
     ribbon([CORNER, CORNER+INTO*7], .02, 'plain', paint('b0b2b2'), lambda x, y: court(x, y)+.003)
     lathe([(.19, .004), (.18, .010), (.0, .011)], 'plain', paint('6b5c55'), 26, (-1.2, 3.75, float(court(-1.2, 3.75))))
@@ -301,40 +326,37 @@ def alley():
     """Blind alley: garden walls, a green gate under a bare bulb and the red-brick houses above it."""
     red, white = paint('7c584c', 'brick'), paint('d3d2cc', 'plaster')
     # North side beyond the office.
-    brick((5.9, 4.6), (13.6, 3.6), -.3, 2.3, col=paint('b9b6ad', 'concrete'), mat='concrete')
+    from fronts import garden
+    garden((5.95, 4.6), (13.02, 3.72), 1, z=float(ground(4, 3))-.05, h=2.35, x0=.0, x1=.78, step=.3, cap=True)
+    garden((5.75, 9.6), (5.95, 4.6), 2, z=float(ground(4, 3))-.05, h=2.35, x0=.4, x1=.95, step=.8)
     # End wall with the gate.
     z = float(ground(4, 2))
     with at(**facing((13.0, 4.0), (13.3, .4))):
-        w = 3.6
-        box(0, 1.2, 0, .25, z-.3, 2.35, 'plaster', white*.8, step=.3)
-        box(2.35, w, 0, .25, z-.3, 2.35, 'plaster', white*.8, step=.3)
-        box(1.1, 2.45, -.1, .35, 2.15, 2.42, 'concrete', paint('b1a779', 'concrete'), step=.3)
-        for a, b in ((1.22, 1.775), (1.785, 2.33)):
-            box(a, b, .08, .12, z+.02, 2.1, 'plain', paint('2f4137'), step=.3, bevel=.01)
-            for k in range(4):
-                box(a+.06, b-.06, .065, .08, z+.12+k*.48, z+.54+k*.48, 'plain', paint('33473c'), step=0, bevel=.012)
-        for x in np.linspace(1.2, 2.35, 12):
+        w, x0, x1 = 3.6, .45, 1.62
+        box(-.1, x0, 0, .25, z-.3, 2.35, 'plaster', white*.8, step=.2)
+        box(x1, w, 0, .25, z-.3, 2.35, 'plaster', white*.8, step=.3)
+        box(x0-.12, x1+.12, -.1, .35, 2.15, 2.42, 'concrete', paint('b1a779', 'concrete'), step=.3)
+        # Somebody left both leaves open; model/beyond.py builds the steps behind them.
+        for x, turn, s in ((x0+.02, 1.36, 1), (x1-.02, np.pi-1.22, -1)):
+            with at(x, .20, 0, turn):
+                box(0, .57, -.02, .02, z+.03, 2.1, 'plain', paint('2f4137'), step=.3, bevel=.01)
+                for k in range(4):
+                    box(.06, .51, *sorted((s*-.035, s*-.02)), z+.12+k*.48, z+.54+k*.48, 'plain', paint('33473c'), step=0, bevel=.007)
+                    box(.06, .51, *sorted((s*.035, s*.02)), z+.12+k*.48, z+.54+k*.48, 'plain', paint('33473c'), step=0, bevel=.007)
+        for x in np.linspace(x0, x1, 12):
             rods([[x, .1, 2.42]], [[x, .1, 2.72]], .008, .008, 'plain', paint('b59a4a'), 6)
-        lathe([(.0, -.06), (.04, -.05), (.055, 0), (.03, .05), (.02, .09)], 'plain', (1.9, 1.45, .8), 14, (1.05, -.16, 2.5), aux=2+22)
-        lights.append(dict(p=(1.05, -.22, 2.48), w=22., c=(1, .78, .46), r=.05, frame=list(state['frames'])))
-    # White three-storey house to the north-east.
-    with at(**facing((12.2, 11.), (11.4, 4.3))):
-        w = 6.75
-        box(0, w, 0, 7, -.2, 8.6, 'plaster', white, step=.6)
-        for z in (3.1, 5.8, 8.6):
-            box(-.25, w+.25, -.35, 7, z, z+.22, 'plaster', white*1.03, step=.6)
-        for z in (1.0, 3.9, 6.5):
-            for x in (.8, 2.8, 4.9):
-                box(x, x+1.05, -.02, .02, z, z+1.1, 'plain', paint('32383d'), step=0, aux=-.7)
-                box(x-.04, x+1.09, -.05, -.0, z-.06, z, 'plaster', white*.9, step=0)
-        for x in np.linspace(-.2, w+.2, 24):
-            rods([[x, -.3, 8.8]], [[x, -.3, 9.5]], .012, .012, 'plain', white, 5)
-        rods([[-.2, -.3, 9.5]], [[w+.2, -.3, 9.5]], .02, .02, 'plain', white, 6)
+        lathe([(.0, -.06), (.04, -.05), (.055, 0), (.03, .05), (.02, .09)], 'plain', (1.9, 1.45, .8), 14, (1.95, -.16, 2.5), aux=2+22)
+        lights.append(dict(p=(1.95, -.22, 2.48), w=22., c=(1, .78, .46), r=.05, frame=list(state['frames'])))
+    # Pale three-storey house to the north-east.
+    from fronts import block, front
+    pale = (1.22, 1.23, 1.24)
+    block([(12.2, 11.), (11.4, 4.3), (17.16, 3.61), (17.96, 10.31)], -.1, 9., [dict(name='front-tile', crop=(0, .72, 0, .80), tint=pale), dict(name='front-cement', crop=(.40, 1, 0, 1), tint=pale), None, None], 'plaster', white, 2, .6)
     # Red-brick villa with its chimney and terrace.
     with at(**facing((12.6, 2.2), (12.2, -7.4))):
         w = 9.6
-        for a, b in (((0, 0), (w, 0)), ((0, 7), (0, 0)), ((w, 0), (w, 7))):
-            brick(a, b, -.2, 6.0, col=red, step=.6)
+        front('front-brick', (0, 0), (w, 0), -.2, 6.2, (0, 1, 0, .67), flip=True, step=.6)
+        front('front-brick', (0, 7), (0, 0), -.2, 6.2, (.25, 1, 0, .67), step=.6)
+        brick((w, 0), (w, 7), -.2, 6.0, col=red, step=.6)
         for a, b in (((2.2, 1.8), (w, 1.8)), ((2.2, 7), (2.2, 1.8))):
             brick(a, b, 6.0, 8.0, col=red*1.05, step=.6)
         quad((0, 0, 6.0), (w, 0, 6.0), (w, 7, 6.0), (0, 7, 6.0), 'concrete', (.8, .8, .8), step=1)
@@ -345,8 +367,8 @@ def alley():
             rods([[x, .1, 6.0]], [[x, .1, 6.85]], .01, .01, 'plain', FRAME, 5)
         for zz in (6.45, 6.85):
             rods([[0, .1, zz]], [[w, .1, zz]], .018, .018, 'plain', FRAME, 6)
-        for x, zz in ((1.2, 3.6), (4., 3.6), (6.8, 3.6), (4.4, 6.6), (7., 6.6)):
-            yy = 1.78 if zz > 6 else -.02
+        for x, zz in ((4.4, 6.6), (7., 6.6)):
+            yy = 1.78
             box(x, x+1.5, yy, yy+.03, zz, zz+1.05, 'plaster', white, step=0)
             box(x+.07, x+1.43, yy-.01, yy, zz+.07, zz+.98, 'plain', paint('3d4a50'), step=0, aux=-.7)
 

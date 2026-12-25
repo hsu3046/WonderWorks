@@ -61,7 +61,7 @@ ffmpeg -i input.mp4 -an -c:v libx264 -preset fast -crf 22 -maxrate 2650k -bufsiz
 | `soft-serve` | 신규 | 콘을 움직이며 뽑고 토핑과 소스를 얹은 뒤 포스터에서 돌리고 베어 물기 |
 | `moonlit-river` | 신규 | 물을 젓고 바위를 옮긴 뒤 여울과 강가, 달을 둘러보기 |
 | `fog-mountain` | 신규 | 언덕에서 안개를 가르고, 해를 마주 본 뒤 소나무 사이로 안개 높이기 |
-| `bukchon-alley` | 신규 | 해 질 녘 골목을 걷다가 등불이 켜지는 밤까지 |
+| `bukchon-alley` | 신규 | 해 질 녘 골목을 걷다가 등불이 켜지는 밤, 언덕길과 동쪽 길까지 |
 
 ## 작품 페이지 재생
 

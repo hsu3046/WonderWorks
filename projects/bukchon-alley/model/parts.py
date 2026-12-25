@@ -3,7 +3,7 @@
 import importlib
 import os
 
-NAMES = ['street', 'gate', 'hanok', 'union', 'shop', 'stone', 'tree', 'far', 'props']
+NAMES = ['street', 'gate', 'hanok', 'union', 'shop', 'stone', 'tree', 'far', 'props', 'beyond']
 
 
 def build():
