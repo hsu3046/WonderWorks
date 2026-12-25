@@ -7,7 +7,7 @@ import {random} from './land';
 
 const SIZE = 512;
 
-function tile(height: Float32Array): DataTexture {
+function tile(height: Float32Array, anisotropy: number): DataTexture {
   const data = new Uint16Array(SIZE * SIZE * 4), slopes = new Float32Array(SIZE * SIZE * 2);
   let mean = 0, spread = 0, steep = 0;
   for (const h of height) mean += h / height.length;
@@ -29,7 +29,7 @@ function tile(height: Float32Array): DataTexture {
     data[k * 4 + 2] = half(Math.min(x * x + y * y, 200));
     data[k * 4 + 3] = half((height[k]! - mean) / spread);
   }
-  const texture = new DataTexture(data, SIZE, SIZE, RGBAFormat, HalfFloatType, undefined, RepeatWrapping, RepeatWrapping, LinearFilter, LinearMipmapLinearFilter, 4);
+  const texture = new DataTexture(data, SIZE, SIZE, RGBAFormat, HalfFloatType, undefined, RepeatWrapping, RepeatWrapping, LinearFilter, LinearMipmapLinearFilter, anisotropy);
   texture.generateMipmaps = true;
   texture.needsUpdate = true;
   return texture;
@@ -53,7 +53,7 @@ export function ripples(): DataTexture {
       for (let i = 0; i < SIZE; i++, k++) height[k]! += column[i * 2]! * c - column[i * 2 + 1]! * s;
     }
   }
-  return tile(height);
+  return tile(height, 4);
 }
 
 /** Broken water: sharp crests with round hollows between them. */
@@ -76,5 +76,6 @@ export function chop(): DataTexture {
       height[k]! += (1 - Math.sqrt((low * (1 - f) + high * f) ** 2 * 4 + .012)) * size;
     }
   }
-  return tile(height);
+  // Foam is drawn out along the current by the filter, which needs the longer reach.
+  return tile(height, 8);
 }

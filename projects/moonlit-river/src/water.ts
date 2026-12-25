@@ -192,15 +192,14 @@ export class Water {
           // Bent a little, and turned for the finer ones: straight rows would give the tile away.
           const mat2 TURN=mat2(.8,.6,-.6,.8);
           ride(p+.09*vec2(windNoise(p*1.9),windNoise(p*1.9+37.)),speed,BRIEF,a,b,w);
-          vec4 bubble=vec4(0),grain=vec4(0);
           // Smeared a little along the current, bubbles line up into threads that show which way the water runs.
-          // The steps must stay shorter than a bubble, or its copies show side by side.
-          vec2 dxb=dx/.55,dyb=dy/.55,dxg=TURN*dx/.23,dyg=TURN*dy/.23;
-          for(int i=-2;i<=2;i++){
-            vec2 on=speed*float(i)*.0034;
-            bubble+=.25*mix(textureGrad(tChop,(a+on*2.2)/.55+.4,dxb,dyb),textureGrad(tChop,(b+on*2.2)/.55+.4,dxb,dyb),w);
-            grain+=.27*mix(textureGrad(tChop,TURN*(a+on)/.23+.7,dxg,dyg),textureGrad(tChop,TURN*(b+on)/.23+.7,dxg,dyg),w);
-          }
+          // The texture filter does the smearing: it is told that the pixel is long that way and no wider than it is.
+          vec2 way=quick>.01?speed/quick:vec2(1.,0.),side=vec2(-way.y,way.x);
+          float far=length(vec2(dot(dx,way),dot(dy,way))),smear=quick*.0157;
+          side*=max(length(vec2(dot(dx,side),dot(dy,side))),.0004);
+          vec2 longer=way*length(vec2(far,smear*2.2)),shorter=way*length(vec2(far,smear));
+          vec4 bubble=1.25*mix(textureGrad(tChop,a/.55+.4,longer/.55,side/.55),textureGrad(tChop,b/.55+.4,longer/.55,side/.55),w);
+          vec4 grain=1.35*mix(textureGrad(tChop,TURN*a/.23+.7,TURN*shorter/.23,TURN*side/.23),textureGrad(tChop,TURN*b/.23+.7,TURN*shorter/.23,TURN*side/.23),w);
           grain.xy=grain.xy*TURN;
           float fleck=bubble.a*.5+grain.a*.5;
           // Young foam is packed; only where it ages do the holes between the bubbles show.

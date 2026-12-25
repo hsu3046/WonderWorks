@@ -79,7 +79,9 @@ export class Skin {
       float bed=textureLod(tRipple,p/3.7+.13,2.).a+.6*textureLod(tRipple,p/9.1+.51,1.).a;
       // Boils rise from the bottom, drift and vanish.
       float boil=textureLod(tRipple,p/2.3+vec2(-.31,.07)*uTime,2.).a*textureLod(tRipple,p/3.1+vec2(-.12,-.09)*uTime+.7,2.).a;
-      float force=bed*quick*quick*.07/(.3+water.w)+boil*(.05+quick*.16+shear*.3)+churn*(1.5*textureLod(tRipple,p/1.3+vec2(-.9,.3)*uTime,1.5).a+1.2*textureLod(tRipple,p/.9+vec2(.5,-.8)*uTime+.4,1.).a);
+      float force=bed*quick*quick*.07/(.3+water.w)+boil*(.05+quick*.16+shear*.3);
+      // Most water is calm. There, none of what breaking water needs is worked out.
+      if(churn>0.)force+=churn*(1.5*textureLod(tRipple,p/1.3+vec2(-.9,.3)*uTime,1.5).a+1.2*textureLod(tRipple,p/.9+vec2(.5,-.8)*uTime+.4,1.).a);
       float reach=length(p-uTouch.xy)/(uTouch.z*.6);
       if(uTouch.w!=0.&&reach<3.)force-=uTouch.w*9.*exp(-reach*reach*2.)*(1.-reach*reach);
       rate+=uSeconds*force*deep;
@@ -87,19 +89,24 @@ export class Skin {
       height=(height+uSeconds*rate)*exp(-uSeconds*(.5+4.*(1.-deep)));
 
       // Foam: born in clumps where water breaks, gone bubble by bubble.
-      float clump=textureLod(tRipple,p/2.1+vec2(-.4,.1)*uTime,1.).a+.7*textureLod(tRipple,p/1.1+vec2(-.7,-.2)*uTime+.6,1.).a;
-      float born=smoothstep(.13,.55,churn*(.80+.85*clump));
-      // Clear water wells up through it and leaves holes, which the current then draws out into a net.
-      float hole=smoothstep(.15,1.25,textureLod(tRipple,p/1.6+vec2(.23,-.31)*uTime+.2,1.).a+.6*textureLod(tRipple,p/.7+vec2(-.35,.4)*uTime+.8,1.).a);
+      float born=0.;
+      if(churn>.02){
+        float clump=textureLod(tRipple,p/2.1+vec2(-.4,.1)*uTime,1.).a+.7*textureLod(tRipple,p/1.1+vec2(-.7,-.2)*uTime+.6,1.).a;
+        born=smoothstep(.13,.55,churn*(.80+.85*clump));
+      }
       // Bubbles also wander on their own. Without that, the current would wind them into neat spirals.
       vec2 stray=vec2(windHash(gl_FragCoord.xy+fract(uTime*7.31)*619.),windHash(gl_FragCoord.yx+fract(uTime*5.17)*733.))-.5;
       float foam=max(0.,mix(old.b,textureLod(tSkin,from+stray*3.4*o,0.).b,min(.6,.10+churn*1.6)));
       // Short waves in fast water topple by themselves.
       born=max(born,.55*smoothstep(.055,.12,height)*smoothstep(1.1,2.,quick));
-      // It gathers on the crests, where the water throws itself apart.
-      foam+=uSeconds*born*(3.2+5.6*smoothstep(-.03,.08,height))*max(0.,1.1-foam)*(1.-hole);
-      // Away from the breaking water only a thin lace is left, and it drifts a long way.
-      foam=max(0.,foam*exp(-uSeconds*(.10+.75*foam+hole*(.7+1.9*min(1.,churn*4.))))-uSeconds*.03);
+      if(foam+born>0.){
+        // Clear water wells up through it and leaves holes, which the current then draws out into a net.
+        float hole=smoothstep(.15,1.25,textureLod(tRipple,p/1.6+vec2(.23,-.31)*uTime+.2,1.).a+.6*textureLod(tRipple,p/.7+vec2(-.35,.4)*uTime+.8,1.).a);
+        // It gathers on the crests, where the water throws itself apart.
+        foam+=uSeconds*born*(3.2+5.6*smoothstep(-.03,.08,height))*max(0.,1.1-foam)*(1.-hole);
+        // Away from the breaking water only a thin lace is left, and it drifts a long way.
+        foam=max(0.,foam*exp(-uSeconds*(.10+.75*foam+hole*(.7+1.9*min(1.,churn*4.))))-uSeconds*.03);
+      }
       float air=max(old.a,0.);
       air=(air+.12*(round4.a-here.a)+uSeconds*churn*2.2*(1.-air))*exp(-uSeconds*.75);
       result=vec4(clamp(height,-.25,.25)*step(.012,water.w),clamp(rate,-3.,3.),min(foam,1.3)*deep,clamp(air,0.,1.));
