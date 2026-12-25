@@ -1,22 +1,13 @@
-"""Neighbours at middle distance: the dark brick house, the crossing to the south, roofs all around."""
+"""Neighbours at middle distance: the dark brick house and the crossing to the south."""
 # SPDX-License-Identifier: GPL-3.0-only © 2026 AIB Inc.
 from kit import *
 from street import ground
 from gate import signs
 from hanok import lights
-from union import brick, window, pane, FRAME
+from union import brick, window
 
 IRON = paint('24262a')
 CREAM = paint('b7a886', 'plaster')
-
-
-def opening(x0, x1, z0, z1, lit=None, frame=paint('d8d9d6'), split=True, y=0.):
-    """A sliding window: pale frame, two panes, dark or lit from inside."""
-    box(x0, x1, y-.035, y+.03, z0, z1, 'plain', frame, bevel=.008, step=0)
-    glass = paint('2a3138') if lit is None else np.asarray(lit)
-    cut = [(x0+.055, (x0+x1)/2-.02), ((x0+x1)/2+.02, x1-.055)] if split else [(x0+.055, x1-.055)]
-    for a, b in cut:
-        box(a, b, y-.042, y-.030, z0+.055, z1-.055, 'plain', glass, bevel=.002, step=0, aux=-.8 if lit is None else 2+.9)
 
 
 def fan_unit(x, y, z, w=.95, h=1.35, fans=2):
@@ -139,6 +130,18 @@ def crossing():
         for k in range(14):
             box(-.01, w+.01, .0, .02, .12+k*.14, .20+k*.14, 'zinc', steel*1.1, step=.6, bevel=.006)
         box(-.06, w+.06, -d-.06, .07, h, h+.10, 'zinc', steel*.85, step=.5, bevel=.02)
+        for k in range(14):
+            box(-.01, w+.01, -d-.02, -d, .12+k*.14, .20+k*.14, 'zinc', steel*1.1, step=.6, bevel=.006)
+            for x in (-.02, w):
+                box(x, x+.02, -d, 0, .12+k*.14, .20+k*.14, 'zinc', steel*1.1, step=.6, bevel=.006)
+        # The shopkeeper's door at the back, a vent and a meter.
+        box(.42, 1.24, -d-.055, -d-.02, .06, 1.98, 'zinc', steel*.82, step=.4, bevel=.008)
+        box(.38, 1.28, -d-.045, -d-.02, 1.98, 2.04, 'plain', IRON*2, step=0, bevel=.005)
+        box(1.13, 1.17, -d-.10, -d-.055, .95, 1.10, 'plain', IRON*3, step=0, bevel=.006, aux=-.4)
+        box(1.62, 2.10, -d-.05, -d-.02, 1.42, 1.80, 'plain', IRON*2.4, step=0, bevel=.006)
+        for k in range(7):
+            box(1.65, 2.07, -d-.065, -d-.05, 1.45+k*.047, 1.475+k*.047, 'plain', IRON*4, step=0, bevel=.003)
+        box(2.16, 2.36, -d-.14, -d-.02, .95, 1.28, 'plain', paint('b7b6ae'), step=0, bevel=.012)
         for x in (.35, w-.35):
             box(x-.10, x+.10, .02, .05, .02, .1, 'plain', IRON, step=0)
     with at(**facing((-9.38+2.5, -16.86), (-9.38, -16.86))):
@@ -167,17 +170,18 @@ def crossing():
     for r1, z0, z1 in ((r+.45, 10.1, 10.55), (r+.62, 10.55, 10.8), (r+.3, 2.7, 3.0)):
         lathe([(r1, z0), (r1, z1), (.0, z1+.02)], 'granite', stone*1.04, 36, (cx, cy, 0))
         lathe([(.0, z0), (r1, z0)], 'granite', stone*.8, 36, (cx, cy, 0))
-    # The slab behind, with rows of windows.
-    with at(**facing((9.0, -34.2), (-24., -33.2))):
-        L = 33.
-        box(0, L, 0, 9, -.6, 12.2, 'granite', stone*.96, step=1.4)
-        for zz in (3.0, 6.1, 9.2):
-            box(-.2, L+.2, -.25, .1, zz-.2, zz+.05, 'granite', stone*1.05, step=1.6)
-            for i in range(11):
-                x = 1.2+i*2.9
-                lit = [None, None, (1.5, 1.2, .75), None][(i*7+int(zz)) % 4]
-                opening(x, x+1.7, zz+.5, zz+2.3, lit, frame=paint('6b6b68'), y=-.0)
-        box(-.3, L+.3, -.4, 9.2, 12.2, 12.6, 'granite', stone, step=1.6)
+    # The slab behind it: old stone fronts on both sides of the drum.
+    from fronts import deck, front, plain
+    a, b = np.array([9.0, -34.2]), np.array([-24., -33.2])
+    along = lambda v: a+(b-a)*v/33.
+    plain(a, b, -1., 1.3, 'granite', stone*.9)
+    for x0, x1, crop, turned in ((0, 9.9, (0, 1, 0, 1), False), (9.9, 13.6, (.62, 1, 0, 1), True), (18.8, 22.7, (0, .40, 0, 1), False), (22.7, 33., (0, 1, 0, 1), True)):
+        front('front-stone', along(x0), along(x1), .2, 12., crop, flip=turned, step=.9)
+    plain(along(13.4), along(19.), .2, 12., 'granite', stone*.9)
+    side = np.array([-.03, -1.])*9
+    plain(b, b+side, -1., 13.2, 'concrete', stone*.8, 2.)
+    plain(a+side, a, -1., 13.2, 'concrete', stone*.8, 2.)
+    deck([a, b, b+side, a+side], 12.2, 4)
     # Low retaining wall of field stone.
     with at(**facing((4., -27.4), (-22., -26.6))):
         slabs_ = [(x, z) for x in np.arange(.4, 25.6, .8) for z in (0, 1)]
@@ -232,64 +236,8 @@ def hazard(x, y, z, r, z0, z1, lean=(0, 0), turns=5):
         emit(p, d[:, j:j+2], np.zeros(2), 'plain', (yellow if j % (n//bands) < n//bands//2 else black)*worn[:, None], grid_index(m, 2, True), .3)
 
 
-def house(x, y, w, d, h, angle, col, mat='brick', seed=0, roof='flat'):
-    """A plain neighbour: storeys of windows, a parapet, something on the roof."""
-    r = np.random.default_rng(seed)
-    z = float(ground(x, y))-.3
-    with at(x, y, 0, angle):
-        box(-w/2, w/2, -d/2, d/2, z, h, mat, col, step=1.6)
-        for floor in range(int((h-.4)//2.9)):
-            zz = 1.0+floor*2.9
-            for face, (m, o) in enumerate(((w, d), (d, w), (w, d), (d, w))):
-                with at(0, 0, 0, face*np.pi/2):
-                    n = max(1, int(m//2.7))
-                    for i in range(n):
-                        xx = -m/2+(i+.5)*m/n
-                        lit = (1.6, 1.15, .62) if r.uniform() < .22 else (1.3, 1.3, 1.2) if r.uniform() < .08 else None
-                        opening(xx-.62, xx+.62, zz, zz+1.15, lit, y=-o/2)
-        if roof == 'flat':
-            box(-w/2-.1, w/2+.1, -d/2-.1, d/2+.1, h, h+.35, 'concrete', paint('a7a59d', 'concrete'), step=2.)
-            polygon([(-w/2+.1, -d/2+.1), (w/2-.1, -d/2+.1), (w/2-.1, d/2-.1), (-w/2+.1, d/2-.1)], 'concrete', (.7, .7, .7), z=h+.36, step=2.)
-            a, b = r.uniform(-w/4, w/4), r.uniform(-d/4, d/4)
-            box(a-1.2, a+1.2, b-1.1, b+1.1, h+.3, h+2.4, mat, col*.95, step=1.4)
-            lathe([(.55, 0), (.55, 1.1), (.0, 1.25)], 'plain', paint('5f7f93'), 14, (a+2.0, b, h+.4))
-        else:
-            c = paint('4a4e56', 'clay')
-            e, k = .55, h+w*.0+d*.28
-            for s in (-1, 1):
-                p = [(-w/2-e, s*(d/2+e), h-.12), (w/2+e, s*(d/2+e), h-.12), (w/2+e, 0, k), (-w/2-e, 0, k)]
-                panel(*(p if s < 0 else p[::-1]), 'clay', c, step=1., gap=.1)
-            for s in (-1, 1):
-                emit(np.array([(s*w/2, -d/2, h), (s*w/2, d/2, h), (s*w/2, 0, k-.1)]), np.tile([s, 0, 0], (3, 1)), np.zeros(2), 'plaster', paint('d2d0c8', 'plaster'), [[0, 1, 2]], both=True)
-            rods([(-w/2-e, 0, k+.05)], [(w/2+e, 0, k+.05)], .16, .16, 'clay', c, 8, 'ab')
-
-
-def around():
-    """The rest of the hillside, only ever seen over a roof or at the end of a view."""
-    red, tan, grey, pale = paint('7d4a3e', 'brick'), paint('9a7d62', 'brick'), paint('8d8c88', 'brick'), paint('cbc8be', 'plaster')
-    items = [
-        # North road, west side then east side, then its end.
-        (-13.2, 19.0, 8.5, 9., 2.9, .06, pale, 'plaster', 'tile'), (-12.6, 30.5, 9., 10., 5.9, .10, red, 'brick', 'flat'),
-        (2.6, 25.5, 7., 9., 8.6, -.12, tan, 'brick', 'flat'), (3.6, 37., 8., 9., 5.8, -.15, grey, 'brick', 'flat'),
-        (-4.0, 47., 13., 7., 8.8, .05, red, 'brick', 'flat'),
-        # Behind the wall and the hanok.
-        (-20.5, 17., 9., 8., 3.0, .02, pale, 'plaster', 'tile'), (-35., 15., 9., 9., 3.1, .1, tan, 'brick', 'tile'), (-29.5, 23., 9., 8., 3.1, -.1, pale, 'plaster', 'tile'),
-        (-40.5, 3., 8., 9., 3.2, .15, pale, 'plaster', 'tile'), (-41., -12., 9., 9., 5.9, .05, red, 'brick', 'flat'), (-30.5, -9., 8., 8., 3.1, .1, pale, 'plaster', 'tile'),
-        # South and east.
-        (-20.5, -21.5, 9., 8., 8.8, .02, paint('6e6f70', 'brick'), 'brick', 'flat'), (14.5, -17., 9., 8., 6., .05, tan, 'brick', 'flat'), (24., -7., 9., 9., 8.7, -.05, grey, 'brick', 'flat'),
-        (23., 7., 9., 9., 8.8, .08, red, 'brick', 'flat'), (17.5, 21., 9., 9., 6., .02, tan, 'brick', 'flat'), (14., 33., 9., 9., 8.8, -.1, grey, 'brick', 'flat'), (-24., 36., 11., 9., 8.7, .12, red, 'brick', 'flat')]
-    for k, (x, y, w, d, h, a, col, mat, roof) in enumerate(items):
-        house(x, y, w, d, h, a, col, mat, 100+k, roof)
-    # Garden walls along the north road.
-    from roof import coping
-    for a, b in (((-7.05, 12.1), (-6.9, 16.5)), ((-6.9, 16.5), (-6.2, 25.5)), ((-1.0, 40.), (-1.9, 21.5))):
-        with at(**facing(b, a) if a[0] < -3 else facing(a, b)):
-            m = float(np.hypot(b[0]-a[0], b[1]-a[1]))
-            z = float(min(ground(*a), ground(*b)))
-            box(0, m, 0, .28, z-.3, z+2.0, 'plaster', paint('c4c0b4', 'plaster'), step=.8)
-            box(0, m, -.03, .0, z-.3, z+.55, 'granite', paint('a8a49b', 'granite'), step=.8)
-            box(-.05, m+.05, -.14, .42, z+2.0, z+2.09, 'clay', paint('53575f', 'clay'), step=.8, bevel=.03)
-            box(-.05, m+.05, .02, .26, z+2.09, z+2.20, 'clay', paint('53575f', 'clay'), step=.8, bevel=.04)
+def north_pole():
+    """The pole that takes the wires up the hill, with a street lamp on its arm."""
     x, y = -6.35, 17.4
     z = float(ground(x, y))
     tube([(x, y, z-.2), (x, y, z+8.4)], [.15, .11], 'concrete', paint('96958f', 'concrete'), 14)
@@ -317,5 +265,5 @@ def build():
     with chunk('crossing'):
         crossing()
         roof_pines()
-    with chunk('around'):
-        around()
+    with chunk('north-pole'):
+        north_pole()

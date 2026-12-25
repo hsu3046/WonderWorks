@@ -275,6 +275,14 @@ def roofs():
         q = r.ridge_line(.02, .10)
         ridge(q, 5, .13, .08, r.tint, skirt=.14)
         finial(q[0]+[0, 0, .06], q[0]-q[2], .34, r.tint*.42, lean=.35, width=.24)
+        # The gable at the far end, closed with plaster down to the garden wall.
+        for side, turn in (('front', False), ('back', True)):
+            t = np.linspace(.50 if side == 'front' else 0., float(r.limit(side, np.array([.3]))[0]), 9)
+            up = r.on(side, .30 if side == 'front' else r.w-.30, t, -.10)[0]
+            foot = up*[1, 1, 0]+[0, 0, 1.9]
+            wall = np.stack([foot, foot+(up-foot)*.5, up], 1)
+            sheet(wall, 'plaster', paint('c4c0b4', 'plaster'), uv=np.stack([wall[..., 1], wall[..., 2]], -1), flip=turn)
+        box(.22, .34, .50, r.d-.1, 2.72, 2.88, 'wood', BROWN, bevel=.008, step=.3)
 
 
 def build():

@@ -15,6 +15,9 @@ LAYERS = {
     'slate': (.215, .225, .235), 'concrete': (.47, .46, .43), 'bark': (.21, .145, .10), 'soil': (.17, .12, .08),
     'rubble': (.36, .34, .31), 'glaze': (.13, .13, .13), 'zinc': (.33, .34, .36), 'plank': (.33, .19, .095),
     'hewn': (.52, .50, .46),
+    # Whole house fronts and garden walls, made by pictures.py; their coordinates run from 0 to 1.
+    'front-brick': (.195, .158, .147), 'front-tile': (.349, .297, .254), 'front-cement': (.229, .211, .191), 'front-dark': (.086, .082, .078),
+    'front-villa': (.201, .151, .134), 'front-stone': (.263, .253, .243), 'walls-hanok': (.278, .248, .227), 'walls-garden': (.317, .296, .283),
 }
 ID = {name: i for i, name in enumerate(LAYERS)}
 MEAN = np.array(list(LAYERS.values()))

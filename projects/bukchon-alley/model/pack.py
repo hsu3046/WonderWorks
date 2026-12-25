@@ -114,16 +114,19 @@ def sign_light(corners, p, n, sky, lamp):
     return dict(sky=r3(w@sky[near]/w.sum()), lamp=np.round(w@lamp[near]/w.sum(), 5).tolist())
 
 
-CELL, WIDTH, DEPTH, X0, Y0 = .1, 380, 400, -29., -21.
+CELL, WIDTH, DEPTH, X0, Y0 = .1, 740, 730, -29., -28.
 
 
-def scatter(p, tri, step):
-    """Points at most `step` apart on every triangle."""
+def scatter(p, tri, step, near=None):
+    """Points at most `step` apart on every triangle; pieces that `near` turns down on the way are left out."""
     q, out = p[tri], []
     while len(q):
         long = np.linalg.norm(q-np.roll(q, -1, 1), axis=2)
+        if near:
+            keep = near(q.mean(1), long.max(1))
+            q, long = q[keep], long[keep]
         done = long.max(1) < step
-        out.append(q[done].reshape(-1, 3))
+        out.append(q[done].mean(1) if near else q[done].reshape(-1, 3))
         q, long = q[~done], long[~done]
         k = long.argmax(1)
         r = np.arange(len(q))
@@ -133,18 +136,38 @@ def scatter(p, tri, step):
     return np.concatenate(out)
 
 
-# The lane itself: the way to the hanok, south, north past the gate, and the blind alley.
-LANES = [(-25.3, -7., 2.2, 7.4), (-13.4, -7., -13.5, 7.), (-7.4, -2.2, 0., 16.5), (-6., 1.2, 4., 12.5), (-7.5, 7.5, 1., 6.)]
+# The way to the hanok, south, north past the gate and the blind alley, as boxes; the hill and the street to the east
+# follow the edges of their roads, so that nobody ends up between two houses.
+LANES = [(-25.3, -7., 2.2, 7.4), (-13.4, -7., -13.5, 7.), (-7.4, -2.2, 0., 16.5), (-6., 1.2, 4., 12.5), (-7.5, 12.7, 1., 6.), (-13.6, -5.65, -15.6, -13.4)]
+FARTHEST = dict(north=44., east=41.)
+
+
+def on_road(x, y):
+    from beyond import NORTH_E, NORTH_W, SOUTH_N, SOUTH_S
+    inside = np.zeros(x.shape, bool)
+    for loop, open_ in ((NORTH_W+NORTH_E[::-1], y < FARTHEST['north']), (SOUTH_S+SOUTH_N[::-1], x < FARTHEST['east'])):
+        odd = np.zeros(x.shape, bool)
+        for (ax, ay), (bx, by) in zip(loop, loop[1:]+loop[:1]):
+            if ay != by:
+                odd ^= ((ay > y) != (by > y)) & (x < ax+(y-ay)/(by-ay)*(bx-ax))
+        inside |= odd & open_
+    return inside
 
 
 def walk(p, n, tri, panes, start=(-9.3, 3.4)):
     """Metres to the nearest obstacle and the height of the ground, on a 10 cm grid; row 0 is the north end."""
     from street import ground
     region = lambda v: (v[:, 0] > X0) & (v[:, 0] < X0+WIDTH*CELL) & (v[:, 1] > Y0) & (v[:, 1] < Y0+DEPTH*CELL)
-    near = region(p) & (np.abs(p[:, 2]-ground(p[:, 0], p[:, 1])) < 4)
-    v = scatter(p, tri[near[tri].any(1)], .05)
+    ways = np.array(LANES+[(-7.8, 8., 10., 45.), (-16., 42., -28., -9.)])
+
+    def near(c, size):
+        """Whether a piece of this size round this middle can stand in the way of a body on the lanes."""
+        aside = np.maximum(np.maximum(ways[:, 0]-c[:, :1], c[:, :1]-ways[:, 1]), np.maximum(ways[:, 2]-c[:, 1:2], c[:, 1:2]-ways[:, 3])).min(1)
+        up = c[:, 2]-ground(c[:, 0], c[:, 1])
+        return (aside < size+.1) & (up < 2+size) & (up > -.3-size*1.1)
+    v = scatter(p, tri, .05, near)
     q = np.concatenate([np.asarray(k, float)[None] for _, k in panes])
-    v = np.concatenate([v, scatter(q.reshape(-1, 3), (np.array([[0, 1, 2], [0, 2, 3]])[None]+np.arange(len(q))[:, None, None]*4).reshape(-1, 3), .05)])
+    v = np.concatenate([v, scatter(q.reshape(-1, 3), (np.array([[0, 1, 2], [0, 2, 3]])[None]+np.arange(len(q))[:, None, None]*4).reshape(-1, 3), .05, near)])
     v = v[region(v)]
     base = ground(v[:, 0], v[:, 1])
     cell = ((v[:, 0]-X0)/CELL).astype(int)+((v[:, 1]-Y0)/CELL).astype(int)*WIDTH
@@ -159,7 +182,7 @@ def walk(p, n, tri, panes, start=(-9.3, 3.4)):
     # Yards and gaps between houses are not part of the walk.
     y, x = np.mgrid[:DEPTH, :WIDTH]*CELL
     x, y = x+X0+CELL/2, y+Y0+CELL/2
-    solid |= ~np.any([(x > a) & (x < b) & (y > c) & (y < d) for a, b, c, d in LANES], axis=0)
+    solid |= ~np.any([(x > a) & (x < b) & (y > c) & (y < d) for a, b, c, d in LANES], axis=0) & ~on_road(x, y)
     floor = floor.reshape(DEPTH, WIDTH)
     # Exact enough: distance by growing a disc.
     room = np.zeros((DEPTH, WIDTH))

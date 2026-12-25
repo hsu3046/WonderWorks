@@ -169,9 +169,12 @@ def known(a, span, path):
     d = np.load(path)
     old = {str(name): slice(*v) for name, v in zip(d['names'], d['span'])}
     kept, light = np.zeros(len(a['p']), bool), np.zeros((len(a['p']), 7), 'f4')
-    p, both = d['p'], np.c_[d['sky'], d['lamp'], d['dark']]
+    p, n, both = d['p'], d['n'], np.c_[d['sky'], d['lamp'], d['dark']]
     for name, (lo, hi) in span.items():
         far = np.abs(p[old[name]]-a['p'][lo:hi]).max() if name in old and len(p[old[name]]) == hi-lo else np.inf
+        # A face that was turned over sees another half of the world.
+        if far < .025 and (np.einsum('ij,ij->i', n[old[name]], a['n'][lo:hi]) < -.5).any():
+            far = np.inf
         if far < .025:
             kept[lo:hi], light[lo:hi] = True, both[old[name]]
         print(f"{'keep' if far < .025 else 'bake'} {name} {far:.4f}", flush=True)

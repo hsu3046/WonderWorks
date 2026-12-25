@@ -23,8 +23,10 @@ import { inflate, unpack, type Lane } from './lane';
 import { foliage } from './leaves';
 import { lettering } from './signs';
 import { backdrop } from './sky';
-import { finishCopies, LAYERS, picture, probe, stack, surface } from './surface';
+import { finishCopies, LAYERS, OLD, picture, probe, stack, surface, TILED } from './surface';
 import { cables } from './wires';
+import cityUrl from './assets/far.webp';
+import cityGlowUrl from './assets/far-glow.webp';
 import laneUrl from './assets/lane.bin?url';
 import groundA from './assets/ground-a.webp';
 import groundB from './assets/ground-b.avif';
@@ -32,8 +34,8 @@ import leavesUrl from './assets/leaves.avif';
 import signsUrl from './assets/signs.webp';
 import weatherUrl from './assets/weather.avif';
 
-const files = import.meta.glob<string>('./assets/*-[an].avif', { eager: true, query: '?url', import: 'default' });
-const urls = (kind: 'a' | 'n') => LAYERS.map((name) => files[`./assets/${name}-${kind}.avif`]);
+const files = import.meta.glob<string>('./assets/*-[anp].avif', { eager: true, query: '?url', import: 'default' });
+const urls = (names: string[], kind: 'a' | 'n' | 'p') => names.map((name) => files[`./assets/${name}-${kind}.avif`]);
 
 async function flat(renderer: WebGLRenderer, url: string, colour: boolean): Promise<Texture> {
   const map = new Texture(await picture(url));
@@ -123,23 +125,26 @@ export async function buildWorld(renderer: WebGLRenderer, samples: number, small
   scene.matrixWorldAutoUpdate = false;
   const size = small ? 512 : 1024;
   let done = 0;
-  const count = LAYERS.length * 2 + 6;
+  const count = LAYERS.length + TILED.length + OLD.length + 8;
   const one = () => progress(++done / count);
   const mark = <V>(value: V) => {
     one();
     return value;
   };
-  const [lane, albedo, relief, marksA, marksB, weather, leaves, signs] = await Promise.all([
+  const [lane, albedo, relief, aged, marksA, marksB, weather, leaves, signs, city, cityGlow] = await Promise.all([
     fetch(laneUrl).then(inflate).then(unpack).then(mark),
-    stack(renderer, urls('a'), size, true, one),
-    stack(renderer, urls('n'), size, false, one),
+    stack(renderer, urls(LAYERS, 'a'), size, true, one),
+    stack(renderer, urls(TILED, 'n'), size, false, one),
+    stack(renderer, urls(OLD, 'p'), size, true, one),
     flat(renderer, groundA, false).then(mark),
     flat(renderer, groundB, false).then(mark),
     flat(renderer, weatherUrl, false).then(mark),
     flat(renderer, leavesUrl, false).then(mark),
     flat(renderer, signsUrl, true).then(mark),
+    flat(renderer, cityUrl, true).then(mark),
+    flat(renderer, cityGlowUrl, true).then(mark),
   ]);
-  const maps = { albedo, relief, marksA, marksB, weather };
+  const maps = { albedo, relief, aged, marksA, marksB, weather };
   for (const { name, geometry, origin, size: span, uv } of lane.chunks) {
     const mesh = new Mesh(geometry, name === 'leaves' ? foliage(leaves, uv, samples > 0) : surface(maps, uv));
     mesh.name = name;
@@ -149,7 +154,7 @@ export async function buildWorld(renderer: WebGLRenderer, samples: number, small
     scene.add(mesh);
   }
   const pixels = { value: new Vector2(1, 1) };
-  scene.add(...glazing(lane.panes), lettering(lane.signs, signs), cables(lane.wires, pixels), backdrop());
+  scene.add(...glazing(lane.panes), lettering(lane.signs, signs), cables(lane.wires, pixels), backdrop(city, cityGlow));
   scene.updateMatrixWorld(true);
   const mirror = new Mirror(renderer, scene, new Vector3(-9.2, 2.15, -3.7), small ? 128 : 256);
   return { scene, mirror, pixels, walk: lane.walk satisfies Lane['walk'] };

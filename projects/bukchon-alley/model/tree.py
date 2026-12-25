@@ -11,6 +11,7 @@ from hanok import lights
 BARK = paint('7c5c42', 'bark')
 cards = []          # (points 4×3, normal 4×3, uv 4×2, tint 4×3) grouped in arrays
 clumps = []         # (centre, radius)
+grove = [0]         # number of the grove being planted; each is lit on its own
 shade = []          # quads that only cast shade while baking
 
 EYES = [
@@ -167,7 +168,7 @@ def spray(c, radius, n, size, r, up=.35, out=None, tint=(1, 1, 1), spread=1.):
     c = np.asarray(tint)*r.normal(1, .10, (k, 1))[t]*r.normal(1, .06, (n, 1))*np.where(old[:, None], [1.5, 1.02, .60], [1, 1, 1])
     # Tips are lighter than the shaded inner end.
     c = np.stack([c*.45, c*.45, c*1.12, c*1.12], 1)
-    cards.append((q, m, uv, np.clip(c, .1, 2.2)))
+    cards.append((q, m, uv, np.clip(c, .1, 2.2), grove[0]))
     clumps.append((np.asarray(c.mean() and root.mean(0)), radius))
 
 
@@ -302,7 +303,7 @@ def _pollard(r, grey):
         whip(np.array([-26.47, 3.80, 1.10])+r.normal(0, .035, 3), np.array([np.cos(turn), np.sin(turn)])/np.tan(e)*.75, r.uniform(.35, .95)*np.sin(e), .0034, .3, 5)
 
 
-def bare(x, y, z, h, seed=0, tint='5a4f48'):
+def bare(x, y, z, h, seed=0, tint='5a4f48', depth=4):
     """A leafless tree in somebody's yard."""
     r = np.random.default_rng(seed)
     grey = paint(tint, 'bark')
@@ -320,9 +321,10 @@ def bare(x, y, z, h, seed=0, tint='5a4f48'):
                 grow(p, e/np.linalg.norm(e), n-1, size*.70)
     for t in np.linspace(.35, 1, 9):
         d = r.normal(size=3)*[1, 1, .4]+[0, 0, .8]
-        grow(trunk[int((len(trunk)-1)*t)], d/np.linalg.norm(d), 4 if t > .6 else 3, h*.082)
+        grow(trunk[int((len(trunk)-1)*t)], d/np.linalg.norm(d), depth if t > .6 else min(depth, 3), h*.082)
     w = np.array(w)
-    rods(np.array(a), np.array(b), w, w*.75, 'bark', grey*.8, 4, '')
+    rods(np.array(a), np.array(b), w, w*.75, 'bark', grey*.8, 4 if depth > 3 else 3, '')
+    return np.array(b)
 
 
 def evergreens():
@@ -336,8 +338,8 @@ def evergreens():
             spray(np.array([x, y, z])+d*[a, a, b]*.62, .17, 42, .16, r, up=.6, tint=(.80, 1.05, .85))
 
 
-def light_leaves():
-    """Sky and lamp light on every card, marched through a grid of leaf density."""
+def light_leaves(cards):
+    """Sky and lamp light on the cards of one grove, marched through a grid of leaf density."""
     q = np.concatenate([c[0] for c in cards]).reshape(-1, 3)
     n = np.concatenate([c[1] for c in cards]).reshape(-1, 3)
     c = np.concatenate([c[0] for c in cards]).mean(1)
@@ -392,8 +394,9 @@ def light_leaves():
 
 def leaves():
     """Everything the page needs to draw the cards."""
+    cards.sort(key=lambda c: c[4])
     q, n, uv, tint = (np.concatenate([c[i] for c in cards]).reshape(-1, w) for i, w in ((0, 3), (1, 3), (2, 2), (3, 3)))
-    sky, lamp = light_leaves()
+    sky, lamp = (np.concatenate(v) for v in zip(*(light_leaves([c for c in cards if c[4] == k]) for k in sorted({c[4] for c in cards}))))
     return dict(p=q, n=n, uv=uv, tint=tint, sky=sky, lamp=lamp)
 
 

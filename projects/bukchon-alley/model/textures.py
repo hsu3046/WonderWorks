@@ -1,4 +1,5 @@
-"""Surface textures, computed from noise: albedo and relief for every layer in kit.LAYERS, and one map of weather.
+"""Surface textures, computed from noise: albedo and relief for the layers in MAKERS, and one map of weather.
+The other layers in kit.LAYERS are pictures of whole walls; pictures.py makes those.
 
 python3 model/textures.py <out dir> [layer… | weather]
     writes <layer>-a.png (sRGB), <layer>-n.png (slope along u and v, height) and weather.png (stains, runs, grime)
@@ -457,7 +458,7 @@ def encode(v):
 def main(out, names):
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
-    for name in names or [*LAYERS, 'weather']:
+    for name in names or [*MAKERS, 'weather']:
         if name == 'weather':
             png(out/'weather.png', 255*weather())
             continue
