@@ -181,6 +181,8 @@ function bind(button) {
   if(work==='quarks-to-cosmos' && button.closest('#tools'))return;
   // The ice cream counter and the poster card have their own buttons.
   if(work==='soft-serve' && button.closest('#bar,#card'))return;
+  // The lane draws its own icons as well.
+  if(work==='bukchon-alley' && button.closest('#bar'))return;
   // Aquarium already owns its SVG controls and state labels.
   if(work==='aquarium' && button.closest('#tank-controls'))return;
   if(button.id==='sound' && button.querySelector('svg'))return;

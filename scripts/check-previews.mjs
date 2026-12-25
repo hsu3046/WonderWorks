@@ -47,6 +47,7 @@ const formats=new Map([
   ['quarks-to-cosmos.mp4',[30,30]],
   ['moonlit-river.mp4',[30,30]],
   ['fog-mountain.mp4',[30,30]],
+  ['bukchon-alley.mp4',[30,30]],
   ['quarantine.mp4',[9,30]],
   ['shabon-hq.mp4',[3,60]],
   ['skyglider.mp4',[12,30]],

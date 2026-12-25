@@ -47,3 +47,4 @@ Titles link to source folders. Inspiration credits identify visual references. O
 | [Soft Serve](../soft-serve/) | Inspired by [Hakan Ertan (@hakan_ertann)](https://x.com/hakan_ertann) | [Notes](../soft-serve/SOURCE_NOTICE.md) |
 | [Moonlit River](../moonlit-river/) | Inspired by [@sunset_evm](https://x.com/sunset_evm) | [Notes](../moonlit-river/SOURCE_NOTICE.md) |
 | [Mountain Fog](../fog-mountain/) | Inspired by [@sunset_evm](https://x.com/sunset_evm) | [Notes](../fog-mountain/SOURCE_NOTICE.md) |
+| [Dusk in a Bukchon Alley](../bukchon-alley/) | Original code by [AIB Inc.](https://www.aib.vote/) | [Notes](../bukchon-alley/SOURCE_NOTICE.md) |

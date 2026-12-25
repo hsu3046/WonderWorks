@@ -33,6 +33,7 @@ const records=[
   ['Soft Serve','soft-serve/SOURCE_NOTICE.md'],
   ['Moonlit River','moonlit-river/SOURCE_NOTICE.md'],
   ['Mountain Fog','fog-mountain/SOURCE_NOTICE.md'],
+  ['Dusk in a Bukchon Alley','bukchon-alley/SOURCE_NOTICE.md'],
   ['Midnight Rush over Kyoto','kyoto/SOURCE_NOTICE.md'],
   ['Santa’s Visit — A Pop-Up Book','christmas/SOURCE_NOTICE.md'],
   ['Aquarium and Koi Pond · Nachat Aquarium','aquarium/SOURCE_NOTICE.md'],

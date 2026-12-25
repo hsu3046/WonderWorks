@@ -59,6 +59,7 @@ const instructions: Record<string,string> = {
   dearly: '',
   'lock-in-youth': 'Drag to look. Tap the floor or use WASD to walk. Scroll or pinch to zoom.',
   cassette: '',
+  'bukchon-alley': 'Drag to look. Walk with WASD or a tap on the ground. Press 1–9 or 0 to switch views.',
   'cd-collection': 'Select an album to inspect its case. Drag to rotate it.',
   'commerce-globe': 'Steer with WASD, arrow keys or a drag. Press Space or tap on mobile to jump.',
 };

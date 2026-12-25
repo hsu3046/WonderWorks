@@ -42,7 +42,8 @@
     "quarks-to-cosmos": "2026-12-24",
     "soft-serve": "2026-12-25",
     "moonlit-river": "2026-12-25",
-    "fog-mountain": "2026-12-25"
+    "fog-mountain": "2026-12-25",
+    "bukchon-alley": "2026-12-25"
   },
   "films": {
     "/media/previews/gyeongbokgung.mp4": {
@@ -293,6 +294,12 @@
     },
     "/media/previews/fog-mountain.mp4": {
       "uploaded": "2026-12-25T04:28:34+09:00",
+      "seconds": 30,
+      "width": 1200,
+      "height": 800
+    },
+    "/media/previews/bukchon-alley.mp4": {
+      "uploaded": "2026-12-25T06:50:51+09:00",
       "seconds": 30,
       "width": 1200,
       "height": 800

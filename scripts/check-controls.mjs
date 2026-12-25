@@ -20,7 +20,9 @@ try {
     const film = ['abduction','last-train','canopy'].includes(name);
     const idle = film || ['cocoon','membrane','whiteout','cd-collection'].includes(name);
     const settings = {aquarium:'#tabs button:nth-child(5)', prism:'[data-zone="art"]', chroma:'[data-mode="columns"]'};
-    if (!idle && !(name in settings) && !['ocean','harbor','pond','citrus','melon','foliage','lightning','crawler','foil','cassette','origami','moonlit-river','fog-mountain'].includes(name)) continue;
+    // These sliders stay on the picture, so they are tried with the panel closed.
+    const outside = {'bukchon-alley':'#time'};
+    if (!idle && !(name in settings) && !(name in outside) && !['ocean','harbor','pond','citrus','melon','foliage','lightning','crawler','foil','cassette','origami','moonlit-river','fog-mountain'].includes(name)) continue;
     const page = await browser.newPage();
     page.on('pageerror', error => issues.push([name,error.message]));
     try {
@@ -78,13 +80,13 @@ try {
         }
       }
       if (name==='aquarium') await page.waitForSelector('#tank-controls:not([hidden])',{timeout:60000});
-      if (!film) {
+      if (!film && !(name in outside)) {
         await page.click('#ww-open');
         await page.waitForSelector('#ww-guide[open]');
         if (settings[name]) await page.click(settings[name]);
       }
       // Exercise the public controls, including the shared player's shadow DOM.
-      const inputs = await page.$$(film?'#ww-player >>> input[type=range]':'#ww-guide input[type=range]');
+      const inputs = await page.$$(film?'#ww-player >>> input[type=range]':outside[name]??'#ww-guide input[type=range]');
       assert.ok(inputs.length,'No sliders');
       for(const input of inputs) {
         const info = await input.evaluate(e => {

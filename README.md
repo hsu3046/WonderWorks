@@ -84,6 +84,7 @@ A beautiful animation often leaves you wondering how it works. Wonderworks turns
 | [Soft Serve](projects/soft-serve/README.md) | Pour, top and bite an ice cream cone you stack by hand | Three.js, distance field, strand and topping physics, Web Audio |
 | [Moonlit River](projects/moonlit-river/README.md) | Stir a river at night, move its rocks and change the moon, wind and current | Three.js, shallow-water solver on the GPU, Blender foliage atlas, synthesized sound |
 | [Mountain Fog](projects/fog-mountain/README.md) | Part the fog in a mountain glen and change the hour, the wind and the height of the fog | Three.js, fog flow on the GPU, volumetric light, synthesized sound |
+| [Dusk in a Bukchon Alley](projects/bukchon-alley/README.md) | Walk a hanok lane in Seoul from sunset into the night | Three.js, GLSL, Blender Python, light baked per vertex |
 
 ## 🚀 Try It Now
 

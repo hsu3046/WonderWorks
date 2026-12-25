@@ -165,6 +165,8 @@ try{
       for(const node of document.querySelectorAll('button,input,textarea,summary,a')){
         if(node.closest('#ww-signature,#ww-open,#ww-sound,#ww-game-start,#ww-guide,dialog,.ww-screening,[role=alert],#restore-ui,.touch-steer'))continue;
         if(document.body.dataset.wwWork==='afterglow'&&node.closest('#start,footer.chrome'))continue;
+        // The walk and the time of day are its transport and stay on the picture.
+        if(document.body.dataset.wwWork==='bukchon-alley'&&node.closest('#bar'))continue;
         if(node.checkVisibility({opacityProperty:true,visibilityProperty:true})&&node.getBoundingClientRect().width)
           list.push('outside panel: '+(node.id||node.outerHTML.slice(0,70)));
       }

@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Dusk in a Bukchon Alley</title>
+    <meta
+      name="description"
+      content="Walk a lane in Jae-dong, Seoul, where a timber hanok gate, an old juniper and new brick houses share one corner. Start a minute after sunset and move the clock into the night."
+    />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#10151b" />
+    <meta name="color-scheme" content="dark" />
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="./src/style.css" />
+  </head>
+  <body>
+    <main id="stage">
+      <canvas
+        id="view"
+        tabindex="0"
+        aria-label="A lane in Bukchon, Seoul, at dusk. Drag to look around. Press W, A, S and D to walk, or tap the ground."
+      ></canvas>
+      <div id="veil"></div>
+      <div id="bar" role="group" aria-label="Walk and time of day" hidden>
+        <button type="button" id="play" aria-pressed="false" aria-label="Play the walk" title="Play the walk (Space)">
+          <svg class="go" viewBox="0 0 256 256" aria-hidden="true"><path d="M240 128a15.700 15.700 0 0 1-7.600 13.500L88.300 229.700A16 16 0 0 1 64 216.200V39.800a16 16 0 0 1 24.300-13.500l144.100 88.200A15.700 15.700 0 0 1 240 128Z" /></svg>
+          <svg class="halt" viewBox="0 0 256 256" aria-hidden="true"><path d="M216 48v160a16 16 0 0 1-16 16h-40a16 16 0 0 1-16-16V48a16 16 0 0 1 16-16h40a16 16 0 0 1 16 16ZM96 32H56a16 16 0 0 0-16 16v160a16 16 0 0 0 16 16h40a16 16 0 0 0 16-16V48a16 16 0 0 0-16-16Z" /></svg>
+        </button>
+        <div id="stops">
+          <button type="button" id="prev" aria-label="Previous view" title="Previous view">
+            <svg viewBox="0 0 256 256" aria-hidden="true"><path d="M165.700 202.300a8 8 0 0 1-11.400 11.400l-80-80a8 8 0 0 1 0-11.400l80-80a8 8 0 0 1 11.400 11.400L91.300 128Z" /></svg>
+          </button>
+          <span id="name" aria-live="polite"></span>
+          <button type="button" id="next" aria-label="Next view" title="Next view">
+            <svg viewBox="0 0 256 256" aria-hidden="true"><path d="m181.700 133.700-80 80a8 8 0 0 1-11.400-11.400L164.700 128 90.300 53.700a8 8 0 0 1 11.400-11.400l80 80a8 8 0 0 1 0 11.400Z" /></svg>
+          </button>
+        </div>
+        <label id="clock"><output id="hour" for="time">17:17</output><input id="time" type="range" step="1" aria-label="Time of day" /></label>
+        <button type="button" id="sound" aria-pressed="false" aria-label="Turn sound on" title="Sound (M)">
+          <svg class="off" viewBox="0 0 256 256" aria-hidden="true"><path d="M155.500 24.800a8 8 0 0 0-8.400.9L77.300 80H32a16 16 0 0 0-16 16v64a16 16 0 0 0 16 16h45.300l69.800 54.300A8 8 0 0 0 160 224V32a8 8 0 0 0-4.500-7.200ZM32 96h40v64H32Zm112 111.600-56-43.500V91.900l56-43.500Zm101.700-61.300a8 8 0 0 1-11.400 11.400L216 139.300l-18.300 18.400a8 8 0 0 1-11.400-11.400l18.400-18.300-18.400-18.300a8 8 0 0 1 11.400-11.400l18.300 18.400 18.300-18.400a8 8 0 0 1 11.400 11.400L227.300 128Z" /></svg>
+          <svg class="on" viewBox="0 0 256 256" aria-hidden="true"><path d="M155.500 24.800a8 8 0 0 0-8.400.9L77.300 80H32a16 16 0 0 0-16 16v64a16 16 0 0 0 16 16h45.300l69.800 54.300A8 8 0 0 0 160 224V32a8 8 0 0 0-4.500-7.200ZM32 96h40v64H32Zm112 111.600-56-43.500V91.900l56-43.500Zm54-106.100a40 40 0 0 1 0 53 8 8 0 1 1-12-10.600 24 24 0 0 0 0-31.700 8 8 0 0 1 12-10.700Zm50 26.500a79.900 79.900 0 0 1-20.400 53.300 8 8 0 0 1-11.900-10.600 64 64 0 0 0 0-85.300 8 8 0 1 1 11.900-10.700A79.900 79.900 0 0 1 248 128Z" /></svg>
+        </button>
+        <button type="button" id="more" aria-expanded="false" aria-controls="settings" aria-label="Views and help" title="Views and help">
+          <svg viewBox="0 0 256 256" aria-hidden="true"><path d="M104 40H56a16 16 0 0 0-16 16v48a16 16 0 0 0 16 16h48a16 16 0 0 0 16-16V56a16 16 0 0 0-16-16Zm0 64H56V56h48Zm96-64h-48a16 16 0 0 0-16 16v48a16 16 0 0 0 16 16h48a16 16 0 0 0 16-16V56a16 16 0 0 0-16-16Zm0 64h-48V56h48Zm-96 32H56a16 16 0 0 0-16 16v48a16 16 0 0 0 16 16h48a16 16 0 0 0 16-16v-48a16 16 0 0 0-16-16Zm0 64H56v-48h48Zm96-64h-48a16 16 0 0 0-16 16v48a16 16 0 0 0 16 16h48a16 16 0 0 0 16-16v-48a16 16 0 0 0-16-16Zm0 64h-48v-48h48Z" /></svg>
+        </button>
+      </div>
+      <aside id="settings" hidden>
+        <div id="views" role="group" aria-label="Views"></div>
+        <p class="keys">Drag to look. WASD or a tap on the ground to walk. Space plays the walk, R resets the view and M turns sound on or off.</p>
+      </aside>
+    </main>
+    <output id="loading" role="status"><span id="status">Loading the lane…</span></output>
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>
