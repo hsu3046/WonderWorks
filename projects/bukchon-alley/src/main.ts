@@ -105,8 +105,16 @@ async function start() {
   function name(text: string) {
     find('name').textContent = text;
   }
-  function stand(next: number) {
-    index = (next + views.length) % views.length;
+  /** Join the walk from here, around whatever stands in between. */
+  function join() {
+    ({ way, clock } = wayBack(walk, tour, { x, z, bearing: -radToDeg(yaw) }));
+    goal = null;
+    speed.set(0, 0);
+  }
+  /** Stand at the chosen view, whether at once or behind the cover. */
+  function stand() {
+    clearTimeout(cover);
+    veil.classList.remove('cover');
     const v = views[index];
     ({ x, z, tall } = v);
     yaw = -degToRad(v.bearing);
@@ -114,6 +122,8 @@ async function start() {
     zoom = 1;
     speed.set(0, 0);
     goal = null;
+    // The walk may have been started while the picture was covered, from the place just left.
+    if (playing) join();
     name(v.name);
     for (const button of find('views').children) button.setAttribute('aria-pressed', String(button === find('views').children[index]));
     changed = true;
@@ -121,12 +131,10 @@ async function start() {
   function go(next: number) {
     setPlaying(false);
     clearTimeout(cover);
-    if (still.matches) return stand(next);
+    index = (next + views.length) % views.length;
+    if (still.matches) return stand();
     veil.classList.add('cover');
-    cover = window.setTimeout(() => {
-      stand(next);
-      veil.classList.remove('cover');
-    }, 190);
+    cover = window.setTimeout(stand, 190);
   }
   function setPlaying(on: boolean) {
     if (playing === on) return;
@@ -134,11 +142,7 @@ async function start() {
     play.setAttribute('aria-pressed', String(on));
     play.ariaLabel = on ? 'Pause the walk' : 'Play the walk';
     play.title = `${play.ariaLabel} (Space)`;
-    if (on) {
-      ({ way, clock } = wayBack(walk, tour, { x, z, bearing: -radToDeg(yaw) }));
-      goal = null;
-      speed.set(0, 0);
-    }
+    if (on) join();
     changed = true;
   }
   function follow(p: Pose, dt: number) {
@@ -302,7 +306,7 @@ async function start() {
       setPlaying(!playing);
     } else if (e.code === 'KeyR') {
       setPlaying(false);
-      stand(index);
+      stand();
     } else if (e.code === 'KeyM') find('sound').click();
     else if (e.code === 'KeyH') document.body.classList.toggle('quiet');
     else if (/^Digit\d$/.test(e.code)) go((Number(e.code[5]) + 9) % 10);
@@ -338,8 +342,8 @@ async function start() {
   time.addEventListener('input', () => setMinutes(time.valueAsNumber));
 
   resize();
-  const asked = views.findIndex((v) => v.id === query.get('view'));
-  stand(Math.max(0, asked));
+  index = Math.max(0, views.findIndex((v) => v.id === query.get('view')));
+  stand();
   const minutes = Number(query.get('time') ?? DUSK);
   setMinutes(Number.isFinite(minutes) ? clamp(minutes, FIRST, LAST) : DUSK);
   aim();
