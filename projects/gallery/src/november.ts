@@ -134,7 +134,7 @@ const entries: Study[] = [
     description:
       'Hold out against waves in an abandoned building.',
     specs: [
-      ['Controls', 'Drag or use WASD to look · Arrow keys to walk'],
+      ['Controls', 'Drag or arrow keys to look · WASD to walk · Shift for fast walk on or off · Tap or Space to fire'],
     ],
   },
   {

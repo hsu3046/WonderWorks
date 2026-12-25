@@ -206,7 +206,7 @@ export const works: Locale['works'] = {
   quarantine: {
     title: 'ゾンビ病棟', subtitle: '封鎖された廊下を映すボディカメラ。',
     description: '廃墟となった建物で、押し寄せる群れに耐え抜いてください。',
-    specs: [['操作', 'ドラッグまたはWASDで見まわす · 矢印キーで歩く']],
+    specs: [['操作', 'ドラッグか矢印キーで見まわす · WASDで歩く · Shiftで速歩きを切り替え · タップかスペースで発射']],
   },
   'last-train': {
     title: '空っぽで戻ってきた電車', subtitle: '扉の向こうは、水に沈んだ駅。',

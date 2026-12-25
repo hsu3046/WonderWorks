@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 // The same keys walk every space that a visitor can enter. WASD moves and the arrow keys look
 // around, as a drag does. Shift turns the faster pace on and off, and Space plays or pauses.
+// In a game with nothing to pause, Space is the trigger.
 
 export interface WalkKeyOptions {
   /** False while a dialog, or a view that nobody walks through, has the keyboard. */
@@ -8,6 +9,8 @@ export interface WalkKeyOptions {
   /** A key that moves or looks went down. */
   begin?: () => void;
   play: () => void;
+  /** Keep calling `play` while Space is held, as a trigger does. */
+  repeat?: boolean;
   /** What to say when Shift changes the pace. */
   fast?: string;
   steady?: string;
@@ -59,7 +62,7 @@ export function announce(text: string): void {
 }
 
 export function walkKeys(options: WalkKeyOptions) {
-  const { ready = () => true, begin, play, fast: quick = 'Fast walk on', steady = 'Fast walk off', say = announce } = options;
+  const { ready = () => true, begin, play, repeat = false, fast: quick = 'Fast walk on', steady = 'Fast walk off', say = announce } = options;
   const held = new Set<string>();
   let fast = false,
     shifted = false;
@@ -84,7 +87,7 @@ export function walkKeys(options: WalkKeyOptions) {
       change();
     } else if (code === 'Space') {
       e.preventDefault();
-      if (!e.repeat) play();
+      if (!e.repeat || repeat) play();
     } else if (WALK.test(code) || LOOK.test(code)) {
       e.preventDefault();
       held.add(code);

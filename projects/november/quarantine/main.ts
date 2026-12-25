@@ -13,7 +13,6 @@ import {
   daylight,
   drag,
   instructions,
-  keyboard,
   lamp,
   material,
   oval,
@@ -27,6 +26,7 @@ import {
 } from '../shared/studio';
 import { surface, wetFloor } from './ground';
 import { smoothEdges, warm } from '../../shared/runtime/quality';
+import { walkKeys } from '../../shared/runtime/walk-keys';
 import { surfaces } from './surfaces';
 import { separateCrowd, reserveLanding } from './crowd';
 import { infectedFactory, settledBodies } from './infected';
@@ -39,7 +39,6 @@ run(() => {
   const renderer = webgl(),
     scene = new T.Scene(),
     camera = new T.PerspectiveCamera(77, 1, 0.05, 75),
-    keys = keyboard(),
     rng = random(1811);
   scene.background = new T.Color('#10161b');
   scene.fog = new T.FogExp2(0x484644, 0.051);
@@ -402,7 +401,7 @@ run(() => {
   }
   function begin() {
     delete document.body.dataset.outcome;
-    keys.clear();
+    keys.release();
     canvas.focus({preventScroll:true});
     for (const id of enemies.keys()) removeEnemy(id);
     audio.unlock();
@@ -469,20 +468,15 @@ run(() => {
     const sight = { angle: self.angle, pitch, height: camera.position.y };
     fire({ ...self, ...sight });
   }
-  window.addEventListener('keydown', (e) => {
-    if (
-      e.code === 'Space' &&
-      e.target !== document.activeElement?.closest('button') &&
-      !document.querySelector('dialog[open]')
-    ) {
-      e.preventDefault();
-      shoot();
-    }
+  const keys = walkKeys({
+    ready: () => !document.querySelector('dialog[open]'),
+    play: shoot,
+    repeat: true,
   });
   instructions(
     matchMedia('(pointer: coarse)').matches
       ? 'Left drag to walk · Right drag to look · Tap to fire'
-      : 'Arrow keys to walk · WASD or drag to look · Tap or Space to fire',
+      : 'WASD to walk · Arrow keys or drag to look · Shift for fast walk on or off · Tap or Space to fire',
   );
   const composer = new EffectComposer(renderer);
   smoothEdges(composer);
@@ -527,17 +521,21 @@ run(() => {
       dust.tick(dt);
       const modal = !!document.querySelector('dialog[open]'),
         step = running && !modal ? dt : 0;
-      const f = moveForward + Number(keys.has('arrowup')) - Number(keys.has('arrowdown'));
-      const s = moveSide + Number(keys.has('arrowright')) - Number(keys.has('arrowleft'));
-      self.angle += (Number(keys.has('a')) - Number(keys.has('d'))) * step * 1.7;
-      pitch = clamp(pitch + (Number(keys.has('w')) - Number(keys.has('s'))) * step * 1.15, -0.91, 0.91);
+      const diagonal = keys.side && keys.ahead ? Math.SQRT1_2 : 1,
+        f = moveForward + keys.ahead * diagonal,
+        s = moveSide + keys.side * diagonal,
+        pace = keys.fast ? 6.4 : 3.5;
+      // Aiming needs a quicker turn than a stroll does.
+      const [turn, nod] = keys.look(step * 1.2);
+      self.angle += turn;
+      pitch = clamp(pitch + nod, -0.91, 0.91);
       self.x = clamp(
-        self.x + (s * Math.cos(self.angle) - f * Math.sin(self.angle)) * step * 3.5,
+        self.x + (s * Math.cos(self.angle) - f * Math.sin(self.angle)) * step * pace,
         -2.22,
         2.22,
       );
       self.z = clamp(
-        self.z + (-s * Math.sin(self.angle) - f * Math.cos(self.angle)) * step * 3.5,
+        self.z + (-s * Math.sin(self.angle) - f * Math.cos(self.angle)) * step * pace,
         -22.9,
         22.9,
       );

@@ -13,7 +13,7 @@
 | 갤러리 | 보이는 썸네일은 무음으로 반복한다. 길게 누르거나 포커스 후 스페이스 키로 재생을 전환한다. 동작 줄이기 설정에서는 직접 재생한다. |
 | 시작 | 시작이 필요한 작품은 중앙의 반투명 ▶ START 버튼으로 시작한다. 게임이 끝나면 같은 자리에서 RESTART로 다시 시작한다. |
 | 전체 화면 | 진입 시 조작 UI를 숨긴다. From Quarks to the Cosmos는 눈금과 재생 버튼을 계속 표시한다. 마우스를 움직이거나 화면을 탭하면 제목, 복귀 링크, 소리와 재생 막대가 함께 나타나고 2.4초 후 사라진다. |
-| 걸어 다니는 공간 | WASD로 이동하고, 화살표 키는 드래그처럼 시선을 바꾼다. Shift는 누를 때마다 빠른 이동을 켜고 끄며, 바뀐 상태를 화면 위쪽에 잠깐 알린다. 스페이스는 재생과 일시정지다. Dusk in a Bukchon Alley, Night Pop-Up in Seongsu, Studio 8277, Cathedral Pendulums, 경복궁, Midnight Rush over Kyoto에 적용한다. Midnight Rush over Kyoto는 멈춰 있을 때만 이동하고, 시선은 재생 중에도 바꿀 수 있다. Studio 8277의 실내 화면에는 재생할 것이 없어, 스페이스는 실시간 대류에서만 쓴다. |
+| 걸어 다니는 공간 | WASD로 이동하고, 화살표 키는 드래그처럼 시선을 바꾼다. Shift는 누를 때마다 빠른 이동을 켜고 끄며, 바뀐 상태를 화면 위쪽에 잠깐 알린다. 스페이스는 재생과 일시정지다. Dusk in a Bukchon Alley, Night Pop-Up in Seongsu, Studio 8277, Cathedral Pendulums, 경복궁, Midnight Rush over Kyoto에 적용한다. Midnight Rush over Kyoto는 멈춰 있을 때만 이동하고, 시선은 재생 중에도 바꿀 수 있다. Studio 8277의 실내 화면에는 재생할 것이 없어, 스페이스는 실시간 대류에서만 쓴다. Zombie Ward도 같은 키로 걷고 둘러보지만, 게임이라 스페이스는 발사다. |
 | 경복궁 실시간 투어 | 드래그나 방향키로 시선을 바꾸고, 스크롤·핀치·+/−로 확대한다. 직접 조작하면 자동 투어가 멈춘다. WASD로 장면 안에서 이동하고 Shift로 빠른 이동을 켜고 끄며 R로 시점을 초기화한다. 재생을 누르면 카메라 경로에 복귀한다. |
 | 경복궁 자료 | 하단 사진 10개를 선택해 설명과 출처를 읽는다. 자료를 열거나 닫아도 기존 재생 상태를 유지한다. 화살표로 자료를 넘기고 Play Scene으로 해당 장면부터 재생한다. |
 | 대형 설정창 | Aquarium, Prism, Bloom, Cathedral Pendulums, Chroma, Foil, Origami, Letters in a Box는 중앙 모달을 사용한다. |

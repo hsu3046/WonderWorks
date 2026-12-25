@@ -69,6 +69,11 @@ test('Space plays once per press and leaves a focused button alone', () => {
   assert.equal(press('Space', {on: control('button')}), false);
   assert.equal(seen.plays, 1);
 });
+test('Space can act as a trigger that repeats while it is held', () => {
+  const {seen} = setup({repeat: true});
+  press('Space'); press('Space', {repeat: true}); press('Space', {repeat: true});
+  assert.equal(seen.plays, 3);
+});
 test('a slider keeps its arrows but not WASD, and a text field keeps everything', () => {
   const {keys} = setup();
   const slider = control('input', 'range'), field = control('input', 'text');

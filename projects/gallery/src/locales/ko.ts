@@ -206,7 +206,7 @@ export const works: Locale['works'] = {
   quarantine: {
     title: '좀비 병동', subtitle: '봉쇄된 복도, 보디캠 한 대.',
     description: '버려진 건물에서 몰려오는 무리를 버텨 내세요.',
-    specs: [['조작', '끌기나 WASD로 둘러보기 · 방향키로 걷기']],
+    specs: [['조작', '끌기나 방향키로 둘러보기 · WASD로 걷기 · Shift로 빠른 걸음 켜고 끄기 · 화면을 누르거나 스페이스로 발사']],
   },
   'last-train': {
     title: '텅 빈 채 돌아온 열차', subtitle: '문이 열리면 물에 잠긴 역입니다.',
