@@ -60,6 +60,8 @@ def _save(job):
 
 
 def render(number, frames, folder, jobs, chunk=None):
+    if not frames:
+        return
     folder.mkdir(parents=True, exist_ok=True)
     size = chunk or max(1, min(20, math.ceil(len(frames) / jobs)))
     parts = [(frames[i:i + size], str(folder)) for i in range(0, len(frames), size)]
@@ -70,12 +72,19 @@ def render(number, frames, folder, jobs, chunk=None):
     print(f"{done} frames in {time.time() - began:.0f} s")
 
 
-def shade(film, folder, frames, target, chunk=120):
-    """Let Blender's graphics card draw these frames."""
-    baked = target.parent / "baked"
+def bake(film, base):
+    """Work out what the picture and the sound both read, such as the motion of the pieces in film 10."""
+    baked = base / "baked"
     baked.mkdir(parents=True, exist_ok=True)
     if hasattr(film, "bake"):
         film.bake(baked)
+    return baked
+
+
+def shade(folder, baked, frames, target, chunk=120):
+    """Let Blender's graphics card draw these frames."""
+    if not frames:
+        return
     steps = "STEPS = True" in (folder / "scene.py").read_text()
     size = len(frames) if steps else chunk
     for i in range(0, len(frames), size):
@@ -113,11 +122,13 @@ if __name__ == "__main__":
     a = arg.parse_args()
     film, folder = load(a.number)
     base = paths.work(a.number)
+    if a.at or a.sound or a.final:
+        baked = bake(film, base)  # before the sound: it may follow the motion
     if a.at:
         frames = [int(v) for v in a.at.split(",")]
         tests = base / "tests"
         if (folder / "scene.py").exists():
-            shade(film, folder, frames, base / "tests" if not hasattr(film, "frame") else base / "card")
+            shade(folder, baked, frames, base / "tests" if not hasattr(film, "frame") else base / "card")
         if hasattr(film, "frame"):
             render(a.number, frames, tests, min(a.jobs, len(frames)))
         sheet([tests / f"{f:04d}.png" for f in frames], base / "sheet.png", a.columns, a.width)
@@ -138,7 +149,7 @@ if __name__ == "__main__":
         keep = a.resume or again
         todo = [f for f in range(film.FRAMES) if f in again or not (keep and (picture / f"{f:04d}.png").exists())]
         if (folder / "scene.py").exists():
-            shade(film, folder, todo, picture if not hasattr(film, "frame") else base / "card")
+            shade(folder, baked, todo, picture if not hasattr(film, "frame") else base / "card")
         if hasattr(film, "frame"):
             render(a.number, todo, picture, a.jobs)
         sp.run([sys.executable, str(HERE / "deliver.py"), str(picture), str(base / "sound.wav"),
