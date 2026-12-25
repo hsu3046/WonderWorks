@@ -2,7 +2,7 @@
 // Where the visitor stands. The camera turns round a point in front of it and stays above the
 // ground. It may go into the fog: that is half the fun.
 import {MathUtils, PerspectiveCamera, Vector3} from 'three';
-import {EAST, NORTH, SOUTH, WEST, clamp, type Land} from './land';
+import {EAST, NORTH, SOUTH, WEST, clamp, type Land} from './land.ts';
 
 type Point = readonly [number, number, number];
 export const PLACES = {
@@ -27,8 +27,9 @@ export class View {
   private want = {yaw: 0, pitch: 0, far: 30, wide: WIDE};
   private wide = WIDE;
   private lift = 0;
+  private readonly land: Land;
 
-  constructor(private readonly land: Land) { this.go('hilltop', true); }
+  constructor(land: Land) { this.land = land; this.go('hilltop', true); }
 
   go(place: Place, now = false): void {
     const {at, to, wide = WIDE} = PLACES[place] as {at: Point; to: Point; wide?: number}, back = new Vector3(at[0] - to[0], at[1] - to[1], at[2] - to[2]);
@@ -40,6 +41,7 @@ export class View {
       this.centre.copy(this.wantCentre);
       ({yaw: this.yaw, pitch: this.pitch, far: this.far, wide: this.wide} = this.want);
       this.lift = 0;
+      this.frame();
     }
     this.moved = true;
   }

@@ -4,6 +4,9 @@ import {Raycaster, Vector2, Vector3} from 'three';
 import type {View} from './view';
 import type {World} from './world';
 
+/** Seconds that a stroke goes on after the hand lets go. A quick one may begin and end between two frames. */
+const FOLLOW = .16;
+
 export class Hand {
   /** Metres a second of the hand in the fog, and where it is on the screen: -1 left, 1 right. */
   sweep = 0;
@@ -17,8 +20,17 @@ export class Hand {
   private reach = 12;
   private lead = -1;
   private spread = 0;
+  private follow = 0;
+  private readonly canvas: HTMLCanvasElement;
+  private readonly world: World;
+  private readonly view: View;
+  private readonly playing: () => boolean;
 
-  constructor(private readonly canvas: HTMLCanvasElement, private readonly world: World, private readonly view: View, private readonly playing: () => boolean) {
+  constructor(canvas: HTMLCanvasElement, world: World, view: View, playing: () => boolean) {
+    this.canvas = canvas;
+    this.world = world;
+    this.view = view;
+    this.playing = playing;
     canvas.addEventListener('pointerdown', this.down);
     canvas.addEventListener('pointermove', this.move);
     for (const name of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) canvas.addEventListener(name, this.up);
@@ -48,6 +60,7 @@ export class Hand {
     this.fingers.set(event.pointerId, new Vector2(event.clientX, event.clientY));
     if (this.fingers.size > 1) {
       // A second finger turns whatever the first one was doing into looking.
+      this.let();
       this.task = 'look';
       this.spread = this.gap();
       return;
@@ -60,6 +73,7 @@ export class Hand {
       this.at.copy(fog.place);
       this.goal.copy(fog.place);
       this.speed.set(0, 0, 0);
+      this.follow = 0;
       // A hand looks as large far away as it does nearby.
       this.reach = Math.max(7, Math.min(34, fog.far * .085));
     }
@@ -92,9 +106,13 @@ export class Hand {
   private readonly up = (event: PointerEvent): void => {
     if (!this.fingers.delete(event.pointerId)) return;
     if (this.fingers.size === 1) { this.spread = 0; return; }
-    this.task = null;
+    this.let();
     this.canvas.style.cursor = '';
   };
+  private let(): void {
+    if (this.task === 'part') this.follow = FOLLOW;
+    this.task = null;
+  }
   private gap(): number {
     const [a, b] = [...this.fingers.values()];
     return a && b ? a.distanceTo(b) : 0;
@@ -103,12 +121,13 @@ export class Hand {
 
   /** Once a frame, before the fog moves. */
   update(seconds: number): void {
-    const {world: {fog}} = this;
-    if (this.task !== 'part' || !seconds) {
+    const {world: {fog}} = this, held = this.task === 'part';
+    if (!held && !this.follow || !seconds) {
       this.sweep = 0;
       fog.touch(0, 0, 1, 0, 0, 0);
       return;
     }
+    if (!held) this.follow = Math.max(0, this.follow - seconds);
     const before = this.at.clone(), {reach} = this;
     this.at.lerp(this.goal, 1 - Math.exp(-seconds * 12));
     const now = this.at.clone().sub(before).divideScalar(seconds).setY(0).clampLength(0, reach * 5);

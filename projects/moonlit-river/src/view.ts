@@ -2,7 +2,7 @@
 // Where the visitor stands. The camera turns round a point on the river and never goes under the
 // water, into a rock or through the trees.
 import {MathUtils, PerspectiveCamera, Vector3} from 'three';
-import {across, behind, clamp, ground, half, smooth, surface} from './land';
+import {across, behind, clamp, ground, half, smooth, surface} from './land.ts';
 import type {Rock} from './stones';
 
 type Point = readonly [number, number, number];
@@ -28,8 +28,9 @@ export class View {
   private want = {yaw: 0, pitch: 0, far: 30, wide: 42};
   private wide = 42;
   private lift = 0;
+  private readonly rocks: () => readonly Rock[];
 
-  constructor(private readonly rocks: () => readonly Rock[]) { this.go('overlook', true); }
+  constructor(rocks: () => readonly Rock[]) { this.rocks = rocks; this.go('overlook', true); }
 
   go(place: Place, now = false): void {
     const {at, to, wide = 42} = PLACES[place] as {at: Point; to: Point; wide?: number}, back = new Vector3(at[0] - to[0], at[1] - to[1], at[2] - to[2]);
@@ -41,6 +42,7 @@ export class View {
       this.centre.copy(this.wantCentre);
       ({yaw: this.yaw, pitch: this.pitch, far: this.far, wide: this.wide} = this.want);
       this.lift = 0;
+      this.frame();
     }
     this.moved = true;
   }

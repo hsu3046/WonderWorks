@@ -1,12 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 // What a mouse, a finger or two fingers do: stir the water, slide a rock, look round, come closer.
 import {Raycaster, Vector2, Vector3} from 'three';
-import {across, ground, surface} from './land';
+import {across, ground, surface} from './land.ts';
 import type {Rock} from './stones';
 import type {View} from './view';
 import type {World} from './world';
 
 type Task = {kind: 'look'} | {kind: 'stir'} | {kind: 'rock'; rock: Rock; grip: Vector3; height: number};
+
+/** Seconds that a stroke goes on after the hand lets go. A quick one may begin and end between two frames. */
+const FOLLOW = .16;
 
 export class Hand {
   /** Changes since the last frame, for the sound. */
@@ -23,9 +26,18 @@ export class Hand {
   private readonly speed = new Vector3();
   private lead = -1;
   private plunge = 0;
+  private follow = 0;
   private spread = 0;
+  private readonly canvas: HTMLCanvasElement;
+  private readonly world: World;
+  private readonly view: View;
+  private readonly playing: () => boolean;
 
-  constructor(private readonly canvas: HTMLCanvasElement, private readonly world: World, private readonly view: View, private readonly playing: () => boolean) {
+  constructor(canvas: HTMLCanvasElement, world: World, view: View, playing: () => boolean) {
+    this.canvas = canvas;
+    this.world = world;
+    this.view = view;
+    this.playing = playing;
     canvas.addEventListener('pointerdown', this.down);
     canvas.addEventListener('pointermove', this.move);
     for (const name of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) canvas.addEventListener(name, this.up);
@@ -85,7 +97,7 @@ export class Hand {
     }
     this.lead = event.pointerId;
     this.task = event.button || event.shiftKey || event.ctrlKey || event.altKey ? {kind: 'look'} : this.choose(event.clientX, event.clientY);
-    if (this.task.kind === 'stir') { this.strokes++; this.plunge = .16; this.speed.set(0, 0, 0); }
+    if (this.task.kind === 'stir') { this.strokes++; this.plunge = .16; this.follow = 0; this.speed.set(0, 0, 0); }
     this.sideOf(event.clientX);
     this.canvas.style.cursor = this.task.kind === 'stir' ? 'default' : 'grabbing';
   };
@@ -129,11 +141,13 @@ export class Hand {
     this.let();
     this.canvas.style.cursor = '';
   };
+  /** The held rock has moved: since the last frame, and before it. */
   private dirty = false;
   private slid = false;
   private let(): void {
-    if (this.task?.kind === 'rock' && this.slid) { this.world.settleRocks(true); this.view.moved = true; this.knocks++; }
-    this.slid = false;
+    if (this.task?.kind === 'rock' && (this.dirty || this.slid)) { this.world.settleRocks(true); this.view.moved = true; this.knocks++; }
+    if (this.task?.kind === 'stir') this.follow = FOLLOW;
+    this.dirty = this.slid = false;
     this.task = null;
   }
   private gap(): number {
@@ -151,9 +165,9 @@ export class Hand {
 
   /** Once a frame, before the river moves. */
   update(seconds: number): void {
-    const {world: {river}, task} = this;
+    const {world: {river}} = this, held = this.task?.kind === 'stir';
     if (this.dirty) { this.dirty = false; this.slid = true; this.world.settleRocks(false); }
-    if (task?.kind !== 'stir' || !seconds) {
+    if (!held && !this.follow || !seconds) {
       this.sweep = 0;
       river.touch(0, 0, 1, 0, 0, 0);
       return;
@@ -165,6 +179,7 @@ export class Hand {
     this.speed.lerp(now, 1 - Math.exp(-seconds * 20));
     this.sweep = this.speed.length();
     this.plunge = Math.max(0, this.plunge - seconds);
+    if (!held) this.follow = Math.max(0, this.follow - seconds);
     const press = (this.plunge ? 2.4 : .35) + .22 * this.sweep;
     river.touch(this.at.x, this.at.z, .62, press, this.speed.x * 7, this.speed.z * 7);
   }

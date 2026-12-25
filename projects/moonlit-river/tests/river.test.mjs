@@ -3,6 +3,9 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {test} from 'node:test';
 import {CELL, COLUMNS, LENGTH, ROWS, WIDTH, across, behind, fall, ground, half, middle, sandbar, surface} from '../src/land.ts';
+import {PerspectiveCamera} from 'three';
+import {Hand} from '../src/hand.ts';
+import {PLACES, View} from '../src/view.ts';
 import work from '../work.ts';
 
 const steps = (low, high, by) => Array.from({length: Math.floor((high - low) / by) + 1}, (_, i) => low + i * by);
@@ -47,4 +50,79 @@ test('every slider and button the page needs is there, with a name', async () =>
 test('the work names its inspiration', () => {
   assert.equal(work.attribution.name, '@sunset_evm');
   assert.equal(new URL(work.attribution.url).protocol, 'https:');
+});
+test('a viewpoint taken at once shows what travelling there shows', () => {
+  // One of them opens wider than the others.
+  assert.ok(new Set(Object.values(PLACES).map(place => place.wide)).size > 1);
+  for (const place of Object.keys(PLACES)) {
+    const jump = new View(() => []), trip = new View(() => []);
+    for (const view of [jump, trip]) view.size(1600, 900);
+    jump.go(place, true);
+    jump.update(0);
+    trip.go(place);
+    for (let i = 0; i < 900; i++) trip.update(1 / 60);
+    assert.ok(Math.abs(jump.camera.fov - trip.camera.fov) < .05, `${place} opens to ${jump.camera.fov} degrees, not ${trip.camera.fov}`);
+    assert.ok(jump.camera.position.distanceTo(trip.camera.position) < .05, place);
+    const [sharp, moved] = [jump, trip].map(view => view.camera.projectionMatrix.elements[5]);
+    assert.ok(Math.abs(sharp - moved) < .005, place + ' keeps an old projection');
+  }
+});
+/** A canvas that only passes events on, in a window of 800 by 600. */
+function canvas() {
+  Object.assign(globalThis, {innerWidth: 800, innerHeight: 600});
+  const target = Object.assign(new EventTarget(), {style: {}, setPointerCapture() {}, getBoundingClientRect: () => ({left: 0, top: 0, width: 800, height: 600})});
+  const point = (type, clientX, clientY, pointerId = 1) => target.dispatchEvent(Object.assign(new Event(type), {clientX, clientY, pointerId, button: 0}));
+  return {target, point};
+}
+/** The hand over the middle of the river, with a rock under the pointer or only water. */
+function hand(rock) {
+  const {target, point} = canvas(), camera = new PerspectiveCamera(42, 800 / 600, .1, 200), settled = [], touches = [];
+  camera.position.set(0, 14, middle(0) - 10);
+  camera.lookAt(0, 0, middle(0));
+  camera.updateMatrixWorld();
+  const world = {
+    stones: {strike: () => rock ? {rock, far: 12} : null, move(stone, x, z) { Object.assign(stone, {x, z}); return true; }},
+    river: {touch(...touch) { touches.push(touch); }},
+    settleRocks(done) { settled.push({done, x: rock.x}); },
+  };
+  const view = {camera, moved: false};
+  return {point, settled, touches, view, hand: new Hand(target, world, view, () => true)};
+}
+test('a rock let go before the next frame settles where it was dropped', () => {
+  for (const frames of [0, 1, 3]) {
+    const rock = {x: 0, z: middle(0), size: .6}, {point, settled, view, hand: h} = hand(rock);
+    point('pointerdown', 400, 300);
+    point('pointermove', 430, 300);
+    for (let i = 0; i < frames; i++) h.update(1 / 60);
+    point('pointermove', 470, 300);
+    view.moved = false;
+    point('pointerup', 470, 300);
+    assert.deepEqual(settled.at(-1), {done: true, x: rock.x}, frames + ' frames');
+    assert.ok(view.moved);
+    assert.equal(h.knocks, 1);
+    const count = settled.length;
+    h.update(1 / 60);
+    assert.equal(settled.length, count, 'nothing is left to settle');
+  }
+});
+test('a rock that was only touched stays as it was', () => {
+  const {point, settled, hand: h} = hand({x: 0, z: middle(0), size: .6});
+  point('pointerdown', 400, 300);
+  h.update(1 / 60);
+  point('pointerup', 400, 300);
+  assert.equal(settled.length + h.knocks, 0);
+});
+test('a tap or a flick between two frames still moves the water', () => {
+  for (const flick of [0, 60]) {
+    const {point, touches, hand: h} = hand(null);
+    point('pointerdown', 400, 300);
+    if (flick) point('pointermove', 400 + flick, 300);
+    point('pointerup', 400 + flick, 300);
+    for (let i = 0; i < 60; i++) h.update(1 / 60);
+    const pressed = touches.filter(touch => touch[3] > 0);
+    assert.ok(pressed.length > 4 && pressed[0][3] > 2, 'the tap never reached the water');
+    assert.equal(pressed.some(touch => Math.hypot(touch[4], touch[5]) > 1), flick > 0, 'only a flick pushes');
+    assert.equal(touches.at(-1)[3], 0, 'and then the hand is gone');
+    assert.equal(h.sweep, 0);
+  }
 });

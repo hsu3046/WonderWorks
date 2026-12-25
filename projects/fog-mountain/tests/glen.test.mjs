@@ -3,6 +3,9 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {test} from 'node:test';
 import {CELL, CELLS, EAST, HILL, Land, NORTH, SOUTH, WEST, smooth, unpack} from '../src/land.ts';
+import {PerspectiveCamera} from 'three';
+import {Hand} from '../src/hand.ts';
+import {PLACES, View} from '../src/view.ts';
 import work from '../work.ts';
 
 const read = path => readFile(new URL('../' + path, import.meta.url), 'utf8');
@@ -60,4 +63,46 @@ test('every slider and button the page needs is there, with a name', async () =>
 test('the work names its inspiration', () => {
   assert.equal(work.attribution.name, '@sunset_evm');
   assert.equal(new URL(work.attribution.url).protocol, 'https:');
+});
+test('a viewpoint taken at once shows what travelling there shows', () => {
+  // None opens wider today, but any of them may.
+  Object.assign(PLACES.high, {wide: 60});
+  for (const place of Object.keys(PLACES)) {
+    const jump = new View(land), trip = new View(land);
+    for (const view of [jump, trip]) view.size(1600, 900);
+    jump.go(place, true);
+    jump.update(0);
+    trip.go(place);
+    for (let i = 0; i < 900; i++) trip.update(1 / 60);
+    assert.ok(Math.abs(jump.camera.fov - trip.camera.fov) < .05, `${place} opens to ${jump.camera.fov} degrees, not ${trip.camera.fov}`);
+    assert.ok(jump.camera.position.distanceTo(trip.camera.position) < .05, place);
+    const [sharp, moved] = [jump, trip].map(view => view.camera.projectionMatrix.elements[5]);
+    assert.ok(Math.abs(sharp - moved) < .005, place + ' keeps an old projection');
+  }
+  delete PLACES.high.wide;
+});
+/** A canvas that only passes events on, in a window of 800 by 600. */
+function canvas() {
+  Object.assign(globalThis, {innerWidth: 800, innerHeight: 600});
+  const target = Object.assign(new EventTarget(), {style: {}, setPointerCapture() {}, getBoundingClientRect: () => ({left: 0, top: 0, width: 800, height: 600})});
+  const point = (type, clientX, clientY, pointerId = 1) => target.dispatchEvent(Object.assign(new Event(type), {clientX, clientY, pointerId, button: 0}));
+  return {target, point};
+}
+test('a tap or a flick between two frames still parts the fog', () => {
+  for (const flick of [0, 60]) {
+    const {target, point} = canvas(), camera = new PerspectiveCamera(42, 800 / 600, .3, 4200), touches = [];
+    camera.position.set(0, 60, 0);
+    camera.lookAt(0, 0, -100);
+    camera.updateMatrixWorld();
+    const hand = new Hand(target, {land: {map: () => 0}, fog: {top: () => 20, touch(...touch) { touches.push(touch); }}}, {camera}, () => true);
+    point('pointerdown', 400, 300);
+    if (flick) point('pointermove', 400 + flick, 300);
+    point('pointerup', 400 + flick, 300);
+    for (let i = 0; i < 60; i++) hand.update(1 / 60);
+    const pressed = touches.filter(touch => touch[3] > 0);
+    assert.ok(pressed.length > 4, 'the tap never reached the fog');
+    assert.equal(pressed.some(touch => Math.hypot(touch[4], touch[5]) > .5), flick > 0, 'only a flick drags the fog along');
+    assert.equal(touches.at(-1)[3], 0, 'and then the hand is gone');
+    assert.equal(hand.sweep, 0);
+  }
 });
