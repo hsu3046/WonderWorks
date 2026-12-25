@@ -9,6 +9,7 @@ import { layout, defaults, fields, keys, check, type Dim, type Key } from './pla
 import { v, half } from './model';
 import { drawPlan } from './map';
 import { walkingSpace } from './walk';
+import { walkKeys } from '../../shared/runtime/walk-keys';
 const el = <E extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as E;
 const icons: Record<string, string> = {
   heat: 'M12 22c-5 0-8-3-8-8 0-3 2-6 4-7 0 3 1 4 2 4 3-2 3-7 2-9 4 2 8 7 8 12 0 5-3 8-8 8ZM9 19c0-2 3-3 3-6 2 2 3 4 3 6a3 3 0 1 1-6 0Z',
@@ -106,11 +107,19 @@ let mode = 'walk',
   dirty = true;
 let space = walkingSpace(p, model.obstacles);
 let destination: T.Vector3 | null = null;
-const held = new Set<string>(),
-  touches = new Map<number, T.Vector2>();
+const touches = new Map<number, T.Vector2>();
+const walker = walkKeys({
+  ready: () => !manual.open && !dimensions.open && mode !== 'heat' && mode !== 'plan',
+  // Looking around must stop a previous floor-click walk, including a click made while turning.
+  begin: () => (destination = null),
+  play: () => air.toggle(),
+  fast: '빠르게 걷기 켜짐',
+  steady: '빠르게 걷기 꺼짐',
+  say,
+});
 function cancel() {
   destination = null;
-  held.clear();
+  walker.release();
   touches.clear();
 }
 const tilts = [-0.038, -0.03, -0.038, -0.05, -0.135, -0.12, -0.082, -0.076, -0.225];
@@ -287,26 +296,17 @@ let previous = 0;
 function tick(now: number) {
   const dt = Math.min(0.065, (now - previous) / 1000);
   previous = now;
-  const down = (code: string) => Number(held.has(code));
-  const fast = held.has('Space') || held.has('ShiftLeft') || held.has('ShiftRight');
-  const pan = down('KeyA') - down('KeyD'),
-    tilt = down('KeyW') - down('KeyS');
-  if (mode !== 'plan' && (pan || tilt)) {
-    // Looking around must stop a previous floor-click walk, including a click made while turning.
-    destination = null;
-    const turn = ((fast ? 2.65 : 1.37) * dt) / zoom / Math.hypot(pan, tilt);
-    rotate(pan * turn, tilt * turn);
-  }
-  const f = down('ArrowUp') - down('ArrowDown'),
-    side = down('ArrowRight') - down('ArrowLeft');
+  const [turn, nod] = walker.look(dt, zoom);
+  if (turn || nod) rotate(turn, nod);
+  const { side, ahead: f, fast } = walker;
   if (mode === 'walk' && (f || side)) {
-    const speed = ((fast ? 3.2 : 1.75) * dt) / Math.hypot(f, side);
+    const speed = ((fast ? 6.4 : 3.5) * dt) / Math.hypot(f, side);
     move((side * Math.cos(yaw) - f * Math.sin(yaw)) * speed, (-f * Math.cos(yaw) - side * Math.sin(yaw)) * speed);
   } else if (destination) {
     const delta = destination.clone().sub(eye.position),
       dist = delta.length(),
       old = eye.position.clone();
-    delta.normalize().multiplyScalar(Math.min(dt * (fast ? 5 : 2.75), dist / p.s));
+    delta.normalize().multiplyScalar(Math.min(dt * (fast ? 10 : 5.5), dist / p.s));
     move(delta.x, delta.z);
     if (dist < 0.02 || old.distanceTo(eye.position) < 0.0001) destination = null;
   }
@@ -369,43 +369,14 @@ canvas.onwheel = (e) => {
 window.onblur = cancel;
 document.onvisibilitychange = cancel;
 window.onresize = size;
-function controlCode(e: KeyboardEvent) {
-  if (e.code && e.code !== 'Unidentified') return e.code;
-  if (e.key === ' ' || e.key === 'Spacebar') return 'Space';
-  if (e.key === 'Shift') return 'ShiftLeft';
-  return /^[wasd]$/i.test(e.key) ? 'Key' + e.key.toUpperCase() : e.key;
-}
 window.onkeydown = (e) => {
   if (manual.open || dimensions.open || e.metaKey || e.ctrlKey || e.altKey) return;
   if (mode === 'heat') return;
-  const k = e.key.toLowerCase();
-  if (/^([1-9])$/.test(k)) choose(+k - 1);
-  if (k === 'r') el('reset').click();
-  if (k === 'h' || k === 'escape') el('studio-toolbar').hidden = k === 'h' && !el('studio-toolbar').hidden;
-  if (mode === 'plan') return;
-  const code = controlCode(e);
-  // Use physical keys so WASD works with the Korean keyboard layout as well.
-  if (
-    [
-      'KeyW',
-      'KeyA',
-      'KeyS',
-      'KeyD',
-      'ArrowUp',
-      'ArrowDown',
-      'ArrowLeft',
-      'ArrowRight',
-      'Space',
-      'ShiftLeft',
-      'ShiftRight',
-    ].includes(code)
-  ) {
-    e.preventDefault();
-    if (code.startsWith('Arrow') || code.startsWith('Key')) destination = null;
-    held.add(code);
-  }
+  if (/^([1-9])$/.test(e.key)) choose(+e.key - 1);
+  // Physical keys, so that the shortcuts also work while a Korean input method is on.
+  if (e.code === 'KeyR') el('reset').click();
+  if (e.code === 'KeyH' || e.key === 'Escape') el('studio-toolbar').hidden = e.code === 'KeyH' && !el('studio-toolbar').hidden;
 };
-window.onkeyup = (e) => held.delete(controlCode(e));
 el('walk').onclick = () => choose();
 el('orbit').onclick = () => setMode('orbit');
 el('heat').onclick = () => setMode('heat');

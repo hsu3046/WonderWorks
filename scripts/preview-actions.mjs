@@ -56,15 +56,16 @@ export async function direct(id,page,wait){
        await wait(60);
      }
    });
-   hold(.3,'w',4.6);move(1,560,400,60,8,3200);
+   // Walks last half as long as they did before the pace doubled, so the framing stays the same.
+   hold(.3,'w',2.3);move(1,560,400,60,8,3200);
    at(5.4,press,'2');move(5.9,600,330,-70,90,2900);
    at(9.2,press,'8');move(9.7,560,420,70,-30,2700);
    at(12.8,press,'5');move(13.3,600,340,40,70,2500);
    at(16.2,press,'4');clock(16.9,317,408,4.6);
    // The streets beyond the lane have no key of their own.
    const look=id=>page.evaluate(id=>document.querySelector(`[data-view="${id}"]`).click(),id);
-   at(22,look,'hill');hold(22.4,'w',3.2);
-   at(25.9,look,'street');hold(26.3,'w',3.8);
+   at(22,look,'hill');hold(22.4,'w',1.6);
+   at(25.9,look,'street');hold(26.3,'w',1.9);
    break;
  }
  case 'quarks-to-cosmos': {

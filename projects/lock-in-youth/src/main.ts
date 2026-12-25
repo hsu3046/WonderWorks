@@ -22,6 +22,7 @@ import {
   viewIndex,
   views as shots,
 } from './plan';
+import { announce, walkKeys } from '../../shared/runtime/walk-keys';
 import './style.css';
 
 const find = <E extends HTMLElement = HTMLElement>(s: string) => document.querySelector<E>(s)!;
@@ -84,8 +85,19 @@ async function start() {
     street.visible = !deep && !inCircle && z > -25;
     captureSalon(renderer, scene, salon, island, hdr);
   }
-  const keys = new Set<string>();
+  const keys = walkKeys({
+    ready: () => !dialog.open,
+    begin: () => (dest = null),
+    play() {
+      flowing = !flowing;
+      changed = true;
+      announce(flowing ? 'Motion playing' : 'Motion paused');
+    },
+  });
   let lost = false;
+  // The film rooms, lamps and glass move on their own until Space holds them still.
+  let flowing = !reduce.matches;
+  reduce.addEventListener('change', () => (flowing = !reduce.matches));
   const pointers = new Map<number, T.Vector2>();
   let index = 0,
     yaw = 0,
@@ -104,7 +116,7 @@ async function start() {
     transition = 0;
   let lastPoint = new T.Vector2();
   function cancel() {
-    keys.clear();
+    keys.release();
     pointers.clear();
     tap = null;
     dest = null;
@@ -194,15 +206,20 @@ async function start() {
     changed = true;
     return dist;
   }
-  const held = (a: string, b: string) => Number(keys.has(a) || keys.has(b));
   function tick(now: number) {
     const dt = prev ? Math.min(0.08, (now - prev) / 1000) : 0;
     prev = now;
     if (!lost && !document.hidden && !dialog.open) {
-      const x = held('d', 'arrowright') - held('a', 'arrowleft'),
-        z = held('s', 'arrowdown') - held('w', 'arrowup');
+      const [turn, nod] = keys.look(dt, zoom);
+      if (turn || nod) {
+        yaw += turn;
+        pitch = clamp(pitch + nod, -1.43, 1.43);
+        changed = true;
+      }
+      const x = keys.side,
+        z = -keys.ahead;
       if (x || z) {
-        const speed = ((keys.has('shift') ? 5 : 2.35) * dt) / Math.hypot(x, z);
+        const speed = ((keys.fast ? 10 : 4.7) * dt) / Math.hypot(x, z);
         walk(
           (x * Math.cos(camera.rotation.y) + z * Math.sin(camera.rotation.y)) * speed,
           (z * Math.cos(camera.rotation.y) - x * Math.sin(camera.rotation.y)) * speed,
@@ -211,14 +228,14 @@ async function start() {
         const a = dest.clone().sub(camera.position);
         a.y = 0;
         const d = a.length();
-        a.normalize().multiplyScalar(Math.min(d, dt * 4.2));
+        a.normalize().multiplyScalar(Math.min(d, dt * (keys.fast ? 10 : 8.4)));
         if (d < 0.033 || walk(a.x, a.z) < 0.00001) dest = null;
       }
       const p = camera.position;
       // Keep input responsive while limiting idle light animation outside the film rooms.
       const film = p.z < -18 && p.x < 5.5 && (p.x < -6.4 || p.z < -31);
-      if (!reduce.matches) clock.value += dt;
-      if (changed || (!reduce.matches && (film || now - lastRender >= 1000 / 24))) {
+      if (flowing) clock.value += dt;
+      if (changed || (flowing && (film || now - lastRender >= 1000 / 24))) {
         lastRender = now;
         project();
         zones(p);
@@ -314,23 +331,18 @@ async function start() {
   };
   window.addEventListener('keydown', (e) => {
     if (e.metaKey || e.ctrlKey || e.altKey || dialog.open) return;
-    const k = e.key.toLowerCase();
-    if (k === 'escape') {
+    const k = e.key;
+    if (k === 'Escape') {
       toggleMenu(false);
       document.body.classList.remove('hidden');
       return;
     }
     if (/^[0-9]$/.test(k) && !e.repeat) select(viewIndex(k === '0' ? '10' : k));
-    else if (k === 'r') select(index, true);
-    else if (k === 'h' && !e.repeat) hide();
-    else if (k === 'l' && !e.repeat) setDay(!day.value);
-    else if (['a', 'd', 's', 'w', 'shift', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) {
-      e.preventDefault();
-      keys.add(k);
-      dest = null;
-    }
+    // Physical keys, so that the shortcuts also work while a Korean input method is on.
+    else if (e.code === 'KeyR') select(index, true);
+    else if (e.code === 'KeyH' && !e.repeat) hide();
+    else if (e.code === 'KeyL' && !e.repeat) setDay(!day.value);
   });
-  window.addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()));
   window.addEventListener('blur', cancel);
   document.addEventListener('visibilitychange', () => {
     cancel();

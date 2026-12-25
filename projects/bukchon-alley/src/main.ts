@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 import { MathUtils, PerspectiveCamera, Vector2, Vector3, WebGLRenderer, NoToneMapping } from 'three';
 import { settled } from '../../shared/runtime/quality';
+import { stretch, walkKeys } from '../../shared/runtime/walk-keys';
 import { darkroom } from './finish';
 import { clockText, DUSK, FIRST, LAST, light, setClock } from './light';
 import { EYE, fieldOfView, route, stroll, views, type Pose } from './plan';
@@ -78,7 +79,6 @@ async function start() {
   let way: Pose[] = [];
   const speed = new Vector2();
   const tour = route(stroll);
-  const keys = new Set<string>();
   const pointers = new Map<number, Vector2>();
   let tap: { at: Vector2; when: number } | null = null;
   let spread = 0,
@@ -170,20 +170,19 @@ async function start() {
     more.setAttribute('aria-expanded', String(on));
   }
 
-  const held = (...names: string[]) => Number(names.some((n) => keys.has(n)));
+  const keys = walkKeys({ begin: () => setPlaying(false), play: () => setPlaying(!playing) });
   function move(dt: number): boolean {
-    const side = held('KeyD') - held('KeyA'),
-      ahead = held('KeyW') - held('KeyS');
+    const { side, ahead } = keys;
     const want = new Vector2();
     if (side || ahead) {
       goal = null;
       want.set(side * Math.cos(yaw) - ahead * Math.sin(yaw), -side * Math.sin(yaw) - ahead * Math.cos(yaw));
-      want.normalize().multiplyScalar(held('ShiftLeft', 'ShiftRight') ? 3.2 : 1.55);
+      want.normalize().multiplyScalar(keys.fast ? 6.4 : 3.1);
     } else if (goal) {
       want.set(goal.x - x, goal.z - z);
       const far = want.length();
       if (far < 0.05) goal = null;
-      want.normalize().multiplyScalar(Math.min(1.7, far * 2.4));
+      want.normalize().multiplyScalar(Math.min(keys.fast ? 6.4 : 3.4, far * 2.4));
     }
     speed.lerp(want, 1 - Math.exp(-dt * 7));
     if (speed.length() < 0.012 && !want.lengthSq()) {
@@ -193,7 +192,7 @@ async function start() {
     const [nx, nz] = step(walk, x, z, speed.x * dt, speed.y * dt);
     const real = Math.hypot(nx - x, nz - z);
     if (goal && real < speed.length() * dt * 0.08) goal = null;
-    walked += real;
+    walked += real / stretch(speed.length());
     x = nx;
     z = nz;
     return true;
@@ -207,11 +206,10 @@ async function start() {
       before = 0;
       return;
     }
-    const turn = held('ArrowLeft') - held('ArrowRight'),
-      nod = held('ArrowUp') - held('ArrowDown');
+    const [turn, nod] = keys.look(dt, zoom);
     if (turn || nod) {
-      yaw += turn * dt * 1.1;
-      pitch = clamp(pitch + nod * dt * 0.8, -1.35, 1.35);
+      yaw += turn;
+      pitch = clamp(pitch + nod, -1.35, 1.35);
       changed = true;
     }
     if (playing) {
@@ -292,19 +290,11 @@ async function start() {
     },
     { passive: false },
   );
-  const typing = (e: KeyboardEvent) => e.target instanceof HTMLInputElement && e.code !== 'Space' && !/^Key/.test(e.code);
+  const typing = (e: KeyboardEvent) => e.target instanceof HTMLInputElement && !/^Key/.test(e.code);
   window.addEventListener('keydown', (e) => {
     if (e.metaKey || e.ctrlKey || e.altKey || typing(e)) return;
-    if (/^(Key[WASD]|Arrow\w+|Shift\w+)$/.test(e.code)) {
-      keys.add(e.code);
-      if (!e.code.startsWith('Shift')) setPlaying(false);
-      if (e.code.startsWith('Arrow')) e.preventDefault();
-    } else if (e.repeat) return;
-    else if (e.code === 'Space') {
-      if (e.target instanceof HTMLButtonElement) return;
-      e.preventDefault();
-      setPlaying(!playing);
-    } else if (e.code === 'KeyR') {
+    if (e.repeat) return;
+    if (e.code === 'KeyR') {
       setPlaying(false);
       stand();
     } else if (e.code === 'KeyM') find('sound').click();
@@ -315,11 +305,9 @@ async function start() {
       document.body.classList.remove('quiet');
     }
   });
-  window.addEventListener('keyup', (e) => keys.delete(e.code));
-  window.addEventListener('blur', () => keys.clear());
   for (const type of ['visibilitychange', 'study-visibility'])
     document.addEventListener(type, () => {
-      keys.clear();
+      keys.release();
       changed = true;
     });
   new ResizeObserver(resize).observe(canvas);

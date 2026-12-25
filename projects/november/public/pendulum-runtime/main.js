@@ -41,6 +41,14 @@ export async function startExperiment(initialLight) {
     statusText.textContent = text;
     if (progress !== null) statusLine.style.setProperty('--progress', progress);
   };
+  const pace = document.querySelector('#pace');
+  let paceTimer = 0;
+  const showPace = fast => {
+    pace.textContent = fast ? 'Fast walk on' : 'Fast walk off';
+    pace.classList.add('shown');
+    clearTimeout(paceTimer);
+    paceTimer = setTimeout(() => pace.classList.remove('shown'), 1500);
+  };
   if (!navigator.gpu) throw new Error('This experiment needs a WebGPU-capable browser.');
   // The bake's BVH of the whole building (1.5 M triangles once subdivided,
   // 32 bytes a vertex) is bound as one storage buffer of about 140 MB, past
@@ -245,7 +253,7 @@ export async function startExperiment(initialLight) {
   }
   showBakedLight();
 
-  const viewer = createViewer(camera, canvas, { reducedMotion, plan: parts, tour: settings.tour, tourRate: loop.tourSpeed });
+  const viewer = createViewer(camera, canvas, { reducedMotion, plan: parts, tour: settings.tour, tourRate: loop.tourSpeed, onPace: showPace });
   let simTime = 0;
 
   const resolution = resolutionController();
