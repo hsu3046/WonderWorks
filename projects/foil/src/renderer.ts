@@ -4,6 +4,8 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { canvas, context } from './artwork';
 import { foilMask, foils, papers } from './state';
 import type { CardState } from './state';
+import { glided, rest, settle, tracked, turned, turnRate, unwound } from './turn';
+import type { Pose, Speed } from './turn';
 
 export class CardRenderer {
   private renderer: THREE.WebGLRenderer;
@@ -31,9 +33,11 @@ export class CardRenderer {
   private frame = 0;
   private lastTime = 0;
   private disposed = false;
-  private target = new THREE.Quaternion();
+  private target: Pose = rest;
+  private pose: Pose = { yaw: 0, lean: 0 };
   private raycaster = new THREE.Raycaster();
-  private pointer: { id: number; x: number; y: number; startX: number; startY: number; moved: boolean; time: number } | null = null;
+  private pointer: { id: number; x: number; y: number; startX: number; startY: number; moved: boolean; time: number;
+    onCard: boolean; rate: number; speed: Speed; last: number } | null = null;
   private gestures = new Set<number>();
   private abort = new AbortController();
   private shadow: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
@@ -227,7 +231,7 @@ export class CardRenderer {
     texture.anisotropy = this.renderer.capabilities.getMaxAnisotropy(); material[key] = texture; material.needsUpdate = true;
   }
   setOpen(opened: boolean): void { this.opened = opened; this.onToggle(opened); this.invalidate(); }
-  reset(): void { this.target.setFromEuler(new THREE.Euler(.035, -.12, -.022)); this.invalidate(); }
+  reset(): void { this.pose = unwound(this.pose, rest); this.target = rest; this.invalidate(); }
   private resize(): void {
     const { width, height } = this.host.getBoundingClientRect(); if (!width || !height || this.disposed) return;
     const canvas = this.renderer.domElement, ratio = Math.min(devicePixelRatio, 2);
@@ -242,7 +246,10 @@ export class CardRenderer {
     const dt = Math.min(.05, (time - (this.lastTime || time - 16)) / 1000); this.lastTime = time;
     const factor = this.reduced.matches ? 1 : 1 - Math.exp(-dt * 10);
     this.opening += ((this.opened ? 1 : 0) - this.opening) * factor;
-    this.root.quaternion.slerp(this.target, factor);
+    // Under the hand the card follows exactly; let go, it eases to where it is heading.
+    const turning = this.pointer?.moved || this.reduced.matches ? 1 : 1 - Math.exp(-dt * settle);
+    this.pose = { yaw: this.pose.yaw + (this.target.yaw - this.pose.yaw) * turning, lean: this.pose.lean + (this.target.lean - this.pose.lean) * turning };
+    this.root.rotation.set(this.pose.lean, this.pose.yaw, 0);
     this.cover.rotation.y = -this.opening * Math.PI * .955;
     this.book.position.x = -this.width / 2 * (1 - this.opening);
     const visibleWidth = this.width * (1 + this.opening * .95);
@@ -255,41 +262,52 @@ export class CardRenderer {
     this.shadow.position.set(.06 * shadowProjection, -.2 * shadowProjection, -shadowDepth);
     this.shadow.scale.set(visibleWidth * 1.65 * shadowProjection, this.height * 1.5 * shadowProjection, 1);
     this.renderer.render(this.scene, this.camera);
-    if (Math.abs(this.opening - Number(this.opened)) > .0001 || this.root.quaternion.angleTo(this.target) > .0001) this.invalidate();
+    if (Math.abs(this.opening - Number(this.opened)) > .0001 || Math.hypot(this.pose.yaw - this.target.yaw, this.pose.lean - this.target.lean) > .0001) this.invalidate();
   };
+  /** Width of the card, or of the open spread, in CSS pixels when it faces you. */
+  private cardWidth(): number {
+    const visible = 2 * this.camera.position.z * Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
+    return this.width * (1 + this.opening * .95) * this.host.clientHeight / visible;
+  }
   private hit(event: PointerEvent): boolean {
     const rect = this.host.getBoundingClientRect();
     this.raycaster.setFromCamera(new THREE.Vector2((event.clientX - rect.left) / rect.width * 2 - 1, 1 - (event.clientY - rect.top) / rect.height * 2), this.camera);
     return this.raycaster.intersectObject(this.book, true).length > 0;
   }
   private down = (event: PointerEvent): void => {
-    if (event.button !== 0 || !this.hit(event)) return;
+    if (event.button !== 0) return;
     // Track only captured pointers: their release arrives even outside the stage.
     this.host.setPointerCapture(event.pointerId);
     this.gestures.add(event.pointerId);
     if (this.gestures.size > 1) { this.pointer = null; return; }
-    this.target.copy(this.root.quaternion);
-    this.pointer = { id: event.pointerId, x: event.clientX, y: event.clientY, startX: event.clientX, startY: event.clientY, moved: false, time: performance.now() };
+    // Catch the card where it is now, even in the middle of a glide.
+    this.target = this.pose;
+    this.pointer = { id: event.pointerId, x: event.clientX, y: event.clientY, startX: event.clientX, startY: event.clientY, moved: false, time: performance.now(),
+      onCard: this.hit(event), rate: turnRate(this.cardWidth()), speed: { x: 0, y: 0 }, last: event.timeStamp };
   };
   private move = (event: PointerEvent): void => {
     const p = this.pointer; if (!p || p.id !== event.pointerId) return;
     const totalX = event.clientX - p.startX, totalY = event.clientY - p.startY;
     if (!p.moved) {
-      if (Math.hypot(totalX, totalY) < 6) return;
+      const travel = Math.hypot(totalX, totalY);
+      if (travel < 6) return;
       if (event.pointerType === 'touch' && Math.abs(totalY) > Math.abs(totalX)) { this.pointer = null; return; }
-      p.moved = true;
+      // Leave out the 6 px it took to tell a drag from a tap, so the card sets off without a jump.
+      p.moved = true; p.x = p.startX + totalX * 6 / travel; p.y = p.startY + totalY * 6 / travel;
     }
-    const dx = event.clientX - p.x, dy = event.clientY - p.y, distance = Math.hypot(dx, dy);
-    if (distance) {
-      const axis = new THREE.Vector3(dy, dx, 0).normalize();
-      this.target.premultiply(new THREE.Quaternion().setFromAxisAngle(axis, distance * .006)).normalize(); this.invalidate();
-    }
-    p.x = event.clientX; p.y = event.clientY;
+    const dx = event.clientX - p.x, dy = event.clientY - p.y;
+    if (!dx && !dy) return;
+    this.target = turned(this.target, dx * p.rate, dy * p.rate); this.invalidate();
+    p.speed = tracked(p.speed, dx, dy, event.timeStamp - p.last);
+    p.x = event.clientX; p.y = event.clientY; p.last = event.timeStamp;
   };
   private up = (event: PointerEvent): void => {
     const p = this.pointer; this.gestures.delete(event.pointerId);
     if (p?.id === event.pointerId) {
-      if (!p.moved && performance.now() - p.time < 500 && Math.hypot(event.clientX - p.startX, event.clientY - p.startY) < 6) this.setOpen(!this.opened);
+      if (p.moved) {
+        if (!this.reduced.matches) this.target = glided(this.target, p.speed, p.rate, event.timeStamp - p.last);
+        this.invalidate();
+      } else if (p.onCard && performance.now() - p.time < 500 && Math.hypot(event.clientX - p.startX, event.clientY - p.startY) < 6) this.setOpen(!this.opened);
       this.pointer = null;
     }
     if (this.host.hasPointerCapture(event.pointerId)) this.host.releasePointerCapture(event.pointerId);
@@ -301,7 +319,7 @@ export class CardRenderer {
     else if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)) {
       event.preventDefault(); const horizontal = event.key === 'ArrowLeft' || event.key === 'ArrowRight';
       const sign = event.key === 'ArrowLeft' || event.key === 'ArrowUp' ? -1 : 1;
-      this.target.premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(horizontal ? 0 : 1, horizontal ? 1 : 0, 0), .15 * sign)).normalize(); this.invalidate();
+      this.target = turned(this.target, horizontal ? .15 * sign : 0, horizontal ? 0 : .15 * sign); this.invalidate();
     }
   };
   private visibility = (): void => { this.cancel(); if (document.hidden) { cancelAnimationFrame(this.frame); this.frame = 0; } else { this.lastTime = 0; this.invalidate(); } };
