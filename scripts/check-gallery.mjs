@@ -103,7 +103,7 @@ try{
   console.log(order.length,'cards, links and posters verified');
   const host='[data-project="jelly"]', button=host+' .artwork-open';
   const started=(id,selector=host)=>page.waitForFunction((host,id)=>{const v=document.querySelector(host+' video');
-   return document.querySelectorAll('video').length===1&&v?.currentSrc.includes(id)&&!v.paused&&v.duration===({'fruit-jelly':6,melon:3,aquarium:12,'lock-in-youth':16})[id]&&v.currentTime>.1;
+   return document.querySelectorAll('video').length===1&&v?.currentSrc.includes(id)&&!v.paused&&v.duration===({'fruit-jelly':6,melon:3,aquarium:12,'bukchon-alley':30})[id]&&v.currentTime>.1;
   },{timeout:8000},selector,id);
   const stopped=()=>page.waitForFunction(()=>!document.querySelector('.artwork video'),{timeout:3000});
   await page.$eval(host,e=>e.scrollIntoView({block:'center',behavior:'instant'}));
@@ -192,11 +192,11 @@ try{
   await activate('#explorer [data-clear]');
   await group(4);await tag('WebGPU');await tag('WebGL 2');await count(matches('WebGPU','WebGL 2'));
   await activate('#explorer [data-clear]');
-  await group(1);await tag('Architecture');await tag('Materials');await tag('Light');
-  await count(matches('Architecture','Materials','Light'));
-  assert.equal(await page.$eval('#project-lock-in-youth',card=>card.hidden),false);
-  await toggle('#project-lock-in-youth .artwork-open');
-  await started('lock-in-youth','[data-project="lock-in-youth"]');
+  await group(1);await tag('Architecture');await tag('Night');await tag('Light');
+  await count(matches('Architecture','Night','Light'));
+  assert.equal(await page.$eval('#project-bukchon-alley',card=>card.hidden),false);
+  await toggle('#project-bukchon-alley .artwork-open');
+  await started('bukchon-alley','[data-project="bukchon-alley"]');
   await activate('#explorer [data-clear]');await stopped();
   await tag('Food');await count(matches('Food'));
   await activate('#project-jelly .expand');await page.waitForSelector('#detail-jelly:not([hidden])');

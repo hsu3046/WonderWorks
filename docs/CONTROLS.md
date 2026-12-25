@@ -1,6 +1,6 @@
 # Wonderworks 조작 기준
 
-갤러리의 43개 화면은 공통 제목과 컬렉션 복귀 링크를 사용한다. 각 작품이 카메라와 시뮬레이션을 제어한다.
+갤러리의 42개 화면은 공통 제목과 컬렉션 복귀 링크를 사용한다. 각 작품이 카메라와 시뮬레이션을 제어한다.
 
 | 요소 | 조작과 표현 |
 | --- | --- |
@@ -13,14 +13,14 @@
 | 갤러리 | 보이는 썸네일은 무음으로 반복한다. 길게 누르거나 포커스 후 스페이스 키로 재생을 전환한다. 동작 줄이기 설정에서는 직접 재생한다. |
 | 시작 | 시작이 필요한 작품은 중앙의 반투명 ▶ START 버튼으로 시작한다. 게임이 끝나면 같은 자리에서 RESTART로 다시 시작한다. |
 | 전체 화면 | 진입 시 조작 UI를 숨긴다. From Quarks to the Cosmos는 눈금과 재생 버튼을 계속 표시한다. 마우스를 움직이거나 화면을 탭하면 제목, 복귀 링크, 소리와 재생 막대가 함께 나타나고 2.4초 후 사라진다. |
-| 걸어 다니는 공간 | WASD로 이동하고, 화살표 키는 드래그처럼 시선을 바꾼다. Shift는 누를 때마다 빠른 이동을 켜고 끄며, 바뀐 상태를 화면 위쪽에 잠깐 알린다. 스페이스는 재생과 일시정지다. Dusk in a Bukchon Alley, Night Pop-Up in Seongsu, Studio 8277, Cathedral Pendulums, 경복궁, Midnight Rush over Kyoto에 적용한다. Midnight Rush over Kyoto는 멈춰 있을 때만 이동하고, 시선은 재생 중에도 바꿀 수 있다. Studio 8277의 실내 화면에는 재생할 것이 없어, 스페이스는 실시간 대류에서만 쓴다. Zombie Ward도 같은 키로 걷고 둘러보지만, 게임이라 스페이스는 발사다. |
+| 걸어 다니는 공간 | WASD로 이동하고, 화살표 키는 드래그처럼 시선을 바꾼다. Shift는 누를 때마다 빠른 이동을 켜고 끄며, 바뀐 상태를 화면 위쪽에 잠깐 알린다. 스페이스는 재생과 일시정지다. Dusk in a Bukchon Alley, Studio 8277, Cathedral Pendulums, 경복궁, Midnight Rush over Kyoto에 적용한다. Midnight Rush over Kyoto는 멈춰 있을 때만 이동하고, 시선은 재생 중에도 바꿀 수 있다. Studio 8277의 실내 화면에는 재생할 것이 없어, 스페이스는 실시간 대류에서만 쓴다. Zombie Ward도 같은 키로 걷고 둘러보지만, 게임이라 스페이스는 발사다. |
 | 경복궁 실시간 투어 | 드래그나 방향키로 시선을 바꾸고, 스크롤·핀치·+/−로 확대한다. 직접 조작하면 자동 투어가 멈춘다. WASD로 장면 안에서 이동하고 Shift로 빠른 이동을 켜고 끄며 R로 시점을 초기화한다. 재생을 누르면 카메라 경로에 복귀한다. |
 | 경복궁 자료 | 하단 사진 10개를 선택해 설명과 출처를 읽는다. 자료를 열거나 닫아도 기존 재생 상태를 유지한다. 화살표로 자료를 넘기고 Play Scene으로 해당 장면부터 재생한다. |
 | 대형 설정창 | Aquarium, Prism, Bloom, Cathedral Pendulums, Chroma, Foil, Origami, Letters in a Box는 중앙 모달을 사용한다. |
 
 ## 설정 정리 기준
 
-- 43개 경로 중 25개에서 설정을 제공한다. 공통 표시 기준은 projects/gallery/src/discovery.ts의 hasSettings에 둔다. 재생 방법을 설명하기 위한 별도 설정창은 만들지 않는다. Seaside Skate는 요청에 따라 조작법만 남긴다.
+- 42개 경로 중 24개에서 설정을 제공한다. 공통 표시 기준은 projects/gallery/src/discovery.ts의 hasSettings에 둔다. 재생 방법을 설명하기 위한 별도 설정창은 만들지 않는다. Seaside Skate는 요청에 따라 조작법만 남긴다.
 - 설정을 여는 동안 원본 화면의 밝기와 선명도를 유지한다. 선택지는 행의 폭을 나눠 사용하고, 긴 이름은 한 행에 하나씩 배치한다. 도구를 중복으로 표시하지 않고, 작업을 되돌리거나 저장할 때 필요한 기능은 남긴다.
 - The Train That Came Back Empty, The Abduction, Under the Canopy는 재생 중이나 일시정지 중 화면을 드래그해 시선을 바꾼다. R은 현재 시점에서 카메라 방향만 복원한다. 재생 막대는 시간만 바꾼다.
 - Snowbound Pursuit와 Zombie Ward는 종료 시 중앙에 결과와 RESTART를 표시한다. Flying Squirrel은 중앙 START로 이륙한다. Christmas는 하단 지구본으로 자막 언어를 바꾼다.

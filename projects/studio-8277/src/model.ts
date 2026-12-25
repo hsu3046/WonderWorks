@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
-// Wonderworks / Lock in Youth primitives, extended with metre-based UVs and irradiance.
+// Wonderworks primitives, extended with metre-based UVs and irradiance.
 import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';

@@ -22,11 +22,12 @@ const published = [
   'membrane', 'crawler', 'jelly',
   'bloom', 'foil', 'prism',
   'chroma', 'origami', 'dearly',
-  'lock-in-youth', 'cassette', 'cd-collection',
+  'cassette', 'cd-collection',
   'studio-8277', 'quarks-to-cosmos', 'soft-serve', 'moonlit-river', 'fog-mountain', 'bukchon-alley',
 ];
 assert.deepEqual(projects.map(p=>p.id),published,'Published works in gallery order');
-assert.deepEqual(projects.map(p=>p.number).sort(),Array.from({length:42},(_,i)=>String(i+1).padStart(2,'0')));
+// 35 was withdrawn. Exhibition numbers are permanent, so nothing takes its place.
+assert.deepEqual(projects.map(p=>p.number).sort(),Array.from({length:42},(_,i)=>String(i+1).padStart(2,'0')).filter(n=>n!=='35'));
 assert.match(html,/anyone can use AI to create a masterpiece of their own/);
 assert.deepEqual(Array.from(html.matchAll(/class="artwork-open" href="([^"]+)" data-work="([^"]+)"/g),m=>[m[2],m[1]]),
  projects.map(p=>[p.id,p.variants[0].path]),'Artwork destinations and order');
@@ -68,7 +69,7 @@ for(const {name} of fishSpecies){
 }
 const terms=await readFile(resolve(root,'experiments/licenses.txt'),'utf8');
 assert.ok(terms===await notices(),'Stale license notices. Rebuild the gallery copies.');
-for(const name of ['Apache License','Arseny Kapoulkine','Adam Chernick','Phosphor Icons','Tjwlgns','National Gugak Center','ffish.asia','Leon Lin','mrdoob','fold-spec contributors'])assert.ok(terms.includes(name),name);
+for(const name of ['Apache License','Arseny Kapoulkine','Adam Chernick','Phosphor Icons','National Gugak Center','ffish.asia','Leon Lin','mrdoob','fold-spec contributors'])assert.ok(terms.includes(name),name);
 for(const project of projects){
  await access(resolve(import.meta.dirname,'..',sourceFolder(project)));
  assert.ok(html.includes(`href="${sourceURL(project)}"`),`${project.title} has a GitHub source link`);

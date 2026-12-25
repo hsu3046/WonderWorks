@@ -57,7 +57,6 @@ const instructions: Record<string,string> = {
   chroma: '',
   origami: 'Drag to rotate. Pinch or scroll to zoom.',
   dearly: '',
-  'lock-in-youth': 'Drag or use the arrow keys to look. Tap the floor or use WASD to walk. Press Shift to speed up.',
   cassette: '',
   'bukchon-alley': 'Drag or use the arrow keys to look. Walk with WASD or a tap on the ground. Press Shift to speed up.',
   'cd-collection': 'Select an album to inspect its case. Drag to rotate it.',

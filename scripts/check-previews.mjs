@@ -36,7 +36,6 @@ const formats=new Map([
   ['kyoto.mp4',[12,30]],
   ['last-train.mp4',[12,30]],
   ['lightning-hq.mp4',[12,30]],
-  ['lock-in-youth.mp4',[16,60]],
   ['melon-motion-hq.mp4',[3,60]],
   ['membrane.mp4',[12,30]],
   ['ocean-hq.mp4',[12,30]],

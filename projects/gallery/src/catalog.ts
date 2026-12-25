@@ -139,7 +139,7 @@ const hanging = [
   'membrane', 'crawler', 'jelly',
   'bloom', 'foil', 'prism',
   'chroma', 'origami', 'dearly',
-  'lock-in-youth', 'cassette', 'cd-collection',
+  'cassette', 'cd-collection',
 ];
 const positions = new Map(hanging.map((id, index) => [id, index]));
 // Stable sort keeps new releases visible in registry order until curated.

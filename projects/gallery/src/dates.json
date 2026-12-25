@@ -35,7 +35,6 @@
     "chroma": "2026-12-24",
     "origami": "2026-12-23",
     "dearly": "2026-12-23",
-    "lock-in-youth": "2026-12-23",
     "cassette": "2026-12-23",
     "cd-collection": "2026-12-24",
     "studio-8277": "2026-12-23",
@@ -247,12 +246,6 @@
     "/media/previews/dearly.mp4": {
       "uploaded": "2026-10-11T12:25:30+09:00",
       "seconds": 8,
-      "width": 1200,
-      "height": 800
-    },
-    "/media/previews/lock-in-youth.mp4": {
-      "uploaded": "2026-12-13T19:25:35+09:00",
-      "seconds": 16,
       "width": 1200,
       "height": 800
     },
