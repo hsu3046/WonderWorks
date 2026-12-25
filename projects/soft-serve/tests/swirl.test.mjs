@@ -4,8 +4,12 @@ import assert from 'node:assert/strict';
 import {Color, Vector3} from 'three';
 import {deform, upright} from '../src/deform.ts';
 import {CONTAINER_ORDER, FLAVORS, SAUCES, TOPPINGS} from '../src/menu.ts';
-import {GUSH, MAX, STRIDE, THICK, TRICKLE} from '../src/pile.ts';
+import {fill, FILL, GUSH, MAX, STRIDE, THICK, TRICKLE} from '../src/pile.ts';
 import {Treat} from '../src/treat.ts';
+
+// The paper cup prints its pattern on a canvas. This one draws nothing.
+const pen = new Proxy({}, {get: () => () => pen, set: () => true});
+globalThis.document = {createElement: () => ({width: 0, height: 0, getContext: () => pen})};
 
 const DT = 1 / 60;
 /** Pour for a while with the nozzle at a fixed distance above the ice cream. */
@@ -59,6 +63,37 @@ test('the strand narrows once, into the peak, and never bends more sharply than 
       // A dent would grow back. Only the last lap thins, and it stays thin.
       if (b[3] < THICK * .5) assert.ok(c[3] <= b[3] + 1e-3, `${label}: pinched at height ${b[1].toFixed(1)}`);
     }
+  }
+});
+
+/** Distance between the ice cream and the inner wall just above the rim, all the way around. */
+function gaps(pile, radius) {
+  return Array.from({length: 48}, (_, i) => {
+    const x = Math.cos(i / 48 * Math.PI * 2), z = Math.sin(i / 48 * Math.PI * 2);
+    let r = radius;
+    while (r > 0 && Math.min(...[-.1, .1, .3].map(y => pile.field.at(x * r, y, z * r, pile.field.ice))) > 0) r -= .02;
+    return radius - r;
+  });
+}
+
+test('ice cream fills every container up to the wall, even held to one side', () => {
+  for (const id of CONTAINER_ORDER) for (const side of [0, .8, 1.6]) {
+    const treat = new Treat();
+    treat.setContainer(id);
+    const gap = gaps(pour(treat, 3, side), treat.container.wall.radius), mean = gap.reduce((a, b) => a + b) / gap.length;
+    assert.ok(mean < .3, `${id} at ${side} cm: ${mean.toFixed(2)} cm of air on average`);
+    assert.ok(Math.max(...gap) < .8, `${id} at ${side} cm: ${Math.max(...gap).toFixed(2)} cm of air at worst`);
+  }
+});
+
+test('the picture and the simulation fill a container the same way', () => {
+  const mix = (a, b, t) => a + (b - a) * t, clamp = (v, low, high) => Math.min(high, Math.max(low, v));
+  const smoothstep = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+  const body = FILL.slice(FILL.indexOf('{') + 1, FILL.lastIndexOf('}')).replace('float grow', 'const grow');
+  const shader = new Function('mix', 'clamp', 'smoothstep', 'min', 'max', 'wall', 'far', 'y', 'r', body);
+  for (const [radius, narrow] of [[2.52, .213], [3.08, .173]]) for (let far = 0; far < 4; far += .7) for (let y = -1.5; y < 1.5; y += .4) for (const r of [.1, .6, 1.2]) {
+    const seen = shader(mix, clamp, smoothstep, Math.min, Math.max, {x: radius, y: narrow}, far, y, r), felt = fill({radius, narrow}, far, y, r);
+    assert.ok(Math.abs(seen - felt) < 1e-9, `${far} ${y} ${r}: ${seen} ${felt}`);
   }
 });
 

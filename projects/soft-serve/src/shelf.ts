@@ -5,7 +5,7 @@ import {textured} from './glsl.ts';
 import {contact, label, TYPE} from './label.ts';
 import {box, chrome, coral, enamel, glass, lathe, part, tube} from './machine.ts';
 import {CONTAINER_ORDER, FLAVORS, SAUCES, TOPPINGS, type ToppingID} from './menu.ts';
-import {LAID_TALL, LAID_WIDE, Pile, STRIDE} from './pile.ts';
+import {GROOVE, LAID_TALL, LAID_WIDE, Pile, RIDGES, SHARP, STRIDE} from './pile.ts';
 import {cylinderCore, pieceGeometry, pieceMaterial} from './pieces.ts';
 
 export type Kind = 'flavor' | 'container' | 'topping' | 'sauce';
@@ -18,7 +18,7 @@ const oak = textured(new MeshPhysicalMaterial({color: '#dcb789', roughness: .55,
 
 /** Lay a short strand with the real simulation, then keep it as a plain model. */
 export function bakeMound(): BufferGeometry {
-  const pile = new Pile(), sides = 48, lobes = 8, at: number[] = [], shade: number[] = [], index: number[] = [];
+  const pile = new Pile(), sides = 48, at: number[] = [], shade: number[] = [], index: number[] = [];
   pile.shape = {spread: 2.7, peak: 4.4};
   pile.field.base = r => r < 3.9 ? 0 : -Infinity;
   pile.nozzle.y = 7;
@@ -36,14 +36,14 @@ export function bakeMound(): BufferGeometry {
     up.crossVectors(side, t).normalize();
     side.crossVectors(t, up);
     for (let j = 0; j <= sides; j++) {
-      const m = j / sides * Math.PI * 2, r = rings[i + 3] * (1 - .24 * (1 - Math.pow(.5 + .5 * Math.cos(m * lobes), .62)));
+      const m = j / sides * Math.PI * 2, r = rings[i + 3] * (1 - GROOVE * (1 - Math.pow(.5 + .5 * Math.cos(m * RIDGES), SHARP)));
       const angle = m - heading - Math.PI / 2 + rings[i + 6];
       p.set(rings[i], rings[i + 1], rings[i + 2]).addScaledVector(side, Math.cos(angle) * r * (1 + (LAID_WIDE - 1) * laid)).addScaledVector(up, Math.sin(angle) * r * (1 + (LAID_TALL - 1) * laid));
       at.push(p.x, p.y, p.z);
       const ox = p.x - rings[i], oy = p.y - rings[i + 1], oz = p.z - rings[i + 2], l = Math.hypot(ox, oy, oz) || 1;
       let dark = 0;
       for (const [h, w] of [[.35, .9], [.9, .5], [1.5, .3]]) dark += Math.max(0, h - field.at(p.x + ox / l * h, p.y + oy / l * h, p.z + oz / l * h)) * w;
-      const light = Math.min(1, Math.max(.12, 1 - dark * .75));
+      const light = Math.min(1, Math.max(.24, 1 - dark * .55));
       shade.push(light, light, light);
     }
   }
