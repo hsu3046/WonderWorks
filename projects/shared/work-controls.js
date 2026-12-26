@@ -128,7 +128,7 @@ if (document.fullscreenEnabled) {
   document.addEventListener('fullscreenchange',update);
   update();
   // Games and freeform scenes have no transport bar or settings dialog.
-  if (['whiteout','quarantine','skyglider','shabon','cocoon','membrane'].includes(work)) {
+  if (['whiteout','quarantine','shabon','cocoon','membrane'].includes(work)) {
     toggle.classList.add('ww-compact');
     opener.after(toggle);
   } else guide.querySelector('#ww-actions').prepend(toggle);
@@ -167,7 +167,7 @@ const states = new Map([
 ]);
 const compact = {
   chroma:['pause','restart','fullscreen'], foliage:['pause'], lightning:['pause','save'],
-  skyglider:['pause','capture'], origami:['reset','capture','prev','next'],
+  origami:['reset','capture','prev','next'],
   prism:['reset','card-prev','card-next'], foil:['reset-view'], bloom:['reset'],
   shabon:['menuBtn','snd'], cassette:['reset'],
 };

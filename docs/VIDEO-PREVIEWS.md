@@ -39,7 +39,7 @@ ffmpeg -i input.mp4 -an -c:v libx264 -preset fast -crf 22 -maxrate 2650k -bufsiz
 | `pond` | 13.9 | 먹이 주기, 수중 관찰, 연잎과 해질녘 |
 | `lightning` | 12.0 | 구름 위치와 지면을 따라 번지는 번개 |
 | `crawler` | 12.0 | 거미에게 단어 주기, 문장 모드와 복원 |
-| `skyglider` | 14.5 | 이륙, 선회, 빛 변경과 착륙 |
+| `skyglider` | 14.5 | 나무에서 뛰어올라 폭포 사이를 날다가 밤으로 바꾸기 |
 | `foil` | 6.0 | 세 가지 초대장 표면과 내부 펼치기 |
 | `bloom` | 7.3 | 세 꽃다발이 QR 코드로 모였다 풀리는 과정 |
 | `prism` | 4.0 | 여섯 가지 반짝임을 기울여 비교 |
@@ -50,7 +50,7 @@ ffmpeg -i input.mp4 -an -c:v libx264 -preset fast -crf 22 -maxrate 2650k -bufsiz
 | `abduction` | 5.4 | 비 오는 주유소와 하늘의 빛 |
 | `last-train` | 5.4 | 문 밖으로 드러나는 침수된 승강장 |
 | `whiteout` | 5.4 | 설원에서 방향을 전환하는 추격 장면 |
-| `commerce-globe` | 5.4 | 바닷가에서 방향을 바꾸고 램프 위로 점프 |
+| `commerce-globe` | 5.4 | 공원을 돌며 플립을 하고 잔디 언덕 넘기 |
 | `cocoon` | 5.4 | 고치를 회전하고 빛과 초점을 따라 이동 |
 | `cd-collection` | 5.4 | 네 가지 배열에서 케이스를 열고 회전 |
 | `pendulum` | 5.4 | 성당 안을 통과하며 진자와 색유리 관찰 |
