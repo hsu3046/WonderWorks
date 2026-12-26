@@ -138,3 +138,5 @@ footer .languages{margin-inline:auto}
   .artwork:not(:hover,:focus-within) .preview-toggle[data-playing=true] {opacity:0}
   .preview-toggle:hover {background:#141519}
 }
+
+#sculpture[hidden],.stage-fallback[hidden]{display:none}

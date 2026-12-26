@@ -1,13 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 import {mountExplorer} from './explorer';
 import {projects} from './catalog';
-import {createSculpture} from './sculpture';
 import {createPreviews} from './previews';
 const query=<T extends HTMLElement>(selector:string)=>{const result=document.querySelector<T>(selector);if(!result)throw new Error(`Missing element: ${selector}`);return result;};
-const hero=createSculpture(query<HTMLCanvasElement>('#sculpture'));
 const grid=query('#projects');
 // Works and the way back from them follow the language of this page.
-try{localStorage.setItem('ww-language',document.documentElement.lang);}catch{/* Storage is off. Works stay in English. */}
+try{localStorage.setItem('ww-language',document.documentElement.lang);}catch{/* Same-site links can also read the referring page's language. */}
 document.querySelectorAll<HTMLAnchorElement>('.languages a').forEach(link=>{
  const home=link.pathname;
  link.addEventListener('click',()=>{link.href=home+location.search+location.hash;});
@@ -28,6 +26,46 @@ for(const project of projects){
 mountExplorer(projects,grid,previews.filtersChanged);
 const observers=new IntersectionObserver(entries=>entries.forEach(entry=>{if(entry.isIntersecting){entry.target.classList.add('visible');observers.unobserve(entry.target);}}),{threshold:.08});
 document.querySelectorAll('.reveal').forEach(e=>observers.observe(e));
+// Keep filtering, links and manual previews available independently of WebGL.
+// A visit directly to a card or guide may never need the 3D scene.
+const canvas=query<HTMLCanvasElement>('#sculpture');
+let hero: ReturnType<typeof import('./sculpture').createSculpture> | undefined;
+let suspended=false,disposed=false;
+const firstView=new IntersectionObserver(([entry])=>{
+ if(!entry.isIntersecting)return;
+ firstView.disconnect();
+ canvas.setAttribute('aria-busy','true');
+ void import('./sculpture').then(({createSculpture})=>{
+  if(disposed)return;
+  hero=createSculpture(canvas);
+  if(suspended)hero.setActive(false);
+ }).catch((error:unknown)=>{
+  if(disposed)return;
+  console.warn('Sculpture unavailable',error);
+  canvas.hidden=true;
+  query<HTMLImageElement>('.stage-fallback').hidden=false;
+ }).finally(()=>canvas.removeAttribute('aria-busy'));
+});
+firstView.observe(canvas);
+
 // Restore the gallery and visible previews when returning from an experience.
-window.addEventListener('pagehide',event=>{if(event.persisted){previews.suspend(true);hero.setActive(false);}else{observers.disconnect();previews.dispose();hero.dispose();}});
-window.addEventListener('pageshow',event=>{if(event.persisted){previews.suspend(false);hero.setActive(true);}});
+window.addEventListener('pagehide',event=>{
+ if(event.persisted){
+  suspended=true;
+  previews.suspend(true);
+  hero?.setActive(false);
+ }else{
+  disposed=true;
+  firstView.disconnect();
+  observers.disconnect();
+  previews.dispose();
+  hero?.dispose();
+ }
+});
+window.addEventListener('pageshow',event=>{
+ if(event.persisted){
+  suspended=false;
+  previews.suspend(false);
+  hero?.setActive(true);
+ }
+});

@@ -55,6 +55,7 @@ try{
   assert.equal(await page.$eval('.variant-picker',el=>el.checkVisibility()),false);
   assert.equal(await page.$('#project-index'),null);
   assert.ok(await page.$('.hero + #collection > #explorer:first-child'));
+  await page.waitForSelector('#sculpture[data-engine]:not([aria-busy])',{visible:true,timeout:12000});
   const canvas=await page.$('#sculpture');
   const box=await canvas.boundingBox();
   assert.ok(box,'WebGL sculpture is available');
@@ -305,6 +306,28 @@ try{
    assert.doesNotMatch(hint,/휠|키보드|숫자 키|G를/);
   }
  }finally{await visitor.close()}
+ // The hero is optional. Even a failed chunk must leave the catalog usable.
+ const limited=await browser.createBrowserContext();
+ try{
+  const page=await limited.newPage();
+  let blocked=false;
+  page.on('pageerror',error=>errors.push(error.message));
+  await page.setRequestInterception(true);
+  page.on('request',request=>{
+   if(request.resourceType()==='script'&&/\/sculpture[-.]/.test(new URL(request.url()).pathname)){
+    blocked=true;
+    return request.abort('failed');
+   }
+   return request.continue();
+  });
+  await page.goto(origin+'/ko/',{waitUntil:'domcontentloaded'});
+  await page.waitForSelector('.stage-fallback:not([hidden])',{visible:true,timeout:12000});
+  assert.ok(blocked);
+  await page.waitForFunction(()=>document.querySelector('.stage-fallback').naturalWidth>0);
+  await page.type('#work-search','Skyline');
+  await page.waitForFunction(()=>document.querySelector('#project-origami').hidden);
+  assert.equal(await page.$eval('#project-skyline',el=>el.hidden),false);
+ }finally{await limited.close()}
  console.log('English, Korean and Japanese collections lead into works and back');
 }finally{await browser.close()}
 assert.deepEqual(errors,[]);
