@@ -1,0 +1,254 @@
+[
+  {
+    "id": "burj",
+    "code": "c1d6f5",
+    "name": "( FREE ) Burj Khalifa Dubai",
+    "uid": "c1d6f5884c9c4a56b8d8f9c5555f1902",
+    "author": "SDC PERFORMANCE™️",
+    "license": "CC BY 4.0",
+    "url": "https://sketchfab.com/3d-models/c1d6f5884c9c4a56b8d8f9c5555f1902",
+    "source": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-059/c1d6f5884c9c4a56b8d8f9c5555f1902.glb",
+    "sha256": "12f6b622e18c6f7f242ecdcd3e0cf2d8d0dad20b8367b162dddcf38c911b5883",
+    "outputSha256": "11f0642d28dacf43c44a224581cd5c3a719f19a7bdb9b646612886b5597f16d7",
+    "faces": 297588,
+    "dims": [
+      163.462,
+      829.8,
+      142.38
+    ]
+  },
+  {
+    "id": "merdeka",
+    "code": "3809f0",
+    "name": "Merdeka PNB 118",
+    "uid": "3809f0fcb2764b319ceff1400271dced",
+    "author": "NanoRay",
+    "license": "CC BY 4.0",
+    "url": "https://sketchfab.com/3d-models/3809f0fcb2764b319ceff1400271dced",
+    "source": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-142/3809f0fcb2764b319ceff1400271dced.glb",
+    "sha256": "702951d68e871ad8154369aa9f963f578bac65296f1e277e6e6f9aa869c48e45",
+    "outputSha256": "d617145733fc0d1758ebf8c59f9d714ca796bad14f1c6bc2652fe6f29df0beeb",
+    "faces": 411,
+    "dims": [
+      83,
+      680.5,
+      77
+    ]
+  },
+  {
+    "id": "shanghai",
+    "code": "e24fd5",
+    "name": "Shanghai Tower",
+    "uid": "e24fd5a66bbb4faaa7a8e26d3e7478fa",
+    "author": "NanoRay",
+    "license": "CC BY 4.0",
+    "url": "https://sketchfab.com/3d-models/e24fd5a66bbb4faaa7a8e26d3e7478fa",
+    "source": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-138/e24fd5a66bbb4faaa7a8e26d3e7478fa.glb",
+    "sha256": "c706244b1ae46cc0c0ccd15b52e7fde2bff03b0097569af2924c6597db737900",
+    "outputSha256": "81f80934c9fd71404d96c920f5ac3be41376070bfd7bb43d70cf23237518de22",
+    "faces": 121254,
+    "dims": [
+      107.846,
+      632,
+      94.461
+    ]
+  },
+  {
+    "id": "lotte",
+    "code": "a1fffe",
+    "name": "Lotte World Tower",
+    "uid": "a1fffe81ef5b419a92e423f59cd32f10",
+    "author": "NanoRay",
+    "license": "CC BY 4.0",
+    "url": "https://sketchfab.com/3d-models/a1fffe81ef5b419a92e423f59cd32f10",
+    "source": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-121/a1fffe81ef5b419a92e423f59cd32f10.glb",
+    "sha256": "25628f19d2cb5e20cf2884b7303078b65451144210ab57931d8c0e641a9bb4cc",
+    "outputSha256": "713255205aecfc599c6eee1423dd3189261175203bc54bcbe99359d78f914c58",
+    "faces": 9262,
+    "dims": [
+      70.981,
+      500.6,
+      70.972
+    ]
+  },
+  {
+    "id": "cn",
+    "code": "532b64",
+    "name": "CN Tower",
+    "uid": "532b6478637c4f6894d9070719a45aaa",
+    "author": "zayshaa",
+    "license": "CC BY 4.0",
+    "url": "https://sketchfab.com/3d-models/532b6478637c4f6894d9070719a45aaa",
+    "source": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-100/532b6478637c4f6894d9070719a45aaa.glb",
+    "sha256": "2d590a01f72bb052e59e7841450a39a8996edf162cd4388af9cfc981a1abe20f",
+    "outputSha256": "3046c1328b08f972860b1ceb89bdb834247b59c326fc06afcbba7e7330469961",
+    "faces": 138848,
+    "dims": [
+      57.356,
+      553.33,
+      55.489
+    ]
+  },
+  {
+    "id": "one",
+    "code": "44e60b",
+    "name": "One World Trade Center",
+    "uid": "44e60b2d0d764fdab74d33703847d38e",
+    "author": "NanoRay",
+    "license": "CC BY 4.0",
+    "url": "https://sketchfab.com/3d-models/44e60b2d0d764fdab74d33703847d38e",
+    "source": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-113/44e60b2d0d764fdab74d33703847d38e.glb",
+    "sha256": "440d028d051b2b3fcb20933e9daac208ef7ef52503c6be45d8979a6094377a51",
+    "outputSha256": "b7fad42f4c746e8185b7589c3a6d3eea5e6c6788d52bd6baee99d36025a85efe",
+    "faces": 34499,
+    "dims": [
+      65.105,
+      546.2,
+      65.431
+    ]
+  },
+  {
+    "id": "taipei",
+    "code": "68c35d",
+    "name": "Taipei 101",
+    "uid": "68c35d4322ab4360a20feee6d8367526",
+    "author": "Amyyu",
+    "license": "CC BY 4.0",
+    "url": "https://sketchfab.com/3d-models/68c35d4322ab4360a20feee6d8367526",
+    "source": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-072/68c35d4322ab4360a20feee6d8367526.glb",
+    "sha256": "deeb042139ba44e0f6a1bca57a7ea12b3f78a78abaa58fb2923376ac4a75f006",
+    "outputSha256": "2c3d1301e9fd0dcfbf5d35787cdbad2f610d5268c858dfdc7b9d4db091b5a343",
+    "faces": 219167,
+    "dims": [
+      82.497,
+      508,
+      82.948
+    ]
+  },
+  {
+    "id": "petronas",
+    "code": "4111f3",
+    "name": "Petronas Twin Towers",
+    "uid": "4111f3de53f24ab0a9547205723665b1",
+    "author": "NanoRay",
+    "license": "CC BY 4.0",
+    "url": "https://sketchfab.com/3d-models/4111f3de53f24ab0a9547205723665b1",
+    "source": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-142/4111f3de53f24ab0a9547205723665b1.glb",
+    "sha256": "3739ad4444330c151614b80ea65773726acf28b8f2089a98b060a5072f5aa29b",
+    "outputSha256": "eeb6a2c338f8d7c0b57cf9ce5496db34e1d0ea2e2749cde2898e82f82eb5928a",
+    "faces": 47772,
+    "dims": [
+      137.252,
+      451.9,
+      66.971
+    ]
+  },
+  {
+    "id": "empire",
+    "code": "2174e7",
+    "name": "Empire State Building",
+    "uid": "2174e71baa1d43e896461ed149dad54a",
+    "author": "NanoRay",
+    "license": "CC BY 4.0",
+    "url": "https://sketchfab.com/3d-models/2174e71baa1d43e896461ed149dad54a",
+    "source": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-053/2174e71baa1d43e896461ed149dad54a.glb",
+    "sha256": "aff0c5a3a7f2899cd9e2177b659b45ed453b2a9634076cca6ba2e899360ca495",
+    "outputSha256": "22d101eebaf1ea543d6a757222752883b1ed7155fe51bc4f9b94aac65325c083",
+    "faces": 111039,
+    "dims": [
+      116.173,
+      443.2,
+      56.755
+    ]
+  },
+  {
+    "id": "eiffel",
+    "code": "6830e6",
+    "name": "Eiffel Tower",
+    "uid": "6830e60d2c1048f2a33e92679664f652",
+    "author": "Johnson Martin",
+    "license": "CC BY 4.0",
+    "url": "https://sketchfab.com/3d-models/6830e60d2c1048f2a33e92679664f652",
+    "source": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-056/6830e60d2c1048f2a33e92679664f652.glb",
+    "sha256": "1943ce2ce2de9edc55979d2ee8ec0df09159680aa0b46057b85dc492a8a61842",
+    "outputSha256": "d24ff195cac6ce6858ec2f3837422aeebf6d0f25d8efa4f3051efa4c1c40d067",
+    "faces": 453397,
+    "dims": [
+      125,
+      317,
+      125
+    ]
+  },
+  {
+    "id": "giza",
+    "code": "4a2511",
+    "name": "The Great Pyramid of Giza",
+    "uid": "4a251113722f4d969b6cf2ca5f35c502",
+    "author": "ianicolo",
+    "license": "CC BY 4.0",
+    "url": "https://sketchfab.com/3d-models/4a251113722f4d969b6cf2ca5f35c502",
+    "source": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-040/4a251113722f4d969b6cf2ca5f35c502.glb",
+    "sha256": "e0eb4501bafc5e5391091e16e0cc608f78cee772eaa1f87d3c4b5dcdd9f93a9b",
+    "outputSha256": "723a300fd7b1e0f21525822432d6925393693c982633d1e717e35a099856f926",
+    "faces": 956434,
+    "dims": [
+      230.36,
+      138.8,
+      230.36
+    ]
+  },
+  {
+    "id": "liberty",
+    "code": "6807cf",
+    "name": "Statue of Liberty 3D Scan",
+    "uid": "6807cf4a3c8748aeb34acebd5debe649",
+    "author": "GoMeasure3D",
+    "license": "CC BY 4.0",
+    "url": "https://sketchfab.com/3d-models/6807cf4a3c8748aeb34acebd5debe649",
+    "source": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-089/6807cf4a3c8748aeb34acebd5debe649.glb",
+    "sha256": "c208e4128d6d981a3309ae7113ea43319f67e9a34e741175287ba927e977cda2",
+    "outputSha256": "046fe2d02daf021798e41b079fa3685c500cff828f372d43ac63c08eaed70e0a",
+    "faces": 214841,
+    "dims": [
+      18.39,
+      46.05,
+      12.055
+    ]
+  },
+  {
+    "id": "rio",
+    "code": "d143e5",
+    "name": "Christ the Redeemer",
+    "uid": "d143e5357efd42529777438d0f72c79c",
+    "author": "JuanG3D",
+    "license": "CC BY 4.0",
+    "url": "https://sketchfab.com/3d-models/d143e5357efd42529777438d0f72c79c",
+    "source": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-148/d143e5357efd42529777438d0f72c79c.glb",
+    "sha256": "199a59b4a07e984c10823b67af78b91192d84b07807eee97702fea224e52fb84",
+    "outputSha256": "45e383a4f79cb8c3a0dd4df77d770649324877f81df5b6a308ecb42f1df59812",
+    "faces": 78083,
+    "dims": [
+      28,
+      38,
+      10.737
+    ]
+  },
+  {
+    "id": "ben",
+    "code": "9a1c69",
+    "name": "Clock Tower (Big Ben)",
+    "uid": "9a1c691fac774bcca4e2ba565c4c9d9b",
+    "author": "ManySince910",
+    "license": "CC BY 4.0",
+    "url": "https://sketchfab.com/3d-models/9a1c691fac774bcca4e2ba565c4c9d9b",
+    "source": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-134/9a1c691fac774bcca4e2ba565c4c9d9b.glb",
+    "sha256": "727448eac6dae84491d42aa33eec9ff5d346917e01c4d4ce5892ada052d5dab0",
+    "outputSha256": "727448eac6dae84491d42aa33eec9ff5d346917e01c4d4ce5892ada052d5dab0",
+    "faces": 38540,
+    "dims": [
+      16.978,
+      96,
+      16.983
+    ]
+  }
+]
