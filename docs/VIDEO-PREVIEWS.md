@@ -54,7 +54,7 @@ ffmpeg -i input.mp4 -an -c:v libx264 -preset fast -crf 22 -maxrate 2650k -bufsiz
 | `cocoon` | 5.4 | 고치를 회전하고 빛과 초점을 따라 이동 |
 | `cd-collection` | 5.4 | 네 가지 배열에서 케이스를 열고 회전 |
 | `pendulum` | 5.4 | 성당 안을 통과하며 진자와 색유리 관찰 |
-| `quarantine` | 5.4 | 복도에서 이동하며 웨이브 체험 |
+| `quarantine` | 5.4 | 복도에서 다가오는 좀비를 쏘며 버티기 |
 | `membrane` | 5.4 | 세포막을 당겨 터뜨리고 다시 생성 |
 | `tension` | 5.4 | 네 가지 빛에서 거미줄을 당기고 끊기 |
 | `quarks-to-cosmos` | 신규 | 지구에서 양성자까지 내려갔다가 우주에서 가장 오래된 빛까지 물러나기 |

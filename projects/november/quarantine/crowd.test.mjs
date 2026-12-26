@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { separateCrowd, spacing, reserveLanding } from './crowd.ts';
+import { separateCrowd, spacing } from './crowd.ts';
+import { keepInside } from './ward.ts';
 
 function check(bodies, players, tolerance) {
   for (const [i, a] of bodies.entries()) {
-    assert.ok(Math.abs(a.x) <= 2.13 && Math.abs(a.z) <= 23.43);
+    assert.equal(keepInside({ ...a }), false, `${a.x} ${a.z}`);
     for (const b of bodies.slice(i + 1)) {
       const gap = Math.hypot(a.x - b.x, a.z - b.z);
       assert.ok(gap >= spacing - tolerance, 'neighbours too close: ' + gap);
@@ -20,10 +21,18 @@ test('simultaneous spawns separate even at identical coordinates', () => {
   check(bodies, [], 0.01);
 });
 
+test('a crowd in front of a doorway or a gate does not squeeze through the wall', () => {
+  for (const [x, z] of [[2, 3], [2.8, 2.4], [0.9, 23.6], [0, 24.4]]) {
+    const bodies = Array.from({ length: 12 }, (_, i) => ({ x: x + (i % 3) * 0.05, z: z + (i % 4) * 0.05 }));
+    separateCrowd(bodies, [], 64);
+    for (const p of bodies) assert.equal(keepInside({ ...p }), false, `${p.x} ${p.z}`);
+  }
+});
+
 test('a full wave cannot stack up against a player or the corridor walls', () => {
   for (const player of [
     { x: 0, z: 0 },
-    { x: 2.22, z: -22.9 },
+    { x: 2.22, z: -22.3 },
   ]) {
     const bodies = Array.from({ length: 18 }, (_, i) => ({
       x: ((i % 5) - 2) * 0.78,
@@ -37,15 +46,8 @@ test('a full wave cannot stack up against a player or the corridor walls', () =>
         a.z += ((player.z - a.z) / d) * 0.095;
       }
       separateCrowd(bodies, [player]);
-      check(bodies, [player], 0.055);
+      // Right beside a doorway some are pressed into it, a little closer to each other.
+      check(bodies, [player], player.x ? 0.085 : 0.055);
     }
   }
-});
-
-test('falls at the same spot use different free patches of floor', () => {
-  const floor = [];
-  const a = reserveLanding({ x: 0, z: 0 }, 0, 2, floor);
-  const b = reserveLanding({ x: 0, z: 0 }, 0, 4, floor);
-  assert.ok(Math.hypot(a.x - b.x, a.z - b.z) > 0.64);
-  assert.equal(floor.length, 2);
 });

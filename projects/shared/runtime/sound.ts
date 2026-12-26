@@ -137,7 +137,8 @@ function glide(context: BaseAudioContext, param: AudioParam) {
   };
 }
 
-async function recording(context: BaseAudioContext, url: string): Promise<AudioBuffer> {
+/** Download and decode one recording. */
+export async function recording(context: BaseAudioContext, url: string): Promise<AudioBuffer> {
   const response = await fetch(url);
   if (!response.ok) throw new Error(`${response.status} ${response.statusText}`);
   return context.decodeAudioData(await response.arrayBuffer());

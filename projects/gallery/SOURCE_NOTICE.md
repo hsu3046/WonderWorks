@@ -14,9 +14,9 @@ Original gallery code © 2026 [AIB Inc.](https://www.aib.vote), [GPL-3.0-only](.
 
 ## Music and sound
 
-The scores in [shared/music](../shared/music) for Aquarium, Silver Current, A Bubble’s Journey, Cathedral Pendulums and Tidelight Harbor, the two local `score.mp3` files for The Abduction and The Train That Came Back Empty, `theme.mp3` for Flying Squirrel and `session.mp3` for Seaside Skate were generated with ElevenLabs Music v2.5 via Higgsfield. AIB synthesized the Aquarium bubble loop. Generated recordings are separate media subject to the applicable service terms. The code license does not extend to them.
+The scores in [shared/music](../shared/music) for Aquarium, Silver Current, A Bubble’s Journey, Cathedral Pendulums and Tidelight Harbor, the two local `score.mp3` files for The Abduction and The Train That Came Back Empty, `theme.mp3` for Flying Squirrel, `session.mp3` for Seaside Skate and `siege.mp3` for Zombie Ward were generated with ElevenLabs Music v2.5 via Higgsfield. AIB synthesized the Aquarium bubble loop. Generated recordings are separate media subject to the applicable service terms. The code license does not extend to them.
 
-Four works also play recorded sound effects. [Seaside Skate](../november/commerce-globe/SOURCE_NOTICE.md#sound-effects) lists its own. The others are:
+Five works also play recorded sound effects. [Seaside Skate](../november/commerce-globe/SOURCE_NOTICE.md#sound-effects) and [Zombie Ward](../november/quarantine/SOURCE_NOTICE.md#sound-effects) list their own. The others are:
 
 - Flying Squirrel, `skyglider/src/sounds/waterfall.m4a`, and Through the Seasons, `foliage/src/sounds/rain.m4a`: generated for these works with Mirelo SFX 2.0 via Higgsfield on a paid plan in December 2026. AIB Inc. cut them and made them repeat without a gap.
 - Golden Temple, `golden-temple/src/sounds/large-bell.m4a`: generated and cut in the same way.

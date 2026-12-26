@@ -135,7 +135,10 @@ const entries: Study[] = [
     description:
       'Hold out against waves in an abandoned building.',
     specs: [
-      ['Controls', 'Drag or arrow keys to look · WASD to walk · Shift for fast walk on or off · Tap or Space to fire'],
+      ['Controls', 'Mouse to look · Left click to fire · Hold right click to aim · R to reload · WASD to walk · Shift for fast walk on or off · Esc to pause'],
+      ['Waves', 'One shot to the head · Two or more to the body · A new threat every wave'],
+      ['Touch', 'Left side to walk · Right side to look · Tap to fire · Tap the rounds to reload'],
+      ['Sound', 'Shots that echo down the corridor · Groans that tell where they are · Music that follows the fight'],
     ],
   },
   {

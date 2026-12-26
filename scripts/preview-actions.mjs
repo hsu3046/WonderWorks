@@ -211,7 +211,8 @@ export async function direct(id,page,wait){
    break;
  }
  case 'quarantine':
-   await click('#ww-game-start');hold(.2,'ArrowUp',1.05);
+   await hide('#ww-sound,#ww-signature,#ww-signature *');
+   await click('#ww-game-start');hold(.2,'w',1.05);
    for(let i=0;i<45;i++){
      at(i*.62+1.05,()=>page.evaluate(()=>{
        const start=document.querySelector('#ww-game-start');if(!start.hidden)start.click();
@@ -219,8 +220,8 @@ export async function direct(id,page,wait){
      at(i*.62+1.16,press,'Space');
    }
    move(1.3,560,390,-66,18,670);move(6,510,390,98,-20,990);
-   hold(8,'ArrowLeft',.7);move(11,616,410,-148,24,1100);hold(15,'ArrowDown',.9);
-   move(19,425,400,156,-12,850);hold(25,'ArrowRight',.62);break;
+   hold(8,'a',.5);move(11,616,410,-148,24,1100);hold(15,'s',.9);
+   move(19,425,400,156,-12,850);hold(25,'d',.5);break;
  case 'membrane':
    for(let i=0;i<3;i++){
      const t=i*10;move(t+.2,780,415,295,-150,1400);move(t+2.3,435,390,-275,180,1500);

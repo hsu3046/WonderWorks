@@ -50,8 +50,9 @@ export async function notices(){
     'Koi Pond and Aquarium · Nachat Aquarium kits · CC0 1.0 Universal\nhttps://creativecommons.org/publicdomain/zero/1.0/',
     'Before the Last Light Fades · Road sound adapted from Highway drive interior by gecop (CC0)\nhttps://freesound.org/people/gecop/sounds/521766/',
     'Seaside Skate · Wheels cut from Freesound 398883 by PHetish (CC0)\nhttps://freesound.org/s/398883/',
+    'Zombie Ward · Shot cut from Freesound 402789 by acidsnowflake, one groan from Freesound 196723 by PaulMorek (CC0)\nhttps://freesound.org/s/402789/\nhttps://freesound.org/s/196723/',
     'Golden Temple · Small wind bell cut from Bronze Bell 1, BigSoundBank (CC0)\nhttps://bigsoundbank.com/bronze-bell-1-s2703.html',
-    'Generated sound effects · Mirelo SFX 2.0 via Higgsfield, in Seaside Skate, Flying Squirrel, Through the Seasons and Golden Temple. The GPL does not cover them. See the media notes.',
+    'Generated sound effects · Mirelo SFX 2.0 via Higgsfield, in Seaside Skate, Zombie Ward, Flying Squirrel, Through the Seasons and Golden Temple, and Seed Audio 1.5 via Higgsfield for one groan in Zombie Ward. The GPL does not cover them. See the media notes.',
     'Generated scores · ElevenLabs Music v2.5 via Higgsfield. See the media notes for individual titles and recordings.',
   ];
   for(const [title,path,heading] of records){
