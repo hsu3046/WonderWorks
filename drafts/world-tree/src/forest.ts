@@ -1,0 +1,263 @@
+// SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
+import type {Scene} from 'three';
+import {anchors,bank,crown,ground,mix,random,smooth,TAU,TREE,type Random} from './land';
+import {Batch,V,offset,polar,spline,surface,type Uniforms} from './model';
+import {Sprays} from './sprays';
+import {Rime} from './rime';
+import {fragment,plain} from './light';
+
+const bark = fragment + /* glsl */`
+void main(){
+  if(uCasting){gl_FragColor=vec4(0.);return;}
+  vec3 N=normalize(vN);
+  vec2 uv=vUv+vec2(.025*sin(vUv.y*4.+2.*vUv.x),0.);
+  vec3 n=mapped(N,vP,uv,texture2D(tBarkN,uv).xyz*2.-1.,1.45);
+  vec3 base=texture2D(tBark,uv).rgb;
+  float fleck=windNoise(vP.xz*2.5+vP.y);
+  float exposed=moonlight(vP+N*.13);
+  vec3 c=(base*vec3(.84,.89,.95)+vec3(.006,.006,.011))*(vec3(.094,.132,.19)*vTint.x
+    +silver*exposed*(.15+.96*max(dot(uMoon,n),0.)) + gold*(2.6*resin(vP)+pulse(vP)));
+  float moss=smoothstep(.58,.82,fleck*.47+windNoise(vP.xz*.6+vP.y*.35)*.54+N.y*.10);
+  c=mix(c,c*vec3(.59,1.54,.99),moss);
+  float snow=smoothstep(.44,.72,N.y*.76+n.y*.24+fleck*.33)*vTint.y;
+  c=mix(c,snowLight(vP,n,exposed,.78),snow);
+  gl_FragColor=vec4(fog(c,vP),1.);
+}`;
+
+export interface Limb {anchor:V; a:number; size:number; order:number}
+export interface Grove {layers:Limb[][]; feature:Limb; stats:Record<string,number>}
+
+// Some roots grow under the bank. Others become arches of their own with smaller curling
+// roots wrapped round them. The bark varies both round the stem and along its length.
+function elder(wood:Batch,rng:Random,x:number,z:number,h:number,w:number,hero:boolean,rime?:Rime) {
+  const py=ground(x,z)-1;
+  const angle=rng(0,TAU),bend=hero?1.1:h*.044;
+  const trunk=(t:number)=>new V(x+bend*(Math.sin(t*8+angle)-Math.sin(angle))*t,
+    py+h*t,z+bend*Math.sin(t*7)*t);
+  const girth=(t:number)=>w*(.937*Math.pow(1-t,.86)+.008+.51*Math.exp(-19*t));
+  const stem=Array.from({length:hero?65:33},(_,i)=>trunk(i/(hero?64:32)));
+  wood.tube(stem,(t,a)=>girth(t)*(1+.061*Math.sin(8*a-15*t)+.037*Math.cos(13*a+10*t)+.11*Math.sin(4*a+t*4)),[.96,.86,0],
+    hero?68:38,Math.round(w*1.85),.22);
+  const count=hero?17:9;
+  for(let j=0;j<count;j++){
+    const a=TAU*(j+rng(-.25,.25))/count;
+    const reach=w*rng(3.0,5.4);
+    const start=rng(.07,.25);
+    const bulge=rng(.64,1.5)*w;
+    const pivot=rng(-.48,.48);
+    const foot=(t:number)=>{
+      const r=w*.57+reach*t, d=a+pivot*Math.sin(t*Math.PI)+.11*Math.sin(t*6);
+      const p=new V(x+Math.sin(d)*r,0,z+Math.cos(d)*r);
+      p.y=ground(p.x,p.z)-w*.26+bulge*Math.sin(t*Math.PI)*(.42+.21*Math.cos(t*7+j));
+      return p;
+    };
+    const path=spline([offset(trunk(start),a-.55,w*.47),offset(trunk(start*.58),a-.2,w*.85),
+      offset(trunk(.043),a,w*1.08),foot(.31),foot(.47),foot(.72),foot(1)],24);
+    const R=(t:number)=>w*(.02+.34*Math.pow(Math.sin(Math.PI*t),1.5)+.055*(1-t));
+    wood.tube(path,(t,b)=>R(t)*(1+.1*Math.sin(b*5+t*7)),[.9,1,0],hero?15:9,Math.ceil(.62*w),.27);
+    const line=path.map((p,i)=>offset(p,a+i*.32,R(i/24)*.91,Math.sin(i*.56)*w*.1));
+    wood.tube(hero?spline(line,56):line,t=>R(t)*.23,[1.2,1,0],hero?11:6,1,.3);
+    if(rime&&path[11].z>1)for(let k=6;k<=17;k++){
+      const local=R(k/24);
+      const below=offset(path[k],0,local*.82,-local*.19);
+      rime.tuft(below,local*(.97+.41*Math.sin(k*11.3+j)),k%4!==2);
+    }
+    if(hero||z>132) {
+      const moss=random(71+j+Math.floor(z));
+      // Smaller roots follow the large sweep, split and plunge back under the snow.
+      for(let k=0;k<8;k++){
+        const phase=(k+j*.29)*2.4, start=4+Math.floor(moss(0,9));
+        const reach=Math.floor(moss(5,11)), sign=k%2===0?1:-1;
+        const thread:V[]=[];
+        for(let i=0;i<=reach;i++){
+          const u=i/reach,l=start+i,b=phase+.31*i;
+          const p=offset(path[l],a+Math.PI*.5,R(l/24)*Math.cos(b),R(l/24)*Math.sin(b));
+          p.addScaledVector(polar(a+.6*sign),w*.55*u*u);
+          p.y=mix(p.y,ground(p.x,p.z)-.35*u,smooth(.48,1,u));
+          thread.push(p);
+        }
+        const strength=w*moss(.024,.086);
+        wood.tube(spline(thread,17),t=>strength*(.16+.91*Math.sin(Math.PI*t)),[1.,.97,0],6,1,.58);
+      }
+    }
+    if(hero || j%2===0){
+      const limb=foot(.61), end=offset(limb,a+.78,w*1.5);
+      end.y=ground(end.x,end.z)-.3;
+      wood.branch(spline([path[14], limb,offset(end,a,-w*.5,w*.24),end],10),w*.19,.06,[.8,1,0]);
+    }
+  }
+  return trunk;
+}
+
+const across=(a:number,w:number,slope:number)=>polar(a+Math.PI/2,w*Math.cos(slope),w*Math.sin(slope));
+
+function worldTree(wood:Batch,sprays:Sprays,rng:Random,rime:Rime) {
+  const trunk=elder(wood,rng,0,0,TREE-ground(0,0)+1,8.05,true,rime);
+  const layers:Limb[][]=[];
+  let feature:Limb|undefined;
+  const levels=32;
+  for(let k=0;k<levels;k++){
+    const f=k/(levels-1), height=mix(29,152.7,1-Math.pow(1-f,1.26));
+    const reach=crown(height), first=k*2.4+rng(-.15,.15), count=Math.floor(13-f*6);
+    const layer:Limb[]=[];
+    for(let j=0;j<count;j++){
+      const special=k===2&&j===0;
+      const a=special?-.07:first+TAU*(j+rng(-.17,.17))/count;
+      const sign=rng(-.19,.19);
+      const radius=reach*(special?1.47:rng(.82,1.12));
+      const start=trunk((height-4.7)/149.3);
+      start.y+=rng(-1,1)*(1-f*.6);
+      const load=mix(.26,.02,f)+rng(-.075,.048);
+      const tip=rng(.11,.21)+.32*f*f;
+      const bow=(t:number)=>{
+        const angle=a+sign*(t-.5)+.022*Math.sin(t*8+j);
+        const y=radius*(tip*t**4 - load*Math.pow(t,1.24) + .028*Math.sin(6.28*t));
+        return offset(start,angle,radius*t,y);
+      };
+      const R=(t:number)=>.047+radius*.034*(1-t)**1.12;
+      wood.tube(Array.from({length:13},(_,i)=>bow(i/12)),R,[.84,1,0],8,Math.ceil(radius*.069),.32);
+      const density=Math.floor(9+radius*.36);
+      for(let b=0;b<density;b++){
+        const t=.17+.81*b/density;
+        const p=bow(t), wide=radius*(.085+.24*(1-t)**.65);
+        for(const s of [-1,1]){
+          const theta=a+s*rng(.7,1.32);
+          const len=wide*rng(.7,1.27);
+          const dy=len*rng(-.58,.13)+f*f*len*.65;
+          const end=offset(p,theta,len,dy);
+          const mid=offset(p,theta+s*.09,len*.5,dy*.27+len*.085);
+          const strength=.32+t*.68;
+          if(b%2===0&&radius>9)wood.branch([p,mid,end],R(t)*.43,.035,[.86,1,0],4);
+          sprays.add(p,end,across(theta,len*.75,s*rng(.12,.48)),len*.105,len*.59,strength,.83,rng(),rng()<.5?0:1);
+          // Pendant branchlets are individually oriented. Undersides show through the snow.
+          const fingers=radius>12?5:3;
+          for(let n=0;n<fingers;n++){
+            const q=(n+.4)/fingers, point=p.clone().lerp(end,q);
+            point.y+=len*.41*q*(1-q);
+            const fan=theta+(n%2?-.76:.65)*s*(1.35-q)+rng(-.28,.24);
+            const length=(.37+.24*(1-q))*len*rng(.59,1.03);
+            const dip=rng(-1.4,-.3)+f*f;
+            const e=offset(point,fan,length*.72,dip*length);
+            if(k<2&&b%3===0&&n===3&&e.z>11&&e.z<41&&Math.abs(e.x)<29) {
+              rime.tuft(point.clone().lerp(e,.91),1.65+.78*Math.sin(j*1.8+b),b%4!==0);
+            }
+            sprays.add(point,e,across(fan,length*rng(.52,.91),rng(-.9,.9)),length*.07,length*.25,
+              strength*.91,rng(.39,.97),rng(),n%2);
+          }
+        }
+        const h=radius*(.14-.035*t);
+        sprays.add(p,offset(p,a,h*.89,h*rng(.10,.53)),across(a,h*.64,rng(-.3,.3)),h*.15,h*.41,strengthAt(t),1,rng(),b%2);
+      }
+      const anchor=bow(.93), limb={anchor,a,size:radius,order:k};
+      if(k<3&&anchor.z>13){
+        for(let i=0;i<7;i++){
+          const u=.78+i*.036;
+          const sock=bow(u);
+          sock.y-=R(u)*.58;
+          rime.tuft(sock,(1.4+.67*Math.sin(i*2.4+j))*(special?.56:1.1),i%4!==0);
+        }
+      }
+      if(special) {
+        feature=limb;
+        // Follow the bowed tip all the way to the knot holding the rosette.
+        const knot=offset(anchor,-.062,3.56,.01);
+        wood.branch(spline([bow(.917),anchor,offset(knot,a,-.48,.0),knot],13),.19,.061,[.97,1,0],9);
+      }
+      layer.push(limb);
+    }
+    layers.push(layer);
+  }
+  for(let j=0;j<240;j++){
+    const a=rng(0,TAU), y=rng(140,154), h=(154-y)*.24+.95;
+    const p=trunk((y-4.7)/149.3);
+    sprays.add(p,offset(p,a,h*rng(.64,1.4),h*rng(-.15,1.25)),across(a,h*.88,rng(-.7,.7)),h*.19,h*.28,.95,.91,rng(),j%2);
+  }
+  if(!feature) throw Error('Missing the near branch');
+  return {layers,feature};
+}
+function strengthAt(t:number){return .45+t*.55}
+
+function fir(wood:Batch, sprays:Sprays, rng:Random, x:number, z:number, h:number, w:number, ancient=false) {
+  const foot=new V(x,ground(x,z)-.49,z);
+  const stem=ancient?elder(wood,rng,x,z,h,w*.23,false):(t:number)=>offset(foot,0,0,h*t);
+  if(!ancient)wood.branch([foot,stem(.46),stem(1)],.019*h,.011,[.64,1,0],6);
+  const tiers=ancient?20:Math.floor(9+h*.23);
+  for(let k=0;k<tiers;k++){
+    const f=(k+.2)/tiers, t=mix(ancient?.36:.11,.99,f);
+    const a=rng(0,TAU);
+    const r=(w*(1-f)**.78+.019*h)*(ancient && z>125?.78:1);
+    const count=ancient?7:5;
+    for(let j=0;j<count;j++){
+      const theta=a+TAU*(j+rng(-.2,.2))/count, len=r*rng(.67,1.20);
+      const point=stem(t+rng(-.02,.02)), dy=len*(mix(-.57,.42,t*t)+rng(-.19,.18));
+      const end=offset(point,theta,len,dy);
+      const middle=point.clone().lerp(end,.49);middle.y+=len*.126;
+      if((ancient||k%3===0)&&h>9)wood.branch([point,middle,end],.03*r,.018,[.81,1,0],4);
+      sprays.add(point,end,across(theta,len*.69,rng(-.34,.34)),len*.13,len*.58,.65+t*.35,.95,rng(),j%2);
+      if(ancient||h<10||k%2===0){
+        for(let u=0;u<(ancient?7:3);u++){
+          const f=(u+.5)/(ancient?7:3), sub=point.clone().lerp(end,f);
+          sub.y+=len*f*(1-f)*.52;
+          const turn=theta+(u%2?.88:-.88), d=len*rng(.23,.54);
+          sprays.add(sub,offset(sub,turn,d,rng(-1.25,-.09)*d),across(turn,d*.7,rng(-.89,.89)),d*.13,d*.24,
+            .6+t*.4,rng(.54,.96),rng(),u%2);
+        }
+      }
+    }
+  }
+}
+
+export function plantForest(scene:Scene,uniforms:Uniforms):Grove {
+  const wood=new Batch(), limb=new Sprays(), front=new Sprays(), back=new Sprays();
+  const rng=random(121225);
+  const rime=new Rime();
+  const hero=worldTree(wood,limb,rng,rime);
+  rime.build(scene,uniforms);
+  const trees:{x:number;z:number;r:number}[]=[];
+  for(const [i,{x,z}] of anchors.entries()){
+    if(i===0)continue;
+    const height=rng(56,78);
+    fir(wood,front,rng,x,z,height,rng(13,18),true);
+    trees.push({x,z,r:11});
+  }
+  function add(x:number,z:number,h:number,w:number) {
+    if(bank(x,z)<1.6&&z>30)return;
+    if(z>80 && (Math.abs(x)-w*.91)/(203-z)<.37 && h>12) return;
+    if(trees.some(p=>(p.x-x)**2+(p.z-z)**2<(p.r+w*.47)**2))return;
+    trees.push({x,z,r:w*.46});
+    fir(wood,front,rng,x,z,h,w);
+  }
+  for(const side of [-1,1]){
+    for(let i=0;i<112;i++){
+      const z=rng(-50,201), clearance=z>39?11+Math.min(1,(201-z)/62)*.21*(201-z):42;
+      const x=side*(clearance+rng(0,67));
+      if(z>29&&z<85&&Math.abs(x)<38)continue;
+      const h=rng(9,44);
+      add(x,z,h,h*rng(.15,.24));
+    }
+    for(let i=0;i<60;i++){
+      const z=rng(35,192), x=side*rng(9,41);
+      if(Math.abs(x)<14&&z>170)continue;
+      const h=rng(1.35,8.9);
+      add(x,z,h,h*rng(.19,.32));
+    }
+  }
+  // Rows on the far slopes keep their own world parallax, even from above the canopy.
+  let distant=0;
+  for(let j=0;j<6000;j++){
+    const x=rng(-433,433),z=rng(-447,353);
+    if(Math.abs(x)<83&&z>-59&&z<220)continue;
+    const h=rng(15,55), a=rng(-.65,.65);
+    const base=new V(x,ground(x,z)-.116*h,z);
+    const wide=h*rng(.35,.57);
+    for(let i=0;i<2;i++)
+      back.upright(base,h*1.18,wide,a+i*Math.PI/2,2+j%2,rng(.67,1.15),Math.cos(a)*h*.03);
+    distant++;
+  }
+  surface(scene,'Spiral grain · heartwood and roots',wood.geometry(),uniforms,plain,bark);
+  limb.build(scene,uniforms,'World tree · pendent branchlets',3,2);
+  front.build(scene,uniforms,'Grove · rims and saplings');
+  back.build(scene,uniforms,'Northern ridge',1,1);
+  return {...hero,stats:{trunks:trees.length+1,distant,whorls:hero.layers.length,
+    boughs:hero.layers.flat().length,sprays:limb.count+front.count}};
+}

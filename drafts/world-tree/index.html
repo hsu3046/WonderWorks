@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="ko"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#061221">
+<meta name="description" content="북쪽 숲에 첫별이 내리는 밤. 개울을 따라 154미터 높이의 세계수와 날개 달린 숲의 정령들을 만나 보세요.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23edc789' d='M16 0L19 12L32 16L19 19L16 32L13 19L0 16L13 12Z'/%3E%3C/svg%3E">
+<title>한겨울의 세계수 · The World Tree</title>
+<link rel="stylesheet" href="/src/style.css">
+<noscript><style>
+  #load,#world,#reload{display:none!important}
+  #fallback[hidden]{display:var(--layout,flex)!important}
+</style></noscript>
+</head><body>
+<main>
+  <canvas id="world" tabindex="0" aria-label="한겨울의 세계수. 드래그로 둘러보고 가지를 누르면 빛이 퍼집니다." aria-describedby="keys"></canvas>
+  <section id="load" role="status">
+    <svg viewBox="0 0 56 56" aria-hidden="true"><path d="m28 1 4 19 12-8-8 12 19 4-19 4 8 12-12-8-4 19-4-19-12 8 8-12-19-4 19-4-8-12 12 8Z"/><circle cx="28" cy="28" r="6"/></svg>
+    <span>한겨울의 세계수</span>
+    <small id="progress">숲을 깨우는 중…</small>
+  </section>
+  <div id="ui" hidden>
+    <div id="tools">
+      <button type="button" id="sound" title="숲의 소리 (M)" aria-label="숲의 소리" aria-pressed="false">
+        <svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="on" d="M15.3 8.8q3 3.2 0 6.4M18.3 5.9q5.5 6.1 0 12.2"/><path class="off" d="m16 10 5 5m0-5-5 5"/></svg>
+      </button>
+      <button type="button" id="pause" title="일시 정지 (Space)" aria-label="일시 정지" aria-pressed="false">
+        <svg viewBox="0 0 24 24"><path class="off" d="M8.9 5.5v13m6.2-13v13" stroke-width="2.5"/><path class="on" d="m7.4 5 11 7-11 7Z"/></svg>
+      </button>
+      <button type="button" id="expand" title="전체 화면 (F)" aria-label="전체 화면" aria-pressed="false">
+        <svg viewBox="0 0 24 24"><path class="off" d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/><path class="on" d="M9 4v5H4m16 0h-5V4m0 16v-5h5M4 15h5v5"/></svg>
+      </button>
+      <button type="button" id="guide" title="감상 안내 (?)" aria-label="감상 안내">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.4"/><path d="M10 11h2v5h1.4m-1.5-8.5v.28" stroke-width="1.9"/></svg>
+      </button>
+    </div>
+    <div id="dock">
+      <nav id="places" aria-label="카메라 위치"></nav>
+      <button type="button" id="tour" aria-pressed="false" aria-label="자동 비행" title="자동 비행 (T)">
+        <svg viewBox="0 0 24 24"><path d="M20 3c-8 1-15 5-13 14 10 0 12-6 13-14ZM4 21l11-12m-5 6h5M10 14v-3"/></svg>
+        <span>자동 비행</span>
+      </button>
+    </div>
+    <output id="toast" aria-live="polite" hidden></output>
+  </div>
+  <dialog id="notes" aria-labelledby="title">
+    <div class="top"><span>THE WORLD TREE</span><button id="close" type="button" aria-label="닫기">
+      <svg viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></svg>
+    </button></div>
+    <h1 id="title">한겨울의 세계수</h1>
+    <p>개울을 건너면 흰 사슴이 지키는 숲에 닿습니다. 154미터 높이의 나무 위로 올라가 마가목 열매와 얼어붙은 수액 사이를 나는 요정을 찾아보세요.</p>
+    <div id="keys">
+      <div><b>빛 깨우기</b><span>가지 누르기 · Enter</span></div>
+      <div><b>둘러보기</b><span>드래그 · 방향키</span></div>
+      <div><b>확대와 축소</b><span>두 손가락 · 휠 · + / −</span></div>
+      <div><b>시점 이동</b><span>1 – 5 · T 자동 비행</span></div>
+      <div><b>재생과 정지</b><span>Space · M 숲의 소리</span></div>
+    </div>
+    <button type="button" id="reset">처음 시점으로 돌아가기</button>
+    <footer>© 2026 AIB Inc. · www.aib.vote</footer>
+  </dialog>
+  <section id="fallback" hidden>
+    <video id="recording" controls loop playsinline muted preload="none" poster="/world-tree.jpg" src="/world-tree.mp4" aria-label="한겨울의 세계수 녹화 영상"></video>
+    <p role="status" id="reason">실시간 감상에는 자바스크립트가 필요합니다. 이 숲에서 촬영한 30초 무음 영상입니다.</p>
+    <button id="reload" type="button">다시 열기</button>
+  </section>
+</main>
+<script type="module" src="/src/main.ts"></script>
+</body></html>

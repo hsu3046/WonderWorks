@@ -1,0 +1,154 @@
+// SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
+import {PerspectiveCamera,Vector3 as V} from 'three';
+import {clamp,mix,smooth,TOP} from './land.ts';
+
+export const stops=['개울가','뿌리','나무 장식','꼭대기 별','숲 위'] as const;
+export type Pose={eye:V;subject:V;wide:number;aperture:number;focus:number};
+function pose(eye:V,subject:V,wide=54,aperture=0,focus=20):Pose {
+  return {eye,subject,wide,aperture,focus};
+}
+
+export function frame(place:number,feature:V,t:number,aspect:number) {
+  const narrow=1-smooth(.48,1.05,aspect);
+  const slim=clamp((.47-aspect)*2.46);
+  const a=Math.sin(t*.157),b=Math.sin(t*.245),c=Math.sin(t*.105);
+  switch(place) {
+    case 1:return pose(new V(1.8+.79*a,3.25+b*.15,52.4+.49*c),
+      new V(-.92,8.35+.24*b,27.5),49+16*narrow,.19,23);
+    case 2:return pose(feature.clone().add(new V(2.4+1.1*a,-.63+b*.29,9.72+.48*c+narrow*2.3)),
+      feature.clone().add(new V(.12*a,-.54+.06*c,0)),54+9*narrow+slim*17,.81,10.85+narrow*2.3);
+    case 3:return pose(new V(2.1+4.1*a,151.1+.72*b,30+1.3*c+narrow*6),
+      new V(0,TOP-2.1+.74*c,0),51+6*narrow,.24,33+narrow*6);
+    case 4:return pose(new V(-96+12*a,162+6*b,160+6*c),new V(0,87+2*b,0),58+narrow*14+slim*18,.06,142);
+    default:return pose(new V(1.25*a,6.7+.21*b,201+1.74*c),new V(0,58.1+.86*b,0),54+narrow*11+slim*19,0,194);
+  }
+}
+export function bridge(from:Pose,to:Pose,u:number):Pose{
+  const k=smooth(0,1,u);
+  const full=from.eye.distanceTo(to.eye);
+  const lift=Math.sin(Math.PI*k)*smooth(1,10,full);
+  const eye=from.eye.clone().lerp(to.eye,k);
+  const subject=from.subject.clone().lerp(to.subject,k);
+  // Pull away from the lowest, longest bough before climbing past it. While descending, keep
+  // the flight over open water and below the arch of the trees round the starting point.
+  const climb=Math.abs(to.eye.y-from.eye.y);
+  const summit=smooth(28,103,climb);
+  const near=1-smooth(70,135,Math.max(to.eye.z,from.eye.z));
+  eye.z+=lift*(near*(3+summit*24)+8*summit);
+  eye.x+=lift*4.2*summit;
+  eye.y+=lift*(1.42+Math.min(7,climb*.051))*smooth(15,69,full);
+  if(Math.max(from.eye.z,to.eye.z)>180&&Math.min(from.eye.x,to.eye.x)<-32){
+    eye.x*=mix(1,smooth(33,120,eye.y),smooth(0,.6,lift));
+  }
+  const aperture=mix(from.aperture,to.aperture,k)*(1-lift);
+  return pose(eye,subject,mix(from.wide,to.wide,k),aperture,mix(from.focus,to.focus,k));
+}
+// The longer live journey has room for a breath at each stop. This clock also gives the
+// unsupported-device recording exactly the same sightlines, with shorter rests.
+const itinerary=[[0,6],[13,19],[24,32],[43,50],[59,66],[77,80]] as const;
+// Capture the camera move on a shorter itinerary while snow, fireflies, wings and
+// branches still advance by exactly a thirtieth of a second between film frames.
+const reel=[[0,3.2],[6.4,8.5],[10.7,14.1],[18.4,20.92],[24.3,26.1],[29.75,30]] as const;
+export const duration=80;
+export function journey(t:number,feature:V,aspect:number,short=false){
+  const stopsAt=short?reel:itinerary,span=short?30:duration;
+  const elapsed=((t%span)+span)%span;
+  const phase=elapsed*Math.PI*2/span;
+  // Periodic sway and pullback are continuous across the loop, including their velocity.
+  const sceneTime=Math.sin(phase)*10;
+  let i=0;
+  while(i+1<stopsAt.length&&elapsed>=stopsAt[i+1][0])i++;
+  const place=i%stops.length, next=(i+1)%stops.length;
+  const from=frame(place,feature,sceneTime,aspect);
+  if(elapsed<=stopsAt[i][1]||i===stopsAt.length-1)return {pose:from,place};
+  const u=(elapsed-stopsAt[i][1])/(stopsAt[i+1][0]-stopsAt[i][1]);
+  return {pose:bridge(from,frame(next,feature,sceneTime,aspect),u),place:u<.5?place:next};
+}
+
+export class View {
+  readonly camera=new PerspectiveCamera(54,1,.23,1650);
+  place=0;
+  private current:Pose;
+  private start?:Pose;
+  private manual?:Pose;
+  private route?:number;
+  private began=0;
+  private period=0;
+  private yaw=0;
+  private pitch=0;
+  private zoom=1;
+  private desired={yaw:0,pitch:0,zoom:1};
+  readonly feature:V;
+  constructor(feature:V){
+    this.feature=feature;
+    this.current=frame(0,feature,0,1);
+    this.camera.rotation.order='YXZ';
+    this.camera.layers.enable(1);
+  }
+  get touring(){return this.route!==undefined}
+  get moving(){return !!this.start||Math.abs(this.desired.yaw-this.yaw)+Math.abs(this.desired.pitch-this.pitch)+Math.abs(this.desired.zoom-this.zoom)>.0001}
+  get focus(){return [this.current.focus,this.current.aperture] as const}
+  size(aspect:number){this.camera.aspect=aspect}
+  go(place:number,t:number,instant=false){
+    const target=frame(place,this.feature,t,this.camera.aspect);
+    this.place=place;
+    this.start=instant?undefined:this.current;
+    this.began=t;
+    this.period=clamp(this.current.eye.distanceTo(target.eye)*.021,1.23,4.15);
+    this.route=undefined;this.manual=undefined;
+    this.desired={yaw:0,pitch:0,zoom:1};
+    if(instant)this.clear();
+  }
+  clear(){
+    this.yaw=this.pitch=0;this.zoom=1;
+    this.desired={yaw:0,pitch:0,zoom:1};
+  }
+  run(t:number){
+    if(this.touring){this.stay();return}
+    this.go(0,t);
+    this.route=t;
+    if(this.current.eye.distanceTo(frame(0,this.feature,0,this.camera.aspect).eye)<3)this.start=undefined;
+  }
+  private stay() {
+    if(this.touring||this.start)this.manual=this.current;
+    this.start=undefined;this.route=undefined;
+  }
+  turn(x:number,y:number){
+    this.stay();
+    this.desired.yaw=clamp(this.desired.yaw+x,-.89,.89);
+    this.desired.pitch=clamp(this.desired.pitch+y,-.63,.68);
+  }
+  scale(n:number){
+    this.stay();
+    this.desired.zoom=clamp(this.desired.zoom*n,.79,2.57);
+  }
+  update(t:number,dt:number,reduced:boolean,shot?:Pose){
+    const {camera}=this;
+    let target=this.manual??frame(this.place,this.feature,reduced?0:t,camera.aspect);
+    if(this.route!==undefined){
+      const trip=journey(t-this.route,this.feature,camera.aspect);
+      this.place=trip.place;target=trip.pose;
+    }
+    if(this.start) {
+      const u=(t-this.began)/this.period;
+      if(u>=1)this.start=undefined;
+      else target=bridge(this.start,target,u);
+    }
+    this.current=shot??target;
+    const {eye,subject,wide}=this.current;
+    const follow=reduced||dt===0?1:1-Math.exp(-dt*9.5);
+    this.yaw=mix(this.yaw,this.desired.yaw,follow);
+    this.pitch=mix(this.pitch,this.desired.pitch,follow);
+    this.zoom=mix(this.zoom,this.desired.zoom,follow);
+    // Move the eye a little as well as rotating it. This produces real parallax at the stream.
+    const orbit=this.yaw*clamp(6/eye.distanceTo(subject),.012,.62);
+    camera.position.copy(eye).sub(subject).applyAxisAngle(AXIS,orbit).add(subject);
+    camera.lookAt(subject);
+    camera.rotation.y+=this.yaw*.56;
+    camera.rotation.x=clamp(camera.rotation.x+this.pitch,-1.43,1.43);
+    camera.fov=wide;camera.zoom=this.zoom;
+    camera.updateProjectionMatrix();
+    camera.updateMatrixWorld();
+  }
+}
+const AXIS=new V(0,1,0);
