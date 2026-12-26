@@ -12,8 +12,8 @@ import {
   type Rider,
 } from './physics.ts';
 
-// Paint and tile layers sit a little above the physical surface.
-function contact(x: number, z: number) {
+/** Paint and tile layers sit a little above the physical surface. */
+export function surfaceHeight(x: number, z: number) {
   let y = 0.0125;
   if (z >= -16.6 && z <= -13) y = 0.031;
   if (x >= -1.5 && x <= 17.5 && z >= -10 && z <= -4.6) y = 0.034;
@@ -22,7 +22,7 @@ function contact(x: number, z: number) {
   if (Math.abs(x + 6) <= 4.65 && Math.abs(z - 8.6) <= 5.4) y = Math.max(y, bankHeight(x, z) + 0.035);
   const roller = rollerHeight(x, z);
   if (roller > 0) y = Math.max(y, roller + 0.025);
-  return Math.max(y, parkHeight(x, z)) + 0.008;
+  return Math.max(y, parkHeight(x, z));
 }
 
 // Two narrow ribbons with feathered edges share a fixed-size circular buffer.
@@ -88,7 +88,7 @@ export function skidMarks(scene: T.Scene) {
               for (let side = -1; side <= 1; side++) {
                 const x = p.x + dx * side,
                   z = p.z + dz * side;
-                positions.setXYZ(head * stride + i * 6 + end * 3 + side + 1, x, contact(x, z), z);
+                positions.setXYZ(head * stride + i * 6 + end * 3 + side + 1, x, surfaceHeight(x, z) + 0.008, z);
               }
             }
           }

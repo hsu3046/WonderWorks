@@ -24,11 +24,31 @@ test('a skater is heard to jump, land and swim, but not to land when the run res
   const wasAir = () => !rider.grounded;
   while (wasAir()) step();
   assert.ok(ear.layers.length > 0);
+  const [music] = ear.tracks;
+  assert.ok(music.loudness > 0 && music.hz === 20000, 'The speaker plays');
   // Skate off the edge.
   Object.assign(rider, {x: 24, z: 0, heading: Math.PI / 2, facing: Math.PI / 2, y: 0, speed: 9, grounded: true, splash: 0});
   let splashes = 0, reset = false, hits = [];
-  for (let i = 0; i < 400 && !reset; i++) { [hits, reset] = step(); splashes += hits.filter(hit => hit.hz === 2800).length; }
-  assert.equal(splashes, 1); assert.ok(reset); assert.deepEqual(hits, [], 'The restart is silent');
+  for (let i = 0; i < 400 && !reset; i++) { [hits, reset] = step(); splashes += hits.filter(hit => hit.hz === 2800).length; if (rider.splash > 0) assert.ok(music.hz < 500, 'Water dulls the music'); }
+  assert.equal(splashes, 1); assert.equal(music.changes.length, 1, 'The music never starts over'); assert.ok(reset); assert.deepEqual(hits, [], 'The restart is silent');
+});
+test('recorded wheels, trucks and landings take the place of the ones made in code', t => {
+  steady(t);
+  const rider = spawn(), input = {steer: 0, push: false, brake: false}, ear = listen(skate.compose, {recorded: true}), was = listen(skate.compose);
+  const [wheels, trucks] = ear.loops, ride = {...skate.hear(rider, input, 1), grounded: true, grinding: false, sliding: false, down: false, swimming: false, pace: 9, rolled: 40, impact: 0};
+  // The bands of noise that stand in while the wheels load.
+  const roar = heard => heard.layers.filter(l => l.options.filter && [300, 780, 2300].includes(l.options.hz)).reduce((sum, l) => sum + l.loudness, 0);
+  ear.play(ride); was.play(ride);
+  assert.ok(wheels.loudness > 0 && trucks.loudness === 0 && roar(ear) === 0); assert.ok(roar(was) > 0);
+  ear.play({...ride, grounded: false, grinding: true});
+  assert.ok(trucks.loudness > 0 && wheels.loudness === 0);
+  ear.play({...ride, grounded: false, grinding: true, sliding: true});
+  assert.equal(trucks.loudness, 0, 'A bare deck has no trucks to hear');
+  ear.play({...ride, grounded: false});
+  const landed = ear.play({...ride, impact: 1});
+  assert.equal(landed.filter(hit => hit.kind === 'take').length, 1); assert.ok(!landed.some(hit => hit.hz === 1300));
+  was.play({...ride, grounded: false});
+  assert.ok(was.play({...ride, impact: 1}).some(hit => hit.hz === 1300));
 });
 test('each bundle of silk is heard to part once, and scrubbing past them is silent', t => {
   steady(t);

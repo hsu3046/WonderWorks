@@ -12,12 +12,23 @@
       <canvas
         id="scene"
         tabindex="0"
-        aria-label="Seaside Skate. Ride with the arrow keys or WASD. Press Space to ollie."
+        aria-label="Seaside Skate. Ride with WASD or the arrow keys. Press Space to ollie, J to kickflip, K for a shove-it and L to heelflip. Hold I to grab and U for a manual."
       ></canvas>
       <div id="chrome">
         <header>
           <h1>Seaside Skate</h1>
+          <p id="tally" hidden><span id="tally-name">Score</span> <output id="score"></output></p>
         </header>
+        <div id="trick" hidden>
+          <strong id="trick-name"></strong>
+          <span id="trick-points"></span>
+        </div>
+        <div id="balance" hidden></div>
+        <div id="lesson" hidden>
+          <p><span id="lesson-title"></span> <span id="lesson-count"></span></p>
+          <strong id="lesson-name"></strong>
+          <div id="lesson-way"></div>
+        </div>
         <footer>
           <span id="hint"></span>
           <div id="controls" role="group" aria-label="Skate controls"></div>
