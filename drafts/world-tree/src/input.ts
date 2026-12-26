@@ -116,8 +116,8 @@ export function controls(view:View, actions:Actions, signal:AbortSignal) {
 
   const down=new Map<number,Point>();
   let start:Point|undefined,span=0;
-  function cancel(){
-    walk.release();
+  function cancel(){view.releaseKeys();releasePointers()}
+  function releasePointers(){
     start=undefined;span=0;
     for(const id of down.keys())if(canvas.hasPointerCapture(id))canvas.releasePointerCapture(id);
     down.clear();
@@ -156,14 +156,14 @@ export function controls(view:View, actions:Actions, signal:AbortSignal) {
     if(!down.has(e.pointerId))return;
     const click=start&&Math.hypot(e.clientX-start.x,e.clientY-start.y)<6;
     // A remaining finger after a pinch cannot send a second action.
-    cancel();
+    releasePointers();
     if(!click)return;
     const rect=canvas.getBoundingClientRect();
     if(rect.width&&rect.height)actions.call(
       (e.clientX-rect.left)*2/rect.width-1,1-(e.clientY-rect.top)*2/rect.height);
   },{signal});
-  canvas.addEventListener('lostpointercapture',e=>{if(down.has(e.pointerId))cancel()},{signal});
-  canvas.addEventListener('pointercancel',cancel,{signal});
+  canvas.addEventListener('lostpointercapture',e=>{if(down.has(e.pointerId))releasePointers()},{signal});
+  canvas.addEventListener('pointercancel',releasePointers,{signal});
   canvas.addEventListener('wheel',e=>{
     if(!actions.visible()||e.ctrlKey)return;
     e.preventDefault();
@@ -210,14 +210,19 @@ export function controls(view:View, actions:Actions, signal:AbortSignal) {
   },{signal});
   document.addEventListener('fullscreenchange',update,{signal});
   const movement=(e:KeyboardEvent)=>e.code.startsWith('Shift')?'Shift':e.code;
-  window.addEventListener('keyup',e=>walk.key(movement(e),false),{signal});
+  window.addEventListener('keyup',e=>{
+    if(e.key.startsWith('Arrow'))view.arrow(e.key,false);
+    else if(!e.code.startsWith('Shift')||!e.shiftKey)walk.key(movement(e),false);
+  },{signal});
   window.addEventListener('keydown',e=>{
     if(e.metaKey||e.altKey||e.ctrlKey||!actions.visible())return;
     if(e.target===distance&&['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','PageUp','PageDown','Home','End'].includes(e.key))return;
     if(['KeyW','KeyA','KeyS','KeyD','Shift'].includes(movement(e))){
+      if(e.repeat&&!actions.stopped()){e.preventDefault();return}
       const k=movement(e);
       if(k==='Shift'){if(view.walking)walk.key(k,true);return}
       if(!view.walking||view.sight>=0)view.enter();
+      if(e.target===distance)canvas.focus({preventScroll:true});
       if(actions.stopped()){
         if(k==='KeyW'||k==='KeyS')walk.wheel((k==='KeyW'?1:-1)*(e.shiftKey?2.3:.55),true);
         else walk.side=clamp(walk.side+(k==='KeyA'?-.14:.14),-.84,.84);
@@ -232,18 +237,21 @@ export function controls(view:View, actions:Actions, signal:AbortSignal) {
       e.preventDefault();show();return;
     }
     const button=e.target instanceof HTMLButtonElement;
-    const turn:Record<string,[number,number]>={ArrowDown:[0,-.062],ArrowUp:[0,.062],ArrowLeft:[.089,0],ArrowRight:[-.089,0]};
-    if(e.key in turn){view.turn(...turn[e.key]);actions.changed()}
+    if(e.key.startsWith('Arrow')){
+      if(!e.repeat||actions.stopped()){view.arrow(e.key,true,actions.stopped());actions.changed()}
+    }
     else if(e.key==='='||e.key==='+'){view.scale(1.14);actions.changed()}
     else if(e.key==='-'){view.scale(1/1.14);actions.changed()}
     else if(/^[1-5]$/.test(e.key))actions.select(Number(e.key)-1);
     else if(button&&(e.key==='Enter'||e.key===' '))return;
     else if(e.repeat)return;
-    else switch(e.key.toLowerCase()){
+    // Korean input sources report Hangul here. Preserve the labelled keys.
+    else switch((/^Key[A-Z]$/.test(e.code)?e.code.slice(3):e.key).toLowerCase()){
       case ' ':play.click();break;
       case 'enter':actions.call(0,0);break;
       case 't':tour.click();break;
       case 'm':sound.click();break;
+      case 'n':get('music').click();break;
       case 'f':if(!expand.hidden)expand.click();break;
       case 'r':case 'home':seek(0);break;
       case 'end':seek(routeLength);break;

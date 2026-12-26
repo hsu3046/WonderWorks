@@ -2,6 +2,7 @@
 import {BufferGeometry, Float32BufferAttribute, Vector3 as V, CatmullRomCurve3, Mesh, DoubleSide,
   ShaderMaterial, type IUniform, type Object3D} from 'three';
 import {TAU, mix} from './land';
+import type {Piece} from './detail';
 
 export {V};
 export const up = new V(0,1,0);
@@ -14,6 +15,8 @@ export type Uniforms = Record<string,IUniform>;
 
 // Custom sweeps share one draw per surface. The two ends of a UV seam have equal normals.
 export class Batch {
+  readonly shapes:Piece[]=[];
+  constructor(private readonly partition=false){}
   private readonly p: number[] = [];
   private readonly n: number[] = [];
   private readonly uv: number[] = [];
@@ -31,6 +34,7 @@ export class Batch {
   }
   // Parallel transport avoids the twist a Frenet frame would put into a root at an inflection.
   tube(path: V[], radius: Width, tint: Tint, sides = 7, repeat = 1, lengthUV = 1, flatten = 1) {
+    if(this.partition)this.shapes.push({start:this.index.length,first:this.length,cols:sides,rows:path.length-1});
     let side = new V(1,0,0), distance = 0;
     const tangent = new V(), normal = new V(), pt = new V(), axis = new V();
     for (let j=0; j<path.length; j++) {
@@ -58,6 +62,7 @@ export class Batch {
   }
   // An optional warp cuts crags into the ellipsoid. For stones we rebuild normals after the warp.
   ellipsoid(centre: V, radii: V, tint: Tint, sides=8, rings=6, warp?: (n: V)=>number) {
+    if(this.partition)this.shapes.push({start:this.index.length,first:this.length,cols:sides,rows:rings});
     const normal=new V(), point=new V(), n=new V();
     for(let j=0;j<=rings;j++) {
       const v=j/rings, phi=(v-.5)*Math.PI;

@@ -78,6 +78,8 @@ export class View {
   private yaw=0;
   private pitch=0;
   private zoom=1;
+  private readonly arrows=new Set<string>();
+  private freeLook=false;
   private desired={yaw:0,pitch:0,zoom:1};
   readonly feature:V;
   constructor(feature:V){
@@ -104,12 +106,14 @@ export class View {
   }
   resume(){
     if(!this.walking||this.sight>=0)this.enter();
+    this.arrows.clear();this.freeLook=false;
     this.walk.resume();
     // Take the shorter path home after a full turn at the foot of the tree.
     this.yaw=Math.atan2(Math.sin(this.yaw),Math.cos(this.yaw));
     this.desired={yaw:0,pitch:0,zoom:1};
   }
   go(place:number,t:number,instant=false){
+    this.arrows.clear();this.freeLook=false;
     // Crossing from the footpath to a high lookout would cut straight through the limbs.
     this.sight=-1;
     if(this.walking){instant=true;this.walk.halt();this.walking=false}
@@ -123,6 +127,7 @@ export class View {
     if(instant)this.clear();
   }
   clear(){
+    this.arrows.clear();this.freeLook=false;
     this.yaw=this.pitch=0;this.zoom=1;
     this.desired={yaw:0,pitch:0,zoom:1};
   }
@@ -136,9 +141,20 @@ export class View {
     if(this.touring||this.start)this.manual=this.current;
     this.start=undefined;this.route=undefined;
   }
+  releaseKeys(){this.arrows.clear();this.walk.release()}
+  arrow(key:string,down:boolean,step=false){
+    if(!down){this.arrows.delete(key);return}
+    if(this.arrows.has(key))return;
+    if(!step)this.arrows.add(key);
+    // A short tap still registers, even between frames. Holding two arrows
+    // uses the simulation clock below and never depends on OS key repeat.
+    this.turn(key==='ArrowLeft'?.049:key==='ArrowRight'?-.049:0,
+      key==='ArrowUp'?.037:key==='ArrowDown'?-.037:0);
+  }
   turn(x:number,y:number){
     if(this.walking){
-      this.walk.halt();
+      this.walk.takeOver();
+      this.freeLook=this.sight<0;
       this.desired.yaw+=x;
       const d=this.current.subject.clone().sub(this.current.eye);
       const base=Math.atan2(d.y,Math.hypot(d.x,d.z));
@@ -150,11 +166,16 @@ export class View {
     this.desired.pitch=clamp(this.desired.pitch+y,-.63,.68);
   }
   scale(n:number){
-    if(this.walking)this.walk.halt();else this.stay();
+    if(this.walking)this.walk.takeOver();else this.stay();
     this.desired.zoom=clamp(this.desired.zoom*n,.79,2.57);
   }
   update(t:number,dt:number,reduced:boolean,shot?:Pose){
     const {camera}=this;
+    if(dt&&!shot&&this.arrows.size){
+      const held=(k:string)=>Number(this.arrows.has(k));
+      this.turn((held('ArrowLeft')-held('ArrowRight'))*dt*1.58,
+        (held('ArrowUp')-held('ArrowDown'))*dt*1.17);
+    }
     let target=this.manual??frame(this.place,this.feature,reduced?0:t,camera.aspect);
     if(this.route!==undefined){
       const trip=journey(t-this.route,this.feature,camera.aspect);
@@ -166,6 +187,14 @@ export class View {
       else target=bridge(this.start,target,u);
     }
     if(this.walking&&!shot)target=this.sight<0?this.walk.advance(dt,reduced,camera.aspect):lookout(this.sight,camera.aspect,t);
+    if(!shot&&this.walking&&this.freeLook){
+      // Keep the chosen direction in world space as the path changes course.
+      // The guide's glances resume when G is pressed.
+      const a=lookAngles(this.current),b=lookAngles(target);
+      const dx=a.yaw-b.yaw,dy=a.pitch-b.pitch;
+      this.desired.yaw+=dx;this.yaw+=dx;
+      this.desired.pitch+=dy;this.pitch+=dy;
+    }
     this.current=shot??target;
     const {eye,subject,wide}=this.current;
     const follow=reduced||dt===0?1:1-Math.exp(-dt*9.5);
@@ -182,5 +211,9 @@ export class View {
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
   }
+}
+function lookAngles({eye,subject}:Pose){
+  const x=eye.x-subject.x,z=eye.z-subject.z;
+  return {yaw:Math.atan2(x,z),pitch:Math.atan2(subject.y-eye.y,Math.hypot(x,z))};
 }
 const AXIS=new V(0,1,0);

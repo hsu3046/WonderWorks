@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
+import {pieces} from "./detail";
 // Old man's beard, the thin ice that forms along a drip line and the bead just below it.
 // Each cluster starts inside the supporting bark. Gravity determines its local vertical.
 import type {Scene} from 'three';
@@ -31,7 +32,7 @@ void main(){
 }`;
 
 export class Rime {
-  private readonly b=new Batch();
+  private readonly b=new Batch(true);
   private readonly rng=random(11376);
   tuft(p:V,scale:number,lichen=true){
     const {b,rng}=this;
@@ -63,6 +64,6 @@ export class Rime {
     }
   }
   build(scene:Scene,uniforms:Uniforms){
-    surface(scene,'Beard lichen · frozen sap',this.b.geometry(),uniforms,plain,wet);
+    pieces(surface(scene,'Beard lichen · frozen sap',this.b.geometry(),uniforms,plain,wet),this.b.shapes,34,6,25,false);
   }
 }

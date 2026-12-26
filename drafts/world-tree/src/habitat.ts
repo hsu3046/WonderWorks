@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc. (https://www.aib.vote)
-import {Vector3 as V} from 'three';
+import {CatmullRomCurve3,Vector3 as V} from 'three';
 import {denSites,ground,trailX} from './land.ts';
 
 // The contact point is shared by claw, snow ridge, twig and the endpoints of flights.
@@ -49,13 +49,25 @@ export function sideTwig({p,s,radius}:Eyrie){
   const q=p.clone().add(new V(s*1.17,.32+radius,.69));
   return q;
 }
-export function upperTwig({p,s}:Eyrie){
-  return p.clone().add(new V(s*1.72,.86,-.46));
+// Use the same curve for the branch mesh, the landing and the next foothold.
+// At k=4 the twig passes through the original roost. k increases towards its tip.
+export const twigRadius=(k:number)=>.065-.0035*k;
+export function upperFork({p,s}:Eyrie){
+  const c=p.clone().add(new V(s*1.72,.809,-.46));
+  return new CatmullRomCurve3([c.clone().add(new V(s*.38,-.074,-.085)),c,
+    c.clone().add(new V(-s*.36,.029,-.02)),c.clone().add(new V(-s*.72,-.004,-.13)),
+    c.clone().add(new V(-s*.96,.12,-.26))]).getPoints(16);
 }
+export function upperTwig(site:Eyrie,k=4){
+  const p=upperFork(site)[k];
+  p.y+=twigRadius(k)*.975;
+  return p;
+}
+const {larch,rowan}=eyries;
 export const residents=[
-  {kind:'bullfinch',p:upperTwig(eyries.larch),size:.226,yaw:-1.18},
-  {kind:'waxwing',p:upperTwig(eyries.larch).add(new V(-.373,.029,-.02)),size:.25,yaw:.28},
-  {kind:'raven',p:upperTwig(eyries.rowan),size:.61,yaw:.11},
+  {kind:'bullfinch',p:upperTwig(larch),next:upperTwig(larch,3),size:.226,yaw:-1.56},
+  {kind:'waxwing',p:upperTwig(larch,8),next:upperTwig(larch,10),size:.25,yaw:.28},
+  {kind:'raven',p:upperTwig(rowan),next:upperTwig(rowan,7),size:.61,yaw:.11},
 ] as const;
 export const tracks=creatures.filter(a=>a.name==='fox'||a.name==='hare');
 export const wildlifeSpace=(x:number,z:number,r:number)=>

@@ -11,6 +11,8 @@
 | `onFoot(metres, aspect, sway, side)` | 눈높이에 선 시점. `sway`는 걸을 때의 흔들림이며 `side`는 동서 방향 이동량이다. |
 | `lookout(index, aspect, time)` | 순서가 0부터 시작하는 아홉 관찰 지점. 검독수리 위치만 시간에 따라 변한다. |
 | `flock()` | 31마리 각각의 크기, 종, 움직임을 돌려준다. `at(time)`이 세계 좌표와 자세, 활공과 날갯짓, 발을 펴는 정도를 계산한다. |
+| `bound(i, time)`, `footwork(t, white)` | 다섯 토끼의 착지 위치와 도약, 두 사슴의 체중 이동과 발굽 위치 |
+| `Walk.key(code, down)`, `View.arrow(key, down, step)` | 이동과 시선의 누름 상태를 각각 관리한다. 방향키는 누르는 순간과 매 프레임의 방향 변화를 합친다. |
 | `View.enter(distance, play)`, `View.resume()` | 지정 지점으로 돌아오기와 자동 걷기 재개 |
 | `View.observe(i)`, `View.go(i, t)`, `View.run(t)` | 동물 관찰, 공중 시점 선택과 비행 전환 |
 
@@ -29,7 +31,7 @@
 | 130–2240 | 길 위 위치의 Z 좌표에 10을 곱한 값. 입구는 2240이고 끝은 130이다. |
 | 3000–3008 | 눈올빼미부터 흰 사슴까지 아홉 관찰 지점 |
 
-`window.listen(t)`은 연속 보행 프레임을 그린 직후에 읽는다. 시점의 바람, 개울, 나뭇가지, 발걸음 수와 근처 새의 상태가 담긴다. `scripts/render-effects.mjs`는 이 값을 초당 30개씩 읽는다.
+`window.listen(t)`은 연속 보행 프레임을 그린 직후에 읽는다. 짧은 편집본에서는 `window.listen(t, true)`를 쓴다. 시점의 Z 좌표와 바람, 개울, 나뭇가지, 발걸음 수, 산토끼 착지와 근처 새의 상태가 담긴다. `scripts/render-effects.mjs`는 이 값을 초당 30개씩 읽는다.
 
 ## 파일 형식
 
@@ -44,4 +46,4 @@
 | 법선 | Int8 | 3N바이트 |
 | 접선과 방향 부호 | Int8 | 4N바이트 |
 
-정점 위치는 정규화해 0.5를 곱한다. 접선의 네 번째 성분으로 반전된 UV 영역의 종법선 방향을 정한다. `scripts/bake-wildlife.mjs`는 이 작품에 쓰인 원본 4개에 맞춰져 있다.
+정점 위치는 정규화해 0.5를 곱한다. 접선의 네 번째 성분으로 반전된 UV 영역의 종법선 방향을 정한다. `scripts/bake-wildlife.mjs`는 기존 원본 네 개에 맞춰져 있다. 사슴은 `scripts/bake-stag.mjs`에서 압축을 해제하고 Y축을 중앙에 맞춰 저장한다. `hart.ts`가 그릴 때 Y축에 다시 0.5를 더한다.

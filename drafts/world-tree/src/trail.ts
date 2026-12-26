@@ -109,6 +109,8 @@ export class Walk {
   get end(){return this.distance>=routeLength-.001}
   get fraction(){return this.distance/routeLength}
   release(){this.held.clear()}
+  // Taking the reins from the guide must not lift a finger still on WASD.
+  takeOver(){if(this.auto){this.auto=false;this.target=this.distance}}
   halt(){this.auto=false;this.target=this.distance;this.release()}
   seek(m:number){
     this.halt();
@@ -129,7 +131,7 @@ export class Walk {
     if(k!=='Shift'&&!this.held.has(k)){
       this.auto=false;
       // Even a tap shorter than one render interval produces a small deliberate step.
-      const nudge=k==='KeyW'?.23:k==='KeyS'?-.23:0;
+      const nudge=k==='KeyW'&&!this.held.has('KeyS')?.23:k==='KeyS'&&!this.held.has('KeyW')?-.23:0;
       this.target=clamp(this.distance+nudge,0,routeLength);
     }
     this.held.add(k);

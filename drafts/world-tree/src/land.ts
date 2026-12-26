@@ -99,12 +99,12 @@ export const denSites=[
   [197.94,2.04,.47],[196.77,2.73,.44],[146.6,-1.64,.47],
   [73.17,1.94,.49],[71.81,2.53,.44],
 ] as const;
-export const deerSites=[[11.26,165.85,2.58,.92,0],[-1.55,33,.66,1.22,1]] as const;
+export const deerSites=[[11.91,166.76,3.17,.88,0],[-2.94,33,-.13,1.14,1]] as const;
 const pads=[...denSites.map(([z,dx,r])=>[trailX(z)+dx,z,r]),
   ...deerSites.map(([x,z,,size])=>[x,z,size*.91+.35])].map(([x,z,r])=>({x,z,r,y:snowpack(x,z)-.007}));
 export function ground(x:number,z:number){
   const y=snowpack(x,z);
-  if(x< -4||x>26||z<30||z>218)return y;
+  if(x< -5||x>26||z<30||z>218)return y;
   for(const p of pads){
     if(Math.abs(p.z-z)>p.r+.55)continue;
     const d=Math.hypot(p.z-z,p.x-x);

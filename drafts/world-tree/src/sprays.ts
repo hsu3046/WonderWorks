@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 // A winter adaptation of Mountain Fog's bent cards. Each spray has an arch, twist, a
 // windward face and a separate tip. Needles share a normal/AO atlas with the woodland.
-import {InstancedBufferAttribute, InstancedBufferGeometry, PlaneGeometry, type Object3D} from 'three';
+import {Box3,DoubleSide,InstancedBufferAttribute,InstancedBufferGeometry,Mesh,PlaneGeometry,ShaderMaterial,type Object3D} from 'three';
+import {cellKey,region} from './detail';
 import {air} from './light';
-import {surface, V, type Uniforms} from './model';
+import {V,type Uniforms} from './model';
 
 const vertex = air + /* glsl */`
 attribute vec4 origin,axis,span,colour;
@@ -45,13 +46,20 @@ varying vec3 vP,vAxis,vSpan,vLook;
 varying vec2 vLeaf,vUv;
 varying vec4 vData;
 void main(){
-  vec4 a=texture2D(tLeaf,vLeaf);
-  vec3 b=texture2D(tDetail,vLeaf).xyz;
-  float level=clamp(log2(1.+length(fwidth(vLeaf)*2048.))*.25,0.,1.);
+  vec2 dx=dFdx(vLeaf),dy=dFdy(vLeaf);
+  vec4 a=textureGrad(tLeaf,vLeaf,dx,dy);
+  float level=clamp(log2(1.+length((abs(dx)+abs(dy))*2048.))*.25,0.,1.);
   float cut=mix(.41,.21,level);
   if(a.a<cut)discard;
   if(uCasting){gl_FragColor=vec4(0.);return;}
   float kind=vData.w;
+  if(uReflection){
+    float m=smoothstep(.28,.76,a.g+.27*vData.z)*vData.y;
+    vec3 c=mix(vec3(.006,.022,.026),vec3(.11,.21,.31),m)*(.32+.7*vData.x);
+    c+=gold*.16*resin(vP);
+    gl_FragColor=vec4(fog(c,vP),1.);return;
+  }
+  vec3 b=textureGrad(tDetail,vLeaf,dx,dy).xyz;
   vec2 dv=b.xy*2.-1.;
   vec3 f=vLook*(gl_FrontFacing?1.:-1.);
   vec3 n=normalize(vAxis*dv.x+vSpan*dv.y+f*sqrt(max(.08,1.-dot(dv,dv))));
@@ -99,17 +107,64 @@ export class Sprays {
       new V(lean,height,lean*.34),0,0,light,1,Math.sin(a)*.6+.52,kind);
   }
   build(scene:Object3D, uniforms:Uniforms, name:string, segments=2, rows=2) {
-    const grid=new PlaneGeometry(1,1,segments,rows);
-    const geo=new InstancedBufferGeometry();
-    geo.index=grid.index;
-    for(const [key,attr] of Object.entries(grid.attributes)) geo.setAttribute(key,attr);
-    for(const [key,values] of Object.entries({origin:this.pos,axis:this.axis,span:this.span,colour:this.colour}))
-      geo.setAttribute(key,new InstancedBufferAttribute(Float32Array.from(values),4));
-    geo.instanceCount=this.count;
-    const mesh=surface(scene,name,geo,uniforms,vertex,pixel);
-    mesh.frustumCulled=false;
-    mesh.renderOrder=1;
-    grid.dispose();
-    return mesh;
+    const fir=segments>1;
+    const mat=new ShaderMaterial({uniforms,vertexShader:vertex,fragmentShader:pixel,side:DoubleSide});
+    // Corners, a centre and four half-edges share one vertex buffer. A far
+    // fan still has a bent midrib. Only minute silhouettes become two triangles.
+    const grid=new PlaneGeometry(1,1,fir?2:1,rows);
+    const full=grid.index!.count;
+    if(fir)grid.setIndex([...grid.index!.array,0,4,2,2,4,8,8,4,6,6,4,0,0,6,2,6,8,2]);
+    const bins=new Map<number,number[]>(),width=fir?(segments===3?58:70):(rows===1?2200:128);
+    const {pos,axis,span,colour}=this;
+    for(let n=0;n<this.count;n++){
+      const i=n*4;
+      const key=cellKey(pos[i],pos[i+1],pos[i+2],width);
+      let bin=bins.get(key);
+      if(!bin){bin=[];bins.set(key,bin)}
+      bin.push(i);
+    }
+    const point=new V();
+    let part=0;
+    for(const group of bins.values()){
+      const geo=new InstancedBufferGeometry();
+      const bounds=new Box3();
+      geo.index=grid.index;
+      geo.setAttribute('position',grid.attributes.position);
+      geo.setAttribute('uv',grid.attributes.uv);
+      for(const [key,values] of Object.entries({origin:pos,axis,span,colour})){
+        const array=new Float32Array(group.length*4);
+        let j=0;
+        for(const i of group)for(let k=i;k<i+4;k++)array[j++]=values[k];
+        geo.setAttribute(key,new InstancedBufferAttribute(array,4));
+      }
+      let total=0;
+      for(const i of group){
+        const bend=colour[i+3]<2;
+        // Wind displacement plus the arch and the full, sagging side span.
+        for(let c=0;c<4;c++){
+          const s=c%2,t=(c>>1)-.5,u=bend?s:t,v=bend?t:s;
+          point.set(pos[i]+axis[i]*u+span[i]*v,pos[i+1]+axis[i+1]*u+span[i+1]*v,
+            pos[i+2]+axis[i+2]*u+span[i+2]*v);
+          bounds.expandByPoint(point);
+          if(bend){bounds.min.y=Math.min(bounds.min.y,point.y-span[i+3]*.25);
+            bounds.max.y=Math.max(bounds.max.y,point.y+axis[i+3])}
+        }
+        total+=Math.hypot(axis[i],axis[i+1],axis[i+2]);
+      }
+      geo.instanceCount=group.length;
+      geo.setDrawRange(0,full);
+      const mesh=new Mesh(geo,mat);
+      mesh.name=part?name+' #'+part:name;part++;
+      mesh.renderOrder=1;
+      scene.add(mesh);
+      const mean=total/group.length;
+      if(!fir&&colour[group[0]+3]>=4)mesh.layers.set(1);
+      region(mesh,bounds.expandByScalar(1.7),0,!fir?undefined:(pixels,mirror)=>{
+        const size=pixels*mean;
+        if(mirror||size<6.4)geo.setDrawRange(full+12,6);
+        else if(size<31)geo.setDrawRange(full,12);
+        else geo.setDrawRange(0,full);
+      });
+    }
   }
 }

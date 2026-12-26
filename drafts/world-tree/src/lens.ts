@@ -63,6 +63,7 @@ void main(){
 const develop=/* glsl */`
 uniform sampler2D plate,fine,medium,wide,airlight,imageZ;
 uniform vec2 focus;
+uniform int taps;
 uniform mat4 inverseLens;
 float atDepth(vec2 p){
   float d=texture2D(imageZ,p).r*2.-1.;
@@ -75,16 +76,19 @@ vec3 bokeh(vec2 p) {
   if(focus.y<.005)return c;
   float d=atDepth(p);
   float radius=clamp(1.-focus.x/d,0.,1.)*focus.y;
-  if(radius<.055)return c;
+  if(radius<.077)return c;
+  // The star lens has a disc of only two pixels. A macro photograph
+  // still gets the entire aperture when there are larger discs to fill.
+  int count=min(taps,radius<.28?9:radius<.51?17:32);
   vec2 pixel=1./vec2(textureSize(plate,0));
   // Scramble the sampling angle in screen space. A bright firefly then fills its
   // defocus disc rather than resolving into a rosette of individual aperture taps.
   float angle=fract(dot(gl_FragCoord.xy,vec2(.75487766,.56984029)))*6.2831853;
   vec2 offset=vec2(cos(angle),sin(angle));
   float weight=1.;
-  for(int i=0;i<32;i++){
+  for(int i=0;i<count;i++){
     offset=mat2(-.737369,.67549,-.67549,-.737369)*offset;
-    vec2 sampleAt=p+offset*sqrt(float(i)+.5)*radius*pixel*1.65;
+    vec2 sampleAt=p+offset*sqrt(float(i)+.5)*radius*pixel*(9.334/sqrt(float(count)));
     float w=smoothstep(.94,1.15,atDepth(sampleAt)/focus.x);
     vec3 a=texture2D(plate,sampleAt).rgb;
     w*=1.+min(2.,max(a.r,max(a.g,a.b))*3.);
@@ -130,17 +134,23 @@ export function darkroom(renderer:WebGLRenderer,scene:Scene,camera:PerspectiveCa
   const shrink=pass(prefilter,{source,texel,threshold});
   const blur=pass(diffuse,{source,delta});
   const focus={value:new Vector2(10,0)};
-  const print=pass(develop,{focus,imageZ:{value:frame.depthTexture},inverseLens:{value:camera.projectionMatrixInverse},plate:{value:frame.texture},fine:{value:lenses[0].a.texture},medium:{value:lenses[1].a.texture},
+  const taps={value:32};
+  const print=pass(develop,{focus,taps,imageZ:{value:frame.depthTexture},inverseLens:{value:camera.projectionMatrixInverse},plate:{value:frame.texture},fine:{value:lenses[0].a.texture},medium:{value:lenses[1].a.texture},
     wide:{value:lenses[2].a.texture},airlight:{value:mist.texture}});
   function draw(mesh:typeof blur,target:WebGLRenderTarget|null) {
     renderer.setRenderTarget(target);renderer.render(mesh,ortho);
   }
-  function resize(){
+  function resize(scale:number){
     const {x,y}=renderer.getDrawingBufferSize(light.pixels.value);
-    frame.samples=innerWidth>680&&samples>0?Math.min(4,samples):0;
+    const compact=innerWidth<=680,lightweight=scale<.82;
+    taps.value=lightweight?12:compact||scale<.95?20:32;
+    const aa=!compact&&!lightweight&&samples>0?Math.min(4,samples):0;
+    if(aa!==frame.samples)frame.dispose();
+    frame.samples=aa;
     frame.setSize(x,y);
     if(frame.depthTexture){frame.depthTexture.minFilter=NearestFilter;frame.depthTexture.magFilter=NearestFilter;}
-    mist.setSize(Math.ceil(x/3),Math.ceil(y/3));
+    const divisor=lightweight?4:3;
+    mist.setSize(Math.ceil(x/divisor),Math.ceil(y/divisor));
     for(const {a,b,scale} of lenses)for(const t of [a,b])t.setSize(Math.ceil(x/scale),Math.ceil(y/scale));
   }
   function render(){

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
+import {pieces} from "./detail";
 // Winter berries echo the material of the rowan carvings. Dwarf spruces hold snow
 // along the upper spine of each spray, with dry bent grasses between them.
 import type {Scene} from 'three';
@@ -36,7 +37,7 @@ void main(){
 }`;
 
 export function wintergreen(scene:Scene,uniforms:Uniforms,sprays:Sprays,lights:Glow,pools:Pool[]){
-  const b=new Batch(),rand=random(579);
+  const b=new Batch(true),rand=random(579);
   const bark=[0,0,.92] as const;
   function leaf(p:V,a:number,h:number){
     const middle=offset(p,a,h*.53,h*.36);
@@ -139,5 +140,5 @@ export function wintergreen(scene:Scene,uniforms:Uniforms,sprays:Sprays,lights:G
     else reed(p,h);
     if(i%15===0)lights.add(offset(p,1.72,.47,rand(.49,1.8)),.38,honey,3.2,.18);
   }
-  surface(scene,'Wintergreen · berries and ice',b.geometry(),uniforms,plain,frost);
+  pieces(surface(scene,'Wintergreen · berries and ice',b.geometry(),uniforms,plain,frost),b.shapes,37,7,23,false);
 }

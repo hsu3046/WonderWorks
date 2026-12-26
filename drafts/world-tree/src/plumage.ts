@@ -20,13 +20,13 @@ const colours={
 
 // Two sets of positions on one indexed surface. Every primary ends at its own outer
 // digit. At rest, the same feathers lie back along the bird's flank, towards its tail.
-export function plumage(kind:Species){
+export function plumage(kind:Species,distant=false){
   const b=new Batch(),bone:number[]=[],rest:number[]=[];
   const [back,chest,cap,nape,pin,bar,rump]=colours[kind];
   const hawk=kind==='eagle',corvid=kind==='raven',crest=kind==='waxwing',large=hawk||corvid;
   const span=corvid?1.15:.96;
   const shape=(x:number,y:number,z:number,w:number,h:number,d:number,shade:Tint,sides=9,rings=7)=>{
-    b.ellipsoid(new V(x,y,z),new V(w,h,d),shade,sides,rings);
+    b.ellipsoid(new V(x,y,z),new V(w,h,d),shade,distant?6:sides,distant?4:rings);
   };
   function section(id:number){
     while(bone.length<b.length){bone.push(id);rest.push(0,0,0)}
@@ -35,6 +35,7 @@ export function plumage(kind:Species){
   // Their tiny tapered tips break up the silhouette and share the motion of the head.
   const rng=random(1874);
   function down(centre:V,radii:V,shade:number,count:number,head=false){
+    if(distant)return;
     for(let j=0;j<count;j++){
       const k=rng(-.999,.999),r=Math.sqrt(1-k*k),a=rng(0,TAU);
       const local=new V(Math.cos(a)*r,k,Math.sin(a)*r);
@@ -66,7 +67,7 @@ export function plumage(kind:Species){
   const neck=hawk?0x68452c:nape;
   shape(0,throat.y,throat.z,collar.x,collar.y,collar.z,rgb(neck),18,12);
   down(throat,collar,neck,370);
-  if(corvid){
+  if(corvid&&!distant){
     // Lance-shaped throat hackles overlap the upper breast.
     for(let i=0;i<59;i++){
       const x=rng(-.09,.09),z=.345-.52*Math.abs(x)+rng(-.008,.006);
@@ -84,16 +85,14 @@ export function plumage(kind:Species){
     down(new V(0,.109,.253),new V(.137,.096,.129),nape,389,true);
     if(crest){
       shape(0,.109,.331,.078,.068,.055,black);
-      for(let i=-9;i<=9;i++){
+      for(let i=-9;i<=9;i+=distant?6:1){
         const x=i*.009;
         b.branch([new V(x,.245,.245),new V(x,.299,.15),new V(x*.39,.352-i*i*.00088+rng(-.008,.008),-.002+rng(-.049,.014))],
           .029,.001,rgb(cap,rng(.61,1.15)),5);
       }
-      for(const s of [-1,1]){
-        b.tube([new V(.054*s,.179,.366),new V(.124*s,.187,.299),new V(.147*s,.195,.229),
-          new V(.112*s,.22,.119)],t=>.024*(1-t**3)+.001,black,12,1,1,.74);
-        b.branch([new V(.11*s,.216,.307),new V(.134*s,.226,.237),new V(.122*s,.243,.175)],.009,.003,rgb(0xe2c7a6),6);
-      }
+      // The eye stripe is pigment on the crown feathers. Keep the bill and
+      // the glints in their own section so the mask never covers the eyes.
+      section(5);
     }
   }
   const bill=corvid?.618:crest?.462:.453;
@@ -121,7 +120,8 @@ export function plumage(kind:Species){
       b.branch([new V(.111*s,.232,.248),new V(.095*s,.226,.316),
         new V(.049*s,.213,.369)],.024,.013,rgb(0xab763a),8);
     }
-    const x=s*(radius*(crest?.975:.824));
+    if(distant)continue;
+    const x=s*radius*.824;
     shape(x,.196,.302,.025,.025,.022,hawk?rgb(0xe4a735):corvid?rgb(0x342921):rgb(0x7a673d),8,5);
     shape(x+s*.009,.198,.305,.02,.02,.019,bead,8,5);
     shape(x+s*.023,.209,.314,.004,.004,.004,shine,6,4);
@@ -133,6 +133,7 @@ export function plumage(kind:Species){
     const foot=new V(x,-.291,hawk?.002:.047);
     const leg=hawk?rgb(0xc98a38):corvid?rgb(0x161824):rgb(0x574434);
     b.branch([new V(x,-.105,.01),new V(x,-.204,-.036),foot],.024,scale,leg);
+    if(distant)continue;
     for(const side of [-1,0,1,2]){
       const t=side===2?0:side;
       const z=side===2?-.048:hawk?.046:.118;
@@ -162,8 +163,9 @@ export function plumage(kind:Species){
         const finger=layer===0&&x1>1.05, primary=layer===0;
         const hue=primary?finger?0x493834:0x665049:layer===1?0x533829:0x614635;
         const irregular=1+.109*Math.sin(k*25.98)+.046*Math.cos(k*3.61);
-        for(let j=0;j<=15;j++){
-          const t=j/15;
+        const subdivisions=distant?3:15;
+        for(let j=0;j<=subdivisions;j++){
+          const t=j/subdivisions;
           const curve=(finger?.046:.015)*Math.sin(t*Math.PI);
           const width=w*(1-.15*t*t-.76*t**10)*(1-(finger?.45:0)*Math.max(0,Math.min(1,(t-.47)*3.48)));
           const shaft=x0+dx*t,reach=z0+dz*t+curve;
@@ -193,6 +195,7 @@ export function plumage(kind:Species){
         const base=.832+i*.024;
         quill(base,leading(base)-.188+.019*i,x,z,.094,i+12,0);
       }
+      if(distant)continue;
       for(const layer of [-2,-1,1,2]){
         const count=Math.abs(layer)===2?28:19;
         for(let k=0;k<count;k++){
@@ -225,8 +228,9 @@ export function plumage(kind:Species){
         const u=(j+.5)/count;
         const outer=u>.55;
         const extent=depth*(1-.049*Math.sin(j*12.2)-.108*u**5);
-        for(let k=0;k<=7;k++){
-          const f=k/7;
+        const steps=distant?3:7;
+        for(let k=0;k<=steps;k++){
+          const f=k/steps;
           const sweep=f*(.11+.043*layer)*u**2;
           const centre=u*(.84+.16*f)+sweep;
           const width=(.92-.61*f**9)/count;
@@ -243,7 +247,8 @@ export function plumage(kind:Species){
         }
       }
     }
-    row(16,1,0);row(13,.61,1);row(10,.37,2);
+    row(distant?9:16,1,0);
+    if(!distant){row(13,.61,1);row(10,.37,2)}
   }
   const g=b.geometry();
   // In a glide the nape lies low, almost continuous with the line of the back.

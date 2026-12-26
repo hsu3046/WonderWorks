@@ -10,13 +10,18 @@ const root=resolve(process.argv[2]||'public');
 const run=(file,argv)=>execFileSync(file,argv,{encoding:'utf8',maxBuffer:4*1024*1024});
 const probe=path=>JSON.parse(run('ffprobe',['-v','error','-of','json','-show_streams',path])).streams;
 const films=[];
-if(process.argv.includes('--walk')){
+if(process.argv.includes('--wildlife')){
+  films.push(['The-World-Tree-Wildlife.mp4',1920,1080,54,true]);
+}else if(process.argv.includes('--walk')){
   films.push(['The-World-Tree-Walk.mp4',1920,1080,fullDuration,true]);
 }else{
   const poster=probe(resolve(root,'world-tree.jpg'))[0];
   assert.deepEqual([poster.width,poster.height,poster.codec_name],[1200,800,'mjpeg']);
   films.push(['world-tree.mp4',1200,800,30,false]);
-  if(process.argv.includes('--master'))films.push(['The-World-Tree-2400x1600.mp4',2400,1600,30,false]);
+  if(process.argv.includes('--master')){
+    films.push(['The-World-Tree-2400x1600.mp4',2400,1600,30,false]);
+    films.push(['The-World-Tree-First-Star.mp4',2400,1600,30,true]);
+  }
 }
 for(const [name,w,h,seconds,withSound] of films){
   const path=resolve(root,name);

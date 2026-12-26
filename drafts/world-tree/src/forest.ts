@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
+import {pieces} from "./detail";
 import {nursery,veil} from './nursery';
 import {shelters,wildlifeSpace} from './habitat';
 import type {Scene} from 'three';
@@ -18,7 +19,7 @@ void main(){
   float fleck=windNoise(vP.xz*2.5+vP.y);
   float exposed=moonlight(vP+N*.13);
   vec3 c=(base*vec3(.84,.89,.95)+vec3(.006,.006,.011))*(vec3(.094,.132,.19)*vTint.x
-    +silver*exposed*(.15+.96*max(dot(uMoon,n),0.)) + gold*(2.6*resin(vP)+pulse(vP)));
+    +silver*exposed*(.15+.96*max(dot(uMoon,n),0.)) + gold*((2.6-1.6*smoothstep(88.,148.,vP.y))*resin(vP)+pulse(vP)));
   float moss=smoothstep(.58,.82,fleck*.47+windNoise(vP.xz*.6+vP.y*.35)*.54+N.y*.10);
   c=mix(c,c*vec3(.54,1.19,.87),moss);
   float heart=(1.-smoothstep(9.,16.,length(vP.xz)))*(1.-smoothstep(12.,28.,vP.y));
@@ -31,7 +32,7 @@ void main(){
 }`;
 
 export interface Limb {anchor:V; a:number; size:number; order:number}
-export interface Grove {layers:Limb[][]; feature:Limb; inside:V[][]; stats:Record<string,number>}
+export interface Grove {layers:Limb[][]; feature:Limb; inside:V[][]; eaves:V[][]; stats:Record<string,number>}
 
 // Some roots grow under the bank. Others become arches of their own with smaller curling
 // roots wrapped round them. The bark varies both round the stem and along its length.
@@ -39,8 +40,9 @@ function elder(wood:Batch,rng:Random,x:number,z:number,h:number,w:number,hero:bo
   const py=ground(x,z)-1;
   const angle=rng(0,TAU),bend=hero?1.1:h*.044;
   const trunk=(t:number)=>new V(x+bend*(Math.sin(t*8+angle)-Math.sin(angle))*t,
-    py+h*t,z+bend*Math.sin(t*7)*t);
-  const girth=(t:number)=>w*(.937*Math.pow(1-t,.86)+.008+.51*Math.exp(-19*t));
+    py+h*t,z+bend*Math.sin(t*7)*t-(hero?smooth(.43,1,t)*1.11:0));
+  const girth=(t:number)=>w*(.937*Math.pow(1-t,.86)+.008+.51*Math.exp(-19*t))
+    *(hero?1+.046*Math.sin(21*t)+.024*Math.cos(55*t)+.015*Math.sin(97*t):1);
   const stem=Array.from({length:hero?65:33},(_,i)=>trunk(i/(hero?64:32)));
   wood.tube(stem,(t,a)=>girth(t)*(1+.061*Math.sin(8*a-15*t)+.037*Math.cos(13*a+10*t)+.11*Math.sin(4*a+t*4)),[.96,.86,0],
     hero?68:38,Math.round(w*1.85),.22);
@@ -109,22 +111,81 @@ function elder(wood:Batch,rng:Random,x:number,z:number,h:number,w:number,hero:bo
 
 const across=(a:number,w:number,slope:number)=>polar(a+Math.PI/2,w*Math.cos(slope),w*Math.sin(slope));
 
-// On the south side, leaders fork around an old lightning gap. Sun-star to root
-// line, in metres. This shapes the actual growth, including the moon-shadow plate.
+// A narrow cone of open air above the spring. Its aperture falls with
+// altitude: large, old limbs can cross in FRONT of it, young shoots behind it.
+// Keep the actual ray to the star clear, not a vertical wedge of the crown.
+function shaft(y:number) {
+  const u=smooth(18,154,y);
+  const depth=(158.6-y)/151.8;
+  const radius=.42+6.63*Math.max(0,depth)**1.12+.27*(1-u)*Math.sin(y*.45);
+  return {x:1.8*depth,z:13*depth+.4+1.13*depth,r:radius};
+}
 function gap(p:V){
-  const t=(p.y-6.8)/151.8;
-  const dx=p.x-1.8*(1-t),dz=p.z-(13-11.45*t);
-  const radius=7.42-5.47*t+.63*Math.sin(p.y*.54+dx*.47)+.69*Math.cos(dz*1.15-dx*.4);
-  return Math.hypot(dx,dz)-radius;
+  const {x,z,r}=shaft(p.y);
+  return Math.hypot(p.x-x,p.z-z)-r;
 }
 class Canopy extends Sprays {
   override add(p:V,end:V,side:V,arch:number,sag:number,open:number,snow:number,seed:number,kind:number){
-    if(Math.abs(p.x)<27&&p.z> -8&&p.z<35){
-      const spread=side.length()*.24-1.35*seed;
-      if(gap(p)<spread||gap(end)<spread||gap(p.clone().lerp(end,.53))<spread)return;
+    if(Math.abs(p.x)<26&&p.z> -8&&p.z<34){
+      const d=shaft(p.y),dx=end.x-p.x,dz=end.z-p.z;
+      const t=Math.max(0,Math.min(1,((d.x-p.x)*dx+(d.z-p.z)*dz)/(dx*dx+dz*dz+.0001)));
+      const q=p.clone().lerp(end,t);
+      const lip=(.42+.11*seed)*Math.hypot(side.x,side.z);
+      if(gap(q)<lip)return;
     }
     super.add(p,end,side,arch,sag,open,snow,seed,kind);
   }
+}
+
+// Snow pulls the lower fans down. Newer tips at the summit sweep upwards.
+// The inner forks travel around the little skylight, then branch across it.
+// Draw them from a separate seed so they don't move the carved ornaments.
+function leaderFans(wood:Batch,needles:Sprays,trunk:(t:number)=>V,eaves:V[][]) {
+  const rng=random(313493);
+  let count=0;
+  for(let y=23.4;y<154;y+=rng(.61,1.26)*mix(3.91,.49,smooth(68,156,y))){
+    const high=smooth(70,152,y),r=crown(y),slot=shaft(y);
+    const side=count++%2?1:-1;
+    const p=trunk((y-4.7)/149.3);
+    const h=Math.max(.86,r*rng(.56,.92)),dip=h*mix(rng(.09,.24),rng(-.29,.06),high);
+    const target=rng(-.42,.37);
+    // The elbow grows to one side of the light well. The outer branches
+    // can then hang across one another when seen from the brook.
+    const elbow=slot.x+side*slot.r*rng(1.39,1.76);
+    const knee=new V(elbow,y-dip*.15,slot.z);
+    const shoulder=p.clone().lerp(knee,.53);shoulder.x+=side*slot.r*.43;
+    const middle=new V(elbow*.84+target*h*.13,y-dip*.57,
+      Math.max(h*.69,slot.z+slot.r*1.46));
+    const tip=new V(target*h+p.x*.52,y-dip+h*rng(.015,.14),Math.max(h,middle.z*1.14));
+    const spine=spline([p,shoulder,knee,middle,tip],12);
+    const thick=Math.max(.022,h*.014);
+    if(y<76)eaves.push(spine.slice(3,9).map((p,k)=>offset(p,0,0,-thick*(.72-.071*k))));
+    wood.tube(spine,t=>thick*(.08+(1-t)**1.25),[.69,1,0],5,1,.43);
+    for(let j=3;j<=12;j++){
+      const origin=spine[j],u=j/12;
+      const shade=.41+.51*u;
+      for(let s=-1;s<=1;s+=2){
+        const a=s*rng(.54,1.38)+(target-.1)*u;
+        const L=h*(.155+.198*(1-u))*rng(.71,1.42)+.12;
+        const fall=L*mix(rng(-.83,-.25),rng(-.23,.49),high);
+        const end=offset(origin,a,L,fall);
+        const mid=offset(origin,a+s*.08,L*.52,fall*.4+L*.1);
+        if(j%3===2&&gap(mid)>thick&&gap(end)>thick)
+          wood.branch([origin,mid,end],thick*.36,.012,[.66,1,0],4);
+        needles.add(origin,end,across(a,L*rng(.72,1.),rng(-.55,.54)),L*.116,L*.54,shade,.89,rng(),j%2);
+        for(let k=0;k<4;k++){
+          const q=(k+.57)/4;
+          const base=origin.clone().lerp(end,q);base.y+=L*.46*q*(1-q);
+          const b=a+(k%2?.64:-.89)*s+rng(-.36,.36);
+          const len=L*rng(.47,.83)*(1-q*.39);
+          const last=offset(base,b,len,len*(rng(-1.08,-.31)+high*.65));
+          needles.add(base,last,across(b,len*.84,rng(-.77,.87)),len*.13,len*.21,
+            shade*rng(.86,1.17),rng(.53,.94),rng(),k%2);
+        }
+      }
+    }
+  }
+  return count;
 }
 
 function worldTree(wood:Batch,sprays:Sprays,rng:Random,rime:Rime) {
@@ -145,9 +206,10 @@ function worldTree(wood:Batch,sprays:Sprays,rng:Random,rime:Rime) {
       start.y+=rng(-1,1)*(1-f*.6);
       const load=mix(.26,.02,f)+rng(-.075,.048);
       const tip=rng(.11,.21)+.32*f*f;
-      const line=new V(1.8*(1-height/159),height,13-11.45*(height-6.8)/151.8).sub(start);
+      const skylight=shaft(height);
+      const line=new V(skylight.x,height,skylight.z).sub(start);
       const delta=a-Math.atan2(line.x,line.z),side=Math.atan2(Math.sin(delta),Math.cos(delta));
-      const turn=Math.sign(side)*(.89+.18*f)*Math.max(0,1-Math.abs(side)/1.78);
+      const turn=Math.sign(side)*(1.18+.11*Math.sin(3*k+j))*(1-.22*smooth(95,152,height))*Math.max(0,1-Math.abs(side)/1.78);
       const bow=(t:number)=>{
         const angle=a+sign*(t-.5)+.022*Math.sin(t*8+j)+turn*(1-smooth(line.length()+1,line.length()+17,radius*t));
         const y=radius*(tip*t**4 - load*Math.pow(t,1.24) + .028*Math.sin(6.28*t));
@@ -221,7 +283,9 @@ function worldTree(wood:Batch,sprays:Sprays,rng:Random,rime:Rime) {
     sprays.add(p,offset(p,a,h*rng(.64,1.4),h*rng(-.15,1.25)),across(a,h*.88,rng(-.7,.7)),h*.19,h*.28,.95,.91,rng(),j%2);
   }
   if(!feature) throw Error('Missing the near branch');
-  return {layers,feature,inside};
+  const eaves:V[][]=[];
+  const leaders=leaderFans(wood,sprays,trunk,eaves);
+  return {layers,feature,inside,leaders,eaves};
 }
 function strengthAt(t:number){return .45+t*.55}
 
@@ -256,7 +320,7 @@ function fir(wood:Batch, sprays:Sprays, rng:Random, x:number, z:number, h:number
 }
 
 export function plantForest(scene:Scene,uniforms:Uniforms):Grove {
-  const wood=new Batch(), limb=new Canopy(), front=new Sprays(), back=new Sprays();
+  const wood=new Batch(true), limb=new Canopy(), front=new Sprays(), back=new Sprays();
   const rng=random(121225);
   const rime=new Rime();
   const hero=worldTree(wood,limb,rng,rime);
@@ -317,10 +381,10 @@ export function plantForest(scene:Scene,uniforms:Uniforms):Grove {
       back.upright(base,h*1.18,wide,a+i*Math.PI/2,2+j%2,rng(.67,1.15),Math.cos(a)*h*.03);
     distant++;
   }
-  surface(scene,'Spiral grain · heartwood and roots',wood.geometry(),uniforms,plain,bark);
+  pieces(surface(scene,'Spiral grain · heartwood and roots',wood.geometry(),uniforms,plain,bark),wood.shapes,54,0,12);
   limb.build(scene,uniforms,'World tree · pendent branchlets',3,2);
   front.build(scene,uniforms,'Grove · rims and saplings');
   back.build(scene,uniforms,'Northern ridge',1,1);
   return {...hero,stats:{trunks:trees.length+1+veil.length+shelters.length,distant,whorls:hero.layers.length,
-    boughs:hero.layers.flat().length,sprays:limb.count+front.count}};
+    boughs:hero.layers.flat().length+hero.leaders,sprays:limb.count+front.count}};
 }

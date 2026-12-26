@@ -3,7 +3,7 @@
 // corresponding foot sockets in habitat.ts. Bring a cut end out beyond the claws.
 import {Batch,V,offset,polar,spline} from './model';
 import {ground,mix,random,TAU,verge,type Random} from './land';
-import {shelters,sideTwig,upperTwig,type Eyrie,wildlifeSpace} from './habitat';
+import {shelters,sideTwig,upperFork,twigRadius,type Eyrie,wildlifeSpace} from './habitat';
 import type {Sprays} from './sprays';
 import type {Rime} from './rime';
 
@@ -38,11 +38,9 @@ function fork(wood:Batch,sprays:Sprays,rime:Rime,rng:Random,{trunk,p,radius:r,s}
   wood.branch(spline([path[7],path[7].clone().add(new V(.116*s,.04,.32)),stem,
     stem.clone().add(new V(-.29*s,.018,.023)),stem.clone().add(new V(-.52*s,.19,-.16))],14),
     .064,.011,[.92,1,0],7);
-  const upper=upperTwig({trunk,p,radius:r,s}).add(new V(0,-.037,0));
-  wood.branch(spline([path[5],upper.clone().add(new V(s*.38,-.074,-.085)),upper,
-    upper.clone().add(new V(-s*.36,.029,-.02)),upper.clone().add(new V(-s*.72,-.004,-.13)),
-    upper.clone().add(new V(-s*.96,.12,-.26))],11),
-    .079,.009,[.96,1,0],7);
+  const upper=upperFork({trunk,p,radius:r,s});
+  const neck=spline([path[5],path[5].clone().lerp(upper[0],.72).add(new V(0,-.12,-.025)),upper[0]],6);
+  wood.tube([...neck.slice(0,-1),...upper],t=>twigRadius(22*t-6),[.96,1,0],10);
   for(const i of [6,9,20]){
     const v=path[i],a=rng(2.7,3.49)*s;
     const tip=offset(v,a,rng(.37,.81),rng(.09,.53));

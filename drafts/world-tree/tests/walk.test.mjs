@@ -57,6 +57,37 @@ test('steps track distance, stopping and seeking never replay missed steps',()=>
   w.wheel(1e5,true);assert.ok(w.end);
   w.wheel(-1e5,true);close(w.distance,0);
 });
+test('walking, running, strafing and looking stay independent at 24–120 Hz',()=>{
+  for(const fps of [24,60,120]){
+    const view=new View(new V());
+    view.size(1.6);view.enter(45);view.update(0,0,false);
+    const {walk,camera}=view;
+    const yaw=camera.rotation.y,pitch=camera.rotation.x;
+    walk.key('KeyW',true);walk.key('Shift',true);walk.key('KeyD',true);
+    view.arrow('ArrowLeft',true);view.arrow('ArrowUp',true);
+    for(let i=0;i<fps/2;i++){
+      if(i%4===0)view.arrow('ArrowLeft',true);
+      view.update(i/fps,1/fps,false);
+    }
+    close(walk.distance,45+pace*2.35*.5);close(walk.side,.625);
+    assert.ok(camera.rotation.y-yaw>.65&&camera.rotation.x-pitch>.46);
+    view.arrow('ArrowLeft',false);view.arrow('ArrowUp',false);
+    walk.key('KeyD',false);walk.key('Shift',false);
+    view.turn(-.21,.1);view.scale(1.3);
+    for(let i=0;i<fps;i++)view.update(i/fps,1/fps,false);
+    close(walk.distance,45+pace*2.175);
+    close(camera.rotation.y-yaw,.049+.79-.21,.001);
+    close(camera.rotation.x-pitch,.037+.585+.1,.001);
+    view.arrow('ArrowRight',true);view.releaseKeys();
+    view.update(2,0,false);
+    const stop=camera.rotation.y;
+    for(let i=0;i<fps;i++)view.update(2+i/fps,1/fps,false);
+    close(walk.distance,45+pace*2.175);close(camera.rotation.y,stop);
+    view.arrow('ArrowRight',true);walk.key('KeyS',true);
+    for(let i=0;i<fps;i++)view.update(3+i/fps,1/fps,false);
+    close(walk.distance,45+pace*1.175);assert.ok(camera.rotation.y<stop-1.4);
+  }
+});
 test('all nine wildlife stops are on the trail, and a full turn cannot lift the hiker',()=>{
   const view=new View(new V(-3,29,60));
   for(const aspect of [390/844,16/9]){
@@ -121,7 +152,7 @@ test('flocks occupy separate perches and the nine shuttles both take flight and 
 });
 test('animal binaries contain indexed meshes with paired colour and normal maps',async()=>{
   const read=name=>readFile(new URL('../public/animals/'+name,import.meta.url));
-  for(const [name,triangles] of Object.entries({owl:17750,fox:23912,hare:17614,squirrel:17014})){
+  for(const [name,triangles] of Object.entries({owl:17750,fox:23912,hare:17614,squirrel:17014,stag:31186})){
     const bin=await read(name+'.bin');
     assert.equal(bin.readUInt32LE(),0x31574146);
     const n=bin.readUInt32LE(4),indices=bin.readUInt32LE(8);

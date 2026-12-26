@@ -25,6 +25,17 @@ async function load({mobile=false,reduce=false,mode='',js=true}={}){
     const orig=WebGL2RenderingContext.prototype.drawElements;
     window.calls=0;
     WebGL2RenderingContext.prototype.drawElements=function(...args){window.calls++;return orig.apply(this,args)};
+    const source=AudioBufferSourceNode.prototype.start;
+    window.stems=[];
+    const connect=AudioBufferSourceNode.prototype.connect;
+    AudioBufferSourceNode.prototype.connect=function(...args){
+      if(this.buffer?.duration>143)window.songLevel=args[0].gain;
+      return connect.apply(this,args);
+    };
+    AudioBufferSourceNode.prototype.start=function(...args){
+      if(this.buffer)window.stems.push([this.buffer.duration,this.loop,this.loopStart,this.loopEnd,args[1]]);
+      return source.apply(this,args);
+    };
     const compressor=AudioContext.prototype.createDynamicsCompressor;
     AudioContext.prototype.createDynamicsCompressor=function(){
       const last=compressor.call(this);
@@ -83,7 +94,16 @@ async function live(){
   await wait(470);
   const [active,level]=await state();
   assert.equal(active,'running');assert.ok(level>.001&&level<.98);
-  await p.mouse.click(590,366);await wait(130);
+  await p.waitForFunction(()=>stems.some(([d,loop])=>loop&&d>143)&&stems.some(([d])=>d>8.9&&d<9.1));
+  const tracks=()=>p.evaluate(()=>stems.filter(([d])=>d>8));
+  const carols=(await tracks()).filter(([d])=>d>143);
+  assert.equal(carols.length,1);assert.equal(carols[0][3]-carols[0][2],140);
+  assert.ok(await pressed('#music'));await key('n');assert.equal(await pressed('#music'),false);
+  await wait(540);assert.ok((await state())[1]>.0002);
+  await p.click('#music');assert.ok(await pressed('#music'));await wait(620);
+  const stemsAtStart=(await tracks()).length;
+  await p.mouse.click(590,366);await wait(230);
+  assert.equal((await tracks()).length,stemsAtStart+1);
   console.log('Ambient peak',level,'after tap',await state());
   await key('Enter');await wait(970);
   await p.click('#mode');
@@ -100,6 +120,16 @@ async function live(){
   await key('?');await running(false);await wait(210);assert.equal((await state())[0],'suspended');
   await p.click('#close');await running(true);
   await wait(400);assert.equal((await state())[0],'running');
+  await key('n');await wait(670);
+  assert.ok(await p.evaluate(()=>songLevel.value<.012));
+  await key('m');await wait(320);
+  assert.equal((await state())[0],'suspended');
+  await key('n');await wait(640);
+  assert.ok(await pressed('#sound')&&await pressed('#music'));
+  assert.ok(await p.evaluate(()=>songLevel.value>.19),'Restoring N must reopen the existing gain');
+  const songs=(await tracks()).filter(([d])=>d>143);
+  assert.equal(songs.length,1,'Pause, focus and score mute must not restart the music');
+  console.log('OK carol, separate music switch and bell cues',await tracks());
   await key('m');await wait(430);
   assert.equal((await state())[0],'suspended');
   const audio=await p.evaluate(()=>mix.finish());
@@ -183,6 +213,24 @@ async function walk(){
   await key('r');await p.keyboard.down('w');await wait(670);await p.keyboard.up('w');
   const at=await metres();assert.ok(at>5);
   await p.keyboard.down('s');await wait(360);await p.keyboard.up('s');assert.ok(await metres()<at);
+  // Browser key repeats are not the movement clock. A release of the other
+  // device (including the end of a pointer drag) must leave W held.
+  await p.focus('#distance');
+  await p.keyboard.down('w');await wait(110);
+  assert.equal(await p.evaluate(()=>document.activeElement.id),'world');
+  const forward=async()=>{
+    const d=await metres();await wait(260);assert.ok(await metres()>d+4,'W stopped while aiming');
+  };
+  await p.keyboard.down('ArrowRight');await forward();
+  await p.keyboard.down('ArrowUp');await p.keyboard.down('d');await forward();
+  await p.keyboard.up('ArrowUp');await p.keyboard.up('d');await forward();
+  await p.keyboard.up('ArrowRight');await forward();
+  await p.mouse.move(301,231);await p.mouse.down();await p.mouse.move(460,298,{steps:5});await p.mouse.up();
+  await forward();
+  await p.keyboard.down('ArrowLeft');
+  await p.evaluate(()=>window.dispatchEvent(new Event('blur')));
+  const afterBlur=await metres();await wait(230);assert.equal(await metres(),afterBlur);
+  await p.keyboard.up('w');await p.keyboard.up('ArrowLeft');
   await p.mouse.wheel({deltaY:428});await wait(460);assert.ok(await metres()>at);
   await p.click('#landing-1');await capture('clearing');
   const creek=await metres();assert.ok(creek>1600&&creek<2500);

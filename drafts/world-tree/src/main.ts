@@ -1,14 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc. (https://www.aib.vote)
 import {WebGLRenderer} from 'three';
-import {createSound} from '../runtime/sound';
+import {listening} from './listening';
 import {grow,type World} from './grove';
-import {compose} from './sound';
 import {controls,get} from './input';
 import {frame,journey} from './flight';
-import {film,fullDuration,traverse} from './cinema';
+import {film,filmWalk,fullDuration,traverse} from './cinema';
 import {lookout} from './lookout';
 import {onFoot,distanceAt,stride} from './trail';
-import {clamp} from './land';
+import {Budget} from './budget';
 
 const canvas=get<HTMLCanvasElement>('world'),ui=get('ui'),notes=get<HTMLDialogElement>('notes');
 const abort=new AbortController(),{signal}=abort;
@@ -51,17 +50,13 @@ async function start(){
   if(signal.aborted){forest.dispose();return}
   const {view}=forest;
   const capture=modes.has('still');
-  let paused=calm.matches,elapsed=0,last=0,scale=1,dirty=true,samples=0,slow=0,fast=0;
+  const budget=new Budget();
+  let paused=calm.matches,elapsed=0,last=0,dirty=true;
   const visible=()=>!signal.aborted&&!hidden&&!notes.open&&!document.hidden&&!document.querySelector('#ww-guide[open]');
-  const soundButton=get<HTMLButtonElement>('sound');
-  const sound=createSound(soundButton,compose,{room:2.36,volume:.81,quiet:()=>!visible()||paused});
-  // The mixer receives no animation callbacks while paused. Tell it about a toggle here
-  // too, so a first press during a pause can wake correctly on the next play gesture.
-  soundButton.addEventListener('click',()=>sound.update(!paused&&visible(),forest.hear),{signal});
   function resize(){
     const w=Math.max(1,canvas.clientWidth),h=Math.max(1,canvas.clientHeight);
-    const ratio=capture?1:Math.min(devicePixelRatio,2.25,Math.sqrt((w<660?1.55e6:2.64e6)/(w*h)))*scale;
-    forest.resize(w,h,ratio);
+    const ratio=capture?1:Math.min(devicePixelRatio,2.25,Math.sqrt((w<660?1.32e6:2.42e6)/(w*h)))*budget.scale;
+    forest.resize(w,h,ratio,budget.scale);
     dirty=true;
   }
   resize();await forest.prepare();
@@ -84,7 +79,7 @@ async function start(){
       forest.draw(t,0,false,shot);
       return renderer.info.render;
     };
-    const listen=(t:number)=>({...forest.hear(),footfalls:Math.floor(traverse(t)/stride)});
+    const listen=(t:number,short=false)=>({...forest.hear(),footfalls:Math.floor((short?filmWalk(t):traverse(t))/stride)});
     Object.assign(window,{draw,listen,fullDuration,stats:{...forest.stats,feature:view.feature.toArray()}});
     if(import.meta.env.DEV)console.info(JSON.stringify(forest.stats));
     draw(0,1);
@@ -106,14 +101,15 @@ async function start(){
     },
     changed,visible,sync,
   },signal);
+  const sound=listening(get('sound'),get('music'),forest.hear,h.message,signal);
   function schedule(){
     if(!pending&&visible()&&(!paused||dirty))pending=requestAnimationFrame(loop);
   }
   function changed(){dirty=true;h.update();schedule()}
   function sync(){
-    last=0;h.cancel();
+    last=0;budget.reset();h.cancel();
     cancelAnimationFrame(pending);pending=0;
-    sound.update(!paused&&visible(),forest.hear);
+    sound(!paused&&visible());
     changed();
   }
   function loop(now:number){
@@ -123,23 +119,15 @@ async function start(){
     last=paused?0:now;
     const dt=paused?0:Math.min(.084,ms/1000);
     elapsed+=dt;
-    // Sustained frame misses matter. A single shader warm-up or a background tab does not.
-    if(ms>0&&ms<400){
-      samples++;if(ms>32)slow++;if(ms<19)fast++;
-      if(samples>=135){
-        const next=clamp(scale+(slow>53?-.10:fast>121?.045:0),.64,1);
-        samples=slow=fast=0;
-        if(Math.abs(next-scale)>.012){scale=next;resize()}
-      }
-    }
     try{
+      if(budget.frame(ms))resize();
       forest.draw(elapsed,dt,calm.matches&&!view.touring);
-      sound.update(!paused,forest.hear);
+      sound(!paused);
       h.update();
     }catch(error){fail('숲의 장면을 그리지 못했습니다.',error);return}
     dirty=false;schedule();
   }
-  signal.addEventListener('abort',()=>{sound.update(false,forest.hear)},{once:true});
+  window.addEventListener('pagehide',()=>sound(false),{signal});
   calm.addEventListener('change',()=>{if(calm.matches){paused=true;if(!view.walking)view.go(view.place,elapsed,true);sync()}},{signal});
   window.addEventListener('resize',()=>{resize();sync()},{signal});
   document.addEventListener('visibilitychange',sync,{signal});

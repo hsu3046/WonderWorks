@@ -2,6 +2,7 @@
 // A sequence of overlapping cirques rises behind the tree line. Each slope starts
 // under the neighbouring foot and has its own watershed and prevailing snow line.
 import type {Scene} from 'three';
+import {cirques} from './detail';
 import {Batch,V,surface,type Uniforms} from './model';
 import {TAU,noise,mix} from './land';
 import {fragment,plain} from './light';
@@ -66,4 +67,5 @@ export function ranges(scene:Scene,uniforms:Uniforms){
   }
   const range=surface(scene,'Three snow lines · fjell',mesh.geometry(true),uniforms,plain,glacier);
   range.renderOrder=7;
+  cirques(range,count,32);
 }

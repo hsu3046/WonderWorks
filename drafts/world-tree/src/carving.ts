@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 // The carver's units are one radius of the pendant. All paths are in the plane of its
 // face with a third coordinate for over/under crossings, seed scales and suspended drops.
-import {DoubleSide,InstancedMesh,Matrix4,ShaderMaterial,type Scene} from 'three';
+import {DoubleSide,DynamicDrawUsage,InstancedMesh,Matrix4,ShaderMaterial,Sphere,type Scene} from 'three';
+import {onView} from './detail';
 import {random,TAU,TOP} from './land';
 import {Batch,V,spline,offset,type Tint,type Uniforms} from './model';
 import {fragment,air} from './light';
@@ -265,6 +266,38 @@ function star(size:number,top=false) {
   }
   return b;
 }
+// Below a few pixels the fine saw cuts would shimmer. Keep the outline,
+// the suspension and the material of each hanging piece at that distance.
+function silhouette(type:number){
+  const b=new Batch();
+  b.branch([new V(),new V(0,-3.31,0)],.023,.022,ash,3);
+  if(type===2){
+    for(let j=0;j<6;j++){
+      const tip=radial(TAU*j/6,1.043).add(centre);
+      b.branch([centre,tip],.127,.025,frost,4);
+    }
+    drop(b,centre,.201,.205,sap,4);
+  }else if(type===1){
+    drop(b,centre,.702,1.1,heartwood,6);
+    for(let j=0;j<8;j++){
+      const a=TAU*j/8;
+      b.branch([offset(centre,a,.27,.58),offset(centre,a,.76,-.36)],.151,.095,rim,4);
+    }
+  }else if(type===5){
+    drop(b,centre,.52,1.12,sap,5);
+    for(let j=0;j<6;j++){
+      const a=TAU*j/6;
+      b.branch([offset(centre,a,.0,1.14),offset(centre,a+.41,.85,.01),offset(centre,a+.6,0,-1.13)],.095,.055,rim,3);
+    }
+  }else{
+    circle(b,centre,.931,.079,ash,12,3);
+    for(let j=0;j<6;j++)b.branch([centre,radial(TAU*j/6,.91).add(centre)],.099,.054,rim,3);
+    drop(b,centre,.254,.254,sap,5);
+  }
+  drop(b,new V(0,-DROP-1.135,0),.097,.21,frost,4);
+  return b;
+}
+
 export function hang(scene:Scene,uniforms:Uniforms,grove:Grove){
   const rng=random(163);
   const models=[rose(false),cone(),star(.93),rose(true),star(5.3,true),seedpod()];
@@ -294,14 +327,46 @@ export function hang(scene:Scene,uniforms:Uniforms,grove:Grove){
     embers.add(p,scale*4.1,type===2?glacier:pearl,2.78,.03);
     if(type===5)embers.add(p.add(new V(0,-scale*1.09,0)),scale*2.16,pearl,5.14,-.5);
   }
+  for(const [i,points] of grove.eaves.entries()){
+    if(i%3===2)continue;
+    const point=points[i%4+1],scale=seed(.35,.59)*Math.sqrt(point.y/26);
+    add([2,5,1,0][i%4],point,scale,seed(-.74,.84));
+    embers.add(point.clone().add(new V(0,-scale*(DROP+1.19),0)),scale*4.41,i%3?pearl:glacier,3.89,-.33);
+  }
   add(4,new V(0,TOP,0),1,.08);
   const material=new ShaderMaterial({uniforms,vertexShader:vertex,fragmentShader:carved,side:DoubleSide});
   const names=['Ash rosettes','Gilded cones','Hoarfrost','The rowan reliquary','The North Star','Winter seeds'];
   for(const [j,b] of models.entries()){
-    const mesh=new InstancedMesh(b.geometry(),material,matrices[j].length);
-    matrices[j].forEach((m,i)=>mesh.setMatrixAt(i,m));
-    mesh.name=names[j];mesh.frustumCulled=false;
-    scene.add(mesh);
+    const group=matrices[j].map(matrix=>{
+      const radius=matrix.getMaxScaleOnAxis();
+      const point=new V().setFromMatrixPosition(matrix);
+      if(j!==4)point.y-=2.82*radius;
+      const bounds=new Sphere(point,(j===4?6.19:3.12)*radius);
+      return {matrix,radius,bounds};
+    });
+    const levels=(j===4?[b]:[b,silhouette(j)]).map((model,level)=>{
+      const mesh=new InstancedMesh(model.geometry(),material,group.length);
+      mesh.instanceMatrix.setUsage(DynamicDrawUsage);
+      mesh.name=names[j]+(level?' #far':'');
+      mesh.frustumCulled=false;mesh.count=0;
+      scene.add(mesh);
+      return mesh;
+    });
+    onView(scene,(frustum,camera,scale,reflection)=>{
+      for(const mesh of levels)mesh.count=0;
+      for(const {matrix,radius,bounds} of group){
+        if(!frustum.intersectsSphere(bounds))continue;
+        const size=radius*scale/Math.max(1,bounds.center.distanceTo(camera.position));
+        if(size<.48&&j!==4)continue;
+        const near=j===4||(!reflection&&size>(j===3?9:13));
+        const mesh=levels[near?0:1];
+        mesh.setMatrixAt(mesh.count++,matrix);
+      }
+      for(const mesh of levels){
+        mesh.visible=mesh.count>0;
+        if(mesh.visible)mesh.instanceMatrix.needsUpdate=true;
+      }
+    });
   }
   for(let j=0;j<8;j++){
     const a=TAU*j/8, r=(j%2?.74:1)*5.91;

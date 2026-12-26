@@ -66,6 +66,22 @@ export function congregation(scene:Scene,uniforms:Uniforms,grove:Grove){
     const p=offset(new V(1.8*(1-s),y,13-11.45*s),a,r);
     light.add(p,rng(.52,2.24)*(.72+s),i%6===0?glacier:pearl,rng(1.68,5.65),rng(.23,.95));
   }
+  // Short groups of warm insects settle around the new forks over the
+  // walker. Leave gaps between them so the immense depth remains legible.
+  const flock=random(16031);
+  for(const [i,points] of grove.eaves.entries()){
+    for(let j=0;j<5;j++){
+      if(flock()<.28)continue;
+      const seed=points[j].clone().lerp(points[j+1],flock());
+      const large=seed.y>46;
+      const hue=(i*3+j)%6===1?glacier:j%2===0?pearl:honey;
+      const n=flock(5,17);
+      for(let k=0;k<n;k++){
+        const p=offset(seed,flock(0,TAU),flock(.11,1.73),flock(-2.61,-.074));
+        light.add(p,flock(.45,large?3.75:1.94),hue,flock(2,7.8),flock(.09,.64));
+      }
+    }
+  }
   const heart=new V(0,TOP,0);
   light.add(heart,37,pearl,7.4,-1);
   light.add(heart,66,honey,1.65,-1);

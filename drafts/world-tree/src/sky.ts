@@ -1,9 +1,30 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
-import {BackSide, Mesh, Scene, ShaderMaterial, SphereGeometry} from 'three';
+import {BackSide, HalfFloatType, Mesh, OrthographicCamera, PlaneGeometry, Scene,
+  ShaderMaterial, SphereGeometry, WebGLRenderTarget,type WebGLRenderer} from 'three';
 import {air} from './light';
 import type {Uniforms} from './model';
 
+// Wind, folds and pigment depend on azimuth and layer only. Evaluate
+// each once per angular sample, shared by every pixel at that bearing,
+// including the reflection. Elevation and the night stars stay full size.
+const sheet=air+/* glsl */`
+uniform float uSamples;
+void main(){
+  float az=(gl_FragCoord.x/uSamples-.5)*6.283185307;
+  float z=gl_FragCoord.y/14.;
+  float t=uTime*.045;
+  float s=az*1.66+z*.15+.026*sin(az*5.+t);
+  float bend=sin(3.35*s+t*.47+1.)*.106+sin(s*6.2-t*.63)*.038;
+  float fold=windNoise(vec2(6.*s+t*.5,1.6+t*.17));
+  float ray=windNoise(vec2(s*94.-t*2.,8.+t*1.6))*.52+windNoise(vec2(s*186.+t,7.-t))*.15+.38;
+  float h=.46+bend+.124*fold+z*.41;
+  float strength=mix(.2,1.,windNoise(vec2(s*4.4-t*.86,4.+t*.21)));
+  vec3 pigment=mix(vec3(.074,.61,.43),vec3(.22,.087,.51),smoothstep(.14,.79,z));
+  gl_FragColor=vec4(pigment*(ray*exp(-z*3.5)*strength),h);
+}`;
+
 const sky = air + /* glsl */`
+uniform sampler2D tAurora;
 varying vec3 direction;
 uniform sampler2D tMoon;
 float fbm(vec2 p){
@@ -15,20 +36,12 @@ float fbm(vec2 p){
 // Thin folds of ionised air. Successive samples are further up the same curtain.
 // A moving coordinate along the folds gives neighbouring shafts a shared rhythm.
 vec3 aurora(vec2 uv){
-  float az=uv.x, el=uv.y;
-  float t=uTime*.045;
+  float s=uv.x/6.283185307+.5;
   vec3 sum=vec3(0.);
   for(int i=0;i<14;i++){
-    float z=(float(i)+.5)/14.;
-    float s=az*1.66+z*.15+.026*sin(az*5.+t);
-    float bend=sin(3.35*s+t*.47+1.)*.106+sin(s*6.2-t*.63)*.038;
-    float fold=windNoise(vec2(6.*s+t*.5,1.6+t*.17));
-    float ray=windNoise(vec2(s*94.-t*2.,8.+t*1.6))*.52+windNoise(vec2(s*186.+t,7.-t))*.15+.38;
-    float h=el-(.46+bend+.124*fold+z*.41);
-    float glow=exp(-abs(h)*34.)+.21*exp(-abs(h)*12.);
-    float strength=mix(.2,1.,windNoise(vec2(s*4.4-t*.86,4.+t*.21)));
-    vec3 pigment=mix(vec3(.074,.61,.43),vec3(.22,.087,.51),smoothstep(.14,.79,z));
-    sum+=pigment*(glow*ray*exp(-z*3.5)*strength);
+    vec4 row=texture2D(tAurora,vec2(s,(float(i)+.5)/14.));
+    float h=abs(uv.y-row.a);
+    sum+=row.rgb*(exp(-h*34.)+.21*exp(-h*12.));
   }
   return sum*.55;
 }
@@ -76,8 +89,15 @@ void main(){
   gl_FragColor=vec4(c,1.);
 }`;
 
-export function night(scene:Scene,uniforms:Uniforms) {
-  const mat=new ShaderMaterial({uniforms,side:BackSide, depthWrite:false,
+export function night(scene:Scene,uniforms:Uniforms,maxTextureSize:number) {
+  const width=Math.min(4096,maxTextureSize);
+  const lut=new WebGLRenderTarget(width,14,{type:HalfFloatType,depthBuffer:false});
+  const lens=new OrthographicCamera(-1,1,1,-1,0,1);
+  const ribbon=new Mesh(new PlaneGeometry(2,2),new ShaderMaterial({uniforms:{...uniforms,uSamples:{value:width}},
+    vertexShader:'void main(){gl_Position=vec4(position,1.);}',fragmentShader:sheet,
+    depthTest:false,depthWrite:false}));
+  ribbon.frustumCulled=false;
+  const mat=new ShaderMaterial({uniforms:{...uniforms,tAurora:{value:lut.texture}},side:BackSide, depthWrite:false,
     vertexShader:`varying vec3 direction;
       void main(){direction=position;vec4 p=projectionMatrix*mat4(mat3(viewMatrix))*vec4(position,1.);gl_Position=p.xyww;}`,
     fragmentShader:sky,
@@ -86,4 +106,13 @@ export function night(scene:Scene,uniforms:Uniforms) {
   stars.renderOrder=9; stars.frustumCulled=false;
   stars.name='Auroral curtain · winter moon';
   scene.add(stars);
+  return {
+    update(renderer:WebGLRenderer){
+      const previous=renderer.getRenderTarget();
+      renderer.setRenderTarget(lut);
+      renderer.render(ribbon,lens);
+      renderer.setRenderTarget(previous);
+    },
+    dispose(){ribbon.geometry.dispose();ribbon.material.dispose();lut.dispose()},
+  };
 }

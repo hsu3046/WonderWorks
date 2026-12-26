@@ -1,134 +1,146 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
-// Two quiet scale references. The crown follows the poll, the ears move independently,
-// and only the ribcage expands on the breath so all four hooves stay in the snow.
-import {BufferGeometry,Float32BufferAttribute,Points,Scene,ShaderMaterial} from 'three';
-import {Batch,V,spline,surface,type Tint,type Uniforms} from './model';
-import {air,fragment} from './light';
-import {deerSites,ground,mix,random} from './land';
+// Red deer from Tripo Studio. The red and white harts at the roots
+// share one mesh. The golden tines and the two winter coats are lit in scene.
+import {BufferGeometry,Float32BufferAttribute,Points,Scene,ShaderMaterial,Vector4,Vector3 as V} from 'three';
+import {surface,type Uniforms} from './model';
+import {air} from './light';
+import {deerSites,ground,random} from './land';
+import {footwork} from './stride';
+import type {loadWildlife} from './wildlife';
 
-const moving=air+/* glsl */`
-attribute vec3 tint;
-varying vec3 vP,vN,vTint;
-varying vec2 vUv;
+const neck=air+/* glsl */`
+uniform float uWhite,uWeight;
+uniform vec4 uLeg[4];
+mat2 twist(float a){float c=cos(a),s=sin(a);return mat2(c,s,-s,c);}
+float visit(float t,float a,float b,float ease){
+  return smoothstep(a,a+ease,t)-smoothstep(b,b+ease,t);
+}
+float clockAt(float time){return mod(time*mix(1.,.89,uWhite)+mix(1.1,2.34,uWhite),17.6);}
+void nod(inout vec3 p,inout vec3 n,inout vec3 axis,float t){
+  float u=clockAt(t);
+  float lower=visit(u,3.13,5.88,1.14)*(.92+.07*sin(7.*t));
+  float still=visit(u,8.21,10.02,.52)+visit(u,13.4,15.1,.73);
+  float attentive=exp(-.048*sq(length(modelMatrix[3].xyz-uEcho.xyz)))*exp(-1.9*max(0.,t-uEcho.w));
+  float sniff=.048*sin(3.1*t)+.025*sin(5.3*t);
+  float lift=sniff+.086*still-(.73*lower)*(1.-attentive)+.187*attentive;
+  float turn=mix(-.49,.13,uWhite)+mix(-.62,.68,uWhite)*still+.171*sin(t*.86+uWhite*3.);
+  // The neck bends first. The skull, antlers, eyes, muzzle and ears then
+  // rotate as a rigid unit about the poll, keeping the two beams aligned.
+  float head=smoothstep(.535,.631,p.y+.47*(p.x-.27));
+  head=max(head,smoothstep(.649,.704,p.y));
+  float throat=max(head,smoothstep(.146,.349,p.x+.36*(p.y-.478))*smoothstep(.402,.584,p.y));
+  vec3 pivot=vec3(.315,.576,.009);
+  mat2 browse=twist(head*(-.21*lower+.039*sin(t*2.02)));
+  mat2 look=twist(head*turn);
+  p-=pivot;
+  p.xy=browse*p.xy;n.xy=browse*n.xy;axis.xy=browse*axis.xy;
+  p.xz=look*p.xz;n.xz=look*n.xz;axis.xz=look*axis.xz;
+  p+=pivot;
+  mat2 bend=twist(throat*lift);
+  vec2 shoulder=vec2(.145,.477);
+  p.xy=bend*(p.xy-shoulder)+shoulder;
+  n.xy=bend*n.xy;axis.xy=bend*axis.xy;
+}
+`;
+const moving=neck+/* glsl */`
+attribute vec4 fiber;
+varying vec3 vP,vN,vRest;
+varying vec4 vT;
+varying vec2 st;
 void main(){
-  vec3 p=position;
-  float t=uTime+modelMatrix[3].z;
-  float breath=.5+.5*sin(t*2.36);
-  p.z*=1.+.024*breath*smoothstep(.7,1.2,p.y)*(1.-smoothstep(.4,.8,abs(p.x)));
-  float listen=.054*sin(t*.63)+.28*pow(.5+.5*sin(.45*t),5.);
-  float turn=listen*smoothstep(1.35,1.82,p.y);
-  float nod=(.053*cos(t*.92)+.013*breath)*smoothstep(1.61,1.99,p.y);
-  float flick=tint.z*pow(max(0.,sin(2.64*t+sign(p.z))),11.);
-  p.x+=flick*max(p.y-1.93,0.)*.42;
-  vec3 q=p-vec3(.8,1.73,0.);
-  q.xy=mat2(cos(nod),sin(nod),-sin(nod),cos(nod))*q.xy;
-  q.xz=mat2(cos(turn),sin(turn),-sin(turn),cos(turn))*q.xz;
-  p=vec3(.8,1.73,0.)+q;
+  vec3 p=position*.5+vec3(0.,.5,0.),n=normal,a=fiber.xyz;
+  vRest=p;st=uv;
+  float t=uTime;
+  float back=1.-smoothstep(-.225,-.084,p.x);
+  float far=1.-smoothstep(-.04,-.015,p.z);
+  vec4 foot=mix(mix(uLeg[0],uLeg[1],far),mix(uLeg[2],uLeg[3],far),back);
+  float joint=1.-smoothstep(.212,.4,p.y);
+  joint*=max(back,smoothstep(-.04,.067,p.x));
+  float flex=exp(-sq((p.y-.193)*12.4));
+  float tail=(1.-smoothstep(-.496,-.424,p.x))*smoothstep(.422,.536,p.y);
+  float flag=pow(max(0.,sin(2.97*t)),6.);
+  p.y+=tail*(.041*flag+.01*sin(t*3.1));
+  p.z+=tail*.037*sin(6.*t);
+  float ear=step(.29,p.x)*(1.-smoothstep(.346,.367,p.x))*smoothstep(.647,.673,p.y)*(1.-smoothstep(.699,.72,p.y));
+  p.x+=ear*(.018+.022*sign(p.z))*pow(max(0.,cos(t*3.72+sign(p.z)*2.)),9.);
+  float rib=smoothstep(.29,.38,p.y)*(1.-smoothstep(.08,.34,abs(p.x)));
+  p.z+=rib*p.z*(.026*sin(t*2.36)+.011*sin(1.54*t));
+  nod(p,n,a,t);
+  p.x+=.103+mix(uWeight,foot.x,joint)+flex*foot.y*mix(.51,-.66,back);
+  p.y+=foot.y*(1.-smoothstep(.092,.313,p.y))+foot.z*(1.-smoothstep(.047,.239,p.y));
+  p.y+=.004*sin(t*2.36)*rib;
   vP=(modelMatrix*vec4(p,1.)).xyz;
-  vN=normalize(mat3(modelMatrix)*normal);vTint=tint;vUv=uv;
+  vN=normalize(mat3(modelMatrix)*n);
+  vT=vec4(normalize(mat3(modelMatrix)*a),fiber.w);
   gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);
 }`;
-const fur=fragment+/* glsl */`
+
+const fur=air+/* glsl */`
+uniform float uWhite;
+uniform sampler2D tFur,tFibre;
+varying vec3 vP,vN,vRest;
+varying vec4 vT;
+varying vec2 st;
 void main(){
   if(uCasting){gl_FragColor=vec4(0.);return;}
-  vec3 n=normalize(vN), v=normalize(cameraPosition-vP);
-  float grain=windNoise(vec2(vP.x*108.+vP.z*110.,vP.y*47.));
-  float soft=pow(max(0.,1.-abs(dot(n,v))),2.);
-  float sun=max(dot(n,normalize(vec3(-.3,.8,.45))),0.);
-  vec3 pelt=mix(vec3(.124,.083,.052),vec3(.79,.75,.65),vTint.x)*(.76+grain*.41);
-  vec3 c=pelt*(vec3(.064,.117,.19)+silver*sun*.32+.22*gold*max(n.y,0.));
-  c+=vec3(.22,.39,.48)*soft*.33;
-  if(vTint.y>.4)c=gold*(.32+sun*.5+.48*soft+.31*grain)+ice*.075;
-  if(vTint.x<0.)c=vec3(.004,.006,.009)+silver*pow(sun,37.)*.37;
-  c+=gold*pulse(vP)*.17;
+  vec3 p=vRest;
+  vec3 v=normalize(cameraPosition-vP);
+  vec3 N=normalize(vN);
+  vec3 T=normalize(vT.xyz-dot(N,vT.xyz)*N);
+  vec3 detail=texture2D(tFibre,st).rgb*2.-1.;
+  vec3 n=normalize(N+.79*(T*detail.x+cross(N,T)*detail.y*vT.w));
+  vec3 base=texture2D(tFur,st).rgb;
+  float level=dot(base,vec3(.32,.56,.12));
+  float hoof=smoothstep(.014,.058,p.y);
+  float nose=smoothstep(.461,.486,p.x)*(1.-smoothstep(.57,.598,p.y));
+  float eye=min(length(p-vec3(.388,.623,.088)),length(p-vec3(.416,.621,-.027)));
+  float eyelid=1.-smoothstep(.006,.016,eye);
+  float blink=pow(max(0.,cos(1.38*uTime+uWhite*2.3)),214.);
+  base=mix(base,vec3(.119,.068,.044),eyelid*blink);
+  vec3 white=vec3(.82,.91,.96)*(.29+1.08*sqrt(level)+.11*detail.y);
+  float mask=hoof*(1.-nose)*(1.-eyelid*(1.-blink));
+  base=mix(mix(base,vec3(level),.087)*vec3(1.03,1.,.96),white,uWhite*mask);
+  float lit=moonlight(vP+.092*n),diffuse=clamp(dot(uMoon,n),0.,1.);
+  float edge=pow(1.-clamp(dot(v,N),0.,1.),2.7);
+  float grain=.79+.33*windNoise(vec2(vP.x*86.+vP.z*102.,vP.y*49.));
+  vec3 c=base*(vec3(.15,.23,.37)+silver*lit*(.14+1.26*diffuse)+vec3(.64,.38,.16)*max(0.,dot(n,vec3(-.47,.4,.78))));
+  c+=base*gold*(resin(vP)*.96+.73*pulse(vP));
+  c*=grain;
+  c+=silver*edge*(.118+.171*lit);
+  c+=silver*pow(max(0.,dot(n,normalize(v+uMoon))),29.)*.085;
+  c+=vec3(.64,.83,.97)*(1.-blink)*eyelid*exp(-.9*sq((p.y-.625)*900.));
+  float tines=max(smoothstep(.697,.724,p.y),smoothstep(.666,.705,p.y)*smoothstep(.33,.37,p.x));
+  float heat=.4+1.15*smoothstep(.68,.971,p.y)+.37*sq(sin(8.*p.y-uTime*.76));
+  c=mix(c,c*.67+gold*heat*(.32+level*1.28+edge*.42),tines);
+  c*=.43+.57*smoothstep(.0,.18,p.y);
   gl_FragColor=vec4(fog(c,vP),1.);
 }`;
 
-function stag(snow:boolean) {
-  const b=new Batch(),rng=random(434);
-  const coat:Tint=[snow?.83:.062,0,0], white:Tint=[.96,0,0], dark:Tint=[-1,0,0],
-    inner:Tint=[snow?.59:.04,0,1], bone:Tint=[.65,1,0];
-  const form=(centre:V,x:number,y:number,z:number,tint:Tint=coat)=>b.ellipsoid(centre,new V(x,y,z),tint,16,12);
-  const limb=(path:V[],r:number[],tint:Tint=coat)=>{
-    b.tube(spline(path,4*(path.length-1)),u=>{
-      const k=u*(path.length-1),i=Math.min(path.length-2,Math.floor(k));
-      return mix(r[i],r[i+1],k-i);
-    },tint,10);
-  };
-  // Ribcage, flank, shoulders, brisket and rump.
-  form(new V(.04,1.14,0),.81,.344,.275);
-  form(new V(-.51,1.16,0),.385,.333,.282);
-  form(new V(.55,1.17,0),.346,.408,.261);
-  limb([new V(.47,1.22,0),new V(.66,1.37,0),new V(.808,1.59,0),new V(.91,1.83,0)],
-    [.315,.281,.215,.142]);
-  limb([new V(.735,1.32,.001),new V(.906,1.51,0),new V(.98,1.73,.0)],[.169,.135,.085],white);
-  for(let i=0;i<65;i++) {
-    const t=rng(), y=1.37+t*.33, z=rng(-.15,.15);
-    const p=new V(.90+.17*t-z*z*2,y,z);
-    b.branch([p,p.clone().add(new V(-.02,-rng(.055,.184),.012))],.016,.001,i%4===0?white:coat,4);
-  }
-  limb([new V(-.76,1.27,0),new V(-.91,1.196,0),new V(-.94,1.03,0)],[.061,.083,.016],white);
-  // The bridge is higher than the muzzle. Eye and nose highlights are actual small volumes.
-  form(new V(.991,1.854,0),.202,.179,.152);
-  limb([new V(1.04,1.883,0),new V(1.185,1.805,0),new V(1.349,1.729,0)],[.157,.115,.079]);
-  form(new V(1.36,1.757,0),.072,.053,.077,dark);
-  limb([new V(1.043,1.764,0),new V(1.223,1.685,0),new V(1.341,1.69,0)],[.104,.059,.037],white);
-  for(const s of [-1,1]) {
-    form(new V(1.11,1.886,.119*s),.051,.041,.027,white);
-    form(new V(1.116,1.892,.135*s),.029,.024,.016,dark);
-    form(new V(1.123,1.899,.15*s),.006,.006,.004,white);
-    limb([new V(.915,1.935,.104*s),new V(.841,2.02,.224*s),new V(.699,2.156,.35*s)],[.041,.077,.002],inner);
-    const dx=s*.074;
-    for(const rear of [false,true]){
-      const sign=rear?-1:1, x=sign*.544+dx;
-      const z=.175*s;
-      form(new V(x,1.097,z),rear?.257:.192,.321,.125);
-      const hock=rear?-.72+dx:.56+dx;
-      const toe=x+(rear?-.069:.032);
-      limb([new V(x,1.15,z),new V(x+(rear?.128:-.037),.83,z),new V(hock,.54,z),
-        new V(toe-.04,.153,z),new V(toe,.062,z)],rear?[.142,.121,.065,.038,.048]:[.127,.087,.049,.032,.041]);
-      form(new V(toe+.031,.027,z),.076,.048,.05,dark);
-    }
-    // Beam and individually placed tines, tapered right out to the tips.
-    const point=(x:number,y:number,z:number)=>new V(x,y,z*s);
-    const beam=[point(.934,1.98,.091),point(.875,2.126,.202),point(.684,2.27,.359),
-      point(.363,2.42,.512),point(.249,2.64,.488),point(.312,2.84,.422)];
-    limb(beam,[.044,.04,.037,.030,.017,.002],bone);
-    for(const [k,end] of [[1,point(1.1,2.39,.238)],[2,point(.778,2.64,.415)],[3,point(.502,2.79,.57)],
-      [4,point(.082,2.816,.534)],[3,point(.21,2.52,.691)]] as const){
-      const mid=beam[k].clone().lerp(end,.5).add(new V(-.031,-.041,.038*s));
-      limb([beam[k],mid,end],[.031,.019,.001],bone);
-    }
-  }
-  return b.geometry();
-}
-
-// Short puffs on the outward breath. At emission time we evaluate the same head turn
-// as the stag, then let each small parcel rise and travel independently with the breeze.
+// Exhaled parcels keep their original emission pose after the muzzle moves.
 function breath(uniforms:Uniforms) {
   const rng=random(173),p=[];
-  for(let j=0;j<29;j++)p.push(j/29,rng(-1,1),rng(-1,1));
+  for(let j=0;j<36;j++)p.push(j/36,rng(-1,1),rng(-1,1));
   const geometry=new BufferGeometry();
   geometry.setAttribute('position',new Float32BufferAttribute(p,3));
   const shader=new ShaderMaterial({uniforms,transparent:true,depthWrite:false,
-    vertexShader:air+/* glsl */`
+    vertexShader:neck+/* glsl */`
       varying float opacity;
       void main(){
-        float clock=uTime+modelMatrix[3].z;
-        float age=mod(clock-.65-.63*position.x,6.2831853/2.36);
-        float t=clock-age;
-        float turn=(.054*sin(t*.63)+.28*pow(.5+.5*sin(.45*t),5.))*.94;
-        float nod=(.053*cos(t*.92)+.0065*(1.+sin(t*2.36)))*.33;
-        float speed=.16+.84*age;
-        vec3 p=vec3(.8+.607*cos(turn),1.744+.607*sin(nod),.607*sin(turn));
-        p+=vec3(.65*(1.-exp(-2.*age)),-.13*age+.32*age*age,.02*position.z);
-        p+=vec3(0.,position.y,position.z)*speed*.113;
-        vec3 world=(modelMatrix*vec4(p,1.)).xyz;
-        world.xz+=uWind.xy*age*age*uWind.z*.061;
-        vec4 eye=viewMatrix*vec4(world,1.);
+        float age=mod(uTime+uWhite*.84-.65-.59*position.x,6.2831853/2.36);
+        float time=uTime-age;
+        vec3 p=vec3(.497,.56,.073),n=vec3(.86,-.26,.318),a=vec3(0.);
+        nod(p,n,a,time);
+        float u=clockAt(time);
+        p.x+=.103+.118*(visit(u,.3,10.64,1.86)-.5);
+        p+=.277*n*(1.-exp(-2.*age));
+        p.y+=.087*age*age;
+        p+=vec3(0.,position.y,position.z)*(.012+.051*age);
+        vec4 world=modelMatrix*vec4(p,1.);
+        world.xz+=uWind.xy*age*age*uWind.z*.056;
+        vec4 eye=viewMatrix*world;
         gl_Position=projectionMatrix*eye;
-        gl_PointSize=clamp((.082+.47*age)*uPixels.y*projectionMatrix[1][1]/max(1.,-eye.z),1.,99.);
-        opacity=.092*smoothstep(.0,.19,age)*(1.-smoothstep(.23,1.21,age))*(1.-smoothstep(31.,74.,-eye.z));
+        gl_PointSize=clamp((.073+.52*age)*uPixels.y*projectionMatrix[1][1]/max(1.,-eye.z),1.,122.);
+        opacity=.107*smoothstep(.0,.19,age)*(1.-smoothstep(.23,1.21,age))*(1.-smoothstep(31.,74.,-eye.z));
       }`,
     fragmentShader:`varying float opacity;
       void main(){
@@ -141,12 +153,35 @@ function breath(uniforms:Uniforms) {
   return mist;
 }
 
-export function guardians(scene:Scene,uniforms:Uniforms) {
-  for(const [x,z,turn,size,white] of deerSites){
-    const mesh=surface(scene,'Winter hart',stag(!!white),uniforms,moving,fur);
-    mesh.position.set(x,ground(x,z)-.012,z);
+export function guardians(scene:Scene,uniforms:Uniforms,model:Awaited<ReturnType<typeof loadWildlife>>[number],shade:Vector4[]) {
+  const {geometry,colour,fibre}=model;
+  geometry.computeBoundingSphere();
+  geometry.boundingSphere!.center.set(.095,.48,0);
+  geometry.boundingSphere!.radius=.864;
+  const pair=deerSites.map(([x,z,turn,size,white])=>{
+    const scale=2.72*size;
+    const root=ground(x,z);
+    const legs=Array.from({length:4},()=>new Vector4());
+    const weight={value:0};
+    const local={...uniforms,uWhite:{value:white},uWeight:weight,uLeg:{value:legs},
+      tFur:{value:colour},tFibre:{value:fibre}};
+    const mesh=surface(scene,'Winter hart',geometry,local,moving,fur);
+    mesh.position.set(x,root-.01,z);
     mesh.rotation.y=turn;
-    mesh.scale.setScalar(size);
-    mesh.add(breath(uniforms));
-  }
+    mesh.scale.setScalar(scale);
+    mesh.layers.set(1);
+    mesh.add(breath(local));
+    const world=new V();
+    return (time:number)=>{
+      const pose=footwork(time,!!white);
+      weight.value=pose.body;
+      for(const [i,foot] of pose.feet.entries()){
+        world.set(foot.x,0,foot.z).multiplyScalar(scale).applyQuaternion(mesh.quaternion).add(mesh.position);
+        const offset=ground(world.x,world.z)-root;
+        legs[i].set(foot.dx,foot.lift,offset/scale,0);
+        shade[white*4+i].set(world.x,world.z,.115*size+foot.lift,.71-foot.lift*6.4);
+      }
+    };
+  });
+  return (t:number)=>{for(const step of pair)step(t)};
 }

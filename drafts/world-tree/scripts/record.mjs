@@ -2,6 +2,7 @@
 // Draft equivalent of the gallery recorder. The draft has no public variant entry.
 // Captures the real renderer at fixed times and never promotes an unreviewed movie.
 import {browser,monitor} from './camera.mjs';
+import {renderEffects} from './render-effects.mjs';
 import {once} from 'node:events';
 import {spawn,execFileSync} from 'node:child_process';
 import {mkdir,writeFile} from 'node:fs/promises';
@@ -11,6 +12,7 @@ import assert from 'node:assert/strict';
 const [base,folder]=process.argv.slice(2);
 if(!base||!folder)throw Error('Usage: node scripts/record.mjs URL NEW_DIRECTORY');
 const url=new URL(base);
+assert.ok(['127.0.0.1','localhost'].includes(url.hostname));
 url.search='?still';
 const root=resolve(folder);
 await mkdir(root);
@@ -23,7 +25,7 @@ const output=(path,scale,crf,limit,buffer)=>[
   '-color_range','tv','-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709',
   '-x264-params','colorprim=bt709:transfer=bt709:colormatrix=bt709','-metadata','title=The World Tree','-metadata','artist=AIB Inc.','-frames:v','900',path,
 ];
-const b=await browser();
+const ears=[],b=await browser();
 let video;
 try{
   const page=await b.newPage(),errors=monitor(page);
@@ -35,14 +37,15 @@ try{
   await writeFile(file('capture.json'),JSON.stringify(stats,null,2)+'\n');
   console.log(stats);
   const capture=async(i,poster=false)=>{
-    const jpeg=await page.evaluate(({i,poster})=>{
+    const {jpeg,audio}=await page.evaluate(({i,poster})=>{
       const w=document.querySelector('#world');
       if(w.hidden||w.width!==2400||w.height!==1600)throw Error('Wrong frame surface');
       // Ring the middle of the crown once the viewer has seen the moonlit silhouette.
       const frame=poster?window.draw(26.42,1840):window.draw(i/30,-1,i===321?321/30:-20);
-      if(frame.triangles<900000)throw Error('No 3D geometry');
-      return w.toDataURL('image/jpeg',.977).split(',')[1];
+      if(frame.triangles<28000||frame.points<49900||frame.calls<18||w.getContext('webgl2').getError()!==0)throw Error('No 3D geometry');
+      return {jpeg:w.toDataURL('image/jpeg',.977).split(',')[1],audio:poster?null:window.listen(i/30,true)};
     },{i,poster});
+    if(audio)ears.push(audio);
     return Buffer.from(jpeg,'base64');
   };
   await writeFile(file('cover.jpg'),await capture(0,true));
@@ -73,3 +76,5 @@ for(const path of [master,preview]){
   assert.deepEqual([codec_name,pix_fmt,width,height,Number(nb_frames),Number(duration),r_frame_rate],['h264','yuv420p',w,w*2/3,900,30,'30/1']);
   console.log('OK',path);
 }
+await writeFile(file('ears.json'),JSON.stringify(ears));
+await renderEffects(root,'short');

@@ -6,6 +6,7 @@ import type {Species} from './plumage.ts';
 
 export type Flight={
   p:V;yaw:number;pitch:number;bank:number;wings:number;effort:number;phase:number;grip:number;
+  bow?:number;press?:number;
 };
 export type Bird={
   kind:Species;size:number;seed:number;at:(time:number)=>Flight;
@@ -92,15 +93,32 @@ export function thermal(t:number){
 }
 export function flock(){
   const result=[...low];
-  for(const [i,{kind,p,size,yaw}] of residents.entries()){
-    const seed=11+i*7.41;
+  for(const [i,{kind,p,next,size,yaw}] of residents.entries()){
+    const seed=11+i*7.41,corvid=kind==='raven',finch=kind==='bullfinch';
+    // A short gravity-driven hop along a twig. The return is an assisted
+    // flutter, with an upstroke before launch and braking just above the bark.
+    const period=[8.91,11.41,13.63][i],pause=[3.88,5.57,6.18][i];
+    const hop=[.209,.242,.304][i],returning=[.378,.552,.425][i];
+    const pulse=(t:number,start:number,d:number)=>Math.sin(Math.PI*clamp((t-start)/d))**2;
     result.push({kind,size,seed,at(t){
-      const v=t+seed;
-      const shuffle=Math.max(0,Math.sin(v*.53))**24;
-      const wings=shuffle*.135;
-      const pose=p.clone();pose.y+=size*.289;
-      return {p:pose,yaw:yaw+.13*Math.sin(v*1.16),pitch:-.057-.16*shuffle,
-        bank:0,wings,grip:1,effort:.48,phase:TAU*t*wingbeats[kind]};
+      const tick=t+[.33,-1.03,-.58][i];
+      const u=tick-period*Math.floor(tick/period);
+      const f=clamp(u/hop),r=clamp((u-pause)/returning);
+      const launch=pulse(u,period-.172,.172)+pulse(u,pause-.22,.22);
+      const settle=pulse(u,hop,.19)+pulse(u,pause+returning,.23);
+      const bow=pulse(u,1.05,.68)+.77*pulse(u,1.79,.42)+pulse(u,period-2.23,.91);
+      const progress=f-r;
+      const pose=p.clone().lerp(next,progress);
+      const lift=Math.sin(Math.PI*r);
+      pose.y+=size*.289+4.905*hop*hop*f*(1-f)+size*(corvid?.43:.61)*lift;
+      pose.z+=lift*size*.216;
+      const mantle=pulse(u,pause-.16,returning+.41);
+      const wings=.23*Math.sin(Math.PI*f)+.96*mantle+.117*pulse(u,period-3.29,.61);
+      const grip=1-.42*Math.sin(Math.PI*f)-.86*lift;
+      return {p:pose,yaw:yaw+progress*(finch?.81:corvid?-.66:-.87),
+        pitch:.116*Math.sin(TAU*r),bank:lift*(finch?-.19:.14),
+        wings,grip,effort:.92,phase:TAU*t*wingbeats[kind],
+        bow,press:.064*launch+.04*settle};
     }});
   }
   for(let i=0;i<7;i++)result.push(soar('raven',.56+.056*Math.cos(i*9),i,t=>{

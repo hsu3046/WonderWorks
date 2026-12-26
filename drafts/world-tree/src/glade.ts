@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
+import {pieces} from "./detail";
 import type {Scene} from 'three';
 import {Batch,offset,surface,V,spline,type Uniforms} from './model';
 import {wildlifeSpace} from './habitat';
@@ -101,7 +102,7 @@ void main(){
 export interface Pool {x:number; z:number; tint:number; radius:number}
 // The ring is incomplete, with masons' marks disappearing into the snow.
 export function glade(scene:Scene,uniforms:Uniforms) {
-  const rock=new Batch(), shrooms=new Batch(), tufts=new Sprays(), lights=new Glow();
+  const rock=new Batch(), shrooms=new Batch(true), tufts=new Sprays(), lights=new Glow();
   const rng=random(903),pools:Pool[]=[];
   const locations=[
     [-12.8,159,5.9,.39],[15.7,162,3.77,-.48],
@@ -171,7 +172,7 @@ export function glade(scene:Scene,uniforms:Uniforms) {
   }
   wintergreen(scene,uniforms,tufts,lights,pools);
   tufts.build(scene,uniforms,'Winter heath',1,2);
-  surface(scene,'Foxfire · the fairy ring',shrooms.geometry(),uniforms,plain,fungus);
+  pieces(surface(scene,'Foxfire · the fairy ring',shrooms.geometry(),uniforms,plain,fungus),shrooms.shapes,37,6.5,26,false);
   // Cold sparks rise between the exposed roots.
   for(let i=0;i<590;i++){
     const z=rng(8,33),x=rng(-15,15),y=ground(x,z)+rng()**2*9;

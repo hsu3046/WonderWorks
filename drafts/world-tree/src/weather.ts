@@ -28,6 +28,7 @@ void main(){
   float opacity=(.32+.57*size)*(.86+.14*sin(seed+uTime*3.2))*(1.-.83*focus);
   opacity*=1.-smoothstep(.35,.5,r/L);
   opacity*=smoothstep(.36,1.45,r)*smoothstep(-.03,.33,p.y);
+  if(opacity<.0005){gl_Position=vec4(2.,2.,2.,1.);gl_PointSize=1.;}
   vFlake=vec4(opacity,focus,driftTime,px);
   vHue=vec3(.66,.83,1.)*mix(.83,.52,smoothstep(15.,90.,r))+gold*(resin(p)*.87+.38*pulse(p));
 }`;
@@ -38,7 +39,8 @@ void main(){
   q.x+=q.y*.31;
   q.y*=.86;
   float r=length(q);
-  float arms=.082*cos(6.*atan(q.y,q.x)+vFlake.z);
+  if(r>=1.07)discard;
+  float arms=vFlake.w>2.?.082*cos(6.*atan(q.y,q.x)+vFlake.z):0.;
   float a=1.-smoothstep(.21,.98,r+arms*smoothstep(2.,9.,vFlake.w));
   a=mix(a,exp(-r*r*3.5),vFlake.y);
   gl_FragColor=vec4(vHue,vFlake.x*a);
@@ -74,6 +76,15 @@ void main(){
   float age=phase+uTime*(.54+.28*sin(phase*68.));
   vec3 p=position;
   float response=pulse(p);
+  // Bring the pearl to the near face of the crown when seen edge-on from
+  // below. It is still depth-tested against every intervening limb.
+  if(free<0.&&size>30.){
+    vec3 ray=normalize(cameraPosition-p);
+    float beneath=smoothstep(.91,.989,-ray.y);
+    p+=ray*(5.14*beneath);
+    gain*=1.+1.32*beneath;
+    size*=1.+.47*beneath;
+  }
   if(free>0.){
     p+=free*vec3(sin(age*1.11)+.4*sin(age*1.89),.65*cos(age*1.97)+.23*cos(age*4.7),sin(age*.91));
     p.y+=response*1.4;

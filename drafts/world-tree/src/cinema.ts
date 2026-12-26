@@ -13,6 +13,14 @@ export function traverse(seconds:number){
   const ramp=(n:number)=>n<1.8?n*n/3.6:n-.9;
   return clamp((ramp(t)-ramp(Math.max(0,t-routeLength/pace)))*pace,0,routeLength);
 }
+// Edit points jump along the trail. Only the ground actually covered in
+// the shot contributes footsteps. The two binocular views are stationary.
+export function filmWalk(t:number){
+  const span=(i:number)=>clamp(t-cuts[i],0,cuts[i+1]-cuts[i]);
+  const remaining=Math.max(0,28.96-Math.max(t,cuts[6]));
+  const tail=remaining<.92?remaining**2/1.84:remaining-.46;
+  return pace*(span(0)+span(3)+span(5)+28.96-cuts[6]-.46-tail)+2.07*span(1);
+}
 export function film(t:number,aspect:number):Pose{
   if(t<cuts[1])return onFoot(t*pace,aspect);
   if(t<cuts[2])return onFoot(distanceAt(204.43)+(t-cuts[1])*2.07,aspect);

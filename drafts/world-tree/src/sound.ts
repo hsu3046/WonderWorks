@@ -3,11 +3,15 @@
 import {chance,type Mixer,type Score} from '../runtime/sound.ts';
 
 export interface Ear {
+  z:number;
   wind:number;
   high:number;
   water:number;
   branch:number;
   footfalls:number;
+  patter:number;
+  thump:number;
+  pan:number;
   beat:number;
   flutter:number;
   perched:number;
@@ -41,14 +45,18 @@ export function compose(mixer:Mixer):Score<Ear> {
       const pan=now.footfalls%2===0?-.19:.19;
       const colour=.72+Math.random()*.51,press=.71+Math.random()*.46;
       const heel=.011+Math.random()*.018+(pan>0?.008:.0);
-      mixer.burst({hz:237*colour,to:106,attack:heel,length:.26*press,level:.17*press,pan,q:.74,echo:.042});
-      mixer.burst({hz:762*colour,to:1760*press,attack:heel*1.81,length:.305*press,level:.104*colour,pan,q:.57,delay:heel});
-      mixer.burst({hz:2371*colour,to:623*press,attack:.031,length:.271*colour,level:.098*press,pan,q:.73,delay:heel+.084*press});
+      mixer.burst({hz:237*colour,to:106,attack:heel,length:.26*press,level:.118*press,pan,q:.74,echo:.042});
+      mixer.burst({hz:762*colour,to:1760*press,attack:heel*1.81,length:.305*press,level:.071*colour,pan,q:.57,delay:heel});
+      mixer.burst({hz:2371*colour,to:623*press,attack:.031,length:.271*colour,level:.065*press,pan,q:.73,delay:heel+.084*press});
       for(let k=0;k<7;k++){
         const grit=Math.random();
         mixer.burst({hz:1650+2240*grit,to:780+1240*grit,length:.023+.058*grit,
-          level:(.106-.012*k)*press,pan,attack:.003,delay:.027*k+grit*.037,q:1.26+grit*3.13});
+          level:(.073-.008*k)*press,pan,attack:.003,delay:.027*k+grit*.037,q:1.26+grit*3.13});
       }
+    }
+    if(now.patter>before.patter&&now.thump>.03){
+      mixer.burst({hz:527,to:208,level:.16*now.thump,pan:now.pan,attack:.012,length:.132,q:.64});
+      mixer.burst({hz:2423,to:729,level:.094*now.thump,pan:now.pan,attack:.009,length:.23,delay:.044,q:1.12});
     }
     if(now.flutter>.027&&now.beat!==before.beat){
       mixer.burst({hz:765,to:294,level:.21*now.flutter,attack:.032,length:.166,q:.52,pan:now.from});

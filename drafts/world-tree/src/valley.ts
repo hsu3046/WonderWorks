@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
+import {pieces,terrain} from "./detail";
 import {Box3,BufferGeometry, Float32BufferAttribute, Frustum, HalfFloatType, Matrix4, PerspectiveCamera, PlaneGeometry,
-  Scene, WebGLRenderTarget, type WebGLRenderer} from 'three';
+  Scene, Vector2, WebGLRenderTarget, type WebGLRenderer} from 'three';
 import {anchors,deerSites,bank,centre,ground,halfWidth,noise,random,riverHeight,verge,trailX} from './land';
 import {Batch,V,offset,surface,type Uniforms} from './model';
 import {air,fragment,plain} from './light';
@@ -10,9 +11,11 @@ import {Sprays} from './sprays';
 import type {Pool} from './glade';
 
 const powder=fragment+/* glsl */`
+uniform vec4 uTracks[5],uHoof[8];
 // At 1.65 m, single shadow texels on the snow can cover a palm. Reconstruct a
 // continuous tent over the comparisons, preserving the larger moonlit clearings.
 float sifted(vec3 p){
+  if(distance(p,cameraPosition)>61.)return moonlight(p);
   vec3 q=(uLight*vec4(p,1.)).xyz*.5+.5;
   vec2 size=vec2(textureSize(uShadow,0)),uv=q.xy*size-.5;
   float sum=0.;
@@ -43,11 +46,11 @@ float paw(vec2 p){
   return .48*(1.-smoothstep(.74,1.26,min(heel,pad)))+.16*(1.-smoothstep(.69,1.1,border))-.18*exp(-44.*sq(border-1.13));
 }
 float prints(vec2 p){
-  float along=p.y-33.;
+  float along=p.y-${deerSites[1][1].toFixed(2)};
   if(along<.4||along>13.)return 0.;
   float id=floor(along*1.88),d=(id+.5)/1.88;
   float a=windHash(vec2(id,71.));
-  float x=-1.55-1.84*sin(d*.51)+.39*d-.21+(mod(id,2.)-.5)*.38;
+  float x=${deerSites[1][0].toFixed(3)}-1.84*sin(d*.51)+.39*d-.21+(mod(id,2.)-.5)*.38;
   vec2 v=vec2(p.x-x-.14*(a-.5),along-d-.095*(a-.5));
   float yaw=atan(.39-.94*cos(d*.51))+.12*(a-.5);
   v=mat2(cos(yaw),sin(yaw),-sin(yaw),cos(yaw))*v;
@@ -81,9 +84,22 @@ void main(){
   c+=mix(gold,ice,step(.0,vTint.z))*(1.-exp(-abs(vTint.z)))*(.091+.054*gap);
   c*=1.-paw(vP.xz+small.xz*.006);
   if(abs(vP.x)<8.)c*=1.-.54*prints(vP.xz+small.xz*.014);
+  if(abs(vP.z-${deerSites[1][1].toFixed(2)})<2.4||abs(vP.z-${deerSites[0][1].toFixed(2)})<2.65){
+    for(int i=0;i<8;i++){
+      vec4 foot=uHoof[i];
+      vec2 d=(vP.xz-foot.xy)/foot.z;
+      c*=1.-foot.w*exp(-dot(d,d));
+    }
+  }
   // Fine contact ellipses survive close, low-angle views where the terrain grid is too coarse.
   if(abs(vTint.x)<5.){
-    ${tracks.map(({p,size,yaw,name})=>{
+    for(int i=0;i<5;i++){
+      vec4 mark=uTracks[i];
+      if(abs(vP.z-mark.y)>1.2)continue;
+      vec2 q=(vP.xz-mark.xy)/mark.z;
+      c*=1.-mark.w*(.48*exp(-16.*dot(q,q))+.34*exp(-3.1*dot(q,q)));
+    }
+    ${tracks.filter(a=>a.name==='fox').map(({p,size,yaw,name})=>{
       const f=(n:number)=>n.toFixed(5);
       const sin=f(Math.sin(yaw)),cos=f(Math.cos(yaw));
       return `{
@@ -123,12 +139,12 @@ function coordinate(low:number,high:number,near:number,far:number) {
   return out;
 }
 export function valley(scene:Scene,uniforms:Uniforms,pools:Pool[]) {
-  const stone=new Batch(),sprigs=new Sprays();
+  const stone=new Batch(true),sprigs=new Sprays();
   const rnd=random(2746);
   const shade:{x:number;z:number;r:number}[]=[...anchors.map(({x,z})=>({x,z,r:x===0?24:8}))];
   for(const [x,z,,r] of veil)shade.push({x,z,r:r*1.92});
   for(const {trunk:{x,z}} of shelters)shade.push({x,z,r:1.18});
-  for(const {p:{x,z},size} of tracks)shade.push({x,z,r:size*.58});
+  for(const {p:{x,z},size,name} of tracks)if(name==='fox')shade.push({x,z,r:size*.58});
   for(const [x,z,,size] of deerSites) {
     shade.push({x,z,r:.87*size});
     for(const side of [-1,1])shade.push({x:x+side*.54*size,z:z-side*.31*size,r:.36*size});
@@ -187,9 +203,13 @@ export function valley(scene:Scene,uniforms:Uniforms,pools:Pool[]) {
       if(d<4)ao[i+xs.length*j]*=1-.80*Math.exp(-d);
     }
   }
+  const wet=Array.from({length:52},()=>new Box3()),sample=new V();
   for(let j=0;j<zs.length;j++)for(let i=0;i<xs.length;i++){
-    const k=i+j*xs.length,x=xs[i],z=zs[j];
-    positions.push(x,ground(x,z),z);
+    const k=i+j*xs.length,x=xs[i],z=zs[j],y=ground(x,z);
+    positions.push(x,y,z);
+    if(z>=32&&z<240&&Math.abs(x)<29&&y<=riverHeight+.04){
+      wet[Math.floor((z-32)/4)].expandByPoint(sample.set(x,riverHeight,z));
+    }
     tint.push(z>=10&&z<265?x-trailX(z):100,ao[k],bounce[k]);
     if(i&&j)index.push(k-xs.length-1,k-1,k,k-xs.length-1,k,k-xs.length);
   }
@@ -198,23 +218,28 @@ export function valley(scene:Scene,uniforms:Uniforms,pools:Pool[]) {
   geometry.setIndex(index);
   geometry.computeVertexNormals();
   const floor=surface(scene,'Glacial basin · snowdrifts',geometry,uniforms,plain,powder);
-  surface(scene,'Snow-capped erratics',stone.geometry(true),uniforms,plain,granite);
+  terrain(floor,xs.length,zs.length);
+  pieces(surface(scene,'Snow-capped erratics',stone.geometry(true),uniforms,plain,granite),stone.shapes,64,0,7.8);
   sprigs.build(scene,uniforms,'Heather and bent sedges',1,2);
-  return floor;
+  // The largest coarse triangle spans four 44 cm grid steps. Include any
+  // shallows it could cut out of the bank, even when the eye is high above.
+  const margin=new V(1.8,.035,1.8);
+  return wet.filter(box=>!box.isEmpty()).map(box=>box.expandByVector(margin));
 }
 
 const surfaceWater=air+/* glsl */`
 uniform sampler2D tReflection;
 varying vec3 vP;
+varying vec4 reflected;
 void main(){
-  vec2 st=gl_FragCoord.xy/uPixels;
+  vec2 st=.5+.5*reflected.xy/reflected.w;
   float dist=length(cameraPosition-vP);
   vec2 p=vP.xz;
   float gust=gustAt(p);
   float ripples=windNoise(p*vec2(1.6,7.4)-vec2(uTime*.12,uTime*.77))
     +.49*windNoise(p*vec2(3.3,18.3)+vec2(-uTime*.18,uTime*1.24));
   float r=(ripples-.74)*(.45+.55*gust);
-  vec2 uv=vec2(st.x,1.-st.y)+vec2(.0018*r,.031*r)*(1.-smoothstep(50.,198.,dist));
+  vec2 uv=st+vec2(.0018*r,.031*r)*(1.-smoothstep(50.,198.,dist));
   vec3 reflection=texture2D(tReflection,uv).rgb;
   vec3 v=normalize(cameraPosition-vP);
   float fresnel=.13+.8*pow(1.-clamp(v.y,0.,1.),3.1);
@@ -227,15 +252,18 @@ void main(){
 
 // The reflection follows the lens. A second, lower-resolution draw skips the opaque bed
 // and the snow in front of the camera. The ripple field stays live between captures.
-export function creek(scene:Scene,uniforms:Uniforms,floor:ReturnType<typeof valley>) {
+export function creek(scene:Scene,uniforms:Uniforms,reaches:Box3[]) {
   const mirror=new WebGLRenderTarget(640,410,{type:HalfFloatType});
-  const mat={...uniforms,tReflection:{value:mirror.texture}};
+  const reflected=new Matrix4();
+  const mat={...uniforms,tReflection:{value:mirror.texture},uRiver:{value:reflected}};
   const water=surface(scene,'Stream under the ice',new PlaneGeometry(53,204).rotateX(-Math.PI/2).translate(0,riverHeight,136),mat,
-    `varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}`,surfaceWater);
+    `uniform mat4 uRiver;varying vec4 reflected;varying vec3 vP;
+      void main(){vP=position;reflected=uRiver*vec4(position,1.);gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}`,surfaceWater);
   const lens=new PerspectiveCamera();
   const frustum=new Frustum(),matrix=new Matrix4();
-  const bounds=new Box3(new V(-22,riverHeight-.03,34),new V(22,riverHeight+.03,238));
-  let last=-10;
+  const pixels=uniforms.uPixels.value as Vector2,mainSize=new Vector2();
+  const from=new V();
+  let last=-10,zoom=0,yaw=0,tilt=0;
   return {
     update(renderer:WebGLRenderer,camera:PerspectiveCamera,time:number,force=false){
       const height=camera.position.y;
@@ -243,23 +271,41 @@ export function creek(scene:Scene,uniforms:Uniforms,floor:ReturnType<typeof vall
       // With this roll-free camera the lower screen edge has a single pitch.
       // When even that edge is above the horizon the coarse AABB may give a
       // false positive, especially in a narrow lens aimed up at a bird.
-      water.visible=camera.rotation.x<camera.getEffectiveFOV()*Math.PI/360&&frustum.intersectsBox(bounds);
+      const field=camera.getEffectiveFOV()*Math.PI/360;
+      let nearest=Infinity;
+      if(camera.rotation.x<field)for(const box of reaches){
+        if(frustum.intersectsBox(box))nearest=Math.min(nearest,box.distanceToPoint(camera.position));
+      }
+      water.visible=Number.isFinite(nearest);
       if(!water.visible){last=-10;return}
-      const step=height>45?.5:.11;
-      if(!force && time>=last&&time-last<step) return;
+      // Project from the previous mirror camera, never from the current
+      // screen UV. Tiny steps and head bob then keep the image on the water.
+      const margin=.077*field*Math.min(1,camera.aspect);
+      const moved=Math.hypot(camera.rotation.x-tilt,camera.rotation.y-yaw)>margin||
+        from.distanceTo(camera.position)>Math.min(.56,nearest*margin*.71)||Math.abs(field-zoom)>.038*field;
+      const step=nearest>64?.28:nearest>22?.115:.066;
+      if(!force&&!moved&&time>=last&&time-last<step)return;
       lens.copy(camera,false);
-      lens.position.y=-height;
+      lens.position.y=2*riverHeight-height;
+      lens.zoom*=.875; // border for ripples and reprojection
+      lens.updateProjectionMatrix();
       lens.rotation.order='YXZ';
       lens.rotation.x=-camera.rotation.x;
       const old=renderer.getRenderTarget();
-      floor.visible=water.visible=false;
+      water.visible=false;
       lens.layers.disable(1);
       try{
+        uniforms.uReflection.value=true;
+        mainSize.copy(pixels);pixels.set(mirror.width,mirror.height);
         renderer.setRenderTarget(mirror);
         renderer.render(scene,lens);
-        last=time;
+        reflected.multiplyMatrices(lens.projectionMatrix,lens.matrixWorldInverse);
+        zoom=field;yaw=camera.rotation.y;tilt=camera.rotation.x;
+        from.copy(camera.position);last=time;
       } finally {
-        floor.visible=water.visible=true;
+        uniforms.uReflection.value=false;
+        pixels.copy(mainSize);
+        water.visible=true;
         renderer.setRenderTarget(old);
       }
     },
