@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 // Local-only shot list. These callbacks are never loaded on a public page.
-export async function direct(id,page,wait){
+// wait and now are the clock of the film, which may run slower than the real one.
+export async function direct(id,page,wait,now){
  const click=(s,i=0)=>page.evaluate((s,i)=>{
    const b=document.querySelectorAll(s)[i];if(!b)throw Error('Missing '+s);b.click();
  },s,i);
@@ -11,9 +12,9 @@ export async function direct(id,page,wait){
  const drag=async(x,y,dx,dy,duration=1800,down=true)=>{
    const m=page.mouse;
    await m.move(x,y);if(down)await m.down();
-   const t=performance.now();
+   const t=now();
    for(;;){
-     const f=Math.min(1,(performance.now()-t)/duration), a=(1-Math.cos(Math.PI*f))/2;
+     const f=Math.min(1,(now()-t)/duration), a=(1-Math.cos(Math.PI*f))/2;
      await m.move(x+dx*a,y+dy*a);
      if(f===1)break;
      await wait(18);
@@ -22,7 +23,6 @@ export async function direct(id,page,wait){
  };
  const hide=selector=>page.addStyleTag({content:selector+'{visibility:hidden!important}'});
  await wait(850);
- await hide('#ww-open');
  const shots=[];
  const at=(s,fn,...args)=>shots.push([s,()=>fn(...args)]);
  const select=(s,css,i)=>at(s,click,css,i);
@@ -30,6 +30,11 @@ export async function direct(id,page,wait){
  const tilt=s=>{move(s,245,300,365,150,1800);move(s+2,610,450,-365,-170,2200)};
  const type=(s,css,text)=>at(s,async()=>{for(let n=1;n<=text.length;n++){await input(css,text.slice(0,n));await wait(72)}});
  const ready=()=>page.waitForFunction(()=>document.getElementById('loading')?.hidden,{timeout:90000});
+ // Works with the shared player stand still until its START button is pressed.
+ const start=async()=>{
+   await page.waitForFunction(()=>document.querySelector('#ww-player')?.shadowRoot.querySelector('.start'),{timeout:60000});
+   await page.evaluate(()=>document.querySelector('#ww-player').shadowRoot.querySelector('.start').click());
+ };
  function hold(s,key,length){
    at(s,()=>page.keyboard.down(key));at(s+length,()=>page.keyboard.up(key));
  }
@@ -48,9 +53,9 @@ export async function direct(id,page,wait){
    await hide('#bar,#ww-sound,#ww-signature,#ww-signature *');
    // The clock runs on a curve of its own while the camera is busy elsewhere.
    const clock=(s,from,to,length)=>at(s,async()=>{
-     const t=performance.now();
+     const t=now();
      for(;;){
-       const f=Math.min(1,(performance.now()-t)/length/1000);
+       const f=Math.min(1,(now()-t)/length/1000);
        await input('#time',Math.round(from+(to-from)*f*f*(3-2*f)));
        if(f===1)break;
        await wait(60);
@@ -92,8 +97,8 @@ export async function direct(id,page,wait){
    // Follow a path given as a function of progress, holding the button down.
    const path=(from,length,point)=>async()=>{
      await m.move(...from);await m.down();
-     const t=performance.now();
-     for(let f=0;f<1;){f=Math.min(1,(performance.now()-t)/length);await m.move(...point(f));await wait(16)}
+     const t=now();
+     for(let f=0;f<1;){f=Math.min(1,(now()-t)/length);await m.move(...point(f));await wait(16)}
      await m.up();
    };
    const ease=f=>(1-Math.cos(Math.PI*Math.min(1,Math.max(0,f))))/2,mix=(a,b,f)=>a+(b-a)*f;
@@ -157,12 +162,12 @@ export async function direct(id,page,wait){
    await page.waitForSelector('#scene');await page.mouse.click(600,400);await hide('#chrome');break;
  case 'watershed':
    await page.waitForFunction(()=>document.querySelector('#status').hidden);
-   await hide('nav,#music');break;
+   await start();await hide('nav,#music');break;
  case 'canopy':
    await page.waitForFunction(()=>!document.querySelector('#opening'));
-   await hide('#sound');break;
+   await start();await hide('#sound');break;
  case 'christmas': case 'kyoto':
-   await ready();await page.click('#play');await hide('.ui,#tools,#toast,#transport');break;
+   await ready();await start();await hide('.ui,#tools,#toast,#transport,#language');break;
  case 'gyeongbokgung':
    await page.waitForSelector('#stage[data-renderer="webgl"]',{timeout:60000});
    await hide('#ww-player,#ww-signature,#ww-sound');
@@ -172,7 +177,7 @@ export async function direct(id,page,wait){
    });break;
  case 'abduction': case 'last-train':
    await input('#controls input',id==='abduction'?41:21);
-   await wait(120);break;
+   await start();await wait(120);break;
  case 'whiteout':
    await click('#controls button');
    for(let i=0;i<30;i++){
@@ -356,10 +361,12 @@ export async function direct(id,page,wait){
    select(24,'#send');select(28,'#letter-stack button');break;
  default:throw Error('No recording plan for '+id);
  }
+ // The menu and player of the site belong to no film. They go last, because some works start from them.
+ await hide('#ww-open,#ww-signature,#ww-signature *,#ww-sound,#ww-fullscreen,#ww-player');
  async function pressEnvelope(){await page.focus('#envelope');await press('Enter')}
  return async t=>{
    for(const [s,fn] of shots.sort((a,b)=>a[0]-b[0])){
-     await wait(Math.max(0,t+s*1000-performance.now()));await fn();
+     await wait(Math.max(0,t+s*1000-now()));await fn();
    }
  };
 }
