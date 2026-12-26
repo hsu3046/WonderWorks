@@ -12,13 +12,14 @@ try{
     body:'<link rel="icon" href="data:,">'}):r.continue());
   await page.goto(url.href);
   const values=await page.evaluate(async()=>{
-    const [T,{plantForest},{valley},{glade},{guardians},{loadWildlife},{ground,trailX,TOP},{entry,foot,eyeHeight}]=
+    const [T,{plantForest},{valley},{glade},{guardians},{loadWildlife,wildlife},{bound},{ground,trailX,TOP},{entry,foot,eyeHeight}]=
       await Promise.all(['/node_modules/three/build/three.module.js','/src/forest.ts','/src/valley.ts',
-        '/src/glade.ts','/src/hart.ts','/src/wildlife.ts','/src/land.ts','/src/trail.ts'].map(path=>import(path)));
+        '/src/glade.ts','/src/hart.ts','/src/wildlife.ts','/src/instinct.ts','/src/land.ts','/src/trail.ts'].map(path=>import(path)));
     const scene=new T.Scene(),u={};
     plantForest(scene,u);
     valley(scene,u,glade(scene,u));
-    const deer=guardians(scene,u,(await loadWildlife())[4],Array.from({length:8},()=>new T.Vector4()));
+    const models=await loadWildlife();
+    const deer=guardians(scene,u,models[4],Array.from({length:8},()=>new T.Vector4()));
     deer(0);scene.updateMatrixWorld();
     const steps=8;
     const walk=Array.from({length:1+steps*(entry-foot)},(_,i)=>{
@@ -60,12 +61,13 @@ try{
       }
     };
     const p=new T.Vector3(),q=new T.Vector3(),r=new T.Vector3();
-    // Capture the deformed vertices from the same shader that draws the deer.
+    // Read actual positions from the same vertex shaders that draw the animals.
     // The source mesh is signed and normalised for storage, not a world-space pose.
     const gl=document.createElement('canvas').getContext('webgl2');
-    function checkDeer(mesh){
+    function capture(mesh){
       const vs=`#version 300 es
         precision highp float;
+        ${mesh.geometry.hasAttribute('pad')?'#define KIND '+mesh.material.defines.KIND:''}
         #define attribute in
         #define varying out
         #define texture2D texture
@@ -87,36 +89,118 @@ try{
       gl.linkProgram(program);
       if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
       gl.useProgram(program);
-      const m=mesh.material.uniforms;
-      const g=mesh.geometry,xyz=g.attributes.position,indices=g.index.array;
-      const input=gl.createBuffer(),output=gl.createBuffer();
-      gl.bindBuffer(gl.ARRAY_BUFFER,input);gl.bufferData(gl.ARRAY_BUFFER,xyz.array,gl.STATIC_DRAW);
-      const id=gl.getAttribLocation(program,'position');
-      gl.enableVertexAttribArray(id);gl.vertexAttribPointer(id,3,gl.SHORT,true,0,0);
-      const world=new Float32Array(xyz.count*3);
+      const {position,pad}=mesh.geometry.attributes;
+      const inputs=[];
+      const bind=(name,attribute,type)=>{
+        const id=gl.getAttribLocation(program,name),input=gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER,input);gl.bufferData(gl.ARRAY_BUFFER,attribute.array,gl.STATIC_DRAW);
+        gl.enableVertexAttribArray(id);gl.vertexAttribPointer(id,attribute.itemSize,type,true,0,0);
+        inputs.push({id,input});
+      };
+      bind('position',position,gl.SHORT);
+      if(pad)bind('pad',pad,gl.UNSIGNED_BYTE);
+      const world=new Float32Array(position.count*3),output=gl.createBuffer();
       gl.bindBuffer(gl.TRANSFORM_FEEDBACK_BUFFER,output);
       gl.bufferData(gl.TRANSFORM_FEEDBACK_BUFFER,world.byteLength,gl.STREAM_READ);
       gl.bindBufferBase(gl.TRANSFORM_FEEDBACK_BUFFER,0,output);
       const loc=name=>gl.getUniformLocation(program,name);
-      gl.uniformMatrix4fv(loc('modelMatrix'),false,mesh.matrixWorld.elements);
-      gl.uniform1f(loc('uWhite'),m.uWhite.value);gl.uniform4f(loc('uEcho'),0,0,0,-100);
       gl.enable(gl.RASTERIZER_DISCARD);
+      function draw(actor){
+        gl.uniformMatrix4fv(loc('modelMatrix'),false,actor.matrixWorld.elements);
+        gl.beginTransformFeedback(gl.POINTS);
+        gl.drawArrays(gl.POINTS,0,position.count);
+        gl.endTransformFeedback();
+        gl.getBufferSubData(gl.TRANSFORM_FEEDBACK_BUFFER,0,world);
+        if(gl.getError()||!world.every(Number.isFinite)||world[2]<20)throw Error('Failed to capture '+actor.name);
+        return world;
+      }
+      function release(){
+        gl.disable(gl.RASTERIZER_DISCARD);
+        for(const {id,input} of inputs){gl.disableVertexAttribArray(id);gl.deleteBuffer(input)}
+        gl.deleteBuffer(output);gl.deleteProgram(program);
+      }
+      return {draw,loc,release};
+    }
+    function checkDeer(mesh){
+      const {draw,loc,release}=capture(mesh),m=mesh.material.uniforms;
+      const indices=mesh.geometry.index.array;
+      gl.uniform1f(loc('uWhite'),m.uWhite.value);gl.uniform4f(loc('uEcho'),0,0,0,-100);
       for(let n=0;n<80;n++){
         const t=n*.25;
         deer(t);gl.uniform1f(loc('uTime'),t);gl.uniform1f(loc('uWeight'),m.uWeight.value);
         gl.uniform4fv(loc('uLeg[0]'),m.uLeg.value.flatMap(x=>x.toArray()));
-        gl.beginTransformFeedback(gl.POINTS);
-        gl.drawArrays(gl.POINTS,0,xyz.count);
-        gl.endTransformFeedback();
-        gl.getBufferSubData(gl.TRANSFORM_FEEDBACK_BUFFER,0,world);
-        if(gl.getError()||!world.every(Number.isFinite)||world[2]<20)throw Error('Failed to capture the hart');
+        const world=draw(mesh);
         for(let i=0;i<indices.length;i+=3){
           p.fromArray(world,3*indices[i]);q.fromArray(world,3*indices[i+1]);r.fromArray(world,3*indices[i+2]);
           check(mesh.name+(m.uWhite.value?' · white':' · red'),p,q,r);
         }
       }
-      gl.disable(gl.RASTERIZER_DISCARD);gl.disableVertexAttribArray(id);
-      gl.deleteBuffer(output);gl.deleteBuffer(input);gl.deleteProgram(program);
+      release();
+    }
+    // Compare actual deformed feet against the terrain, in millimetres.
+    // Find the four successive bounds independently of each animal's clock.
+    function checkHares(){
+      const meadow=new T.Scene(),camera=new T.PerspectiveCamera(48,1.6,.1,1200);
+      const echo=new T.Vector4(0,0,0,-100);
+      const actors=wildlife(meadow,u,models,Array.from({length:5},()=>new T.Vector4()));
+      const hares=meadow.children.filter(m=>m.name==='Winter coat · hare');
+      const {draw,loc,release}=capture(hares[0]);
+      const {position,pad}=hares[0].geometry.attributes;
+      // Forefeet are in front of the sternum. Use the baked hind paw binding
+      // to exclude the overlapping belly and test each leg independently.
+      // Interpolate the two triangles of each cell exactly as drawn in a close-up.
+      const floor=scene.children.find(m=>m.name.includes('snowdrifts')).geometry.attributes.position;
+      let cols=1;
+      while(floor.getZ(cols)===floor.getZ(0))cols++;
+      const rows=floor.count/cols;
+      function surface(x,z){
+        let ix=0,iz=0;
+        while(ix+1<cols-1&&floor.getX(ix+1)<x)ix++;
+        while(iz+1<rows-1&&floor.getZ((iz+1)*cols)<z)iz++;
+        const k=ix+iz*cols;
+        const a=(x-floor.getX(k))/(floor.getX(k+1)-floor.getX(k));
+        const b=(z-floor.getZ(k))/(floor.getZ(k+cols)-floor.getZ(k));
+        return (1-Math.max(a,b))*floor.getY(k)+Math.abs(a-b)*floor.getY(k+(a>b?1:cols))+Math.min(a,b)*floor.getY(k+cols+1);
+      }
+      const paws=[[],[],[],[]];
+      for(let j=0;j<position.count;j++){
+        if(position.getY(j)*.5>-.37)continue;
+        const side=Number(position.getX(j)>0);
+        if(pad.getX(j)>.5)paws[2+side].push(3*j);
+        else if(position.getZ(j)*.5>.142)paws[side].push(3*j);
+      }
+      if(paws.some(ids=>!ids.length))throw Error('Missing hare paw');
+      const jumps=hares.flatMap((hare,i)=>{
+        function heights(t){
+          actors.update(t,camera,echo,900);
+          hare.updateMatrixWorld();
+          for(const key of ['uGlance','uHabit','uSpring','uStride']){
+            gl.uniform4fv(loc(key),hare.material.uniforms[key].value.toArray());
+          }
+          const world=draw(hare);
+          return paws.map(ids=>{
+            let height=Infinity;
+            for(const j of ids)height=Math.min(height,world[j+1]-surface(world[j],world[j+2]));
+            return Math.round(height*1000);
+          });
+        }
+        const runs=[];
+        let ready=false;
+        for(let n=0;n<1200&&runs.length<4;n++){
+          const t=n/120,{rise,phase,p}=bound(i,t);
+          if(rise===0){ready=true;continue}
+          if(!ready||phase<.5)continue;
+          ready=false;
+          const duration=Math.sqrt(rise/(4.905*phase*(1-phase)));
+          const start=t-phase*duration,end=start+duration;
+          camera.position.copy(p).add(new T.Vector3(0,1.5,2.2));
+          runs.push({hare:i,launch:heights(start),apex:heights(start+.5*duration),
+            contact:heights(end+.08),settled:heights(end+.205)});
+        }
+        return runs;
+      });
+      release();actors.dispose();
+      return jumps;
     }
     const rays=[...walk[0],walk[8][2],walk[64][2]].map(eye=>
       new T.Raycaster(eye,new T.Vector3(0,TOP,0).sub(eye).normalize()));
@@ -168,10 +252,18 @@ try{
       const first=ray.intersectObjects(wood)[0];
       if(first)openShaft=Math.min(openShaft,first.point.y);
     }
-    return {faces,positions:walk.length*5,centre,side,nearest,starRays:rays.length,openShaft};
+    return {faces,positions:walk.length*5,centre,side,nearest,starRays:rays.length,openShaft,jumps:checkHares()};
   });
   console.log(JSON.stringify(values,null,2));
   assert.deepEqual(errors,[]);
   assert.ok(values.centre>.38&&values.side>.25,'Route collides with the forest');
   assert.ok(values.openShaft>147,'The interior passage to the crown is blocked');
+  assert.equal(values.jumps.length,20,'Four bounds from each of the five hares');
+  const planted=mm=>mm>=-28&&mm<=1;
+  for(const {hare,launch,apex,contact,settled} of values.jumps){
+    assert.ok(launch.slice(0,2).every(mm=>mm>30)&&launch.slice(2).every(planted),'Hind push '+hare);
+    assert.ok(apex.every(mm=>mm>85),'Both hind paws must leave the snow '+hare);
+    assert.ok(contact.slice(0,2).every(planted)&&contact.slice(2).every(mm=>mm>2),'Forefeet land first '+hare);
+    assert.ok(settled.every(planted),'Unsupported paw on the snow mesh '+hare);
+  }
 }finally{await b.close()}

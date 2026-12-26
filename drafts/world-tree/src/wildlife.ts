@@ -20,7 +20,8 @@ async function mesh(name:Species|'stag'){
   const response=await fetch(file(name+'.bin'));
   if(!response.ok)throw Error('Could not load '+name+' mesh, HTTP '+response.status);
   const data=await response.arrayBuffer(),[version,n,i]=new Uint32Array(data,0,3);
-  if(version!==0x31574146||12+n*17+2*i!==data.byteLength||!n||!i)throw Error('Invalid '+name+' mesh');
+  const pads=name==='hare';
+  if(version!==(pads?0x32574146:0x31574146)||12+n*(pads?18:17)+2*i!==data.byteLength||!n||!i)throw Error('Invalid '+name+' mesh');
   const g=new BufferGeometry();
   g.setAttribute('position',new BufferAttribute(new Int16Array(data,12,n*3),3,true));
   g.setAttribute('uv',new BufferAttribute(new Uint16Array(data,12+6*n,n*2),2,true));
@@ -28,16 +29,20 @@ async function mesh(name:Species|'stag'){
   const start=12+10*n+2*i;
   g.setAttribute('normal',new BufferAttribute(new Int8Array(data,start,n*3),3,true));
   g.setAttribute('fiber',new BufferAttribute(new Int8Array(data,start+n*3,n*4),4,true));
+  if(pads)g.setAttribute('pad',new BufferAttribute(new Uint8Array(data,start+n*7,n),1,true));
   return g;
 }
 
 const vertex=air+/* glsl */`
 attribute vec4 fiber;
+#if KIND == 2
+  attribute float pad;
+#endif
 varying vec3 vP,vN;
 varying vec4 vT;
 varying vec2 vUv;
 varying float nearFeet;
-uniform vec4 uGlance,uHabit,uSpring;
+uniform vec4 uGlance,uHabit,uSpring,uStride;
 varying vec3 vRest;
 mat2 spin(float a){float s=sin(a),c=cos(a);return mat2(c,s,-s,c);}
 void main(){
@@ -75,20 +80,55 @@ void main(){
     face=.36;
     pivot=vec3(.012,.018,.224);
     flex=smoothstep(-.074,.143,y)*smoothstep(-.07,.114,p.z+.22*y);
-    float air=uSpring.x,press=uSpring.y,kick=uSpring.z;
-    float ankle=1.-smoothstep(-.43,-.21,y);
-    float fore=smoothstep(.065,.213,p.z);
+    float air=uSpring.x,press=uSpring.y;
+    float drive=uStride.x,gather=uStride.y,reach=uStride.z,load=uStride.w;
+    float fore=smoothstep(.081,.162,p.z);
+    float back=1.-fore;
+    // The two long toes are separate from the belly under the same
+    // silhouette. In bind space the pads end at y=-.389, above which the
+    // tendon runs back to the hock. Exclude the soft strip down the middle.
+    float outside=smoothstep(.086,.108,abs(p.x));
+    float toes=pad;
+    float ankle=toes*smoothstep(-.258,-.181,p.z);
+    float leg=smoothstep(-.374,-.201,p.z)*(1.-smoothstep(-.14,.032,p.z));
+    float shank=outside*leg*(1.-smoothstep(-.401,-.259,y));
+    float haunch=smoothstep(.064,.16,abs(p.x))*back*smoothstep(-.431,-.284,p.z)*(1.-smoothstep(-.257,-.082,y));
     float ear=smoothstep(.209,.403,y);
     float flick=max(listen*sign(p.x),0.);
     p.z-=ear*(.19*air+.109*flick+.051*act);
     p.y-=ear*(.062*air+.043*flick);
     p.x+=ear*sign(p.x)*(.036*flick+.038*air);
-    // Hind legs extend at push-off. The forepaws reach out before landing.
-    p.z+=ankle*air*mix(-.089-.162*kick,.049-.124*kick,fore);
-    p.y+=air*ankle*(.076+.065*kick*fore);
-    p.z+=air*.133*(p.z+.115);
-    p.y-=press*.084*smoothstep(-.418,-.012,y);
-    p.y+=air*kick*p.z*.26;
+    // Rock over the planted hind toes. In flight turn the long foot
+    // about its heel, never by translating the seated leg in one block.
+    float offset=sign(p.x);
+    float extension=drive*(1.+.055*offset);
+    float curl=ankle*smoothstep(-.191,-.115,p.z);
+    float rollFoot=2.24*extension-.31*gather;
+    mat2 toeTurn=spin(rollFoot*curl);
+    vec2 heel=vec2(-.428,-.146);
+    p.yz=heel+toeTurn*(p.yz-heel);
+    n.yz=toeTurn*n.yz;tangent.yz=toeTurn*tangent.yz;
+    float heelWeight=max(shank,ankle);
+    p.z+=heelWeight*(-.158*extension+.135*gather);
+    p.y+=heelWeight*(.043*extension+.037*gather);
+    p.z+=haunch*(1.-heelWeight)*(-.083*drive+.058*gather);
+    p.y+=haunch*(1.-heelWeight)*(.051*gather-.025*drive);
+    float stomach=(1.-heelWeight)*back*(1.-smoothstep(-.4,-.16,y));
+    p.y+=stomach*(.087*drive+.052*air);
+    p.x+=offset*(.019*gather-.012*drive)*haunch;
+    // Wrists tuck against the chest, then unfold to take the landing.
+    float paw=fore*(1.-smoothstep(-.423,-.204,y));
+    float fold=.87*drive+.77*load;
+    p.z+=paw*(.155*reach-.088*fold+.028*air*offset);
+    p.y+=paw*(.139*fold+.009*reach+.014*offset*air);
+    float spine=smoothstep(-.455,-.209,y)*(1.-heelWeight);
+    float pitch=.139*load+.174*drive-.231*air*reach;
+    mat2 bend=spin(-pitch*spine);
+    vec2 hip=vec2(-.217,-.106);
+    p.yz=hip+bend*(p.yz-hip);
+    n.yz=bend*n.yz;tangent.yz=bend*tangent.yz;
+    p.z+=spine*(.137*drive+.116*air-.095*press)*(p.z+.113);
+    p.y-=press*.091*smoothstep(-.421,-.004,y);
     p.y+=.0065*breath*smoothstep(-.29,-.016,y);
     p.y+=tail*.029*(1.-smoothstep(-.4,-.27,p.z));
   #else
@@ -149,9 +189,9 @@ void main(){
     vec3 lid=vec3(.58,.516,.473);
     float radius=.033;
   #else
-    vec3 l=vec3(-.105,.198,-.373),r=vec3(.105,.198,-.373);
+    vec3 l=vec3(-.100,.197,-.371),r=vec3(.100,.197,-.371);
     vec3 lid=vec3(.245,.057,.014);
-    float radius=.03;
+    float radius=.025;
   #endif
   vec3 socket=distance(vRest,r)<distance(vRest,l)?r:l;
   vec3 eye=(vRest-socket)/radius;
@@ -160,7 +200,39 @@ void main(){
   float fold=smoothstep(opening-.14,opening+.13,abs(eye.y)+dot(eye.xz,eye.xz)*.19);
   float seam=exp(-115.*eye.y*eye.y);
   vec3 closed=lid*(.76+.22*ridge.y-.66*seam);
-  base=mix(base,closed,lids*fold*smoothstep(.04,.72,uGlance.w));
+  #if KIND == 3
+    vec3 eyeSpace=vec3(abs(vRest.x)-.100,vRest.y-.197,vRest.z+.371);
+    vec2 iris=vec2(dot(eyeSpace.xz,vec2(.54,.841665)),eyeSpace.y);
+    iris=vec2(iris.x+.002,iris.y+.0007-.082*iris.x)/vec2(.0172,.0132);
+    float ring=length(iris);
+    float surround=1.-smoothstep(.019,.032,length(eyeSpace));
+    float irisLid=abs(iris.y-.015)+.61*iris.x*iris.x+.20*max(0.,iris.y);
+    float open=1.-smoothstep(.916-uGlance.w*1.15,1.054-uGlance.w*1.15,irisLid);
+    float wet=(1.-smoothstep(.86,1.04,ring))*open*surround;
+    float closedLine=exp(-95.*sq(iris.y+.10-.25*iris.x*iris.x));
+    float tuft=windNoise(iris*vec2(4.,12.)+vec2(0.,iris.x*4.));
+    vec3 fur=mix(vec3(.347,.079,.024),vec3(.64,.295,.112),
+      .81*smoothstep(1.,1.53,ring));
+    fur*=.86+.131*ridge.y+.27*tuft;
+    fur*=1.-.73*closedLine*uGlance.w;
+    float fade=1.-smoothstep(1.27,2.15,ring);
+    base=mix(base,fur,surround*(1.-wet)*fade);
+    float tail=smoothstep(-.05,.05,vRest.z);
+    vec2 lay=vec2(vRest.x-.156*vRest.y-.25*vRest.z,vRest.y);
+    float hair=windNoise(lay*vec2(357.,61.)+vRest.z*54.);
+    base*=mix(1.,.704+.55*hair+.14*ridge.y,tail);
+    // Short guard hairs follow the cheek towards the ear, separate from
+    // the much longer tail fibres. Taper out before they turn subpixel.
+    vec2 cheek=vec2(vRest.z+.33*vRest.y+.47*abs(vRest.x),vRest.y-.24*vRest.z-.51*abs(vRest.x));
+    float fluff=windNoise(cheek*vec2(201.,573.)+ridge.xy*1.59+7.8*windNoise(cheek*37.));
+    float coat=smoothstep(.098,.204,vRest.y)*(1.-tail)*(1.-smoothstep(.0006,.0027,length(fwidth(vRest))));
+    base*=1.+coat*(fluff-.5)*.305;
+    base=mix(base,base*vec3(.80,1.04,1.14),.78*coat+.61*tail);
+    ridge.xy*=1.-.82*surround;
+    lids=0.;
+  #else
+    base=mix(base,closed,lids*fold*smoothstep(.04,.72,uGlance.w));
+  #endif
   vec3 T=normalize(vT.xyz-N*dot(N,vT.xyz));
   vec3 n=normalize(N+mat3(T,cross(N,T)*vT.w,N)*vec3(ridge.xy*.78,0.));
   float sun=moonlight(vP+n*.13);
@@ -170,7 +242,9 @@ void main(){
   vec3 c=base*(vec3(.079,.145,.242)*(.85+.37*n.y)+vec3(.091,.102,.14)
     +silver*(.34+.66*sun)*(.086+diffuse*.96)+vec3(.51,.309,.128)*fill);
   float frost=pow(max(dot(n,normalize(view+uMoon)),0.),31.);
-  c+=vec3(.24,.49,.71)*(frost*.30+rim*(.21+.79*diffuse))*(.4+.6*sun);
+  // A grazing highlight inherits the colour of the fibres.
+  vec3 sheen=sqrt(max(base,vec3(.005)))*vec3(.58,.76,.88);
+  c+=sheen*(frost*.103+rim*(.046+.21*diffuse))*(.29+.71*sun);
   c+=base*gold*(resin(vP)+.95*pulse(vP));
   #if KIND == 0
     float iris=smoothstep(.23,.48,base.r-base.b)*smoothstep(.053,.16,base.g);
@@ -178,6 +252,20 @@ void main(){
   #endif
   float catchLight=pow(max(0.,dot(reflect(-view,N),normalize(vec3(-.13,.48,.87)))),31.);
   c+=lids*(1.-uGlance.w)*(vec3(.021,.012,.003)+silver*catchLight*.87);
+  #if KIND == 3
+    // A dark limbus, brown iris and a single soft sky reflection. The lid
+    // occludes all three together, including the tiny catchlight.
+    float umber=smoothstep(.50,.75,ring)*(1.-smoothstep(.76,1.,ring));
+    vec3 pupil=vec3(.0038,.0026,.0022)+vec3(.034,.012,.0035)*umber*(.64-.42*iris.y);
+    float reflectSky=smoothstep(.01,.71,iris.y);
+    pupil*=1.-.24*smoothstep(.29,.89,iris.y);
+    pupil+=vec3(.012,.019,.028)*reflectSky;
+    vec2 shine=iris-vec2(-.32+.12*view.x,.34-.16*view.y);
+    pupil+=vec3(.32,.364,.41)*exp(-dot(shine,shine)*95.);
+    pupil+=vec3(.053,.036,.019)*exp(-sq(length(iris-vec2(.36,-.36))*6.));
+    c+=sheen*tail*(.039+.119*frost)*(.7+1.22*hair)*(.38+.56*diffuse);
+    c=mix(c,pupil,wet);
+  #endif
   c*=.56+.44*nearFeet;
   gl_FragColor=vec4(fog(c,vP),1.);
 }`;
@@ -234,9 +322,9 @@ export function wildlife(scene:Scene,uniforms:Uniforms,models:Awaited<ReturnType
   let patter=0,thump=0,pan=0;
   const actors=creatures.map((item,index)=>{
     const kind=animals.indexOf(item.name),{name,geometry,colour,fibre}=models[kind];
-    const look=new Vector4(),habit=new Vector4(),jump=new Vector4();
+    const look=new Vector4(),habit=new Vector4(),jump=new Vector4(),step=new Vector4();
     const mat=new ShaderMaterial({vertexShader:vertex,fragmentShader:pixel,defines:{KIND:kind},
-      uniforms:{...uniforms,tFur:{value:colour},tFibre:{value:fibre},uGlance:{value:look},uHabit:{value:habit},uSpring:{value:jump}}});
+      uniforms:{...uniforms,tFur:{value:colour},tFibre:{value:fibre},uGlance:{value:look},uHabit:{value:habit},uSpring:{value:jump},uStride:{value:step}}});
     const m=new Mesh(geometry,mat);
     m.name='Winter coat · '+name;
     m.layers.set(1);
@@ -248,13 +336,13 @@ export function wildlife(scene:Scene,uniforms:Uniforms,models:Awaited<ReturnType
     const runner=name==='hare'?index-creatures.findIndex(c=>c.name==='hare'):-1;
     m.visible=runner<0;
     scene.add(m);
-    return {m,anchor,runner,look,habit,jump,item,index};
+    return {m,anchor,runner,look,habit,jump,step,item,index};
   });
   for(const model of models)textures.push(model.colour,model.fibre);
   function update(t:number,camera:PerspectiveCamera,echo:Vector4,height:number){
     snow.visible=false;
     const screen=camera.projectionMatrix.elements[5]*height*.5;
-    for(const {item,m,index,runner,anchor,look,habit,jump} of actors){
+    for(const {item,m,index,runner,anchor,look,habit,jump,step} of actors){
       if(runner>=0){
         const hop=bound(runner,t);
         const age=hop.contact;
@@ -262,8 +350,9 @@ export function wildlife(scene:Scene,uniforms:Uniforms,models:Awaited<ReturnType
         if(age<.26&&age>=0&&hop.p.distanceToSquared(camera.position)<225)snow.visible=true;
         m.rotation.y=hop.direction;
         m.position.copy(anchor).applyQuaternion(m.quaternion).negate().add(hop.p);
-        jump.set(hop.air,hop.press,Math.cos(Math.PI*hop.phase),0);
-        marks[runner].set(hop.p.x,hop.p.z,item.size+.76*hop.rise,1-.49*hop.air);
+        jump.set(hop.air,hop.press,0,0);
+        step.set(hop.drive,hop.gather,hop.reach,hop.load);
+        marks[runner].set(hop.p.x,hop.p.z,item.size+.59*hop.rise,1-.66*hop.air);
       }
       const p=m.position;
       const distance=p.distanceTo(camera.position);

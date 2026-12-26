@@ -29,7 +29,7 @@ for(const name of (await readdir(file('assets'))).filter(n=>n.endsWith('.webp'))
   const encoded=await uri('assets/'+name,'image/webp');
   resources.push('<script type="application/octet-stream" id="map-'+name+'">'+encoded+'</script>');
 }
-assert.equal(resources.length,7,'Expected the complete texture set');
+assert.equal(resources.length,8,'Expected the complete texture set');
 for(const species of ['owl','fox','hare','squirrel','stag'])for(const suffix of ['.bin','.webp','-n.webp']){
   const filename=species+suffix;
   const encoded=await uri('animals/'+filename,suffix==='.bin'?'application/octet-stream':'image/webp');

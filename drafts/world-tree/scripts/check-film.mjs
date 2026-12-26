@@ -4,13 +4,16 @@ import {openSync,readSync,closeSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
 import {resolve} from 'node:path';
 import assert from 'node:assert/strict';
+import {detailDuration} from '../src/solstice.ts';
 import {fullDuration} from '../src/cinema.ts';
 
 const root=resolve(process.argv[2]||'public');
 const run=(file,argv)=>execFileSync(file,argv,{encoding:'utf8',maxBuffer:4*1024*1024});
 const probe=path=>JSON.parse(run('ffprobe',['-v','error','-of','json','-show_streams',path])).streams;
 const films=[];
-if(process.argv.includes('--wildlife')){
+if(process.argv.includes('--details')){
+  films.push(['The-World-Tree-Solstice.mp4',1920,1080,detailDuration,true]);
+}else if(process.argv.includes('--wildlife')){
   films.push(['The-World-Tree-Wildlife.mp4',1920,1080,54,true]);
 }else if(process.argv.includes('--walk')){
   films.push(['The-World-Tree-Walk.mp4',1920,1080,fullDuration,true]);

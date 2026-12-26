@@ -26,6 +26,7 @@ export function controls(view:View, actions:Actions, signal:AbortSignal) {
   const step=get<Button>('step'),mode=get<Button>('mode'),trail=get('trail');
   const distance=get<HTMLInputElement>('distance');
   const {walk}=view;
+  const tracks=get<Button>('tracks');
   const watch=get<Button>('watch'),sight=get('sight');
   function observe(index:number){
     view.observe(index);actions.changed();show();
@@ -84,7 +85,7 @@ export function controls(view:View, actions:Actions, signal:AbortSignal) {
         else b.removeAttribute('aria-current');
       }
     }
-    const key=[view.sight,view.walking,walk.auto,walk.end,view.place,view.touring,actions.stopped(),!!document.fullscreenElement].join('-');
+    const key=[view.sight,view.checkingTracks,view.walking,walk.auto,walk.end,view.place,view.touring,actions.stopped(),!!document.fullscreenElement].join('-');
     if(key===status)return;
     status=key;
     play.setAttribute('aria-label',actions.stopped()?'재생':'일시 정지');
@@ -97,6 +98,10 @@ export function controls(view:View, actions:Actions, signal:AbortSignal) {
     step.hidden=!view.walking;trail.hidden=!view.walking||looking;
     sight.hidden=!looking;
     pressed(watch,looking);
+    tracks.hidden=!view.walking||looking;
+    pressed(tracks,view.checkingTracks);
+    tracks.title=view.checkingTracks?'앞을 보기 (V)':'발자국 돌아보기 (V)';
+    tracks.setAttribute('aria-label',view.checkingTracks?'앞을 보기':'발자국 돌아보기');
     if(looking){
       get('which').textContent=String(view.sight+1).padStart(2,'0')+' / '+String(sights.length).padStart(2,'0');
       get('species').textContent=sights[view.sight].label;
@@ -190,6 +195,10 @@ export function controls(view:View, actions:Actions, signal:AbortSignal) {
     else actions.resume();
     show();
   },{signal});
+  tracks.addEventListener('click',()=>{
+    view.glanceBack();actions.changed();show();
+    if(view.checkingTracks&&!walk.footfalls)message('눈길을 걸으면 발자국이 남습니다.');
+  },{signal});
   watch.addEventListener('click',()=>{if(view.sight<0)observe(nearest());else seek(walk.distance)},{signal});
   get('previous').addEventListener('click',()=>observe(view.sight-1),{signal});
   get('next').addEventListener('click',()=>observe(view.sight+1),{signal});
@@ -202,7 +211,7 @@ export function controls(view:View, actions:Actions, signal:AbortSignal) {
   guide.addEventListener('click',()=>{cancel();notes.showModal();actions.sync()},{signal});
   notes.addEventListener('close',()=>{actions.sync();show()},{signal});
   get('close').addEventListener('click',()=>notes.close(),{signal});
-  get('reset').addEventListener('click',()=>{notes.close();seek(0);actions.resume()},{signal});
+  get('reset').addEventListener('click',()=>{notes.close();walk.tracks.clear();seek(0);actions.resume()},{signal});
   if(!document.fullscreenEnabled)expand.hidden=true;
   expand.addEventListener('click',async()=>{
     try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();}
@@ -232,6 +241,7 @@ export function controls(view:View, actions:Actions, signal:AbortSignal) {
       }
       actions.changed();e.preventDefault();show();return;
     }
+    if(view.checkingTracks&&e.key==='Escape'){tracks.click();e.preventDefault();return}
     if(view.sight>=0&&['ArrowLeft','ArrowRight','Escape'].includes(e.key)){
       if(e.key==='Escape')seek(walk.distance);else observe(view.sight+(e.key==='ArrowLeft'?-1:1));
       e.preventDefault();show();return;
@@ -249,6 +259,7 @@ export function controls(view:View, actions:Actions, signal:AbortSignal) {
     else switch((/^Key[A-Z]$/.test(e.code)?e.code.slice(3):e.key).toLowerCase()){
       case ' ':play.click();break;
       case 'enter':actions.call(0,0);break;
+      case 'v':if(!tracks.hidden)tracks.click();break;
       case 't':tour.click();break;
       case 'm':sound.click();break;
       case 'n':get('music').click();break;

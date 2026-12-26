@@ -11,8 +11,8 @@ function roost(z:number,offset:number,rise:number,length:number,radius:number,re
   return {p,trunk,radius,s};
 }
 export const eyries={
-  sentinel:roost(219.93,2.46,1.51,3.26,.16,-1.32),
-  pinecone:roost(208.7,2.63,1.29,2.84,.126,-1.8),
+  sentinel:roost(219.93,2.46,.984,3.26,.137,-1.32),
+  pinecone:roost(208.7,2.63,.898,2.84,.102,-1.8),
   alder:roost(200.8,-2.42,2.42,2.41,.084,-.71),
   bend:roost(175.6,3.44,2.94,3.58,.101,-1.11),
   larch:roost(151.3,2.75,2.01,3.36,.092,-.83),
@@ -30,18 +30,18 @@ const at=(index:number)=>{
   return new V(x,ground(x,z),z);
 };
 export const creatures=[
-  {name:'owl',p:eyries.sentinel.p,yaw:-.59,size:.813},
-  {name:'owl',p:eyries.nest.p,yaw:-1.53,size:.75},
-  {name:'fox',p:at(0),yaw:-.28,size:.87},
-  {name:'fox',p:at(1),yaw:-1.38,size:.815},
-  {name:'hare',p:at(2),yaw:-.93,size:.56},
-  {name:'hare',p:at(3),yaw:-1.71,size:.51},
-  {name:'hare',p:at(4),yaw:.66,size:.58},
-  {name:'hare',p:at(5),yaw:-.62,size:.604},
-  {name:'hare',p:at(6),yaw:-2.37,size:.445},
-  {name:'squirrel',p:eyries.pinecone.p,yaw:2.53,size:.48},
-  {name:'squirrel',p:eyries.spruce.p,yaw:2.14,size:.49},
-  {name:'squirrel',p:eyries.cedar.p,yaw:2.48,size:.46},
+  {name:'owl',p:eyries.sentinel.p,yaw:-.59,size:.678},
+  {name:'owl',p:eyries.nest.p,yaw:-1.53,size:.655},
+  {name:'fox',p:at(0),yaw:-.28,size:.708},
+  {name:'fox',p:at(1),yaw:-1.38,size:.697},
+  {name:'hare',p:at(2),yaw:-.93,size:.508},
+  {name:'hare',p:at(3),yaw:-1.71,size:.472},
+  {name:'hare',p:at(4),yaw:.66,size:.523},
+  {name:'hare',p:at(5),yaw:-.62,size:.537},
+  {name:'hare',p:at(6),yaw:-2.37,size:.436},
+  {name:'squirrel',p:eyries.pinecone.p,yaw:2.53,size:.407},
+  {name:'squirrel',p:eyries.spruce.p,yaw:2.14,size:.412},
+  {name:'squirrel',p:eyries.cedar.p,yaw:2.48,size:.392},
 ] as const;
 export const shelters=Object.values(eyries);
 // A second fork for smaller visitors, clear of the owl and the squirrel.
@@ -70,5 +70,8 @@ export const residents=[
   {kind:'raven',p:upperTwig(rowan),next:upperTwig(rowan,7),size:.61,yaw:.11},
 ] as const;
 export const tracks=creatures.filter(a=>a.name==='fox'||a.name==='hare');
+// Clearance encloses the full wing stretch, tail or arc of a run. Keep
+// planting independent of the visible body size at each roost or den.
+const reach=[.813,.75,.87,.815,.56,.51,.58,.604,.445,.48,.49,.46] as const;
 export const wildlifeSpace=(x:number,z:number,r:number)=>
-  creatures.some(a=>Math.hypot(a.p.x-x,a.p.z-z)<r+a.size*1.12+.52);
+  creatures.some((a,i)=>Math.hypot(a.p.x-x,a.p.z-z)<r+reach[i]*1.12+.52);

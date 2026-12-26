@@ -4,7 +4,7 @@ export default {
   year:'2026',color:'#86dfcf',
   subtitle:'On the longest night, the forest lights its own Christmas tree.',
   description:'Walk through falling snow past an owl, a fox and a pair of winter hares. Between the old trunks, a 154-metre Christmas tree slowly comes into view. Follow the stream past the white stag to its roots and look up through frozen sap and carved ash to the star.',
-  aliases:['한겨울의 세계수','세계수','크리스마스 트리','눈','오로라','반딧불이','요정','눈올빼미','붉은여우','산토끼','청설모','흰 사슴','숲길','캐럴','썰매 방울','wildlife','winter walk','Yule','Christmas','aurora','fireflies','fairies'],
+  aliases:['한겨울의 세계수','세계수','크리스마스 트리','눈','오로라','반딧불이','요정','눈올빼미','붉은여우','산토끼','청설모','흰 사슴','숲길','발자국','마가목','캐럴','썰매 방울','wildlife','winter walk','Yule','Christmas','aurora','fireflies','fairies'],
   tags:{
     theme:['Nature','Snow','Light','Night','Living things','Water'],
     experience:['Observe','Explore','Inspect','Interact','Flight'],
@@ -14,6 +14,7 @@ export default {
   specs:[
     ['Tree','154 m tall · 32 tiers of boughs · 201 ornaments'],
     ['Walk','228 m through the woods · G to stop or walk · WASD or wheel to move · End to look up'],
+    ['Footprints','V to look back at the tracks in the snow · V or Esc to return'],
     ['Wildlife','45 animals · B for nine observations · Left and right to cycle · Esc to return'],
     ['Explore','Drag or use arrow keys while walking · Pinch or press + and − to zoom'],
     ['Light','Tap a branch or press Enter to call the keepers'],

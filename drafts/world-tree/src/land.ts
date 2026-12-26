@@ -100,11 +100,30 @@ export const denSites=[
   [73.17,1.94,.49],[71.81,2.53,.44],
 ] as const;
 export const deerSites=[[11.91,166.76,3.17,.88,0],[-2.94,33,-.13,1.14,1]] as const;
-const pads=[...denSites.map(([z,dx,r])=>[trailX(z)+dx,z,r]),
+const pads=[...denSites.slice(0,2).map(([z,dx,r])=>[trailX(z)+dx,z,r]),
   ...deerSites.map(([x,z,,size])=>[x,z,size*.91+.35])].map(([x,z,r])=>({x,z,r,y:snowpack(x,z)-.007}));
+// Level one stretch of trampled snow per family. A single height between
+// neighbouring dens avoids intersecting banks under an outstretched paw.
+// Cover the entire bound plus the supporting vertices on the 44 cm grid.
+const warrens=[[2,3],[4,4],[5,6]].map(([a,b])=>{
+  const [z,side]=denSites[a],[end,offset]=denSites[b];
+  const x=trailX(z)+side,right=trailX(end)+offset;
+  const dx=right-x,dz=end-z,lengthSq=dx*dx+dz*dz;
+  const y=Math.min(snowpack(x,z),snowpack(right,end))-.007;
+  return {x,z,dx,dz,y,scale:lengthSq>0?1/lengthSq:0,low:Math.min(z,end)-2,high:Math.max(z,end)+2};
+});
 export function ground(x:number,z:number){
   const y=snowpack(x,z);
   if(x< -5||x>26||z<30||z>218)return y;
+  for(const w of warrens){
+    if(z<w.low||z>w.high)continue;
+    const u=x-w.x,v=z-w.z,t=clamp((u*w.dx+v*w.dz)*w.scale);
+    const d=Math.hypot(u-w.dx*t,v-w.dz*t);
+    if(d<2){
+      const edge=smooth(.37,.87,Math.abs(x-trailX(z)));
+      return mix(y,w.y,edge*(1-smooth(1.05,2,d)));
+    }
+  }
   for(const p of pads){
     if(Math.abs(p.z-z)>p.r+.55)continue;
     const d=Math.hypot(p.z-z,p.x-x);

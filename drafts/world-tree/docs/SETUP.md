@@ -38,7 +38,7 @@ node scripts/compare.mjs /path/to/previous/The-World-Tree.html dist/The-World-Tr
 node scripts/check-film.mjs public
 ```
 
-`check-clearance.mjs`는 개발 서버에서만 형상에 접근한다. `compare.mjs`는 두 독립 파일을 번갈아 같은 해상도에서 그린다. `profile.mjs`는 조작 화면에서 실제 프레임 간격을 측정한다. `check-scaling.mjs`는 프레임 간격을 모의해 렌더링 해상도가 변할 때 화면이 유지되는지 확인한다. 오프라인 검사는 `check-browser.mjs`의 첫 인수에 `file:///절대경로/The-World-Tree.html`을 지정한다. 실시간 감상 모드에서 외부 HTTP 요청이 있으면 실패한다.
+`check-clearance.mjs`는 개발 서버에서만 형상에 접근한다. 산책로의 여유 공간과 별까지의 시야, 산토끼 20회 도약의 네 발 높이와 실제 눈밭의 접촉 순서를 확인한다. `compare.mjs`는 두 독립 파일을 번갈아 같은 해상도에서 그린다. `profile.mjs`는 조작 화면에서 실제 프레임 간격을 측정한다. `check-scaling.mjs`는 프레임 간격을 모의해 렌더링 해상도가 변할 때 화면이 유지되는지 확인한다. 오프라인 검사는 `check-browser.mjs`의 첫 인수에 `file:///절대경로/The-World-Tree.html`을 지정한다. 실시간 감상 모드에서 외부 HTTP 요청이 있으면 실패한다.
 
 ## 영상 촬영
 
@@ -51,11 +51,23 @@ node scripts/record-walk.mjs http://127.0.0.1:4209/ /tmp/world-tree-walk
 node scripts/check-film.mjs /tmp/world-tree-walk --walk
 node scripts/record-walk.mjs http://127.0.0.1:4209/ /tmp/world-tree-fauna --wildlife
 node scripts/check-film.mjs /tmp/world-tree-fauna --wildlife
+node scripts/record-walk.mjs http://127.0.0.1:4209/ /tmp/world-tree-solstice --details
+node scripts/check-film.mjs /tmp/world-tree-solstice --details
 ```
 
-첫 두 명령은 웹용 무음 30초 미리보기와 2400×1600 편집본을 만든 뒤 검사한다. 캐럴과 장면의 소리를 넣은 결과는 `The-World-Tree-First-Star.mp4`다. 다음 두 명령은 1920×1080, 30fps의 연속 보행 영상과 음향을 만들고, 4,200프레임과 스테레오 소리를 디코딩한다. 마지막 두 명령은 쌍안경으로 본 동물 아홉 장면을 54초로 묶고 영상 및 오디오를 검사한다.
+첫 두 명령은 웹용 무음 30초 미리보기와 2400×1600 편집본을 만든 뒤 검사한다. 캐럴과 장면의 소리를 넣은 결과는 `The-World-Tree-First-Star.mp4`다. 다음 두 명령은 1920×1080, 30fps의 연속 보행 영상과 음향을 만들고, 4,200프레임과 스테레오 소리를 디코딩한다. `--wildlife`는 쌍안경으로 본 아홉 장면을 54초로 묶는다. `--details`는 발자국과 세 동물, 장식과 밤하늘을 50초 분량으로 담는다. 각 촬영 명령 다음에 영상과 오디오를 함께 검사한다.
 
-보행 원본 `walk.mp4`와 청취 위치별 사건 목록 `ears.json`을 보관하면 `node scripts/render-effects.mjs /tmp/world-tree-walk`로 소리만 다시 만들 수 있다. 30초 편집본은 `node scripts/render-effects.mjs /tmp/world-tree-film --short`로 다시 합성한다. 동물 관찰 영상은 `node scripts/render-effects.mjs /tmp/world-tree-fauna --wildlife`로 소리만 다시 만들 수 있다. 이 명령은 해당 출력 폴더의 합성 음원과 최종 영상만 새로 쓴다. 이 제작 도구는 Node.js의 `stripTypeScriptTypes`를 사용하므로 Node 24 환경에서 실험적 기능이라는 안내가 보일 수 있다.
+보행 원본 `walk.mp4`와 청취 위치별 사건 목록 `ears.json`을 보관하면 `node scripts/render-effects.mjs /tmp/world-tree-walk`로 소리만 다시 만들 수 있다. 30초 편집본은 `node scripts/render-effects.mjs /tmp/world-tree-film --short`로 다시 합성한다. 동물 관찰 영상은 `node scripts/render-effects.mjs /tmp/world-tree-fauna --wildlife`로 소리만 다시 만들 수 있다. 근접 영상에는 `--details`를 쓴다. 이 명령은 해당 출력 폴더의 합성 음원과 최종 영상만 새로 쓴다. 이 제작 도구는 Node.js의 `stripTypeScriptTypes`를 사용하므로 Node 24 환경에서 실험적 기능이라는 안내가 보일 수 있다.
+
+## 장식에 비치는 숲
+
+`public/assets/environment.webp`에 마가목 장식과 별이 달린 자리에서 본 숲을 저장해 두었다. 조명이나 주변 수목의 배치가 바뀌면 개발 서버에서 다음 명령으로 갱신할 수 있다.
+
+```sh
+node scripts/bake-light.mjs http://127.0.0.1:4209/ /tmp/world-tree-light.webp
+```
+
+출력 경로에는 새 파일 이름을 지정한다. 두 위치에서 얻은 가로 1536픽셀, 세로 768픽셀의 파노라마를 위아래로 묶는다. 위쪽에 별, 아래쪽에 마가목 장식이 보던 풍경이 들어간다. 로그로 저장한 밝기를 셰이더에서 선형 밝기로 복원하므로 이미지 편집기에서는 어둡게 보인다. 검수 후 `environment.webp`를 교체한다.
 
 ## 동물 원본으로부터 웹용 파일 만들기
 

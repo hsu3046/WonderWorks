@@ -80,6 +80,9 @@ export class View {
   private zoom=1;
   private readonly arrows=new Set<string>();
   private freeLook=false;
+  checkingTracks=false;
+  private wasWalking=false;
+  private returnLook?:{yaw:number;pitch:number;zoom:number};
   private desired={yaw:0,pitch:0,zoom:1};
   readonly feature:V;
   constructor(feature:V){
@@ -104,7 +107,33 @@ export class View {
     if(play)this.walk.resume();
     this.clear();
   }
+  glanceBack(){
+    if(!this.walking||this.sight>=0)return;
+    const walk=this.walk,aim=lookAngles(this.current);
+    if(this.checkingTracks){
+      const last=this.returnLook;
+      this.checkingTracks=false;
+      this.freeLook=!!last;
+      if(this.wasWalking&&!walk.moving&&!walk.end)walk.resume();
+      // Restore a manual heading in world space even on the other side of a hairpin.
+      const yaw=last?last.yaw-aim.yaw:0,change=this.yaw-yaw;
+      this.yaw=yaw+Math.atan2(Math.sin(change),Math.cos(change));
+      this.desired={yaw,pitch:last?last.pitch-aim.pitch:0,zoom:last?.zoom??1};
+      return;
+    }
+    this.returnLook=this.freeLook||this.desired.zoom!==1?{
+      yaw:aim.yaw+this.desired.yaw,pitch:aim.pitch+this.desired.pitch,zoom:this.desired.zoom,
+    }:undefined;
+    const back=lookAngles(footprints(this.current,walk,this.camera.aspect));
+    const change=back.yaw-aim.yaw-this.yaw;
+    this.wasWalking=walk.auto;
+    walk.takeOver();this.arrows.clear();
+    this.checkingTracks=true;this.freeLook=true;
+    this.desired={yaw:this.yaw+Math.atan2(Math.sin(change),Math.cos(change)),
+      pitch:back.pitch-aim.pitch,zoom:1};
+  }
   resume(){
+    this.checkingTracks=false;
     if(!this.walking||this.sight>=0)this.enter();
     this.arrows.clear();this.freeLook=false;
     this.walk.resume();
@@ -127,6 +156,7 @@ export class View {
     if(instant)this.clear();
   }
   clear(){
+    this.checkingTracks=false;
     this.arrows.clear();this.freeLook=false;
     this.yaw=this.pitch=0;this.zoom=1;
     this.desired={yaw:0,pitch:0,zoom:1};
@@ -197,7 +227,7 @@ export class View {
     }
     this.current=shot??target;
     const {eye,subject,wide}=this.current;
-    const follow=reduced||dt===0?1:1-Math.exp(-dt*9.5);
+    const follow=reduced||dt===0?1:1-Math.exp(-dt*(this.checkingTracks?6.4:9.5));
     this.yaw=mix(this.yaw,this.desired.yaw,follow);
     this.pitch=mix(this.pitch,this.desired.pitch,follow);
     this.zoom=mix(this.zoom,this.desired.zoom,follow);
@@ -211,6 +241,16 @@ export class View {
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
   }
+}
+// Both the live glance and the still camera look down the last few actual
+// steps. On clean snow, use the curve of the track as a fallback.
+export function footprints(pose:Pose,walk:Walk,aspect:number):Pose{
+  const {eye}=pose;
+  const p=walk.tracks.behind(eye.x,eye.z)??onFoot(Math.max(0,walk.distance-1.9),aspect,0,walk.side).eye;
+  const x=p.x-eye.x,z=p.z-eye.z;
+  const angle=Math.hypot(x,z)<.15?lookAngles(pose).yaw+Math.PI:Math.atan2(-x,-z);
+  const subject=new V(-Math.sin(angle),Math.tan(-.76),-Math.cos(angle)).multiplyScalar(1.63).add(eye);
+  return {...pose,subject,focus:2.2};
 }
 function lookAngles({eye,subject}:Pose){
   const x=eye.x-subject.x,z=eye.z-subject.z;

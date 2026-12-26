@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
-import {BackSide, HalfFloatType, Mesh, OrthographicCamera, PlaneGeometry, Scene,
+import {BackSide, HalfFloatType, Mesh, OrthographicCamera, PlaneGeometry, RepeatWrapping, Scene,
   ShaderMaterial, SphereGeometry, WebGLRenderTarget,type WebGLRenderer} from 'three';
 import {air} from './light';
 import type {Uniforms} from './model';
@@ -11,16 +11,33 @@ const sheet=air+/* glsl */`
 uniform float uSamples;
 void main(){
   float az=(gl_FragCoord.x/uSamples-.5)*6.283185307;
-  float z=gl_FragCoord.y/14.;
-  float t=uTime*.045;
-  float s=az*1.66+z*.15+.026*sin(az*5.+t);
-  float bend=sin(3.35*s+t*.47+1.)*.106+sin(s*6.2-t*.63)*.038;
-  float fold=windNoise(vec2(6.*s+t*.5,1.6+t*.17));
-  float ray=windNoise(vec2(s*94.-t*2.,8.+t*1.6))*.52+windNoise(vec2(s*186.+t,7.-t))*.15+.38;
-  float h=.46+bend+.124*fold+z*.41;
-  float strength=mix(.2,1.,windNoise(vec2(s*4.4-t*.86,4.+t*.21)));
-  vec3 pigment=mix(vec3(.074,.61,.43),vec3(.22,.087,.51),smoothstep(.14,.79,z));
-  gl_FragColor=vec4(pigment*(ray*exp(-z*3.5)*strength),h);
+  // Two sheets of light at different depths. A circular domain keeps both
+  // the colour and the velocity continuous when the hiker looks due south.
+  float farVeil=step(10.,gl_FragCoord.y);
+  float z=mix(gl_FragCoord.y*.1,(gl_FragCoord.y-10.)*.25,farVeil);
+  float t=uTime*.113;
+  float s=az+farVeil*1.23;
+  float twist=sin(s*3.-t*.82+1.6)*.093+.048*sin(6.*s+t*.63);
+  float arc=s+twist+z*(.037*sin(s*3.+1.-t*.42)+.041*sin(s*2.-1.));
+  vec2 flow=vec2(cos(arc),sin(arc));
+  float wave=.082*sin(4.*arc-2.59-t*.68)+.071*sin(6.*arc-2.74+t*.46);
+  float curl=.026*sin(11.*arc+t*.84+2.7*sin(arc*3.-t*.58)-.63);
+  float lift=windNoise(flow*4.6+vec2(t*.53,5.-t*.41));
+  float spread=.33+.144*lift+.04*sin(4.*s+t*.43);
+  float h=.551+wave+curl+.088*(lift-.5)+z*spread+.104*farVeil;
+  // Bands of fine rays drift along the fold. Their shared slow impulse is
+  // carried upwards through successive rows instead of flickering in place.
+  float a=arc+.011*sin(7.*arc+t*.7)+.008*sin(3.*s-t*.7);
+  vec2 fan=vec2(cos(a),sin(a));
+  float filament=windNoise(137.*fan+vec2(.31*t,.37*t));
+  float drape=windNoise(44.*fan+vec2(6.+t*.43,-t*.33));
+  float pulse=windNoise(10.*flow+vec2(t*.96,2.6-t*.82+z*1.73));
+  float ray=.51+.38*drape+.33*filament+.12*pulse;
+  float strength=.40+.57*windNoise(flow*3.7+vec2(1.74-t*.62,2.+t*.52))+.12*pulse;
+  vec3 green=mix(vec3(.042,.73,.49),vec3(.035,.42,.56),.62*lift);
+  vec3 pigment=mix(green,vec3(.29,.093,.55),smoothstep(.13,.83,z+.25*(pulse-.5)+.23*farVeil));
+  float density=exp(-z*3.2)*strength*ray*mix(1.,.42,farVeil);
+  gl_FragColor=vec4(pigment*density,h);
 }`;
 
 const sky = air + /* glsl */`
@@ -40,10 +57,14 @@ vec3 aurora(vec2 uv){
   vec3 sum=vec3(0.);
   for(int i=0;i<14;i++){
     vec4 row=texture2D(tAurora,vec2(s,(float(i)+.5)/14.));
-    float h=abs(uv.y-row.a);
-    sum+=row.rgb*(exp(-h*34.)+.21*exp(-h*12.));
+    // Overlapping Gaussian profiles give a feathered lower edge, without
+    // the fourteen crease lines left by an absolute-value falloff.
+    float h=uv.y-row.a;
+    float width=i<10?15.9-.63*float(i):8.2;
+    float n=h*width;
+    sum+=row.rgb*(exp(-n*n)+.15*exp(-.205*n*n));
   }
-  return sum*.55;
+  return sum*.354*(1.-smoothstep(1.24,1.51,uv.y));
 }
 float stars(vec2 uv,float seed){
   vec2 id=floor(uv)+seed, f=fract(uv)-.5;
@@ -62,11 +83,13 @@ void main(){
   // non-finite highlight would contaminate every tap of the three halo levels.
   float az=dot(d.xz,d.xz)<1e-10?0.:atan(d.x,-d.z);
   vec2 uv=vec2(az,asin(clamp(d.y,-1.,1.)));
-  float smoke=fbm(uv*vec2(3.,5.)+vec2(t,11.));
+  float smoke=fbm(d.xz*3.7+vec2(t,11.+d.y*3.4));
   c+=vec3(.024,.018,.074)*smoothstep(.31,.81,smoke);
   if(d.y>.1){
     c+=aurora(uv)*smoothstep(.12,.4,y);
-    float points=stars(uv*75.,8.)+stars(uv*129.,20.)*.42;
+    // Concentric coordinates stay continuous at the pole as well as the seam.
+    vec2 starField=d.xz/(1.+y);
+    float points=stars(starField*107.,8.)+stars(starField*183.,20.)*.42;
     c+=vec3(.81,.94,1.)*points*smoothstep(.15,.56,y);
   }
   // Equirectangular lunar map from Moonlit River. A lightly shadowed limb preserves its relief.
@@ -92,6 +115,7 @@ void main(){
 export function night(scene:Scene,uniforms:Uniforms,maxTextureSize:number) {
   const width=Math.min(4096,maxTextureSize);
   const lut=new WebGLRenderTarget(width,14,{type:HalfFloatType,depthBuffer:false});
+  lut.texture.wrapS=RepeatWrapping;
   const lens=new OrthographicCamera(-1,1,1,-1,0,1);
   const ribbon=new Mesh(new PlaneGeometry(2,2),new ShaderMaterial({uniforms:{...uniforms,uSamples:{value:width}},
     vertexShader:'void main(){gl_Position=vec4(position,1.);}',fragmentShader:sheet,

@@ -6,14 +6,22 @@ import {onView} from './detail';
 import {random,TAU,TOP} from './land';
 import {Batch,V,spline,offset,type Tint,type Uniforms} from './model';
 import {fragment,air} from './light';
+import {inlay} from './inlay';
+import {jewel,ray,recesses,rowan} from './lapidary';
 import type {Grove} from './forest';
 import {Glow,pearl,glacier} from './weather';
 
 const ash:Tint=[0,.76,0], heartwood:Tint=[0,.42,0], rim:Tint=[1,.95,0];
 const sap:Tint=[2,1,0], frost:Tint=[3,1,0], pip:Tint=[4,1,0], leaf:Tint=[5,1,0], vein:Tint=[6,.9,0];
 
+const DROP=4.18,starRadius=5.3;
 const vertex=air+/* glsl */`
 attribute vec3 tint;
+#ifdef CLOSE_CARVING
+attribute float shelter;
+varying vec4 vRest;
+varying float vShelter;
+#endif
 varying vec3 vP,vN,vTint;
 varying vec2 vUv;
 void main(){
@@ -28,6 +36,10 @@ void main(){
   mat3 swivel=mat3(cos(turn),0.,-sin(turn),0.,1.,0.,sin(turn),0.,cos(turn));
   mat3 frame=tilt*mat3(instanceMatrix)*swivel;
   vP=pivot+frame*position;
+  #ifdef CLOSE_CARVING
+    vRest=pivot.y>155.?vec4(position/${starRadius},1.):vec4(position+vec3(0.,${DROP},0.),0.);
+    vShelter=shelter;
+  #endif
   vN=normalize(frame*normal);vTint=tint;vUv=uv;
   gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);
 }`;
@@ -73,7 +85,7 @@ void main(){
 const curve=(n:number, fn:(t:number)=>V) => Array.from({length:n+1},(_,i)=>fn(i/n));
 const radial=(a:number,r:number,z=0)=>new V(Math.sin(a)*r,Math.cos(a)*r,z);
 const circle=(b:Batch,centre:V,r:number,thick:number,tint:Tint,n=32,sides=6)=>{
-  b.tube(curve(n,t=>radial(t*TAU,r).add(centre)),()=>thick,tint,sides,.38,1.4);
+  b.tube(curve(n,t=>radial(t*TAU,r).add(centre)),(t,a)=>thick*(sides>9?1+.032*Math.cos(t*TAU*31.+1.8*Math.sin(a*3.))+.019*Math.cos(a*6.):1),tint,sides,sides>9?1:.38,1.4);
 };
 const drop=(b:Batch,place:V,r:number,h:number,tint:Tint,facets=7)=>{
   const path=[-.99,-.43,.26,.72,1].map(d=>place.clone().add(new V(0,d*h,0)));
@@ -85,19 +97,26 @@ const drop=(b:Batch,place:V,r:number,h:number,tint:Tint,facets=7)=>{
 function leaflet(b:Batch,from:V,to:V,wide:number,roll:number) {
   const axis=to.clone().sub(from);
   const side=new V(-axis.y,axis.x,roll*.12).normalize();
-  const steps=14;
+  const steps=18;
   for(let j=0;j<=steps;j++){
-    const t=j/steps, span=wide*(.01+Math.sin(t*Math.PI)**.82)*(j%2?.86:1.);
+    const t=j/steps, span=wide*(.01+Math.sin(t*Math.PI)**.82)*(j%2?.82+.065*Math.sin(j+roll*7.):1.);
     for(let i=0;i<=4;i++){
       const u=(i-2)*.5;
       const p=from.clone().lerp(to,t).addScaledVector(side,span*u+.021*Math.sin(t*Math.PI)*roll);
-      p.z+=span*(.83-.52*Math.abs(u)+.42*roll*u)+t*t*.055*roll;
-      const n=new V(0,0,1).addScaledVector(side,u*.46-roll*.32).normalize();
+      p.z+=span*(.83-.52*Math.abs(u)+.57*roll*u)+t*t*.066*roll+.006*u*Math.sin(t*14.+roll*5.);
+      const n=new V(0,0,1).addScaledVector(side,u*.53-roll*.48+.16*Math.sin(14*t+roll));
+      n.addScaledVector(axis,t*1.55-.45-.71*roll).normalize();
       const id=b.length;
       b.point(p,n,i*.25,t,leaf);
       if(i&&j)b.quad(id-6,id-5,id,id-1);
     }
   }
+  b.tube(curve(8,t=>{
+    const span=wide*(.01+Math.sin(t*Math.PI)**.82);
+    const p=from.clone().lerp(to,t).addScaledVector(side,.021*Math.sin(t*Math.PI)*roll);
+    p.z+=span*.83+t*t*.066*roll+.0016;
+    return p;
+  }),t=>.0024*(1-t)+.00049,[5,1,.45],4);
 }
 
 // Two braided roots wrap round the hanging thread, then separate to cradle the seed.
@@ -105,7 +124,7 @@ function cord(b:Batch,high:boolean) {
   const path=curve(high?124:6,t=>new V(.012*Math.sin(t*6.28),-3.2*t,0));
   b.branch(path,.017,.018,heartwood,high?8:4);
   if(high) for(let j=0;j<2;j++){
-    b.tube(path.map((p,i)=>offset(p,i*.72+j*Math.PI,.017)),()=>.009,j?rim:ash,4);
+    b.tube(path.map((p,i)=>offset(p,i*.72+j*Math.PI,.017)),()=>.009,j?rim:ash,6);
     for(let i=0;i<9;i++){
       const y=-3.09+i*.195;
       const p=new V(.0,y,0);
@@ -115,18 +134,27 @@ function cord(b:Batch,high:boolean) {
   }
   circle(b,new V(0,-3.13,0),.108,.032,rim,16);
 }
-const DROP=4.18;
 const centre=new V(0,-DROP,0);
 
 function rose(high:boolean) {
   const b=new Batch();
   cord(b,high);
   const rng=random(629);
-  const n=high?64:20;
-  const ring=(r:number,thick:number,mat:Tint,z:number)=>circle(b,new V(0,-DROP,z),r,thick,mat,n,high?9:5);
+  const n=high?104:20;
+  const ring=(r:number,thick:number,mat:Tint,z:number)=>circle(b,new V(0,-DROP,z),r,thick,mat,n,high?16:5);
   ring(.94,.058,ash,0);
   ring(.86,.018,rim,0);
   ring(.269,.04,rim,.025);
+  if(high){
+    ring(.235,.013,heartwood,.071);ring(.215,.012,rim,.081);
+    ring(.893,.0072,heartwood,.025);ring(.883,.0052,rim,.028);
+    ring(.858,.0067,vein,.015);
+    // Small, staggered granules along the inner bezel.
+    for(let i=0;i<42;i++){
+      const p=radial(TAU*i/42,.252,.069).add(centre);
+      b.ellipsoid(p,new V(.012,.012,.011),i%7?rim:vein,7,5);
+    }
+  }
   const petals=6;
   for(let j=0;j<petals;j++){
     const a=j*TAU/petals;
@@ -134,21 +162,44 @@ function rose(high:boolean) {
     const arc=(angle:number,r:number,z:number)=>radial(angle,r,z).add(centre);
     const leafShape=(side:number,t:number,d=0)=>arc(a+side*.49*Math.sin(t*Math.PI),
       .226+.72*t,.073*side*Math.sin(t*TAU)+d);
+    if(high){
+      // Wooden tendrils meet in a little gilded clasp. Close the exposed
+      // ends with raised granules and let each hook support its weight.
+      const collar=arc(a,.415,.027),tail=arc(a,.565,.065);
+      b.ellipsoid(collar,new V(.037,.037,.039),rim,11,8);
+      b.ellipsoid(arc(a,.415,.063),new V(.022,.022,.017),[0,.58,0],10,6);
+      b.ellipsoid(arc(a,.415,.078),new V(.012,.012,.008),vein,8,5);
+      b.ellipsoid(tail,new V(.021,.021,.019),rim,9,7);
+      b.ellipsoid(arc(a,.56,.052),new V(.016,.017,.016),rim,8,6);
+      const pin=arc(a,.225,.081);
+      const clamp=arc(a,.182,.136);
+      b.tube(spline([arc(a,.299,.03),pin,clamp],11),t=>.024-.013*t,rim,8);
+      b.ellipsoid(clamp,new V(.013,.013,.014),rim,8,6);
+      // The little curls are tied back to the outside ring.
+      b.branch([arc(a,.691,.047),arc(a,.859,.004)],.014,.01,rim,7);
+      b.ellipsoid(arc(a,.704,.046),new V(.026,.026,.021),rim,8,6);
+    }
     for(const side of [-1,1]){
-      b.tube(curve(high?22:6,t=>leafShape(side,t)),(t)=>.036+.024*Math.sin(Math.PI*t),ash,high?9:4,.5,2.5);
+      b.tube(curve(high?34:6,t=>leafShape(side,t)),
+        (t,u)=>(.036+.024*Math.sin(Math.PI*t))*(high?1.+.039*Math.sin(t*21.+u*4.+j):1.),
+        ash,high?14:4,high?1:.5,2.5);
       if(high){
-        b.tube(curve(23,t=>leafShape(side,t,.045)),()=>.009,rim,5);
-        b.tube(curve(24,t=>{
+        b.tube(curve(34,t=>leafShape(side,t,.036+.023*Math.sin(t*Math.PI))),t=>.005+.003*Math.sin(t*Math.PI),rim,7);
+        b.tube(curve(36,t=>{
           const p=arc(a,.59,.026), rad=.175*(1.-t*.84);
           const angle=a+side*(Math.PI+t*TAU*1.07);
           return p.add(radial(angle,rad,.038*t));
-        }),t=>.028*(1.-t*.62),side>0?rim:heartwood,6);
+        }),t=>.028*(1.-t*.62),side>0?rim:heartwood,10);
       }
     }
-    b.ellipsoid(arc(a,.929,.016),new V(.074,.073,.067),sap,high?9:5,high?7:4);
+    if(high){
+      const stud=arc(a,.929,.066);
+      circle(b,stud,.069,.014,rim,24,8);
+      jewel(b,stud,new V(.069,.071,.061),sap,9,0,a);
+    }else b.ellipsoid(arc(a,.929,.016),new V(.074,.073,.067),sap,5,4);
     if(high){
       const p=arc(a+Math.PI/6,.776,0);
-      b.ellipsoid(p,new V(.051,.058,.065),frost);
+      jewel(b,p,new V(.051,.058,.065),frost,9,0,a);
       const tri=arc(a+Math.PI/6,.964,.018);
       b.tube([p,tri],()=>.014,rim,5);
       // Rowan sprays, still holding their deep red berries.
@@ -160,28 +211,36 @@ function rose(high:boolean) {
           const p=arc(a+s*(.049+i*.044),1.044+i*.041,.038+(i%2)*.052);
           const seed=arc(a+s*(.011+i*.051+rng(-.028,.028)),1.064+i*.057+rng(-.025,.028),.048+(i%2)*.063);
           b.branch([p,seed],.012,.01,ash,5);
-          b.ellipsoid(seed,new V(.052,.056,.049).multiplyScalar(rng(.84,1.22)),pip,12,9);
-          b.ellipsoid(seed.clone().add(new V(0,.012,.054)),new V(.014,.011,.008),heartwood);
+          rowan(b,seed,.052*rng(.84,1.22),a+.91*i*s,.57*Math.cos(a+i*4.7),.93+.26*Math.sin(8.11*i+s+a));
           leaflet(b,p,arc(a+s*(.27+i*.035+.023*Math.sin(a+i)),1.035+i*.04,.04),
             .056+.012*Math.cos(i+a),Math.sin(i*3.4+a+s));
         }
       }
     }
   }
-  drop(b,centre.clone().add(new V(0,0,.027)),.209,.252,sap,high?12:6);
+  if(high)jewel(b,centre.clone().add(new V(0,0,.069)),new V(.21,.223,.142),[2,1,2],16,.13,.15);
+  else drop(b,centre.clone().add(new V(0,0,.027)),.209,.252,sap,6);
   if(high){
     for(let i=0;i<2;i++) {
-      const wire=curve(192,t=>radial(t*TAU,.962+.026*Math.sin(t*TAU*22+i*Math.PI),
-          .044*Math.cos(t*TAU*22+i*Math.PI)).add(centre));
-      b.tube(wire,()=>.012,rim,5);
+      const wire=curve(360,t=>radial(t*TAU,.947+.035*Math.sin(t*TAU*30+i*Math.PI),
+          .052+.012*Math.cos(t*TAU*30+i*Math.PI)).add(centre));
+      b.tube(wire,()=>.0087,i?rim:heartwood,7);
+    }
+    // A twisted cord of beaten gold and a row of flush pinheads.
+    for(let i=0;i<60;i++){
+      const a=TAU*(i+.5)/60,p=radial(a,.948,.059).add(centre);
+      b.ellipsoid(p,new V(.0084,.0084,.0084),i%5===2?vein:rim,6,4);
     }
     for(let i=-3;i<=3;i++){
       const a=Math.PI+.245*i, start=radial(a,.94).add(centre);
       const length=(.46-.07*Math.abs(i))*rng(.81,1.14);
       b.branch([start,start.clone().add(new V(0,-length,0))],.009,.008,rim,5);
       const p=start.clone().add(new V(0,-length,0));
-      b.ellipsoid(p,new V(.048,.052,.048),rim);
-      drop(b,p.clone().add(new V(0,-length*.75,0)),.089,length*.69,i%2?frost:sap);
+      b.ellipsoid(p,new V(.043,.052,.043),rim,12,8);
+      const pendant=p.clone().add(new V(0,-length*.75,0));
+      b.tube([p,p.clone().add(new V(0,-.058,0))],t=>.028+t*.036,rim,12);
+      b.ellipsoid(p.clone().add(new V(0,-.055,0)),new V(.07,.013,.061),rim,12,6);
+      jewel(b,pendant,new V(.083,length*.69,.078),[i%2?3:2,1,3],10,.33,i*.74);
     }
   }else drop(b,new V(0,-DROP-1.14,.0),.08,.21,frost);
   return b;
@@ -223,7 +282,7 @@ function seedpod(){
   drop(b,offset(centre,0,0,-1.3),.128,.32,frost);
   return b;
 }
-function star(size:number,top=false) {
+function star(size:number,top=false,inset=false) {
   const b=new Batch();
   if(!top)cord(b,false);
   const c=top?new V():centre, arms=top?8:6;
@@ -233,29 +292,68 @@ function star(size:number,top=false) {
     const k=(i%2&&top?.74:1);
     const point=(r:number,z=0)=>p(a,r*k,z);
     const r=size*k;
-    b.tube([point(.02),point(.32),point(.62),point(1.12)],
+    if(inset)ray(b,a,r,i);
+    else b.tube([point(.02),point(.32),point(.62),point(1.12)],
       t=>r*[.04,.129,.058,.002][Math.round(t*3)],frost,6);
     for(const s of [-1,1]){
       const line=[point(.08,.06),p(a+s*.285,.412*k,.11),point(.92,.033),point(1.12)];
-      b.branch(line,r*.038,r*.005,rim,5);
+      if(inset){
+        // The steps in the cut echo the perimeter. The gold wire is sunk in
+        // an ash rail with two tiny ridges burnished free of bark.
+        const rail=[point(.082,.067),p(a+s*.289,.406*k,.076),point(.928,.052),point(1.12,.001)];
+        const route=rail.slice(0,-1).flatMap((p,i)=>curve(9,t=>p.clone().lerp(rail[i+1],t)).slice(0,-1)).concat(rail[3]);
+        b.tube(route,(t,u)=>r*(.032-.028*t)*(1.+.049*Math.sin(u*5.+t*7.)),ash,12,1,.34);
+        const wire=route.map((p,j)=>p.clone().add(new V(0,0,r*(.03-.028*j/27))));
+        b.branch(wire,r*.016,r*.0024,rim,10);
+        const tangent=new V(Math.cos(a),-Math.sin(a),0);
+        b.tube(wire.map((p,j)=>p.clone().addScaledVector(tangent,s*r*.022*(1.-j/27))),
+          t=>r*(.0055-.0048*t),vein,6);
+      }else b.branch(line,r*.038,r*.005,rim,5);
       if(top) {
         const t=spline(line,16);
-        b.branch(t,r*.016,r*.003,vein);
+        if(!inset)b.branch(t,r*.016,r*.003,vein);
         const a2=a+s*TAU/arms;
-        b.tube(spline([point(.47,.0),p(a+s*.31,.307,.031),p(a2,.52)],12),t=>size*(.008+.016*Math.sin(t*Math.PI)),rim,6);
+        b.tube(spline([point(.47,.0),p(a+s*.31,.307,.031),p(a2,.52)],12),t=>size*(.008+.016*Math.sin(t*Math.PI)),rim,inset?10:6);
       }
       for(const f of [.53,.71]){
         const tip=p(a+s*.21,(f+.17)*k,.0);
-        b.branch([point(f),tip],r*.039,.003,frost);
+        if(inset){
+          const root=point(f);
+          b.tube([root,root.clone().lerp(tip,.35),root.clone().lerp(tip,.62),tip],
+            u=>r*[.019,.029,.016,.0002][Math.round(u*3)],frost,7);
+        }else b.branch([point(f),tip],r*.039,.003,frost);
       }
     }
     if(top){
-      const t=curve(17,u=>p(a+Math.sin(u*Math.PI)*.32,.12+.68*u,-.1));
-      b.branch(t,r*.047,r*.009,ash);
+      const t=curve(17,u=>p(a+Math.sin(u*Math.PI)*.32,.12+((inset?(i%2?.818:1.084):.8)-.12)*u,
+        inset?-.12*(1-u):-.1));
+      b.branch(t,r*.047,r*.009,ash,inset?12:6);
+      if(inset){
+        b.tube(t.map((q,j)=>q.clone().add(new V(0,0,r*(.047-.038*j/17)))),
+          u=>r*(.008-.005*u),rim,7);
+        const pin=p(a+.391,.335,.073);
+        circle(b,pin,size*.024,size*.007,rim,16,6);
+        jewel(b,pin,new V(.021,.021,.024).multiplyScalar(size),sap,8,0,a);
+      }
     }
   }
-  circle(b,c,size*.188,size*.039,rim,36);
-  drop(b,c,size*.18,size*.21,sap,12);
+  if(inset){
+    circle(b,new V(0,0,size*.108),size*.183,size*.027,heartwood,72,14);
+    circle(b,new V(0,0,size*.131),size*.181,size*.014,rim,72,12);
+    circle(b,new V(0,0,size*.143),size*.158,size*.006,vein,72,8);
+    for(let i=0;i<32;i++){
+      const a=TAU*i/32,q=p(a,.176,.15);
+      if(i%4===0){
+        const cap=p(a,.127,.196);
+        b.branch([p(a,.206,.099),q,cap],size*.023,size*.009,rim,9);
+        b.ellipsoid(cap,new V(.013,.014,.014).multiplyScalar(size),rim,9,7);
+      }else b.ellipsoid(q,new V(.009,.009,.011).multiplyScalar(size),rim,8,6);
+    }
+    jewel(b,p(0,0,.124),new V(.158,.165,.112).multiplyScalar(size),[2,1,2],16,.036,.19);
+  }else{
+    circle(b,c,size*.188,size*.039,rim,36);
+    drop(b,c,size*.18,size*.21,sap,12);
+  }
   if(top){
     for(const s of [-1,1]){
       b.tube(curve(56,t=>p(s*t*TAU,.29+.029*Math.sin(t*TAU*8),.046*Math.cos(t*TAU*8+s))),
@@ -300,7 +398,7 @@ function silhouette(type:number){
 
 export function hang(scene:Scene,uniforms:Uniforms,grove:Grove){
   const rng=random(163);
-  const models=[rose(false),cone(),star(.93),rose(true),star(5.3,true),seedpod()];
+  const models=[rose(false),cone(),star(.93),rose(true),star(starRadius,true,true),seedpod()];
   const matrices:Matrix4[][]=models.map(()=>[]);
   const add=(type:number,pivot:V,scale:number,angle:number)=>{
     const matrix=new Matrix4().makeRotationY(angle).scale(new V(scale,scale,scale)).setPosition(pivot);
@@ -335,6 +433,8 @@ export function hang(scene:Scene,uniforms:Uniforms,grove:Grove){
   }
   add(4,new V(0,TOP,0),1,.08);
   const material=new ShaderMaterial({uniforms,vertexShader:vertex,fragmentShader:carved,side:DoubleSide});
+  const close=new ShaderMaterial({uniforms,vertexShader:vertex,fragmentShader:inlay,
+    defines:{CLOSE_CARVING:1},side:DoubleSide});
   const names=['Ash rosettes','Gilded cones','Hoarfrost','The rowan reliquary','The North Star','Winter seeds'];
   for(const [j,b] of models.entries()){
     const group=matrices[j].map(matrix=>{
@@ -344,8 +444,12 @@ export function hang(scene:Scene,uniforms:Uniforms,grove:Grove){
       const bounds=new Sphere(point,(j===4?6.19:3.12)*radius);
       return {matrix,radius,bounds};
     });
-    const levels=(j===4?[b]:[b,silhouette(j)]).map((model,level)=>{
-      const mesh=new InstancedMesh(model.geometry(),material,group.length);
+    const hero=j===3||j===4;
+    const levels=[b,j===4?star(starRadius,true):silhouette(j)].map((model,level)=>{
+      const detail=hero&&level===0;
+      const g=model.geometry();
+      if(detail)recesses(g,j===4?starRadius:1,j===4?0:-DROP);
+      const mesh=new InstancedMesh(g,detail?close:material,group.length);
       mesh.instanceMatrix.setUsage(DynamicDrawUsage);
       mesh.name=names[j]+(level?' #far':'');
       mesh.frustumCulled=false;mesh.count=0;
@@ -358,7 +462,7 @@ export function hang(scene:Scene,uniforms:Uniforms,grove:Grove){
         if(!frustum.intersectsSphere(bounds))continue;
         const size=radius*scale/Math.max(1,bounds.center.distanceTo(camera.position));
         if(size<.48&&j!==4)continue;
-        const near=j===4||(!reflection&&size>(j===3?9:13));
+        const near=!reflection&&size>(j===4?8:j===3?19:13);
         const mesh=levels[near?0:1];
         mesh.setMatrixAt(mesh.count++,matrix);
       }

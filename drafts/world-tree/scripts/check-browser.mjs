@@ -165,6 +165,12 @@ async function handheld(){
   await p.tap('#landing-3');await wait(170);await capture('phone-roots');
   assert.equal(await p.$eval('#distance',el=>el.valueAsNumber),10000);
   await p.tap('#landing-0');
+  await p.tap('#step');await wait(1960);
+  await p.tap('#tracks');await wait(160);
+  assert.ok(await pressed('#tracks'));assert.ok(!await pressed('#step'));
+  await capture('phone-tracks');
+  await p.tap('#tracks');assert.ok(await pressed('#step'));
+  await p.tap('#pause');await running(false);await p.tap('#landing-0');
   await p.tap('#watch');assert.ok(await pressed('#watch'));await wait(150);await capture('phone-owl');
   await p.tap('#next');assert.equal(await p.$eval('#species',el=>el.textContent),'붉은여우');
   await p.tap('#mode');assert.ok(!await pressed('#watch'));
@@ -205,7 +211,11 @@ async function walk(){
   const {page:p,finish,pressed,key,capture,running}=await load();
   const metres=()=>p.$eval('#distance',el=>el.valueAsNumber);
   const sight=()=>p.$eval('#species',el=>el.textContent);
-  assert.ok(await pressed('#step'));await wait(400);assert.ok(await metres()>0);
+  assert.ok(await pressed('#step'));await wait(2540);assert.ok(await metres()>0);
+  await key('v');await wait(1150);assert.ok(await pressed('#tracks'));assert.ok(!await pressed('#step'));
+  const looking=await metres();await capture('bootprints');await wait(140);assert.equal(await metres(),looking);
+  await key('Escape');await wait(440);assert.ok(!await pressed('#tracks'));
+  assert.ok(await pressed('#step'));assert.ok(await metres()>looking);
   await p.mouse.move(422,311);await p.mouse.down();await p.mouse.move(560,425,{steps:6});await p.mouse.up();
   assert.equal(await pressed('#step'),false);
   const stopped=await metres();await wait(210);assert.equal(await metres(),stopped);

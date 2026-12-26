@@ -1,9 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc. (https://www.aib.vote)
 import {Vector3 as V} from 'three';
+import {stride,Tracks} from './tracks.ts';
 import type {Pose} from './flight.ts';
 import {clamp,ground,mix,smooth,trailX,trailY} from './land.ts';
 
-export const entry=224,foot=13,eyeHeight=1.65;
+// Nominal standing height includes the winter boots. Sightline is measured
+// from the packed snow to the eyes, slightly below the crown of the head.
+export const entry=224,foot=13,stature=1.60,eyeHeight=stature-.10;
 const cells=(entry-foot)*16;
 const lengths=new Float64Array(cells+1);
 // Arc length includes the grade so a tight bend needn't become a sprint.
@@ -28,7 +31,7 @@ export function zAt(metres:number){
 export const landings=[
   {label:'숲 입구',z:entry},{label:'개울가',z:184},{label:'흰 사슴',z:41},{label:'올려다보기',z:foot},
 ] as const;
-export const stride=.805;
+export {stride};
 function gaze(z:number){
   const x=trailX(z);
   // Follow the bend with the eyes before the feet get there. Turn towards the tree where
@@ -58,15 +61,18 @@ function gaze(z:number){
     heading=mix(heading,azimuth,v);
     elevation=mix(elevation,tilt,v);
   };
-  glance(smooth(220.1,223,z),-.09,.051);
-  glance(visit(222,218.7,217.8,214),-.62,-.211);
-  glance(visit(216,212.9,211.2,207.4),-.308,-.028);
-  glance(visit(207,202.6,201.6,197.2),-.081,-.052);
-  glance(visit(179.5,172.1,169.8,162.6),.235,.023);
-  glance(visit(137.5,132,130.6,126),.52,-.039);
-  glance(visit(128,122,121,116.5),.704,-.183);
+  glance(smooth(220.1,223,z),-.09,-.072);
+  glance(visit(222,218.7,217.8,214),-.62,-.243);
+  glance(visit(216,212.9,211.2,207.4),-.308,-.098);
+  glance(visit(207,202.6,201.6,197.2),-.081,-.126);
+  glance(visit(179.5,172.1,169.8,162.6),.235,-.037);
+  glance(visit(137.5,132,130.6,126),.52,-.076);
+  glance(visit(128,122,121,116.5),.704,-.212);
   glance(visit(98,92,90.7,85),.086,.364);
   glance(visit(83,77.5,76.3,71),-.021,-.17);
+  // The eye follows the path at the feet in the enclosed woods. Lift
+  // towards the crown only in the clearings and at the roots.
+  elevation-=.068*(1.-clearing)*(1.-smooth(.07,.36,elevation))*smooth(37,65,z);
   const under=smooth(0,1,(37-z)/22);
   heading=mix(heading,north+.17,under);
   elevation=mix(elevation,.53,under);
@@ -78,8 +84,8 @@ export function onFoot(metres:number,aspect:number,sway=1,side=0):Pose{
   const narrow=1-smooth(.45,1,aspect);
   const phase=metres*Math.PI/stride;
   const heel=sway*smooth(0,3,metres)*smooth(0,5,routeLength-metres);
-  const dx=side+.028*Math.sin(phase)*heel;
-  const eye=new V(x+dx,ground(x+dx,z)+eyeHeight-.019*Math.cos(2*phase)*heel,z);
+  const dx=side+.021*Math.sin(phase)*heel;
+  const eye=new V(x+dx,ground(x+dx,z)+eyeHeight-.014*Math.cos(2*phase)*heel,z);
   // A symmetric distance filter smooths glances without frame-dependent camera lag.
   // Taper the kernel at the foot so the last angle still reaches the star.
   const spacing=.88*smooth(0,4,routeLength-metres);
@@ -90,7 +96,7 @@ export function onFoot(metres:number,aspect:number,sway=1,side=0):Pose{
   }
   const clearing=(1-smooth(188,204,z))*smooth(169,181,z);
   const under=1-smooth(15,37,z);
-  const fov=65+5*clearing+8*under+13*narrow-8*smooth(219,224,z);
+  const fov=61+8*clearing+12*under+14*narrow-4*smooth(219,224,z);
   const look=new V(Math.sin(heading)*Math.cos(elevation),Math.sin(elevation),-Math.cos(heading)*Math.cos(elevation));
   return {eye,subject:eye.clone().addScaledVector(look,12),wide:fov,aperture:0,focus:10};
 }
@@ -102,7 +108,8 @@ export class Walk {
   auto=true;
   target=0;
   side=0;
-  footfalls=0;
+  readonly tracks=new Tracks();
+  get footfalls(){return this.tracks.count}
   private sway=0;
   private readonly held=new Set<string>();
   get moving(){return this.auto||this.held.size>0||Math.abs(this.target-this.distance)>.001}
@@ -115,7 +122,7 @@ export class Walk {
   seek(m:number){
     this.halt();
     this.target=this.distance=clamp(m,0,routeLength);
-    this.sway=this.side=0;
+    this.sway=this.side=0;this.tracks.lift();
   }
   resume(){
     if(this.end)this.seek(0);
@@ -124,7 +131,7 @@ export class Walk {
   wheel(m:number,jump=false){
     this.auto=false;
     this.target=clamp(this.target+m,0,routeLength);
-    if(jump)this.distance=this.target;
+    if(jump){this.distance=this.target;this.tracks.lift()}
   }
   key(k:string,down:boolean){
     if(!down){this.held.delete(k);return}
@@ -139,7 +146,7 @@ export class Walk {
   advance(dt:number,reduced:boolean,aspect:number) {
     const key=(code:string)=>Number(this.held.has(code));
     const speed=pace*(this.held.has('Shift')?2.35:1);
-    const prev=this.distance;
+    const prev=this.distance,side=this.side;
     if(this.auto){
       this.target=this.distance=Math.min(routeLength,this.distance+pace*dt);
       this.side*=Math.exp(-dt*2.4);
@@ -155,7 +162,7 @@ export class Walk {
       this.side=clamp(this.side+dt*(key('KeyD')-key('KeyA'))*1.25,-.84,.84);
     }
     // A scrub or landmark selection teleports the odometer, never the sound clock.
-    if(dt&&Math.floor(prev/stride)!==Math.floor(this.distance/stride))this.footfalls++;
+    if(dt)this.tracks.move(prev,this.distance,side,this.side,zAt);
     const speedFactor=dt ? Math.min(1,Math.abs(this.distance-prev)/(pace*dt)):0;
     this.sway=mix(this.sway,speedFactor,1-Math.exp(-dt*9));
     return onFoot(this.distance,aspect,reduced?0:this.sway,this.side);

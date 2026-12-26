@@ -69,6 +69,9 @@ p{font-size:14px;color:#ccdae6;line-height:1.76;word-break:keep-all}
  #dock #tour{padding:0 9px}
 }
 @media(max-width:368px){
+ #tools button{width:38px}
+ #tools #sound[aria-pressed=false] span{display:none}
+ #tools #sound[aria-pressed=false]{width:38px;padding:0}
  #dock button{font-size:11.5px;padding:0 1.75vw}
  #dock #tour{padding:0 7px}
  #notes{padding:16px 19px}
@@ -112,7 +115,7 @@ p{font-size:14px;color:#ccdae6;line-height:1.76;word-break:keep-all}
  #dock #landings button,#dock #places button{font-size:10.75px}
  #dock #mode,#dock #tour{padding:0 4px}
 }
-#watch[aria-pressed=true]{color:var(--gold)}
+#tracks[aria-pressed=true],#watch[aria-pressed=true]{color:var(--gold)}
 #sight{display:flex;align-items:center;text-align:center;gap:8px}
 #sight>div{min-width:120px;display:grid;line-height:1.36}
 #sight small{color:var(--gold);font-size:10px;font-variant-numeric:tabular-nums;letter-spacing:.1em}

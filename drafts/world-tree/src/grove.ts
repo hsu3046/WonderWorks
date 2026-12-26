@@ -5,6 +5,7 @@ import {materials,Light} from './light';
 import {avifauna} from './birds';
 import {loadWildlife,wildlife} from './wildlife';
 import {plantForest} from './forest';
+import {impressions} from './imprint';
 import {valley,creek} from './valley';
 import {night} from './sky';
 import {ranges} from './fjell';
@@ -29,7 +30,8 @@ export async function grow(renderer:WebGLRenderer,progress:(p:string)=>void) {
   const pools=glade(scene,light.uniforms);
   const marks=Array.from({length:5},()=>new Vector4(0,0,1,0));
   const shade=Array.from({length:8},()=>new Vector4(0,0,1,0));
-  const reaches=valley(scene,{...light.uniforms,uTracks:{value:marks},uHoof:{value:shade}},pools);
+  const tracks=impressions();
+  const reaches=valley(scene,{...light.uniforms,...tracks.uniforms,uTracks:{value:marks},uHoof:{value:shade}},pools);
   const grove=plantForest(scene,light.uniforms);
   const deer=guardians(scene,light.uniforms,models[4],shade);
   deer(0);
@@ -59,6 +61,7 @@ export async function grow(renderer:WebGLRenderer,progress:(p:string)=>void) {
   }
   function draw(t:number,dt:number,instant=false,shot?:Pose) {
     view.update(t,dt,instant,shot);
+    tracks.update(view.walk.tracks);
     lens.focus.set(...view.focus);
     light.tick(t);deer(t);sky.update(renderer);
     fauna.update(t,camera,light.echo.value,light.pixels.value.y);
@@ -103,9 +106,9 @@ export async function grow(renderer:WebGLRenderer,progress:(p:string)=>void) {
     });
     for(const mat of used)mat.dispose();
     for(const tex of Object.values(maps))tex.dispose();
-    fauna.dispose();light.dispose();river.dispose();sky.dispose();lens.dispose();
+    tracks.dispose();fauna.dispose();light.dispose();river.dispose();sky.dispose();lens.dispose();
     renderer.dispose();scene.clear();
   }
-  return {view,resize,draw,prepare,hear,call,dispose,stats};
+  return {scene,view,resize,draw,prepare,hear,call,dispose,stats};
 }
 export type World=Awaited<ReturnType<typeof grow>>;

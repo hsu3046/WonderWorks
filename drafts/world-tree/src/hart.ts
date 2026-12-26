@@ -88,27 +88,33 @@ void main(){
   vec3 N=normalize(vN);
   vec3 T=normalize(vT.xyz-dot(N,vT.xyz)*N);
   vec3 detail=texture2D(tFibre,st).rgb*2.-1.;
-  vec3 n=normalize(N+.79*(T*detail.x+cross(N,T)*detail.y*vT.w));
+  float fleece=smoothstep(.241,.35,p.y)*(1.-smoothstep(.522,.64,p.y));
+  vec3 n=normalize(N+mix(.68,.41,fleece)*(T*detail.x+cross(N,T)*detail.y*vT.w));
   vec3 base=texture2D(tFur,st).rgb;
   float level=dot(base,vec3(.32,.56,.12));
   float hoof=smoothstep(.014,.058,p.y);
   float nose=smoothstep(.461,.486,p.x)*(1.-smoothstep(.57,.598,p.y));
-  float eye=min(length(p-vec3(.388,.623,.088)),length(p-vec3(.416,.621,-.027)));
-  float eyelid=1.-smoothstep(.006,.016,eye);
+  float eye=min(length(p-vec3(.388,.623,.088)),length(p-vec3(.436,.628,.011)));
+  float eyelid=(1.-smoothstep(.005,.013,eye))*(1.-smoothstep(.036,.139,level));
   float blink=pow(max(0.,cos(1.38*uTime+uWhite*2.3)),214.);
   base=mix(base,vec3(.119,.068,.044),eyelid*blink);
-  vec3 white=vec3(.82,.91,.96)*(.29+1.08*sqrt(level)+.11*detail.y);
+  vec3 white=vec3(.86,.904,.95)*(.29+1.08*sqrt(level)+.064*detail.y);
   float mask=hoof*(1.-nose)*(1.-eyelid*(1.-blink));
   base=mix(mix(base,vec3(level),.087)*vec3(1.03,1.,.96),white,uWhite*mask);
   float lit=moonlight(vP+.092*n),diffuse=clamp(dot(uMoon,n),0.,1.);
-  float edge=pow(1.-clamp(dot(v,N),0.,1.),2.7);
-  float grain=.79+.33*windNoise(vec2(vP.x*86.+vP.z*102.,vP.y*49.));
-  vec3 c=base*(vec3(.15,.23,.37)+silver*lit*(.14+1.26*diffuse)+vec3(.64,.38,.16)*max(0.,dot(n,vec3(-.47,.4,.78))));
+  // Rest-space grain stays on the skin. Short strands are lit by their
+  // surrounding coat, even when the back of a narrow tuft faces the eye.
+  float edge=pow(1.-clamp(abs(dot(v,N)),0.,1.),3.);
+  vec2 comb=vec2((p.x-.25*p.y)+p.z*.63,p.y+p.x*.37);
+  float grain=.894+.194*windNoise(comb*vec2(309.,104.));
+  vec3 c=base*(vec3(.153,.246,.404)+silver*lit*(.14+1.26*diffuse)+vec3(.64,.38,.16)*max(0.,dot(n,vec3(-.47,.4,.78))));
   c+=base*gold*(resin(vP)*.96+.73*pulse(vP));
   c*=grain;
-  c+=silver*edge*(.118+.171*lit);
-  c+=silver*pow(max(0.,dot(n,normalize(v+uMoon))),29.)*.085;
-  c+=vec3(.64,.83,.97)*(1.-blink)*eyelid*exp(-.9*sq((p.y-.625)*900.));
+  float sheen=edge*lit*smoothstep(.01,.71,dot(N,uMoon)+.26)*(.83-.56*fleece);
+  c+=sqrt(max(base,vec3(.0)))*vec3(.52,.67,.74)*(.345*sheen);
+  c+=silver*pow(max(0.,dot(n,normalize(v+uMoon))),19.)*.017*lit;
+  vec3 iris=p.z>.045?vec3(.389,.624,.087):vec3(.436,.629,.011);
+  c+=vec3(.32,.41,.5)*(1.-blink)*eyelid*exp(-sq(distance(p,iris)*588.));
   float tines=max(smoothstep(.697,.724,p.y),smoothstep(.666,.705,p.y)*smoothstep(.33,.37,p.x));
   float heat=.4+1.15*smoothstep(.68,.971,p.y)+.37*sq(sin(8.*p.y-uTime*.76));
   c=mix(c,c*.67+gold*heat*(.32+level*1.28+edge*.42),tines);
@@ -159,7 +165,7 @@ export function guardians(scene:Scene,uniforms:Uniforms,model:Awaited<ReturnType
   geometry.boundingSphere!.center.set(.095,.48,0);
   geometry.boundingSphere!.radius=.864;
   const pair=deerSites.map(([x,z,turn,size,white])=>{
-    const scale=2.72*size;
+    const scale=2.38*size;
     const root=ground(x,z);
     const legs=Array.from({length:4},()=>new Vector4());
     const weight={value:0};

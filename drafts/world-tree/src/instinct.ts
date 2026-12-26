@@ -14,16 +14,18 @@ const burst=(t:number,period:number,width:number)=>pulse(wrap(t,period)/width);
 const paths=creatures.filter(a=>a.name==='hare').map(({p,size,yaw},i)=>{
   const side=i%2?-1:1;
   const landings=[[0,0],[.07,.289],[.36,.142],[.22,-.184],[0,0]].map(([x,z])=>{
-    const k=size*1.85;
+    const k=size*2.61;
     const q=new V(x*side*k,0,z*k).applyAxisAngle(new V(0,1,0),yaw).add(p);
     q.y=ground(q.x,q.z);
     return q;
   });
-  const starts=[.58,2.43,3.28,3.81];
+  const starts=[.58,2.32,3.23,4.11];
   const legs=starts.map((start,k)=>{
     const a=landings[k],b=landings[k+1];
-    const speed=1.11+i*.017;
-    const duration=Math.hypot(b.x-a.x,b.z-a.z)/speed;
+    // A small hop, a high bound, then two lighter beats. Choose flight
+    // time from the vertical impulse. Horizontal travel varies independently.
+    const height=[.211,.326,.256,.206][k]*(.63+.37*size/.56)*(1+.047*Math.sin(i*5+k));
+    const duration=Math.sqrt(8*height/9.81);
     return {a,b,start,duration,heading:Math.atan2(b.x-a.x,b.z-a.z)};
   });
   return {legs,yaw,period:[8.64,7.73,8.04,7.92,8.37][i],delay:[.14,3.26,1.74,1.57,6.58][i]};
@@ -38,17 +40,24 @@ export function bound(i:number,time:number){
   const landed=local>=duration;
   const previous=legs[(k+legs.length-1)%legs.length];
   const contact=landed?local-duration:t-previous.start-previous.duration+(k===0?period:0);
-  const takeoff=pulseAt(local,-.153,.175),settle=pulseAt(contact,0,.218);
-  const air=Math.sin(Math.PI*f);
+  const takeoff=pulseAt(local,-.24,.233),settle=pulseAt(contact,0,.247);
+  const air=4*f*(1-f);
+  // The hocks extend after push-off. The forefeet reach the ground first,
+  // then the hind feet swing below the hips as the spine compresses.
+  const drive=smooth(-.025,.34*duration,local)*(1-smooth(.38,.72,f));
+  const gather=smooth(.37,.82,f)*(landed?1-smooth(.017,.221,contact):1);
+  const reach=smooth(.27,.68,f)*(landed?1-smooth(0,.13,contact):1);
+  const load=smooth(-.116,.006,local)*(1-smooth(.08,.38,f));
   const groundY=mix(a.y,b.y,f);
   const rise=4.905*duration*duration*f*(1-f);
   const p=a.clone().lerp(b,f);p.y=groundY+rise;
   // Pivot over the haunches before the next push. Do not spin the feet
   // throughout a rest. Most of the change of bearing occurs in the air.
   const from=k?legs[k-1].heading:yaw;
-  let direction=from+angle(from,heading)*smooth(-.19,.6*duration,local);
+  let direction=from+angle(from,heading)*smooth(-.19,.79*duration,local);
   if(k===legs.length-1&&landed)direction+=angle(heading,yaw)*smooth(.21,.98,contact);
-  return {p,groundY,rise,direction,air,phase:f,press:takeoff+.8*settle,contact,
+  return {p,groundY,rise,direction,air,phase:f,press:takeoff+.78*settle,contact,
+    drive,gather,reach,load,
     landing:landed?b:a};
 }
 

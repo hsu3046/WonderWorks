@@ -3,10 +3,11 @@ import {WebGLRenderer} from 'three';
 import {listening} from './listening';
 import {grow,type World} from './grove';
 import {controls,get} from './input';
-import {frame,journey} from './flight';
+import {footprints,frame,journey} from './flight';
 import {film,filmWalk,fullDuration,traverse} from './cinema';
 import {lookout} from './lookout';
-import {onFoot,distanceAt,stride} from './trail';
+import {detailWalk,solstice} from './solstice';
+import {onFoot,distanceAt,stride,zAt} from './trail';
 import {Budget} from './budget';
 
 const canvas=get<HTMLCanvasElement>('world'),ui=get('ui'),notes=get<HTMLDialogElement>('notes');
@@ -64,19 +65,33 @@ async function start(){
   // The private recorder requests exactly one deterministic frame per sample. Normal visitors
   // have one RAF clock, and never inherit a URL-based still or a recording transport.
   if(capture){
+    // Seekable recording. Reconstruct the trail when scrubbing backwards,
+    // and keep isolated stills free of footprints from the preceding shot.
+    const walk=view.walk;
+    function stamp(m:number){
+      const from=walk.distance;
+      if(m<from)walk.tracks.clear();
+      walk.tracks.move(m<from?0:from,m,0,0,zAt);
+      walk.distance=m;
+    }
     const shotAt=(t:number,place:number)=>place>=3000?lookout(place-3000,view.camera.aspect,t):
       place>=10?onFoot(distanceAt(place/10),view.camera.aspect):
-      place===-2?onFoot(traverse(t),view.camera.aspect):place===-1?film(t,view.camera.aspect):
+      place===-3?footprints(onFoot(walk.distance,view.camera.aspect,0),walk,view.camera.aspect):
+      place===-2?onFoot(walk.distance,view.camera.aspect):place===-1?film(t,view.camera.aspect):
       place===0?journey(t,view.feature,view.camera.aspect).pose:
       frame(place-1,view.feature,t,view.camera.aspect);
     const draw=(t:number,place:number,ring=-20)=>{
-      const shot=shotAt(t,place);
-      if(ring>=0&&ring<=t){
+      const walking=place===-2||place===-3;
+      const detail=place===-4?solstice(t,view.feature,view.camera.aspect):undefined;
+      if(!detail&&ring>=0&&ring<=t){
+        if(walking)stamp(traverse(ring));
         view.update(ring,0,false,shotAt(ring,place));
         forest.call(0,0,ring);
       }
+      stamp(detail?detailWalk(t):walking?traverse(t):0);
+      const shot=detail?.pose??shotAt(t,place);
       renderer.info.autoReset=false;renderer.info.reset();
-      forest.draw(t,0,false,shot);
+      forest.draw(detail?.time??t,0,false,shot);
       return renderer.info.render;
     };
     const listen=(t:number,short=false)=>({...forest.hear(),footfalls:Math.floor((short?filmWalk(t):traverse(t))/stride)});

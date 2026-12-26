@@ -154,10 +154,24 @@ test('animal binaries contain indexed meshes with paired colour and normal maps'
   const read=name=>readFile(new URL('../public/animals/'+name,import.meta.url));
   for(const [name,triangles] of Object.entries({owl:17750,fox:23912,hare:17614,squirrel:17014,stag:31186})){
     const bin=await read(name+'.bin');
-    assert.equal(bin.readUInt32LE(),0x31574146);
+    const hasPads=name==='hare';
+    assert.equal(bin.readUInt32LE(),hasPads?0x32574146:0x31574146);
     const n=bin.readUInt32LE(4),indices=bin.readUInt32LE(8);
     assert.ok(n>0&&n<65536);assert.equal(indices,3*triangles);
-    assert.equal(bin.length,12+17*n+indices*2);
+    assert.equal(bin.length,12+(hasPads?18:17)*n+indices*2);
+    if(hasPads){
+      const group=[0,0];
+      for(let j=0;j<n;j++){
+        const w=bin[bin.length-n+j];
+        if(!w)continue;
+        const x=bin.readInt16LE(12+6*j)/65534;
+        const y=bin.readInt16LE(14+6*j)/65534;
+        const z=bin.readInt16LE(16+6*j)/65534;
+        assert.ok(w===255&&Math.abs(x)>.09&&y<-.372&&z<.111);
+        group[Number(x>0)]++;
+      }
+      for(const count of group)assert.ok(count>=376&&count<620);
+    }
     for(let i=0;i<indices;i++)assert.ok(bin.readUInt16LE(12+10*n+2*i)<n);
     for(const suffix of ['','-n']){
       const image=await read(name+suffix+'.webp');

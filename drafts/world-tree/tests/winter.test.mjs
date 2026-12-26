@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {Budget} from '../src/budget.ts';
 import {footwork} from '../src/stride.ts';
 import {bound,behaviour} from '../src/instinct.ts';
-import {ground} from '../src/land.ts';
+import {ground,trailX,trailY} from '../src/land.ts';
 import {creatures,residents} from '../src/habitat.ts';
 import {flock} from '../src/flyway.ts';
 
@@ -57,17 +57,55 @@ test('hares settle on the actual snow and each run contains four distinct bounds
   assert.equal(hares.length,5);
   for(const [j] of hares.entries()){
     let last=bound(j,0),landings=0,peak=0;
+    const phases=new Set();
     for(let i=1;i<=120*19;i++){
       const t=i/120,now=bound(j,t);
       assert.ok(now.p.distanceTo(last.p)<.025);
       if(now.rise<1e-8)close(now.p.y,ground(now.p.x,now.p.z));
       if(last.rise>0&&now.rise===0)landings++;
+      if(now.phase>.337&&now.phase<.36){
+        assert.ok(now.drive>.95&&now.reach<.15&&now.gather<.01);
+        phases.add('drive');
+      }
+      if(now.phase>.827&&now.phase<.87){
+        assert.ok(now.drive===0&&now.reach>.98&&now.gather>.98);
+        phases.add('reach');
+      }
+      if(now.phase===1&&now.contact>.128&&now.contact<.137){
+        assert.ok(now.gather>.31&&now.reach<.01&&now.press>.66);
+        phases.add('land');
+      }
+      if(now.phase>.20&&now.phase<.82){
+        const acceleration=(last.p.y-2*now.p.y+bound(j,t+1/120).p.y)*120**2;
+        close(acceleration,-9.81,1e-6);
+      }
       peak=Math.max(peak,now.rise);
       if(i%97===0)assert.deepEqual(bound(j,t),now);
       last=now;
     }
     assert.ok(landings>=8&&landings<=12);
-    assert.ok(peak>.064&&peak<.18);
+    assert.ok(peak>.29&&peak<.35);
+    assert.equal(phases.size,3);
+  }
+});
+
+test('snow supports all four landing sites per hare without a ledge across the path',()=>{
+  const hares=creatures.filter(a=>a.name==='hare');
+  for(const [i] of hares.entries()){
+    const beds=new Map();
+    for(let n=0;n<600;n++){
+      const {p,rise}=bound(i,n/60);
+      if(!rise)beds.set(p.x,p);
+    }
+    assert.equal(beds.size,4);
+    // Check the entire extent of each landing, not only the centre of mass.
+    for(const {x,y,z} of beds.values()){
+      close(ground(trailX(z),z),trailY(z));
+      for(let k=0;k<16;k++){
+        const a=k*Math.PI/8;
+        close(ground(x+.24*Math.cos(a),z+.24*Math.sin(a)),y,.006);
+      }
+    }
   }
 });
 

@@ -19,11 +19,13 @@ async function load(file: string, colour=true, repeat=true) {
 }
 
 export async function materials() {
-  const [bark, barkN, stone, stoneN, leaf, detail, moon] = await Promise.all([
+  const [bark, barkN, stone, stoneN, leaf, detail, moon, environment] = await Promise.all([
     load('bark'), load('bark-normal',false), load('boulder-colour'), load('boulder-normal',false),
     load('leaves',true,false), load('leaves-detail',false,false), load('moon',true,false),
+    load('environment',false,false),
   ]);
-  return {bark,barkN,stone,stoneN,leaf,detail,moon};
+  environment.wrapS=RepeatWrapping;
+  return {bark,barkN,stone,stoneN,leaf,detail,moon,environment};
 }
 
 export class Light {
@@ -44,6 +46,7 @@ export class Light {
       uShadow:this.shadowMap,uLight:this.lightMatrix,uCasting:this.casting,uReflection:this.reflection,
       tBark:{value:maps.bark},tBarkN:{value:maps.barkN},tStone:{value:maps.stone},tStoneN:{value:maps.stoneN},
       tLeaf:{value:maps.leaf},tDetail:{value:maps.detail},tMoon:{value:maps.moon},
+      tSurround:{value:maps.environment},
     };
   }
   // Only the woods and the ground go into this plate. The main draw reads it for silver edges

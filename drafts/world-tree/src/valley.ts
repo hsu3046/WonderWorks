@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
+import {sole} from './imprint';
 import {pieces,terrain} from "./detail";
 import {Box3,BufferGeometry, Float32BufferAttribute, Frustum, HalfFloatType, Matrix4, PerspectiveCamera, PlaneGeometry,
   Scene, Vector2, WebGLRenderTarget, type WebGLRenderer} from 'three';
@@ -10,9 +11,9 @@ import {veil} from './nursery';
 import {Sprays} from './sprays';
 import type {Pool} from './glade';
 
-const powder=fragment+/* glsl */`
+const powder=fragment+sole+/* glsl */`
 uniform vec4 uTracks[5],uHoof[8];
-// At 1.65 m, single shadow texels on the snow can cover a palm. Reconstruct a
+// At eye height, single shadow texels on the snow can cover a palm. Reconstruct a
 // continuous tent over the comparisons, preserving the larger moonlit clearings.
 float sifted(vec3 p){
   if(distance(p,cameraPosition)>61.)return moonlight(p);
@@ -64,6 +65,8 @@ void main(){
   vec3 bump=texture2D(tStoneN,uv).xzy*2.-1.;
   vec3 small=texture2D(tBarkN,uv*1.8).xzy*2.-1.;
   vec3 n=normalize(vN+bump*.105+small*.069);
+  vec4 boot=winterBoot(vP.xz+.0026*small.xz,length(vP-cameraPosition),length(fwidth(vP.xz)));
+  n=normalize(n+vec3(boot.x,0.,boot.y)*.674);
   float sun=sifted(vP+n*.11);
   float occlusion=vTint.y;
   vec3 c=snowLight(vP,n,sun,1.)*occlusion;
@@ -83,6 +86,9 @@ void main(){
   c+=gold*exp(-.00088*dot(vP.xz,vP.xz))*.092*occlusion;
   c+=mix(gold,ice,step(.0,vTint.z))*(1.-exp(-abs(vTint.z)))*(.091+.054*gap);
   c*=1.-paw(vP.xz+small.xz*.006);
+  c*=1.-boot.z*vec3(.74,.66,.56)+boot.w*(.14+.18*gap);
+  c+=silver*boot.w*(.004+.016*sun)*occlusion*(.4+.7*max(0.,dot(n,uMoon)));
+  c*=1.+.21*boot.z*dot(boot.xy,vec2(.75,-.36));
   if(abs(vP.x)<8.)c*=1.-.54*prints(vP.xz+small.xz*.014);
   if(abs(vP.z-${deerSites[1][1].toFixed(2)})<2.4||abs(vP.z-${deerSites[0][1].toFixed(2)})<2.65){
     for(int i=0;i<8;i++){

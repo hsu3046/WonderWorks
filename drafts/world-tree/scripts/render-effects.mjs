@@ -10,7 +10,7 @@ import {chance} from '../runtime/sound.ts';
 import {browser,monitor} from './camera.mjs';
 
 export async function renderEffects(root,cut='walk'){
-  const short=cut==='short',wildlife=cut==='wildlife';
+  const short=cut==='short',wildlife=cut==='wildlife',details=cut==='details';
   const file=n=>resolve(root,n);
   const states=JSON.parse(await readFile(file('ears.json'),'utf8'));
   const duration=states.length/30;
@@ -30,7 +30,7 @@ export async function renderEffects(root,cut='walk'){
   const b=await browser();
   try{
     const page=await b.newPage(),errors=monitor(page);
-    const frames=await page.evaluate(async({states,duration,code,media,short,wildlife})=>{
+    const frames=await page.evaluate(async({states,duration,code,media,short,wildlife,details})=>{
       const url=URL.createObjectURL(new Blob([code],{type:'text/javascript'}));
       const {createMixer,compose,carol,chimes,ring}=await import(url);
       URL.revokeObjectURL(url);
@@ -56,7 +56,7 @@ export async function renderEffects(root,cut='walk'){
         return context.decodeAudioData(bytes);
       }));
       // The bells enter the short cut with the opening of the clearing.
-      carol(timed,master,music,true,short?22.1:wildlife?65:0);
+      carol(timed,master,music,true,short?22.1:wildlife?65:details?29.5:0);
       ring(timed,master,desk.echo,bells,{offset:.043,rate:.92,length:1.5,gain:.37,pan:.15});
       desk.layers(1,.25);
       // Queuing all 2,800+ impacts before the first render quantum keeps thousands
@@ -91,7 +91,7 @@ export async function renderEffects(root,cut='walk'){
         return btoa(data);
       };
       return result.length;
-    },{states,duration,code,media,short,wildlife});
+    },{states,duration,code,media,short,wildlife,details});
     const raw=await open(file('forest.f32'),'w');
     try{
       for(let k=0;k<frames;k+=96000){
@@ -103,9 +103,9 @@ export async function renderEffects(root,cut='walk'){
     }finally{await raw.close()}
     assert.deepEqual(errors,[]);
   }finally{await b.close()}
-  const video=short?'The-World-Tree-2400x1600.mp4':wildlife?'wildlife.mp4':'walk.mp4';
-  const title=short?'First Star':wildlife?'Winter Wildlife':'A Walk in the Snow';
-  const stem=short?'First-Star':wildlife?'Wildlife':'Walk';
+  const video=short?'The-World-Tree-2400x1600.mp4':cut+'.mp4';
+  const title=details?'Solstice, a closer look':short?'First Star':wildlife?'Winter Wildlife':'A Walk in the Snow';
+  const stem=details?'Solstice':short?'First-Star':wildlife?'Wildlife':'Walk';
   execFileSync('ffmpeg',['-v','error','-y','-i',file(video),'-f','f32le','-ar','48000','-ac','2','-i',file('forest.f32'),
     '-map','0:v:0','-map','1:a:0','-c:v','copy','-af','loudnorm=I=-19:TP=-2.5:LRA=13,aresample=48000',
     '-c:a','aac','-b:a','224k','-movflags','+faststart','-metadata','title=The World Tree · '+title,
@@ -113,4 +113,5 @@ export async function renderEffects(root,cut='walk'){
   console.log('Carol and woodland mix',duration,'seconds. Footfalls',states.at(-1).footfalls);
 }
 if(import.meta.main)await renderEffects(resolve(process.argv[2]),
-  process.argv.includes('--short')?'short':process.argv.includes('--wildlife')?'wildlife':'walk');
+  process.argv.includes('--details')?'details':process.argv.includes('--short')?'short':
+    process.argv.includes('--wildlife')?'wildlife':'walk');

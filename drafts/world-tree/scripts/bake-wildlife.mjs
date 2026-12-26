@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc. (https://www.aib.vote)
 // Optional art preparation only. Releases already include the compact meshes and maps.
 // node scripts/bake-wildlife.mjs <folder containing the original four Tripo GLBs>
+import {rearFeet} from './hare-bind.mjs';
+import {winterCoat} from './winter-coat.mjs';
 import {tmpdir} from 'node:os';
 import assert from 'node:assert/strict';
 import {readFile,mkdir,writeFile,mkdtemp,rm} from 'node:fs/promises';
@@ -28,6 +30,7 @@ for(const name of ['owl','fox','hare','squirrel']){
   assert.equal(doc.accessors[p.attributes.TANGENT].normalized,true);
   const tangent=read(p.attributes.TANGENT,4,Int8Array),uv=read(p.attributes.TEXCOORD_0,2);
   const index=read(p.indices,1,Uint32Array);
+  winterCoat(name,pos,normal,index);
   const count=pos.length/3;
   assert.ok(count<65536&&index.every(i=>i<count));
   // Signed normalized vertex directions, unorm UVs and an exact half-metre box.
@@ -39,10 +42,11 @@ for(const name of ['owl','fox','hare','squirrel']){
     });
     return Buffer.from(data.buffer);
   };
+  const pads=name==='hare'?rearFeet(pos,index):Buffer.alloc(0);
   const mesh=Buffer.concat([
-    Buffer.from(Uint32Array.of(0x31574146,count,index.length).buffer),
+    Buffer.from(Uint32Array.of(pads.length?0x32574146:0x31574146,count,index.length).buffer),
     pack(pos,Int16Array,65534,-.5),pack(uv,Uint16Array,65535,0),
-    Buffer.from(Uint16Array.from(index).buffer),pack(normal,Int8Array,127),Buffer.from(tangent)
+    Buffer.from(Uint16Array.from(index).buffer),pack(normal,Int8Array,127),Buffer.from(tangent),pads
   ]);
   await writeFile(resolve(out,name+'.bin'),mesh);
   const mat=doc.materials[p.material];

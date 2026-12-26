@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 // Optional authoring step, using the original Tripo Studio MCP GLB.
 // The runtime uses the small, prepacked geometry without shipping a decoder.
+import {winterCoat} from './winter-coat.mjs';
 import {readFile,writeFile,mkdtemp,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {resolve} from 'node:path';
@@ -26,6 +27,7 @@ const pos=read(a.POSITION,Float32Array),normal=read(a.NORMAL,Int8Array),uv=read(
 const n=pos.length/3;
 assert.ok(n<65536&&n===normal.length/4&&n===uv.length/2&&idx.every(v=>v<n));
 const normals=normal.filter((v,i)=>i%4!==3);
+winterCoat('stag',pos,normals,idx);
 const g=new BufferGeometry();
 g.setIndex(new BufferAttribute(idx,1));
 g.setAttribute('position',new BufferAttribute(pos,3));
