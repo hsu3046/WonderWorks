@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 // Red deer from Tripo Studio. The red and white harts at the roots
 // share one mesh. The golden tines and the two winter coats are lit in scene.
-import {BufferGeometry,Float32BufferAttribute,Points,Scene,ShaderMaterial,Vector4,Vector3 as V} from 'three';
+import {BufferGeometry,Float32BufferAttribute,Mesh,Scene,ShaderMaterial,Vector4,Vector3 as V} from 'three';
 import {surface,type Uniforms} from './model';
 import {air} from './light';
-import {deerSites,ground,random} from './land';
+import {deerSites,ground} from './land';
 import {footwork} from './stride';
 import type {loadWildlife} from './wildlife';
 
@@ -15,6 +15,7 @@ mat2 twist(float a){float c=cos(a),s=sin(a);return mat2(c,s,-s,c);}
 float visit(float t,float a,float b,float ease){
   return smoothstep(a,a+ease,t)-smoothstep(b,b+ease,t);
 }
+float lungs(float t){return (t+.84*uWhite)*2.36;}
 float clockAt(float time){return mod(time*mix(1.,.89,uWhite)+mix(1.1,2.34,uWhite),17.6);}
 void nod(inout vec3 p,inout vec3 n,inout vec3 axis,float t){
   float u=clockAt(t);
@@ -64,11 +65,11 @@ void main(){
   float ear=step(.29,p.x)*(1.-smoothstep(.346,.367,p.x))*smoothstep(.647,.673,p.y)*(1.-smoothstep(.699,.72,p.y));
   p.x+=ear*(.018+.022*sign(p.z))*pow(max(0.,cos(t*3.72+sign(p.z)*2.)),9.);
   float rib=smoothstep(.29,.38,p.y)*(1.-smoothstep(.08,.34,abs(p.x)));
-  p.z+=rib*p.z*(.026*sin(t*2.36)+.011*sin(1.54*t));
+  p.z+=rib*p.z*(.026*sin(lungs(t))+.011*sin(1.54*t));
   nod(p,n,a,t);
   p.x+=.103+mix(uWeight,foot.x,joint)+flex*foot.y*mix(.51,-.66,back);
   p.y+=foot.y*(1.-smoothstep(.092,.313,p.y))+foot.z*(1.-smoothstep(.047,.239,p.y));
-  p.y+=.004*sin(t*2.36)*rib;
+  p.y+=.004*sin(lungs(t))*rib;
   vP=(modelMatrix*vec4(p,1.)).xyz;
   vN=normalize(mat3(modelMatrix)*n);
   vT=vec4(normalize(mat3(modelMatrix)*a),fiber.w);
@@ -122,38 +123,73 @@ void main(){
   gl_FragColor=vec4(fog(c,vP),1.);
 }`;
 
-// Exhaled parcels keep their original emission pose after the muzzle moves.
+// The two nostrils exhale as the ribs fall. A slice keeps its original
+// muzzle pose, loses forward speed and rolls up into the same wind as the snow.
 function breath(uniforms:Uniforms) {
-  const rng=random(173),p=[];
-  for(let j=0;j<36;j++)p.push(j/36,rng(-1,1),rng(-1,1));
+  const corners=[],indices=[];
+  for(const side of [-1,1])for(let i=0;i<12;i++){
+    const id=corners.length/3;
+    for(const [u,v] of [[-1,-1],[1,-1],[1,1],[-1,1]])corners.push(u,v,side*(i+.5)/12);
+    indices.push(id,id+1,id+2,id,id+2,id+3);
+  }
   const geometry=new BufferGeometry();
-  geometry.setAttribute('position',new Float32BufferAttribute(p,3));
+  geometry.setAttribute('position',new Float32BufferAttribute(corners,3));
+  geometry.setIndex(indices);
   const shader=new ShaderMaterial({uniforms,transparent:true,depthWrite:false,
     vertexShader:neck+/* glsl */`
-      varying float opacity;
+      varying vec2 coord;
+      varying vec3 eddy;
+      varying float density;
       void main(){
-        float age=mod(uTime+uWhite*.84-.65-.59*position.x,6.2831853/2.36);
+        float side=sign(position.z),pulse=abs(position.z);
+        float age=mod(lungs(uTime)/2.36-.638-.78*pulse-.013*side,6.2831853/2.36);
+        if(age>1.32){gl_Position=vec4(2.,2.,2.,1.);return;}
         float time=uTime-age;
-        vec3 p=vec3(.497,.56,.073),n=vec3(.86,-.26,.318),a=vec3(0.);
+        vec3 p=side>0.?vec3(.4835,.5646,.1002):vec3(.4992,.5652,.0703);
+        vec3 n=normalize(vec3(.897-.082*side,-.33,.39+.214*side)),a=vec3(0.);
         nod(p,n,a,time);
-        float u=clockAt(time);
-        p.x+=.103+.118*(visit(u,.3,10.64,1.86)-.5);
-        p+=.277*n*(1.-exp(-2.*age));
-        p.y+=.087*age*age;
-        p+=vec3(0.,position.y,position.z)*(.012+.051*age);
-        vec4 world=modelMatrix*vec4(p,1.);
-        world.xz+=uWind.xy*age*age*uWind.z*.056;
-        vec4 eye=viewMatrix*world;
+        p.x+=.103+.118*(visit(clockAt(time),.3,10.64,1.86)-.5);
+        vec3 world=(modelMatrix*vec4(p,1.)).xyz;
+        vec3 forward=normalize(mat3(modelMatrix)*n);
+        float force=sin(pulse*3.14159265);
+        float curl=sin(time*8.7+age*4.8+side*1.56);
+        float reach=.414+.147*force+.052*sin(time*4.);
+        float fast=exp(-2.74*age);
+        world+=forward*(reach*(1.-fast));
+        vec2 wind=uWind.xy*uWind.z*(.055+.085*gustAt(world.xz));
+        world.xz+=wind*age*age+vec2(-forward.z,forward.x)*(.066*age*curl);
+        world.y+=age*(age*.205+.042*sin(time*9.7+age*5.1));
+        vec4 eye=viewMatrix*vec4(world,1.);
+        // Actual metre-scale extent, stretched along the outflow. Reduce
+        // density head-on, when a line of sight crosses more slices.
+        vec3 flow=forward*reach*2.74*fast+age*vec3(2.*wind.x,.41,2.*wind.y);
+        vec2 direction=(mat3(viewMatrix)*normalize(flow)).xy;
+        float spread=length(direction);
+        vec2 along=spread>.001?direction/spread:vec2(1.,0.);
+        float radius=.039+age*(.174+.041*curl);
+        vec2 size=vec2(radius+(.066+.084*age)*spread,radius);
+        eye.xy+=mat2(along,vec2(-along.y,along.x))*(position.xy*size);
         gl_Position=projectionMatrix*eye;
-        gl_PointSize=clamp((.073+.52*age)*uPixels.y*projectionMatrix[1][1]/max(1.,-eye.z),1.,122.);
-        opacity=.107*smoothstep(.0,.19,age)*(1.-smoothstep(.23,1.21,age))*(1.-smoothstep(31.,74.,-eye.z));
+        coord=position.xy;
+        eddy=world*9.+vec3(0.,-.73*uTime,0.);
+        density=(.037+.021*spread)*force*smoothstep(0.,.109,age)*
+          (1.-smoothstep(.19,1.27,age))*(1.-smoothstep(12.,29.,-eye.z));
       }`,
-    fragmentShader:`varying float opacity;
+    fragmentShader:air+/* glsl */`
+      varying vec2 coord;
+      varying vec3 eddy;
+      varying float density;
       void main(){
-        vec2 q=gl_PointCoord*2.-1.;
-        gl_FragColor=vec4(.49,.62,.72,opacity*exp(-dot(q,q)*5.));
+        vec2 q=coord*1.62+eddy.xy+eddy.z*.38;
+        float wide=windNoise(q);
+        float curl=windNoise(2.42*q+wide*1.62);
+        float filament=windNoise(4.93*q+curl*1.83);
+        vec2 v=coord+vec2(curl-.5,wide-.5)*.34;
+        float edge=1.-smoothstep(.06,.88,dot(v,v));
+        float vapor=smoothstep(.21,.83,.44*wide+.39*curl+.17*filament);
+        gl_FragColor=vec4(.351,.447,.525,density*edge*(.119+1.16*vapor));
       }`});
-  const mist=new Points(geometry,shader);
+  const mist=new Mesh(geometry,shader);
   mist.name='Midwinter breath';mist.renderOrder=83;mist.layers.set(1);
   mist.frustumCulled=false;
   return mist;

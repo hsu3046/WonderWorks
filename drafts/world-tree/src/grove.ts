@@ -27,12 +27,12 @@ export async function grow(renderer:WebGLRenderer,progress:(p:string)=>void) {
   const light=new Light(maps);
   progress('숲에 눈이 쌓이는 중…');
   await new Promise(requestAnimationFrame);
-  const pools=glade(scene,light.uniforms);
+  const floor=glade(scene,light.uniforms);
   const marks=Array.from({length:5},()=>new Vector4(0,0,1,0));
   const shade=Array.from({length:8},()=>new Vector4(0,0,1,0));
   const tracks=impressions();
-  const reaches=valley(scene,{...light.uniforms,...tracks.uniforms,uTracks:{value:marks},uHoof:{value:shade}},pools);
-  const grove=plantForest(scene,light.uniforms);
+  const reaches=valley(scene,{...light.uniforms,...tracks.uniforms,uTracks:{value:marks},uHoof:{value:shade}},floor);
+  const grove=plantForest(scene,light.uniforms,floor.plants.bed);
   const deer=guardians(scene,light.uniforms,models[4],shade);
   deer(0);
   const fauna=wildlife(scene,light.uniforms,models,marks);
@@ -106,7 +106,7 @@ export async function grow(renderer:WebGLRenderer,progress:(p:string)=>void) {
     });
     for(const mat of used)mat.dispose();
     for(const tex of Object.values(maps))tex.dispose();
-    tracks.dispose();fauna.dispose();light.dispose();river.dispose();sky.dispose();lens.dispose();
+    floor.plants.dispose();tracks.dispose();fauna.dispose();light.dispose();river.dispose();sky.dispose();lens.dispose();
     renderer.dispose();scene.clear();
   }
   return {scene,view,resize,draw,prepare,hear,call,dispose,stats};

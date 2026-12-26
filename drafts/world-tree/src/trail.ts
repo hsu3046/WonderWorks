@@ -101,8 +101,9 @@ export function onFoot(metres:number,aspect:number,sway=1,side=0):Pose{
   return {eye,subject:eye.clone().addScaledVector(look,12),wide:fov,aperture:0,focus:10};
 }
 
-// A guided walk and direct input share a distance. Manual movement is constrained to the
-// packed snow, not aimed down the gaze vector. Looking straight up cannot lift the eye.
+// With the guide, follow the winding strip of snow. During free look the
+// horizontal camera basis owns all four keys, independent of pitch or zoom.
+const margin=.84;
 export class Walk {
   distance=0;
   auto=true;
@@ -111,37 +112,78 @@ export class Walk {
   readonly tracks=new Tracks();
   get footfalls(){return this.tracks.count}
   private sway=0;
+  private facing?:number;
+  private targetSide=0;
   private readonly held=new Set<string>();
-  get moving(){return this.auto||this.held.size>0||Math.abs(this.target-this.distance)>.001}
+  get moving(){return this.auto||this.held.size>0||Math.abs(this.target-this.distance)+Math.abs(this.targetSide-this.side)>.001}
   get end(){return this.distance>=routeLength-.001}
   get fraction(){return this.distance/routeLength}
-  release(){this.held.clear()}
+  face(angle?:number){this.facing=angle}
+  release(){
+    // Blur and pause cancel pending input, including an unrendered tap.
+    if(this.held.size){this.target=this.distance;this.targetSide=this.side}
+    this.held.clear();
+  }
   // Taking the reins from the guide must not lift a finger still on WASD.
-  takeOver(){if(this.auto){this.auto=false;this.target=this.distance}}
-  halt(){this.auto=false;this.target=this.distance;this.release()}
+  takeOver(){if(this.auto){this.auto=false;this.target=this.distance;this.targetSide=this.side}}
+  halt(){this.auto=false;this.target=this.distance;this.targetSide=this.side;this.release()}
   seek(m:number){
     this.halt();
     this.target=this.distance=clamp(m,0,routeLength);
-    this.sway=this.side=0;this.tracks.lift();
+    this.sway=this.targetSide=this.side=0;this.face();this.tracks.lift();
   }
   resume(){
     if(this.end)this.seek(0);
-    this.release();this.auto=true;
+    this.release();this.face();this.auto=true;
   }
   wheel(m:number,jump=false){
     this.auto=false;
     this.target=clamp(this.target+m,0,routeLength);
+    this.targetSide=this.side;
     if(jump){this.distance=this.target;this.tracks.lift()}
+  }
+  private aim(ahead:number,right:number){
+    if(this.facing===undefined){
+      this.target=clamp(this.distance+ahead,0,routeLength);
+      this.targetSide=clamp(this.side+right,-margin,margin);
+      return;
+    }
+    const s=Math.sin(this.facing),c=Math.cos(this.facing);
+    const dx=ahead*s+right*c,dz=-ahead*c+right*s;
+    const z=zAt(this.distance),x=trailX(z)+this.side;
+    let next=clamp(z+dz,foot,entry),offset=x+dx-trailX(next);
+    if(Math.abs(offset)>margin){
+      // Slide along the nearest verge. Clamping X alone on a hairpin
+      // can make the feet accelerate or even move against the key.
+      const edge=Math.sign(offset)*margin;
+      for(let i=0;i<2;i++){
+        const slope=(trailX(next+.025)-trailX(next-.025))/.05;
+        next=clamp(next+(z+dz-next+(offset-edge)*slope)/(1+slope*slope),foot,entry);
+        offset=x+dx-trailX(next);
+      }
+      offset=clamp(offset,-margin,margin);
+      if((trailX(next)+offset-x)*dx+(next-z)*dz<0){
+        next=z;offset=this.side;
+      }
+    }
+    this.target=distanceAt(next);this.targetSide=offset;
+  }
+  // Paused input steps once, without leaving a trail across a jump.
+  step(k:string,fast=false){
+    this.halt();
+    const size=fast?2.3:.55;
+    this.aim(k==='KeyW'?size:k==='KeyS'?-size:0,k==='KeyD'?.14:k==='KeyA'?-.14:0);
+    this.distance=this.target;this.side=this.targetSide;this.tracks.lift();
   }
   key(k:string,down:boolean){
     if(!down){this.held.delete(k);return}
-    if(k!=='Shift'&&!this.held.has(k)){
-      this.auto=false;
-      // Even a tap shorter than one render interval produces a small deliberate step.
-      const nudge=k==='KeyW'&&!this.held.has('KeyS')?.23:k==='KeyS'&&!this.held.has('KeyW')?-.23:0;
-      this.target=clamp(this.distance+nudge,0,routeLength);
-    }
+    if(this.held.has(k))return;
     this.held.add(k);
+    if(k==='Shift')return;
+    this.takeOver();
+    // A press released between frames still takes a short step.
+    const key=(code:string)=>Number(this.held.has(code));
+    this.aim(.23*(key('KeyW')-key('KeyS')),.14*(key('KeyD')-key('KeyA')));
   }
   advance(dt:number,reduced:boolean,aspect:number) {
     const key=(code:string)=>Number(this.held.has(code));
@@ -149,20 +191,24 @@ export class Walk {
     const prev=this.distance,side=this.side;
     if(this.auto){
       this.target=this.distance=Math.min(routeLength,this.distance+pace*dt);
-      this.side*=Math.exp(-dt*2.4);
+      this.targetSide=this.side*=Math.exp(-dt*2.4);
       if(this.end){this.distance=this.target=routeLength;this.auto=false}
-    }else{
-      const direction=key('KeyW')-key('KeyS');
-      if(direction){
-        this.distance=this.target=clamp(this.distance+speed*dt*direction,0,routeLength);
+    }else if(dt){
+      const forward=key('KeyW')-key('KeyS'),across=key('KeyD')-key('KeyA');
+      if(forward||across){
+        const step=this.facing===undefined?dt:dt/Math.hypot(forward,across);
+        this.aim(speed*step*forward,(this.facing===undefined?1.25:speed)*step*across);
+        this.distance=this.target;this.side=this.targetSide;
       }else{
-        this.distance=mix(this.distance,this.target,1-Math.exp(-dt*12));
+        const k=1-Math.exp(-dt*12);
+        this.distance=mix(this.distance,this.target,k);
+        this.side=mix(this.side,this.targetSide,k);
         if(Math.abs(this.distance-this.target)<.002)this.distance=this.target;
+        if(Math.abs(this.side-this.targetSide)<.002)this.side=this.targetSide;
       }
-      this.side=clamp(this.side+dt*(key('KeyD')-key('KeyA'))*1.25,-.84,.84);
     }
     // A scrub or landmark selection teleports the odometer, never the sound clock.
-    if(dt)this.tracks.move(prev,this.distance,side,this.side,zAt);
+    if(dt)this.tracks.move(prev,this.distance,side,this.side,zAt,this.facing);
     const speedFactor=dt ? Math.min(1,Math.abs(this.distance-prev)/(pace*dt)):0;
     this.sway=mix(this.sway,speedFactor,1-Math.exp(-dt*9));
     return onFoot(this.distance,aspect,reduced?0:this.sway,this.side);

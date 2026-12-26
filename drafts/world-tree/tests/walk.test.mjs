@@ -69,24 +69,94 @@ test('walking, running, strafing and looking stay independent at 24–120 Hz',()
       if(i%4===0)view.arrow('ArrowLeft',true);
       view.update(i/fps,1/fps,false);
     }
-    close(walk.distance,45+pace*2.35*.5);close(walk.side,.625);
+    assert.ok(walk.distance>46.65&&walk.distance<47.02);
+    assert.ok(walk.side>.7&&walk.side<=.84);
     assert.ok(camera.rotation.y-yaw>.65&&camera.rotation.x-pitch>.46);
     view.arrow('ArrowLeft',false);view.arrow('ArrowUp',false);
     walk.key('KeyD',false);walk.key('Shift',false);
     view.turn(-.21,.1);view.scale(1.3);
     for(let i=0;i<fps;i++)view.update(i/fps,1/fps,false);
-    close(walk.distance,45+pace*2.175);
+    const held=walk.distance;
+    assert.ok(held>47.9&&held<48.25&&walk.side<0);
     close(camera.rotation.y-yaw,.049+.79-.21,.001);
     close(camera.rotation.x-pitch,.037+.585+.1,.001);
     view.arrow('ArrowRight',true);view.releaseKeys();
     view.update(2,0,false);
     const stop=camera.rotation.y;
     for(let i=0;i<fps;i++)view.update(2+i/fps,1/fps,false);
-    close(walk.distance,45+pace*2.175);close(camera.rotation.y,stop);
+    close(walk.distance,held);close(camera.rotation.y,stop);
     view.arrow('ArrowRight',true);walk.key('KeyS',true);
     for(let i=0;i<fps;i++)view.update(3+i/fps,1/fps,false);
-    close(walk.distance,45+pace*1.175);assert.ok(camera.rotation.y<stop-1.4);
+    assert.ok(walk.distance<held-1.4);assert.ok(camera.rotation.y<stop-1.4);
   }
+});
+test('WASD, diagonal, taps and paused steps follow the camera after every quarter turn',()=>{
+  for(const yaw of [0,Math.PI/2,Math.PI,3*Math.PI/2,-Math.PI,2.15,7.91]){
+    for(const [keys,forward,right] of [[['KeyW'],1,0],[['KeyS'],-1,0],[['KeyA'],0,-1],[['KeyD'],0,1],[['KeyW','KeyD'],1,1]]){
+      const v=new View(new V());
+      v.enter(78);v.update(0,0,true);
+      v.turn(yaw-v.camera.rotation.y,2.6);v.update(1,0,true);
+      const direction=v.camera.getWorldDirection(new V()).setY(0).normalize();
+      const delta=new V(-direction.z,0,direction.x).multiplyScalar(right).addScaledVector(direction,forward).normalize();
+      const before=v.camera.position.clone();
+      for(const k of keys)v.walk.key(k,true);
+      for(let j=0;j<12;j++)v.update(1+j/60,1/60,true);
+      close(v.camera.position.clone().sub(before).setY(0).dot(delta),pace*.2);
+      v.releaseKeys();
+      if(keys.length>1)continue;
+      for(const paused of [true,false]){
+        const p=v.camera.position.clone();
+        if(paused)v.walk.step(keys[0]);
+        else {v.walk.key(keys[0],true);v.walk.key(keys[0],false)}
+        for(let j=0;j<60;j++)v.update(2+j/60,1/60,true);
+        assert.ok(v.camera.position.clone().sub(p).setY(0).dot(delta)>.035||Math.abs(v.walk.side)>.835);
+      }
+    }
+  }
+});
+test('sliding along either verge never reverses a step, even at bends and both trail ends',()=>{
+  const walk=new Walk();
+  // Sweep headings every 10 degrees at the centre and both edges. Running
+  // gives the largest per-frame displacement through the sharpest bends.
+  for(const fps of [24,60,120])for(let i=0;i<=112;i++)for(const edge of [-1,0,1]){
+    const place=routeLength*i/112,step=pace*2.35/fps;
+    for(let j=0;j<36;j++){
+      walk.seek(place);
+      if(edge){
+        walk.key(edge<0?'KeyA':'KeyD',true);
+        walk.advance(1,true,1.5);walk.release();
+        close(walk.side,edge*.84);
+      }
+      const z=zAt(walk.distance),x=trailX(z)+walk.side,bearing=j*Math.PI/18;
+      walk.face(bearing);
+      walk.key('KeyW',true);walk.key('Shift',true);
+      const {eye}=walk.advance(1/fps,true,1.5);
+      const dx=eye.x-x,dz=eye.z-z;
+      assert.ok(dx*Math.sin(bearing)-dz*Math.cos(bearing)>=-1e-9);
+      assert.ok(Math.abs(walk.side)<=.84&&walk.distance>=0&&walk.distance<=routeLength);
+      // The boundary follows a curve. Its short tangent projection may
+      // lengthen a chord slightly. Unconstrained steps retain exact speed.
+      if(edge||i===0||i===112)assert.ok(Math.hypot(dx,dz)<=step*1.001);
+      else close(Math.hypot(dx,dz),step);
+    }
+  }
+});
+test('turning towards old tracks reverses travel, including toes, and G restores the guide',()=>{
+  const v=new View(new V()),w=v.walk;
+  v.enter(67,true);
+  for(let j=0;j<240;j++)v.update(j/60,1/60,false);
+  const m=w.distance;
+  v.glanceBack();v.update(4,0,true);
+  const heading=v.camera.getWorldDirection(new V()).setY(0).normalize(),before=v.camera.position.clone();
+  w.tracks.clear();w.key('KeyW',true);
+  for(let j=0;j<60;j++)v.update(4+j/60,1/60,true);
+  assert.ok(w.distance<m-1.4&&v.camera.position.clone().sub(before).dot(heading)>1.6);
+  assert.equal(w.footfalls,2);
+  for(let i=0;i<w.tracks.data.length;i+=4){
+    const [,,x,c]=w.tracks.data.subarray(i,i+4);
+    if(c)assert.ok(x*heading.x+(2-Math.abs(c))*heading.z>.98);
+  }
+  v.resume();v.update(6,1,false);assert.ok(w.auto&&w.distance>m-.12);
 });
 test('all nine wildlife stops are on the trail, and a full turn cannot lift the hiker',()=>{
   const view=new View(new V(-3,29,60));

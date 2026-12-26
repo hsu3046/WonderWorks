@@ -15,9 +15,11 @@ try{
     const [T,{plantForest},{valley},{glade},{guardians},{loadWildlife,wildlife},{bound},{ground,trailX,TOP},{entry,foot,eyeHeight}]=
       await Promise.all(['/node_modules/three/build/three.module.js','/src/forest.ts','/src/valley.ts',
         '/src/glade.ts','/src/hart.ts','/src/wildlife.ts','/src/instinct.ts','/src/land.ts','/src/trail.ts'].map(path=>import(path)));
+    const {checkFaces}=await import('/scripts/check-faces.mjs');
     const scene=new T.Scene(),u={};
-    plantForest(scene,u);
-    valley(scene,u,glade(scene,u));
+    const habitat=glade(scene,u);
+    valley(scene,u,habitat);
+    plantForest(scene,u,habitat.plants.bed);
     const models=await loadWildlife();
     const deer=guardians(scene,u,models[4],Array.from({length:8},()=>new T.Vector4()));
     deer(0);scene.updateMatrixWorld();
@@ -67,7 +69,7 @@ try{
     function capture(mesh){
       const vs=`#version 300 es
         precision highp float;
-        ${mesh.geometry.hasAttribute('pad')?'#define KIND '+mesh.material.defines.KIND:''}
+        ${mesh.material.defines?.KIND!==undefined?'#define KIND '+mesh.material.defines.KIND:''}
         #define attribute in
         #define varying out
         #define texture2D texture
@@ -89,7 +91,7 @@ try{
       gl.linkProgram(program);
       if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
       gl.useProgram(program);
-      const {position,pad}=mesh.geometry.attributes;
+      const {position,pad,bindPose}=mesh.geometry.attributes;
       const inputs=[];
       const bind=(name,attribute,type)=>{
         const id=gl.getAttribLocation(program,name),input=gl.createBuffer();
@@ -99,6 +101,7 @@ try{
       };
       bind('position',position,gl.SHORT);
       if(pad)bind('pad',pad,gl.UNSIGNED_BYTE);
+      if(bindPose)bind('bindPose',bindPose,gl.UNSIGNED_BYTE);
       const world=new Float32Array(position.count*3),output=gl.createBuffer();
       gl.bindBuffer(gl.TRANSFORM_FEEDBACK_BUFFER,output);
       gl.bufferData(gl.TRANSFORM_FEEDBACK_BUFFER,world.byteLength,gl.STREAM_READ);
@@ -137,9 +140,52 @@ try{
       }
       release();
     }
+    // Interpolate the two triangles of each cell exactly as drawn in a close-up.
+    const floor=scene.children.find(m=>m.name.includes('snowdrifts')).geometry.attributes.position;
+    let cols=1;
+    while(floor.getZ(cols)===floor.getZ(0))cols++;
+    const rows=floor.count/cols;
+    function surface(x,z){
+      let ix=0,iz=0;
+      while(ix+1<cols-1&&floor.getX(ix+1)<x)ix++;
+      while(iz+1<rows-1&&floor.getZ((iz+1)*cols)<z)iz++;
+      const k=ix+iz*cols;
+      const a=(x-floor.getX(k))/(floor.getX(k+1)-floor.getX(k));
+      const b=(z-floor.getZ(k))/(floor.getZ(k+cols)-floor.getZ(k));
+      return (1-Math.max(a,b))*floor.getY(k)+Math.abs(a-b)*floor.getY(k+(a>b?1:cols))+Math.min(a,b)*floor.getY(k+cols+1);
+    }
+    // Inspect the actual packed GPU blade descriptions. Each stalk begins
+    // below the snow triangle under that stalk, including along the steep bank.
+    function checkUnderstory(){
+      const batch=scene.children.find(m=>m.geometry?.hasAttribute('shoot'));
+      const table=batch.material.uniforms.uBlades.value.image.data;
+      const elements=batch.geometry.attributes.shoot.count;
+      let rooted=0,min=Infinity,max=-Infinity;
+      for(let i=0;i<elements;i++){
+        const k=i*12,kind=table[k+10];
+        if(kind>2)continue;
+        const x=table[k],y=table[k+1],z=table[k+2],width=table[k+3];
+        const depth=1000*(surface(x,z)-y);
+        min=Math.min(min,depth);max=Math.max(max,depth);
+        rooted++;
+        if(Math.abs(x-trailX(z))>3.4)continue;
+        // Bound the arch of each blade, including motion, against the
+        // whole walk. Treat the swept rectangle as solid at every level.
+        const r=.019+1.5*width,dx=table[k+4],dz=table[k+6];
+        const high=y+Math.max(0,table[k+5])+Math.max(0,table[k+8])+r;
+        p.set(Math.min(x,x+dx)-r,high,Math.min(z,z+dz)-r);
+        q.set(Math.max(x,x+dx)+r,high,p.z);
+        r0.set(p.x,high,Math.max(z,z+dz)+r);
+        check(batch.name,p,q,r0);
+        p.set(q.x,high,r0.z);
+        check(batch.name,p,q,r0);
+      }
+      return {elements,rooted,min,max};
+    }
+    const r0=new T.Vector3();
     // Compare actual deformed feet against the terrain, in millimetres.
     // Find the four successive bounds independently of each animal's clock.
-    function checkHares(){
+    function checkWildlife(){
       const meadow=new T.Scene(),camera=new T.PerspectiveCamera(48,1.6,.1,1200);
       const echo=new T.Vector4(0,0,0,-100);
       const actors=wildlife(meadow,u,models,Array.from({length:5},()=>new T.Vector4()));
@@ -148,20 +194,6 @@ try{
       const {position,pad}=hares[0].geometry.attributes;
       // Forefeet are in front of the sternum. Use the baked hind paw binding
       // to exclude the overlapping belly and test each leg independently.
-      // Interpolate the two triangles of each cell exactly as drawn in a close-up.
-      const floor=scene.children.find(m=>m.name.includes('snowdrifts')).geometry.attributes.position;
-      let cols=1;
-      while(floor.getZ(cols)===floor.getZ(0))cols++;
-      const rows=floor.count/cols;
-      function surface(x,z){
-        let ix=0,iz=0;
-        while(ix+1<cols-1&&floor.getX(ix+1)<x)ix++;
-        while(iz+1<rows-1&&floor.getZ((iz+1)*cols)<z)iz++;
-        const k=ix+iz*cols;
-        const a=(x-floor.getX(k))/(floor.getX(k+1)-floor.getX(k));
-        const b=(z-floor.getZ(k))/(floor.getZ(k+cols)-floor.getZ(k));
-        return (1-Math.max(a,b))*floor.getY(k)+Math.abs(a-b)*floor.getY(k+(a>b?1:cols))+Math.min(a,b)*floor.getY(k+cols+1);
-      }
       const paws=[[],[],[],[]];
       for(let j=0;j<position.count;j++){
         if(position.getY(j)*.5>-.37)continue;
@@ -199,8 +231,10 @@ try{
         }
         return runs;
       });
-      release();actors.dispose();
-      return jumps;
+      release();
+      const expressions=checkFaces(T,meadow,actors,capture,gl);
+      actors.dispose();
+      return {jumps,expressions};
     }
     const rays=[...walk[0],walk[8][2],walk[64][2]].map(eye=>
       new T.Raycaster(eye,new T.Vector3(0,TOP,0).sub(eye).normalize()));
@@ -252,13 +286,24 @@ try{
       const first=ray.intersectObjects(wood)[0];
       if(first)openShaft=Math.min(openShaft,first.point.y);
     }
-    return {faces,positions:walk.length*5,centre,side,nearest,starRays:rays.length,openShaft,jumps:checkHares()};
+    const understory=checkUnderstory();
+    return {faces,positions:walk.length*5,centre,side,nearest,understory,starRays:rays.length,openShaft,...checkWildlife()};
   });
   console.log(JSON.stringify(values,null,2));
   assert.deepEqual(errors,[]);
   assert.ok(values.centre>.38&&values.side>.25,'Route collides with the forest');
   assert.ok(values.openShaft>147,'The interior passage to the crown is blocked');
+  assert.ok(values.understory.rooted>10000&&values.understory.min>21.5&&values.understory.max<22.5,
+    'Every grass blade and shrub stem should be rooted on its own triangle');
   assert.equal(values.jumps.length,20,'Four bounds from each of the five hares');
+  const {hares,squirrels}=values.expressions;
+  assert.equal(hares.poses,820);
+  assert.ok(hares.landmarks===6&&hares.links===15&&hares.maxErrorMM<.1,'Hare muzzle warped during a turn or jump');
+  assert.equal(squirrels.poses,828);
+  assert.equal(squirrels.intersections,0,'A cone scale crossed the animated jaw');
+  assert.ok(squirrels.contacts>250&&squirrels.bites>30&&squirrels.minGapMM>.1&&squirrels.maxGapMM<1,
+    'The cone should meet the lip when the forepaws lift it');
+  assert.ok(squirrels.restMM>12&&squirrels.restMM<60,'The squirrel should lower the cone between bites');
   const planted=mm=>mm>=-28&&mm<=1;
   for(const {hare,launch,apex,contact,settled} of values.jumps){
     assert.ok(launch.slice(0,2).every(mm=>mm>30)&&launch.slice(2).every(planted),'Hind push '+hare);

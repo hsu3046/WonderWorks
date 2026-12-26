@@ -9,7 +9,8 @@ import {browser,monitor} from './camera.mjs';
 const [a,b]=process.argv.slice(2);
 if(!a||!b)throw Error('Usage: node scripts/compare.mjs BEFORE.html AFTER.html');
 const browserInstance=await browser();
-const samples=18,places={entrance:2240,clearing:1840,brook:960,root:130,owl:3000,fox:3001,star:4,carving:3,flight:5};
+const samples=18,places={entrance:2240,clearing:1840,brook:960,root:130,
+  owl:3000,fox:3001,squirrel:3002,hare:3003,star:4,carving:3,flight:5};
 const data=[[],[]],measures=[[],[]];
 const median=values=>{
   const sorted=values.slice().sort((x,y)=>x-y),mid=sorted.length>>1;

@@ -8,10 +8,10 @@ import {Batch,V,offset,surface,type Uniforms} from './model';
 import {air,fragment,plain} from './light';
 import {tracks,shelters,wildlifeSpace} from './habitat';
 import {veil} from './nursery';
-import {Sprays} from './sprays';
-import type {Pool} from './glade';
+import {contactShade,heights,xs,zs} from './snowfield';
+import type {glade} from './glade';
 
-const powder=fragment+sole+/* glsl */`
+const powder=fragment+sole+contactShade+/* glsl */`
 uniform vec4 uTracks[5],uHoof[8];
 // At eye height, single shadow texels on the snow can cover a palm. Reconstruct a
 // continuous tent over the comparisons, preserving the larger moonlit clearings.
@@ -28,47 +28,27 @@ float sifted(vec3 p){
   }
   return mix(.185+.815*sum/16.,1.,smoothstep(.455,.499,max(abs(q.x-.5),abs(q.y-.5))));
 }
-// Two narrow hollows in a soft rim. A walking hart sets alternate hooves to either
-// side of a winding track. Its trail stops at the feet, before the untouched glade.
-// One fox padded across the bend. Vary the line, gait and heel rotation together.
-float paw(vec2 p){
-  if(p.y<215.46||p.y>226.2)return 0.;
-  float t=(p.y-215.31)*2.63,id=floor(t),z=(id+.5)/2.63;
-  float salt=windHash(vec2(.9,id));
-  float x=21.37+.42*z+1.48*sin(z*.245)+.121*(mod(id,2.)-.5)+.094*(salt-.5);
-  vec2 q=vec2(p.x-x-.053*(salt-.5),(fract(t)-.5)*.38-.155*(salt-.5));
-  float angle=atan(.42+.36*cos(.245*z))+.19*(salt-.5);
-  q=mat2(cos(angle),sin(angle),-sin(angle),cos(angle))*q;
-  q*=12.3+3.71*salt;
-  float heel=length((q-vec2(.0,.23))*vec2(1.62,2.07));
-  vec2 toes=vec2(abs(q.x),q.y);
-  float pad=min(length((toes-vec2(.171,-.446))*vec2(5.4,3.85)),length((toes-vec2(.501,-.247))*vec2(5.8,4.15)));
-  float border=length(q*vec2(1.24,.99));
-  return .48*(1.-smoothstep(.74,1.26,min(heel,pad)))+.16*(1.-smoothstep(.69,1.1,border))-.18*exp(-44.*sq(border-1.13));
-}
-float prints(vec2 p){
-  float along=p.y-${deerSites[1][1].toFixed(2)};
-  if(along<.4||along>13.)return 0.;
-  float id=floor(along*1.88),d=(id+.5)/1.88;
-  float a=windHash(vec2(id,71.));
-  float x=${deerSites[1][0].toFixed(3)}-1.84*sin(d*.51)+.39*d-.21+(mod(id,2.)-.5)*.38;
-  vec2 v=vec2(p.x-x-.14*(a-.5),along-d-.095*(a-.5));
-  float yaw=atan(.39-.94*cos(d*.51))+.12*(a-.5);
-  v=mat2(cos(yaw),sin(yaw),-sin(yaw),cos(yaw))*v;
-  v.x=abs(v.x)-.036-.078*v.y;
-  float r=length(v*vec2(24.,10.4));
-  return (1.-smoothstep(.64,1.2,r))-.32*exp(-42.*sq(r-1.36));
-}
 void main(){
   if(uCasting){gl_FragColor=vec4(0.);return;}
   vec2 uv=vP.xz*.34;
   vec3 bump=texture2D(tStoneN,uv).xzy*2.-1.;
   vec3 small=texture2D(tBarkN,uv*1.8).xzy*2.-1.;
   vec3 n=normalize(vN+bump*.105+small*.069);
-  vec4 boot=winterBoot(vP.xz+.0026*small.xz,length(vP-cameraPosition),length(fwidth(vP.xz)));
-  n=normalize(n+vec3(boot.x,0.,boot.y)*.674);
+  float dist=length(vP-cameraPosition),pixel=length(fwidth(vP.xz));
+  vec2 grain=texture2D(tStoneN,vP.xz*8.3).rg-.5;
+  float near=1.-smoothstep(.003,.022,pixel);
+  float roots=undergrowth(vec2(vTint.x,vP.z));
+  vec4 print=impressions(vP.xz+.0034*small.xz+.0027*grain,dist,pixel);
+  // A little drift gathers against the exposed stems. Differentiate the
+  // same world-space field as the contact shade, including on a steep bank.
+  float height=.055*roots;
+  vec2 dx=dFdx(vP.xz),dy=dFdy(vP.xz);
+  vec2 slope=dFdy(height)*vec2(dx.y,-dx.x)+dFdx(height)*vec2(-dy.y,dy.x);
+  float determinant=dx.x*dy.y-dx.y*dy.x;
+  if(roots>0.&&abs(determinant)>1e-10)n.xz+=clamp(slope/determinant,vec2(-.38),vec2(.38));
+  n=normalize(n+vec3(print.x,0.,print.y)*.83+vec3(grain.x,0.,grain.y)*.24*near);
   float sun=sifted(vP+n*.11);
-  float occlusion=vTint.y;
+  float occlusion=vTint.y*(1.-roots*(.73+.11*grain.x));
   vec3 c=snowLight(vP,n,sun,1.)*occlusion;
   vec2 granule=vP.xz*73.;
   float glitter=windHash(floor(granule));
@@ -85,11 +65,17 @@ void main(){
   c=mix(c*vec3(.22,.38,.49),c,bank);
   c+=gold*exp(-.00088*dot(vP.xz,vP.xz))*.092*occlusion;
   c+=mix(gold,ice,step(.0,vTint.z))*(1.-exp(-abs(vTint.z)))*(.091+.054*gap);
-  c*=1.-paw(vP.xz+small.xz*.006);
-  c*=1.-boot.z*vec3(.74,.66,.56)+boot.w*(.14+.18*gap);
-  c+=silver*boot.w*(.004+.016*sun)*occlusion*(.4+.7*max(0.,dot(n,uMoon)));
-  c*=1.+.21*boot.z*dot(boot.xy,vec2(.75,-.36));
-  if(abs(vP.x)<8.)c*=1.-.54*prints(vP.xz+small.xz*.014);
+  // Shallow blue occlusion in the tread and directional softness at
+  // the walls. Snow kicked up at the sides has no emissive outline.
+  float cavity=print.z;
+  c*=1.-cavity*vec3(.41,.351,.29);
+  c*=1.+.228*dot(print.xy,uMoon.xz)+.079*near*(grain.x+grain.y);
+  c*=1.-.053*print.w;
+  if(pixel<.012){
+    // Granular powder at the boots, filtered out before it can shimmer.
+    float crystals=(windNoise(vP.xz*146.+grain*1.47)-.5)*(1.-smoothstep(.003,.012,pixel));
+    c*=1.+crystals*(.085+.088*cavity+.14*print.w);
+  }
   if(abs(vP.z-${deerSites[1][1].toFixed(2)})<2.4||abs(vP.z-${deerSites[0][1].toFixed(2)})<2.65){
     for(int i=0;i<8;i++){
       vec4 foot=uHoof[i];
@@ -136,16 +122,8 @@ void main(){
   c=mix(c,snowLight(vP,n,sun,.83),snow*vTint.y);
   gl_FragColor=vec4(fog(c,vP),1.);
 }`;
-function coordinate(low:number,high:number,near:number,far:number) {
-  const out:number[]=[];
-  for(let v=low;v<high;){
-    out.push(v);
-    v+=.44+Math.min(8,.053*Math.max(near-v,0,v-far));
-  }
-  return out;
-}
-export function valley(scene:Scene,uniforms:Uniforms,pools:Pool[]) {
-  const stone=new Batch(true),sprigs=new Sprays();
+export function valley(scene:Scene,uniforms:Uniforms,{pools,plants}:ReturnType<typeof glade>) {
+  const stone=new Batch(true);
   const rnd=random(2746);
   const shade:{x:number;z:number;r:number}[]=[...anchors.map(({x,z})=>({x,z,r:x===0?24:8}))];
   for(const [x,z,,r] of veil)shade.push({x,z,r:r*1.92});
@@ -175,18 +153,17 @@ export function valley(scene:Scene,uniforms:Uniforms,pools:Pool[]) {
     if(bank(x,z)<.3) continue;
     const h=rnd(.23,1.18);
     if(verge(x,z)<1.1+h*.65||wildlifeSpace(x,z,h*.54))continue;
-    const foot=new V(x,ground(x,z)-.16*h,z);
-    for(let j=0;j<3;j++)sprigs.upright(foot,h,h*1.5,i+j*1.047,4+i%2,.81,.09);
-    if(i%5===0)for(let j=0;j<2;j++)sprigs.upright(offset(foot,j,.24),h*1.18,h,i+j*1.55,6,.66);
+    const foot=new V(x,0,z);
+    plants.tuft(foot,h,i,i%2?'heath':'grass');
+    if(i%5===0)plants.tuft(offset(foot,i,.24),h*.77,i*1.55,'reed');
   }
   const grass=random(823);
   for(let k=0;k<580;k++){
     const z=grass(27,230),sign=k%2===0?-1:1,h=grass(.19,.72),x=trailX(z)+sign*grass(1.32+h*.7,4.2);
     if(bank(x,z)<.6||wildlifeSpace(x,z,h*.47))continue;
-    const v=new V(x,ground(x,z)-h*.14,z);
-    for(let i=0;i<3;i++)sprigs.upright(v,h,h*grass(.88,1.55),z+i*1.047,4+(k%3===0?2:k%2),.88,.07);
+    plants.tuft(new V(x,0,z),h,grass()+grass()+grass(),k%3===0?'heath':'grass');
   }
-  const xs=coordinate(-510,510,-38,38), zs=coordinate(-516,413,0,244);
+  const levels=heights();
   const geometry=new BufferGeometry(), positions:number[]=[], index:number[]=[], tint:number[]=[];
   // Contact shadows are accumulated once on the heightfield, including under exposed roots.
   const ao=new Float32Array(xs.length*zs.length).fill(1);
@@ -211,7 +188,7 @@ export function valley(scene:Scene,uniforms:Uniforms,pools:Pool[]) {
   }
   const wet=Array.from({length:52},()=>new Box3()),sample=new V();
   for(let j=0;j<zs.length;j++)for(let i=0;i<xs.length;i++){
-    const k=i+j*xs.length,x=xs[i],z=zs[j],y=ground(x,z);
+    const k=i+j*xs.length,x=xs[i],z=zs[j],y=levels[k];
     positions.push(x,y,z);
     if(z>=32&&z<240&&Math.abs(x)<29&&y<=riverHeight+.04){
       wet[Math.floor((z-32)/4)].expandByPoint(sample.set(x,riverHeight,z));
@@ -223,10 +200,10 @@ export function valley(scene:Scene,uniforms:Uniforms,pools:Pool[]) {
   geometry.setAttribute('tint',new Float32BufferAttribute(tint,3));
   geometry.setIndex(index);
   geometry.computeVertexNormals();
-  const floor=surface(scene,'Glacial basin · snowdrifts',geometry,uniforms,plain,powder);
+  const floor=surface(scene,'Glacial basin · snowdrifts',geometry,{...uniforms,uUnderstory:{value:plants.bed.shade}},plain,powder);
   terrain(floor,xs.length,zs.length);
   pieces(surface(scene,'Snow-capped erratics',stone.geometry(true),uniforms,plain,granite),stone.shapes,64,0,7.8);
-  sprigs.build(scene,uniforms,'Heather and bent sedges',1,2);
+  plants.build(scene,uniforms);
   // The largest coarse triangle spans four 44 cm grid steps. Include any
   // shallows it could cut out of the bank, even when the eye is high above.
   const margin=new V(1.8,.035,1.8);

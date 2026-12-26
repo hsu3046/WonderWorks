@@ -172,7 +172,11 @@ async function handheld(){
   await p.tap('#tracks');assert.ok(await pressed('#step'));
   await p.tap('#pause');await running(false);await p.tap('#landing-0');
   await p.tap('#watch');assert.ok(await pressed('#watch'));await wait(150);await capture('phone-owl');
-  await p.tap('#next');assert.equal(await p.$eval('#species',el=>el.textContent),'붉은여우');
+  for(const [shot,name] of [['fox','붉은여우'],['squirrel','솔방울을 든 청설모'],['hare','겨울털 산토끼']]){
+    await p.tap('#next');
+    assert.equal(await p.$eval('#species',el=>el.textContent),name);
+    await wait(150);await capture('phone-'+shot);
+  }
   await p.tap('#mode');assert.ok(!await pressed('#watch'));
   await p.tap('#mode');
   await p.tap('[data-view="3"]');assert.ok(await pressed('[data-view="3"]'));await wait(110);
@@ -214,6 +218,11 @@ async function walk(){
   assert.ok(await pressed('#step'));await wait(2540);assert.ok(await metres()>0);
   await key('v');await wait(1150);assert.ok(await pressed('#tracks'));assert.ok(!await pressed('#step'));
   const looking=await metres();await capture('bootprints');await wait(140);assert.equal(await metres(),looking);
+  await p.keyboard.down('w');await wait(410);await p.keyboard.up('w');
+  const backward=await metres();
+  assert.ok(backward<looking-5,'W should walk towards the old prints after turning around');
+  await p.keyboard.down('s');await wait(410);await p.keyboard.up('s');
+  assert.ok(await metres()>backward+5,'S should back away from the old prints');
   await key('Escape');await wait(440);assert.ok(!await pressed('#tracks'));
   assert.ok(await pressed('#step'));assert.ok(await metres()>looking);
   await p.mouse.move(422,311);await p.mouse.down();await p.mouse.move(560,425,{steps:6});await p.mouse.up();
@@ -228,13 +237,16 @@ async function walk(){
   await p.focus('#distance');
   await p.keyboard.down('w');await wait(110);
   assert.equal(await p.evaluate(()=>document.activeElement.id),'world');
+  // Keep the horizontal turn short. After 90° a held W can legitimately
+  // decrease the trail odometer. The independent half turn is tested above.
   const forward=async()=>{
-    const d=await metres();await wait(260);assert.ok(await metres()>d+4,'W stopped while aiming');
+    await p.waitForFunction(d=>document.querySelector('#distance').valueAsNumber>d+5,
+      {timeout:5000},await metres());
   };
-  await p.keyboard.down('ArrowRight');await forward();
+  await p.keyboard.down('ArrowLeft');await forward();await p.keyboard.up('ArrowLeft');
   await p.keyboard.down('ArrowUp');await p.keyboard.down('d');await forward();
-  await p.keyboard.up('ArrowUp');await p.keyboard.up('d');await forward();
-  await p.keyboard.up('ArrowRight');await forward();
+  await p.keyboard.up('d');await forward();
+  await p.keyboard.up('ArrowUp');await forward();
   await p.mouse.move(301,231);await p.mouse.down();await p.mouse.move(460,298,{steps:5});await p.mouse.up();
   await forward();
   await p.keyboard.down('ArrowLeft');
@@ -250,8 +262,10 @@ async function walk(){
   await key('g');await wait(400);assert.ok(await metres()<110);
   await key('r');await key('b');assert.equal(await sight(),'눈올빼미');
   for(let i=0;i<9;i++){
+    if(i===2)assert.equal(await sight(),'솔방울을 든 청설모');
+    if(i===3)assert.equal(await sight(),'겨울털 산토끼');
     await wait(115);await capture('sight-'+i);
-    await key('ArrowRight');
+    await key(i<3?'b':'ArrowRight');
   }
   assert.equal(await sight(),'눈올빼미');
   await p.click('#previous');assert.equal(await sight(),'흰 사슴');

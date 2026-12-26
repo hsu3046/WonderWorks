@@ -233,9 +233,7 @@ export function controls(view:View, actions:Actions, signal:AbortSignal) {
       if(!view.walking||view.sight>=0)view.enter();
       if(e.target===distance)canvas.focus({preventScroll:true});
       if(actions.stopped()){
-        if(k==='KeyW'||k==='KeyS')walk.wheel((k==='KeyW'?1:-1)*(e.shiftKey?2.3:.55),true);
-        else walk.side=clamp(walk.side+(k==='KeyA'?-.14:.14),-.84,.84);
-        walk.halt();
+        walk.step(k,e.shiftKey);
       }else{
         walk.key(k,true);if(e.shiftKey)walk.key('Shift',true);
       }

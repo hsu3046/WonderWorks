@@ -76,7 +76,7 @@ export function behaviour(index:number,seconds:number,azimuth:number,near:number
   const listen=burst(t+.27,2.43,.36)-burst(t+1.63,3.22,.25);
   const aim=(rest:number,range:number,natural:number)=>
     mix(natural,clamp(angle(rest,azimuth),-range,range),hold);
-  let yaw=0,nod=0,tilt=0,action=0,tail=0;
+  let yaw=0,nod=0,tilt=0,action=0,tail=0,bite=0;
   switch(name){
     case 'owl':{
       yaw=aim(.77,1.41,scan*1.29+.13*Math.sin(t*2.5))+.17*quick;
@@ -96,18 +96,24 @@ export function behaviour(index:number,seconds:number,azimuth:number,near:number
     case 'hare':{
       action=burst(t+1.84,3.35,1.53);
       yaw=aim(.36,.84,.54*scan+.087*breath);
-      nod=.052*breath-.54*action+.078*Math.sin(12.4*t)*action+.23*alert;
+      nod=.045*breath-.387*action+.049*Math.sin(12.4*t)*action+.195*alert;
       tilt=.11*listen-.094*scan;
       tail=burst(t+1.81,1.96,.31);
       break;
     }
     case 'squirrel':{
-      action=burst(t+1.82,3.13,2.25);
-      yaw=aim(Math.PI,.91,-.56+.75*scan)*(1-.54*action)-.23;
-      nod=.145-.43*action+.081*action*Math.sin(t*23)+.12*alert;
-      tilt=.22*scan*(1-action)+.04*Math.sin(4.7*t);
+      // Raise, settle, take two short runs of bites, then look up. Let
+      // the jaw lead the tiny recoil instead of shaking the whole head.
+      const feed=wrap(t+.31,4.38);
+      action=smooth(.24,1.02,feed)*(1-smooth(2.89,3.53,feed));
+      bite=pulseAt(feed,1.09,.201)+pulseAt(feed,1.364,.172)+pulseAt(feed,1.591,.219)
+        +pulseAt(feed,2.111,.242)+pulseAt(feed,2.408,.191)+pulseAt(feed,2.639,.167);
+      const glance=aim(Math.PI,.721,-.371+.49*scan)-.082;
+      yaw=mix(glance,.037*Math.sin(3.73*t)-.017,action);
+      nod=mix(.134+.046*breath+.114*alert,-.060+.009*Math.sin(4.1*t)+.014*bite,action);
+      tilt=(.14*scan+.033*Math.sin(4.7*t))*(1-.82*action);
       tail=.39*Math.sin(t*2.66)+.31*Math.sin(t*4.9)+.77*burst(t,2.14,.54);
     }
   }
-  return {yaw,nod,tilt,blink,action,tail,listen,breath};
+  return {yaw,nod,tilt,blink,action,tail,listen,breath,bite};
 }

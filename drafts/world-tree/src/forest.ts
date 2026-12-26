@@ -6,6 +6,7 @@ import type {Scene} from 'three';
 import {anchors,bank,crown,ground,mix,random,smooth,TAU,TREE,verge,trailX,type Random} from './land';
 import {Batch,V,offset,polar,spline,surface,type Uniforms} from './model';
 import {Sprays} from './sprays';
+import type {SnowBed} from './snowfield';
 import {Rime} from './rime';
 import {fragment,plain} from './light';
 
@@ -319,8 +320,8 @@ function fir(wood:Batch, sprays:Sprays, rng:Random, x:number, z:number, h:number
   }
 }
 
-export function plantForest(scene:Scene,uniforms:Uniforms):Grove {
-  const wood=new Batch(true), limb=new Canopy(), front=new Sprays(), back=new Sprays();
+export function plantForest(scene:Scene,uniforms:Uniforms,bed:SnowBed):Grove {
+  const wood=new Batch(true), limb=new Canopy(), front=new Sprays(bed), back=new Sprays();
   const rng=random(121225);
   const rime=new Rime();
   const hero=worldTree(wood,limb,rng,rime);

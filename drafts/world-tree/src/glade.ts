@@ -8,6 +8,8 @@ import {fragment,plain} from './light';
 import {Glow,pearl,honey,glacier} from './weather';
 import {wintergreen} from './wintergreen';
 import {Sprays} from './sprays';
+import {Understory} from './understory';
+import {snowAt} from './snowfield';
 
 // Lines cut into standing stones. A branching tree repeats the silhouette above the glade.
 const stele=fragment+/* glsl */`
@@ -102,7 +104,8 @@ void main(){
 export interface Pool {x:number; z:number; tint:number; radius:number}
 // The ring is incomplete, with masons' marks disappearing into the snow.
 export function glade(scene:Scene,uniforms:Uniforms) {
-  const rock=new Batch(), shrooms=new Batch(true), tufts=new Sprays(), lights=new Glow();
+  const plants=new Understory();
+  const rock=new Batch(), shrooms=new Batch(true), tufts=new Sprays(plants.bed), lights=new Glow();
   const rng=random(903),pools:Pool[]=[];
   const locations=[
     [-12.8,159,5.9,.39],[15.7,162,3.77,-.48],
@@ -115,8 +118,8 @@ export function glade(scene:Scene,uniforms:Uniforms) {
     const z=rng(10,42), x=rng(-23,23);
     if(Math.abs(x)<3.7&&z>24)continue;
     const h=rng(.4,1.67);
-    const foot=new V(x,ground(x,z)-.25*h,z);
-    for(let k=0;k<3;k++)tufts.upright(foot,h,h*1.24,rng(0,TAU),k===2?6:4,.71,.075);
+    // Keep all three placement samples so the mushroom rings stay put.
+    plants.tuft(new V(x,0,z),h,rng()+rng()+rng(),j%3?'heath':'grass');
   }
   const scatter=random(3911);
   // The mycelium follows the edge of the packed snow, gathering on the darker
@@ -139,7 +142,7 @@ export function glade(scene:Scene,uniforms:Uniforms) {
       const direction=rng(0,TAU);
       const p=offset(spot,direction,rng(.03,patch?.741:1.74));
       if(patch&&(bank(p.x,p.z)<.05||verge(p.x,p.z)<1.36||wildlifeSpace(p.x,p.z,-.39)))continue;
-      p.y=ground(p.x,p.z)-.068;
+      p.y=snowAt(p.x,p.z)-.068;
       if(p.y<-.08)continue;
       const h=base*rng(.52,1.34),w=h*rng(.25,.54);
       const q=offset(p,direction,h*rng(.16,.52),h);
@@ -164,13 +167,12 @@ export function glade(scene:Scene,uniforms:Uniforms) {
       pools.push({x:p.x,z:p.z,radius:.26+w*2.69,tint:(tint?1:-1)*(.29+w*2.5)});
       for(let k=0;k<3;k++) {
         const foot=offset(p,scatter(0,TAU),scatter(.13,.39));
-        foot.y=ground(foot.x,foot.z)-.044;
         const length=scatter(.19,.47);
-        tufts.upright(foot,length,length*1.47,scatter(0,TAU),k===2?6:5,1.,.023);
+        plants.tuft(foot,length,scatter(0,TAU),k===2?'heath':'moss');
       }
     }
   }
-  wintergreen(scene,uniforms,tufts,lights,pools);
+  wintergreen(scene,uniforms,tufts,lights,pools,plants);
   tufts.build(scene,uniforms,'Winter heath',1,2);
   pieces(surface(scene,'Foxfire · the fairy ring',shrooms.geometry(),uniforms,plain,fungus),shrooms.shapes,37,6.5,26,false);
   // Cold sparks rise between the exposed roots.
@@ -179,5 +181,5 @@ export function glade(scene:Scene,uniforms:Uniforms) {
     lights.add(new V(x,y,z),rng(.14,.85),i%7?pearl:glacier,rng(.91,3.1),rng(.12,.59));
   }
   lights.build(scene,uniforms,'Root glimmers');
-  return pools;
+  return {pools,plants};
 }

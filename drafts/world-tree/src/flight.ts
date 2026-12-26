@@ -157,7 +157,7 @@ export class View {
   }
   clear(){
     this.checkingTracks=false;
-    this.arrows.clear();this.freeLook=false;
+    this.arrows.clear();this.freeLook=false;this.walk.face();
     this.yaw=this.pitch=0;this.zoom=1;
     this.desired={yaw:0,pitch:0,zoom:1};
   }
@@ -185,6 +185,7 @@ export class View {
     if(this.walking){
       this.walk.takeOver();
       this.freeLook=this.sight<0;
+      if(this.freeLook)this.walk.face(-this.camera.rotation.y);
       this.desired.yaw+=x;
       const d=this.current.subject.clone().sub(this.current.eye);
       const base=Math.atan2(d.y,Math.hypot(d.x,d.z));
@@ -240,6 +241,7 @@ export class View {
     camera.fov=wide;camera.zoom=this.zoom;
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
+    if(!shot)this.walk.face(this.walking&&this.freeLook&&this.sight<0?-camera.rotation.y:undefined);
   }
 }
 // Both the live glance and the still camera look down the last few actual

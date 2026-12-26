@@ -29,7 +29,7 @@ test('boots alternate with the audio clock and land in the same place at 24, 60 
     for(let j=0;j<n;j++){
       const k=first+4+j*4;
       const [x,z,s,c]=reference.data.subarray(k,k+4);
-      close(Math.hypot(s,c),1);
+      close(Math.hypot(s,Math.abs(c)-2),1);
       assert.ok(i>=band(z-.20)&&i<=band(z+.20));
       assert.ok(Math.sign(c)*(x-trailX(z))>.06);
       seen.set(z,c);
@@ -96,4 +96,52 @@ test('the snow relief has a clean border, compressed tread, both slopes and a ra
   const channel=n=>Array.from(data.filter((_,index)=>index%4===n));
   for(const i of [0,1])assert.ok(Math.min(...channel(i))<56&&Math.max(...channel(i))>200);
   assert.ok(Math.max(...channel(2))>213&&Math.max(...channel(3))>153);
+});
+test('all three snow impressions have empty borders and discontinuous loose powder',()=>{
+  for(const kind of ['boot','paw','hoof']){
+    const data=relief(kind);
+    let below=0,above=0,open=0;
+    for(let k=0;k<data.length;k+=4){
+      const i=k/4%soleWidth,j=Math.floor(k/(soleWidth*4));
+      const down=data[k+2],up=data[k+3];
+      if(i===0||j===0||i===soleWidth-1||j===soleHeight-1)assert.equal(down+up,0);
+      if(down>20)below++;
+      if(up>20)above++;
+      if(down>9&&down<40&&up<3)open++;
+    }
+    assert.ok(below>3000&&above<below*.58&&above>800&&open>55,kind);
+  }
+});
+
+test('W follows a continuous arrow turn through 180 degrees and can return to the entrance',()=>{
+  for(const hz of [24,60,120]){
+    const view=new View(new Vector3());
+    view.enter(74);view.update(0,0,true);
+    const {walk,camera}=view;
+    const initial=camera.rotation.y;
+    walk.key('KeyW',true);
+    view.arrow('ArrowLeft',true);
+    let total=0;
+    for(let i=0;i<hz*2;i++){
+      const p=camera.position.clone();
+      const axis=camera.getWorldDirection(new Vector3()).setY(0).normalize();
+      view.update(i/hz,1/hz,true);
+      const delta=camera.position.clone().sub(p).setY(0);
+      assert.ok(delta.dot(axis)>-1e-7);
+      assert.ok(Math.abs(walk.side)<=.84);
+      total+=delta.length();
+    }
+    assert.ok(total>1.6);
+    assert.ok(Math.cos(camera.rotation.y-initial)<-.99);
+    view.arrow('ArrowLeft',false);
+    const stop=walk.distance;
+    for(let j=0;j<hz;j++)view.update(2+j/hz,1/hz,true);
+    assert.ok(walk.distance<stop-1);
+    walk.release();view.enter(0);view.update(4,0,true);
+    view.turn(Math.PI-camera.rotation.y,0);view.update(5,0,true);
+    walk.key('KeyW',true);view.update(6,.1,true);
+    close(walk.distance,0);
+    walk.key('KeyW',false);walk.key('KeyS',true);view.update(6.1,.1,true);
+    assert.ok(walk.distance>.16);
+  }
 });
