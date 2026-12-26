@@ -82,13 +82,14 @@ function installClock(){
  window.setInterval=(fn,delay,...args)=>add(fn,delay,args,true);
  window.clearTimeout=window.clearInterval=drop;
 
- let frames=new Map();
+ let frames=new Map(),batch=new Map();
  window.requestAnimationFrame=fn=>{
    const id=++count,frame={fn};frames.set(id,frame);
    if(!held)frame.native=real.raf(time=>{if(frames.delete(id))fn(time)});
    return id;
  };
- window.cancelAnimationFrame=id=>{const frame=frames.get(id);if(frame){real.caf(frame.native);frames.delete(id)}};
+ // One callback may cancel another that is due in the same frame.
+ window.cancelAnimationFrame=id=>{const frame=frames.get(id);if(frame){real.caf(frame.native);frames.delete(id)}batch.delete(id)};
 
  // Let promises and messages that are already on their way arrive.
  const {port1,port2}=new MessageChannel(),turns=[];
@@ -135,7 +136,7 @@ function installClock(){
        at=Math.max(at,due);ring(id);await turn();
      }
      at=until;move(ms);
-     const batch=frames;frames=new Map();
+     batch=frames;frames=new Map();
      for(const {fn} of batch.values())try{fn(at)}catch(error){reportError(error)}
      await turn();
    },
