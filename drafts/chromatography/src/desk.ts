@@ -7,6 +7,7 @@ import {drying,type DryingRate} from './drying.ts';
 import {formula,powders,single,sum,tint,trials,type Powder,type Recipe} from './mix.ts';
 import {bottle,mixOf,range,record,validFill,validPage,type Fill,type Page} from './pad.ts';
 import {plates,type Plate} from './studies.ts';
+import {openInkTests} from './testViewer.ts';
 import {writingSamples} from './writing.ts';
 import {describe,flakeName,shade,sheen,copyNote} from './inkLabels.ts';
 
@@ -115,6 +116,8 @@ export class Desk {
     on('back',use.flip);
     on('back-flag',use.flip);
     on('studies',()=>this.gallery());
+    on('ink-tests',openInkTests);
+    q('#ink-tests').setAttribute('aria-haspopup','dialog');
     on('help',()=>this.guide());
     on('source',()=>this.notes());
     for(const name of ['size','flow','dilute'] as const){
@@ -381,9 +384,10 @@ export class Desk {
   }
   gallery(){
     const icons=['plates','swatches','blend','paper','dot','spark','sheet'] as const;
-    this.show('Studies',`<div class="list examples">${plates.map((name,i)=>`<button data-plate="${name}">
+    this.show('Studies',`${this.testLink()}<div class="list examples">${plates.map((name,i)=>`<button data-plate="${name}">
       ${icon(icons[i],22)}<span><b>${studies[name][0]}</b><small>${studies[name][1]}</small></span>${icon('right',15)}</button>`).join('')}</div>
       <p class="muted">Compare mixes uses the recipe in the Mix tab. Select a swatch on the ink chart to use it. Undo returns to your previous sheet.</p>`,'small-dialog');
+    on('browse-tests',openInkTests);
     all('button[data-plate]',this.dialog).forEach((el,i)=>el.onclick=()=>{
       const choice=plates[i];
       if(choice==='meeting'){
@@ -401,8 +405,11 @@ export class Desk {
       </button>`).join('')}</div>`,'small-dialog');
     all('[data-rate]',this.dialog).forEach((el,i)=>el.onclick=()=>{this.close();select(drying[i].rate)});
   }
+  private testLink(){
+    return `<button id="browse-tests" aria-haspopup="dialog">${icon('proofs',20)}<span>Ink tests<small>Writing on paper, drying and more</small></span>${icon('right',16)}</button>`;
+  }
   guide(){
-    this.show('Studio guide',`<div class="guide-body">
+    this.show('Studio guide',`${this.testLink()}<div class="guide-body">
       <h3>Brush and water</h3><p>Paint the same line twice, first with Water at 0%, then at 70%. The wetter line stays glossy longer and wicks a little further into the fibres. Hold the brush still to let ink collect. Drag again to pull the pool along. A second pass adds liquid and takes longer to dry.</p>
       <h3>Fountain pen</h3><p>A nib delivers less water than a brush. Look for gentle shading at turns and a finer edge. Move Width from EF (extra fine) through F (fine), M (medium) and B (broad) to Flex. Tap a mark to jump to that width. Try a slow downstroke and a quick upstroke. Broad strokes respond to direction, while Flex opens under pressure. A compatible stylus also controls pressure and tilt.</p>
       <h3>Dropper</h3><p>Aim with the small ring and press once. The drop falls from the glass tip, then wets the paper. Hold and move to release more drops at regular intervals. With reduced motion enabled, each press places one drop straight on the sheet.</p>
@@ -414,14 +421,16 @@ export class Desk {
       <h3>Saving and shortcuts</h3><p>This browser keeps your last sheet when storage is available. Save PNG captures the full page without the tools.</p>
       <p>Use 1–4 to select a tool, F to hide the tools and Esc to return. Press ⌘/Ctrl + Z to undo or add Shift to redo. Focus the paper and move with the arrow keys. Hold Enter as you move to draw.</p></div>
       <div class="bar"><button id="notes">Field notes</button><button id="begin" class="primary">Start a new sheet</button></div>`,'small-dialog');
+    on('browse-tests',openInkTests);
     on('notes',()=>this.notes());on('begin',()=>{this.close();this.use.sheet('blank')});
   }
   notes(){
-    this.show('Field notes',`<div class="guide-body"><h3>Ink and paper</h3>
+    this.show('Field notes',`${this.testLink()}<div class="guide-body"><h3>Ink and paper</h3>
       <p>Kelli McCown’s reviews at Mountain of Ink informed the ink and paper profiles. Select an ink name to find its individual review.</p>
       <div class="sources">${anchor('ink-properties','Flow and shading')}${anchor('dual-shaders','Colour separation')}${anchor('sheen-sheen-sheen','Sheen')}${anchor('shimmer-ink','Shimmer')}${anchor('ink-mixing','Mixing tests')}${anchor('copy-paper-conundrum','Copy papers')}</div>
       <h3>How the studio works</h3><p>Drawing on DrawME’s watercolour model, the studio follows water, two mobile dyes and colour bound to the paper. Each new layer absorbs more light. Lighting, paper colour and display settings can change how a swatch looks.</p>
       <p>Mixes estimate the colour on screen. They cannot predict chemical reactions, sediment or whether a real blend is safe for a pen.</p>
       <h3>Chromatography</h3><p>© 2026 <a href="https://www.aib.vote" target="_blank" rel="noopener noreferrer">AIB Inc.</a> · GNU GPL v3</p></div>`,'small-dialog');
+    on('browse-tests',openInkTests);
   }
 }

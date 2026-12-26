@@ -10,6 +10,7 @@ export default {
   },
   specs:[
     ['Inks','42 profiles · Dye, pigment and iron gall · Four mica colours'],
+    ['Ink tests','27 plates and 6 recordings · Zoom to inspect the paper'],
     ['Paper','6 stocks · Lines, dots and grids · Turn the page over'],
     ['Mix','Adjust up to three ingredients · Compare wet and dry layering'],
     ['Draw','Hold the mouse button to pool ink · Stylus pressure · Touch · 1–4 select a tool'],

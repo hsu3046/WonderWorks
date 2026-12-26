@@ -8,6 +8,15 @@ Open **Chromatography.html** in a browser. The live simulation needs WebGL 2 wit
 
 Draw on the opening study, **Tide**, or choose **New sheet**. The first ink is Emerald of Chivor. Select the ink name to read its properties, open the original review or choose **See writing samples**.
 
+### Ink tests
+
+Open **Ink tests** in the header, or find it under **Studies** or **Guide**. The viewer opens on **Writing on paper**. Its 27 plates cover comparisons, individual papers, colours and five earlier tests. The older comparisons retain their original labels. Select **Videos** for the six silent recordings. The play button on a plate also opens its film. Choose **Still** to return to the image.
+
+- Tap a detail, pinch, use the wheel or press **+** and **−** to zoom. Drag the enlarged image to inspect a stroke. Tap the percentage or press **0** to fit the image.
+- Swipe at normal size or use the page arrows to change plates. The keyboard arrows move across an enlarged image. At normal size the left and right keys change plates.
+- **Expand view** hides the list and caption. Close with **Esc** or the cross to return to your sheet. Ink continues to dry while the viewer is open. The sheet, selected tools, side, zoom and undo history stay in place.
+- With JavaScript enabled, **Browse ink tests** also works in the recorded preview if WebGL is unavailable.
+
 ### Width and drying
 
 - Select **Fountain pen**. Move the **Width** slider to change the tip and its response to pressure. The readout shows the closest grade and the nominal diameter in paper pixels. Select a mark for its preset width. You can keep moving between the marks.
@@ -68,7 +77,7 @@ npm run offline
 ```sh
 npm run test:gpu
 node tests/run.mjs wash
-node tests/run.mjs paper pen-paper edges dynamics layers spread writing
+node tests/run.mjs paper pen-paper edges dynamics layers spread writing viewer
 INK_SHOTS="$PWD/dist" node tests/run.mjs paper pen-paper dynamics spread
 node tests/run.mjs pooling motion expression dilution
 node tests/run.mjs fallback
@@ -84,6 +93,7 @@ INK_ARTIFACT="$PWD/dist/Chromatography.html" node tests/fallback.mjs
 - `layers` measures the water, dye, shimmer and wet area after up to six passes and checks that flakes stay in place as the light moves. `edges` samples the centre and both margins of a brush stroke.
 - `dynamics` checks transport, the change in edge colour and the water film after a drop lands. With `INK_SHOTS` set to an existing directory, `dynamics` and `spread` save `Ink-drops.png` and `Ink-timing.png` there.
 - `pooling`, `motion`, `expression` and `dilution` each render a ten-second recording and a PNG. They compare dwell times, drying and drops, nibs and layered shimmer, and four water ratios respectively.
+- `viewer` checks all 27 plates and six recordings, off-screen loading, pointer and keyboard controls, touch gestures, return to the same drawing and ten screen sizes. Run `INK_ARTIFACT="$PWD/dist/Chromatography.html" node tests/viewer.mjs` for the offline edition.
 - `interface` checks the English controls, mouse and touch width selection, stylus response, saving, replay, legacy sheets and responsive layouts.
 
 The browser runner opens a temporary loopback port and closes it on completion. `node tests/run.mjs proof` renders the paper comparisons and high-resolution images. `node tests/run.mjs film` records the silent 1200 × 800 preview at 30 fps in H.264. Both use new temporary directories. `node tests/run.mjs atlas` regenerates `public/inks.webp`. Inspect new renders before replacing the assets.
@@ -93,6 +103,7 @@ The browser runner opens a temporary loopback port and closes it on completion. 
 - [Field notes and model](docs/INK.md) · [Sources and credits](SOURCE_NOTICE.md) · [GNU GPL v3](LICENSE)
 - `src/catalog.ts`, `src/inkLabels.ts` and `src/mix.ts` contain material profiles, display labels, mixing references and optical density calculations.
 - `src/writing.ts` keeps the separate pen colours, copy paper estimates and writing sources. The studio and field notes share these links.
+- `src/testSheets.ts` orders the test plates and recordings in `docs/plates/`. Run `node scripts/test-strip.mjs` with FFmpeg after changing images or their order. The hosted viewer loads the thumbnail strip and selected media on demand. The portable build embeds them directly, sharing the existing studio film. The high-resolution Manyo Haha plate replaces the smaller copy in the viewer.
 - `src/brush.ts` and `src/drop.ts` model contact, dwell, flight and impact. `src/studies.ts` draws the sample sheets.
 - `src/engine.ts` and `src/shaders/` handle the transport of water and colour, absorption, sheen and shimmer.
 - `src/pad.ts` records and replays actions and time steps when changing the paper or undoing an action.

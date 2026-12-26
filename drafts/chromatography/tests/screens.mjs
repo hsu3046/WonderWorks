@@ -23,6 +23,10 @@ await test(async page=>{
   };
   await start(1440,900,2,false);
   await snap('Studio');
+  await page.click('#ink-tests');
+  await page.waitForSelector('#test-view.is-photo');
+  await snap('Ink-tests');
+  await page.click('#test-close');
   await page.click('#all');await snap('Inks');
   await page.click('[data-id=haha]');await page.click('#current');await page.click('#apply-ink');
   await snap('Sample');await page.click('#blend');await page.click('#trials');
@@ -67,6 +71,10 @@ await test(async page=>{
   await snap('Nib-Studio');
   await start(390,844,2,true);
   await snap('Phone');
+  await page.tap('#ink-tests');
+  await page.waitForSelector('#test-view.is-photo');
+  await snap('Ink-tests-phone');
+  await page.tap('#test-close');
   await page.tap('#all');await snap('InkPhone');
   await page.tap('#dismiss');await page.tap('#blend');await page.tap('#methods');await snap('BlendPhone');
   assert.ok(await page.evaluate(()=>!performance.getEntriesByType('resource').some(r=>r.name.startsWith('http'))));

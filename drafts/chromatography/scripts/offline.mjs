@@ -3,6 +3,7 @@
 import {readFile,writeFile} from 'node:fs/promises';
 import {join,resolve} from 'node:path';
 import assert from 'node:assert/strict';
+import {testSheets,clipFile} from '../src/testSheets.ts';
 const root=resolve(import.meta.dirname,'..'),dist=join(root,'dist');
 const read=p=>readFile(join(dist,p),'utf8');
 const uri=async(p,mime)=>'data:'+mime+';base64,'+(await readFile(join(dist,p))).toString('base64');
@@ -23,6 +24,17 @@ html=html.replace(js[0],'').replace(css[0],()=>'<style>'+sheet+'</style>')
   .replace('</body>',()=>'<script type="text/plain" id="copyright">'+notice+'\n'+license+'</script>\n<script type="module">'+script+'</script>\n</body>');
 assert.ok(html.includes(movie)&&html.includes(poster));
 assert.ok(!/<(?:script|link) [^>]*(?:src|href)="\.\//.test(html));
+// Inert text keeps the extra plates out of the module parser. Only the
+// chosen file becomes an image or video. The studio film is already inline.
+const files=new Set(['Test-strip.jpg',...testSheets.flatMap(s=>[s.file,clipFile(s)])]);
+const records=[];
+for(const name of files){
+  if(!name||name==='preview.mp4')continue;
+  const type=name.endsWith('.mp4')?'video/mp4':name.endsWith('.webp')?'image/webp':'image/jpeg';
+  const bytes=await readFile(join(root,'docs/plates',name));
+  records.push('<script type="text/plain" id="ink-file-'+name+'">data:'+type+';base64,'+bytes.toString('base64')+'</script>');
+}
+html=html.replace('</body>',()=>records.join('\n')+'\n</body>');
 const file=join(dist,'Chromatography.html');
 await writeFile(file,html);
 console.log(file,Buffer.byteLength(html),'bytes');

@@ -51,7 +51,12 @@ await test(async page=>{
   assert.ok(await page.$eval('video',el=>{
     const r=el.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth&&r.bottom<=innerHeight;
   }));
-  console.log('OK · WebGL unavailable on a small screen');
+  await page.tap('#recorded-tests');
+  await page.waitForSelector('#test-view.is-photo img',{visible:true});
+  assert.equal(await page.$eval('#test-name',el=>el.textContent),'Writing on paper');
+  await page.tap('#test-close');
+  assert.ok(await page.$eval('#film video',el=>el.paused));
+  console.log('OK · gallery available without WebGL on a small screen');
 },['--disable-webgl']);
 if(process.env.INK_ARTIFACT){
   await test(async page=>{

@@ -537,7 +537,7 @@ await test(async page=>{
   for(const [width,height] of [[320,568],[375,667],[390,844],[430,932],[661,890],[688,890],[768,1024],[844,390],[1024,768],[1031,720],[1280,720],[1440,900]]){
     await page.setViewport({width,height,isMobile:true,hasTouch:true,deviceScaleFactor:1});await ready(page);
     const failures=await page.evaluate(()=>{
-      const active=['#help','#clear','#save','#art','#undo','#redo','#studies','#speed','#light','#focus','#tilt','#plus','#minus','[data-tool=nib]','[data-tool=water]'];
+      const active=['#ink-tests','#help','#clear','#save','#art','#undo','#redo','#studies','#speed','#light','#focus','#tilt','#plus','#minus','[data-tool=nib]','[data-tool=water]'];
       const errs=[];
       for(const sel of active){
         const el=document.querySelector(sel),r=el.getBoundingClientRect();

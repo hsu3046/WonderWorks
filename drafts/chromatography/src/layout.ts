@@ -45,6 +45,7 @@ export function layout(){
   <header class="top">
     <div class="brand">${symbol}<h1>Chromatography</h1></div>
     <div class="head-actions">
+      ${button('ink-tests','Ink tests','proofs',true)}
       ${button('help','Guide','guide',true)}<span class="divider"></span>
       ${button('clear','New sheet','sheet',true)}
       ${button('save','Save PNG','save',true)}

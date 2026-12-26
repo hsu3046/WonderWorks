@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only · © 2026 AIB Inc.
 import './style.css';
 import {createDraft,type Draft} from '../runtime/draft';
+import {openInkTests} from './testViewer.ts';
 import {Desk,initial,validateDraft} from './desk.ts';
 import {inks} from './catalog.ts';
 import {Drop,fallHeight} from './drop.ts';
@@ -28,6 +29,11 @@ function recording(error?:unknown){
   root.inert=false;
   const film=q('#film');
   root.replaceChildren(film);film.hidden=false;
+  const tests=document.createElement('button');
+  tests.id='recorded-tests';tests.type='button';tests.textContent='Browse ink tests';
+  tests.setAttribute('aria-haspopup','dialog');
+  tests.onclick=()=>{q<HTMLVideoElement>('video',film).pause();openInkTests()};
+  film.insertBefore(tests,q('#retry'));
   on('retry',()=>{
     const url=new URL(location.href);url.searchParams.delete('renderer');
     location.replace(url.href);
