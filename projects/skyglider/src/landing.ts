@@ -139,7 +139,8 @@ export function planLanding(start:Point,heading:Point,speed=TOUR_SPEED,obstacles
   let along=0;for(let i=1;i<=NODES;i++)along+=ds*steep[i]!;
   const target=clamp(along/11.6+Math.max(0,start.y-end.y)/30,5,17)-RUN_TIME-SQUAT;let low=6,high2=26;
   for(let i=0;i<24;i++){const middle=(low+high2)*.5;if(time(middle)>target)low=middle;else high2=middle;}
-  const flightTime=time((low+high2)*.5),touchdown=flightTime,duration=clamp(flightTime+RUN_TIME+SQUAT,5,17),path=new Float64Array((SAMPLES+1)*3);
+  // From very high up even the fastest glide takes longer than the target. It gets that time, or the end of the path would be cut off.
+  const flightTime=time(high2),touchdown=flightTime,duration=Math.max(5,flightTime+RUN_TIME+SQUAT),path=new Float64Array((SAMPLES+1)*3);
   const travelled=(t:number):number=>{
     if(t<touchdown){let k=0;while(k<NODES-1&&clock[k+1]!<=t)k++;const span=clock[k+1]!-clock[k]!,from=k*ds;return from+(span>0?(t-clock[k]!)/span:0)*(Math.min(run,from+ds)-from);}
     const u=Math.min(RUN_TIME,t-touchdown),rest=clamp(t-touchdown-RUN_TIME,0,SQUAT);

@@ -75,3 +75,10 @@ test('a landing chosen after steering turns in a wide curve instead of doubling 
     }
   }
 });
+test('a landing from any height reaches the grass without a jump',()=>{
+  for(const y of [80,120,240,320,400,500]){
+    const plan=planLanding({x:-2,y,z:84},{x:0,y:0,z:-12.4}),frames=Math.ceil(plan.duration*60),a={x:0,y:0,z:0},b={x:0,y:0,z:0};
+    assert.ok(plan.duration>=plan.touchdown,`From ${y} m the path ends in the air`);landingPosition(plan,0,a);
+    for(let i=1;i<=frames;i++){landingPosition(plan,i/frames,b);const moved=Math.hypot(b.x-a.x,b.y-a.y,b.z-a.z);assert.ok(moved<.6,`From ${y} m the squirrel moves ${moved.toFixed(1)} m in one frame`);Object.assign(a,b);}
+  }
+});
