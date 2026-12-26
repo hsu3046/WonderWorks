@@ -10,4 +10,4 @@ Read docs/COLLECTION.md. Check the active checkout for concurrent artwork sessio
 - Record all relevant tags in work.ts. Use real rendering paths and tools. Choose multiple actions where appropriate and no primary genre. Add license and attribution to SOURCE_NOTICE.md.
 - For an authorized listing, follow the registration steps in docs/COLLECTION.md. Validate independent source builds and gallery navigation. A local listing does not authorize a push or production deployment.
 
-These steps cover where a work lives and how it is registered. For the craft, use the wonder- skills if they are installed: wonder-3d-web-studio for planning and checking, wonder-blender-models, wonder-3d-worlds, wonder-threejs-games and wonder-music-sfx for the parts. Where they differ, this repository's documents win.
+These steps cover where a work lives and how it is registered. For the craft, use the wonder- skills (https://github.com/hsu3046/wonderworks-skills) if they are installed: wonder-3d-web-studio for planning and checking, wonder-blender-models, wonder-3d-worlds, wonder-threejs-games and wonder-music-sfx for the parts. Where they differ, this repository's documents win.
