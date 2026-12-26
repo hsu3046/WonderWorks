@@ -28,8 +28,14 @@ export const recordings: Record<Recorded, { files: string[]; level: number }> = 
   shot: { files: [new URL('./sounds/shot.m4a', import.meta.url).href], level: 1.25 },
   shell: { files: [new URL('./sounds/shell.m4a', import.meta.url).href], level: 2.2 },
   glass: { files: [new URL('./sounds/glass.m4a', import.meta.url).href], level: 0.7 },
-  groan: { files: [new URL('./sounds/groan-1.m4a', import.meta.url).href, new URL('./sounds/groan-2.m4a', import.meta.url).href], level: 0.55 },
+  groan: { files: [new URL('./sounds/groan-1.m4a', import.meta.url).href, new URL('./sounds/groan-2.m4a', import.meta.url).href], level: 1 },
 };
+/** Short stretches of the groans, in seconds, that end by themselves: the last breath of somebody who falls. */
+const breaths = [
+  { take: 0, from: 1.95, seconds: 1.45 },
+  { take: 0, from: 2.62, seconds: 0.78 },
+  { take: 1, from: 0.28, seconds: 0.95 },
+];
 
 /** Half the length of the corridor, in metres, and the speed of sound. */
 const END = 23.9,
@@ -115,8 +121,10 @@ export function mixingDesk(ctx: BaseAudioContext, takes: ReturnType<typeof foley
     /** Walls and air take the high sound away. */
     dull?: number;
     speed?: number;
+    /** Seconds into the recording. */
+    from?: number;
   }
-  function play(buffer: AudioBuffer, { at, level, wet, pan = 0, dull, speed = 1 }: Voice) {
+  function play(buffer: AudioBuffer, { at, level, wet, pan = 0, dull, speed = 1, from = 0 }: Voice) {
     const source = ctx.createBufferSource(),
       volume = ctx.createGain(),
       side = ctx.createStereoPanner(),
@@ -140,7 +148,7 @@ export function mixingDesk(ctx: BaseAudioContext, takes: ReturnType<typeof foley
       side.disconnect();
       send.disconnect();
     };
-    source.start(at);
+    source.start(at, from);
     return { source, volume, side, filter };
   }
   const some = (spread: number) => 1 + (Math.random() * 2 - 1) * spread;
@@ -195,21 +203,21 @@ export function mixingDesk(ctx: BaseAudioContext, takes: ReturnType<typeof foley
       speed: some(0.03),
     });
   }
+  /** A voice in the corridor. It carries further than the small sounds. */
+  function voiced(away: number, side: number) {
+    const near = 1 / (1 + away / 6);
+    return { level: near * (loud.groan ?? 1), dull: 900 + 11000 * near * near, pan: side * 0.85, wet: 0.1 + 0.35 * (1 - near) };
+  }
   /** Somebody groans. A high `pitch` makes a lighter person. Nothing is heard before it has loaded. */
   function groan(at: number, away: number, side: number, pitch: number): Groan | undefined {
     if (!buffers.groan.length) return;
-    const loudness = some(0.1) * (loud.groan ?? 1),
-      from = (metres: number, side: number) => {
-        const near = 1 / (1 + metres / 4);
-        return { level: near * loudness, dull: 900 + 11000 * near * near, pan: side * 0.85, wet: 0.1 + 0.35 * (1 - near) };
-      },
-      voice = play(pick('groan'), { at: at + away / SOUND, speed: pitch * some(0.03), ...from(away, side) });
+    const voice = play(pick('groan'), { at: at + away / SOUND, speed: pitch * some(0.03), ...voiced(away, side) });
     let over = false;
     voice.source.addEventListener('ended', () => (over = true));
     return {
       place(away, side) {
         if (over) return false;
-        const { level, dull, pan } = from(away, side),
+        const { level, dull, pan } = voiced(away, side),
           now = ctx.currentTime;
         voice.volume.gain.setTargetAtTime(level, now, 0.04);
         voice.filter?.frequency.setTargetAtTime(dull, now, 0.04);
@@ -225,7 +233,26 @@ export function mixingDesk(ctx: BaseAudioContext, takes: ReturnType<typeof foley
       },
     };
   }
-  return { out, music, duck, use, shot, hit, fall, handle, groan };
+  let gasp = 0;
+  /** The last breath of somebody who falls. It sinks as the air leaves, just behind the crack of the shot. */
+  function cry(at: number, away: number, side: number, pitch: number) {
+    if (!buffers.groan.length) return;
+    gasp = (gasp + 1 + Math.floor(Math.random() * (breaths.length - 1))) % breaths.length;
+    const { take, from, seconds } = breaths[gasp]!,
+      sound = voiced(away, side),
+      speed = pitch * some(0.05),
+      start = at + 0.09 + away / SOUND,
+      end = start + seconds / (speed * 0.89),
+      { source, volume } = play(buffers.groan[take]!, { ...sound, at: start, from, speed });
+    source.playbackRate.setValueAtTime(speed, start);
+    source.playbackRate.linearRampToValueAtTime(speed * 0.78, end);
+    volume.gain.setValueAtTime(0, start);
+    volume.gain.linearRampToValueAtTime(sound.level, start + 0.03);
+    volume.gain.setValueAtTime(sound.level, start + (end - start) * 0.6);
+    volume.gain.linearRampToValueAtTime(0, end);
+    source.stop(end);
+  }
+  return { out, music, duck, use, shot, hit, fall, handle, groan, cry };
 }
 
 /**
@@ -299,6 +326,7 @@ export function soundscape(read: () => Situation) {
       now((desk, at) => (voice = desk.groan(at, away, side, pitch)));
       return voice;
     },
+    cry: (away: number, side: number, pitch: number) => now((desk, at) => desk.cry(at, away, side, pitch)),
     /** Undefined until the first press. */
     get context() {
       return ctx;
