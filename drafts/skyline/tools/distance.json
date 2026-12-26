@@ -1,0 +1,766 @@
+{
+  "version": 1,
+  "bytes": 2573915,
+  "sha256": "11160cddf686282af6a622df1047935c12dfda4a134a09a2af8a444eb347356f",
+  "models": {
+    "rio": [
+      {
+        "part": 0,
+        "material": "marble",
+        "vertices": 14102,
+        "full": 77136,
+        "far": 8868,
+        "start": 0,
+        "length": 8672,
+        "errorMetres": 0.03795
+      },
+      {
+        "part": 1,
+        "material": "basalt",
+        "vertices": 104696,
+        "full": 157113,
+        "far": 18063,
+        "start": 8672,
+        "length": 26254,
+        "errorMetres": 0.00507
+      }
+    ],
+    "liberty": [
+      {
+        "part": 0,
+        "material": "copper",
+        "vertices": 104443,
+        "full": 623991,
+        "far": 71754,
+        "start": 34926,
+        "length": 72626,
+        "errorMetres": 0.04123
+      },
+      {
+        "part": 6,
+        "material": "bronze",
+        "vertices": 5328,
+        "full": 15156,
+        "far": 2838,
+        "start": 107552,
+        "length": 2253,
+        "errorMetres": 0.31708
+      }
+    ],
+    "ben": [],
+    "giza": [
+      {
+        "part": 0,
+        "material": "core",
+        "vertices": 20890,
+        "full": 123000,
+        "far": 20517,
+        "start": 109805,
+        "length": 17608,
+        "errorMetres": 0.31987
+      },
+      {
+        "part": 1,
+        "material": "khufu",
+        "vertices": 613540,
+        "full": 2746302,
+        "far": 544224,
+        "start": 127413,
+        "length": 491670,
+        "errorMetres": 0.31814
+      },
+      {
+        "part": 2,
+        "material": "outcrop",
+        "vertices": 37680,
+        "full": 45276,
+        "far": 26574,
+        "start": 619083,
+        "length": 38464,
+        "errorMetres": 0.31943
+      },
+      {
+        "part": 3,
+        "material": "core",
+        "vertices": 12646,
+        "full": 15210,
+        "far": 7068,
+        "start": 657547,
+        "length": 10224,
+        "errorMetres": 0.31984
+      },
+      {
+        "part": 6,
+        "material": "blown",
+        "vertices": 32256,
+        "full": 48384,
+        "far": 9006,
+        "start": 667771,
+        "length": 13748,
+        "errorMetres": 0.31675
+      }
+    ],
+    "nseoul": [
+      {
+        "part": 4,
+        "material": "steel",
+        "vertices": 6896,
+        "full": 14760,
+        "far": 4857,
+        "start": 681519,
+        "length": 4193,
+        "errorMetres": 0.31993
+      },
+      {
+        "part": 5,
+        "material": "pewter",
+        "vertices": 5120,
+        "full": 15276,
+        "far": 1506,
+        "start": 685712,
+        "length": 1164,
+        "errorMetres": 0.29976
+      }
+    ],
+    "santiago": [
+      {
+        "part": 2,
+        "material": "silver",
+        "vertices": 10800,
+        "full": 31536,
+        "far": 14232,
+        "start": 686876,
+        "length": 11053,
+        "errorMetres": 0.31912
+      },
+      {
+        "part": 3,
+        "material": "trim",
+        "vertices": 50048,
+        "full": 143052,
+        "far": 16059,
+        "start": 697929,
+        "length": 14201,
+        "errorMetres": 0.31927
+      },
+      {
+        "part": 16,
+        "material": "leaf",
+        "vertices": 12680,
+        "full": 16584,
+        "far": 10179,
+        "start": 712130,
+        "length": 11694,
+        "errorMetres": 0.3177
+      }
+    ],
+    "auckland": [
+      {
+        "part": 3,
+        "material": "trim",
+        "vertices": 13598,
+        "full": 40782,
+        "far": 4686,
+        "start": 723824,
+        "length": 3624,
+        "errorMetres": 0.25925
+      },
+      {
+        "part": 4,
+        "material": "silver",
+        "vertices": 13456,
+        "full": 31908,
+        "far": 9096,
+        "start": 727448,
+        "length": 7396,
+        "errorMetres": 0.31804
+      },
+      {
+        "part": 5,
+        "material": "steel",
+        "vertices": 5576,
+        "full": 15132,
+        "far": 2151,
+        "start": 734844,
+        "length": 1966,
+        "errorMetres": 0.31798
+      }
+    ],
+    "eiffel": [
+      {
+        "part": 0,
+        "material": "iron",
+        "vertices": 489556,
+        "full": 1349079,
+        "far": 300003,
+        "start": 736810,
+        "length": 286366,
+        "errorMetres": 0.14977
+      },
+      {
+        "part": 11,
+        "material": "steel",
+        "vertices": 7552,
+        "full": 18480,
+        "far": 5511,
+        "start": 1023176,
+        "length": 4527,
+        "errorMetres": 0.14797
+      },
+      {
+        "part": 18,
+        "material": "tyre",
+        "vertices": 13080,
+        "full": 21240,
+        "far": 4668,
+        "start": 1027703,
+        "length": 5424,
+        "errorMetres": 0.02708
+      }
+    ],
+    "tokyo": [
+      {
+        "part": 2,
+        "material": "silver",
+        "vertices": 12032,
+        "full": 24624,
+        "far": 12399,
+        "start": 1033127,
+        "length": 11602,
+        "errorMetres": 0.14992
+      }
+    ],
+    "empire": [
+      {
+        "part": 1,
+        "material": "silver",
+        "vertices": 5445,
+        "full": 17898,
+        "far": 3243,
+        "start": 1044729,
+        "length": 2628,
+        "errorMetres": 0.31903
+      },
+      {
+        "part": 2,
+        "material": "limestone",
+        "vertices": 67167,
+        "full": 146787,
+        "far": 63627,
+        "start": 1047357,
+        "length": 63426,
+        "errorMetres": 0.31811
+      },
+      {
+        "part": 4,
+        "material": "spandrel",
+        "vertices": 54356,
+        "full": 96930,
+        "far": 56355,
+        "start": 1110783,
+        "length": 52786,
+        "errorMetres": 0.31955
+      },
+      {
+        "part": 5,
+        "material": "darkglass",
+        "vertices": 40778,
+        "full": 70848,
+        "far": 36534,
+        "start": 1163569,
+        "length": 36318,
+        "errorMetres": 0.31914
+      },
+      {
+        "part": 12,
+        "material": "bronze",
+        "vertices": 12672,
+        "full": 19440,
+        "far": 2736,
+        "start": 1199887,
+        "length": 3275,
+        "errorMetres": 0.30725
+      }
+    ],
+    "petronas": [
+      {
+        "part": 0,
+        "material": "patina",
+        "vertices": 22151,
+        "full": 56730,
+        "far": 31668,
+        "start": 1203162,
+        "length": 20794,
+        "errorMetres": 0.31934
+      },
+      {
+        "part": 1,
+        "material": "silver",
+        "vertices": 10914,
+        "full": 34797,
+        "far": 10767,
+        "start": 1223956,
+        "length": 8137,
+        "errorMetres": 0.31774
+      },
+      {
+        "part": 3,
+        "material": "slate",
+        "vertices": 20044,
+        "full": 51573,
+        "far": 29058,
+        "start": 1232093,
+        "length": 18640,
+        "errorMetres": 0.31939
+      },
+      {
+        "part": 4,
+        "material": "silver",
+        "vertices": 231736,
+        "full": 680112,
+        "far": 280431,
+        "start": 1250733,
+        "length": 229748,
+        "errorMetres": 0.31989
+      }
+    ],
+    "taipei": [
+      {
+        "part": 1,
+        "material": "silver",
+        "vertices": 115306,
+        "full": 369903,
+        "far": 42534,
+        "start": 1480481,
+        "length": 35587,
+        "errorMetres": 0.09214
+      },
+      {
+        "part": 2,
+        "material": "jade",
+        "vertices": 98074,
+        "full": 286758,
+        "far": 50337,
+        "start": 1516068,
+        "length": 43316,
+        "errorMetres": 0.31516
+      },
+      {
+        "part": 7,
+        "material": "bronze",
+        "vertices": 7856,
+        "full": 14064,
+        "far": 4248,
+        "start": 1559384,
+        "length": 4386,
+        "errorMetres": 0.31963
+      }
+    ],
+    "one": [
+      {
+        "part": 1,
+        "material": "silver",
+        "vertices": 8109,
+        "full": 19287,
+        "far": 13401,
+        "start": 1563770,
+        "length": 9061,
+        "errorMetres": 0.31752
+      },
+      {
+        "part": 2,
+        "material": "blue",
+        "vertices": 25945,
+        "full": 58866,
+        "far": 21528,
+        "start": 1572831,
+        "length": 20663,
+        "errorMetres": 0.31965
+      },
+      {
+        "part": 3,
+        "material": "steel",
+        "vertices": 7984,
+        "full": 24102,
+        "far": 5538,
+        "start": 1593494,
+        "length": 3926,
+        "errorMetres": 0.31997
+      },
+      {
+        "part": 8,
+        "material": "silver",
+        "vertices": 9296,
+        "full": 17520,
+        "far": 4170,
+        "start": 1597420,
+        "length": 3919,
+        "errorMetres": 0.31063
+      }
+    ],
+    "cn": [
+      {
+        "part": 0,
+        "material": "stone",
+        "vertices": 29355,
+        "full": 74466,
+        "far": 10089,
+        "start": 1601339,
+        "length": 10989,
+        "errorMetres": 0.31453
+      },
+      {
+        "part": 1,
+        "material": "pewter",
+        "vertices": 17524,
+        "full": 29256,
+        "far": 7848,
+        "start": 1612328,
+        "length": 9363,
+        "errorMetres": 0.31649
+      },
+      {
+        "part": 2,
+        "material": "silver",
+        "vertices": 102666,
+        "full": 246240,
+        "far": 28173,
+        "start": 1621691,
+        "length": 36764,
+        "errorMetres": 0.1286
+      },
+      {
+        "part": 3,
+        "material": "darkglass",
+        "vertices": 38540,
+        "full": 61164,
+        "far": 20466,
+        "start": 1658455,
+        "length": 31789,
+        "errorMetres": 0.31816
+      },
+      {
+        "part": 13,
+        "material": "steel",
+        "vertices": 8436,
+        "full": 20052,
+        "far": 5808,
+        "start": 1690244,
+        "length": 4927,
+        "errorMetres": 0.31638
+      }
+    ],
+    "lotte": [
+      {
+        "part": 2,
+        "material": "pearl",
+        "vertices": 5983,
+        "full": 17001,
+        "far": 7656,
+        "start": 1695171,
+        "length": 6008,
+        "errorMetres": 0.31743
+      },
+      {
+        "part": 4,
+        "material": "porcelain",
+        "vertices": 28656,
+        "full": 85968,
+        "far": 21438,
+        "start": 1701179,
+        "length": 18284,
+        "errorMetres": 0.31672
+      },
+      {
+        "part": 5,
+        "material": "silver",
+        "vertices": 85522,
+        "full": 213534,
+        "far": 36603,
+        "start": 1719463,
+        "length": 33212,
+        "errorMetres": 0.31746
+      },
+      {
+        "part": 6,
+        "material": "trim",
+        "vertices": 39156,
+        "full": 73782,
+        "far": 41202,
+        "start": 1752675,
+        "length": 43007,
+        "errorMetres": 0.31952
+      },
+      {
+        "part": 8,
+        "material": "steel",
+        "vertices": 7840,
+        "full": 21348,
+        "far": 8286,
+        "start": 1795682,
+        "length": 6571,
+        "errorMetres": 0.31735
+      }
+    ],
+    "makkah": [
+      {
+        "part": 1,
+        "material": "bronze",
+        "vertices": 12648,
+        "full": 32652,
+        "far": 9291,
+        "start": 1802253,
+        "length": 8768,
+        "errorMetres": 0.3198
+      },
+      {
+        "part": 2,
+        "material": "gilt",
+        "vertices": 70744,
+        "full": 191760,
+        "far": 82137,
+        "start": 1811021,
+        "length": 67765,
+        "errorMetres": 0.31983
+      },
+      {
+        "part": 6,
+        "material": "clockHand",
+        "vertices": 15948,
+        "full": 20748,
+        "far": 13737,
+        "start": 1878786,
+        "length": 18966,
+        "errorMetres": 0.31726
+      },
+      {
+        "part": 19,
+        "material": "bark",
+        "vertices": 5824,
+        "full": 17472,
+        "far": 3864,
+        "start": 1897752,
+        "length": 3007,
+        "errorMetres": 0.31635
+      },
+      {
+        "part": 20,
+        "material": "leafSun",
+        "vertices": 16736,
+        "full": 20400,
+        "far": 10260,
+        "start": 1900759,
+        "length": 12558,
+        "errorMetres": 0.31998
+      },
+      {
+        "part": 21,
+        "material": "leaf",
+        "vertices": 24800,
+        "full": 32496,
+        "far": 20400,
+        "start": 1913317,
+        "length": 23516,
+        "errorMetres": 0.31977
+      }
+    ],
+    "shanghai": [
+      {
+        "part": 0,
+        "material": "azure",
+        "vertices": 54338,
+        "full": 154410,
+        "far": 35367,
+        "start": 1936833,
+        "length": 26607,
+        "errorMetres": 0.31796
+      },
+      {
+        "part": 2,
+        "material": "steel",
+        "vertices": 51310,
+        "full": 146169,
+        "far": 30171,
+        "start": 1963440,
+        "length": 23334,
+        "errorMetres": 0.31695
+      },
+      {
+        "part": 4,
+        "material": "slate",
+        "vertices": 16730,
+        "full": 49632,
+        "far": 14778,
+        "start": 1986774,
+        "length": 8465,
+        "errorMetres": 0.31971
+      },
+      {
+        "part": 5,
+        "material": "pewter",
+        "vertices": 10620,
+        "full": 31860,
+        "far": 3267,
+        "start": 1995239,
+        "length": 2723,
+        "errorMetres": 0.2007
+      },
+      {
+        "part": 6,
+        "material": "trim",
+        "vertices": 77012,
+        "full": 230460,
+        "far": 25020,
+        "start": 1997962,
+        "length": 22320,
+        "errorMetres": 0.25248
+      },
+      {
+        "part": 12,
+        "material": "silver",
+        "vertices": 10296,
+        "full": 25452,
+        "far": 7995,
+        "start": 2020282,
+        "length": 7009,
+        "errorMetres": 0.3143
+      }
+    ],
+    "skytree": [
+      {
+        "part": 1,
+        "material": "steel",
+        "vertices": 5756,
+        "full": 13560,
+        "far": 7521,
+        "start": 2027291,
+        "length": 7391,
+        "errorMetres": 0.14931
+      },
+      {
+        "part": 2,
+        "material": "silver",
+        "vertices": 31792,
+        "full": 84084,
+        "far": 46986,
+        "start": 2034682,
+        "length": 41628,
+        "errorMetres": 0.14986
+      },
+      {
+        "part": 5,
+        "material": "pewter",
+        "vertices": 7176,
+        "full": 21384,
+        "far": 12789,
+        "start": 2076310,
+        "length": 11025,
+        "errorMetres": 0.14965
+      },
+      {
+        "part": 7,
+        "material": "trim",
+        "vertices": 23508,
+        "full": 59736,
+        "far": 34905,
+        "start": 2087335,
+        "length": 30667,
+        "errorMetres": 0.14993
+      }
+    ],
+    "merdeka": [
+      {
+        "part": 4,
+        "material": "silver",
+        "vertices": 9848,
+        "full": 21012,
+        "far": 4533,
+        "start": 2118002,
+        "length": 4468,
+        "errorMetres": 0.31985
+      },
+      {
+        "part": 5,
+        "material": "trim",
+        "vertices": 27130,
+        "full": 81390,
+        "far": 20958,
+        "start": 2122470,
+        "length": 17540,
+        "errorMetres": 0.31941
+      },
+      {
+        "part": 6,
+        "material": "steel",
+        "vertices": 34552,
+        "full": 102504,
+        "far": 25569,
+        "start": 2140010,
+        "length": 24873,
+        "errorMetres": 0.31999
+      },
+      {
+        "part": 19,
+        "material": "bark",
+        "vertices": 5824,
+        "full": 17472,
+        "far": 3831,
+        "start": 2164883,
+        "length": 2979,
+        "errorMetres": 0.31873
+      },
+      {
+        "part": 20,
+        "material": "leafSun",
+        "vertices": 16032,
+        "full": 19584,
+        "far": 10302,
+        "start": 2167862,
+        "length": 12623,
+        "errorMetres": 0.31783
+      },
+      {
+        "part": 21,
+        "material": "leaf",
+        "vertices": 24000,
+        "full": 31584,
+        "far": 19857,
+        "start": 2180485,
+        "length": 22571,
+        "errorMetres": 0.31608
+      }
+    ],
+    "burj": [
+      {
+        "part": 0,
+        "material": "glass",
+        "vertices": 6307,
+        "full": 20379,
+        "far": 9393,
+        "start": 2203056,
+        "length": 5786,
+        "errorMetres": 0.31946
+      },
+      {
+        "part": 1,
+        "material": "trim",
+        "vertices": 306284,
+        "full": 872385,
+        "far": 632883,
+        "start": 2208842,
+        "length": 360241,
+        "errorMetres": 0.48922
+      },
+      {
+        "part": 7,
+        "material": "silver",
+        "vertices": 6084,
+        "full": 17172,
+        "far": 6141,
+        "start": 2569083,
+        "length": 4832,
+        "errorMetres": 0.31581
+      }
+    ]
+  }
+}
