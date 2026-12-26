@@ -105,6 +105,7 @@ export function rounds() {
 
 /**
  * How likely somebody who falls leaves a magazine behind, for so many rounds in the pocket and on
- * the floor. Whoever misses a lot finds more, and with the last magazine in the pistol it is certain.
+ * the floor. Whoever misses a lot finds more, but nobody can count on it: a player who shoots well
+ * lives on about two magazines. With no round left anywhere, the game itself lays one by a door.
  */
-export const luck = (left: number) => (left <= MAGAZINE ? 1 : Math.min(0.8, Math.max(0.1, 1.1 - left / 64)));
+export const luck = (left: number) => Math.min(0.45, Math.max(0.04, 0.5 - left / 100));

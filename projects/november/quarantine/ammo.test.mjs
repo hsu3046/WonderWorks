@@ -68,11 +68,14 @@ test('there is an end to what a player can carry', () => {
   assert.equal(gun.left, 51);
 });
 test('the fewer rounds are left the sooner a magazine turns up', () => {
-  assert.equal(luck(0), 1);
-  assert.equal(luck(MAGAZINE), 1);
-  for (let left = 0; left < 200; left++) assert.ok(luck(left + 1) <= luck(left) && luck(left) >= 0.1);
-  // Four shots for everybody who falls: a player lives on what is found, with about three magazines.
-  let left = 51;
-  for (let i = 0; i < 400; i++) left += luck(left) * MAGAZINE - 4;
-  assert.ok(left > 35 && left < 70, `${left} rounds`);
+  assert.ok(luck(0) < 0.5, 'never a promise');
+  for (let left = 0; left < 200; left++) assert.ok(luck(left + 1) <= luck(left) && luck(left) >= 0.04);
+  // What a player lives on in the long run, for so many shots at everybody who falls.
+  const reserve = (shots) => {
+    let left = 51;
+    for (let i = 0; i < 400; i++) left += luck(left) * MAGAZINE - shots;
+    return left;
+  };
+  assert.ok(reserve(2) > 33 && reserve(2) < 43, `${reserve(2)} rounds for a good shot`);
+  assert.ok(reserve(4) > 20 && reserve(4) < 32, `${reserve(4)} rounds for a poor one`);
 });

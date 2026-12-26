@@ -311,6 +311,7 @@ run(async () => {
     enemies.delete(id);
     groans.get(id)?.hush();
     groans.delete(id);
+    audio.cry(...bearing(target), voices[target.kind]!);
     falling.add(target);
     // The line of fire where it passes the middle of the body.
     const level = Math.cos(from.pitch),
