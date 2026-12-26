@@ -7,6 +7,11 @@ export interface Ear {
   high:number;
   water:number;
   branch:number;
+  footfalls:number;
+  beat:number;
+  flutter:number;
+  perched:number;
+  from:number;
   calls:number;
   side:number;
 }
@@ -19,10 +24,10 @@ export function compose(mixer:Mixer):Score<Ear> {
   const ice=mixer.noise({filter:'highpass',hz:2875,q:.55});
   return (now,before,dt)=>{
     const gust=Math.min(1,now.wind*.22);
-    air.level(.09+.29*gust+.10*now.high,.6);air.tone(176+350*gust,.64);
+    air.level(.057+.233*gust+.10*now.high,.6);air.tone(176+350*gust,.64);
     tree.level(.021+.09*gust*(1-now.high*.54),.37);tree.tone(322+148*gust,.57);
-    leaves.level((.039+.17*now.branch)*gust,.35);leaves.tone(1360+475*gust,.4);
-    flow.level(now.water*(.089+.051*gust),.51);flow.pan(-.27,.64);
+    leaves.level((.026+.107*now.branch)*gust,.35);leaves.tone(1360+475*gust,.4);
+    flow.level(now.water*(.068+.041*gust),.51);flow.pan(-.27,.64);
     ice.level(.044*now.water,.5);ice.pan(.12,.81);
     if(chance(.46*now.water,dt)){
       const hz=530+Math.random()*660;
@@ -30,6 +35,31 @@ export function compose(mixer:Mixer):Score<Ear> {
     }
     if(chance(.21*now.branch,dt))
       mixer.burst({hz:1970,to:734,length:.46,level:.056,pan:Math.random()*1.5-.75,q:.38,attack:.071});
+    if(now.footfalls>before.footfalls){
+      // Heel impact, granular compression and the delayed scuff of the toe.
+      // The alternation follows actual arc length, even when walking backwards.
+      const pan=now.footfalls%2===0?-.19:.19;
+      const colour=.72+Math.random()*.51,press=.71+Math.random()*.46;
+      const heel=.011+Math.random()*.018+(pan>0?.008:.0);
+      mixer.burst({hz:237*colour,to:106,attack:heel,length:.26*press,level:.17*press,pan,q:.74,echo:.042});
+      mixer.burst({hz:762*colour,to:1760*press,attack:heel*1.81,length:.305*press,level:.104*colour,pan,q:.57,delay:heel});
+      mixer.burst({hz:2371*colour,to:623*press,attack:.031,length:.271*colour,level:.098*press,pan,q:.73,delay:heel+.084*press});
+      for(let k=0;k<7;k++){
+        const grit=Math.random();
+        mixer.burst({hz:1650+2240*grit,to:780+1240*grit,length:.023+.058*grit,
+          level:(.106-.012*k)*press,pan,attack:.003,delay:.027*k+grit*.037,q:1.26+grit*3.13});
+      }
+    }
+    if(now.flutter>.027&&now.beat!==before.beat){
+      mixer.burst({hz:765,to:294,level:.21*now.flutter,attack:.032,length:.166,q:.52,pan:now.from});
+      mixer.burst({hz:2765,to:862,level:.117*now.flutter,attack:.024,length:.147,delay:.032,q:.8,pan:now.from});
+    }
+    if(now.perched>.05&&chance(.51*now.perched,dt)){
+      // A brief, non-musical contact call, localised at the nearest resting bird.
+      const h=2200+Math.random()*780;
+      mixer.strike({hz:h,to:h*1.47,length:.082,attack:.017,level:.026*now.perched,echo:.31,pan:now.from});
+      mixer.strike({hz:h*1.21,to:h*.78,length:.127,delay:.099,attack:.01,level:.021*now.perched,echo:.37,pan:now.from});
+    }
     if(now.calls>before.calls){
       // Glassy, inharmonic partials of one ice drop, scattered in space with the pollen.
       const root=681+Math.random()*140;

@@ -42,7 +42,7 @@ void main(){
   vec3 sun=normalize(vec3(.45,.73,.62));
   float kind=vTint.x;
   float front=max(.0,dot(n,sun)), light=front*.85+.26;
-  float r=pow(1.-abs(dot(normal,v)),2.);
+  float r=pow(max(0.,1.-abs(dot(normal,v))),2.);
   float glint=pow(max(dot(normalize(v+sun),n),0.),36.);
   float vein=.5+.5*sin(95.*vUv.x+4.*sin(3.*vUv.y)+wood.r*12.);
   float variation=(.52+wood.r*2.35+vein*.24)*vTint.y;
@@ -202,6 +202,26 @@ function cone() {
   drop(b,new V(0,-DROP-1.13,0),.095,.26,sap);
   return b;
 }
+// A split fir cone. Ribs peel back from a drop of gold sap. The outer whorl
+// projects past the foot so it also reads as a carved snowflake viewed from below.
+function seedpod(){
+  const b=new Batch();cord(b,false);
+  drop(b,centre,.52,1.12,sap,10);
+  for(let j=0;j<8;j++){
+    const a=TAU*j/8;
+    const hull=curve(13,t=>offset(centre,a+.72*t,.045+.795*Math.sin(Math.PI*t)**.79,1.21-2.41*t));
+    b.tube(hull,t=>.037+.056*Math.sin(t*Math.PI),j%2?heartwood:ash,6);
+    b.tube(hull.map((p,i)=>offset(p,a+i*.056,.072)),()=>.016,vein,4);
+    const dent=offset(centre,a+.65,.78,-.64);
+    b.branch([hull[8],dent,offset(dent,a+.62,.27,-.082)],.041,.004,rim,5);
+    drop(b,dent,.081,.218,j%2?frost:sap);
+  }
+  for(const y of [-.93,.96]){
+    b.tube(curve(28,t=>offset(centre,t*TAU,.48,y)),()=>.037,rim,6);
+  }
+  drop(b,offset(centre,0,0,-1.3),.128,.32,frost);
+  return b;
+}
 function star(size:number,top=false) {
   const b=new Batch();
   if(!top)cord(b,false);
@@ -247,7 +267,7 @@ function star(size:number,top=false) {
 }
 export function hang(scene:Scene,uniforms:Uniforms,grove:Grove){
   const rng=random(163);
-  const models=[rose(false),cone(),star(.93),rose(true),star(5.3,true)];
+  const models=[rose(false),cone(),star(.93),rose(true),star(5.3,true),seedpod()];
   const matrices:Matrix4[][]=models.map(()=>[]);
   const add=(type:number,pivot:V,scale:number,angle:number)=>{
     const matrix=new Matrix4().makeRotationY(angle).scale(new V(scale,scale,scale)).setPosition(pivot);
@@ -263,9 +283,20 @@ export function hang(scene:Scene,uniforms:Uniforms,grove:Grove){
     add(Math.floor(rng(0,3)),anchor,width,a+rng(-.47,.47));
     if(order<6)embers.add(anchor.clone().add(new V(0,-width*DROP,0)),width*2.3,pearl,2,.07);
   }
+  const seed=random(714);
+  for(const [i,points] of grove.inside.entries()){
+    if(i>18&&i%4!==0)continue;
+    const point=points[i%3+1];
+    const scale=seed(.87,1.54)*Math.min(1.8,.79+point.y*.012);
+    const type=[5,2,0,1,5,0,2][i%7];
+    add(type,point,scale,Math.atan2(1.8-point.x,13-point.z)+seed(-.43,.43));
+    const p=point.clone().add(new V(0,-scale*DROP,0));
+    embers.add(p,scale*4.1,type===2?glacier:pearl,2.78,.03);
+    if(type===5)embers.add(p.add(new V(0,-scale*1.09,0)),scale*2.16,pearl,5.14,-.5);
+  }
   add(4,new V(0,TOP,0),1,.08);
   const material=new ShaderMaterial({uniforms,vertexShader:vertex,fragmentShader:carved,side:DoubleSide});
-  const names=['Ash rosettes','Gilded cones','Hoarfrost','The rowan reliquary','The North Star'];
+  const names=['Ash rosettes','Gilded cones','Hoarfrost','The rowan reliquary','The North Star','Winter seeds'];
   for(const [j,b] of models.entries()){
     const mesh=new InstancedMesh(b.geometry(),material,matrices[j].length);
     matrices[j].forEach((m,i)=>mesh.setMatrixAt(i,m));

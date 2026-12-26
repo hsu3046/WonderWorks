@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 import {PerspectiveCamera,Vector3 as V} from 'three';
+import {lookout,sights} from './lookout.ts';
+import {distanceAt,Walk,onFoot} from './trail.ts';
 import {clamp,mix,smooth,TOP} from './land.ts';
 
 export const stops=['개울가','뿌리','나무 장식','꼭대기 별','숲 위'] as const;
@@ -43,15 +45,11 @@ export function bridge(from:Pose,to:Pose,u:number):Pose{
   const aperture=mix(from.aperture,to.aperture,k)*(1-lift);
   return pose(eye,subject,mix(from.wide,to.wide,k),aperture,mix(from.focus,to.focus,k));
 }
-// The longer live journey has room for a breath at each stop. This clock also gives the
-// unsupported-device recording exactly the same sightlines, with shorter rests.
+// The optional flight loops above the walk. The two filmed cuts live in cinema.ts.
 const itinerary=[[0,6],[13,19],[24,32],[43,50],[59,66],[77,80]] as const;
-// Capture the camera move on a shorter itinerary while snow, fireflies, wings and
-// branches still advance by exactly a thirtieth of a second between film frames.
-const reel=[[0,3.2],[6.4,8.5],[10.7,14.1],[18.4,20.92],[24.3,26.1],[29.75,30]] as const;
 export const duration=80;
-export function journey(t:number,feature:V,aspect:number,short=false){
-  const stopsAt=short?reel:itinerary,span=short?30:duration;
+export function journey(t:number,feature:V,aspect:number){
+  const stopsAt=itinerary,span=duration;
   const elapsed=((t%span)+span)%span;
   const phase=elapsed*Math.PI*2/span;
   // Periodic sway and pullback are continuous across the loop, including their velocity.
@@ -66,7 +64,10 @@ export function journey(t:number,feature:V,aspect:number,short=false){
 }
 
 export class View {
-  readonly camera=new PerspectiveCamera(54,1,.23,1650);
+  readonly camera=new PerspectiveCamera(54,1,.11,1650);
+  readonly walk=new Walk();
+  walking=true;
+  sight=-1;
   place=0;
   private current:Pose;
   private start?:Pose;
@@ -81,7 +82,7 @@ export class View {
   readonly feature:V;
   constructor(feature:V){
     this.feature=feature;
-    this.current=frame(0,feature,0,1);
+    this.current=onFoot(0,1);
     this.camera.rotation.order='YXZ';
     this.camera.layers.enable(1);
   }
@@ -89,7 +90,29 @@ export class View {
   get moving(){return !!this.start||Math.abs(this.desired.yaw-this.yaw)+Math.abs(this.desired.pitch-this.pitch)+Math.abs(this.desired.zoom-this.zoom)>.0001}
   get focus(){return [this.current.focus,this.current.aperture] as const}
   size(aspect:number){this.camera.aspect=aspect}
+  observe(i:number){
+    const index=(i+sights.length)%sights.length;
+    this.enter(distanceAt(sights[index].z));
+    this.sight=index;
+  }
+  enter(distance=this.walk.distance,play=false){
+    this.sight=-1;this.walking=true;
+    this.route=undefined;this.manual=undefined;this.start=undefined;
+    this.walk.seek(distance);
+    if(play)this.walk.resume();
+    this.clear();
+  }
+  resume(){
+    if(!this.walking||this.sight>=0)this.enter();
+    this.walk.resume();
+    // Take the shorter path home after a full turn at the foot of the tree.
+    this.yaw=Math.atan2(Math.sin(this.yaw),Math.cos(this.yaw));
+    this.desired={yaw:0,pitch:0,zoom:1};
+  }
   go(place:number,t:number,instant=false){
+    // Crossing from the footpath to a high lookout would cut straight through the limbs.
+    this.sight=-1;
+    if(this.walking){instant=true;this.walk.halt();this.walking=false}
     const target=frame(place,this.feature,t,this.camera.aspect);
     this.place=place;
     this.start=instant?undefined:this.current;
@@ -114,12 +137,20 @@ export class View {
     this.start=undefined;this.route=undefined;
   }
   turn(x:number,y:number){
+    if(this.walking){
+      this.walk.halt();
+      this.desired.yaw+=x;
+      const d=this.current.subject.clone().sub(this.current.eye);
+      const base=Math.atan2(d.y,Math.hypot(d.x,d.z));
+      this.desired.pitch=clamp(this.desired.pitch+y,-1.51-base,1.545-base);
+      return;
+    }
     this.stay();
     this.desired.yaw=clamp(this.desired.yaw+x,-.89,.89);
     this.desired.pitch=clamp(this.desired.pitch+y,-.63,.68);
   }
   scale(n:number){
-    this.stay();
+    if(this.walking)this.walk.halt();else this.stay();
     this.desired.zoom=clamp(this.desired.zoom*n,.79,2.57);
   }
   update(t:number,dt:number,reduced:boolean,shot?:Pose){
@@ -134,6 +165,7 @@ export class View {
       if(u>=1)this.start=undefined;
       else target=bridge(this.start,target,u);
     }
+    if(this.walking&&!shot)target=this.sight<0?this.walk.advance(dt,reduced,camera.aspect):lookout(this.sight,camera.aspect,t);
     this.current=shot??target;
     const {eye,subject,wide}=this.current;
     const follow=reduced||dt===0?1:1-Math.exp(-dt*9.5);
@@ -141,11 +173,11 @@ export class View {
     this.pitch=mix(this.pitch,this.desired.pitch,follow);
     this.zoom=mix(this.zoom,this.desired.zoom,follow);
     // Move the eye a little as well as rotating it. This produces real parallax at the stream.
-    const orbit=this.yaw*clamp(6/eye.distanceTo(subject),.012,.62);
+    const orbit=this.walking?0:this.yaw*clamp(6/eye.distanceTo(subject),.012,.62);
     camera.position.copy(eye).sub(subject).applyAxisAngle(AXIS,orbit).add(subject);
     camera.lookAt(subject);
-    camera.rotation.y+=this.yaw*.56;
-    camera.rotation.x=clamp(camera.rotation.x+this.pitch,-1.43,1.43);
+    camera.rotation.y+=this.yaw*(this.walking?1:.56);
+    camera.rotation.x=clamp(camera.rotation.x+this.pitch,-1.51,1.545);
     camera.fov=wide;camera.zoom=this.zoom;
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();

@@ -10,7 +10,7 @@ const wet=fragment+/* glsl */`
 void main(){
   if(uCasting){gl_FragColor=vec4(0.);return;}
   vec3 n=normalize(vN),v=normalize(cameraPosition-vP);
-  float rim=pow(1.-abs(dot(n,v)),2.4);
+  float rim=pow(max(0.,1.-abs(dot(n,v))),2.4);
   float resinGlow=.68*resin(vP)+.76*pulse(vP);
   float sun=moonlight(vP+n*.08);
   float d=windNoise(vP.xz*5.+vP.y*13.);

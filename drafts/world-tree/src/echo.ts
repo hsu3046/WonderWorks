@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 import {AdditiveBlending,BufferGeometry,Float32BufferAttribute,Points,ShaderMaterial,type Scene,type PerspectiveCamera} from 'three';
+import {creatures} from './habitat';
 import {V,type Uniforms} from './model';
 import {air} from './light';
 import {random,TAU,TOP} from './land';
@@ -8,7 +9,7 @@ import type {Grove} from './forest';
 // Project real bough sockets, avoiding a raycast against millions of moving needles.
 // A press between them still elicits a local answer in the plane of the closest roost.
 export function makePick(grove:Grove,feature:V) {
-  const sockets=[feature,new V(0,TOP,0),new V(0,9,8),new V(-1,6,33),new V(7,4,165),
+  const sockets=[...creatures.map(({p,size})=>p.clone().add(new V(0,size*.52,0))),feature,new V(0,TOP,0),new V(0,9,8),new V(-1,6,33),new V(7,4,165),
     new V(-12.8,3,159),new V(0,0,159),...grove.layers.flat().map(l=>l.anchor)];
   const clip=new V();
   return (x:number,y:number,camera:PerspectiveCamera) => {

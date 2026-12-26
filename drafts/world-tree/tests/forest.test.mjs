@@ -27,9 +27,9 @@ test('the seed, banks, snowshed and crown are deterministic',()=>{
   assert.ok(TOP>TREE);
 });
 test('all camera routes clear the terrain and remain continuous, including the loop seam',()=>{
-  for(const aspect of aspects)for(const short of [false,true]){
-    const span=short?30:duration;
-    const sample=t=>journey(t,feature,aspect,short);
+  for(const aspect of aspects){
+    const span=duration;
+    const sample=t=>journey(t,feature,aspect);
     let last=sample(0).pose;
     const seen=new Set();
     for(let f=0;f<=30*span;f++){
@@ -38,7 +38,7 @@ test('all camera routes clear the terrain and remain continuous, including the l
       seen.add(place);
       assert.ok(eye.y>ground(eye.x,eye.z)+.8,'terrain at '+f/30);
       assert.ok(eye.distanceTo(subject)>7);
-      assert.ok(eye.distanceTo(last.eye)<(short?3.7:1.9),'step at '+f/30);
+      assert.ok(eye.distanceTo(last.eye)<1.9,'step at '+f/30);
       assert.ok(wide>=45&&wide<=95&&focus>8&&aperture>=0&&aperture<=1);
       last=pose;
     }
@@ -97,4 +97,24 @@ test('the five ambience layers track altitude and a single input sounds once',()
   for(let f=0;f<2400;f++){
     mixer.play({wind:r(0,5.3),high:r(),water:r(),branch:r(),calls:4+Math.floor(f/73),side:r(-1,1)});
   }
+});
+
+test('snow steps alternate, and only changes of wingbeat trigger flutter',()=>{
+  const recorder=listen(compose);
+  const state={wind:1.7,high:0,water:0,branch:0,calls:0,side:0,footfalls:0,flutter:0,beat:0,perched:0,from:.32};
+  // Match grove.hear(), which returns a new snapshot for each mixer update.
+  const emit=()=>recorder.play({...state},0);
+  assert.deepEqual(emit(),[]);
+  for(let i=1;i<=4;i++){
+    state.footfalls=i;
+    const hits=emit();
+    assert.equal(hits.length,10);
+    assert.ok(hits.every(h=>h.kind==='burst'&&Math.sign(h.pan)===(i%2?1:-1)));
+    assert.deepEqual(emit(),[]);
+  }
+  state.flutter=.71;state.beat++;
+  const wing=emit();
+  assert.equal(wing.length,2);
+  assert.ok(wing.every(h=>h.pan===state.from&&h.kind==='burst'));
+  assert.deepEqual(emit(),[]);
 });

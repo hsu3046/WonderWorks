@@ -1,21 +1,53 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 import {Box3,BufferGeometry, Float32BufferAttribute, Frustum, HalfFloatType, Matrix4, PerspectiveCamera, PlaneGeometry,
   Scene, WebGLRenderTarget, type WebGLRenderer} from 'three';
-import {anchors,bank,centre,ground,halfWidth,noise,random,riverHeight} from './land';
+import {anchors,deerSites,bank,centre,ground,halfWidth,noise,random,riverHeight,verge,trailX} from './land';
 import {Batch,V,offset,surface,type Uniforms} from './model';
 import {air,fragment,plain} from './light';
+import {tracks,shelters,wildlifeSpace} from './habitat';
+import {veil} from './nursery';
 import {Sprays} from './sprays';
 import type {Pool} from './glade';
 
 const powder=fragment+/* glsl */`
+// At 1.65 m, single shadow texels on the snow can cover a palm. Reconstruct a
+// continuous tent over the comparisons, preserving the larger moonlit clearings.
+float sifted(vec3 p){
+  vec3 q=(uLight*vec4(p,1.)).xyz*.5+.5;
+  vec2 size=vec2(textureSize(uShadow,0)),uv=q.xy*size-.5;
+  float sum=0.;
+  for(int y=-1;y<=2;y++)for(int x=-1;x<=2;x++){
+    vec2 tap=floor(uv)+vec2(float(x),float(y));
+    vec2 weight=2.-abs(uv-tap);
+    float blocker=texture2D(uShadow,(tap+.5)/size).r;
+    sum+=weight.x*weight.y*smoothstep(q.z-.00118,q.z-.00038,blocker);
+  }
+  return mix(.185+.815*sum/16.,1.,smoothstep(.455,.499,max(abs(q.x-.5),abs(q.y-.5))));
+}
 // Two narrow hollows in a soft rim. A walking hart sets alternate hooves to either
 // side of a winding track. Its trail stops at the feet, before the untouched glade.
+// One fox padded across the bend. Vary the line, gait and heel rotation together.
+float paw(vec2 p){
+  if(p.y<215.46||p.y>226.2)return 0.;
+  float t=(p.y-215.31)*2.63,id=floor(t),z=(id+.5)/2.63;
+  float salt=windHash(vec2(.9,id));
+  float x=21.37+.42*z+1.48*sin(z*.245)+.121*(mod(id,2.)-.5)+.094*(salt-.5);
+  vec2 q=vec2(p.x-x-.053*(salt-.5),(fract(t)-.5)*.38-.155*(salt-.5));
+  float angle=atan(.42+.36*cos(.245*z))+.19*(salt-.5);
+  q=mat2(cos(angle),sin(angle),-sin(angle),cos(angle))*q;
+  q*=12.3+3.71*salt;
+  float heel=length((q-vec2(.0,.23))*vec2(1.62,2.07));
+  vec2 toes=vec2(abs(q.x),q.y);
+  float pad=min(length((toes-vec2(.171,-.446))*vec2(5.4,3.85)),length((toes-vec2(.501,-.247))*vec2(5.8,4.15)));
+  float border=length(q*vec2(1.24,.99));
+  return .48*(1.-smoothstep(.74,1.26,min(heel,pad)))+.16*(1.-smoothstep(.69,1.1,border))-.18*exp(-44.*sq(border-1.13));
+}
 float prints(vec2 p){
   float along=p.y-33.;
   if(along<.4||along>13.)return 0.;
   float id=floor(along*1.88),d=(id+.5)/1.88;
   float a=windHash(vec2(id,71.));
-  float x=-1.3-1.84*sin(d*.51)+.39*d-.21+(mod(id,2.)-.5)*.38;
+  float x=-1.55-1.84*sin(d*.51)+.39*d-.21+(mod(id,2.)-.5)*.38;
   vec2 v=vec2(p.x-x-.14*(a-.5),along-d-.095*(a-.5));
   float yaw=atan(.39-.94*cos(d*.51))+.12*(a-.5);
   v=mat2(cos(yaw),sin(yaw),-sin(yaw),cos(yaw))*v;
@@ -29,18 +61,39 @@ void main(){
   vec3 bump=texture2D(tStoneN,uv).xzy*2.-1.;
   vec3 small=texture2D(tBarkN,uv*1.8).xzy*2.-1.;
   vec3 n=normalize(vN+bump*.105+small*.069);
-  float sun=moonlight(vP+n*.12);
+  float sun=sifted(vP+n*.11);
   float occlusion=vTint.y;
   vec3 c=snowLight(vP,n,sun,1.)*occlusion;
-  float glitter=windHash(floor(vP.xz*35.));
+  vec2 granule=vP.xz*73.;
+  float glitter=windHash(floor(granule));
+  glitter*=.69+.31*exp(-24.*dot(fract(granule)-.5,fract(granule)-.5));
   c+=silver*(smoothstep(.965,1.,glitter)*.27*sun*(1.-smoothstep(22.,52.,length(vP-cameraPosition))));
   float gap=windNoise(uv*.76);
   c*=.91+.14*gap;
+  // The hard crust is slightly bluer than the fleece on the lip of the path.
+  float walk=abs(vTint.x+.49*(windNoise(vP.xz*1.6)-.5)+.14*small.x);
+  float path=1.-smoothstep(.52,.97+.3*gap,walk);
+  c*=mix(vec3(1.),vec3(.72,.82,.924),path*(.36+.64*windNoise(uv*4.6)));
+  c+=exp(-sq((walk-1.08-.23*gap)*3.))*vec3(.005,.009,.014)*occlusion*gap;
   float bank=smoothstep(-.09,.7,vP.y+small.x*.095);
   c=mix(c*vec3(.22,.38,.49),c,bank);
   c+=gold*exp(-.00088*dot(vP.xz,vP.xz))*.092*occlusion;
   c+=mix(gold,ice,step(.0,vTint.z))*(1.-exp(-abs(vTint.z)))*(.091+.054*gap);
+  c*=1.-paw(vP.xz+small.xz*.006);
   if(abs(vP.x)<8.)c*=1.-.54*prints(vP.xz+small.xz*.014);
+  // Fine contact ellipses survive close, low-angle views where the terrain grid is too coarse.
+  if(abs(vTint.x)<5.){
+    ${tracks.map(({p,size,yaw,name})=>{
+      const f=(n:number)=>n.toFixed(5);
+      const sin=f(Math.sin(yaw)),cos=f(Math.cos(yaw));
+      return `{
+        vec2 q=mat2(${cos},${sin},${f(-Math.sin(yaw))},${cos})*(vP.xz-vec2(${f(p.x)},${f(p.z)}))/${f(size)};
+        vec2 d=q*vec2(2.91,2.64);
+        c*=1.-.71*exp(-dot(d,d));
+        ${name==='fox'?'q+=vec2(.36,-.21);c*=1.-.58*exp(-23.*dot(q,q));':''}
+      }`;
+    }).join('\n')}
+  }
   gl_FragColor=vec4(fog(c,vP),1.);
 }`;
 const granite=fragment+/* glsl */`
@@ -73,7 +126,10 @@ export function valley(scene:Scene,uniforms:Uniforms,pools:Pool[]) {
   const stone=new Batch(),sprigs=new Sprays();
   const rnd=random(2746);
   const shade:{x:number;z:number;r:number}[]=[...anchors.map(({x,z})=>({x,z,r:x===0?24:8}))];
-  for(const [x,z,size] of [[8.17,165.85,.92],[-1.3,33,1.22]]) {
+  for(const [x,z,,r] of veil)shade.push({x,z,r:r*1.92});
+  for(const {trunk:{x,z}} of shelters)shade.push({x,z,r:1.18});
+  for(const {p:{x,z},size} of tracks)shade.push({x,z,r:size*.58});
+  for(const [x,z,,size] of deerSites) {
     shade.push({x,z,r:.87*size});
     for(const side of [-1,1])shade.push({x:x+side*.54*size,z:z-side*.31*size,r:.36*size});
   }
@@ -86,6 +142,8 @@ export function valley(scene:Scene,uniforms:Uniforms,pools:Pool[]) {
     // Preserve a clear flight corridor at the spring. Sample all dimensions before culling,
     // otherwise removing one stone changes the positions of every later one.
     if(z>43&&z<59&&Math.abs(x)-w<3.7&&y+h>2.2) continue;
+    if(wildlifeSpace(x,z,w*1.51))continue;
+    if([z-d,z-.5*d,z,z+.5*d,z+d].some(at=>verge(x,at)<1.68+1.34*w))continue;
     stone.ellipsoid(new V(x,y,z),new V(w,h,d),[tint,1,1],w>1?12:7,w>1?9:5,n=>
       1+.16*noise(n.x*2+v,n.z*2+n.y)+.21*Math.sin(n.y*3.8+v)*Math.sin(n.x*3.1+v));
     if(w>1)shade.push({x,z,r:w*1.42});
@@ -94,11 +152,19 @@ export function valley(scene:Scene,uniforms:Uniforms,pools:Pool[]) {
     const z=rnd(40,202),x=(i%2===0?-1:1)*rnd(1,48);
     if(bank(x,z)<.3) continue;
     const h=rnd(.23,1.18);
+    if(verge(x,z)<1.1+h*.65||wildlifeSpace(x,z,h*.54))continue;
     const foot=new V(x,ground(x,z)-.16*h,z);
     for(let j=0;j<3;j++)sprigs.upright(foot,h,h*1.5,i+j*1.047,4+i%2,.81,.09);
     if(i%5===0)for(let j=0;j<2;j++)sprigs.upright(offset(foot,j,.24),h*1.18,h,i+j*1.55,6,.66);
   }
-  const xs=coordinate(-510,510,-38,38), zs=coordinate(-516,413,3,208);
+  const grass=random(823);
+  for(let k=0;k<580;k++){
+    const z=grass(27,230),sign=k%2===0?-1:1,h=grass(.19,.72),x=trailX(z)+sign*grass(1.32+h*.7,4.2);
+    if(bank(x,z)<.6||wildlifeSpace(x,z,h*.47))continue;
+    const v=new V(x,ground(x,z)-h*.14,z);
+    for(let i=0;i<3;i++)sprigs.upright(v,h,h*grass(.88,1.55),z+i*1.047,4+(k%3===0?2:k%2),.88,.07);
+  }
+  const xs=coordinate(-510,510,-38,38), zs=coordinate(-516,413,0,244);
   const geometry=new BufferGeometry(), positions:number[]=[], index:number[]=[], tint:number[]=[];
   // Contact shadows are accumulated once on the heightfield, including under exposed roots.
   const ao=new Float32Array(xs.length*zs.length).fill(1);
@@ -124,7 +190,7 @@ export function valley(scene:Scene,uniforms:Uniforms,pools:Pool[]) {
   for(let j=0;j<zs.length;j++)for(let i=0;i<xs.length;i++){
     const k=i+j*xs.length,x=xs[i],z=zs[j];
     positions.push(x,ground(x,z),z);
-    tint.push(bank(x,z),ao[k],bounce[k]);
+    tint.push(z>=10&&z<265?x-trailX(z):100,ao[k],bounce[k]);
     if(i&&j)index.push(k-xs.length-1,k-1,k,k-xs.length-1,k,k-xs.length);
   }
   geometry.setAttribute('position',new Float32BufferAttribute(positions,3));
@@ -174,7 +240,10 @@ export function creek(scene:Scene,uniforms:Uniforms,floor:ReturnType<typeof vall
     update(renderer:WebGLRenderer,camera:PerspectiveCamera,time:number,force=false){
       const height=camera.position.y;
       frustum.setFromProjectionMatrix(matrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
-      water.visible=frustum.intersectsBox(bounds);
+      // With this roll-free camera the lower screen edge has a single pitch.
+      // When even that edge is above the horizon the coarse AABB may give a
+      // false positive, especially in a narrow lens aimed up at a bird.
+      water.visible=camera.rotation.x<camera.getEffectiveFOV()*Math.PI/360&&frustum.intersectsBox(bounds);
       if(!water.visible){last=-10;return}
       const step=height>45?.5:.11;
       if(!force && time>=last&&time-last<step) return;

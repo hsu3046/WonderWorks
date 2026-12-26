@@ -4,7 +4,7 @@
 import {BufferGeometry,Float32BufferAttribute,Points,Scene,ShaderMaterial} from 'three';
 import {Batch,V,spline,surface,type Tint,type Uniforms} from './model';
 import {air,fragment} from './light';
-import {ground,mix,random} from './land';
+import {deerSites,ground,mix,random} from './land';
 
 const moving=air+/* glsl */`
 attribute vec3 tint;
@@ -33,7 +33,7 @@ void main(){
   if(uCasting){gl_FragColor=vec4(0.);return;}
   vec3 n=normalize(vN), v=normalize(cameraPosition-vP);
   float grain=windNoise(vec2(vP.x*108.+vP.z*110.,vP.y*47.));
-  float soft=pow(1.-abs(dot(n,v)),2.);
+  float soft=pow(max(0.,1.-abs(dot(n,v))),2.);
   float sun=max(dot(n,normalize(vec3(-.3,.8,.45))),0.);
   vec3 pelt=mix(vec3(.124,.083,.052),vec3(.79,.75,.65),vTint.x)*(.76+grain*.41);
   vec3 c=pelt*(vec3(.064,.117,.19)+silver*sun*.32+.22*gold*max(n.y,0.));
@@ -142,9 +142,9 @@ function breath(uniforms:Uniforms) {
 }
 
 export function guardians(scene:Scene,uniforms:Uniforms) {
-  for(const [x,z,turn,size,white] of [[8.17,165.85,2.58,.92,0],[-1.3,33,.66,1.22,1]]){
+  for(const [x,z,turn,size,white] of deerSites){
     const mesh=surface(scene,'Winter hart',stag(!!white),uniforms,moving,fur);
-    mesh.position.set(x,ground(x,z)-.136,z);
+    mesh.position.set(x,ground(x,z)-.012,z);
     mesh.rotation.y=turn;
     mesh.scale.setScalar(size);
     mesh.add(breath(uniforms));

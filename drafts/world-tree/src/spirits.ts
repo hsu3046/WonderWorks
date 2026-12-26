@@ -37,7 +37,7 @@ varying vec3 vP,vN,vTint;
 varying vec2 st;
 void main(){
   vec3 v=normalize(cameraPosition-vP),n=normalize(vN);
-  float edge=pow(1.-abs(dot(n,v)),2.);
+  float edge=pow(max(0.,1.-abs(dot(n,v))),2.);
   vec3 pigment=vTint.z<.5?vec3(.86,.61,.21):vTint.z<1.5?vec3(.2,.94,.61):vec3(.21,.69,1.);
   float flash=pulse(vP);
   if(vTint.x>1.5){
@@ -134,7 +134,7 @@ export function spirits(scene:Scene,uniforms:Uniforms,feature:V) {
   add(new V(7.04,6.37,155),2.71,.81,.89);
   add(new V(-5.5,TOP+.24,1.76),2.82,1.24,1.05);
   add(new V(6.15,TOP-.74,2.34),2.37,1.4,.95);
-  for(let i=0;i<36;i++){
+  for(let i=0;i<7;i++){
     const h=rng(19,148), a=rng(-1.62,1.62);
     add(polar(a,crown(h)+rng(2.,12.),h),rng(3.1,8.9),rng(1.4,2.42),rng(.43,.82));
   }

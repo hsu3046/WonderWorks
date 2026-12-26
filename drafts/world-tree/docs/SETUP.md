@@ -31,13 +31,33 @@ npm run portable
 
 ```sh
 npm run check:browser -- http://127.0.0.1:4209/ /tmp/world-tree-browser
+node scripts/check-clearance.mjs http://127.0.0.1:4209/
 node scripts/profile.mjs http://127.0.0.1:4209/
 node scripts/check-film.mjs public
 ```
 
-새 영상을 촬영하려면 별도의 빈 경로를 지정한다. 아래 명령은 현재 재생본을 교체하지 않는다. 검수 후 선택한 `world-tree.jpg`와 `world-tree.mp4`만 `public/`으로 복사한다.
+`check-clearance.mjs`는 개발 서버에서만 형상에 접근한다. 오프라인 검사는 `check-browser.mjs`의 첫 인수에 `file:///절대경로/The-World-Tree.html`을 지정한다. 실시간 감상 모드에서 외부 HTTP 요청이 있으면 실패한다.
+
+## 영상 촬영
+
+새 영상을 촬영하려면 아직 존재하지 않는 출력 경로를 지정한다. 아래 명령은 현재 재생본을 교체하지 않는다. 검수 후 선택한 `world-tree.jpg`와 `world-tree.mp4`만 `public/`으로 복사한다.
 
 ```sh
 node scripts/record.mjs http://127.0.0.1:4209/ /tmp/world-tree-film
 node scripts/check-film.mjs /tmp/world-tree-film --master
+node scripts/record-walk.mjs http://127.0.0.1:4209/ /tmp/world-tree-walk
+node scripts/check-film.mjs /tmp/world-tree-walk --walk
 ```
+
+첫 두 명령은 30초 미리보기와 고화질 편집본을 만든 뒤 검사한다. 다음 두 명령은 1920×1080, 30fps의 연속 보행 영상과 현장 효과음을 만들고, 4,200프레임과 스테레오 소리를 디코딩한다. 보행 원본 `walk.mp4`와 청취 위치별 사건 목록 `ears.json`을 보관하면 `node scripts/render-effects.mjs /tmp/world-tree-walk`로 소리만 다시 만들 수 있다. 이 명령은 해당 출력 폴더의 합성 음원과 최종 영상만 새로 쓴다. 이 제작 도구는 Node.js의 `stripTypeScriptTypes`를 사용하므로 Node 24 환경에서 실험적 기능이라는 안내가 보일 수 있다.
+
+## 동물 원본으로부터 웹용 파일 만들기
+
+작품에 포함된 웹용 파일만으로 일반 빌드가 가능하다. 별도 원본 GLB 묶음은 형상과 질감 변환을 다시 할 때 사용한다. `owl.glb`, `fox.glb`, `hare.glb`, `squirrel.glb`와 `generation.json`이 들어 있다.
+
+```sh
+node scripts/bake-wildlife.mjs /path/to/The-World-Tree-wildlife-GLB
+npm test
+```
+
+이 명령은 로컬 `cwebp`를 사용한다. 네 모델의 메시, 색상과 법선 지도를 `public/animals/`에 다시 쓴다. 별도 생성 서비스나 인증 정보가 필요하지 않다.

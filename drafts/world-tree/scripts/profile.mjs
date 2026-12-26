@@ -54,7 +54,10 @@ try{
     });
     console.log(stage,res);
   }
-  await record('creek',3600);
+  await record('woodland walk',3600);
+  await page.keyboard.press('b');await wait(180);await record('wildlife',2100);
+  await page.keyboard.press('End');await wait(180);await record('looking up',2200);
+  await page.keyboard.press('1');await wait(270);await record('creek',2400);
   await page.keyboard.press('3');await record('approach',3700);
   await record('rowan',2900);
   await page.keyboard.press('Space');await wait(180);await record('paused',740);

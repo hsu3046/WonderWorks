@@ -1,0 +1,62 @@
+// SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc. (https://www.aib.vote)
+import {Vector3 as V} from 'three';
+import {denSites,ground,trailX} from './land.ts';
+
+// The contact point is shared by claw, snow ridge, twig and the endpoints of flights.
+function roost(z:number,offset:number,rise:number,length:number,radius:number,reach:number){
+  const x=trailX(z)+offset,s=Math.sign(offset);
+  const p=new V(x,ground(x,z)+rise,z);
+  const trunk=new V(x+s*length,0,z+reach);
+  trunk.y=ground(trunk.x,trunk.z);
+  return {p,trunk,radius,s};
+}
+export const eyries={
+  sentinel:roost(219.93,2.46,1.51,3.26,.16,-1.32),
+  pinecone:roost(208.7,2.63,1.29,2.84,.126,-1.8),
+  alder:roost(200.8,-2.42,2.42,2.41,.084,-.71),
+  bend:roost(175.6,3.44,2.94,3.58,.101,-1.11),
+  larch:roost(151.3,2.75,2.01,3.36,.092,-.83),
+  spruce:roost(127.6,2.29,1.27,3.9,.132,-.64),
+  hazel:roost(106.72,3.8,2.28,3.9,.106,.84),
+  nest:roost(86.87,3.14,2.73,4.03,.19,-.35),
+  rowan:roost(69.91,-3.67,1.91,3.11,.077,-1.53),
+  cedar:roost(56.1,2.71,1.66,2.94,.119,-1.46),
+};
+export type Eyrie=typeof eyries.sentinel;
+
+const at=(index:number)=>{
+  const [z,dx]=denSites[index];
+  const x=trailX(z)+dx;
+  return new V(x,ground(x,z),z);
+};
+export const creatures=[
+  {name:'owl',p:eyries.sentinel.p,yaw:-.59,size:.813},
+  {name:'owl',p:eyries.nest.p,yaw:-1.53,size:.75},
+  {name:'fox',p:at(0),yaw:-.28,size:.87},
+  {name:'fox',p:at(1),yaw:-1.38,size:.815},
+  {name:'hare',p:at(2),yaw:-.93,size:.56},
+  {name:'hare',p:at(3),yaw:-1.71,size:.51},
+  {name:'hare',p:at(4),yaw:.66,size:.58},
+  {name:'hare',p:at(5),yaw:-.62,size:.604},
+  {name:'hare',p:at(6),yaw:-2.37,size:.445},
+  {name:'squirrel',p:eyries.pinecone.p,yaw:2.53,size:.48},
+  {name:'squirrel',p:eyries.spruce.p,yaw:2.14,size:.49},
+  {name:'squirrel',p:eyries.cedar.p,yaw:2.48,size:.46},
+] as const;
+export const shelters=Object.values(eyries);
+// A second fork for smaller visitors, clear of the owl and the squirrel.
+export function sideTwig({p,s,radius}:Eyrie){
+  const q=p.clone().add(new V(s*1.17,.32+radius,.69));
+  return q;
+}
+export function upperTwig({p,s}:Eyrie){
+  return p.clone().add(new V(s*1.72,.86,-.46));
+}
+export const residents=[
+  {kind:'bullfinch',p:upperTwig(eyries.larch),size:.226,yaw:-1.18},
+  {kind:'waxwing',p:upperTwig(eyries.larch).add(new V(-.373,.029,-.02)),size:.25,yaw:.28},
+  {kind:'raven',p:upperTwig(eyries.rowan),size:.61,yaw:.11},
+] as const;
+export const tracks=creatures.filter(a=>a.name==='fox'||a.name==='hare');
+export const wildlifeSpace=(x:number,z:number,r:number)=>
+  creatures.some(a=>Math.hypot(a.p.x-x,a.p.z-z)<r+a.size*1.12+.52);

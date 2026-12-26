@@ -30,6 +30,11 @@ for(const name of (await readdir(file('assets'))).filter(n=>n.endsWith('.webp'))
   resources.push('<script type="application/octet-stream" id="map-'+name+'">'+encoded+'</script>');
 }
 assert.equal(resources.length,7,'Expected the complete texture set');
+for(const species of ['owl','fox','hare','squirrel'])for(const suffix of ['.bin','.webp','-n.webp']){
+  const filename=species+suffix;
+  const encoded=await uri('animals/'+filename,suffix==='.bin'?'application/octet-stream':'image/webp');
+  resources.push('<script type="application/octet-stream" id="animal-'+filename+'">'+encoded+'</script>');
+}
 for(const name of ['../SOURCE_NOTICE.md','../LICENSE','THREE-LICENSE.txt']){
   const notice=(await text(name)).replaceAll('&','&amp;').replaceAll('<','&lt;');
   resources.push('<template data-notice="'+name.split('/').at(-1)+'">'+notice+'</template>');

@@ -86,6 +86,7 @@ async function live(){
   await p.mouse.click(590,366);await wait(130);
   console.log('Ambient peak',level,'after tap',await state());
   await key('Enter');await wait(970);
+  await p.click('#mode');
   await p.click('[data-view="3"]');await key('Space');
   assert.ok(await pressed('#pause'));assert.ok(await pressed('[data-view="3"]'));
   await running(false);
@@ -113,7 +114,7 @@ async function live(){
     await key(String(i));assert.ok(await pressed('[data-view="'+i+'"]'));
     await wait(150);await capture('view'+i);
   }
-  await key('r');assert.ok(await pressed('[data-view="1"]'));
+  await key('r');assert.equal(await p.$eval('#distance',el=>el.valueAsNumber),0);
   assert.equal(await p.evaluate(()=>document.querySelector('canvas').getContext('webgl2').getError()),0);
   if(await p.evaluate(()=>document.fullscreenEnabled)){
     await key('f');await p.waitForFunction(()=>!!document.fullscreenElement,{timeout:4000});
@@ -131,6 +132,13 @@ async function handheld(){
   const {page:p,finish,pressed,capture,running}=await load({mobile:true,reduce:true});
   assert.ok(await pressed('#pause'));await running(false);
   await capture('phone');
+  await p.tap('#landing-3');await wait(170);await capture('phone-roots');
+  assert.equal(await p.$eval('#distance',el=>el.valueAsNumber),10000);
+  await p.tap('#landing-0');
+  await p.tap('#watch');assert.ok(await pressed('#watch'));await wait(150);await capture('phone-owl');
+  await p.tap('#next');assert.equal(await p.$eval('#species',el=>el.textContent),'붉은여우');
+  await p.tap('#mode');assert.ok(!await pressed('#watch'));
+  await p.tap('#mode');
   await p.tap('[data-view="3"]');assert.ok(await pressed('[data-view="3"]'));await wait(110);
   await capture('phone-carving');
   const session=await p.createCDPSession();
@@ -153,8 +161,69 @@ async function handheld(){
       return r.left>=0&&r.right<=innerWidth+1&&r.bottom<=innerHeight&&document.documentElement.scrollWidth===innerWidth;
     }));
     await capture('screen-'+width);
+    await p.tap('#mode');await wait(90);
+    assert.ok(await p.evaluate(()=>{
+      const r=document.querySelector('#dock').getBoundingClientRect();
+      return r.left>=0&&r.right<=innerWidth+1&&r.bottom<=innerHeight&&document.documentElement.scrollWidth===innerWidth;
+    }));
+    await capture('walk-'+width);
+    await p.tap('#mode');
   }
   await finish();console.log('OK reduced motion, touch, pinch, guide, tour, rotation & 320px');
+}
+async function walk(){
+  const {page:p,finish,pressed,key,capture,running}=await load();
+  const metres=()=>p.$eval('#distance',el=>el.valueAsNumber);
+  const sight=()=>p.$eval('#species',el=>el.textContent);
+  assert.ok(await pressed('#step'));await wait(400);assert.ok(await metres()>0);
+  await p.mouse.move(422,311);await p.mouse.down();await p.mouse.move(560,425,{steps:6});await p.mouse.up();
+  assert.equal(await pressed('#step'),false);
+  const stopped=await metres();await wait(210);assert.equal(await metres(),stopped);
+  await running(true);
+  await key('r');await p.keyboard.down('w');await wait(670);await p.keyboard.up('w');
+  const at=await metres();assert.ok(at>5);
+  await p.keyboard.down('s');await wait(360);await p.keyboard.up('s');assert.ok(await metres()<at);
+  await p.mouse.wheel({deltaY:428});await wait(460);assert.ok(await metres()>at);
+  await p.click('#landing-1');await capture('clearing');
+  const creek=await metres();assert.ok(creek>1600&&creek<2500);
+  await key('g');await wait(470);assert.ok(await metres()>creek);
+  await key('End');await wait(190);await capture('up');
+  assert.equal(await metres(),10000);assert.equal(await pressed('#step'),false);
+  await key('g');await wait(400);assert.ok(await metres()<110);
+  await key('r');await key('b');assert.equal(await sight(),'눈올빼미');
+  for(let i=0;i<9;i++){
+    await wait(115);await capture('sight-'+i);
+    await key('ArrowRight');
+  }
+  assert.equal(await sight(),'눈올빼미');
+  await p.click('#previous');assert.equal(await sight(),'흰 사슴');
+  const deer=await metres();
+  await key('Escape');assert.equal(await pressed('#watch'),false);
+  assert.equal(await metres(),deer);
+  await key('3');await key('g');await wait(300);assert.ok(await metres()>deer);
+  await key('Space');await running(false);
+  await p.$eval('#distance',el=>{el.value='5123';el.dispatchEvent(new Event('input',{bubbles:true}))});
+  assert.equal(await metres(),5123);
+  await p.click('#step');await running(true);assert.ok(await metres()>5123);
+  await finish();
+  console.log('OK walk, pause, free look, manual movement, 9 wildlife viewpoints, slide, skip and resume');
+}
+async function zenith(){
+  const page=await b.newPage(),errors=monitor(page);
+  if(offline)await page.setOfflineMode(true);
+  await page.setViewport({width:707,height:441});
+  await page.goto(url+'?still',{waitUntil:'domcontentloaded',timeout:60000});
+  await page.waitForFunction(()=>window.draw,{timeout:45000});
+  const bad=await page.evaluate(()=>{
+    const ctx=document.createElement('canvas').getContext('2d');
+    window.draw(132.031,130);
+    ctx.drawImage(document.querySelector('canvas'),270,50,160,160,0,0,160,160);
+    const rgba=ctx.getImageData(5,5,150,140).data;
+    return rgba.filter((v,i)=>i%4===0&&v<5&&rgba[i+1]<10&&rgba[i+2]<18).length;
+  });
+  await page.close();assert.deepEqual(errors,[]);
+  assert.ok(bad<500,'non-finite bloom near zenith, dark pixels '+bad);
+  console.log('OK 707 × 441 zenith, dark pixels',bad);
 }
 async function noscript(){
   const {page:p,finish,capture}=await load({js:false});
@@ -211,6 +280,7 @@ async function playback(mode){
   await finish();console.log('OK recording',mode||'after context loss',video);
 }
 try{
+  if(['all','walk','ui'].includes(scope)){await walk();await zenith()}
   if(['all','live','ui'].includes(scope))await live();
   if(['all','mobile','ui'].includes(scope))await handheld();
   if(['all','fallback'].includes(scope)){await playback('?renderer=recording');await playback('')}

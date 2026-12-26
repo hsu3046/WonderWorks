@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#061221">
-<meta name="description" content="북쪽 숲에 첫별이 내리는 밤. 개울을 따라 154미터 높이의 세계수와 날개 달린 숲의 정령들을 만나 보세요.">
+<meta name="description" content="북쪽 숲에 첫별이 내리는 밤. 눈올빼미를 따라 깊은 숲을 걸어 154미터 세계수 아래에서 별을 올려다보세요.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23edc789' d='M16 0L19 12L32 16L19 19L16 32L13 19L0 16L13 12Z'/%3E%3C/svg%3E">
 <title>한겨울의 세계수 · The World Tree</title>
 <link rel="stylesheet" href="/src/style.css">
@@ -13,7 +13,7 @@
 </style></noscript>
 </head><body>
 <main>
-  <canvas id="world" tabindex="0" aria-label="한겨울의 세계수. 드래그로 둘러보고 가지를 누르면 빛이 퍼집니다." aria-describedby="keys"></canvas>
+  <canvas id="world" tabindex="0" aria-label="한겨울의 세계수. W와 S로 걷고 드래그로 둘러보세요. 가지를 누르면 빛이 퍼집니다." aria-describedby="keys"></canvas>
   <section id="load" role="status">
     <svg viewBox="0 0 56 56" aria-hidden="true"><path d="m28 1 4 19 12-8-8 12 19 4-19 4 8 12-12-8-4 19-4-19-12 8 8-12-19-4 19-4-8-12 12 8Z"/><circle cx="28" cy="28" r="6"/></svg>
     <span>한겨울의 세계수</span>
@@ -21,6 +21,9 @@
   </section>
   <div id="ui" hidden>
     <div id="tools">
+      <button type="button" id="watch" title="동물 관찰 (B)" aria-label="동물 관찰" aria-pressed="false">
+        <svg viewBox="0 0 24 24"><circle cx="6.4" cy="15" r="4.55"/><circle cx="17.6" cy="15" r="4.55"/><path d="m2.2 13.2 3.2-7.8q2.3-2.2 5.1.4l.5 9m11-1.8-3.3-7.6q-2.3-2.2-5.1.4l-.5 9M11 10h2m-2 3h2"/></svg>
+      </button>
       <button type="button" id="sound" title="숲의 소리 (M)" aria-label="숲의 소리" aria-pressed="false">
         <svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="on" d="M15.3 8.8q3 3.2 0 6.4M18.3 5.9q5.5 6.1 0 12.2"/><path class="off" d="m16 10 5 5m0-5-5 5"/></svg>
       </button>
@@ -35,8 +38,30 @@
       </button>
     </div>
     <div id="dock">
-      <nav id="places" aria-label="카메라 위치"></nav>
-      <button type="button" id="tour" aria-pressed="false" aria-label="자동 비행" title="자동 비행 (T)">
+      <button type="button" id="step" aria-label="걸음 멈추기" title="걸음 멈추기 (G)" aria-pressed="true">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path class="on" d="M8.7 6v12m6.6-12v12" stroke-width="2.7"/>
+          <path class="off" d="m8 5 11 7-11 7Z"/>
+        </svg>
+      </button>
+      <div id="sight" hidden>
+        <button id="previous" type="button" aria-label="이전 동물"><svg viewBox="0 0 24 24"><path d="m14.5 5.5-6.5 6.5 6.5 6.5"/></svg></button>
+        <div aria-live="polite" aria-atomic="true"><small id="which"></small><span id="species"></span></div>
+        <button id="next" type="button" aria-label="다음 동물"><svg viewBox="0 0 24 24"><path d="m9.5 5.5 6.5 6.5L9.5 18.5"/></svg></button>
+      </div>
+      <div id="trail">
+        <nav id="landings" aria-label="숲길 위치"></nav>
+        <input id="distance" type="range" min="0" max="10000" value="0" aria-label="숲길을 따라 이동">
+      </div>
+      <nav id="places" aria-label="카메라 위치" hidden></nav>
+      <button type="button" id="mode" title="다른 시점" aria-label="다른 시점">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path class="walk" d="m1.5 12q10.5-14 21 0-10.5 14-21 0Z"/><circle class="walk" cx="12" cy="12" r="3.15"/>
+          <path class="fly" d="M5 14c-1-4 0-10 3.3-10 3 0 3.2 5.8 1 10Zm1 3h3.8v1.4a1.9 1.9 0 0 1-3.8 0Zm8-7c-1.6-3.6-1-8 2-8s3.7 4.9 2 8Zm-.1 3h3.8v1.4a1.9 1.9 0 0 1-3.8 0Z"/>
+        </svg>
+        <span>다른 시점</span>
+      </button>
+      <button type="button" id="tour" hidden aria-pressed="false" aria-label="자동 비행" title="자동 비행 (T)">
         <svg viewBox="0 0 24 24"><path d="M20 3c-8 1-15 5-13 14 10 0 12-6 13-14ZM4 21l11-12m-5 6h5M10 14v-3"/></svg>
         <span>자동 비행</span>
       </button>
@@ -48,15 +73,19 @@
       <svg viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></svg>
     </button></div>
     <h1 id="title">한겨울의 세계수</h1>
-    <p>개울을 건너면 흰 사슴이 지키는 숲에 닿습니다. 154미터 높이의 나무 위로 올라가 마가목 열매와 얼어붙은 수액 사이를 나는 요정을 찾아보세요.</p>
+    <p>눈올빼미가 지키는 길에서 개울을 따라 걸어 보세요. 흰 사슴을 지나면 154미터 높이의 세계수 바로 아래에 닿습니다.</p>
     <div id="keys">
+      <div><b>숲길 걷기</b><span>W · S 또는 휠, A · D 옆걸음</span></div>
+      <div><b>자동 걷기</b><span>G 걷기 · 멈춤, R 숲 입구</span></div>
+      <div><b>바로 이동</b><span>아래 눈금 · End 올려다보기</span></div>
+      <div><b>동물 관찰</b><span>B · 좌우 화살표, Esc 나가기</span></div>
       <div><b>빛 깨우기</b><span>가지 누르기 · Enter</span></div>
       <div><b>둘러보기</b><span>드래그 · 방향키</span></div>
-      <div><b>확대와 축소</b><span>두 손가락 · 휠 · + / −</span></div>
+      <div><b>확대와 축소</b><span>두 손가락 · + / −</span></div>
       <div><b>시점 이동</b><span>1 – 5 · T 자동 비행</span></div>
       <div><b>재생과 정지</b><span>Space · M 숲의 소리</span></div>
     </div>
-    <button type="button" id="reset">처음 시점으로 돌아가기</button>
+    <button type="button" id="reset">숲 입구에서 다시 걷기</button>
     <footer>© 2026 AIB Inc. · www.aib.vote</footer>
   </dialog>
   <section id="fallback" hidden>

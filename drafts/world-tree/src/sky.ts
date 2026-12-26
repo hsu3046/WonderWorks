@@ -14,8 +14,8 @@ float fbm(vec2 p){
 }
 // Thin folds of ionised air. Successive samples are further up the same curtain.
 // A moving coordinate along the folds gives neighbouring shafts a shared rhythm.
-vec3 aurora(vec3 d){
-  float az=atan(d.x,-d.z), el=asin(d.y);
+vec3 aurora(vec2 uv){
+  float az=uv.x, el=uv.y;
   float t=uTime*.045;
   vec3 sum=vec3(0.);
   for(int i=0;i<14;i++){
@@ -45,11 +45,14 @@ void main(){
   float y=clamp(d.y,0.,1.), t=uTime*.012;
   float glow=max(dot(d,uMoon),0.);
   vec3 c=mix(vec3(.003,.008,.031),vec3(.067,.157,.28),exp(-y*4.7));
-  vec2 uv=vec2(atan(d.x,-d.z),asin(d.y));
+  // A normalized float can overshoot one by an ulp at the zenith. A single
+  // non-finite highlight would contaminate every tap of the three halo levels.
+  float az=dot(d.xz,d.xz)<1e-10?0.:atan(d.x,-d.z);
+  vec2 uv=vec2(az,asin(clamp(d.y,-1.,1.)));
   float smoke=fbm(uv*vec2(3.,5.)+vec2(t,11.));
   c+=vec3(.024,.018,.074)*smoothstep(.31,.81,smoke);
   if(d.y>.1){
-    c+=aurora(d)*smoothstep(.12,.4,y);
+    c+=aurora(uv)*smoothstep(.12,.4,y);
     float points=stars(uv*75.,8.)+stars(uv*129.,20.)*.42;
     c+=vec3(.81,.94,1.)*points*smoothstep(.15,.56,y);
   }

@@ -43,6 +43,29 @@ export function congregation(scene:Scene,uniforms:Uniforms,grove:Grove){
     const y=Math.max(.5,ground(x,z))+rng(1,11);
     light.add(new V(x,y,z),rng(.34,1.9),j%5===0?mint:honey,rng(1.5,4),rng(.24,1.3));
   }
+  // Snow reflects the life inside the crown. Pools of sap draw fireflies towards
+  // the sheltered forks. Broken strand lengths and free drift keep them organic.
+  for(const [i,points] of grove.inside.entries()){
+    for(let j=0;j<5;j++){
+      const a=points[j],b=points[j+1];
+      const count=Math.ceil(a.distanceTo(b)*rng(1.5,3.3)),size=.48+.010*a.y;
+      const dip=rng(.31,2.16);
+      const palette=(i+j*3)%8===1?glacier:(i+j)%3?pearl:honey;
+      for(let k=0;k<count;k++){
+        const f=k/count;
+        const p=a.clone().lerp(b,f);
+        p.y-=.31+dip*Math.sin(f*Math.PI)+rng(-.27,.38);
+        const q=offset(p,rng(0,TAU),rng(.05,.58));
+        light.add(q,size*rng(.81,3.6),palette,rng(2.76,7.5),rng(.04,.36));
+      }
+    }
+  }
+  for(let i=0;i<492;i++){
+    const s=rng(),y=9+137*s,a=s*23.4+(i%2===0?0:Math.PI)+rng(-.7,.7);
+    const r=rng(3.5,7.6)*(1-.65*s);
+    const p=offset(new V(1.8*(1-s),y,13-11.45*s),a,r);
+    light.add(p,rng(.52,2.24)*(.72+s),i%6===0?glacier:pearl,rng(1.68,5.65),rng(.23,.95));
+  }
   const heart=new V(0,TOP,0);
   light.add(heart,37,pearl,7.4,-1);
   light.add(heart,66,honey,1.65,-1);

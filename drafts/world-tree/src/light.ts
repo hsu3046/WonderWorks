@@ -146,7 +146,7 @@ vec3 mapped(vec3 n,vec3 p,vec2 uv, vec3 normalMap, float strength) {
 vec3 snowLight(vec3 p, vec3 n, float sun, float open) {
   vec3 v=normalize(cameraPosition-p);
   float cosine=max(0.,dot(n,uMoon));
-  float rim=pow(1.-abs(dot(n,v)),4.);
+  float rim=pow(max(0.,1.-abs(dot(n,v))),4.);
   float sparkle=pow(max(0.,dot(normalize(v+uMoon),n)),35.);
   vec3 c=vec3(.028,.063,.12)*(.56+.44*n.y)*open;
   c+=vec3(.168,.30,.46)*sun*(cosine*.83+sparkle*.32+.095);

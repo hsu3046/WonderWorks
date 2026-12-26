@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 import {Mesh,Points,Scene,WebGLRenderer,type Material} from 'three';
 import {materials,Light} from './light';
+import {avifauna} from './birds';
+import {loadWildlife,wildlife} from './wildlife';
 import {plantForest} from './forest';
 import {valley,creek} from './valley';
 import {night} from './sky';
@@ -13,13 +15,13 @@ import {guardians} from './hart';
 import {glade} from './glade';
 import {hang} from './carving';
 import {View,type Pose} from './flight';
-import {clamp,smooth} from './land';
+import {bank,clamp,smooth} from './land';
 import {makePick,pollen} from './echo';
 import type {Ear} from './sound';
 import {settled} from '../runtime/quality';
 
 export async function grow(renderer:WebGLRenderer,progress:(p:string)=>void) {
-  const scene=new Scene(),maps=await materials();
+  const scene=new Scene(),[maps,models]=await Promise.all([materials(),loadWildlife()]);
   const light=new Light(maps);
   progress('숲에 눈이 쌓이는 중…');
   await new Promise(requestAnimationFrame);
@@ -27,8 +29,10 @@ export async function grow(renderer:WebGLRenderer,progress:(p:string)=>void) {
   const floor=valley(scene,light.uniforms,pools);
   const grove=plantForest(scene,light.uniforms);
   guardians(scene,light.uniforms);
+  const fauna=wildlife(scene,light.uniforms,models);
   progress('달빛이 가지 사이로 드는 중…');
   await light.expose(renderer,scene);
+  const birds=avifauna(scene,light.uniforms);
   ranges(scene,light.uniforms);
   night(scene,light.uniforms);
   const river=creek(scene,light.uniforms,floor);
@@ -40,7 +44,7 @@ export async function grow(renderer:WebGLRenderer,progress:(p:string)=>void) {
   pollen(scene,light.uniforms);
   const view=new View(carving.feature), camera=view.camera;
   const lens=darkroom(renderer,scene,camera,light);
-  const stats={...grove.stats,ornaments:carving.count,spirits:keepers.count,swarm,flakes};
+  const stats={...grove.stats,animals:fauna.count+2,birds:birds.count,ornaments:carving.count,spirits:keepers.count,swarm,flakes};
   let calls=0,side=0,force=true;
   function resize(width:number,height:number,density:number){
     const limit=renderer.capabilities.maxTextureSize/Math.max(width,height);
@@ -52,16 +56,19 @@ export async function grow(renderer:WebGLRenderer,progress:(p:string)=>void) {
     view.update(t,dt,instant,shot);
     lens.focus.set(...view.focus);
     light.tick(t);
-    keepers.update(t);
+    birds.update(t,camera);keepers.update(t);
     river.update(renderer,camera,t,force||dt===0||!!shot||view.moving);
     lens.render();
     force=false;
   }
   function hear():Ear{
     const {x,y,z}=camera.position;
-    const wind=light.wind.now*light.wind.gust(x,z);
+    const shelter=.52+.48*Math.max(smooth(7,68,y),1-smooth(178,218,z));
+    const wind=light.wind.now*light.wind.gust(x,z)*shelter;
     const high=smooth(6,152,y);
-    return {wind,high,water:(1-high)*smooth(21,82,z),branch:clamp(1-Math.abs(67-z)/62),calls,side};
+    const stream=1-smooth(.2,8.9,bank(x,z));
+    const water=(1-high)*smooth(29,54,z)*(.04+.96*stream*stream);
+    return {footfalls:view.walk.footfalls,...birds.hear(),wind,high,water,branch:clamp(1-Math.abs(67-z)/62),calls,side};
   }
   function call(x:number,y:number,t:number){
     const p=find(x,y,camera);
@@ -72,7 +79,7 @@ export async function grow(renderer:WebGLRenderer,progress:(p:string)=>void) {
   }
   async function prepare(){
     view.update(0,0,false);
-    keepers.update(0);
+    birds.update(0,camera);keepers.update(0);
     await lens.prepare();
     draw(0,0);
     await settled(renderer.getContext() as WebGL2RenderingContext);
@@ -88,7 +95,7 @@ export async function grow(renderer:WebGLRenderer,progress:(p:string)=>void) {
     });
     for(const mat of used)mat.dispose();
     for(const tex of Object.values(maps))tex.dispose();
-    light.dispose();river.dispose();lens.dispose();
+    fauna.dispose();light.dispose();river.dispose();lens.dispose();
     renderer.dispose();scene.clear();
   }
   return {view,resize,draw,prepare,hear,call,dispose,stats};

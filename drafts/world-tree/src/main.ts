@@ -5,6 +5,9 @@ import {grow,type World} from './grove';
 import {compose} from './sound';
 import {controls,get} from './input';
 import {frame,journey} from './flight';
+import {film,fullDuration,traverse} from './cinema';
+import {lookout} from './lookout';
+import {onFoot,distanceAt,stride} from './trail';
 import {clamp} from './land';
 
 const canvas=get<HTMLCanvasElement>('world'),ui=get('ui'),notes=get<HTMLDialogElement>('notes');
@@ -66,7 +69,10 @@ async function start(){
   // The private recorder requests exactly one deterministic frame per sample. Normal visitors
   // have one RAF clock, and never inherit a URL-based still or a recording transport.
   if(capture){
-    const shotAt=(t:number,place:number)=>place<=0?journey(t,view.feature,view.camera.aspect,place<0).pose:
+    const shotAt=(t:number,place:number)=>place>=3000?lookout(place-3000,view.camera.aspect,t):
+      place>=10?onFoot(distanceAt(place/10),view.camera.aspect):
+      place===-2?onFoot(traverse(t),view.camera.aspect):place===-1?film(t,view.camera.aspect):
+      place===0?journey(t,view.feature,view.camera.aspect).pose:
       frame(place-1,view.feature,t,view.camera.aspect);
     const draw=(t:number,place:number,ring=-20)=>{
       const shot=shotAt(t,place);
@@ -78,7 +84,8 @@ async function start(){
       forest.draw(t,0,false,shot);
       return renderer.info.render;
     };
-    Object.assign(window,{draw,stats:{...forest.stats,feature:view.feature.toArray()}});
+    const listen=(t:number)=>({...forest.hear(),footfalls:Math.floor(traverse(t)/stride)});
+    Object.assign(window,{draw,listen,fullDuration,stats:{...forest.stats,feature:view.feature.toArray()}});
     if(import.meta.env.DEV)console.info(JSON.stringify(forest.stats));
     draw(0,1);
     get('load').hidden=true;document.body.dataset.ready='true';return;
@@ -91,6 +98,7 @@ async function start(){
       if(paused){h.message('재생하면 숲의 빛을 깨울 수 있어요.');return}
       forest.call(x,y,elapsed);changed();
     },
+    resume(){view.resume();paused=false;sync()},
     tour(){
       view.run(elapsed);
       if(view.touring&&paused)paused=false;
@@ -132,7 +140,7 @@ async function start(){
     dirty=false;schedule();
   }
   signal.addEventListener('abort',()=>{sound.update(false,forest.hear)},{once:true});
-  calm.addEventListener('change',()=>{if(calm.matches){paused=true;view.go(view.place,elapsed,true);sync()}},{signal});
+  calm.addEventListener('change',()=>{if(calm.matches){paused=true;if(!view.walking)view.go(view.place,elapsed,true);sync()}},{signal});
   window.addEventListener('resize',()=>{resize();sync()},{signal});
   document.addEventListener('visibilitychange',sync,{signal});
   document.addEventListener('study-visibility',sync,{signal});
