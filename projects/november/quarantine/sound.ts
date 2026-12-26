@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 import { btn } from '../shared/studio';
+import { recording } from '../../shared/runtime/sound';
 import { studyHidden } from '../shared/reference';
 import { corridorEcho, foley, type Handled, type Sample, type Struck } from './foley';
 
@@ -12,6 +13,23 @@ export interface Situation {
   z: number;
   angle: number;
 }
+
+/** One groan while it is heard. */
+export interface Groan {
+  /** Where it comes from now: metres away, and from -1 on the left to 1 on the right. False once it is over. */
+  place(away: number, side: number): boolean;
+  /** End it early. */
+  hush(): void;
+}
+
+/** Real sounds, and how loud each is played. The first three take the place of the ones that `foley.ts` makes. */
+type Recorded = 'shot' | 'shell' | 'glass' | 'groan';
+export const recordings: Record<Recorded, { files: string[]; level: number }> = {
+  shot: { files: [new URL('./sounds/shot.m4a', import.meta.url).href], level: 1.25 },
+  shell: { files: [new URL('./sounds/shell.m4a', import.meta.url).href], level: 2.2 },
+  glass: { files: [new URL('./sounds/glass.m4a', import.meta.url).href], level: 0.7 },
+  groan: { files: [new URL('./sounds/groan-1.m4a', import.meta.url).href, new URL('./sounds/groan-2.m4a', import.meta.url).href], level: 0.55 },
+};
 
 /** Half the length of the corridor, in metres, and the speed of sound. */
 const END = 23.9,
@@ -66,16 +84,22 @@ export function mixingDesk(ctx: BaseAudioContext, takes: ReturnType<typeof foley
   const duck = gain(1, headroom),
     music = gain(1, duck);
 
-  const buffers = {} as Record<Sample, AudioBuffer[]>;
+  const buffers = { groan: [] as AudioBuffer[] } as Record<Sample | 'groan', AudioBuffer[]>,
+    loud: Partial<Record<Sample | 'groan', number>> = {};
   for (const name of Object.keys(takes) as Sample[])
     buffers[name] = takes[name].map((data) => {
       const buffer = ctx.createBuffer(1, data.length, 48000);
       buffer.copyToChannel(data, 0);
       return buffer;
     });
-  const last: Partial<Record<Sample, number>> = {};
+  /** From now on these recordings are heard instead. */
+  function use(name: Recorded, recorded: AudioBuffer[], level: number) {
+    buffers[name] = recorded;
+    loud[name] = level;
+  }
+  const last: Partial<Record<Sample | 'groan', number>> = {};
   /** Any take but the one that played last. */
-  function pick(name: Sample): AudioBuffer {
+  function pick(name: Sample | 'groan'): AudioBuffer {
     const all = buffers[name],
       before = last[name] ?? 0,
       next = (before + 1 + Math.floor(Math.random() * (all.length - 1))) % all.length;
@@ -101,8 +125,9 @@ export function mixingDesk(ctx: BaseAudioContext, takes: ReturnType<typeof foley
     source.playbackRate.value = speed;
     volume.gain.value = level;
     side.pan.value = Math.max(-1, Math.min(1, pan));
+    let filter: BiquadFilterNode | undefined;
     if (dull) {
-      const filter = ctx.createBiquadFilter();
+      filter = ctx.createBiquadFilter();
       filter.type = 'lowpass';
       filter.frequency.value = dull;
       filter.Q.value = 0.4;
@@ -116,13 +141,14 @@ export function mixingDesk(ctx: BaseAudioContext, takes: ReturnType<typeof foley
       send.disconnect();
     };
     source.start(at);
+    return { source, volume, side, filter };
   }
   const some = (spread: number) => 1 + (Math.random() * 2 - 1) * spread;
 
   function shot(at: number, z: number, angle: number) {
     const buffer = pick('shot'),
       speed = some(0.035),
-      level = some(0.07);
+      level = some(0.07) * (loud.shot ?? 1);
     play(buffer, { at, level: 1.15 * level, wet: 0.21, pan: 0.06, speed });
     // The two ends of the corridor answer late, and once more after the sound has gone the whole way.
     for (const end of [-1, 1])
@@ -137,7 +163,7 @@ export function mixingDesk(ctx: BaseAudioContext, takes: ReturnType<typeof foley
           speed,
         });
       }
-    play(pick('shell'), { at: at + 0.46 + Math.random() * 0.12, level: 0.085 * some(0.3), wet: 0.1, pan: 0.42 + Math.random() * 0.3, speed: some(0.06) });
+    play(pick('shell'), { at: at + 0.46 + Math.random() * 0.12, level: 0.085 * some(0.3) * (loud.shell ?? 1), wet: 0.1, pan: 0.42 + Math.random() * 0.3, speed: some(0.06) });
     duck.gain.cancelScheduledValues(at);
     duck.gain.setTargetAtTime(0.6, at, 0.008);
     duck.gain.setTargetAtTime(1, at + 0.11, 0.24);
@@ -147,7 +173,7 @@ export function mixingDesk(ctx: BaseAudioContext, takes: ReturnType<typeof foley
     const near = 1 / (1 + away / 7);
     play(pick(kind), {
       at: at + away / BULLET + away / SOUND,
-      level: (kind === 'body' ? 0.62 : 0.5) * near * some(0.12),
+      level: (kind === 'body' ? 0.62 : 0.5) * near * some(0.12) * (loud[kind] ?? 1),
       wet: 0.13 + 0.1 * (1 - near),
       dull: 1800 + 13000 * near * near,
       pan: (Math.random() - 0.5) * 0.2,
@@ -169,7 +195,37 @@ export function mixingDesk(ctx: BaseAudioContext, takes: ReturnType<typeof foley
       speed: some(0.03),
     });
   }
-  return { out, music, duck, shot, hit, fall, handle };
+  /** Somebody groans. A high `pitch` makes a lighter person. Nothing is heard before it has loaded. */
+  function groan(at: number, away: number, side: number, pitch: number): Groan | undefined {
+    if (!buffers.groan.length) return;
+    const loudness = some(0.1) * (loud.groan ?? 1),
+      from = (metres: number, side: number) => {
+        const near = 1 / (1 + metres / 4);
+        return { level: near * loudness, dull: 900 + 11000 * near * near, pan: side * 0.85, wet: 0.1 + 0.35 * (1 - near) };
+      },
+      voice = play(pick('groan'), { at: at + away / SOUND, speed: pitch * some(0.03), ...from(away, side) });
+    let over = false;
+    voice.source.addEventListener('ended', () => (over = true));
+    return {
+      place(away, side) {
+        if (over) return false;
+        const { level, dull, pan } = from(away, side),
+          now = ctx.currentTime;
+        voice.volume.gain.setTargetAtTime(level, now, 0.04);
+        voice.filter?.frequency.setTargetAtTime(dull, now, 0.04);
+        voice.side.pan.setTargetAtTime(pan, now, 0.04);
+        return true;
+      },
+      hush() {
+        if (over) return;
+        over = true;
+        const now = ctx.currentTime;
+        voice.volume.gain.setTargetAtTime(0, now, 0.03);
+        voice.source.stop(now + 0.2);
+      },
+    };
+  }
+  return { out, music, duck, use, shot, hit, fall, handle, groan };
 }
 
 /**
@@ -195,6 +251,14 @@ export function soundscape(read: () => Situation) {
     toggle.textContent = 'Audio unavailable';
     toggle.disabled = true;
   }
+  /** Until they are here, and if they never come, the sounds made in code go on. */
+  function load(ctx: AudioContext, desk: ReturnType<typeof mixingDesk>) {
+    for (const [name, { files, level }] of Object.entries(recordings) as [Recorded, (typeof recordings)[Recorded]][])
+      Promise.all(files.map((file) => recording(ctx, file))).then(
+        (recorded) => desk.use(name, recorded, level),
+        (cause: unknown) => console.warn('A recorded sound is unavailable. The others go on.', cause),
+      );
+  }
   function unlock() {
     if (muted) return;
     try {
@@ -203,6 +267,7 @@ export function soundscape(read: () => Situation) {
         desk = mixingDesk(ctx, takes);
         desk.out.connect(ctx.destination);
         for (const join of waiting.splice(0)) join(ctx, desk.music);
+        load(ctx, desk);
       }
       if (ctx.state !== 'running') void ctx.resume().catch(failed);
     } catch {
@@ -229,6 +294,11 @@ export function soundscape(read: () => Situation) {
     hit: (kind: Struck, away: number) => now((desk, at) => desk.hit(kind, at, away)),
     fall: (away: number) => now((desk, at) => desk.fall(at, away)),
     handle: (kind: Handled, away?: number) => now((desk, at) => desk.handle(kind, at, away)),
+    groan: (away: number, side: number, pitch: number) => {
+      let voice: Groan | undefined;
+      now((desk, at) => (voice = desk.groan(at, away, side, pitch)));
+      return voice;
+    },
     /** Undefined until the first press. */
     get context() {
       return ctx;

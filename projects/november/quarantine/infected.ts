@@ -533,6 +533,8 @@ export function infectedCrowd(scene: T.Scene, view: T.PerspectiveCamera, cast: P
       flinch: () => {
         reaction = 1;
       },
+      /** Which of the four people this is. */
+      kind,
       impact: (out: T.Vector3) => chest.localToWorld(out.set(0, 1.3 - cast[kind]!.rig.head.chest![1], 0.15)),
       /** Where the head is drawn. */
       skull: (): Skull => {

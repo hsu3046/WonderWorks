@@ -41,7 +41,8 @@ import { infectedCrowd, settledBodies, type Infected } from './infected';
 import { gait, handling, scatter, type Stance } from './handling';
 import { firstPerson, loadHands } from './view';
 import { debris } from './feedback';
-import { soundscape } from './sound';
+import { chorus } from './chorus';
+import { soundscape, type Groan } from './sound';
 import type { Struck } from './foley';
 import './game.css';
 import { arrows, cover, dragGain, EYE, FIELD, field, firstHit, friction, MOUSE, PACE, SPRINT, stride, type Target } from './aim';
@@ -270,6 +271,33 @@ run(async () => {
     players.push(self);
     separateCrowd(footprints, players, passes);
   }
+  /** The nurse has the lightest voice and the guard the deepest. */
+  const voices = [1, 0.9, 1.24, 0.96],
+    groans = new Map<number, Groan>();
+  let speak = chorus();
+  function* standing() {
+    for (const [id, { model }] of enemies) yield { id, away: Math.hypot(model.position.x - self.x, model.position.z - self.z) };
+  }
+  /** Where somebody is heard: how far away, and from the left (-1) to the right (1). */
+  function bearing({ model: { position } }: Infected): [away: number, side: number] {
+    const x = position.x - self.x,
+      z = position.z - self.z,
+      away = Math.hypot(x, z);
+    return [away, (x * Math.cos(self.angle) - z * Math.sin(self.angle)) / Math.max(away, 0.5)];
+  }
+  /** Now and then somebody who stands lets out a groan. It stays where they are while the player turns. */
+  function murmur(seconds: number) {
+    for (const [id, voice] of groans) if (!voice.place(...bearing(enemies.get(id)!))) groans.delete(id);
+    const id = speak(seconds, standing());
+    if (id === undefined) return;
+    const one = enemies.get(id)!,
+      voice = audio.groan(...bearing(one), voices[one.kind]!);
+    if (voice) groans.set(id, voice);
+  }
+  function hushAll() {
+    for (const voice of groans.values()) voice.hush();
+    groans.clear();
+  }
   let marker = 0;
   function impact(id: number, down: boolean, head: boolean, from: Sight) {
     const target = enemies.get(id)!,
@@ -281,6 +309,8 @@ run(async () => {
     dust.burst(head ? contact.copy(target.skull()) : target.impact(contact), down);
     if (!down) return;
     enemies.delete(id);
+    groans.get(id)?.hush();
+    groans.delete(id);
     falling.add(target);
     // The line of fire where it passes the middle of the body.
     const level = Math.cos(from.pitch),
@@ -393,6 +423,8 @@ run(async () => {
     canvas.focus({preventScroll:true});
     void mouse.take();
     for (const id of enemies.keys()) removeEnemy(id);
+    hushAll();
+    speak = chorus();
     expected = [];
     audio.unlock();
     clearEffects();
@@ -432,6 +464,7 @@ run(async () => {
     aiming = queued = false;
     stickId = -1;
     moveSide = moveForward = 0;
+    hushAll();
     menu.open(state());
     mouse.free();
   }
@@ -756,7 +789,10 @@ run(async () => {
           const left = Math.atan2(goal.x - ep.x, goal.z - ep.z) - rotation.y;
           rotation.y += Math.atan2(Math.sin(left), Math.cos(left)) * (1 - Math.exp(-step * 8));
         }
-        if (step) spaceEnemies(10);
+        if (step) {
+          spaceEnemies(10);
+          murmur(step);
+        }
         for (const e of enemies.values()) {
           const ep = e.model.position;
           e.pose(step, e.stride, Math.hypot(ep.x - self.x, ep.z - self.z));

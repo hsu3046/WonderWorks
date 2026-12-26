@@ -2,7 +2,7 @@
 
 Reference by [BlendiByl on X](https://x.com/BlendiByl/status/2123000842848793034).
 
-The early body-camera film and the released web game informed the local corridor and waves. The author’s [source release](https://git.patch.gg/blendi/quarantine) at `cff0f6d97f61903ac59d8284161ab0faeef808e0` documents separately licensed Megascans, Mixamo and audio files. The local scene builds its own surfaces and movement. The pistol, its flash, the wall writing and bullet marks are generated in Three.js and Canvas. `foley.ts` computes every sound effect, including the echo of the corridor, and Web Audio plays them after a player gesture. There are no recorded sounds. This version is single-player.
+The early body-camera film and the released web game informed the local corridor and waves. The author’s [source release](https://git.patch.gg/blendi/quarantine) at `cff0f6d97f61903ac59d8284161ab0faeef808e0` documents separately licensed Megascans, Mixamo and audio files. The local scene builds its own surfaces and movement. The pistol, its flash, the wall writing and bullet marks are generated in Three.js and Canvas. Web Audio plays the sound after a player gesture. The shots, the cases, breaking glass and the groans are recordings (see [Sound effects](#sound-effects)). `foley.ts` computes the rest and the echo of the corridor, and it also stands in for the first three until the recordings have loaded. This version is single-player.
 
 ## The four infected (`people/*.glb`)
 
@@ -38,5 +38,10 @@ The generated output was used under the terms of the paid Higgsfield plan. The f
 An original instrumental generated for this scene in December 2026 with ElevenLabs Music v2.5 via Higgsfield (paid plan) from a written description only. No artist, film or existing piece was named. AIB Inc. cut it to whole bars so that its two parts can follow the fight.
 
 It is a separate recording subject to the service terms. The code license does not extend to it. See [music and sound](../../gallery/SOURCE_NOTICE.md#music-and-sound).
+
+## Sound effects
+
+- `sounds/shot.m4a` is cut from [Freesound 402789](https://freesound.org/s/402789/) by acidsnowflake and `sounds/groan-2.m4a` from [Freesound 196723](https://freesound.org/s/196723/) by PaulMorek, both released under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Checked on 26 December 2026.
+- `sounds/shell.m4a` and `sounds/glass.m4a` were generated for this work with Mirelo SFX 2.0, and `sounds/groan-1.m4a` with Seed Audio 1.5, via Higgsfield on a paid plan in December 2026, from written descriptions only. AIB Inc. cut and levelled them. They are separate recordings subject to the service terms. The code license does not extend to them. They are here to be played inside this work. Do not offer them as standalone files or use them to train AI models.
 
 Local implementation and gallery integration © 2026 [AIB Inc.](https://www.aib.vote), GNU GPL v3. External code and artwork retain the licenses identified above. The gallery poster and silent preview are recordings of the locally running scene.

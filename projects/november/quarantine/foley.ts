@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
-// Every sound of the ward, computed as plain samples. There is no recording in here.
+// The sounds of the ward that are made in code, as plain samples. There is no recording in here.
+// `sound.ts` puts recordings in the place of a few of them as soon as those have loaded.
 /** What a bullet meets. */
 export type Struck = 'body' | 'plaster' | 'stone' | 'wet' | 'metal' | 'glass' | 'wood';
 /** What the hands do with the pistol, and a magazine that lands on the floor. */

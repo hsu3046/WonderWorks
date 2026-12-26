@@ -228,10 +228,10 @@ export function compose(mixer: Mixer): Score<Moment> {
 
 - **파일은 소리를 켤 때 받는다.** 받지 못해도 작품은 계속 돌아가야 하므로, 코드로 만든 소리를 지우지 않고 예비로 둔다.
 - **`takes`는 재생할 때마다 속도를 ±3%, 크기를 ±10% 안에서 바꾼다.**
-- **바꾸기 전과 후의 크기를 잰다.** 같은 상황을 `OfflineAudioContext`로 녹음해 두 값을 비교한다. 네 작품은 대부분 차이가 1dB 안이 되도록 맞췄다.
+- **바꾸기 전과 후의 크기를 잰다.** 같은 상황을 `OfflineAudioContext`로 녹음해 두 값을 비교한다. 앞의 네 작품은 대부분 차이가 1dB 안이 되도록 맞췄다. Zombie Ward는 총과 유리가 1dB 안이고, 탄피는 짧게 끊겨서 평균은 4dB 작고 가장 큰 순간은 4dB 크다.
 - **울림은 하나를 함께 쓴다.** 소리마다 울림으로 보내는 양만 다르게 한다. 울림 계산은 무거우므로 여러 개 만들지 않는다.
 - **속도에 따르는 소리**는 반복음의 크기와 재생 속도를 ±10~15% 안에서 바꾸고, 그 위에 지금의 합성음을 작게 겹친다.
-- Zombie Ward는 `foley.ts`가 소리마다 변형 배열을 만들고 `sound.ts`의 `mixingDesk(ctx, takes)`가 재생한다. 이 배열을 녹음으로 바꾸면 복도 울림과 탄피 타이밍은 그대로 쓸 수 있다.
+- Zombie Ward는 자체 믹서를 쓴다. `sound.ts`의 `recordings`에 파일과 크기를 적으면, 받은 뒤부터 `mixingDesk`가 `foley.ts`의 소리 대신 녹음을 재생한다. 복도 울림과 탄피가 떨어지는 때는 그대로다.
 
 ### 8. 출처를 적는다
 
@@ -251,7 +251,7 @@ CC0 녹음에는 다음 문구를 쓴다.
 
 원본은 이 저장소에 없다. 작업한 컴퓨터의 `local-assets/sfx-test/`에 있고, 이 폴더는 git에서 제외된다. Mirelo 34개와 Seed Audio 2개, CC0 녹음이 있다. 모두 만드는 데 약 68크레딧이 들었다. 자르고 변환한 스크립트는 그 폴더의 `tools/cut.mjs`다.
 
-**작품에 넣은 것:** Seaside Skate의 바퀴·그라인드·착지, Flying Squirrel의 폭포, Through the Seasons의 비, Golden Temple의 처마 종 두 가지. 사람이 듣고 고른 소리만 넣었다. **Zombie Ward의 총·탄피·유리·신음은 아직 넣지 않았다.**
+**작품에 넣은 것:** Seaside Skate의 바퀴·그라인드·착지, Flying Squirrel의 폭포, Through the Seasons의 비, Golden Temple의 처마 종 두 가지, Zombie Ward의 총·탄피·유리·신음 두 가지. 사람이 듣고 고른 소리만 넣었다. 변형이 하나뿐인 소리는 재생할 때 속도와 크기를 조금씩 바꾼다.
 
 | 소리 | 고른 파일 | 쓸 구간 | 아직 듣지 않은 변형 | 쓸 곳 |
 | --- | --- | --- | --- | --- |
@@ -278,7 +278,7 @@ Freesound 파일은 미리듣기로 받은 것이므로, 작품에 넣기 전에
 
 | 범위 | 예상 크레딧 |
 | --- | --- |
-| 이미 만든 소리만 넣기 | 0 (좀비 작품만 남음) |
+| 이미 만든 소리만 넣기 | 0 (모두 넣음) |
 | Zombie Ward, Seaside Skate, Flying Squirrel | 약 80 |
 | 위 세 작품과 Through the Seasons, Golden Temple | 약 105 |
 | 소리를 코드로 만드는 18개 작품 전부 | 약 300, 오차가 큼 |
