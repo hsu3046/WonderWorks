@@ -41,6 +41,41 @@ test('the arrows turn the view and never walk', () => {
   assert.deepEqual([keys.side, keys.ahead], [0, 0]);
   assert.equal(keys.look(.5, 2)[0], left / 2, 'a closer view turns slower');
 });
+const aim = {tap: .004, slow: .1, fast: 2.4, wait: .05, rise: .35, nod: .5}, frame = 1 / 60;
+const turned = (keys, seconds) => { let sum = 0; for (let t = 0; t < seconds - 1e-9; t += frame) sum += keys.look(frame)[0]; return sum; };
+test('a work that aims turns a little for a tap and quickly for a held key', () => {
+  const {keys} = setup({aim});
+  press('ArrowLeft');
+  const tap = turned(keys, .08);
+  lift('ArrowLeft');
+  assert.ok(tap > aim.tap && tap < Math.PI / 180, `${tap} rad`);
+  assert.equal(turned(keys, .2), 0, 'the view stops with the key');
+  press('ArrowLeft');
+  assert.ok(turned(keys, 1.6) > Math.PI, 'a held key still turns right round');
+  press('ArrowRight'); keys.look(frame); lift('ArrowLeft');
+  const back = keys.look(frame)[0];
+  assert.ok(back < 0 && back > -.004, 'the other way starts slowly again');
+});
+test('a tap between two frames still turns an aiming view, and once only', () => {
+  const {keys} = setup({aim});
+  press('ArrowRight'); press('ArrowRight', {repeat: true}); lift('ArrowRight');
+  press('ArrowUp'); lift('ArrowUp');
+  assert.deepEqual(keys.look(frame), [-aim.tap, aim.tap * aim.nod]);
+  assert.deepEqual(keys.look(frame).map(Math.abs), [0, 0]);
+  press('ArrowRight'); lift('ArrowRight');
+  keys.look(0);
+  assert.equal(Math.abs(keys.look(frame)[0]), 0, 'a paused game forgets it');
+});
+test('the trigger stays down while another key is used', () => {
+  const {keys} = setup();
+  press('Space'); press('ArrowLeft');
+  assert.equal(keys.trigger, true);
+  assert.deepEqual([keys.side, keys.ahead], [0, 0]);
+  lift('Space');
+  assert.equal(keys.trigger, false);
+  press('Space'); keys.release();
+  assert.equal(keys.trigger, false);
+});
 test('each press of Shift switches the pace, and holding it does not', () => {
   const {keys, seen} = setup();
   press('ShiftLeft');

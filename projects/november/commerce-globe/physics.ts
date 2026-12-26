@@ -1,7 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
+import { dip, fly, land, leaning, leave, ready, ride, settle, stepOn, still, tip, type Hands } from './tricks.ts';
+
 const clamp = (v: number, low: number, high: number) => Math.min(high, Math.max(low, v));
-const step = 1 / 120;
+const tick = 1 / 120;
 const gravity = 14;
+/** Higher than anyone can jump: 2.2 m, for more than a second in the air. */
+const popSpeed = 8;
 export const halfWidth = 24.5,
   halfDepth = 19,
   seaLevel = -0.61,
@@ -16,6 +20,7 @@ export const rails = [
   { x: -6.5, z: 2.3 },
 ];
 export const railTop = 0.895;
+export const wheelRadius = 0.046;
 
 export function rampHeight(x: number, z: number) {
   // Both sides of the coping are reachable. Ease the ends back onto the plaza.
@@ -85,13 +90,69 @@ export function spawn() {
     entryZ: 0,
     entrySpeed: 0,
     remainder: 0,
+    downX: x,
+    downZ: z,
+    ...still(),
   };
 }
 export type Rider = ReturnType<typeof spawn>;
-export interface Inputs {
-  steer: number;
-  push: boolean;
-  brake: boolean;
+export type Inputs = Hands;
+
+/** Look ahead along the arc for the moment the wheels meet the park, a rail or the sea. */
+function foresee(b: Rider) {
+  let gap = Infinity,
+    last = b.y,
+    stride = 0.02;
+  const start = b.y + 0.2;
+  // Short strides at first: the crest of a ramp is narrow.
+  for (let t = stride; t < 2.6; t += stride) {
+    const x = b.x + b.vx * t,
+      z = b.z + b.vz * t,
+      y = b.y + b.vy * t - 0.5 * gravity * t * t;
+    let floor = onDeck(x, z) ? parkHeight(x, z) : seaLevel;
+    for (const r of rails)
+      if (last >= railTop && y < last && Math.abs(x - r.x) <= 2 && Math.abs(z - r.z) < 0.29)
+        floor = Math.max(floor, railTop);
+    // A crest that is only just cleared counts as touched.
+    const above = y - floor - (t > 0.1 && floor > start ? 0.05 : 0);
+    if (above <= 0) {
+      b.eta = Number.isFinite(gap) ? t - (stride * above) / (above - gap) : 0;
+      b.downX = x;
+      b.downZ = z;
+      return;
+    }
+    gap = above;
+    last = y;
+    if (t > 0.6) stride = 0.04;
+  }
+  b.eta = 2.6;
+}
+
+/** Air a flip needs from the pop until the feet are back on the board. */
+const flipRoom = 0.54;
+
+/** Towards a ramp, a flip is popped off the face, not into it: way is traded for height to turn in. */
+function popOff(b: Rider, dx: number, dz: number) {
+  for (let i = 0; i < 14 && b.eta + b.air < flipRoom && b.vx * dx + b.vz * dz > 1.5; i++) {
+    if (!onDeck(b.downX, b.downZ) || parkHeight(b.downX, b.downZ) < parkHeight(b.x, b.z) + 0.12) return;
+    b.vx -= dx * 0.36;
+    b.vz -= dz * 0.36;
+    b.vy += 0.14;
+    foresee(b);
+  }
+}
+
+/** A pop on a ramp, or over one, goes up more than out. The skater comes down in the park and not in the sea. */
+function stayIn(b: Rider) {
+  if (!onDeck(b.x, b.z) || onDeck(b.downX, b.downZ)) return;
+  let ramp = false;
+  for (let t = 0; t < 1 && !ramp; t += 0.1)
+    ramp = parkHeight(b.x + (b.downX - b.x) * t, b.z + (b.downZ - b.z) * t) > 0.2;
+  for (let i = 0; ramp && i < 12 && !onDeck(b.downX, b.downZ); i++) {
+    b.vx *= 0.93;
+    b.vz *= 0.93;
+    foresee(b);
+  }
 }
 
 // Reflect the incoming normal component and preserve tangential momentum.
@@ -154,22 +215,31 @@ function trunkContact(b: Rider, tree: PalmTrunk, y: number, radius: number, half
   avoid(b, x, z, radius + trunkRadius(tree.width, t));
 }
 
-function integrate(b: Rider, input: Inputs, palms: readonly PalmTrunk[]) {
-  const steering = clamp(input.steer, -1, 1);
+function integrate(b: Rider, input: Inputs, palms: readonly PalmTrunk[], step: number) {
+  const down = b.bail > 0;
+  const rode = b.grounded;
+  const steering = down ? 0 : clamp(input.steer, -1, 1);
+  settle(b, b.grounded, step);
+  tip(b, input, b.grounded, step);
   b.turn += (steering - b.turn) * (1 - Math.exp(-10 * step));
   b.impact *= Math.exp(-8 * step);
-  if (input.brake || input.steer || !b.grounded || b.grinding) b.carve = 0;
+  if (input.brake || steering || !b.grounded || b.grinding) b.carve = 0;
   if (b.carve) {
     const turn = clamp(b.carve, -3.9 * step, 3.9 * step);
     b.heading += turn;
     b.carve -= turn;
-  } else if (!b.grinding) b.heading += b.turn * step * (b.grounded ? 2.2 : 1.18);
+  } else if (!b.grinding && (b.grounded || (Math.abs(b.hold) < 0.12 && !b.grab)))
+    b.heading += b.turn * step * (b.manual ? 1.2 : b.grounded ? 2.2 : 1.18);
   const dx = Math.sin(b.heading),
     dz = Math.cos(b.heading);
   const slope = b.grinding ? 0 : grade(b.x, b.z, dx, dz);
   if (b.grounded) {
     const incline = Math.sqrt(1 + slope * slope);
-    const power = input.brake ? -16 : input.push ? 8 : Math.max(0, 5.4 - b.speed) * 1.65;
+    // The arrows balance a manual. A fall slides to a halt, then the skater steps back on.
+    const power = down
+      ? b.speed > 1.4 ? -9 : 0
+      : b.manual ? Math.max(0, 4.4 - b.speed)
+      : input.brake ? -16 : input.push ? 8 : Math.max(0, 5.4 - b.speed) * 1.65;
     const acceleration = power - (gravity * slope) / incline - 0.22 * b.speed;
     b.speed = clamp(b.speed + acceleration * step, 0, 13.5);
     // Steer through the fall line as the rider stalls. Manual steering always wins.
@@ -181,18 +251,28 @@ function integrate(b: Rider, input: Inputs, palms: readonly PalmTrunk[]) {
     b.vx = dx * speed;
     b.vz = dz * speed;
     b.vy = slope * speed;
-    if (b.buffer > 0) {
-      b.vy = 6.25 + clamp(b.vy, -1.8, 3.1);
+    // A flip key on the ground pops the board first.
+    if (!down && (b.buffer > 0 || b.chord)) {
+      b.vy = popSpeed + clamp(b.vy, -1.8, 2.2);
       b.grounded = b.grinding = false;
       b.jumped = true;
       b.buffer = 0;
     }
   }
-  b.buffer = Math.max(0, b.buffer - step);
+  if (!b.grounded) {
+    foresee(b);
+    if (b.jumped && b.air < 0.14) {
+      if (b.chord) popOff(b, dx, dz);
+      stayIn(b);
+    }
+    fly(b, input, b.air, step);
+  } else if (!b.grinding)
+    ride(b, input, b.speed > 1 && Math.abs(slope) < 0.3 && Math.abs(b.bank) < 0.3, step);
+  b.buffer = down ? 0 : Math.max(0, b.buffer - step);
   const oldY = b.y;
   b.x += b.vx * step;
   b.z += b.vz * step;
-  b.roll += (Math.hypot(b.vx, b.vz) * step) / 0.087;
+  b.roll += (Math.hypot(b.vx, b.vz) * step) / wheelRadius;
   // Resolve contact before choosing the ground or water at the new position.
   for (const tree of palms) {
     if (
@@ -216,8 +296,10 @@ function integrate(b: Rider, input: Inputs, palms: readonly PalmTrunk[]) {
     const above = Math.abs(b.x - r.x) <= 2 && Math.abs(b.z - r.z) < 0.29;
     if (
       above &&
-      (b.grinding || (oldY >= railTop && b.vy < 0 && Math.abs(dx) > 0.75 && b.y + b.vy * step <= railTop))
+      (b.grinding ||
+        (oldY >= railTop && b.vy < 0 && Math.abs(dx) > 0.6 && b.y + b.vy * step <= railTop && ready(b)))
     ) {
+      if (!b.grinding) stepOn(b, input, Math.acos(Math.min(1, Math.abs(dx))));
       b.z = r.z;
       b.heading = (Math.sign(dx) * Math.PI) / 2;
       b.vz = 0;
@@ -226,6 +308,7 @@ function integrate(b: Rider, input: Inputs, palms: readonly PalmTrunk[]) {
     } else if (b.y < railTop - 0.01) avoid(b, x, r.z, 0.36);
   }
   if (b.grinding && !rail) b.grounded = false;
+  if (b.grinding) ride(b, input, true, step);
   b.grinding = rail;
 
   // The vertical coordinate is absolute. A crest can launch the skater even
@@ -240,7 +323,7 @@ function integrate(b: Rider, input: Inputs, palms: readonly PalmTrunk[]) {
     b.entryZ = b.vz;
     b.entrySpeed = -b.vy;
     b.splash = splashDuration;
-    b.speed = b.vx = b.vy = b.vz = b.buffer = 0;
+    b.speed = b.vx = b.vy = b.vz = b.buffer = b.bail = 0;
     return;
   }
   if (b.y <= ground + (b.grounded ? 0.006 : 0)) {
@@ -249,6 +332,10 @@ function integrate(b: Rider, input: Inputs, palms: readonly PalmTrunk[]) {
       const forward = b.vx * dx + b.vz * dz;
       b.speed = clamp((forward + slope * incoming) / Math.sqrt(1 + slope * slope), 1, 13.5);
       b.impact = clamp((slope * forward - incoming) / 9, 0, 1);
+      if (!rail) {
+        const mark = land(b, b.jumped);
+        if (mark !== 'clean') b.speed *= 0.78;
+      }
     }
     b.y = ground;
     b.vy = 0;
@@ -259,34 +346,52 @@ function integrate(b: Rider, input: Inputs, palms: readonly PalmTrunk[]) {
     b.grounded = false;
     b.air += step;
   }
+  if (rode && !b.grounded) leave(b, b.jumped);
   // An impact can reverse velocity immediately. The board and camera follow
   // separate arcs, never cutting through the rider to reach the opposite side.
-  b.facing = followAngle(b.facing, b.heading, 10);
-  b.viewYaw = followAngle(b.viewYaw, b.facing, 4.2);
+  b.facing = followAngle(b.facing, b.heading, 10 * step);
+  b.viewYaw = followAngle(b.viewYaw, b.facing, 4.2 * step);
   const fx = Math.sin(b.facing),
     fz = Math.cos(b.facing);
-  const pitch = b.grounded ? -Math.atan(rail ? 0 : grade(b.x, b.z, fx, fz)) : -0.065 * b.vy;
-  const roll = b.grounded && !rail ? Math.atan(grade(b.x, b.z, fz, -fx)) : 0;
+  let pitch = 0,
+    roll = 0;
+  if (!b.grounded) {
+    // Rise with the nose up, then level the board with the ground it will meet.
+    const near = clamp((0.45 - b.eta) / 0.36, 0, 1);
+    pitch = clamp(-0.065 * b.vy, -0.42, 0.12) * (1 - near) * (1 - Math.min(1, Math.abs(b.nose) / dip));
+    if (near && onDeck(b.downX, b.downZ)) {
+      pitch -= near * Math.atan(grade(b.downX, b.downZ, fx, fz));
+      roll = near * Math.atan(grade(b.downX, b.downZ, fz, -fx));
+    }
+    // The rider leans along with a board that is tipped.
+    pitch -= leaning * b.nose;
+  } else if (!rail) {
+    pitch = -Math.atan(grade(b.x, b.z, fx, fz));
+    roll = Math.atan(grade(b.x, b.z, fz, -fx));
+  }
   b.pitch += (pitch - b.pitch) * (1 - Math.exp(-step * 16));
   b.bank += (roll - b.bank) * (1 - Math.exp(-step * 15));
 }
-function followAngle(from: number, to: number, rate: number) {
+function followAngle(from: number, to: number, most: number) {
   const delta = Math.atan2(Math.sin(to - from), Math.cos(to - from));
-  return from + clamp(delta, -rate * step, rate * step);
+  return from + clamp(delta, -most, most);
 }
 
-export function advance(b: Rider, input: Inputs, elapsed: number, palms: readonly PalmTrunk[] = []) {
+/** With a `pace` under 1 time runs slower. The steps get shorter, not fewer, so that it still looks smooth. */
+export function advance(b: Rider, input: Inputs, elapsed: number, palms: readonly PalmTrunk[] = [], pace = 1) {
+  const step = tick * pace;
   let reset = false;
   b.remainder += clamp(elapsed, 0, 0.125);
-  while (b.remainder + 1e-10 >= step) {
-    b.remainder -= step;
+  while (b.remainder + 1e-10 >= tick) {
+    b.remainder -= tick;
     if (b.splash > 0) {
       b.splash -= step;
       if (b.splash <= 0) {
-        Object.assign(b, spawn(), { remainder: b.remainder });
+        const { remainder, score, award } = b;
+        Object.assign(b, spawn(), { remainder, score, award });
         reset = true;
       }
-    } else integrate(b, input, palms);
+    } else integrate(b, input, palms, step);
   }
   return reset;
 }

@@ -202,7 +202,7 @@ for (const p of projects) for (const v of p.variants) {
  assert.equal((page.match(/id="ww-guide"/g) ?? []).length, 1, v.path);
  const guide = page.match(/<dialog id="ww-guide"[^>]*>([\s\S]*?)<\/dialog>/)?.[1];
  assert.ok(guide?.includes('data-ww-close') && !guide.includes('id="ww-title"') && page.includes('id="ww-title"'), v.path);
- if(page.includes('id="ww-open" hidden') || ['harbor','bloom','foil','chroma','dearly','cassette'].includes(v.id))
+ if(page.includes('id="ww-open" hidden') || ['harbor','skyglider','bloom','foil','chroma','dearly','cassette'].includes(v.id))
    assert.doesNotMatch(guide, /id="ww-description"/, v.path);
  else assert.match(guide, /id="ww-description">[^<]{1,150}<\/p>/, v.path);
  assert.doesNotMatch(guide, /<dl>|<dt>/, v.path);

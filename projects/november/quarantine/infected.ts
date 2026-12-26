@@ -1,406 +1,170 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 import * as T from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { mesh, mix, random, smooth, tex } from '../shared/studio';
+import { mix, smooth, tex } from '../shared/studio';
+import type { Skull } from './aim';
+import { boneCount, dress, rowTexels, type Person } from './cast';
+import { measure, partNames, ragdoll, type Ball, type Block, type Ragdoll, type Wall } from './ragdoll';
+import { END, HALL, ROOM, solid } from './ward.ts';
 
-// Each moving joint owns one indexed surface. Bake its details and cavity colours
-// once, then share the resulting buffers across waves.
-type Section = [height: number, halfWidth: number, front: number, back?: number];
-type Sculpt = (v: T.Vector3, color: T.Color, angle: number, row: number) => void;
-class Part {
-  private pieces: T.BufferGeometry[] = [];
-  private add(g: T.BufferGeometry, color: number, sculpt?: Sculpt, sides = 0) {
-    const pos = g.getAttribute('position'),
-      colors = [],
-      v = new T.Vector3(),
-      c = new T.Color();
-    for (let i = 0; i < pos.count; i++) {
-      v.fromBufferAttribute(pos, i);
-      c.setHex(color);
-      if (sculpt) {
-        sculpt(v, c, ((i % (sides + 1)) / sides - 0.5) * Math.PI * 2, Math.floor(i / (sides + 1)));
-        pos.setXYZ(i, v.x, v.y, v.z);
-      }
-      colors.push(c.r, c.g, c.b);
-    }
-    g.setAttribute('color', new T.Float32BufferAttribute(colors, 3));
-    this.pieces.push(g);
-    return g;
-  }
-  shape(color: number, rows: Section[], sides = 16, sculpt?: Sculpt) {
-    const vertices = [],
-      uv = [],
-      index = [];
-    for (const [j, [y, width, front, back = -front]] of rows.entries()) {
-      for (let i = 0; i <= sides; i++) {
-        const a = (i / sides - 0.5) * Math.PI * 2;
-        vertices.push(width * Math.sin(a), y, (front + back + (front - back) * Math.cos(a)) / 2);
-        uv.push(i / sides, 1 - j / (rows.length - 1));
-        const k = j * (sides + 1) + i;
-        if (j && i) index.push(k - sides - 2, k - 1, k, k - sides - 2, k, k - sides - 1);
-      }
-    }
-    const g = new T.BufferGeometry();
-    g.setIndex(index);
-    g.setAttribute('position', new T.Float32BufferAttribute(vertices, 3));
-    g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
-    this.add(g, color, sculpt, sides).computeVertexNormals();
-    return g;
-  }
-  oval(color: number, x: number, y: number, z: number, w: number, h: number, d: number, roll = 0, pitch = 0) {
-    return this.add(new T.SphereGeometry(1, 12, 8), color)
-      .scale(w, h, d)
-      .rotateX(pitch)
-      .rotateZ(roll)
-      .translate(x, y, z);
-  }
-  finish() {
-    return mergeGeometries(this.pieces);
-  }
+// People in the order of the cast: patient, guard, nurse, worker. They share the
+// tempo of the wave and differ in how they carry themselves through each step.
+interface Bearing {
+  stature: number;
+  build: number;
+  /** Forward bend of the back and how far the head hangs or lifts. */
+  bow: number;
+  hang: number;
+  tilt: number;
+  /** Side to side: shift of the hips, roll of the shoulders, twist of the back. */
+  shift: number;
+  roll: number;
+  twist: number;
+  /** Share of each step spent on the floor, height of the swinging foot, gap between the feet. */
+  planted: number;
+  lift: number;
+  width: number;
+  /** Length the standing leg keeps, 1 being straight, and how much the weaker leg gives way. */
+  leg: number;
+  limp: number;
+  /** Lift of the leading and the other arm, bend of both elbows, gap from the body. */
+  lead: number;
+  trail: number;
+  elbow: number;
+  gap: number;
+  /** Which arm leads: 1 is the person's left. The weaker leg is on the other side. */
+  hand: 1 | -1;
 }
+const bearings: Bearing[] = [
+  // Shuffles on bare soles, folded over, the free arm out in front.
+  {
+    stature: 1, build: 0.98, bow: 0.1, hang: 0.1, tilt: 1.25, shift: 1, roll: 0.9, twist: 1,
+    planted: 0.6, lift: 0.028, width: 0.82, leg: 0.965, limp: 0.25, lead: 0.42, trail: -0.08,
+    elbow: -0.16, gap: -0.02, hand: 1,
+  },
+  // Heavy, rocks from foot to foot with arms held wide.
+  {
+    stature: 1.01, build: 1.03, bow: -0.05, hang: -0.02, tilt: 0.6, shift: 1.7, roll: 1.5, twist: 0.8,
+    planted: 0.57, lift: 0.05, width: 1.12, leg: 0.98, limp: 0, lead: 0.2, trail: 0.02, elbow: 0.08,
+    gap: 0.12, hand: -1,
+  },
+  // Hurries off the bare foot and dips towards it.
+  {
+    stature: 0.945, build: 0.98, bow: 0.03, hang: 0.02, tilt: 1.7, shift: 1.1, roll: 1.05, twist: 1.35,
+    planted: 0.58, lift: 0.045, width: 0.76, leg: 0.975, limp: 1, lead: 0.34, trail: -0.2,
+    elbow: -0.04, gap: 0.02, hand: 1,
+  },
+  // Long and stiff, both arms out.
+  {
+    stature: 1.055, build: 1, bow: -0.04, hang: -0.08, tilt: 0.75, shift: 0.8, roll: 0.75, twist: 0.75,
+    planted: 0.54, lift: 0.065, width: 0.95, leg: 0.988, limp: 0, lead: 0.34, trail: 0.26, elbow: 0.16,
+    gap: 0.03, hand: -1,
+  },
+];
+// Any four neighbours differ, and both ends of the corridor get everyone.
+const order = [1, 0, 2, 1, 3, 2, 0, 3];
+const sides = ['L', 'R'] as const;
+const down = new T.Vector3(0, -1, 0),
+  vertical = new T.Vector3(0, 1, 0),
+  sideways = new T.Vector3(1, 0, 0),
+  level = new T.Quaternion();
+const point = (p: [number, number, number]) => new T.Vector3(...p);
 
-function weathering() {
-  const rng = random(105);
-  const map = tex(512, 512, (c) => {
-    c.fillStyle = '#ece8df';
-    c.fillRect(0, 0, 512, 512);
-    // Broken capillaries, ingrained dirt and fine surface grain.
-    for (let i = 0; i < 580; i++) {
-      const x = 512 * rng(),
-        y = 512 * rng(),
-        r = 1 + 32 * rng() ** 3;
-      const g = c.createRadialGradient(x, y, 0, x, y, r);
-      g.addColorStop(0, i % 3 ? '#3b241a72' : '#76211baf');
-      g.addColorStop(1, '#44242100');
-      c.fillStyle = g;
-      c.fillRect(x - r, y - r, r * 2, r * 2);
-    }
-    for (let i = 0; i < 190; i++) {
-      let x = 512 * rng(),
-        y = 512 * rng();
-      c.beginPath();
-      c.moveTo(x, y);
-      for (let j = 0; j < 8; j++) c.lineTo((x += 8 * rng() - 4), (y += rng() * 5));
-      c.strokeStyle = i % 3 ? '#4e251444' : '#372a2559';
-      c.lineWidth = rng() * 1.5;
-      c.stroke();
-    }
-    for (let i = 0; i < 39000; i++) {
-      c.fillStyle = i % 3 ? '#37201b30' : '#ffffff72';
-      c.fillRect(rng() * 512, rng() * 512, 1 + rng() ** 6 * 4, 1 + rng() ** 5 * 6);
-    }
+/** Lengths, offsets and inverse bind matrices, once per person. */
+function skeleton({ rig, far: { geometry } }: Person) {
+  const at = (name: string) => point(rig.head[name]!);
+  const inverse = rig.bones.map((name) => {
+    const turn = new T.Quaternion();
+    // A resting limb hangs straight down; the model stands with its arms and legs apart.
+    if (/^(arm|fore|hand|thigh|calf)/.test(name))
+      turn.setFromUnitVectors(down, point(rig.tail[name]!).sub(at(name)).normalize());
+    return new T.Matrix4().compose(at(name), turn, new T.Vector3(1, 1, 1)).invert();
   });
-  return new T.MeshStandardMaterial({
-    map,
-    vertexColors: true,
-    roughness: 0.79,
-    bumpMap: map,
-    bumpScale: 0.012,
+  const offset = rig.bones.map((name) => {
+    const parent = rig.parent[name];
+    if (!parent) return new T.Vector3();
+    if (/^(fore|hand|calf|foot)/.test(name))
+      return new T.Vector3(0, -at(name).distanceTo(at(parent)), 0);
+    return at(name).sub(at(parent));
   });
-}
-
-function skull(skin: number, kind: number, detail: 'near' | 'far' | 'rest' = 'near') {
-  const p = new Part(),
-    rng = random(139 + kind);
-  const cavity = 0x261618,
-    bruise = 0x674441,
-    hair = kind === 1 ? 0x302c29 : kind === 4 ? 0x756e62 : 0x231f1b;
-  const socket = new T.Color(0x39262a),
-    stain = new T.Color(0x612a25);
-  const scalp = new T.Color(hair),
-    lips = new T.Color(0x421b16),
-    black = new T.Color(0x100708);
-  const openness = [0.013, 0.018, 0.023, 0.016, 0.011, 0.021][kind]!;
-  const snarl = (x: number) => -0.078 + Math.sin(x * 54) * 0.004 + ((kind % 3) - 1) * 0.002;
-  const rows: Section[] = [
-    [0.156, 0.002, 0.006, -0.014],
-    [0.151, 0.043, 0.052, -0.07],
-    [0.132, 0.077, 0.078, -0.1],
-    [0.106, 0.094, 0.092, -0.117],
-    [0.079, 0.1, 0.1, -0.122],
-    [0.058, 0.101, 0.101, -0.124],
-    [0.045, 0.1, 0.105, -0.122],
-    [0.036, 0.099, 0.109, -0.12],
-    [0.026, 0.098, 0.103, -0.118],
-    [0.016, 0.097, 0.099, -0.115],
-    [0.006, 0.098, 0.1, -0.11],
-    [-0.006, 0.098, 0.102, -0.104],
-    [-0.017, 0.094, 0.099, -0.098],
-    [-0.028, 0.087, 0.097, -0.089],
-    [-0.04, 0.081, 0.098, -0.076],
-    [-0.052, 0.078, 0.104, -0.062],
-    [-0.063, 0.077, 0.104, -0.047],
-    [-0.076, 0.073, 0.095, -0.035],
-    [-0.092, 0.069, 0.09, -0.023],
-    [-0.108, 0.063, 0.095, -0.006],
-    [-0.123, 0.045, 0.099, 0.009],
-    [-0.136, 0.033, 0.094, 0.031],
-    [-0.143, 0.017, 0.082, 0.043],
-    [-0.144, 0.001, 0.066, 0.06],
-  ];
-  // Subdivide along the profile so the lips, temples and sockets are part of
-  // the continuous facial surface, including when seen from the side.
-  const profile: Section[] = [];
-  for (const [i, row] of rows.entries()) {
-    const next = rows[i + 1];
-    profile.push(row);
-    if (next)
-      for (const f of [0.33, 0.67]) {
-        profile.push([
-          T.MathUtils.lerp(row[0], next[0], f),
-          T.MathUtils.lerp(row[1], next[1], f),
-          T.MathUtils.lerp(row[2], next[2], f),
-          T.MathUtils.lerp(row[3]!, next[3]!, f),
-        ]);
-      }
-  }
-  p.shape(
-    skin,
-    detail === 'near' ? profile : rows,
-    detail === 'near' ? 88 : detail === 'rest' ? 40 : 20,
-    (v, c, a) => {
-      const x = Math.abs(v.x),
-        y = v.y;
-      const hairline =
-        0.009 +
-        Math.cos(a) * 0.09 +
-        0.015 * Math.sin(6 * a) +
-        0.016 * rng() +
-        [0.05, 0.005, 0.039, -0.012, 0.016, 0.06][kind]!;
-      if (kind !== 0 && y > hairline) {
-        const density = smooth(0, 0.026, y - hairline);
-        c.lerp(scalp, 0.73 + density * 0.25);
-        v.multiplyScalar(1 + density * (0.024 + rng() * 0.04));
-        v.z -= 0.004 * density;
-      }
-      if (Math.cos(a) < 0) return;
-      const area = (cx: number, cy: number, w: number, h: number) =>
-        Math.exp(-(((x - cx) / w) ** 2 + ((y - cy) / h) ** 2));
-      const eyes = area(0.041, 0.011, 0.031, 0.021),
-        cheek = area(0.063, -0.018, 0.026, 0.017),
-        hollow = area(0.064, -0.048, 0.026, 0.025),
-        brow = area(0.037, 0.031 + x * 0.17, 0.036, 0.01);
-      const crease = area(0.021 - (y + 0.031) * 0.56, -0.044, 0.005, 0.023);
-      const lip = Math.hypot(x / 0.041, (y - snarl(v.x)) / openness);
-      const nose = area(0, -0.016, 0.014, 0.042),
-        tip = area(0, -0.026, 0.014, 0.013),
-        wing = area(0.014, -0.029, 0.007, 0.007);
-      v.z +=
-        -0.025 * eyes +
-        0.012 * cheek -
-        0.019 * hollow +
-        0.011 * brow -
-        0.006 * crease +
-        0.024 * nose +
-        0.014 * tip +
-        0.012 * wing +
-        0.003 * Math.sin(y * 375 + x * 73) * area(0.034, 0.072, 0.048, 0.023);
-      v.z += 0.006 * area(0, -0.068, 0.044, 0.042) + 0.009 * area(0, -0.119, 0.03, 0.02);
-      v.z -= 0.031 * (1 - smooth(0.69, 1.09, lip));
-      v.y += 0.002 * Math.sin(a * 2);
-      c.lerp(socket, Math.min(1, eyes * 1.8 + hollow * 0.68 + 0.58 * crease + 0.44 * brow));
-      c.lerp(
-        stain,
-        0.39 * wing + 0.85 * area(0.033, -0.09, 0.032, 0.051) + 0.65 * area(0.044, 0.087, 0.022, 0.03),
-      );
-      c.lerp(lips, 1 - smooth(1.01, 1.36, lip));
-      c.lerp(black, 1 - smooth(0.81, 1.05, lip));
-      c.multiplyScalar(0.76 + rng() * 0.34);
-      v.z += 0.0014 * (rng() - 0.5);
-    },
-  );
-  for (const s of [-1, 1]) {
-    if (detail === 'far') continue;
-    p.oval(skin, s * 0.097, -0.013, -0.003, 0.016, 0.037, 0.022, s * -0.17);
-    p.oval(bruise, s * 0.104, -0.013, 0.009, 0.009, 0.022, 0.012);
-    p.oval(cavity, s * 0.041, 0.011, 0.069, 0.022, 0.01, 0.009, s * 0.15);
-    p.oval(0xb5b3a0, s * 0.04, 0.01, 0.076, 0.011, 0.005, 0.007, s * 0.17);
-    p.oval(0x736d5b, s * 0.04, 0.01, 0.083, 0.004, 0.004, 0.0014);
-    p.oval(0xf2ead3, s * 0.04 - 0.002, 0.011, 0.084, 0.0018, 0.0018, 0.001);
-    p.oval(cavity, s * 0.01, -0.034, 0.113, 0.004, 0.0025, 0.003);
-  }
-  if (detail !== 'near') return p.finish();
-  for (let j = -4; j <= 4; j++) {
-    const x = j * 0.008;
-    for (const s of [-1, 1]) {
-      if (rng() < 0.26 || (s < 0 && kind === 0)) continue;
-      const y = snarl(x) + s * (openness - 0.005 - j * j * 0.00022);
-      const z = (s > 0 ? 0.092 : 0.08) - j * j * 0.00045;
-      const length = 0.003 + rng() * 0.004;
-      p.shape(
-        rng() > 0.32 ? 0x99846d : 0x655446,
-        [
-          [length, 0.003, 0.003],
-          [0, 0.0039, 0.0038],
-          [-length, 0.0036, 0.003],
-          [-length - 0.001, 0.001, 0.001],
-        ],
-        8,
-      ).translate(x, y, z);
+  const legs = sides.map((side) => {
+    const ankle = at('foot' + side),
+      hip = at('thigh' + side);
+    return {
+      ankle,
+      hip: hip.clone().sub(at('hips')),
+      upper: hip.distanceTo(at('calf' + side)),
+      lower: at('calf' + side).distanceTo(ankle),
+      // The two ends of the sole that can carry the body, seen from the ankle.
+      heel: new T.Vector3(0, -ankle.y, -0.06),
+      ball: new T.Vector3(0, -ankle.y, rig.tail['foot' + side]![2] - ankle.z - 0.012),
+    };
+  });
+  // Every point of the skin goes with the bone that holds most of it, and a small bone with the next larger part.
+  const skin = partNames.map((): T.Vector3[] => []),
+    { position, skinIndex, skinWeight } = geometry.attributes;
+  for (let i = 0; i < position!.count; i++) {
+    let most = 0;
+    for (let k = 1; k < 4; k++) if (skinWeight!.getComponent(i, k) > skinWeight!.getComponent(i, most)) most = k;
+    let bone = skinIndex!.getComponent(i, most);
+    const p = new T.Vector3().fromBufferAttribute(position!, i).applyMatrix4(inverse[bone]!);
+    while (!partNames.includes(rig.bones[bone]!)) {
+      p.add(offset[bone]!);
+      bone = rig.bones.indexOf(rig.parent[rig.bones[bone]!]!);
     }
+    skin[partNames.indexOf(rig.bones[bone]!)]!.push(p);
   }
-  return p.finish();
+  return { inverse, offset, legs, build: measure(partNames.map((name) => offset[rig.bones.indexOf(name)]!), skin) };
 }
 
-function pattern(kind: number) {
-  const skin = [0xb7ac96, 0xaca092, 0xb9b29c, 0x847769, 0xb2a489, 0x91897e][kind]!,
-    cloth = [0x697778, 0x8f8271, 0x654744, 0x374d5f, 0x998459, 0x3d4941][kind]!,
-    denim = [0x393933, 0x424951, 0x363530, 0x484339, 0x353a42, 0x514845][kind]!;
-  const torso = new Part(),
-    arm = new Part(),
-    forearm = new Part(),
-    thigh = new Part(),
-    calf = new Part();
-  const rng = random(458 + kind),
-    dark = new T.Color(0x231816),
-    rust = new T.Color(0x592821);
-  torso.oval(denim, 0, 0.02, 0, 0.192, 0.144, 0.131);
-  torso.shape(skin, [
-    [0.705, 0.069, 0.112, -0.032],
-    [0.603, 0.08, 0.094, -0.073],
-    [0.499, 0.115, 0.117, -0.1],
-  ]);
-  torso.shape(
-    cloth,
-    [
-      [0.609, 0.086, 0.091, -0.087],
-      [0.587, 0.147, 0.122, -0.106],
-      [0.557, 0.214, 0.135, -0.128],
-      [0.521, 0.252, 0.154, -0.14],
-      [0.472, 0.243, 0.153, -0.146],
-      [0.396, 0.213, 0.15, -0.137],
-      [0.364, 0.2, 0.134, -0.129],
-      [0.322, 0.195, 0.144, -0.123],
-      [0.28, 0.18, 0.124, -0.116],
-      [0.226, 0.176, 0.132, -0.114],
-      [0.19, 0.181, 0.122, -0.122],
-      [0.164, 0.191, 0.136, -0.125],
-      [0.132, 0.188, 0.115, -0.12],
-      [0.097, 0.199, 0.146, -0.138],
-      [0.053, 0.204, 0.139, -0.141],
-      [0.02, 0.209, 0.154, -0.15],
-      [-0.021, 0.207, 0.143, -0.151],
-    ],
-    48,
-    (v, c, a, j) => {
-      const crease = Math.sin(a * 10 + j * 0.38) * Math.sin(a * 5 + j * 0.1);
-      v.z += crease * 0.015;
-      v.y += 0.013 * Math.sin(a * 3 + j * 0.5) - (j >= 15 ? rng() ** 3 * 0.098 : 0);
-      if (kind === 3 && (j === 4 || j === 6)) c.setHex(0x989b98);
-      if (kind === 4 && Math.abs(a) < 0.13) c.setHex(0x39362c);
-      if (kind === 5 && Math.abs(a) < 0.43 && j < 5) c.setHex(skin);
-      c.multiplyScalar(0.83 + crease * 0.21 + rng() * 0.21);
-      c.lerp(dark, j === 0 || j === 12 ? 0.53 : j === 6 || j === 10 ? 0.29 : 0.04);
-      if ((Math.abs(a - 0.31) < rng() * 0.84 && j < 9) || (j > 13 && rng() < 0.4)) c.lerp(rust, 0.76);
-    },
-  );
-  for (const s of [-1, 1]) {
-    torso.oval(0x353331, s * 0.061, 0.553, 0.097, 0.032, 0.09, 0.015, -s * 0.56, -0.46);
-    torso.oval(cloth, s * 0.069, 0.548, 0.103, 0.031, 0.077, 0.016, -s * 0.66, -0.44);
-  }
-  arm.shape(
-    cloth,
-    [
-      [0.073, 0.002, 0.002],
-      [0.06, 0.063, 0.066],
-      [0.019, 0.095, 0.098],
-      [-0.062, 0.091, 0.091],
-      [-0.132, 0.082, 0.084],
-      [-0.145, 0.089, 0.09],
-      [-0.18, 0.078, 0.08],
-      [-0.21, 0.081, 0.086],
-    ],
-    24,
-    (v, c, a, j) => {
-      v.y += 0.013 * Math.cos(a * 3) - (j === 7 ? rng() * 0.068 : 0);
-      if (kind === 3 && j === 3) c.setHex(0x989b98);
-      if (j === 5 || j === 7) c.multiplyScalar(0.57);
-    },
-  );
-  arm.shape(skin, [
-    [-0.132, 0.072, 0.07],
-    [-0.242, 0.054, 0.058],
-    [-0.305, 0.045, 0.047],
-    [-0.337, 0.012, 0.014],
-  ]);
-  forearm.shape(
-    skin,
-    [
-      [0.039, 0.009, 0.006],
-      [0.009, 0.049, 0.051],
-      [-0.065, 0.064, 0.066],
-      [-0.119, 0.056, 0.058],
-      [-0.227, 0.035, 0.036],
-      [-0.261, 0.036, 0.034],
-      [-0.284, 0.041, 0.028],
-      [-0.331, 0.044, 0.023],
-      [-0.349, 0.025, 0.016],
-    ],
-    16,
-    (_v, c, a, j) => {
-      if (Math.sin(a * 4 + j * 0.8) > 0.7) c.lerp(rust, 0.41);
-    },
-  );
-  for (let i = 0; i < 4; i++) {
-    const x = (i - 1.5) * 0.02,
-      length = 0.035 - Math.abs(i - 1) * 0.005;
-    forearm.oval(skin, x, -0.349, 0.002, 0.01, length, 0.011, x * 6, 0.24);
-    forearm.oval(0x8d7765, x * 1.29, -0.343 - length * 1.29, -0.015, 0.008, 0.023, 0.009, x * 5, 0.68);
-  }
-  forearm.oval(skin, -0.044, -0.301, -0.013, 0.015, 0.039, 0.016, -0.52, 0.29);
-  thigh.shape(denim, [
-    [0.099, 0.02, 0.021],
-    [0.04, 0.101, 0.111],
-    [-0.084, 0.104, 0.107],
-    [-0.21, 0.092, 0.099],
-    [-0.291, 0.077, 0.086],
-    [-0.308, 0.085, 0.089],
-    [-0.35, 0.072, 0.076],
-    [-0.405, 0.077, 0.08],
-    [-0.441, 0.032, 0.04],
-  ]);
-  calf.shape(
-    denim,
-    [
-      [0.048, 0.043, 0.044],
-      [0, 0.073, 0.074],
-      [-0.09, 0.077, 0.065, -0.091],
-      [-0.19, 0.062, 0.056, -0.076],
-      [-0.24, 0.067, 0.065],
-      [-0.269, 0.056, 0.062],
-      [-0.29, 0.071, 0.068],
-      [-0.334, 0.064, 0.061],
-    ],
-    16,
-    (v, c, a, j) => {
-      v.y += 0.012 * Math.sin(a * 3 + j);
-      if (j === 5) c.multiplyScalar(0.52);
-    },
-  );
-  calf.shape(0x2a2521, [
-    [-0.28, 0.052, 0.066],
-    [-0.36, 0.063, 0.093, -0.078],
-    [-0.388, 0.073, 0.19, -0.082],
-    [-0.429, 0.075, 0.204, -0.084],
-    [-0.449, 0.068, 0.2, -0.08],
-    [-0.45, 0.001, 0.001],
-  ]);
-  return {
-    head: skull(skin, kind),
-    far: skull(skin, kind, 'far'),
-    resting: skull(skin, kind, 'rest'),
-    torso: torso.finish(),
-    arm: arm.finish(),
-    forearm: forearm.finish(),
-    thigh: thigh.finish(),
-    calf: calf.finish(),
+interface Figure {
+  kind: number;
+  slot: number;
+  close: boolean;
+  x: number;
+  z: number;
+  yaw: number;
+  /** How far the body has come down, and how long it lies there. */
+  settle: number;
+  /** What others can fall on, once it has begun to fall. */
+  balls?: Ball[];
+}
+
+export function infectedCrowd(scene: T.Scene, view: T.PerspectiveCamera, cast: Person[]) {
+  const frames = cast.map(skeleton);
+  let capacity = 32,
+    rows = new Float32Array(rowTexels * 4 * capacity),
+    used = 0;
+  const free: number[] = [],
+    figures = new Set<Figure>();
+  const table = () => {
+    const t = new T.DataTexture(rows, rowTexels, capacity, T.RGBAFormat, T.FloatType);
+    t.needsUpdate = true;
+    return t;
   };
-}
-
-export function infectedFactory() {
-  const fabric = weathering(),
-    patterns = [0, 1, 2, 3, 4, 5].map(pattern);
-  const shadow = new T.MeshBasicMaterial({
+  const bones = { value: table() };
+  // One mesh for each body and distance. The list of slots says whom to draw.
+  const batches = cast.map((person) => {
+    const make = (close: boolean) => {
+      const { material, geometry: source } = close ? person.near : person.far;
+      dress(material, bones, person.rig, close);
+      const mesh = new T.Mesh<T.InstancedBufferGeometry, T.Material>(
+        new T.InstancedBufferGeometry(),
+        material,
+      );
+      mesh.frustumCulled = false;
+      mesh.matrixAutoUpdate = false;
+      const slots = new T.InstancedBufferAttribute(new Float32Array(0), 1),
+        batch = { mesh, source, slots, seen: 0, mirrored: 0 };
+      // The wet floor blurs what it shows, so its pass takes the light bodies only.
+      mesh.onBeforeRender = (_renderer, _scene, camera) => {
+        mesh.geometry.instanceCount = camera === view ? batch.seen : batch.mirrored;
+      };
+      scene.add(mesh);
+      return batch;
+    };
+    return { near: make(true), far: make(false) };
+  });
+  const shadowPicture = new T.MeshBasicMaterial({
     transparent: true,
     depthWrite: false,
     map: tex(64, 64, (c) => {
@@ -411,154 +175,437 @@ export function infectedFactory() {
       c.fillRect(0, 0, 64, 64);
     }),
   });
-  const plane = new T.PlaneGeometry(1.15, 0.85);
-  return (id: number, x: number, z: number) => {
-    const kind = Math.abs(Math.trunc(id)) % patterns.length,
-      g = patterns[kind]!;
+  const plane = new T.PlaneGeometry(1.15, 0.85).rotateX(-Math.PI / 2);
+  let shadows = new T.InstancedMesh(plane, shadowPicture, 1);
+  function allocate() {
+    for (const { near, far } of batches)
+      for (const batch of [near, far]) {
+        const g = new T.InstancedBufferGeometry();
+        for (const [name, attribute] of Object.entries(batch.source.attributes))
+          g.setAttribute(name, attribute);
+        g.setIndex(batch.source.getIndex());
+        batch.slots = new T.InstancedBufferAttribute(new Float32Array(capacity), 1).setUsage(T.DynamicDrawUsage);
+        g.setAttribute('slot', batch.slots);
+        g.instanceCount = 0;
+        batch.mesh.geometry.dispose();
+        batch.mesh.geometry = g;
+      }
+    scene.remove(shadows);
+    shadows.dispose();
+    shadows = new T.InstancedMesh(plane, shadowPicture, capacity);
+    shadows.instanceMatrix.setUsage(T.DynamicDrawUsage);
+    shadows.frustumCulled = false;
+    shadows.count = 0;
+    scene.add(shadows);
+  }
+  allocate();
+  function claim() {
+    const slot = free.pop() ?? used++;
+    if (slot >= capacity) {
+      capacity *= 2;
+      const more = new Float32Array(rowTexels * 4 * capacity);
+      more.set(rows);
+      rows = more;
+      bones.value.dispose();
+      bones.value = table();
+      allocate();
+    }
+    return slot;
+  }
+  function release(figure: Figure) {
+    if (figures.delete(figure)) free.push(figure.slot);
+  }
+
+  const posed = new T.Matrix4(),
+    spot = new T.Vector3(),
+    swivel = new T.Quaternion();
+  function create(id: number, x: number, z: number) {
+    const kind = order[Math.abs(Math.trunc(id)) % order.length]!,
+      way = bearings[kind]!,
+      frame = frames[kind]!,
+      { bones: names, parent } = cast[kind]!.rig;
+    const lean = Math.sin(id * 43.7),
+      tempo = 1 + 0.12 * Math.sin(id * 5.1),
+      chance = (n: number) => T.MathUtils.euclideanModulo(Math.sin(id * 12.9898 + n * 78.233) * 43758.5453, 1);
     const model = new T.Group();
     model.position.set(x, 0, z);
-    const height = [1.03, 0.97, 1, 0.93, 1.08, 1.01][kind]!;
-    const build = [0.95, 0.86, 1, 1.09, 0.93, 1.04][kind]!;
-    model.scale.set(build, height, 1);
-    const lean = Math.sin(id * 43.7),
-      tempo = 1 + 0.12 * Math.sin(id * 5.1);
-    const spread = Math.cos(id * 1.42);
-    const contactShadow = mesh(model, plane, shadow, 0, 0.019, 0);
-    contactShadow.rotation.x = -Math.PI / 2;
-    const hips = new T.Group();
-    hips.rotation.order = 'YXZ';
-    contactShadow.rotation.order = 'YXZ';
-    model.add(hips);
-    const torso = mesh(hips, g.torso, fabric),
-      head = mesh(torso, g.head, fabric, 0, 0.711, 0.061);
-    head.scale.set((0.93 + 0.065 * lean) / build, 1 - 0.04 * lean, 0.96);
-    const limbs = [-1, 1].map((side) => {
-      const arm = mesh(torso, g.arm, fabric, side * 0.229, 0.487, 0);
-      const lower = mesh(arm, g.forearm, fabric, 0, -0.3, 0);
-      lower.scale.x = side;
-      const thigh = mesh(hips, g.thigh, fabric, side * 0.101, 0, 0);
-      const calf = mesh(thigh, g.calf, fabric, 0, -0.391, 0);
-      // Bend one knee on landing while keeping the heel on the floor.
-      const bend = 0.05 + 0.35 * Math.max(0, side * spread);
-      const knee = 0.08 + bend + Math.asin((0.075 + 0.391 * Math.sin(0.08 + bend)) / 0.36);
-      return { side, arm, lower, thigh, calf, bend, knee };
+    const build = way.build * (0.965 + 0.07 * chance(1));
+    model.scale.set(build, way.stature * (0.978 + 0.044 * chance(2)), build);
+    const nodes = names.map((_, i) => {
+      const node = new T.Object3D();
+      node.position.copy(frame.offset[i]!);
+      return node;
     });
-    let reaction = 0,
+    const node = (name: string) => nodes[names.indexOf(name)]!;
+    names.forEach((name, i) => (parent[name] ? node(parent[name]!) : model).add(nodes[i]!));
+    const hips = node('hips'),
+      waist = node('waist'),
+      chest = node('chest'),
+      neck = node('neck'),
+      head = node('head'),
+      jaw = node('jaw');
+    hips.rotation.order = 'YXZ';
+    const limbs = sides.map((letter, i) => {
+      const side = i ? -1 : 1;
+      return {
+        side,
+        ...frame.legs[i]!,
+        // What the pose in progress asks of this leg.
+        aim: new T.Vector3(),
+        pitch: 0,
+        arm: node('arm' + letter),
+        fore: node('fore' + letter),
+        wrist: node('hand' + letter),
+        thigh: node('thigh' + letter),
+        calf: node('calf' + letter),
+        foot: node('foot' + letter),
+      };
+    });
+    const figure: Figure = { kind, slot: claim(), close: false, x, z, yaw: 0, settle: 0 };
+    figures.add(figure);
+    // Clothes fade and soak differently; skin keeps the colours of the picture.
+    const worn = 0.74 + 0.4 * chance(3),
+      warm = (chance(4) - 0.5) * 0.16;
+    const wear = [worn * (1 + warm), worn, worn * (1 - warm), 0.72 + 0.5 * chance(5)];
+    const seed = chance(6);
+    // The middle of the head, seen from the joint below it.
+    const { head: joint, tail: crown } = cast[kind]!.rig,
+      middle = point(crown.head!).sub(point(joint.head!)).multiplyScalar(0.42);
+    let lift = 0,
+      reaction = 0,
       time = id * 1.78,
       stride = time;
-    function pose(dt: number, speed: number, distance: number, fall = 0, yaw = 0) {
-      // Hysteresis avoids toggling fine facial geometry at the cutoff.
-      if (fall >= 0.72) head.geometry = g.resting;
-      else if (distance > 6) head.geometry = g.far;
-      else if (distance < 5) head.geometry = g.head;
-      const proximity = T.MathUtils.clamp(2 - distance, 0, 1);
-      const settle = smooth(0.34, 0.76, fall);
-      time += dt * (1 - settle);
-      stride += dt * tempo * (4.4 + speed * 1.9) * (1 - settle);
-      contactShadow.rotation.y = yaw * settle;
-      contactShadow.scale.y = 1 + settle * 1.24;
+    const hand = way.hand,
+      before = model.position.clone(),
+      pace = new T.Vector3();
+    function pose(dt: number, speed: number, distance: number) {
+      const proximity = T.MathUtils.clamp(2 - distance, 0, 1),
+        grab = 1 - smooth(0.7, 1.3, distance),
+        near = 1 - smooth(1.5, 4.5, distance);
+      time += dt;
+      const rate = tempo * (4.4 + speed * 1.9);
+      stride += dt * rate;
       const gait = Math.sin(stride),
-        sway = Math.cos(stride),
-        hand = kind % 2 ? -1 : 1;
+        sway = Math.cos(stride);
       const stagger = reaction * reaction * (1 - 0.89 * reaction ** 19);
-      const slump = smooth(0.04, 0.65, fall),
-        drop = smooth(0.12, 0.62, fall);
       reaction = Math.max(0, reaction - dt * 3.2);
-      hips.position.set(0.032 * sway, mix(0.813 - 0.032 * gait * gait, 0.158, drop), -0.082 * stagger);
-      hips.rotation.set(-1.65 * drop, yaw * slump, 0.042 * sway + 0.11 * hand * slump);
-      torso.rotation.set(
-        0.14 + lean * 0.075 * (1 - drop) + 0.055 * Math.sin(stride * 2) - 0.27 * stagger - 0.056 * settle,
-        0.16 * sway + hand * 0.31 * stagger,
-        0.084 * gait + 0.04 * hand - 0.16 * hand * stagger,
-      );
-      head.rotation.set(
-        -0.13 + 0.085 * Math.cos(stride * 2.1) - 0.29 * stagger,
-        0.12 * Math.sin(time * 3) - 0.12 * sway + settle * lean * 0.72,
-        hand * 0.14 + 0.09 * Math.sin(time * 5.3) + 0.16 * hand * stagger,
-      );
-      for (const { side, arm, lower, thigh, calf, bend, knee } of limbs) {
-        const reach = side === hand ? 0.37 + lean * 0.22 : 0;
-        arm.rotation.set(
-          mix(-0.5 - reach + 0.33 * side * gait - 0.51 * proximity + 0.52 * stagger, 0.12, settle),
-          -0.1 * side,
-          side *
-            (0.29 +
-              0.16 * sway +
-              0.46 * stagger +
-              (0.64 + side * spread * 0.61 + (side === hand && kind === 4 ? 0.79 : 0)) * settle),
-        );
-        lower.rotation.x = mix(-0.61 + 0.25 * Math.sin(stride + side) - 0.2 * proximity, -0.11, settle);
-        lower.rotation.z = -side * 0.34;
-        thigh.rotation.set(mix(-0.17 - 0.42 * gait * side, -bend, slump), 0, side * (0.083 + 0.17 * slump));
-        calf.rotation.x = mix(0.25 + 0.47 * Math.max(0, side * sway), knee, slump);
+      // How fast the floor really passes below, seen by the figure. In a queue it is less than the wave's speed.
+      if (dt > 0) {
+        spot.subVectors(model.position, before).divideScalar(dt).applyAxisAngle(vertical, -model.rotation.y);
+        pace.lerp(spot.divide(model.scale).setY(0).clampLength(0, 2), 1 - Math.exp(-dt * 9));
       }
+      before.copy(model.position);
+      const favour = Math.max(0, hand * sway) * way.limp;
+      hips.position.set(-0.032 * way.shift * sway, 0, -0.082 * stagger);
+      hips.rotation.set(0, 0, 0.042 * way.shift * sway + 0.09 * hand * favour);
+      const rocking = 0.055 * Math.sin(stride * 2),
+        // In a hurry they lean into it.
+        bowed = 0.14 + way.bow + 0.2 * smooth(1, 2, speed) + lean * 0.06 + rocking - 0.27 * stagger,
+        turned = 0.16 * way.twist * sway + hand * 0.31 * stagger,
+        rolled = 0.084 * way.roll * gait + 0.04 * hand - 0.16 * hand * stagger - 0.17 * hand * favour;
+      // The back bends along its length instead of at one hinge.
+      waist.rotation.set(bowed * 0.45, turned * 0.4, rolled * 0.45);
+      chest.rotation.set(bowed * 0.55, turned * 0.6, rolled * 0.55);
+      const nod =
+          -0.13 + way.hang + 0.085 * Math.cos(stride * 2.1) - 0.29 * stagger,
+        shake = 0.12 * Math.sin(time * 3) - 0.12 * sway,
+        cock = hand * 0.14 * way.tilt + 0.09 * Math.sin(time * 5.3) + 0.16 * hand * stagger;
+      neck.rotation.set(nod * 0.4, shake * 0.4, cock * 0.4);
+      head.rotation.set(nod * 0.6, shake * 0.6, cock * 0.6);
+      // Slack from afar; it works and snaps once somebody is in reach.
+      const chew = Math.max(0, Math.sin(time * 2.7 + lean * 9)) ** 2;
+      jaw.rotation.x = 0.02 + near * (0.02 + 0.1 * chew) + 0.09 * stagger;
+      // Each foot stays where it lands while the body passes over it, then swings to its next place.
+      let waistline = Infinity;
+      for (const leg of limbs) {
+        const weak = leg.side === -hand ? way.limp : 0,
+          sound = leg.side === hand ? way.limp : 0;
+        const planted = way.planted - 0.07 * weak + 0.05 * sound;
+        const turn = T.MathUtils.euclideanModulo((stride - (leg.side * Math.PI) / 2) / (2 * Math.PI), 1),
+          swing = Math.max(0, (turn - planted) / (1 - planted));
+        const along = swing ? -1 + 2 * smooth(0, 1, swing) : 1 - (2 * turn) / planted;
+        const reach = (planted * Math.PI) / rate,
+          stretch = Math.min(1.2, (pace.length() * reach) / 0.35);
+        // The heel leaves first and lands first.
+        const off = 0.5 * stretch + 0.06,
+          strike = -0.2 * stretch;
+        leg.pitch = swing
+          ? mix(off, strike, smooth(0, 0.75, swing))
+          : off * (1 - smooth(-1, -0.3, along)) + strike * smooth(0.7, 1, along);
+        const pivot = leg.pitch > 0 ? leg.ball : leg.heel;
+        leg.aim
+          .copy(pivot)
+          .negate()
+          .applyAxisAngle(sideways, leg.pitch)
+          .add(pivot)
+          .addScaledVector(pace, reach * along);
+        leg.aim.x += leg.ankle.x * way.width;
+        leg.aim.y += leg.ankle.y + (way.lift * (1 - 0.6 * weak) + 0.02 * stretch) * Math.sin(Math.PI * swing);
+        leg.aim.z += leg.ankle.z + 0.02;
+        const far = Math.hypot(
+            leg.aim.x - hips.position.x - leg.hip.x,
+            leg.aim.z - hips.position.z - leg.hip.z,
+          ),
+          length = (leg.upper + leg.lower) * way.leg,
+          height = Math.sqrt(Math.max(0.2, length * length - far * far));
+        waistline = Math.min(waistline, leg.aim.y - leg.hip.y + height);
+      }
+      hips.position.y = waistline - 0.02 * favour;
+      for (const leg of limbs) {
+        const { side, arm, fore, wrist, thigh, calf, foot, upper, lower } = leg;
+        // Bend the knee until the ankle meets its place.
+        spot
+          .copy(leg.aim)
+          .sub(hips.position)
+          .applyQuaternion(swivel.copy(hips.quaternion).invert())
+          .sub(leg.hip);
+        const span = Math.min(spot.length(), (upper + lower) * 0.9995),
+          fold = (span * span - upper * upper - lower * lower) / (2 * upper * lower),
+          flex = Math.acos(T.MathUtils.clamp(fold, -1, 1));
+        const down = upper + lower * Math.cos(flex),
+          back = lower * Math.sin(flex),
+          apart = Math.asin(T.MathUtils.clamp(spot.x / down, -0.6, 0.6));
+        const swing = Math.atan2(spot.z, spot.y) - Math.atan2(-back, -down * Math.cos(apart));
+        thigh.rotation.set(Math.atan2(Math.sin(swing), Math.cos(swing)), 0, apart);
+        calf.rotation.set(flex, 0, 0);
+        foot.quaternion
+          .copy(hips.quaternion)
+          .multiply(thigh.quaternion)
+          .multiply(calf.quaternion)
+          .invert()
+          .multiply(swivel.setFromAxisAngle(sideways, leg.pitch));
+
+        const lead = side === hand,
+          reach = lead ? way.lead + lean * 0.16 : way.trail;
+        // Close by, the elbows fold and bring both hands up between the faces.
+        arm.rotation.set(
+          -0.5 - reach + 0.33 * side * gait - 0.36 * proximity + 0.5 * grab + 0.52 * stagger,
+          -0.1 * side,
+          side * (0.24 + way.gap - 0.1 * proximity + 0.13 * sway + 0.46 * stagger),
+        );
+        fore.rotation.set(
+          -0.61 + way.elbow + 0.25 * Math.sin(stride + side) - 0.5 * proximity - 0.3 * grab,
+          -side * 0.55,
+          -side * 0.22,
+        );
+        // Loose wrists lift again as the hands come up to grab.
+        wrist.rotation.set(
+          0.34 + 0.12 * Math.sin(stride * 1.3 + side) - 0.5 * proximity,
+          0,
+          side * 0.1 * Math.sin(time * 2.1 + side),
+        );
+      }
+      model.updateMatrixWorld(true);
+      // Stand on the lower foot.
+      let lowest = Infinity;
+      for (const { foot, heel, ball } of limbs)
+        for (const sole of [heel, ball])
+          lowest = Math.min(lowest, spot.copy(sole).applyMatrix4(foot.matrixWorld).y);
+      lift = -lowest;
+      hips.position.y += lift / model.scale.y;
+      write(lift);
+      // Dull eyes drift. Close by they find the viewer and tremble.
+      const drift = 1 - 0.8 * near;
+      look(
+        0.0042 * drift * Math.sin(time * 0.9 + lean * 5) + 0.0005 * near * Math.sin(time * 23),
+        0.0016 * drift * Math.sin(time * 0.7) - 0.0006,
+      );
+      figure.x = model.position.x;
+      figure.z = model.position.z;
+      figure.yaw = model.rotation.y;
+    }
+    /** Hand the bones to the GPU, all of them `raise` metres higher than their nodes. */
+    function write(raise: number) {
+      let out = figure.slot * rowTexels * 4;
+      bones.value.addUpdateRange(out, rowTexels * 4);
+      bones.value.needsUpdate = true;
+      for (let i = 0; i < boneCount; i++) {
+        const e = posed.multiplyMatrices(nodes[i]!.matrixWorld, frame.inverse[i]!).elements;
+        for (let row = 0; row < 3; row++) {
+          rows[out++] = e[row]!;
+          rows[out++] = e[row + 4]!;
+          rows[out++] = e[row + 8]!;
+          rows[out++] = e[row + 12]! + (row === 1 ? raise : 0);
+        }
+      }
+      rows.set(wear, out);
+      rows[out + 6] = seed;
+    }
+    /** Where the eyes look, sideways and up. */
+    function look(x: number, y: number) {
+      const at = (figure.slot + 1) * rowTexels * 4 - 4;
+      rows[at] = x;
+      rows[at + 1] = y;
+    }
+
+    let doll: Ragdoll | undefined;
+    /** Life leaves the body where a bullet meets it. Both vectors are those of the corridor. */
+    function drop(at: T.Vector3, flight: T.Vector3, through: boolean) {
+      const home = (v: T.Vector3) => v.applyAxisAngle(vertical, -model.rotation.y),
+        walls: Wall[] = [{ n: vertical, d: 0 }];
+      const { x: mx, z: mz } = model.position,
+        size = model.scale.x,
+        back = Math.abs(mz) > END ? HALL.back : HALL.back + 4;
+      for (const [x, z, d] of [[1, 0, Math.abs(mz) > END ? -HALL.side : -2.44], [-1, 0, -ROOM], [0, 1, -back], [0, -1, -back]] as const)
+        walls.push({ n: home(new T.Vector3(x, 0, z)), d: (d - x * mx - z * mz) / size });
+      // The pieces of wall that a falling body can reach.
+      const u = home(new T.Vector3(1, 0, 0)),
+        v = home(new T.Vector3(0, 0, 1)),
+        blocks: Block[] = solid
+          .filter(({ x0, x1, z0, z1 }) => mx > x0 - 2.8 && mx < x1 + 2.8 && mz > z0 - 2.8 && mz < z1 + 2.8)
+          .map(({ x0, x1, z0, z1 }) => ({ u, v, u0: (x0 - mx) / size, u1: (x1 - mx) / size, v0: (z0 - mz) / size, v1: (z1 - mz) / size }));
+      model.updateMatrixWorld(true);
+      doll = ragdoll(
+        frame.build,
+        hips.position,
+        partNames.map((name) => (name === 'neck' ? neck.quaternion.clone().multiply(head.quaternion) : node(name).quaternion)),
+        pace,
+        {
+          at: model.worldToLocal(at.clone()),
+          // More than a real bullet has: in films it throws people. Not everybody falls backwards.
+          way: home(flight.clone()).multiplyScalar(through ? 5 + 14 * chance(9) : 60),
+          head: through,
+        },
+        walls,
+        through ? 0.08 : 0.12 + 0.12 * chance(7),
+        2 * chance(8) - 1,
+        blocks,
+      );
+      lift = 0;
+    }
+    /** Fall on. Says whether the floor has just been hit hard and whether everything has come to rest. */
+    function fall(dt: number) {
+      const others: Ball[] = [],
+        inward = posed.copy(model.matrixWorld).invert();
+      for (const { balls, x: ox, z: oz } of figures)
+        if (balls && balls !== figure.balls && Math.hypot(ox - figure.x, oz - figure.z) < 2.3)
+          for (const { x: bx, y: by, z: bz, r } of balls) {
+            spot.set(bx, by, bz).applyMatrix4(inward);
+            others.push({ x: spot.x, y: spot.y, z: spot.z, r: r / model.scale.x });
+          }
+      const thud = doll!.step(dt, others);
+      doll!.hips(hips.position);
+      partNames.forEach((name, i) => {
+        const { quaternion } = node(name);
+        doll!.turn(i, quaternion);
+        // The neck takes its share of what turns the head.
+        if (name === 'neck') {
+          head.quaternion.copy(quaternion);
+          head.quaternion.premultiply(swivel.copy(quaternion.slerp(level, 0.6)).invert());
+        }
+      });
+      // Hands and jaw go slack.
+      const slack = 1 - Math.exp(-dt * 7);
+      for (const { wrist } of limbs) wrist.quaternion.slerp(level, slack * 0.6);
+      jaw.rotation.x += (0.12 - jaw.rotation.x) * slack;
+      model.updateMatrixWorld(true);
+      write(0);
+      look(0.0008 * lean, 0.0012);
+      // The shadow lies under the body, as long as the body is.
+      const crown = head.getWorldPosition(spot),
+        [left, right] = limbs.map(({ calf }) => calf.getWorldPosition(new T.Vector3())),
+        dx = crown.x - (left!.x + right!.x) / 2,
+        dz = crown.z - (left!.z + right!.z) / 2;
+      hips.getWorldPosition(spot);
+      figure.x = spot.x;
+      figure.z = spot.z;
+      figure.yaw = Math.atan2(dx, dz);
+      figure.settle = T.MathUtils.clamp(1.2 - spot.y, 0, 1) * Math.min(1, Math.hypot(dx, dz) / 1.1);
+      figure.balls = doll!.parts.flatMap(({ balls, x: middle, q }) =>
+        balls.map(({ at, r }) => {
+          const { x, y, z } = spot.copy(at).applyQuaternion(q).add(middle).applyMatrix4(model.matrixWorld);
+          return { x, y, z, r: r * model.scale.x };
+        }),
+      );
+      return { thud, still: doll!.still };
     }
     pose(0, 0, 10);
     return {
       model,
+      /** Shots in the body that are left. */
       hp: 2,
+      /** Metres a second: the usual, and right now. */
+      speed: 1,
+      stride: 1,
       pose,
+      drop,
+      fall,
       flinch: () => {
         reaction = 1;
       },
-      impact: (out: T.Vector3) => torso.localToWorld(out.set(0, 0.49, 0.17)),
+      /** Which of the four people this is. */
+      kind,
+      impact: (out: T.Vector3) => chest.localToWorld(out.set(0, 1.3 - cast[kind]!.rig.head.chest![1], 0.15)),
+      /** Where the head is drawn. */
+      skull: (): Skull => {
+        const { x, y, z } = head.localToWorld(spot.copy(middle));
+        return { x, y: y + lift, z, r: 0.107 * model.scale.y };
+      },
+      /** Leave the body where it lies. The returned call takes it away. */
+      settle: () => () => release(figure),
+      dispose: () => release(figure),
     };
-  };
-}
+  }
 
-// Freeze each joint at its final transform. Copies of the same surface share a
-// draw call even across waves, and only the instance buffers grow with the count.
-export function settledBodies(scene: T.Scene) {
-  const batches = new Map<T.BufferGeometry, T.InstancedMesh>();
-  const mirror = new T.Matrix4().makeScale(-1, 1, 1);
-  const reflected = new Map<T.BufferGeometry, T.BufferGeometry>();
-  function add(model: T.Group) {
-    model.updateMatrixWorld(true);
-    model.traverse((part) => {
-      if (!(part instanceof T.Mesh)) return;
-      let geometry: T.BufferGeometry = part.geometry,
-        matrix = part.matrixWorld;
-      // InstancedMesh does not support negative scales. Mirror the left hand
-      // once and restore winding so its outside remains visible.
-      if (matrix.determinant() < 0) {
-        if (!reflected.has(geometry)) {
-          const copy = geometry.clone().applyMatrix4(mirror);
-          const indices = copy.getIndex()!;
-          for (let i = 0; i < indices.count; i += 3) {
-            const first = indices.getX(i);
-            indices.setX(i, indices.getX(i + 2));
-            indices.setX(i + 2, first);
-          }
-          reflected.set(geometry, copy);
-        }
-        geometry = reflected.get(geometry)!;
-        matrix = matrix.clone().multiply(mirror);
+  const placed = new T.Matrix4(),
+    seat = new T.Vector3(),
+    size = new T.Vector3(),
+    turn = new T.Quaternion();
+  /** Choose what the coming frame draws. Call after the camera has moved. */
+  function show() {
+    const { x, z } = view.position,
+      { x: pitch, y: angle } = view.rotation;
+    const half = Math.atan(Math.tan((view.fov * Math.PI) / 360) * view.aspect),
+      cos = Math.cos(half),
+      sin = Math.sin(half);
+    for (const { near, far } of batches) near.seen = near.mirrored = far.seen = far.mirrored = 0;
+    let marks = 0;
+    // Distant bodies first, so that the reflection can carry on with the close ones.
+    for (const close of [false, true])
+      for (const f of figures) {
+        const dx = f.x - x,
+          dz = f.z - z,
+          distance = Math.hypot(dx, dz);
+        if (!close) f.close = distance < (f.close ? 3.4 : 3);
+        if (f.close !== close) continue;
+        const ahead = (-Math.sin(angle) * dx - Math.cos(angle) * dz) * Math.cos(pitch) + Math.abs(Math.sin(pitch)),
+          beside = Math.abs(Math.cos(angle) * dx - Math.sin(angle) * dz);
+        if (ahead < -1.4 || beside * cos - ahead * sin > 1.4) continue;
+        const { near, far } = batches[f.kind]!;
+        if (close) near.slots.array[near.seen++] = f.slot;
+        else far.seen++;
+        far.slots.array[far.mirrored++] = f.slot;
+        placed.compose(
+          seat.set(f.x, 0.019, f.z),
+          turn.setFromAxisAngle(vertical, f.yaw),
+          size.set(1, 1, 1 + f.settle * 1.24),
+        );
+        shadows.setMatrixAt(marks++, placed);
       }
-      let batch = batches.get(geometry);
-      if (!batch || batch.count === batch.instanceMatrix.count) {
-        const next = new T.InstancedMesh(geometry, part.material, batch ? batch.count * 2 : 16);
-        next.count = batch?.count ?? 0;
-        if (batch) {
-          next.instanceMatrix.array.set(batch.instanceMatrix.array);
-          scene.remove(batch);
-          batch.dispose();
-        }
-        scene.add(next);
-        batches.set(geometry, next);
-        batch = next;
-      }
-      batch.setMatrixAt(batch.count++, matrix);
-      batch.instanceMatrix.needsUpdate = true;
-      batch.boundingSphere = null;
-    });
-    scene.remove(model);
+    for (const { near, far } of batches) near.slots.needsUpdate = far.slots.needsUpdate = true;
+    shadows.count = marks;
+    shadows.instanceMatrix.needsUpdate = true;
   }
-  function clear() {
-    for (const batch of batches.values()) {
-      scene.remove(batch);
-      batch.dispose();
-    }
-    batches.clear();
+
+  /** Send the pictures to the GPU ahead of the first wave. */
+  function upload(renderer: T.WebGLRenderer) {
+    for (const { near, far } of cast)
+      for (const { material } of [near, far])
+        for (const picture of [material.map, material.normalMap]) if (picture) renderer.initTexture(picture);
   }
-  return { add, clear };
+  return { create, show, upload };
+}
+export type Infected = ReturnType<ReturnType<typeof infectedCrowd>['create']>;
+
+/** The fallen keep their last pose for the rest of the game. */
+export function settledBodies() {
+  const remains: (() => void)[] = [];
+  return {
+    add: (enemy: Infected) => {
+      remains.push(enemy.settle());
+    },
+    clear: () => {
+      for (const remove of remains.splice(0)) remove();
+    },
+  };
 }

@@ -1,59 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 import * as T from 'three';
 import { mesh, random, tex } from '../shared/studio';
+import { MeshStandardNodeMaterial } from 'three/webgpu';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { weathered } from './finish';
+import { halfDepth, halfWidth } from './physics';
 
-// Reuse the same aggregate in the colour, bump and roughness layers. Each
-// scale wraps at the edge so the detail remains continuous on repeated tiles.
-function aggregate() {
-  const rand = random(9235);
-  const grain = tex(512, 512, (c) => {
-    c.fillStyle = '#bcbcbc';
-    c.fillRect(0, 0, 512, 512);
-    const source = document.createElement('canvas');
-    for (const n of [8, 32, 128, 512]) {
-      source.width = source.height = n;
-      const brush = source.getContext('2d')!;
-      const field = brush.createImageData(n, n);
-      for (let i = 0; i < field.data.length; i += 4) {
-        const v = rand() < 0.025 ? rand() * 50 : 75 + rand() * 180;
-        field.data[i] = field.data[i + 1] = field.data[i + 2] = v;
-        field.data[i + 3] = 255;
-      }
-      brush.putImageData(field, 0, 0);
-      c.globalAlpha = n === 512 ? 0.57 : 0.36;
-      c.drawImage(source, 0, 0, 512, 512);
-    }
-  });
-  grain.colorSpace = T.NoColorSpace;
-  grain.wrapS = grain.wrapT = T.RepeatWrapping;
-  grain.anisotropy = 4;
-  return grain;
-}
-let pores: T.CanvasTexture | undefined;
-export function concrete(map: T.CanvasTexture, across: number, along: number) {
-  const grain = (pores ??= aggregate());
-  const relief = grain.clone();
-  relief.repeat.set(across, along);
-  const canvas: HTMLCanvasElement = map.image;
-  const c = canvas.getContext('2d')!;
-  c.save();
-  c.globalCompositeOperation = 'multiply';
-  c.globalAlpha = 0.36;
-  c.drawImage(grain.image, 0, 0, canvas.width, canvas.height);
-  c.restore();
-  return new T.MeshStandardMaterial({
-    map,
-    roughnessMap: relief,
-    roughness: 1,
-    bumpMap: relief,
-    bumpScale: 0.016,
-  });
-}
-
-function wear(c: CanvasRenderingContext2D, count: number, seed: number) {
+/** Black arcs that turning wheels leave. `scale` is the size of a painted unit in pixels. */
+function wear(c: CanvasRenderingContext2D, count: number, seed: number, scale = 1) {
   const rng = random(seed);
-  const { width, height } = c.canvas;
+  const width = c.canvas.width / scale,
+    height = c.canvas.height / scale;
   for (let i = 0; i < count; i++) {
     const x = rng() * width,
       y = rng() * height;
@@ -71,41 +28,37 @@ function wear(c: CanvasRenderingContext2D, count: number, seed: number) {
       c.stroke();
     }
   }
-  for (let i = 0; i < count * 100; i++) {
-    c.fillStyle = rng() < 0.66 ? '#57423435' : '#fff4d7b0';
-    c.fillRect(rng() * width, rng() * height, 0.8 + rng() * 2, 0.5 + rng() * 1.5);
-  }
 }
 
 export function pavement() {
   const rand = random(2726);
+  // Four slabs each way. The cuts between them are drawn in the finish.
   const tiles = tex(1024, 1024, (c) => {
-    c.fillStyle = '#ceac9a';
-    c.fillRect(0, 0, 1024, 1024);
     for (let x = 0; x < 4; x++)
       for (let y = 0; y < 4; y++) {
-        c.fillStyle = ['#f8ddc5', '#efd1bc', '#f3d6c1', '#f2d9c8'][Math.floor(rand() * 4)]!;
-        c.fillRect(x * 256 + 2, y * 256 + 2, 252, 252);
-        c.fillStyle = '#fff3df';
-        c.fillRect(x * 256 + 2, y * 256 + 2, 252, 2);
-        for (const i of [12, 244])
-          for (const j of [12, 244]) {
-            c.fillStyle = '#bc938b';
+        c.fillStyle = ['#f3d6bd', '#e6c6ae', '#edceb6', '#ebd2bf', '#e0c6b3'][Math.floor(rand() * 5)]!;
+        c.fillRect(x * 256, y * 256, 256, 256);
+        for (const i of [14, 242])
+          for (const j of [14, 242]) {
+            c.fillStyle = '#9d7a70';
             c.beginPath();
-            c.arc(x * 256 + i, y * 256 + j, 1.7, 0, 2 * Math.PI);
+            c.arc(x * 256 + i, y * 256 + j, 1.8, 0, 2 * Math.PI);
             c.fill();
           }
       }
     wear(c, 18, 673);
   });
   tiles.wrapS = tiles.wrapT = T.RepeatWrapping;
-  tiles.repeat.set(5.5, 4.5);
+  const across = 22,
+    along = 18;
+  tiles.repeat.set(across / 4, along / 4);
   tiles.anisotropy = 8;
-  return concrete(tiles, 12, 10);
+  return weathered({ map: tiles }, { slabs: [(2 * halfWidth) / across, (2 * halfDepth) / along] });
 }
 
 export function rampMaterial(color: string) {
-  const paint = tex(512, 1024, (c) => {
+  const paint = tex(1024, 2048, (c) => {
+    c.scale(2, 2);
     const rand = random(602);
     c.fillStyle = color;
     c.fillRect(0, 0, 512, 1024);
@@ -118,7 +71,7 @@ export function rampMaterial(color: string) {
       c.fillStyle = j % 2 ? '#f09878' : '#263e85';
       c.fillRect(437, j * 32, 29, 29);
     }
-    wear(c, 22, 945);
+    wear(c, 22, 945, 2);
     for (let j = 0; j < 120; j++) {
       const y = rand() * 1024;
       c.strokeStyle = '#624f6320';
@@ -140,9 +93,9 @@ export function rampMaterial(color: string) {
     }
   });
   paint.anisotropy = 8;
-  const finish = concrete(paint, 2, 7);
-  finish.side = T.DoubleSide;
-  return finish;
+  const surface = weathered({ map: paint }, { bald: 0.22 });
+  surface.side = T.DoubleSide;
+  return surface;
 }
 
 // Bake only the static park, after all scenery and before adding moving parts.
@@ -150,7 +103,8 @@ export function rampMaterial(color: string) {
 export function batchPark(scene: T.Scene) {
   const batches = new Map<T.Material, T.BufferGeometry[]>();
   for (const o of [...scene.children]) {
-    if (!(o instanceof T.Mesh) || !(o.material instanceof T.MeshStandardMaterial)) continue;
+    if (!(o instanceof T.Mesh)) continue;
+    if (!(o.material instanceof T.MeshStandardMaterial || o.material instanceof MeshStandardNodeMaterial)) continue;
     o.updateMatrix();
     // Keep shared vertices on curved fronds and trunks through the merge.
     const g: T.BufferGeometry = o.geometry.clone();

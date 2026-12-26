@@ -7,23 +7,46 @@ import {SCENERY_SITES,LOCAL_MODELS} from '../src/local-scenery-layout.ts';
 import {CLEARINGS,ROUTE} from '../src/landscape.ts';
 import {renderedTerrainHeight} from '../src/terrain-surface.ts';
 import {woodlandRillGeometry} from '../src/woodland-rill.ts';
+import {BALLOONS,BOATS,orbitAt} from '../src/life.ts';
+import {SEA} from '../src/water-layout.ts';
 import {auditSceneryScale} from '../scripts/audit-scenery-scale.mjs';
 
-test('transformed model dimensions and enlarged building contact points match the measured scale plan',async()=>{
- const {report,group}=await auditSceneryScale();group.updateMatrixWorld(true);
- for(let i=0;i<SCENERY_SITES.length;i++){
-  const site=SCENERY_SITES[i],result=report.placements[i];
-  if(site.model==='house')assert.equal(result.dimensions.height,20);
-  if(site.model==='castle')assert.equal(result.dimensions.height,60);
-  const model=group.children.filter(o=>o.name.startsWith('Supplied '))[i];
+const BUILDINGS=SCENERY_SITES.filter(s=>s.model!=='tree');
+
+test('every building keeps its measured size, stands on its ground and stays inside the disc that walking avoids',async()=>{
+ const {report,group,chimneys}=await auditSceneryScale();group.updateMatrixWorld(true);
+ assert.equal(report.placements.length,BUILDINGS.length);
+ const models=group.children.filter(o=>o.name.startsWith('Supplied ')),path=new T.CatmullRomCurve3(ROUTE.map(p=>new T.Vector3(...p)),false,'centripetal');
+ const flight=Array.from({length:2001},(_,j)=>path.getPointAt(j/2000));
+ for(let i=0;i<BUILDINGS.length;i++){
+  const site=BUILDINGS[i],result=report.placements[i],model=models[i],name=`${site.model} at ${site.x}, ${site.z}`;
+  assert.equal(model.name,`Supplied ${site.model}`);
+  assert.ok(Math.abs((site.axis==='x'?result.dimensions.width:result.dimensions.height)-site.size)<.00001);
   const bounds=new T.Box3().setFromObject(model,true);
   assert.ok(Math.abs(bounds.max.y-bounds.min.y-result.dimensions.height)<.00001);
-  assert.ok(Math.abs(site.radius-Math.hypot(result.dimensions.width,result.dimensions.depth)/2)<.00001);
-  model.traverse(o=>{if(!(o instanceof T.Mesh))return;const p=o.geometry.attributes.position;for(let j=0;j<p.count;j++)if(p.getY(j)<=Math.min(1,result.dimensions.height*.05)){const v=new T.Vector3().fromBufferAttribute(p,j).applyMatrix4(o.matrixWorld);assert.ok(v.y-renderedTerrainHeight(v.x,v.z)>=-.081,`${site.model} foot enters the ground`);}});
-  const path=new T.CatmullRomCurve3(ROUTE.map(p=>new T.Vector3(...p)),false,'centripetal');
-  for(let j=0;j<=2000;j++){const v=path.getPointAt(j/2000);if(Math.hypot(v.x-site.x,v.z-site.z)<site.radius+2)assert.ok(v.y>bounds.max.y+2,`Flight intersects enlarged ${site.model}`);}
+  const foot=Math.min(1,result.dimensions.height*.05),v=new T.Vector3();
+  model.traverse(o=>{if(!(o instanceof T.Mesh))return;const p=o.geometry.attributes.position;for(let j=0;j<p.count;j++){
+   v.fromBufferAttribute(p,j).applyMatrix4(o.matrixWorld);const reach=Math.hypot(v.x-site.x,v.z-site.z);
+   if(p.getY(j)<=foot){assert.ok(v.y-renderedTerrainHeight(v.x,v.z)>=-.081,`${name}: a foot enters the ground`);assert.ok(reach<=site.radius,`${name}: walls reach past the walking obstacle`);}
+  }});
+  for(const v of flight)if(Math.hypot(v.x-site.x,v.z-site.z)<site.radius+2)assert.ok(v.y>bounds.max.y+2,`Flight intersects ${name}`);
  }
- for(let i=0;i<SCENERY_SITES.length;i++)for(let j=i+1;j<SCENERY_SITES.length;j++){const a=SCENERY_SITES[i],b=SCENERY_SITES[j];assert.ok(Math.hypot(a.x-b.x,a.z-b.z)>a.radius+b.radius+1.5,`${a.model} and ${b.model} overlap after scaling`);}
+ assert.equal(chimneys.length,BUILDINGS.filter(s=>s.kind==='home').length+group.children.filter(o=>o.name==='Cliff home').length);
+});
+
+test('the walking obstacles of the first village have not moved',()=>{
+ // Radii measured from the first set of models; walking, landing and the flight path were tuned against them.
+ const RADIUS={gazebo:4.417,bridge:5.978,home:7.645,castle:27.158} as const;
+ for(const s of SCENERY_SITES)if(s.kind!=='blossom')assert.ok(Math.abs(s.radius-RADIUS[s.kind])<.001,`${s.kind} ${s.radius}`);
+ for(let i=0;i<SCENERY_SITES.length;i++)for(let j=i+1;j<SCENERY_SITES.length;j++){const a=SCENERY_SITES[i],b=SCENERY_SITES[j];assert.ok(Math.hypot(a.x-b.x,a.z-b.z)>a.radius+b.radius+1.5,`${a.model} and ${b.model} overlap`);}
+});
+
+test('cliff homes, balloons and boats stay clear of the guided flight, the ground and the shore',async()=>{
+ const {group}=await auditSceneryScale();group.updateMatrixWorld(true);
+ const path=new T.CatmullRomCurve3(ROUTE.map(p=>new T.Vector3(...p)),false,'centripetal'),flight=Array.from({length:1201},(_,j)=>path.getPointAt(j/1200)),at=new T.Vector3();
+ for(const home of group.children.filter(o=>o.name==='Cliff home')){const c=new T.Box3().setFromObject(home).getCenter(new T.Vector3());for(const v of flight)assert.ok(v.distanceTo(c)>14,`Flight passes a cliff home at ${c.toArray()}`);assert.ok(c.y>SEA.level+4);}
+ for(const o of BALLOONS)for(let i=0;i<96;i++){orbitAt(o,o.period*i/96,at);assert.ok(at.y-renderedTerrainHeight(at.x,at.z)>12,'a balloon touches the land');for(const v of flight)assert.ok(v.distanceTo(at)>o.size,'a balloon crosses the flight');}
+ for(const o of BOATS)for(let i=0;i<96;i++){orbitAt(o,o.period*i/96,at);assert.ok(renderedTerrainHeight(at.x,at.z)<SEA.level-.4,'a boat runs aground');}
 });
 
 test('supplied landmarks leave landing pads open and the whole guided flight above their volumes',()=>{
@@ -36,17 +59,20 @@ test('supplied landmarks leave landing pads open and the whole guided flight abo
  }
 });
 
-test('processed scenery has bounded geometry, valid vertex references and self-contained image buffers',()=>{
- let total=0;
+test('prepared models are light, reference valid vertices and carry their own picture',()=>{
+ let total=0,bytesTotal=0;
  for(const name of LOCAL_MODELS){
-  const bytes=fs.readFileSync(new URL(`../public/assets/local/${name}.glb`,import.meta.url));
+  const bytes=fs.readFileSync(new URL(`../public/assets/local/${name}.glb`,import.meta.url));bytesTotal+=bytes.length;
   assert.equal(bytes.readUInt32LE(0),0x46546c67);assert.equal(bytes.readUInt32LE(8),bytes.length);
   const length=bytes.readUInt32LE(12),j=JSON.parse(bytes.subarray(20,20+length).toString()),binary=bytes.subarray(28+length);
-  assert.deepEqual(j.extensionsRequired,['EXT_texture_webp']);
+  assert.deepEqual(j.extensionsRequired,['EXT_texture_webp']);assert.ok(j.nodes.every((n:{name:string})=>n.name===name));
   for(const image of j.images){assert.equal(image.mimeType,'image/webp');const v=j.bufferViews[image.bufferView];assert.ok(v.byteOffset+v.byteLength<=binary.length);assert.equal(binary.subarray(v.byteOffset+8,v.byteOffset+12).toString(),'WEBP');}
-  for(const m of j.meshes)for(const p of m.primitives){const a=j.accessors[p.indices],v=j.bufferViews[a.bufferView],count=j.accessors[p.attributes.POSITION].count;total+=a.count/3;for(let i=0;i<a.count;i++)assert.ok(binary.readUInt32LE(v.byteOffset+i*4)<count,`${name} has invalid compacted indices`);}
+  for(const m of j.meshes)for(const p of m.primitives){
+   const a=j.accessors[p.indices],v=j.bufferViews[a.bufferView],count=j.accessors[p.attributes.POSITION].count,wide=a.componentType===5125?4:a.componentType===5123?2:1,start=(v.byteOffset??0)+(a.byteOffset??0);total+=a.count/3;
+   for(let i=0;i<a.count;i++)assert.ok(binary.readUIntLE(start+i*wide,wide)<count,`${name} has invalid indices`);
+  }
  }
- assert.ok(total<135000,'Scenery exceeds its shared-geometry budget');
+ assert.ok(total<50000,`Scenery exceeds its shared-geometry budget: ${total}`);assert.ok(bytesTotal<4.5e6,`Scenery download grew to ${bytesTotal}`);
 });
 
 test('the shallow bridge stream faces upward and clears the terrain through every triangle interior',()=>{

@@ -13,20 +13,22 @@
 | 갤러리 | 보이는 썸네일은 무음으로 반복한다. 길게 누르거나 포커스 후 스페이스 키로 재생을 전환한다. 동작 줄이기 설정에서는 직접 재생한다. |
 | 시작 | 시작이 필요한 작품은 중앙의 반투명 ▶ START 버튼으로 시작한다. 게임이 끝나면 같은 자리에서 RESTART로 다시 시작한다. |
 | 전체 화면 | 진입 시 조작 UI를 숨긴다. From Quarks to the Cosmos는 눈금과 재생 버튼을 계속 표시한다. 마우스를 움직이거나 화면을 탭하면 제목, 복귀 링크, 소리와 재생 막대가 함께 나타나고 2.4초 후 사라진다. |
-| 걸어 다니는 공간 | WASD로 이동하고, 화살표 키는 드래그처럼 시선을 바꾼다. Shift는 누를 때마다 빠른 이동을 켜고 끄며, 바뀐 상태를 화면 위쪽에 잠깐 알린다. 스페이스는 재생과 일시정지다. Dusk in a Bukchon Alley, Studio 8277, Cathedral Pendulums, 경복궁, Midnight Rush over Kyoto에 적용한다. Midnight Rush over Kyoto는 멈춰 있을 때만 이동하고, 시선은 재생 중에도 바꿀 수 있다. Studio 8277의 실내 화면에는 재생할 것이 없어, 스페이스는 실시간 대류에서만 쓴다. Zombie Ward도 같은 키로 걷고 둘러보지만, 게임이라 스페이스는 발사다. |
+| 걸어 다니는 공간 | WASD로 이동하고, 화살표 키는 드래그처럼 시선을 바꾼다. Shift는 누를 때마다 빠른 이동을 켜고 끄며, 바뀐 상태를 화면 위쪽에 잠깐 알린다. 스페이스는 재생과 일시정지다. Dusk in a Bukchon Alley, Studio 8277, Cathedral Pendulums, 경복궁, Midnight Rush over Kyoto에 적용한다. Midnight Rush over Kyoto는 멈춰 있을 때만 이동하고, 시선은 재생 중에도 바꿀 수 있다. Studio 8277의 실내 화면에는 재생할 것이 없어, 스페이스는 실시간 대류에서만 쓴다. Flying Squirrel도 같은 키로 걷고 둘러보지만, 스페이스는 날아오르기다. |
+| 1인칭 게임 | Zombie Ward는 마우스로 둘러보고 왼쪽 클릭으로 쏘며, 오른쪽 버튼을 누르는 동안 조준한다. R로 재장전하고, 터치에서는 남은 탄 표시를 누른다. WASD로 걷고 Shift로 빠른 걸음을 켜고 끈다. Esc는 일시정지 창을 열고, 그 안에서 마우스 속도와 소리, 전체 화면을 바꾼다. 방향키와 스페이스, 터치도 쓸 수 있다. |
 | 경복궁 실시간 투어 | 드래그나 방향키로 시선을 바꾸고, 스크롤·핀치·+/−로 확대한다. 직접 조작하면 자동 투어가 멈춘다. WASD로 장면 안에서 이동하고 Shift로 빠른 이동을 켜고 끄며 R로 시점을 초기화한다. 재생을 누르면 카메라 경로에 복귀한다. |
 | 경복궁 자료 | 하단 사진 10개를 선택해 설명과 출처를 읽는다. 자료를 열거나 닫아도 기존 재생 상태를 유지한다. 화살표로 자료를 넘기고 Play Scene으로 해당 장면부터 재생한다. |
 | 대형 설정창 | Aquarium, Prism, Bloom, Cathedral Pendulums, Chroma, Foil, Origami, Letters in a Box는 중앙 모달을 사용한다. |
 
 ## 설정 정리 기준
 
-- 43개 경로 중 24개에서 설정을 제공한다. 공통 표시 기준은 projects/gallery/src/discovery.ts의 hasSettings에 둔다. 재생 방법을 설명하기 위한 별도 설정창은 만들지 않는다. Seaside Skate는 요청에 따라 조작법만 남긴다.
+- 43개 경로 중 25개에서 설정을 제공한다. 공통 표시 기준은 projects/gallery/src/discovery.ts의 hasSettings에 둔다. 재생 방법을 설명하기 위한 별도 설정창은 만들지 않는다. Seaside Skate는 요청에 따라 조작법만 남긴다.
 - 설정을 여는 동안 원본 화면의 밝기와 선명도를 유지한다. 선택지는 행의 폭을 나눠 사용하고, 긴 이름은 한 행에 하나씩 배치한다. 도구를 중복으로 표시하지 않고, 작업을 되돌리거나 저장할 때 필요한 기능은 남긴다.
 - The Train That Came Back Empty, The Abduction, Under the Canopy는 재생 중이나 일시정지 중 화면을 드래그해 시선을 바꾼다. R은 현재 시점에서 카메라 방향만 복원한다. 재생 막대는 시간만 바꾼다.
-- Snowbound Pursuit와 Zombie Ward는 종료 시 중앙에 결과와 RESTART를 표시한다. Flying Squirrel은 중앙 START로 이륙한다. Christmas는 하단 지구본으로 자막 언어를 바꾼다.
+- Snowbound Pursuit와 Zombie Ward는 종료 시 중앙에 결과와 RESTART를 표시한다. Flying Squirrel은 중앙 START로 이륙하고, 땅에 내린 뒤에는 그 자리에서 다시 날아오른다. 밤, 달리기, 속도, 조작 안내는 설정에 있다. Christmas는 하단 지구본으로 자막 언어를 바꾼다.
 - Dusk in a Bukchon Alley는 산책 재생, 이전·다음 시점, 시간 조절을 하단 막대에 두고, 시점 12개는 설정에서 고른다.
 - Twenty Ways to Move는 영상 스무 편을 한 벽에 걸고, 고른 한 편을 소리와 함께 크게 튼다. 재생, 이전·다음 영상, 소리, 전체 화면은 영상 아래에 둔다. 벽의 작은 영상은 화면에 보일 때만 소리 없이 움직인다.
-- Koi Pond, Moonlit River, Mountain Fog, Flying Squirrel, Snowbound Pursuit, When the Maples Burn, Seaside Skate, Silk Lanterns, The Listening Shelf, Cell Under Pressure, Silk and Spiders, Chroma in Motion, Fruit Jelly, Dusk in a Bukchon Alley의 효과음은 코드로 만들고 처음에는 꺼져 있다. 날씨, 속도, 당기는 정도 같은 화면 상태에 따라 바뀌며, 일시정지하거나 탭을 숨기면 멈춘다. The Listening Shelf와 Fruit Jelly는 만질 때만 소리가 난다.
+- Koi Pond, Moonlit River, Mountain Fog, Snowbound Pursuit, When the Maples Burn, Silk Lanterns, The Listening Shelf, Cell Under Pressure, Silk and Spiders, Chroma in Motion, Fruit Jelly, Dusk in a Bukchon Alley의 효과음은 코드로 만들고 처음에는 꺼져 있다. 날씨, 속도, 당기는 정도 같은 화면 상태에 따라 바뀌며, 일시정지하거나 탭을 숨기면 멈춘다. The Listening Shelf와 Fruit Jelly는 만질 때만 소리가 난다.
+- Flying Squirrel, Seaside Skate, Zombie Ward에는 음악이 있다. 브라우저가 허용하는 첫 키나 클릭에서 소리가 켜지고, 소리 버튼을 누른 뒤에는 그 선택을 따른다.
 - Koi Pond와 Moonlit River, Mountain Fog는 두 열로 시점을 고른다. Moonlit River는 물이나 바위를 끌면 만지고, 그 밖의 곳을 끌면 둘러본다. Mountain Fog는 안개를 끌면 가르고, 산과 하늘을 끌면 둘러본다. 두 작품은 설정을 여는 동안에도 계속 흘러 바뀐 바람과 빛을 바로 볼 수 있다. Through the Seasons는 날짜·시간·카메라 이동이 자동이며, 사용자의 동작 줄이기 환경 설정을 존중한다. Afterglow의 빛은 재생 시간에 따라 달라진다.
 
 ## 구현

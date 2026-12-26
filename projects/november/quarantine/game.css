@@ -1,8 +1,10 @@
 .reticle {
-  --gap: 5px;
-  margin: -13px;
-  width: 26px;
-  height: 26px;
+  /* As wide as the shots scatter. main.ts sets --spread. */
+  --gap: max(3px, var(--spread, 5px));
+  --half: calc(var(--gap) + 8px);
+  margin: calc(-1 * var(--half));
+  width: calc(2 * var(--half));
+  height: calc(2 * var(--half));
   background: transparent;
   color: #ebd8af;
   filter: drop-shadow(0 1px 1px #160f07) drop-shadow(0 -1px 0 #21180e96);
@@ -11,41 +13,326 @@
 .reticle::after {
   content: '';
   position: absolute;
-  inset: 12px 0;
-  background: linear-gradient(
-    90deg,
-    transparent 1px,
-    currentColor 1px calc(50% - var(--gap)),
-    transparent calc(50% - var(--gap)) calc(50% + var(--gap)),
-    currentColor calc(50% + var(--gap)) 25px,
-    transparent 25px
-  );
+  inset: calc(50% - 1px) 0;
+  background: linear-gradient(90deg, currentColor 8px, transparent 8px calc(100% - 8px), currentColor calc(100% - 8px));
   opacity: 0.84;
 }
 .reticle::after {
   transform: rotate(90deg);
 }
 .reticle[data-hit] {
+  --gap: 5px;
   transform: rotate(45deg);
   color: #ffedcd;
 }
 .reticle[data-hit='down'] {
   color: #ff774a;
 }
-@media (prefers-reduced-motion: no-preference) {
-  .reticle[data-pulse] {
-    animation: spread 190ms ease-out;
+.reticle[data-hit='head'] {
+  transform: rotate(45deg) scale(1.5);
+  color: #ff5436;
+}
+/* Along the sights only the point stays where the bullet goes, and the cross comes back for a hit. */
+.reticle[data-sights]:not([data-hit])::after {
+  opacity: 0;
+}
+.reticle[data-sights]:not([data-hit])::before {
+  inset: calc(50% - 1.5px);
+  border-radius: 50%;
+  background: #ff5a3c;
+  opacity: 0.95;
+}
+/* While the magazine is out nothing leaves the pistol. */
+.reticle[data-busy]:not([data-hit]) {
+  opacity: 0.35;
+}
+/* The rounds in the pistol and on the belt. A press on them reloads. */
+#rounds {
+  position: fixed;
+  z-index: 6;
+  right: calc(max(16px, env(safe-area-inset-right)) + 58px);
+  bottom: max(14px, env(safe-area-inset-bottom));
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  backdrop-filter: none;
+  color: #fff;
+  font: 600 18px/1 var(--ww-type, system-ui, sans-serif);
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 1px 3px #000d, 0 0 16px #000c;
+  cursor: inherit;
+}
+#rounds[hidden] {
+  display: none;
+}
+#rounds strong {
+  min-width: 1.2em;
+  text-align: right;
+  font-size: 44px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: #ffd9a8;
+}
+#rounds span {
+  color: #ffffffd0;
+}
+#rounds[data-low] strong {
+  color: #ff774a;
+}
+#rounds[data-busy] strong {
+  opacity: 0.45;
+}
+/* What to do about them, under the reticle and out of the line of fire. */
+#prompt {
+  position: fixed;
+  z-index: 6;
+  inset: calc(50% + 74px) 16px auto;
+  margin: 0;
+  text-align: center;
+  pointer-events: none;
+  color: #ffd9a8;
+  font: 600 16px/1.4 var(--ww-type, system-ui, sans-serif);
+  text-shadow: 0 1px 3px #000d, 0 0 14px #000c;
+}
+#prompt[data-urgent] {
+  color: #ff8a62;
+}
+/* What the coming wave does better than the last. It leaves the middle, where people aim, free. */
+#wave {
+  position: fixed;
+  inset: 15% 16px auto;
+  z-index: 6;
+  margin: 0;
+  display: grid;
+  gap: 4px;
+  justify-items: center;
+  text-align: center;
+  pointer-events: none;
+  color: #fff;
+  font: 500 14px/1.4 var(--ww-type, system-ui, sans-serif);
+  text-shadow: 0 1px 3px #000c, 0 0 22px #000a;
+  animation: arrive 3.4s ease-out both;
+}
+#wave[hidden] {
+  display: none;
+}
+#wave strong {
+  font-size: min(11vw, 64px);
+  line-height: 1.05;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+  color: #ffd9a8;
+}
+@keyframes arrive {
+  0% {
+    opacity: 0;
+    transform: translateY(8px);
   }
-  @keyframes spread {
-    from {
-      scale: 1.36;
+  8%,
+  72% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  @keyframes arrive {
+    0%,
+    80% {
+      opacity: 1;
     }
-    to {
-      scale: 1;
+    100% {
+      opacity: 0;
     }
   }
 }
+/* What every key does: under START, and in the window of a paused game. */
+.keys {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px 20px;
+  margin: 0;
+  color: #fff;
+  font: 500 13px/1.4 var(--ww-type, system-ui, sans-serif);
+}
+.keys[hidden] {
+  display: none;
+}
+.keys div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.keys dt {
+  padding: 2px 8px;
+  border: 1px solid #ffffff5c;
+  border-radius: 6px;
+  background: #0b0c0dc4;
+  font-weight: 600;
+}
+.keys dd {
+  margin: 0;
+  color: #ffffffd9;
+}
+body > .keys {
+  position: fixed;
+  z-index: 19;
+  top: calc(50% + 48px);
+  left: 50%;
+  /* Two even rows. */
+  width: min(92vw, 560px);
+  transform: translateX(-50%);
+  pointer-events: none;
+  text-shadow: 0 1px 4px #000;
+}
+#pause {
+  box-sizing: border-box;
+  width: min(92vw, 440px);
+  max-height: 92dvh;
+  margin: auto;
+  padding: 30px 32px 28px;
+  border: 1px solid #ffffff24;
+  border-radius: 16px;
+  overflow: auto;
+  background: #111213f2;
+  color: #f4f0e8;
+  font: 500 15px/1.45 var(--ww-type, system-ui, sans-serif);
+  box-shadow: 0 24px 80px #000a;
+}
+#pause::backdrop {
+  background: #0708099e;
+  backdrop-filter: blur(5px) saturate(0.7);
+}
+#pause h2 {
+  margin: 0;
+  color: #ffd9a8;
+  font-size: 40px;
+  line-height: 1.05;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+}
+#pause .status {
+  margin: 6px 0 22px;
+  color: #ffffffb8;
+  font-variant-numeric: tabular-nums;
+}
+#pause button {
+  border-radius: 10px;
+  border: 1px solid #ffffff2e;
+  background: #ffffff12;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  backdrop-filter: none;
+}
+#pause button:hover {
+  background: #ffffff2b;
+}
+#pause .choices {
+  display: grid;
+  gap: 8px;
+}
+#pause .choices button {
+  min-height: 48px;
+  font-size: 16px;
+}
+#pause .choices button:first-child {
+  border-color: transparent;
+  background: #ffd9a8;
+  color: #211913;
+}
+#pause .choices button:first-child:hover {
+  background: #fff0dc;
+}
+#pause[data-waiting] .choices {
+  opacity: 0.55;
+  cursor: progress;
+}
+#pause .settings {
+  display: grid;
+  gap: 14px;
+  margin: 22px 0;
+  padding: 18px 0;
+  border-block: 1px solid #ffffff1f;
+}
+#pause label {
+  display: grid;
+  grid-template-columns: auto 1fr 3.6em;
+  align-items: center;
+  gap: 14px;
+}
+#pause input[type='range'] {
+  width: 100%;
+  margin: 0;
+}
+#pause output {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+#pause .switches {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 8px;
+}
+#pause .switches button {
+  min-height: 44px;
+  font-size: 14px;
+}
+#pause .switches button[aria-pressed='true'] {
+  color: #ffd9a8;
+  border-color: #ffd9a870;
+}
+#pause .keys {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  justify-items: start;
+}
+/* Fingers have no Escape key. */
+#halt {
+  display: none;
+}
+body:has(dialog[open]) #halt {
+  visibility: hidden;
+}
+@media (pointer: coarse) {
+  body > .keys {
+    width: min(92vw, 300px);
+  }
+  #rounds:not([hidden]) {
+    right: max(10px, env(safe-area-inset-right));
+    bottom: calc(max(12px, env(safe-area-inset-bottom)) + 64px);
+    min-height: 52px;
+    padding: 0 16px 0 12px;
+    align-items: center;
+    border: 1px solid #ffffff38;
+    border-radius: 14px;
+    background: #0b0c0dc4;
+  }
+  #rounds strong {
+    font-size: 32px;
+  }
+  #halt:not([hidden]) {
+    position: fixed;
+    z-index: 991;
+    top: max(10px, env(safe-area-inset-top));
+    right: calc(max(10px, env(safe-area-inset-right)) + 52px);
+    display: inline-grid;
+  }
+}
 @media (max-width: 480px) {
+  #pause {
+    padding: 24px 20px;
+  }
   #controls > button {
     padding-inline: 9px;
   }

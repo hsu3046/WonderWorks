@@ -6,7 +6,7 @@ The ocean tile supplies world-space painted water color; animated normals and te
 
 ## ocean-ripples-v1
 
-- Original PNG: `/Users/yuhitomi/.codex/generated_images/01a0fc3e-5c40-7c43-9f5a-4a66dded1fa1/exec-67ccc79b-867b-4ff3-8692-992c36399591.png`
+- Original PNG: `exec-67ccc79b-867b-4ff3-8692-992c36399591.png`
 - Final saved asset: `projects/skyglider/public/assets/illustrations/ocean-ripples-v1.webp`
 - Resolution 1254 × 1254; 286,922 bytes.
 - SHA-256: `c99c1d51e96d5df5909460d5cbddcccb6bea133a964df66220be2441becff308`
@@ -20,7 +20,7 @@ Use case: stylized-concept. Asset type: seamless square top-down ocean surface a
 
 ## waterfall-veil-v1
 
-- Original PNG: `/Users/yuhitomi/.codex/generated_images/01a0fc3e-5c40-7c43-9f5a-4a66dded1fa1/exec-efc016c7-cd15-4da8-9629-b4c68f879e70.png`
+- Original PNG: `exec-efc016c7-cd15-4da8-9629-b4c68f879e70.png`
 - Final saved asset: `projects/skyglider/public/assets/illustrations/waterfall-veil-v1.webp`
 - Resolution 724 × 2172; 684,906 bytes.
 - SHA-256: `3cbd5812323c49ab02a5ae9a3da818ce74c72195c848be253944a1cf429d2424`
@@ -34,7 +34,7 @@ Use case: stylized-concept. Asset type: tall 1:3 transparent waterfall water-str
 
 ## wildflower-tuft-v1
 
-- Original PNG: `/Users/yuhitomi/.codex/generated_images/01a0fc3e-5c40-7c43-9f5a-4a66dded1fa1/exec-b1e4ecbb-7803-48c1-bf30-ac3058d4c9e3.png`
+- Original PNG: `exec-b1e4ecbb-7803-48c1-bf30-ac3058d4c9e3.png`
 - Final saved asset: `projects/skyglider/public/assets/illustrations/wildflower-tuft-v1.webp`
 - Resolution 1536 × 1024; 489,454 bytes.
 - SHA-256: `25aa4fba4b87ca71edf1e918361acec8f025d476f22aca9a9495727a170ad54a`
@@ -48,7 +48,7 @@ Use case: stylized-concept. Asset type: isolated wildflower meadow tuft sprite f
 
 ## wildflower-meadow-v1
 
-- Original PNG: `/Users/yuhitomi/.codex/generated_images/01a0fc3e-5c40-7c43-9f5a-4a66dded1fa1/exec-607162f9-506d-4fe2-ac1f-af42b736c54d.png`
+- Original PNG: `exec-607162f9-506d-4fe2-ac1f-af42b736c54d.png`
 - Final saved asset: `projects/skyglider/public/assets/illustrations/wildflower-meadow-v1.webp`
 - Resolution 1254 × 1254; 713,604 bytes.
 - SHA-256: `9a992bca18e9cad52bf497b8d08bcf3001bac5a09ef11ddbb43daa6e47597160`

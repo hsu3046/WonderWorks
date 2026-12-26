@@ -11,6 +11,9 @@ interface Places {
  pond:{waterY:number;outline:readonly (readonly number[])[]};
 }
 
+/** How loud the recorded bells are, so that they take the place of the ones made in code. */
+const SMALL=2.4,LARGE=7;
+
 /** Distance over the ground to the pond, and 0 above it. */
 export function toShore(outline:Places['pond']['outline'],x:number,z:number):number{
  let nearest=Infinity,inside=false;
@@ -22,7 +25,7 @@ export function toShore(outline:Places['pond']['outline'],x:number,z:number):num
  }
  return inside?0:nearest;
 }
-/** Cast bells ring in several pitches that are not quite in tune, and the high ones die first. */
+/** Until the recorded bells have loaded: several pitches that are not quite in tune, and the high ones die first. */
 function windBell(mixer:Mixer,level:number,pan:number,size:number){
  const hz=1480-size*520;
  for(const [ratio,loud,ring] of [[1,1,2.6],[2.41,.52,1.5],[3.92,.3,.8],[5.65,.16,.4]] as const)
@@ -39,6 +42,7 @@ export const createTempleSound=(button:HTMLButtonElement,{hall,pagoda,pond}:Plac
  const pines=mixer.noise({filter:'bandpass',hz:640,q:.45}),needles=mixer.noise({filter:'bandpass',hz:2700,q:.5});
  const water=mixer.noise({filter:'bandpass',hz:480,q:1.1}),room=mixer.noise({hz:150});
  const chirp=crickets(mixer);
+ const smallBell=mixer.takes(new URL('./sounds/wind-bell.m4a',import.meta.url).href),largeBell=mixer.takes(new URL('./sounds/large-bell.m4a',import.meta.url).href);
  // Bells hang from the pagoda's corners on every storey and from the hall's lower eaves.
  const half=pagoda.baseWidth/2+3,[px,,pz]=pagoda.center as Point,[hx,,hz]=hall.center as Point;
  const eaves=[-1,1].flatMap(x=>[-1,1].flatMap(z=>[
@@ -65,7 +69,10 @@ export const createTempleSound=(button:HTMLButtonElement,{hall,pagoda,pond}:Plac
   // Only a strong gust moves a bronze clapper.
   if(chance(Math.max(0,gust-.42)*3.2,seconds)){
    const bell=eaves[Math.floor(Math.random()*eaves.length)]!,dx=bell.at[0]-x,dy=bell.at[1]-y,dz=bell.at[2]-z,distance=Math.hypot(dx,dy,dz);
-   windBell(mixer,.055*near(distance,26)*(.5+Math.random()*.5)*outside,(dx*right[0]+dy*right[1]+dz*right[2])/distance*.8,bell.size);
+   const level=.055*near(distance,26)*(.5+Math.random()*.5)*outside,pan=(dx*right[0]+dy*right[1]+dz*right[2])/distance*.8;
+   // The lower eaves carry the larger bells.
+   const heard=bell.size>.7?largeBell({level:level*LARGE,pan,echo:.5,speed:1.15-bell.size*.15}):smallBell({level:level*SMALL,pan,echo:.5,speed:1.1-bell.size*.25});
+   if(!heard)windBell(mixer,level,pan,bell.size);
   }
   toll-=seconds;
   if(toll<=0){toll=46+Math.random()*28;templeBell(mixer,.15*outside,.35);}

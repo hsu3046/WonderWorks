@@ -11,6 +11,14 @@ Edited for length (two sections joined with a crossfade, fades, loudness-normali
 The track is not redistributed in this repository; tools/fetch-music.mjs downloads it from incompetech.com.
 Keep this credit with any copy of the film that contains the music.
 
+Sound in the live viewer
+------------------------
+src/sounds/wind-bell.m4a: cut from "Bronze Bell 1", BigSoundBank, CC0 1.0
+https://bigsoundbank.com/bronze-bell-1-s2703.html
+src/sounds/large-bell.m4a: generated with Mirelo SFX 2.0 via Higgsfield for AIB Inc., December 2026.
+A separate recording subject to the service terms, not to the license of the code.
+Do not offer it as a standalone file or use it to train AI models.
+
 Software
 --------
 three.js (https://threejs.org), the only runtime library

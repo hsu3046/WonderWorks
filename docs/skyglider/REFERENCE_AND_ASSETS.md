@@ -1,5 +1,7 @@
 # Skyglider: reference analysis and realism decisions
 
+> **2026-12-26:** The scanned Poly Haven surfaces and plants were removed, except `sky.hdr` for the character page. The valley as it is today: [STORYBOOK_WORLD.md](STORYBOOK_WORLD.md).
+
 **TL;DR:** Recreate the film's small glider, foreground tree, deep waterfall valley, bridge and distant castle as an interactive standalone 3D study. Use real scanned surfaces and plant models, with original character geometry and guided flight.
 
 ## Observed reference
@@ -33,13 +35,13 @@ Island Tree 02 was downloaded from its public glTF export. The source has 1,072,
 - [Sugar Glider by A23D](https://www.a23d.co/3dmodel/sugarglider-036047A): PBR character listing, several file formats; not acquired.
 - [Sugar Glider by Nyi Nyi Tun](https://www.fab.com/listings/d3657b08-205e-4aba-992b-efbfc6a4e380): rigged/animated listing; not acquired.
 
-The current animal is an original authored skin and procedural groom, not an acquired commercial animal. No unverified rights are asserted for the supplied film or unacquired character candidates.
+The current animal is not an acquired commercial animal. Its body was generated from the project's own design and finished here; see [HERO_MODEL.md](HERO_MODEL.md). No unverified rights are asserted for the supplied film or unacquired character candidates.
 
 ## Supplied squirrel anatomy references — 2026-10-03
 
 The user supplied three shaded animal views and two copies of a side-view wireframe. These are visual references only. They informed a continuous shoulder/neck/hip surface, rounded haunches, slender front limbs, short tapered muzzle, modest cupped ears, inset lateral eyes, pale chin/belly, grizzled brown guard hairs and a full flattened brush tail. The existing flying membrane remains part of the video-inspired experience.
 
-`squirrel-v3.glb` is newly authored by AIB Inc. under GPL-3.0-only. Its reproducible authoring source is `scripts/build-squirrel.mjs`; the photographs, wireframe images and original film are not embedded as runtime textures or bundled with the release. Local reference copies remain under ignored `docs/reference/skyglider/squirrel-20261002/`. This refinement does not claim the close-up fidelity of the supplied offline renders.
+The first body made from these references, `squirrel-v3.glb`, was authored by AIB Inc. under GPL-3.0-only and was replaced by the mail carrier on 2026-12-26; it remains in the Git history. The photographs, wireframe images and original film are not embedded as runtime textures or bundled with the release. Local reference copies remain under ignored `docs/reference/skyglider/squirrel-20261002/`. This refinement does not claim the close-up fidelity of the supplied offline renders.
 
 ## Deliberate scope
 

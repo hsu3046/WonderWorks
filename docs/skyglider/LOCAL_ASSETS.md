@@ -1,5 +1,7 @@
 # Supplied scenery integration — 2026-10-03
 
+> **2026-12-26:** The house, cherry, hydrangea, azalea, butterfly, meadow and leaf-floor files listed here were removed, and the castle is a new model. Bridge and gazebo are lighter versions of the same supplied models. The valley as it is today: [STORYBOOK_WORLD.md](STORYBOOK_WORLD.md).
+
 The original `Wonderworks/assets` directory contains 16 GLBs (including two refined architecture versions), fish/frog Blender files, a fish archive and nine raster images. Model metadata and triangle/material counts were inspected; the selected eight web models were each rendered and checked in the local Three.js viewer. The originals are read-only. No new dependencies or external assets were downloaded.
 
 ## Applied assets

@@ -1,0 +1,60 @@
+// SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { cover, dragGain, FIELD, field, firstHit, friction, stride, ZOOM } from './aim.ts';
+
+const eye = { x: 0, z: 0, angle: 0, pitch: 0, height: 1.5 },
+  at = (x, z, top = 1.75) => ({ x, z, top });
+
+test('a shot meets the nearest body in its way and nobody beyond the wall', () => {
+  const crowd = [[1, at(0, -9)], [2, at(0.2, -4)], [3, at(2, -4)], [4, at(0, 3)]];
+  assert.deepEqual(firstHit(eye, crowd, 24), { id: 2, head: false });
+  assert.equal(firstHit(eye, crowd, 3), undefined);
+  assert.equal(firstHit({ ...eye, angle: Math.PI }, crowd, 24)?.id, 4);
+  assert.equal(firstHit({ ...eye, pitch: 0.4 }, crowd, 24), undefined, 'over their heads');
+});
+test('a shot tells a head from the body below and beside it', () => {
+  const head = { x: 0.05, y: 1.6, z: -3.9, r: 0.12 },
+    somebody = [[7, { ...at(0, -4), skull: head }]],
+    towards = (x, y) => ({ ...eye, angle: Math.atan2(-x, 3.9), pitch: Math.atan2(y - eye.height, Math.hypot(x, 3.9)) });
+  assert.deepEqual(firstHit(towards(0.05, 1.6), somebody, 24), { id: 7, head: true });
+  assert.deepEqual(firstHit(towards(0.05, 1.25), somebody, 24), { id: 7, head: false }, 'the chest');
+  assert.deepEqual(firstHit(towards(0.35, 1.6), somebody, 24), { id: 7, head: false }, 'over the shoulder');
+  assert.equal(firstHit(towards(0.05, 2), somebody, 24), undefined, 'above the hair');
+  assert.equal(firstHit({ ...towards(0.05, 1.6), angle: Math.PI }, somebody, 24), undefined, 'behind the player');
+});
+test('a shot meets a head that leans out over the feet', () => {
+  const near = [[1, { ...at(0, -0.8, 1.8), skull: { x: 0, y: 1.7, z: -0.5, r: 0.12 } }]];
+  assert.deepEqual(firstHit({ ...eye, pitch: Math.atan2(0.2, 0.5) }, near, 24), { id: 1, head: true });
+});
+test('the reticle covers a body only where the player sees one', () => {
+  assert.equal(cover(eye, [at(0, -10)]), 1);
+  assert.equal(cover(eye, [at(0.4, -10)]), 0);
+  assert.equal(cover({ ...eye, pitch: -0.3 }, [at(0, -10)]), 0, 'the floor in front');
+  assert.equal(cover(eye, [at(0, 10)]), 0, 'behind the player');
+});
+test('friction slows a slow turn, never stops or reverses it, and leaves a quick one alone', () => {
+  assert.equal(friction(0, 0.1), 1);
+  assert.ok(friction(1, 0.1) < 0.6 && friction(1, 0.1) > 0.5);
+  assert.equal(friction(1, 2), 1);
+  for (let covered = 0; covered <= 1; covered += 0.1)
+    for (let speed = 0; speed < 3; speed += 0.1) assert.ok(friction(covered, speed) > 0.5 && friction(covered, speed) <= 1);
+});
+test('a slow drag keeps the picture under the finger and a quick one turns further', () => {
+  assert.ok(dragGain(40) < 0.002 && dragGain(1500) > 0.0045);
+});
+test('a walk starts softly, stops within a hand’s breadth more and never overshoots', () => {
+  let speed = 0, way = 0;
+  for (let i = 0; i < 60; i++) { speed = stride(speed, 3.5, 1 / 60); assert.ok(speed <= 3.5); }
+  assert.ok(speed > 3.49);
+  for (let i = 0; i < 60; i++) { speed = stride(speed, 0, 1 / 60); assert.ok(speed >= 0); way += speed / 60; }
+  assert.equal(speed, 0);
+  assert.ok(way < 0.16, `${way} m`);
+  assert.equal(stride(2, 3.5, 0), 2, 'a paused game does not move');
+});
+test('the sights bring everything nearer by the same factor in the whole picture', () => {
+  const size = (degrees) => 1 / Math.tan((degrees * Math.PI) / 360);
+  assert.ok(Math.abs(field(0) - FIELD) < 1e-9, 'nothing changes at the hip');
+  assert.ok(Math.abs(size(field(1)) / size(FIELD) - ZOOM) < 1e-9);
+  for (let raised = 0.1; raised <= 1; raised += 0.1) assert.ok(field(raised) < field(raised - 0.1), 'without a jump back');
+});

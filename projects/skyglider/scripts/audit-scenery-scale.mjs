@@ -17,9 +17,9 @@ for(const name of LOCAL_MODELS){
  const asset=await new GLTFLoader().parseAsync(stripped.buffer.slice(stripped.byteOffset,stripped.byteOffset+stripped.byteLength),'');models[name]=asset.scene;
  const bounds=new T.Box3().setFromObject(asset.scene,true),extent=bounds.getSize(new T.Vector3()).toArray();extent.forEach((v,i)=>{if(Math.abs(v-MODEL_EXTENTS[name][i])>1e-6)throw Error(`Stale dimension reference: ${name}`);});measurements.push({model:name,sourceExtent:extent,units:'source physical units unspecified'});
 }
-const scenery=createLocalScenery({models,meadow:new T.Texture(),leafFloor:new T.Texture()},new T.MeshStandardMaterial());
+const scenery=createLocalScenery({models,flowers:new T.Texture()},new T.MeshStandardMaterial(),{value:0});
 const report={measurements,placements:scenery.diagnostics().foundations};
-return {report,group:scenery.group};
+return {report,group:scenery.group,chimneys:scenery.chimneys};
 }
 if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.url){
 const {report}=await auditSceneryScale();

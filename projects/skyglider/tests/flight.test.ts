@@ -3,16 +3,20 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {CatmullRomCurve3,Quaternion,Vector3} from 'three';
 import {PERCH,LAUNCH,CLIMB_DURATION,CLIMB_TOP,CLIMB_TRUNK,TOP_BRANCH,ROUTE,RUN_BRANCH,BRANCH_CLEARANCE,branchTop,terrainHeight} from '../src/landscape.ts';
-import {CLIMB_SIDE_AT,CLIMB_TOP_AT,RELEASE_AT,DEPARTURE_EXIT_VELOCITY,departurePosition,departureOrientation} from '../src/departure.ts';
+import {CLIMB_SIDE_AT,CLIMB_TOP_AT,RELEASE_AT,ROUTE_DIVISIONS,DEPARTURE_EXIT_VELOCITY,departurePosition,departureOrientation} from '../src/departure.ts';
+import {CROUCH_TIME,LAUNCH_TIME} from '../src/glider-pose.ts';
 
 test('entire guided route clears the terrain, including between control points',()=>{
-  const path=new CatmullRomCurve3(ROUTE.map(p=>new Vector3(...p)),false,'centripetal');path.arcLengthDivisions=400;path.updateArcLengths();
+  const path=new CatmullRomCurve3(ROUTE.map(p=>new Vector3(...p)),false,'centripetal');path.arcLengthDivisions=ROUTE_DIVISIONS;path.updateArcLengths();
   let minimum=Infinity;const p=new Vector3();
   for(let i=0;i<=2000;i++){
     path.getPointAt(i/2000,p);const clearance=p.y-terrainHeight(p.x,p.z);minimum=Math.min(minimum,clearance);
     assert.ok(Number.isFinite(clearance));assert.ok(clearance>3,`unsafe route at ${i/2000}: clearance ${clearance}`);
   }
   assert.ok(minimum<40,'route must stay near scenery rather than bypassing it from far above');
+  // A coarse length table made the glide surge and stall by a third between control points.
+  const step=1/(82*60),q=path.getPointAt(0),even=path.getLength()*step;let last=even;
+  for(let i=1;i<=82*60;i++){const now=path.getPointAt(Math.min(1,i*step),p).distanceTo(q);assert.ok(Math.abs(now-even)<even*.04,`even speed at ${i/60}s`);assert.ok(Math.abs(now-last)*60<.4,`no jerk at ${i/60}s`);last=now;q.copy(p);}
 });
 
 test('approach, climbing, takeoff and home share exact handoff positions',()=>{
@@ -54,6 +58,22 @@ test('push-off gathers at the trunk and joins the tour without position, velocit
   const heading=DEPARTURE_EXIT_VELOCITY.clone().normalize(),forward=new Vector3(0,0,-1).applyQuaternion(departureOrientation(CLIMB_DURATION,q));
   assert.ok(Math.abs(forward.x-heading.x)<.01&&Math.abs(forward.z-heading.z)<.01);
   assert.equal(departurePosition(CLIMB_DURATION).spread,1);assert.equal(departurePosition(CLIMB_DURATION).climbing,0);
+});
+
+test('the leap rises to its top on folded arms, then sinks as the membrane fills and lifts into the glide',()=>{
+  const at=(t:number)=>departurePosition(RELEASE_AT+t);let top=0,low=0;
+  for(let t=0;t<CLIMB_DURATION-RELEASE_AT;t+=.01)if(at(t).y>at(top).y)top=t;
+  for(let t=top;t<1.2;t+=.01)if(at(t).y<at(low||top).y)low=t;
+  assert.ok(top>.35&&top<.65,`top of the arc at ${top}`);assert.equal(at(top-.06).spread,0);assert.ok(at(low).spread>.95,'full wings catch the fall');
+  assert.ok(at(low).y<at(top).y-.3&&at(low).y>CLIMB_TOP.y+.3,'a small sink, still above the bough');
+  let lifted=low;for(let t=low;t<CLIMB_DURATION-RELEASE_AT;t+=.01)if(at(t).y>at(lifted).y)lifted=t;assert.ok(at(lifted).y>at(low).y+.1,'then the wings lift');
+  assert.ok(Math.abs(LAUNCH_TIME-(CLIMB_DURATION-CLIMB_TOP_AT))<1e-9&&Math.abs(CROUCH_TIME-(RELEASE_AT-CLIMB_TOP_AT))<1e-9,'the pose and the path share one clock');
+});
+
+test('climbing comes in surges, one to every bound, and never slips back',()=>{
+  let previous=departurePosition(3),fast=0,slow=Infinity;
+  for(let t=3.01;t<7;t+=.01){const p=departurePosition(t),speed=(p.travel-previous.travel)/.01;assert.ok(speed>0);if(t>3.6&&t<6.6){fast=Math.max(fast,speed);slow=Math.min(slow,speed);}previous=p;}
+  assert.ok(fast>slow*1.8,`${fast} against ${slow}`);
 });
 
 test('the squirrel mounts the highest bough and gathers on its surface before taking flight',()=>{

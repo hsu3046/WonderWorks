@@ -1,5 +1,7 @@
 # Skyglider — environment illustration provenance
 
+> **2026-12-26:** These illustrations were removed; the waterfall veil lives on as a smaller copy. The valley as it is today: [STORYBOOK_WORLD.md](STORYBOOK_WORLD.md).
+
 Created 2026-10-03 using the built-in OpenAI image generation tool (`image_gen.imagegen`), with transparent background enabled. No external API keys, paid stock download or new dependencies. Original PNGs are retained at their generated paths. Project copies use `cwebp -q 90` with alpha preserved; no manual raster retouching.
 
 Original environment illustrations: © 2026 AIB Inc. (https://www.aib.vote), GPL-3.0-only. Third-party CC0 assets keep their own notices in `public/assets/ATTRIBUTION.md`.
@@ -8,7 +10,7 @@ The panorama is mapped onto a 128-triangle cylindrical backdrop with three horiz
 
 ## alpine-panorama-v1
 
-- PNG source: `/Users/yuhitomi/.codex/generated_images/01a0fc3e-5c40-7c43-9f5a-4a66dded1fa1/exec-098521a0-43b7-4fc9-992b-6f750296a319.png`
+- PNG source: `exec-098521a0-43b7-4fc9-992b-6f750296a319.png`
 - Project asset: `projects/skyglider/public/assets/illustrations/alpine-panorama-v1.webp`
 - Resolution: 2172 × 724; WebP: 334,890 bytes.
 - SHA-256: `2966d8d8d9460486568b821e7b695e3fa83391e65f386b847be23cdeb35bfd6a`
@@ -21,7 +23,7 @@ Use case: stylized-concept. Asset type: production game distant mountain panoram
 
 ## oak-impostor-v1
 
-- PNG source: `/Users/yuhitomi/.codex/generated_images/01a0fc3e-5c40-7c43-9f5a-4a66dded1fa1/exec-3d234a12-4655-4643-8625-bbb358dd5d84.png`
+- PNG source: `exec-3d234a12-4655-4643-8625-bbb358dd5d84.png`
 - Project asset: `projects/skyglider/public/assets/illustrations/oak-impostor-v1.webp`
 - Resolution: 1254 × 1254; WebP: 719,922 bytes.
 - SHA-256: `531b1d86fb480fa8a40505da4bad1c87ee6a3fc89a08924614e72f50aebc6942`
@@ -34,7 +36,7 @@ Use case: stylized-concept. Asset type: production game tree impostor texture, i
 
 ## oak-foliage-v1
 
-- PNG source: `/Users/yuhitomi/.codex/generated_images/01a0fc3e-5c40-7c43-9f5a-4a66dded1fa1/exec-b8b6048b-2d75-4458-b2e9-d2de7cf3482c.png`
+- PNG source: `exec-b8b6048b-2d75-4458-b2e9-d2de7cf3482c.png`
 - Project asset: `projects/skyglider/public/assets/illustrations/oak-foliage-v1.webp`
 - Resolution: 1536 × 1024; WebP: 409,812 bytes.
 - SHA-256: `1b7aa9981ff9fa384d6cc0b12392b66999bdac1a765e9934e03d4555d1334b28`

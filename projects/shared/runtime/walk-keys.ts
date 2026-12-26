@@ -3,6 +3,20 @@
 // around, as a drag does. Shift turns the faster pace on and off, and Space plays or pauses.
 // In a game with nothing to pause, Space is the trigger.
 
+/** A turn that starts slowly and gathers speed while the key stays down. Angles are in radians. */
+export interface Aim {
+  /** The angle that every press turns at once, however short it is. */
+  tap: number;
+  /** The speed at first, for a small correction. */
+  slow: number;
+  /** The speed of a key that has been down for `wait` + `rise` seconds. */
+  fast: number;
+  wait: number;
+  rise: number;
+  /** How much of that the view moves when it looks up or down. */
+  nod: number;
+}
+
 export interface WalkKeyOptions {
   /** False while a dialog, or a view that nobody walks through, has the keyboard. */
   ready?: () => boolean;
@@ -11,6 +25,8 @@ export interface WalkKeyOptions {
   play: () => void;
   /** Keep calling `play` while Space is held, as a trigger does. */
   repeat?: boolean;
+  /** For a work that aims at something. Without it the arrow keys turn at one steady speed. */
+  aim?: Aim;
   /** What to say when Shift changes the pace. */
   fast?: string;
   steady?: string;
@@ -62,11 +78,28 @@ export function announce(text: string): void {
 }
 
 export function walkKeys(options: WalkKeyOptions) {
-  const { ready = () => true, begin, play, repeat = false, fast: quick = 'Fast walk on', steady = 'Fast walk off', say = announce } = options;
+  const { ready = () => true, begin, play, repeat = false, aim, fast: quick = 'Fast walk on', steady = 'Fast walk off', say = announce } = options;
   const held = new Set<string>();
   let fast = false,
     shifted = false;
   const axis = (more: string, less: string) => Number(held.has(more)) - Number(held.has(less));
+  /** For each direction: presses that have not turned the view yet, which way it turns, and for how long. */
+  const turns = [
+    { more: 'ArrowLeft', less: 'ArrowRight', presses: 0, way: 0, time: 0 },
+    { more: 'ArrowUp', less: 'ArrowDown', presses: 0, way: 0, time: 0 },
+  ];
+  function gather(turn: (typeof turns)[number], { tap, slow, fast: top, wait, rise }: Aim, dt: number): number {
+    const way = axis(turn.more, turn.less),
+      pressed = turn.presses * tap;
+    turn.presses = 0;
+    if (way !== turn.way) turn.time = 0;
+    turn.way = way;
+    if (!dt) return 0;
+    if (!way) return pressed;
+    const u = Math.min(1, Math.max(0, (turn.time + dt / 2 - wait) / rise));
+    turn.time += dt;
+    return pressed + way * dt * (slow + (top - slow) * u * u * (3 - 2 * u));
+  }
   function change() {
     fast = !fast;
     say(fast ? quick : steady);
@@ -87,9 +120,12 @@ export function walkKeys(options: WalkKeyOptions) {
       change();
     } else if (code === 'Space') {
       e.preventDefault();
+      held.add(code);
       if (!e.repeat || repeat) play();
     } else if (WALK.test(code) || LOOK.test(code)) {
       e.preventDefault();
+      // A tap can be over before the next frame asks.
+      if (!held.has(code)) for (const turn of turns) turn.presses += Number(code === turn.more) - Number(code === turn.less);
       held.add(code);
       begin?.();
     }
@@ -102,6 +138,7 @@ export function walkKeys(options: WalkKeyOptions) {
   const release = () => {
     held.clear();
     shifted = false;
+    for (const turn of turns) turn.presses = 0;
   };
   window.addEventListener('blur', release);
   document.addEventListener('visibilitychange', release);
@@ -120,8 +157,13 @@ export function walkKeys(options: WalkKeyOptions) {
     get fast() {
       return fast;
     },
+    /** Whether Space is down. Its own repeat stops as soon as another key goes down. */
+    get trigger() {
+      return held.has('Space');
+    },
     /** Radians to turn left and up during `dt` seconds. */
     look(dt: number, zoom = 1): [number, number] {
+      if (aim) return [gather(turns[0]!, aim, dt) / zoom, (gather(turns[1]!, aim, dt) * aim.nod) / zoom];
       return [(axis('ArrowLeft', 'ArrowRight') * TURN * dt) / zoom, (axis('ArrowUp', 'ArrowDown') * NOD * dt) / zoom];
     },
     release,

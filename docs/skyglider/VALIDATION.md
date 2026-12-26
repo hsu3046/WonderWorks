@@ -201,3 +201,122 @@ Evidence: `docs/validation/skyglider/local-assets/departure-garden-final.png`, `
 - Root strict checks and79tests passed (65scene tests plus14crawler tests). Full production build verifies10studies,12canonical pages and ten standalone source archives.
 - Cold shader preparation exceeded the gallery's25-second deadline. Skyglider now allows60seconds; the browser retest reached “Live scene” and rendered with no warning/error. The preview hides controls and pauses with the parent lifecycle.
 - Supplied private reference media and validation recordings remain excluded from Git/source archives. Separate asset rights are preserved. Evidence: ignored `docs/validation/skyglider/release/local-gallery-preview-final.png`.
+
+
+## 2026-12-26 — Storybook valley, day and night
+
+- `npm test` (35 tests), `npm run check` and `npm run build` pass. New tests cover model size, ground contact and fit inside the unchanged obstacle discs, balloons, boats and cliff homes staying clear of the guided flight and the shore, open landing clearings, model budgets, tree detail switching, both ends of the light, and separate shader programs for differently lit materials.
+- The 1,311 walking obstacles were compared with the previous version entry by entry: identical.
+- First view: 4.59 MB in 28 requests, before 42.09 MB in 78. The dusk painting (107 KB) is requested only when night is chosen.
+- Frame rate, built pages, same guided flight, 1360×768 at 1.6×, headless Chrome with Metal, versions measured in turn on a busy computer: 90 against 54, 67 against 40 and 68 against 39 frames per second by day; by night 40 against 39 and 48 against 41. On a quieter computer: 82 against 79 by day. Day and night in the same page at four moments of the flight differ by about 3% on average, within the noise.
+- Looked at from the oak, at 13, 18, 24, 26, 30, 36, 44, 47, 54 and 60 seconds of the flight, at the rope bridge, treehouse, a cottage, the landing clearings and on a 390×844 screen, in both modes. Comparing small steps of the flight from 12 to 36 seconds showed no sudden appearance.
+- Button and **N**: cross-fade, remembered after a reload, works while paused, immediate with reduced motion. Landing works in both modes. No console errors.
+- Not checked: real phones, Safari, Firefox, and the assembled gallery build.
+
+## 2026-12-26 — Mail carrier hero
+
+- Replaced the squirrel with the mail carrier model (`squirrel-v4.glb`, 1,409,724 bytes; the previous model was about 0.58 MB). Origin, licence, build steps and hash are in `HERO_MODEL.md`. Controls, physics, route and gait timing are unchanged.
+- `npm test` 32/32, `npm run check` and `npm run build` passed.
+- Tests rewritten because they described the old model (`tests/squirrel.test.ts`): asset name, a `self` shim for the texture loader, manifold check that welds texture seams by position, four skinned layers instead of two, bounds while running and climbing (ears, tuft and satchel reach higher), tail clearance through the tail's own bones, and the gliding membrane (rounded convex edge, domed when open, folded drape at rest instead of hidden). The limits for head clearance, tail clearance, skin stretch and paw planting were not loosened.
+- Reviewed in the running piece: rest, run, climb, treetop, launch, opening, glide, landing, standing and walking on the ground; and in the study page from the front, three-quarter, side, back, top and below, in golden and lantern light. No console errors.
+- Defects found and fixed during review: folded texture charts (pale speckles on a foreleg), relief turned inside out where surfaces nearly touch (black ovals behind the ankles in flight), fur glitter at a distance, scarf sinking into the shoulders, head tucked too far while climbing.
+- Frame time against the previous `main`, both versions in one browser taking turns, 1280×800, two runs, milliseconds at the 10th/25th/50th percentile:
+
+  | View | New, run 1 | Main, run 1 | New, run 2 | Main, run 2 |
+  | --- | --- | --- | --- | --- |
+  | Rest | 6.3 / 9.0 / 14.0 | 8.0 / 12.2 / 16.7 | 6.4 / 13.1 / 22.5 | 9.2 / 12.9 / 20.5 |
+  | Glide | 6.6 / 10.1 / 15.9 | 6.2 / 9.8 / 17.3 | 5.5 / 7.7 / 10.7 | 4.4 / 6.9 / 9.7 |
+
+  Other programs kept the computer busy during both runs, so the numbers scatter; glide may cost up to about 1 ms more. The pose calculation takes 0.52 ms a frame in glide (0.60 before) and 0.52 ms at rest (almost nothing before, because the membrane used to be hidden there).
+- Not checked: real phones, Safari, and frame rate on an idle computer.
+- Known limits: from directly behind at rest the tail hides most of the body; the underside of the membrane is dark when lit only from above; a small gap shows under the scarf from low behind.
+- Evidence (ignored by Git): `docs/validation/squirrel-hero/before/` and `after/`, same file names.
+
+## 2026-12-26 — Shadow, distance and falling water
+
+Three remarks on the merged build: the flying animal's shadow was too strong, trees appeared suddenly in the distance, and the falls stood still.
+
+- Causes: one shadow map drew the animal equally sharp and dark at every height; near and far trees had different outlines and changed places in a single frame, in batches every three metres of travel; the falls were a still picture whose brightness alone moved by 16%, and not at all from afar.
+- Changes are described in `STORYBOOK_WORLD.md` under “Shadows, distance and falling water”. Flight, walking, landing, obstacles and the animal's own files were not touched.
+- `npm test` (39 tests), `npm run check` and `npm run build` pass. New tests: both tree shapes are present for the whole exchange and no tree is lost, the far fir keeps the near outline, the shadow weakens and widens with height and returns before touchdown, and the fall never slows down on its way.
+- Sudden changes counted in four seconds of real-speed flight at 30 frames per second (12-pixel squares that change much more than in the frames around them): 81 → 2 by day and 45 → 3 at dusk between 17 and 21 s. Between 45 and 49 s 152 → 138; what remains there is the castle and a blossom tree passing close to the camera, not an exchange.
+- Fall: a one-column slice over four seconds shows level lines before (still) and curved, steepening lines now (falling and speeding up), also from about 250 m.
+- Compared side by side by day and at dusk: landing approach from 18 m to standing, dive, tree exchange, falls near, far and at the foot, and four views of the far shore. The contact shadow while standing is unchanged.
+- Frame rate, built pages, versions in turn, 1360×768 at 1.6×, headless Chrome with Metal, first 12 seconds: day 80 and 100 before, 94 and 97 now; dusk 92 and 88 before, 91 and 90 now. The computer was busy, so read this as “no difference seen”. Forced to finish each frame, a drawn frame took about 0–3% longer than before.
+- No console messages in the built page in two runs with take-off, dusk and landing.
+- Known: the exchange is a fine screen pattern, which can be seen as slight grain on a still picture; the animal can still fly through trees when steered low.
+- Not checked: real phones, Safari, Firefox, and the assembled gallery build.
+
+## 2026-12-26 — Walking, take-off and landing motion
+
+- Reported as awkward: walking, taking off and coming down. Causes found in the code:
+  - Walking set every body term (rise, pitch, back flex) to zero, so only the legs moved under a rigid trunk, at 2.8 steps a second. The one-piece trunk could not bend.
+  - Landing opened and folded by a share of the whole descent (64% to 99%), so a long approach drifted half folded for seconds; horizontal speed eased to zero at both ends, which stopped the flight on pressing **L** and sank straight down at the end. The height profile jumped at up to 48 units/s over a cliff edge.
+  - The leap rose and opened at the same time, without a drive or a stretch between them.
+- Changed: a hips bone in the model (`squirrel-v4.glb`, 1,409,856 bytes, 18 bones); walking as a short bound of 1.9 units (1.7 hops a second) with foot locking; the landing and the leap as described in `ARCHITECTURE.md`. Walking speed, keys, obstacles and clearances are unchanged. Landing approaches now also avoid trees, and the camera rises over them.
+- `npm test` 39/39, `npm run check` and `npm run build` passed.
+- Tests rewritten because they described the old gait: planted feet, bounding and walking. Numeric limits were kept or tightened; the tail-against-wood check now starts at 0.9 s instead of 1.4 s and found a contact at 1.2 s, now fixed. New tests: no planted paw moves more than 0.002 units between frames through starts, turns and stops; a released key settles within 0.75 s; joining speed, open wings until touchdown, hind feet first; top of the leap, sink and lift; climbing surges.
+- Landings planned from 59 points of the tour against the real obstacle list: the squirrel passes through no tree. On three of them the trailing camera has to rise over one; one of these was filmed. Planning takes about 5 ms.
+- Filmed at exact playback speed (30 frames for every second of scene time) before and after: walking start, stop and turns on the grass and on the bough, take-off, and landings in four clearings. No console errors. The pose calculation still takes 0.53 ms a frame (0.55 before).
+- Not checked: real phones, Safari, and frame rate on an idle computer.
+- Known limits: where a tall crown stands behind the approach the camera climbs over it, so the squirrel is small for about a second; hopping along an obstacle at an angle is slower than the hop looks.
+- Evidence (ignored by Git): `docs/validation/squirrel-hero/motion/`.
+
+## 2026-12-26 — Leaps, landing and floating
+
+- Reported as awkward: the big jumps (legs hardly part, no feeling of a leap), limbs that close mechanically on landing, and a stutter instead of floating on the way down. Causes found:
+  - The body moved from one hold to the next without a crouch or a push, legs hanging, and turned on the spot at the top of the trunk.
+  - The tour measured its own length in 400 steps, so its speed swung between 10.3 and 17.7 units/s, by up to 7.3 in one frame. A pressed key added its full speed at once, plus a jump of a third to half a unit.
+  - All four limbs folded together in about 0.2 s, and choosing to land held the squirrel still for one frame and could turn it round on the spot.
+- Changed: three real leaps in the departure, feet held on bark and bough, eased steering with soft limits, floating, curved landing plans and limbs that fold in turn. See `ARCHITECTURE.md`. Keys, steering range, landing envelope and tree margins are unchanged.
+- Largest change of speed from one frame to the next (units/s, 60 frames a second, in the running piece): free glide 3.9 before, 0.1 now; pressing or releasing a key 38 before, 0.4 now; at the limit of the descent 28 before, 0.2 now; one landing after steering 20.6 before, 0.24 now. Over 30 landings planned from the tour the largest is 0.56.
+- `npm test` 45/45, `npm run check` and `npm run build` passed.
+- Tests changed: `flight` and `landing` use the finer length table; the head and tail clearance checks in `squirrel` now pose the leaps as the piece does. No limit was loosened. The finer tail check found the brush entering the wood during both crouches; it is now lifted clear. New tests: even tour speed, no jerk and staggered folding in landings, no sharp turns after steering, steering, ground clearance and floating (`gliding.test.ts`), and crouch, held paws and stretch in both leaps from three starting places on the bough.
+- Landings from 59 points against the real obstacle list: neither the squirrel nor the trailing camera passes through a tree. Planning takes about 3 ms, 16 ms at worst. The pose calculation takes 0.54 ms a frame (0.52 before).
+- Filmed at exact playback speed before and after: departure, landings in two clearings, glide with steering. No console errors.
+- Not checked: real phones, Safari, and frame rate on an idle computer.
+- Known limits: landings take longer because of the wider turns (median 11.9 s, before 9.3 s); ten of 318 steered starts still turn faster than 1.5 rad/s for a moment; at the very end of the 82-second tour the squirrel still changes from gliding to standing on the bough without a landing.
+- Evidence (ignored by Git): `docs/validation/squirrel-hero/motion/leap-and-glide/`.
+
+## 2026-12-26 — Trunk joint, plants, music and the way home
+
+- Reported: the trunk looked cut, plants stuck through the squirrel, no music, and the return button was too prominent on the ground.
+- Trunk: the curved lower trunk and the straight climbing trunk were two tubes whose end rings lay in different planes, which left a wedge open. They are now one surface; the climbing part keeps its exact shape. The new test `hero-tree` finds open edges in the bark; it fails on the old tree and passes on the new one.
+- Plants: ferns, flowers and short grass now give way to the body and to the line of sight to the paws. Filmed on foot from the front, the side and behind.
+- Music: the theme and its mixer come unchanged from the branch that introduced them. Measured in the browser at the audio output: silent and not downloaded before the sound button is pressed; then the waltz on the oak, the strings in flight and the waltz again after a landing.
+- Way home: a small line of text in the lower left corner while grounded, 76 by 32 pixels at 390×844 with a mouse and 44 high on touch screens. **R** and the click still work.
+- `npm test` 46/46, shared tests 44/44, `npm run check` and `npm run build` passed. No console errors.
+- Not checked: real phones, Safari, and these changes by night.
+
+## 2026-12-26 — One branch: motion, scenery and music together
+
+- The scenery work (softer shadow, dissolving trees, falling water) and the theme now live on the same branch as the squirrel. All further work on this piece happens there.
+- Read again after merging: the per-frame part of `scene.ts`, where both sides had changed the same lines, and the plant shader, where growing in and parting under the squirrel now run one after the other.
+- Adjusted to the new motion: the strings and the rush of air start when the hind feet leave the tree (scene second 9.10, before about 9.5), and the thud of the landing sounds when they meet the grass instead of 1.3 s later, after the last hop. The waltz returns 3.6 s after that. The shadow follows the floating body rather than its path. Times were read from the sound calls in the running piece.
+- Filmed on the merged version: walking, the whole departure, glide, landing, falls, distant trees and the trunk, by day; glide, falls, trunk and walking by night. No console errors.
+- `npm test` 50/50, shared tests 47/47, `npm run check` and `npm run build` passed.
+- Not checked: real phones, Safari, and the assembled gallery build.
+
+## 2026-12-26 — Fewer buttons, common keys, free landings and a way back up
+
+- Asked for: as little on the screen as possible with the rest behind the gear, sound from the start, a key for running, no pause and no return button, no leaves through the squirrel, WASD to move and arrows to look, a clear way to fly again, and steering during the descent with a landing at the nearest island.
+- Played with real key presses in one run (1180×740): bough, tour, look, steer, land with a key held, walk, run, leap from the grass, tour again, turn back up out of a landing. No console errors, 119 fps headless. The fastest frame of the body was 17.8 units/s, so nothing jumped between the states.
+- 200 steered descents and 36 take-offs in numbers, with the real trees: no way in and no way up touches the leaves, and every take-off joins the tour, half of them within 13 seconds, the slowest after 34.
+- Walked up to a fir and beside round crowns and looked from four sides. The squirrel stops at the skirt with its nose, and a tree in front of the view thins out.
+- Seen while checking and repaired: the stones round the oak and the roots of the oak floated above the slope, and its trunk could be walked through at the foot.
+- Phone size 390×844 with touch, day and night; the bare page, and the built page inside the gallery's frame in English and Korean, wrapped by a private copy of that build step.
+- `npm test` 56/56, of these six new for the open flight, landing places, the leap and the two paces; shared tests 47/47; `npm run check` and the production build passed.
+- Not checked: real phones, Safari, and the gallery's own build.
+- Limits: solid things that thin out show a fine dot pattern when they are very close. Steering stops working in the last three seconds before the touch.
+
+## 2026-12-26 — A branch that grows, falls with a source, and a real walk
+
+- Reported: a step in the departure bough, a bough that left the trunk at a right angle, falls that began abruptly on the grass, and an awkward walk and run.
+- Bough: the step was the joint of two tubes. Trunk, departure bough and high bough are now one skin each and grow out of the trunk at about 55°. The departure bough rises 12° instead of 7°, and the squirrel leans with it. A new test feels along the bark for steps; it fails on the old tree.
+- Falls: each of the six now has a spring and a stream that winds to its lip, with stones, ferns and flowers along it. Plants no longer stick through the falling sheet. The squirrel can wade through a stream; landing places keep 5 m away. New test: water never runs uphill, meets the sheet without a gap or a fold, and stays above the ground.
+- Gait: frame times on foot were no worse than in flight, so the cause was the motion itself: walking was the running bound played slowly. Walking now sets one foot after the other with a level back, and a run takes longer, calmer bounds (3 units, before 2.7). Tests check that two feet always carry a walk, that a run leaves the ground, and that planted paws do not slide.
+- The table for even speed on the tour is twice as fine: the higher bough had brought the deviation to 4.05 %, now 1.2 %.
+- Filmed: walk and run from the side; oak and falls from several sides by day, and from the front by night; wading; and one run with real key presses from the bough to a landing and back to the tour. No console errors, 119 fps at 1180×740.
+- Cost, previous and present build taken in turns at 2220×1245 while another program kept the processor busy: 9.3 to 9.9 ms before and 9.5 to 10.5 ms now for a frame of the bough or the flight; 6 more draw calls.
+- `npm test` 59/59, shared tests 47/47, `npm run check` and `npm run build` passed.
+- Not checked: real phones, Safari, and the gallery's own build.

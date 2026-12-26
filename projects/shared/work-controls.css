@@ -235,7 +235,7 @@ body:is([data-ww-work=citrus],[data-ww-work=melon]) #technical {right:74px}
 }
 
 /* Leave a clear hit area for the fixed guide beside each scene's toolbar. */
-body[data-ww-work=harbor] footer.hud,body[data-ww-work=skyglider] footer {right:78px}
+body[data-ww-work=harbor] footer.hud {right:78px}
 body[data-ww-work=golden-temple] #controls {right:74px}
 body[data-ww-work=dearly] .bottom-nav .creator-credit {right:74px}
 body[data-ww-work=foil] .studio-actions {padding-right:74px}

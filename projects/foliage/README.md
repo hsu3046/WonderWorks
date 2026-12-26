@@ -8,7 +8,7 @@ Node.js 24 or newer. `npm install`, then `npm run dev` (http://127.0.0.1:4178). 
 
 ## Controls
 
-Drag to orbit; wheel/pinch to zoom. Choose tree foliage, season, weather, wind and time of day. Season drift runs a 150-second year; Day drift moves the sun through a five-minute day. Space pauses, H hides the UI. Sound is opt-in and synthesized locally. Save frame downloads a PNG.
+Drag to orbit; wheel/pinch to zoom. Choose tree foliage, season, weather, wind and time of day. Season drift runs a 150-second year; Day drift moves the sun through a five-minute day. Space pauses, H hides the UI. Sound is opt-in. The rain is a recording and the wind and thunder are made in code; see the [music and sound notice](../gallery/SOURCE_NOTICE.md#music-and-sound). Save frame downloads a PNG.
 
 URL presets: `?year=.79&hour=17&weather=rain&wind=.6&tree=maple&auto=0`. Trees: maple, ginkgo, cherry, aspen, japanese. Weather: clear, cloudy, rain, storm, snow. `speed=1` through `speed=4` accelerates season drift. Preview mode accepts same-origin parent play/pause messages.
 

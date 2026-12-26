@@ -4,13 +4,11 @@ import {
   animate,
   box,
   btn,
+  controls,
   canvas,
-  clamp,
   daylight,
   drag,
   instructions,
-  keyboard,
-  material,
   mesh,
   point,
   rod,
@@ -18,12 +16,20 @@ import {
   tex,
 } from '../shared/studio';
 import { WebGPURenderer } from 'three/webgpu';
-import { batchPark, pavement, rampMaterial, concrete } from './surfaces';
+import { batchPark, pavement, rampMaterial } from './surfaces';
+import { pipe, weathered } from './finish';
+import { grindRail } from './rail';
 import { coastalBackdrop } from './coast';
 import { plantPalms } from './palms';
 import { skidMarks, splashEffect } from './effects';
 import { skater } from './skater';
+import { loadFigure } from './figure';
 import { createSkateSound, hear } from './sound';
+import { fingers, keyboard } from './hands';
+import { blackboard, coach, course } from './lesson';
+import { explain, words } from './moves';
+import { readout } from './readout';
+import { press } from './tricks';
 import './style.css';
 import {
   advance,
@@ -43,14 +49,16 @@ import {
 } from './physics';
 
 run(async () => {
+  // The controls can be read while the park is still loading.
+  let reading = (_open: boolean) => {};
+  explain(controls, (open) => reading(open));
   // Use the same water shader on both WebGPU and WebGL2.
   const renderer = new WebGPURenderer({ canvas, antialias: true, forceWebGL: !navigator.gpu });
   await renderer.init();
   renderer.toneMapping = T.ACESFilmicToneMapping;
   renderer.shadowMap.enabled = true;
   const scene = new T.Scene(),
-    camera = new T.PerspectiveCamera(52, 1, 0.1, 180),
-    keys = keyboard();
+    camera = new T.PerspectiveCamera(52, 1, 0.1, 180);
   scene.background = new T.Color('#79d8f2');
   scene.fog = new T.Fog('#bbdfec', 42, 120);
   const sun = daylight(scene, 0xe3efff, 0xe8bab3, 1.45);
@@ -63,10 +71,10 @@ run(async () => {
   sun.shadow.mapSize.setScalar(canvas.clientWidth < 600 ? 1536 : 2048);
   sun.shadow.bias = -0.00038;
   sun.shadow.normalBias = 0.035;
-  const cream = material('#f5d7ba'),
-    coral = material('#ec947d'),
-    chrome = material('#c7ced6', 0.35, 0.72);
-  const coast = coastalBackdrop(scene);
+  const cream = weathered({ color: '#f5d7ba' }, { bald: 0.3 }),
+    coral = weathered({ color: '#ec8f76' }, { bald: 0.42 }),
+    coping = pipe('z');
+  const assets = Promise.all([coastalBackdrop(scene), loadFigure()]);
   box(scene, cream, 0, -0.31, 0, halfWidth * 2, 0.61, halfDepth * 2);
   const tiles = pavement();
   box(scene, tiles, 0, 0.005, 0, halfWidth * 2, 0.015, halfDepth * 2);
@@ -86,20 +94,17 @@ run(async () => {
     }
     ramp.computeVertexNormals();
     mesh(scene, ramp, rampMaterial(side > 0 ? '#f1cbb9' : '#b8c1e5'), side * 18, 0, -0.5);
-    rod(scene, chrome, point(side * 18, 2.89, -12), point(side * 18, 2.89, 11), 0.09);
+    rod(scene, coping, point(side * 18, 2.89, -12), point(side * 18, 2.89, 11), 0.09, 0.09, 24);
   }
   const palms = plantPalms(scene);
-  for (const { x, z } of rails) {
-    rod(scene, chrome, point(x - 2, 0.1, z), point(x - 2, 0.84, z), 0.042);
-    rod(scene, chrome, point(x + 2, 0.1, z), point(x + 2, 0.84, z), 0.042);
-    rod(scene, chrome, point(x - 2, 0.84, z), point(x + 2, 0.84, z), 0.055);
-  }
+  for (const { x, z } of rails) grindRail(scene, x, z);
   const launch = new T.PlaneGeometry(14, 8, 84, 48).rotateX(-Math.PI / 2);
   const verts = launch.attributes.position!;
   for (let i = 0; i < verts.count; i++)
     verts.setY(i, launchHeight(verts.getX(i) - 16, verts.getZ(i) + 6.4) + 0.045);
   launch.computeVertexNormals();
-  const launchPaint = tex(796, 512, (c) => {
+  const launchPaint = tex(1592, 1024, (c) => {
+    c.scale(2, 2);
     c.fillStyle = '#f3dfcc';
     c.fillRect(0, 0, 796, 512);
     c.translate(284, 0);
@@ -124,7 +129,7 @@ run(async () => {
     }
   });
   launchPaint.anisotropy = 4;
-  mesh(scene, launch, concrete(launchPaint, 3, 3), -16, 0, 6.4);
+  mesh(scene, launch, weathered({ map: launchPaint }, { bald: 0.2 }), -16, 0, 6.4);
   const checker = tex(256, 256, (c) => {
     c.fillStyle = '#5ca435';
     c.fillRect(0, 0, 256, 256);
@@ -140,8 +145,9 @@ run(async () => {
     bankVertices.setY(i, bankHeight(bankVertices.getX(i) - 6, bankVertices.getZ(i) + 8.6) + 0.035);
   }
   bank.computeVertexNormals();
-  mesh(scene, bank, concrete(checker, 3, 3), -6, 0, 8.6);
-  const flowerTile = tex(384, 384, (c) => {
+  mesh(scene, bank, weathered({ map: checker }, { bald: 0.12, grit: 1.25 }), -6, 0, 8.6);
+  const flowerTile = tex(768, 768, (c) => {
+    c.scale(2, 2);
     c.fillStyle = '#ec937c';
     c.fillRect(0, 0, 384, 384);
     for (let i = 0; i < 8; i++) {
@@ -162,8 +168,8 @@ run(async () => {
   });
   flowerTile.wrapS = flowerTile.wrapT = T.RepeatWrapping;
   flowerTile.repeat.set(3, 1);
-  mesh(scene, new T.PlaneGeometry(19, 5.4).rotateX(-Math.PI / 2), concrete(flowerTile, 5, 2), 8, 0.034, -7.3);
-  const pink = material('#ee809e');
+  mesh(scene, new T.PlaneGeometry(19, 5.4).rotateX(-Math.PI / 2), weathered({ map: flowerTile }, { bald: 0.38 }), 8, 0.034, -7.3);
+  const pink = weathered({ color: '#ee7c9b' }, { bald: 0.42 });
   for (let i = 0; i < 17; i++) {
     box(scene, i % 2 ? pink : coral, 12.55, 0.021, -10.3 + i * 1.2, 0.88, 0.013, 1.2);
   }
@@ -185,7 +191,8 @@ run(async () => {
     surface.setXYZ(i, x, rollerHeight(x, z) + 0.025, z);
   }
   roller.computeVertexNormals();
-  const bands = tex(512, 512, (c) => {
+  const bands = tex(1024, 1024, (c) => {
+    c.scale(2, 2);
     for (const [radius, color] of [
       [256, '#255178'],
       [242, '#fbeacd'],
@@ -205,27 +212,28 @@ run(async () => {
     }
   });
   bands.anisotropy = 4;
-  mesh(scene, roller, concrete(bands, 2, 2));
+  mesh(scene, roller, weathered({ map: bands }, { bald: 0.2 }));
   for (const texture of [checker, flowerTile]) texture.anisotropy = 4;
   const skateShade = mesh(scene, horizontal, shade, 0, 0.064, 0);
   skateShade.scale.set(1.8, 1, 1.25);
   batchPark(scene);
-  const updateCoast = await coast;
+  const [updateCoast, figure] = await assets;
   const tracks = skidMarks(scene);
   const splash = splashEffect(scene);
-  const pose = skater(scene);
+  const pose = skater(scene, figure);
   const rider = spawn();
-  const input = { steer: 0, brake: false, push: false };
+  const input = { steer: 0, brake: false, push: false, grab: false, manual: false };
   const chase = point(0, 0, 0);
   let paused = false,
-    time = 0,
-    steer = 0,
-    startX = 0;
-  let pointer: number | undefined;
+    time = 0;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let chaseYaw = rider.viewYaw;
+  let chaseYaw = rider.viewYaw,
+    lift = 0;
   function aimChase(dt?: number) {
-    const length = 4.55;
+    // Fall back a little and let the skater rise in the picture, or a high jump looks like a low one.
+    const gap = rider.grounded || !onDeck(rider.x, rider.z) ? 0 : rider.y - parkHeight(rider.x, rider.z);
+    lift = dt === undefined ? 0 : T.MathUtils.damp(lift, Math.min(gap, 2.6), 6, dt);
+    const length = 4.55 + 0.4 * lift;
     // Orbit around the skater at a constant distance, even on a kickturn.
     const delta = rider.viewYaw - chaseYaw;
     chaseYaw +=
@@ -248,16 +256,23 @@ run(async () => {
       chase.z,
     );
     const lead = 1.45;
-    camera.lookAt(rider.x + lead * dx, rider.y + 0.94, rider.z + lead * dz);
+    camera.lookAt(rider.x + lead * dx, rider.y + 0.94 - 0.13 * lift, rider.z + lead * dz);
   }
+  const act = {
+    jump: () => {
+      if (!paused) rider.buffer = 0.14;
+    },
+    flip: (key: number) => {
+      if (!paused) press(rider, key);
+    },
+    pause: () => pause(!paused),
+  };
+  const keys = keyboard(act),
+    touches = fingers(act);
   function release() {
-    steer = 0;
-    pointer = undefined;
     keys.clear();
-    rider.buffer = 0;
-  }
-  function leap() {
-    if (!paused) rider.buffer = 0.14;
+    touches.clear();
+    rider.buffer = rider.chord = 0;
   }
   function pause(value: boolean) {
     paused = value;
@@ -265,62 +280,94 @@ run(async () => {
     canvas.focus({ preventScroll: true });
     invalidate();
   }
-  window.addEventListener('keydown', (e) => {
-    if (e.repeat || e.altKey || e.metaKey || e.ctrlKey) return;
-    if (e.code === 'KeyP' || e.code === 'Escape') pause(!paused);
-    if (e.code !== 'Space' || e.target instanceof HTMLButtonElement) return;
-    e.preventDefault();
-    leap();
-  });
   window.addEventListener('blur', release);
   document.addEventListener('visibilitychange', release);
-  let startY = 0;
+  const touch = matchMedia('(pointer: coarse)');
   drag({
     start: (x, y, id) => {
-      if (paused || pointer !== undefined) return;
-      pointer = id;
-      startX = x;
-      startY = y;
+      if (!paused) touches.start(id, x, y, touch.matches && !rider.grounded);
     },
-    move: (x, _y, _dx, _dy, id) => {
-      if (pointer === id) steer = clamp((startX - x) / 65, -1, 1);
-    },
-    end: (x, y, id) => {
-      if (pointer === id) {
-        if (touch.matches && Math.hypot(x - startX, y - startY) < 7) leap();
-        pointer = undefined;
-        steer = 0;
-      }
-    },
+    move: (x, y, _dx, _dy, id) => touches.move(id, x, y),
+    end: (x, y, id) => touches.end(id, x, y, touch.matches),
   });
-  const touch = matchMedia('(pointer: coarse)');
   // Give the arrow keys back to the skater after the speaker is pressed.
   const speaker = btn('Sound', () => canvas.focus({ preventScroll: true }));
   speaker.id = 'sound';
   const sound = createSkateSound(speaker);
+  const tell = readout();
+  const teacher = coach(),
+    board = blackboard();
+  let resume = true;
+  reading = (open) => {
+    if (open) resume = !paused;
+    pause(open || !resume);
+  };
+  const touchHint = 'Drag to steer · Tap to jump\nSwipe in the air for a trick, up to grab';
+  let learned = false;
+  /** Basic keys first. After the first caught flip, the ones to press together. */
+  function typedHint() {
+    const arrows = keys.arrows();
+    const [j, k, l, i, u] = arrows ? 'ZXCVB' : 'JKLIU';
+    const side = arrows ? '← →' : 'A D';
+    const first = learned
+      ? `${j}+${k} 360 Flip   ${k}+${l} Varial Heelflip   ${j}+${l} Hardflip   ${side} in the air Spin`
+      : arrows
+        ? '← → Steer   ↑ Push   ↓ Brake   Space Ollie'
+        : 'A D Steer   W Push   S Brake   Space Ollie';
+    return `${first}\n${j} Kickflip   ${k} Shove-it   ${l} Heelflip   ${i} Grab   ${u} Manual`;
+  }
   aimChase();
+  /** Translate the shaders before the first frame, also of what is out of view, so that riding never stalls. */
+  async function prepare() {
+    const culled: T.Object3D[] = [];
+    scene.traverse((o) => {
+      if (o.frustumCulled) culled.push(o);
+      o.frustumCulled = false;
+    });
+    try {
+      await renderer.compileAsync(scene, camera);
+      // Shadows have shaders of their own, which only a drawing asks for.
+      renderer.render(scene, camera);
+      for (let i = 0; i < 2; i++) await new Promise((done) => requestAnimationFrame(done));
+    } finally {
+      for (const o of culled) o.frustumCulled = true;
+    }
+  }
   const invalidate = animate(
-    renderer,
+    Object.assign(renderer, { prepare }),
     scene,
     camera,
     (dt, seconds) => {
       if (!paused) {
-        time += dt;
-        input.push = keys.has('w') || keys.has('arrowup');
-        input.brake = keys.has('s') || keys.has('arrowdown');
-        input.steer =
-          steer +
-          Number(keys.has('a') || keys.has('arrowleft')) -
-          Number(keys.has('d') || keys.has('arrowright'));
-        const reset = advance(rider, input, seconds, palms);
+        const pace = teacher.watch(rider, dt);
+        const slowed = dt * pace;
+        time += slowed;
+        const typed = keys.read(),
+          swiped = touches.read();
+        Object.assign(input, typed);
+        input.steer += swiped.steer;
+        input.grab ||= swiped.grab;
+        // Only the jump key asks for a lesson. A rider who pops with a flip key knows one already.
+        const leaping = rider.buffer > 0,
+          { pops } = rider;
+        const reset = advance(rider, input, seconds, palms, pace);
+        if (leaping && rider.pops > pops && !rider.trick && !rider.chord) {
+          const lessons = course(words(), touch.matches, keys.arrows(), rider.lead);
+          const lesson = teacher.ask(lessons, rider.eta);
+          if (lesson) board.show(lesson, lessons.length, teacher.learned);
+        }
         if (reset) {
           tracks.clear();
           release();
           time = 0;
         }
-        aimChase(reset ? undefined : dt);
-        updateCoast(camera.position, reduced ? 0 : dt, rider);
-        const wheels = pose(rider, time, dt, input);
+        aimChase(reset ? undefined : slowed);
+        updateCoast(camera.position, reduced ? 0 : slowed, rider);
+        const wheels = pose(rider, time, slowed, input);
+        const asking = !!teacher.asked();
+        tell(rider, dt, asking);
+        board.update(asking, teacher.learned, rider.manual || rider.splash > 0, dt);
+        if (rider.catches) learned = true;
         tracks.update(rider, wheels, input.brake, time);
         splash(rider);
         skateShade.visible = onDeck(rider.x, rider.z);
@@ -336,13 +383,7 @@ run(async () => {
         );
       }
       sound.update(!paused, () => hear(rider, input, time));
-      instructions(
-        paused
-          ? 'Resume to keep skating'
-          : touch.matches
-            ? 'Drag to steer · Tap to jump'
-            : '← → Steer   ↑ Push   ↓ Brake   Space Ollie',
-      );
+      instructions(paused ? 'Resume to keep skating' : touch.matches ? touchHint : typedHint());
     },
     6,
     () => !paused,
