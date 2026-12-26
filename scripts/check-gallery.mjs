@@ -260,7 +260,10 @@ try{
   assert.equal(await text('#project-origami h3'),work.title);
   await page.$eval('#project-origami .expand',b=>b.click());
   assert.equal(await page.$eval('#project-origami .expand',b=>b.ariaLabel),words.live.lessAbout.replace('{title}',work.title));
+  // A different language may now be open in another tab.
+  await page.evaluate(lang=>localStorage.setItem('ww-language',lang),languages[(i+1)%languages.length]);
   await Promise.all([page.waitForNavigation({waitUntil:'load'}),page.$eval('#project-origami .solid-button',a=>a.click())]);
+  assert.ok((await page.title()).includes(work.title));
   assert.equal(await text('#ww-title'),work.title);
   assert.equal(await text('#ww-back'),words.frame.back);
   assert.equal(await page.$eval('#ww-open',b=>b.ariaLabel),words.frame.settings);
@@ -285,6 +288,19 @@ try{
   assert.equal(await page.$eval('#project-origami',el=>el.hidden),false);
   await context.close();
  }));
+ // Even with storage disabled, stepping into a second work keeps the
+ // language of the original tab and the home link in the right collection.
+ const visitor=await browser.createBrowserContext();
+ try{
+  const page=await visitor.newPage();
+  await page.evaluateOnNewDocument(()=>Object.defineProperty(window,'localStorage',{get(){throw new Error('Storage disabled')}}));
+  await page.goto(origin+'/ko/?find=Chromatography',{waitUntil:'domcontentloaded'});
+  for(const selector of ['#project-chromatography .solid-button','.ww-step[rel=next]']){
+   await Promise.all([page.waitForNavigation({waitUntil:'domcontentloaded'}),page.$eval(selector,a=>a.click())]);
+   assert.equal(await page.$eval('#ww-signature',el=>el.lang),'ko');
+   assert.equal(await page.$eval('#ww-back',el=>el.pathname),'/ko/');
+  }
+ }finally{await visitor.close()}
  console.log('English, Korean and Japanese collections lead into works and back');
 }finally{await browser.close()}
 assert.deepEqual(errors,[]);

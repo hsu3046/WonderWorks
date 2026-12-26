@@ -123,17 +123,32 @@ function translateFrame(project: Project, variant: Variant) {
     }];
   }));
   return `<script id="ww-words">(all=>{
-let lang;
-try{lang=localStorage.getItem('ww-language')}catch{}
+// Another tab can change the saved preference. Follow the collection that
+// opened this work and carry its language along the previous/next links.
+let lang=new URL(location.href).searchParams.get('ww-lang');
+if(lang!=='en'&&!Object.hasOwn(all,lang))lang=null;
 if(!lang && document.referrer) {
   const from=new URL(document.referrer);
-  if(from.origin===location.origin)lang=from.pathname.split('/')[1];
+  if(from.origin===location.origin) {
+    const first=from.pathname.split('/')[1];
+    if(Object.hasOwn(all,first))lang=first;
+    else if(!first||first==='index.html'||first==='make')lang='en';
+  }
+}
+if(!lang)try{lang=localStorage.getItem('ww-language')}catch{}
+if(lang==='en'||Object.hasOwn(all,lang)) {
+  for(const link of document.querySelectorAll('a.ww-step,.ww-variants a')){
+    const url=new URL(link.href);
+    url.searchParams.set('ww-lang',lang);
+    link.href=url.href;
+  }
 }
 const words=Object.hasOwn(all,lang)?all[lang]:null;
 if(!words)return;
 document.getElementById('ww-signature').lang=lang;
 const each=(list,change)=>{for(const key in list)for(const node of document.querySelectorAll(key)){node.lang=lang;change(node,list[key])}};
 each(words.text,(node,text)=>{node.textContent=text});
+document.title=words.text['#ww-title']+' | Wonderworks';
 each(words.label,(node,[label,title])=>{node.setAttribute('aria-label',label);if(title)node.title=title});
 for(const link of document.querySelectorAll('#ww-brand,#ww-back'))link.href=words.home;
 })(${JSON.stringify(words).replaceAll('<', '\\u003c')})</script>`;

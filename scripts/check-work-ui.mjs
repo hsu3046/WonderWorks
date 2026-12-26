@@ -140,7 +140,7 @@ try{
       await page.click('#plan');
       assert.ok(await page.$('#air[hidden]'));
       await page.click('[data-shot="8"]');
-      assert.equal(await page.$eval('#caption strong', el=>el.textContent),'AIB 사무실');
+      assert.equal(await page.$eval('#caption strong', el=>el.textContent),'AIB office');
       await page.click('#heat');
       await page.click('#office-zone');
       assert.equal((await page.$$('.fan-mark')).length,1);

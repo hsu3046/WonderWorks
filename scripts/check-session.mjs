@@ -118,6 +118,11 @@ async function verify({id,path}){
       });
       assert.deepEqual(missing,[],width+'px toolbar '+missing.join(', '));
     }
+    if(id==='studio-8277'){
+      // Number keys select a view directly, even when the floor plan is closed.
+      await page.keyboard.press('9');
+      await page.waitForFunction(()=>document.querySelector('#caption strong').textContent==='AIBオフィス',{timeout:3000});
+    }
     await page.click('#ww-open');
     await page.waitForSelector('#ww-guide[open]',{visible:true});
     await wait(180);
