@@ -109,7 +109,7 @@ function withLoader(html,project,variant){
    chroma:'loading',foliage:'status',afterglow:'status',crawler:'scene-loader',pendulum:'frame',
    'motion-reel':'',dearly:''}[id]??(html.includes('id="loading"')?'loading':html.includes('id="status"')?'status':null);
  if(native===null)throw Error('Set a first-frame signal for '+id);
- const styles=`<link rel="preload" as="image" href="${image}"><style>:root{--ww-poster:url("${image}")}</style><link rel="stylesheet" href="/experiments/shared/loading.css"></head>`;
+ const styles=`<link rel="preload" as="image" href="${image}"><style>:root{--ww-poster:url("${image}")}</style><link rel="stylesheet" href="/experiments/shared/loading.css"><noscript><style>#ww-loading,#ww-tools{display:none!important}</style></noscript></head>`;
  const panel=`<div id="ww-loading" data-ww-loading data-signal="${native}"${loads[id]?' data-ww-bytes="'+loads[id]+'"':''}>
    <div class="ww-arrival">
     <div class="ww-caption"><span>WONDERWORKS</span> / ${project.number}</div>

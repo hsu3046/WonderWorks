@@ -92,6 +92,15 @@ async function verify({id,path}){
     }
     if(!silent.has(id)){
       const initial=await label('#ww-sound');
+      if(id==='quarantine'){
+        // Opening translated settings must not change the actual audio state.
+        await page.click('#ww-open');
+        await page.waitForSelector('#ww-guide[open]',{visible:true});
+        await page.keyboard.press('Escape');
+        await page.waitForSelector('#ww-guide[open]',{hidden:true});
+        assert.equal(await label('#ww-sound'),initial);
+        assert.equal(await page.$eval('#controls #sound',b=>b.ariaPressed),String(initial==='音を消す'));
+      }
       assert.ok(['音を消す','音を出す'].includes(initial),initial);
       for(const text of [initial==='音を消す'?'音を出す':'音を消す',initial]){
         await page.click('#ww-sound');

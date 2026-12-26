@@ -327,7 +327,8 @@ export function discovery(projects: Project[], origin: string) {
     const guide = html.includes('id="ww-guide"') ? '' : renderGuide(project, variant);
     const instructions = metadata.lang === 'ko' ? 'JavaScript를 켜면 작품을 체험할 수 있습니다.' : 'Enable JavaScript to interact with this work.';
     // Full-screen canvases and loaders otherwise obscure the entire fallback.
-    const fallback = `<noscript><style>body > :not(noscript){display:none!important}body{overflow:auto!important}</style>
+    // Preserve an authored recording above the general description and links.
+    const fallback = `<noscript><style>body > :not(noscript,[data-ww-noscript]){display:none!important}body > [data-ww-noscript]{position:relative}body{overflow:auto!important}</style>
       <section style="padding:2rem;background:#111215;color:white;font:16px/1.5 system-ui">
         <h1>${escape(metadata.name)}</h1><p>${escape(metadata.description)}</p>
         <p>${instructions}</p><p><a style="color:inherit" href="${guidePath(project)}">AI prompts and tutorial</a></p><a href="/#project-${escape(project.id)}" style="color:inherit">Wonderworks</a>

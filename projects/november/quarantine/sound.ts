@@ -269,12 +269,16 @@ export function soundscape(read: () => Situation) {
   const waiting: ((context: AudioContext, music: GainNode) => void)[] = [];
   const toggle = btn('Sound on', () => {
     muted = !muted;
+    toggle.setAttribute('aria-pressed', String(!muted));
     toggle.textContent = muted ? 'Sound off' : 'Sound on';
     if (!muted) unlock();
     if (ctx && desk) desk.out.gain.setTargetAtTime(muted ? 0 : 1, ctx.currentTime, 0.012);
   });
+  toggle.id = 'sound';
+  toggle.setAttribute('aria-pressed', String(!muted));
   function failed() {
     muted = true;
+    toggle.setAttribute('aria-pressed', 'false');
     toggle.textContent = 'Audio unavailable';
     toggle.disabled = true;
   }

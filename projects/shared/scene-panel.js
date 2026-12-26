@@ -47,15 +47,15 @@ export function soundControl(toggle){
 
 function bindSound(work){
   const selector={'marble-post':'#sound','world-tree':'#sound','quarks-to-cosmos':'#sndBtn',afterglow:'#sound',lightning:'#sound','soft-serve':'#sound',dearly:'#sound',foliage:'#sound',pond:'#sound','moonlit-river':'#sound','fog-mountain':'#sound','bukchon-alley':'#sound',skyglider:'#sound',whiteout:'#sound','golden-temple':'#sound',
-    'commerce-globe':'#sound',cocoon:'#sound','cd-collection':'#sound',membrane:'#sound',tension:'#sound',chroma:'#sound',citrus:'#sound',melon:'#sound',shabon:'[data-act=sound]',quarantine:'#controls button'}[work];
+    'commerce-globe':'#sound',cocoon:'#sound','cd-collection':'#sound',membrane:'#sound',tension:'#sound',chroma:'#sound',citrus:'#sound',melon:'#sound',shabon:'[data-act=sound]',quarantine:'#sound'}[work];
   if(!selector)return;
   function bind(){
-    const original=[...document.querySelectorAll(selector)].find(b=>work!=='quarantine'||/^Sound (on|off)$/.test(b.textContent.trim()));
+    const original=document.querySelector(selector);
     if(!original)return false;
     original.style.setProperty('display','none','important');
     const set=soundControl(()=>original.click());
     const state=work==='shabon'?document.querySelector('#snd'):original;
-    const sync=()=>set(work==='shabon'?state.ariaPressed==='false':work==='quarantine'?state.textContent.trim()==='Sound on':state.ariaPressed==='true');
+    const sync=()=>set(work==='shabon'?state.ariaPressed==='false':state.ariaPressed==='true');
     new MutationObserver(sync).observe(state,{attributes:true,attributeFilter:['aria-pressed'],childList:true,subtree:true,characterData:true});
     sync();
     return true;

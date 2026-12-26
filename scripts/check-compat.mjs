@@ -24,6 +24,24 @@ async function recording(page,work) {
 }
 try {
   assert.deepEqual(works.map(p=>p.id).sort(),['afterglow','kyoto','ocean','pendulum']);
+  // Check the final gallery HTML, including the discovery fallback added after staging.
+  const plain=await browser.newPage();
+  try {
+    await plain.setJavaScriptEnabled(false);
+    for(const id of ['world-tree','chromatography']){
+      for(const width of [390,1280]){
+        await plain.setViewport({width,height:800});
+        await plain.goto(site+projects.find(p=>p.id===id).variants[0].path,{waitUntil:'load'});
+        assert.equal(await plain.$eval('#ww-loading',el=>getComputedStyle(el).display),'none');
+        assert.ok(await plain.$eval('video',v=>{
+          const rect=v.getBoundingClientRect();
+          return v.controls && rect.width>0 && rect.height>0 &&
+            document.elementFromPoint(rect.left+rect.width/2,rect.top+rect.height/2)===v;
+        }),id+' recording must be unobstructed without JavaScript at '+width+'px');
+      }
+    }
+    console.log('No-script video controls checked at phone and desktop sizes');
+  } finally { await plain.close() }
   const palace=await browser.newPage();
   try {
     await palace.evaluateOnNewDocument(()=>{
