@@ -46,7 +46,7 @@
 @media(pointer:coarse){#explorer button,.work-tags button,#no-results button{min-height:44px}}
 @media(max-width:560px){.tag-tabs{display:grid;grid-template-columns:1fr 1fr;text-align:left}.tag-tabs button{text-align:left}}
 
-/* Keep Launch and Download equal, with a quieter route into the lesson. */
+/* Keep Launch and Code equal, with a quieter route into the lesson. */
 .learn-link{display:inline-flex;align-items:center;gap:6px;color:var(--orange);font-weight:600;pointer-events:auto}
 .learn-link:hover,.learn-link:focus-visible{color:#ffbb97}
 .hero-description .learn-link{margin-top:6px;font-size:14px;min-height:36px}
@@ -56,3 +56,29 @@
 #projects .project-actions .learn-link{padding:0 0 0 8px}
 @media(max-width:760px){#projects .project-actions{max-width:100%}}
 @media(max-width:355px){#projects .project-actions{gap:9px}#projects .project-actions a{font-size:11px;gap:3px;padding-inline:2px}}
+
+.finder,.find-work,.find-work label{display:flex;align-items:center}
+.finder{justify-content:space-between;flex-wrap:wrap;gap:12px 40px}
+.find-work{
+ gap:9px;color:#bfc0c9;background:#ffffff05;border:1px solid #ffffff2e;
+ border-radius:10px;padding-inline:13px;min-height:44px;width:min(342px,100%)
+}
+.find-work:focus-within{border-color:var(--orange);box-shadow:0 0 0 2px #ff996620}
+.find-work label{min-height:42px;cursor:text}
+.find-work input{flex:1;min-width:0;width:100%;border:none;background:transparent;color:inherit;outline:none;font:inherit;font-size:16px}
+.find-work input::placeholder{color:#a1a2ac;font-size:14px}
+.find-work output{font-size:12px;color:#bfc0c9;font-variant-numeric:tabular-nums;white-space:nowrap}
+#projects .project-actions a{min-height:44px;font-size:13px}
+#projects .project-actions a:focus-visible,#explorer :is(button,a):focus-visible,.work-tags button:focus-visible,.artwork-open:focus-visible{outline:2px solid #ffa277;outline-offset:3px}
+.artwork-open:focus-visible{outline-offset:-4px}
+@media(max-width:900px){
+ .find-work{order:-1;width:100%}
+ .tag-tabs{width:100%}
+}
+@media(max-width:560px){
+ .finder{gap:8px}
+ .tag-tabs{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px 12px;font-size:16px}
+ html:lang(en) .tag-tabs{display:grid;grid-template-columns:1fr 1fr}
+ #options{padding-top:2px}
+}
+@media(max-width:360px){#projects .project-actions a{font-size:11px}}

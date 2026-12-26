@@ -57,6 +57,7 @@ export async function loadDrive(canvas:HTMLCanvasElement, signal:AbortSignal, fa
     active=false;paused=true;
     cancelAnimationFrame(request);request=0;last=0;
   }
+  canvas.addEventListener('ww-redraw',invalidate,{signal});
   const observer=new ResizeObserver(invalidate);
   observer.observe(canvas);
   document.addEventListener('visibilitychange',()=>{

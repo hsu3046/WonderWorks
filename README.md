@@ -4,6 +4,10 @@
 
 I believe anyone can use AI to create a masterpiece of their own. I share the code, prompts and experiments behind Wonderworks so you can follow the artists who inspired me and try your own ideas.
 
+## Explore the collection
+
+Search the 46 works by title, tag, technology or exhibition number. The language links are in the footer of the gallery and each guide. Open a work and use the top left to return to your place in the collection. Playback, sound, photos and settings are grouped at the top right where supported. Press **?** for [controls and shortcuts](docs/CONTROLS.md).
+
 ## Make your first sketch
 
 Open **Prompts** on a gallery card or browse [the beginner guides](https://wonderworks.aib.vote/make/), also in [Korean](https://wonderworks.aib.vote/ko/make/) and [Japanese](https://wonderworks.aib.vote/ja/make/). Paste prompt 01 into a coding assistant and add one sentence about your own idea. The prompt supplies the GitHub project, two source files and the video demo, with implementation details and a visual check. Prompts 02 and 03 refine or remix the result. If links are inaccessible, attach the source files and the MP4 or three frames. You can also attach the [shared motion skill](projects/gallery/public/make/wonderworks-motion/SKILL.md) or read [the lesson source](projects/gallery/src/lessons.ts).
@@ -85,6 +89,10 @@ A beautiful animation often leaves you wondering how it works. Wonderworks turns
 | [Mountain Fog](projects/fog-mountain/README.md) | Part the fog in a mountain glen and change the hour, the wind and the height of the fog | Three.js, fog flow on the GPU, volumetric light, synthesized sound |
 | [Dusk in a Bukchon Alley](projects/bukchon-alley/README.md) | Walk a hanok lane in Seoul from sunset into the night | Three.js, GLSL, Blender Python, light baked per vertex |
 | [Twenty Ways to Move](projects/motion-reel/README.md) | Watch twenty short motion graphics films, each in its own genre | Python, Skia, GLSL, Blender, synthesized sound |
+| [AIB POST](projects/marble-post/README.md) | Follow four marbles delivering a New Year card across a writing desk | Three.js, Rapier, Web Audio |
+| [Chromatography](projects/chromatography/README.md) | Experiment with 42 inks and six papers | Three.js, GLSL, WebGL 2 |
+| [Skyline](projects/skyline/README.md) | Compare 20 landmarks at the same scale and walk among them | Three.js, glTF, GLSL |
+| [The World Tree](projects/world-tree/README.md) | Leave footprints in a winter forest and look up into a giant Christmas tree | Three.js, GLSL, Web Audio |
 
 ## 🚀 Try It Now
 

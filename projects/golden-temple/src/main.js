@@ -580,6 +580,7 @@ function runRealtime() {
   controls.addEventListener('change',()=>{if(!drawing){viewDirty=true;schedule();}});
   controls.addEventListener('start',()=>{if(shot>=0)release();});
   detail.addEventListener('click',()=>{adaptive=!adaptive;detail.setAttribute('aria-pressed',String(!adaptive));detail.textContent=adaptive?'Balanced':'High detail';if(!adaptive)budget.scale=1;last=performance.now();schedule();},{signal:abort.signal});
+  canvas.addEventListener('ww-redraw',schedule,{signal:abort.signal});
   pause.addEventListener('click',toggle,{signal:abort.signal});orbit.addEventListener('click',release,{signal:abort.signal});
   window.addEventListener('keydown',e=>{
     if(e.target instanceof HTMLElement && (/INPUT|TEXTAREA/.test(e.target.tagName) ||

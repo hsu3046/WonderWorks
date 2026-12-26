@@ -20,7 +20,14 @@ try{
  const scene=await createStorm($<HTMLCanvasElement>('#world'),settings,energy=>{thunder(energy);},message=>{$('#error').hidden=false;$('#error').textContent=message;});
  $('#loading').hidden=true;document.body.classList.add('ready');
  for(const key of ['density','branching','wind'] as const){const slider=$<HTMLInputElement>('#'+key);slider.oninput=()=>{settings[key]=Number(slider.value);$('#'+key+'-value').textContent=Math.round(settings[key]*100)+'%';if(key==='branching')scene.refreshBranching();else scene.update();};}
- const pause=()=>{settings.paused=!settings.paused;scene.pause();if(audio&&!muted){void(settings.paused?audio.suspend():audio.resume());}};
+ const stage=$<HTMLCanvasElement>('#world');
+ const syncPause=()=>{if(document.body.dataset.wwWork)stage.dataset.wwPaused=String(settings.paused);};
+ const pause=()=>{settings.paused=!settings.paused;scene.pause();syncPause();if(audio&&!muted){void(settings.paused?audio.suspend():audio.resume());}};
+ if(document.body.dataset.wwWork){
+  syncPause();
+  stage.addEventListener('ww-play',pause);
+  stage.addEventListener('ww-redraw',scene.update);
+ }
  $('#strike').onclick=()=>scene.strike();
  const statusTimer=window.setInterval(()=>{if(document.hidden)return;const status=scene.status();const count=String(status.strikes).padStart(3,'0'),label=status.paused?'A moment, held':status.leader?'Leader forming':status.returning?'Return stroke':status.afterglow?'Afterglow':'Gathering charge';if($('#count').textContent!==count)$('#count').textContent=count;if($('#state-label').textContent!==label)$('#state-label').textContent=label;},300);
  addEventListener('keydown',event=>{if((event.target as HTMLElement).matches('button,input,a'))return;if(event.code==='Space'){event.preventDefault();pause();}if(event.code==='Enter')scene.strike();});

@@ -10,13 +10,20 @@ export function mountExplorer(works: Work[], grid: HTMLElement, filtersChanged: 
   const choices = root.querySelector<HTMLElement>('#options')!;
   const picked = root.querySelector<HTMLElement>('#picked')!;
   const empty = document.querySelector<HTMLElement>('#no-results')!;
-  const cards = works.map(work => ({
+  const search = root.querySelector<HTMLInputElement>('#work-search')!;
+  const count = root.querySelector<HTMLOutputElement>('#matches')!;
+  const fold = (s:string) => s.normalize('NFKC').toLowerCase().replace(/\s+/gu,'');
+  const cards = works.map((work,index) => ({
     el:document.getElementById('project-'+work.id)!,
     tags:flatten(work.tags),
+    // Match translated titles even when a visitor changes the collection language.
+    index:fold([work.id, work.number, ...words.titles[index], ...(work.aliases??[]), ...work.tech,
+      ...flatten(work.tags).flatMap(t=>[t,...(words.tagTerms[t] ?? [])].map(tag=>'#'+tag)), work.attribution?.name].join(' | ')),
   }));
   const valid = new Set(cards.flatMap(card => card.tags));
   const url = new URL(location.href);
   const params = url.searchParams;
+  search.value = (params.get('find') ?? '').slice(0, search.maxLength);
   const selected = new Set(params.getAll('tag').filter(t=>valid.has(t)));
   let active:Group | undefined = groups.find(g=>g===params.get('group')) ?? 'theme';
   if (params.get('group')==='none') active=undefined;
@@ -45,6 +52,7 @@ export function mountExplorer(works: Work[], grid: HTMLElement, filtersChanged: 
     const current=new URL(location.href);
     const p=current.searchParams;
     for(const name of ['q','match','view','tag','group'])p.delete(name);
+    if(search.value.trim())p.set('find',search.value.trim());else p.delete('find');
     for(const t of selected)p.append('tag',t);
     if(active!=='theme')p.set('group',active??'none');
     if(current.hash.startsWith('#project-') && document.getElementById(current.hash.slice(1))?.hidden)current.hash='collection';
@@ -52,10 +60,11 @@ export function mountExplorer(works: Work[], grid: HTMLElement, filtersChanged: 
   }
   function draw() {
     const filters=[...selected];
-    let hasResults=false;
+    const query=fold(search.value);
+    let total=0;
     for(const card of cards) {
-      card.el.hidden=!filters.every(t=>card.tags.includes(t));
-      if(!card.el.hidden)hasResults=true;
+      card.el.hidden=!card.index.includes(query)||!filters.every(t=>card.tags.includes(t));
+      if(!card.el.hidden)total++;
     }
     for(const {group,tab,items} of panels) {
       tab.setAttribute('aria-expanded',String(group===active));
@@ -70,8 +79,9 @@ export function mountExplorer(works: Work[], grid: HTMLElement, filtersChanged: 
       b.setAttribute('aria-label',words.remove.replace('{tag}',name(t).slice(1)));
       return b;
     }));
-    root.querySelector<HTMLElement>('[data-clear]')!.hidden=!filters.length;
-    empty.hidden=hasResults;
+    root.querySelector<HTMLElement>('[data-clear]')!.hidden=!filters.length&&!query;
+    count.value=words.matches.replace('{count}',String(total));
+    empty.hidden=total>0;
     save();
   }
   document.querySelector('#collection')!.addEventListener('click',event=>{
@@ -91,6 +101,7 @@ export function mountExplorer(works: Work[], grid: HTMLElement, filtersChanged: 
       if(selected.has(tag))selected.delete(tag);else selected.add(tag);
     } else if(d.clear!==undefined) {
       selected.clear();
+      search.value='';
     } else return;
     filtersChanged();draw();
     if(d.clear!==undefined||d.remove||b.closest('article')) {
@@ -100,6 +111,10 @@ export function mountExplorer(works: Work[], grid: HTMLElement, filtersChanged: 
     }
   });
 
+  // A composing IME can emit partial syllables. Only filter on committed text.
+  function searchChanged(){filtersChanged();draw()}
+  search.addEventListener('input',event=>{if(!(event instanceof InputEvent && event.isComposing))searchChanged()});
+  search.addEventListener('compositionend',searchChanged);
   // Keep full descriptions available in the static HTML until controls are ready.
   for(const detail of grid.querySelectorAll<HTMLElement>('.work-detail'))detail.hidden=true;
   root.hidden=false;

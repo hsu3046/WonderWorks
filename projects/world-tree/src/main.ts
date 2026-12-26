@@ -120,6 +120,7 @@ async function start(){
   function schedule(){
     if(!pending&&visible()&&(!paused||dirty))pending=requestAnimationFrame(loop);
   }
+  canvas.addEventListener('ww-redraw',changed,{signal});
   function changed(){dirty=true;h.update();schedule()}
   function sync(){
     last=0;budget.reset();h.cancel();

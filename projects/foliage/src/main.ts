@@ -23,7 +23,7 @@ $('#app').innerHTML=`<canvas id="world" aria-label="A living seasonal tree. Drag
 <footer><span>DRAG TO ORBIT <i>·</i> SCROLL TO EXPLORE</span><button id="hide">HIDE CONTROLS <kbd>H</kbd></button></footer><div id="status" data-ww-loading role="status">Growing a little world…</div>`;
 let scene:ReturnType<typeof createScene>;
 function status(text:string){$('#status').removeAttribute('data-ww-loading');$('#status').textContent=text;$('#status').hidden=false;}
-const dateFormat=new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric',timeZone:'UTC'});
+const dateFormat=new Intl.DateTimeFormat(document.getElementById('ww-signature')?.lang || 'en-US',{month:'short',day:'numeric',timeZone:'UTC'});
 function display(id:string,text:string){const node=$(id);if(node.textContent!==text)node.textContent=text;}
 function sync(){
  const date=Date.UTC(2026,0,1+Math.floor(s.year*364)),cl=seasonAt(s.year),minutes=Math.round(s.hour*60);

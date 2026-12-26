@@ -71,6 +71,7 @@ async function boot(){
     if(failed||paused||document.hidden){renderer.setAnimationLoop(null);controls.cancel();if(pendingFrame){cancelAnimationFrame(pendingFrame);pendingFrame=0;}}
     else renderer.setAnimationLoop(animate);
   };
+  canvas.addEventListener('ww-redraw',()=>{if(paused)renderScene();},options);
   const pauseButton=element<HTMLButtonElement>('#pause');
   const togglePause=()=>{paused=!paused;pauseButton.textContent=paused?'Resume':'Pause';pauseButton.setAttribute('aria-pressed',String(paused));lifecycle();};
   pauseButton.addEventListener('click',togglePause,options);

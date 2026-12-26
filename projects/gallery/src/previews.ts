@@ -3,6 +3,7 @@ import type {Variant} from './catalog';
 
 type Entry = {
  host:HTMLElement;
+ button:HTMLButtonElement;
  variant:Variant;
  visible:boolean;
  paused:boolean;
@@ -21,7 +22,13 @@ export function createPreviews(){
  // Posters only, unless a visitor starts a clip by hand.
  const quiet=()=>reduced.matches||network?.saveData===true;
  let suspended=false;
+ function playback(e:Entry,playing:boolean) {
+  const title=playing?e.button.dataset.pause!:e.button.dataset.play!;
+  e.button.dataset.playing=String(playing);
+  e.button.title=e.button.ariaLabel=title;
+ }
  function release(e:Entry){
+  playback(e,false);
   clearTimeout(e.timer);
   const video=e.video;
   if(!video)return;
@@ -56,7 +63,9 @@ export function createPreviews(){
     clearTimeout(e.timer);
     e.failures=0;
     e.host.classList.add('video-ready');
+    playback(e,true);
    });
+   video.addEventListener('pause',()=>{if(e.video===video)playback(e,false)});
    video.src=cardClip(e.variant.movie);
    e.host.append(video);
   }
@@ -93,12 +102,16 @@ export function createPreviews(){
  return {
   add(host:HTMLElement,variant:Variant){
    const link=host.querySelector<HTMLAnchorElement>('.artwork-open')!;
-   const e:Entry={host,variant,visible:false,paused:false,failures:0};
+   const button=host.querySelector<HTMLButtonElement>('.preview-toggle')!;
+   const e:Entry={host,button,variant,visible:false,paused:false,failures:0};
+   button.hidden=!variant.movie;
+   playback(e,false);
    entries.set(host,e);
    observer.observe(host);
    function toggle(){
-    if(e.video&&!e.paused){
+    if(e.video&&!e.video.paused&&!e.paused){
      e.paused=true;
+     playback(e,false);
      clearTimeout(e.timer);
      if(reduced.matches||!e.host.classList.contains('video-ready'))release(e);
      else e.video.pause();
@@ -108,6 +121,7 @@ export function createPreviews(){
      play(e);
     }
    }
+   button.addEventListener('click',toggle);
    // A normal tap or Enter still opens the work.
    link.addEventListener('keydown',event=>{
     if(event.code!=='Space')return;

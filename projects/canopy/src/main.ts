@@ -62,6 +62,7 @@ function start() {
     look.set(yaw, pitch);
     if (paused) draw();
   });
+  canvas.addEventListener('ww-redraw', () => { if (paused) draw(); });
   function draw() {
     const t = ((elapsed % duration) + duration) % duration;
     timeline.value = String(t);

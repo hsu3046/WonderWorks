@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 // Each scene retains its own audio clock, rendering and seek handlers.
+import {attachPlayer,label,startText} from './session-tools.js';
 import {soundControl} from './scene-panel.js';
 const work=document.body.dataset.wwWork;
 const find=selector=>document.querySelector(selector);
@@ -34,6 +35,7 @@ function mount(){
  }
  (find('#stage')?.tagName==='MAIN'?find('#stage'):document.body).append(host);
  document.body.classList.add('ww-has-player');
+ host.lang=document.getElementById('ww-signature').lang;
  const root=host.attachShadow({mode:'open'});
  const icon=path=>'<svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="currentColor"><path d="'+path+'"/></svg>';
  const triangle=icon('M6 4v16l14-8z'),pause=icon('M5 4h5v16H5zM14 4h5v16h-5z');
@@ -52,7 +54,7 @@ function mount(){
  .row{display:grid;grid-template-columns:1fr auto 1fr;align-items:center}
  .group{display:flex;align-items:center;gap:10px}
  .toggle{width:52px;height:52px}
- .full{justify-self:end;margin-right:${film||find('#ww-open')?.hidden?0:48}px}
+ .full{justify-self:end;margin-right:0}
  input{width:100%;height:32px;margin:0 0 5px;appearance:none;background:transparent;accent-color:#fff5e9}
  input::-webkit-slider-runnable-track{height:3px;background:linear-gradient(to right,#fff5e9 var(--played),#ffffff55 var(--played))}
  input::-webkit-slider-thumb{appearance:none;width:12px;height:12px;background:#fff5e9;border-radius:50%;margin-top:-4.5px}
@@ -63,13 +65,13 @@ function mount(){
  :host(.idle) .bar{opacity:0;visibility:hidden}
  @media(max-width:620px),(max-height:500px){.group{gap:0}.toggle{width:42px;height:42px}.bar{padding-bottom:6px}output{font-size:11px}}
  </style>
- <button class="start"><svg aria-hidden="true" width="12" height="14" viewBox="0 0 12 14" fill="currentColor"><path d="M0 0v14l12-7z"/></svg>START</button>
- <div class="bar" hidden><slot name="archive"></slot><input type="range" min="0" step=".01" aria-label="Playback position">
+ <button class="start"><svg aria-hidden="true" width="12" height="14" viewBox="0 0 12 14" fill="currentColor"><path d="M0 0v14l12-7z"/></svg>${startText}</button>
+ <div class="bar" hidden><slot name="archive"></slot><input type="range" min="0" step=".01" aria-label="${label('Playback position','재생 위치','再生位置')}">
  <div class="row"><output></output><div class="group">
- <button class="prev" aria-label="Previous frame">${icon('M5 5h2v14H5zM19 5v14L8 12z')}</button>
+ <button class="prev" aria-label="${label('Previous frame','이전 프레임','前のフレーム')}">${icon('M5 5h2v14H5zM19 5v14L8 12z')}</button>
  <button class="toggle"></button>
- <button class="next" aria-label="Next frame">${icon('M17 5h2v14h-2zM5 5v14l11-7z')}</button>
- </div><button class="full" aria-label="Toggle fullscreen">${icon('M3 3h7v2H5v5H3zm11 0h7v7h-2V5h-5zM3 14h2v5h5v2H3zm16 0h2v7h-7v-2h5z')}</button></div></div>`;
+ <button class="next" aria-label="${label('Next frame','다음 프레임','次のフレーム')}">${icon('M17 5h2v14h-2zM5 5v14l11-7z')}</button>
+ </div><button class="full" aria-label="${label('Toggle fullscreen','전체 화면 전환','全画面表示を切り替える')}">${icon('M3 3h7v2H5v5H3zm11 0h7v7h-2V5h-5zM3 14h2v5h5v2H3zm16 0h2v7h-7v-2h5z')}</button></div></div>`;
  const el=s=>root.querySelector(s),range=el('input'),start=el('.start'),toggle=el('.toggle');
  // Match the scene clock so a single arrow key survives native slider rounding.
  if(studio)range.step=track.step;
@@ -85,7 +87,7 @@ function mount(){
  function update(){
    const run=playing(),on=pendingAudio||audible(),duration=film?film.duration:Number(track.max),t=position();
    if(run&&!started){started=true;host.classList.add('started');start.hidden=true;el('.bar').hidden=false;show()}
-   if(run!==lastPlay){lastPlay=run;toggle.innerHTML=run?pause:triangle;toggle.ariaLabel=run?'Pause':'Play'}
+   if(run!==lastPlay){lastPlay=run;toggle.innerHTML=run?pause:triangle;toggle.ariaLabel=run?label('Pause','일시 정지','一時停止'):label('Play','재생','再生')}
    if(on!==lastAudio){lastAudio=on;setSound(on)}
    if(Number.isFinite(duration)&&duration>0){
      range.max=String(duration);range.value=String(t);range.style.setProperty('--played',100*t/duration+'%');
@@ -110,6 +112,19 @@ function mount(){
    update();
  }
  start.onclick=toggle.onclick=changePlay;
+ attachPlayer(toggle);
+ const guide=find('#ww-guide');
+ let resumeAfterSettings=false;
+ guide.addEventListener('beforetoggle',event=>{
+   if(event.newState==='open'){
+     resumeAfterSettings=playing();
+     if(resumeAfterSettings)changePlay();
+   }
+ });
+ guide.addEventListener('close',()=>{
+   if(resumeAfterSettings&&!document.hidden&&!playing())changePlay();
+   resumeAfterSettings=false;
+ });
  document.addEventListener('fullscreenchange',show);
  if(film){
    film.addEventListener('pause',()=>{show();update()});
@@ -123,6 +138,7 @@ function mount(){
    film.onclick=()=>{if(!revealOnly)changePlay();revealOnly=false};
    import('../gyeongbokgung/gallery.js').then(({mountArchive})=>{
      mountArchive(host,film,{seek,changePlay,show});
+     document.dispatchEvent(new Event('ww-archive-ready'));
      el('.bar').hidden=false;
    }).catch(error=>console.error('Palace archive unavailable',error));
  }
@@ -136,7 +152,7 @@ function mount(){
  }
  if(work==='christmas'){
    for(const key of ['prev','next']){
-     el('.'+key).ariaLabel=key==='prev'?'Previous scene':'Next scene';
+     el('.'+key).ariaLabel=key==='prev'?label('Previous scene','이전 장면','前のシーン'):label('Next scene','다음 장면','次のシーン');
      el('.'+key).onclick=()=>find('#'+key).click();
    }
  }else{
@@ -280,7 +296,7 @@ function bindLook(canvas){
  }
  canvas.style.touchAction='none';
  canvas.style.cursor='grab';
- canvas.ariaLabel='Drag to look around · R to recenter · Space to pause or play';
+ canvas.ariaLabel=label('Drag to look around · R to recenter · Space to pause or play','드래그로 둘러보기 · R로 정면 보기 · 스페이스 바로 재생 또는 일시 정지','ドラッグで見回す · Rで正面に戻る · スペースキーで再生・一時停止');
  canvas.addEventListener('pointerdown',e=>{
    if(!e.isPrimary||e.button!==0||drag)return;
    drag={id:e.pointerId,left:e.clientX,top:e.clientY,x,y};

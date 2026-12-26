@@ -59,6 +59,7 @@ async function start(){
  }
  function draw(dt:number){resize();navigation.update(active()?dt:0,mode==='drift'?helmInput():{throttle:0,rudder:0});models.update(time,wind,navigation.pose);boatDelta.copy(models.boatPoint).sub(previousBoat);previousBoat.copy(models.boatPoint);models.updateWake(time,navigation.pose);wildlife.update(time,navigation.pose);if(mode==='wildlife'&&!manual){const message=wildlife.status();if(el('camera-hint').textContent!==message)el('camera-hint').textContent=message;}environment.update(time,camera);cameraStep(active()?dt:0);if(frames===0||frames%120===0||Math.hypot(models.boatPoint.x,models.boatPoint.z)<36&&(shadowBoat.distanceToSquared(models.boatPoint)>.0009||Math.abs(navigation.pose.heading-shadowHeading)>.006)){gpu.shadowMap.needsUpdate=true;shadowBoat.copy(models.boatPoint);shadowHeading=navigation.pose.heading;}gpu.info.reset();scene.updateMatrixWorld();composer.render();frames++;}
  function frame(now:number){raf=0;if(lost||document.hidden)return;const dt=last?Math.min((now-last)/1000,.05):0;last=now;if(active())time+=dt;draw(dt);if(active()&&!raf)raf=requestAnimationFrame(frame);}
+ canvas.addEventListener('ww-redraw',invalidate);
  function invalidate(){if(ready&&!lost&&!document.hidden&&!raf)raf=requestAnimationFrame(frame);}
  function syncLoop(){cancelAnimationFrame(raf);raf=0;last=0;if(active())invalidate();}
  function press(selector:string,value:string,key:'camera'|'weather'){document.querySelectorAll<HTMLButtonElement>(selector).forEach(b=>b.setAttribute('aria-pressed',String(b.dataset[key]===value)));}

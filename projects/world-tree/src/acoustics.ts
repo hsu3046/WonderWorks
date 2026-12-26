@@ -3,6 +3,9 @@
 // The shared sound button owns a private AudioContext. Expose the same
 // impulse response to the recorded bells and use one clock for all stems.
 import type {Mixer,Layer,Strike as Hit} from '../runtime/sound.ts';
+
+// The forest schedules its recordings in noel.ts. Only the synthesizer is shared.
+export type ForestMixer = Pick<Mixer, 'noise' | 'drone' | 'strike' | 'burst' | 'muffle'>;
 const CLEAR=20000,FAINT=5e-4;
 
 function pinkNoise(context: BaseAudioContext, seconds = 7): AudioBuffer {
@@ -96,7 +99,7 @@ export function createMixer(context: BaseAudioContext, output: AudioNode, room: 
     if (to) param.exponentialRampToValueAtTime(to, start + length);
   }
 
-  const mixer: Mixer = {
+  const mixer: ForestMixer = {
     noise({filter = 'lowpass', hz, q = .7}) {
       const source = context.createBufferSource(), shape = context.createBiquadFilter();
       source.buffer = noise;

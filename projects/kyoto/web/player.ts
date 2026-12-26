@@ -97,6 +97,7 @@ async function init() {
     if(!raf && !document.hidden && !failed) raf=requestAnimationFrame(tick)
   }
   // Never mix samples across input, camera changes or a timeline seek.
+  canvas.addEventListener('ww-redraw', invalidate)
   function invalidate() {
     sample=-1
     settle=performance.now()+95

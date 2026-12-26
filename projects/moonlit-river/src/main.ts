@@ -162,6 +162,7 @@ async function start(): Promise<void> {
       water: Math.hypot(Math.max(0, side), y + .3), strokes: hand.strokes, sweep: hand.sweep, knocks: hand.knocks, side: hand.side,
     };
   }
+  canvas.addEventListener('ww-redraw', () => { stale = true; });
   function tick(now: number): void {
     frame = requestAnimationFrame(tick);
     const passed = Math.min(.05, Math.max(0, (now - last) / 1000)), seconds = playing ? passed : 0;

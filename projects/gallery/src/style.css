@@ -87,9 +87,6 @@ a .icon:has(use[href="#icon-link-simple"]) {color:var(--orange)}
 .project-actions .solid-button:hover {background:var(--orange)}
 
 .artwork-open{-webkit-touch-callout:none;user-select:none}
-.masthead .languages{align-items:baseline;margin-left:0;gap:14px;border-left:1px solid var(--line);padding-left:25px}
-.masthead .languages a{color:#8e9097}
-.masthead .languages a:hover,.masthead .languages [aria-current]{color:#fff}
 /* Korean and Japanese have wide, square letters: smaller display sizes, open tracking, no broken words. */
 :lang(ko){word-break:keep-all;overflow-wrap:break-word}
 :lang(ja){line-break:strict;word-break:auto-phrase}
@@ -105,10 +102,39 @@ html:lang(ja){font-family:"Avenir Next","Hiragino Sans","Noto Sans JP","Yu Gothi
 :is(:lang(ko),:lang(ja)) #projects .project-title-row h3{letter-spacing:-.03em}
 :lang(ko) #about .special-thanks{font-family:AppleMyungjo,"Nanum Myeongjo","Noto Serif KR",serif;line-height:1.75}
 :lang(ja) #about .special-thanks{font-family:"Hiragino Mincho ProN","Noto Serif JP","Yu Mincho",serif;line-height:1.85}
-@media(max-width:950px){.masthead .languages{padding-left:18px}}
 @media(max-width:650px){
- /* A second row, aligned with the menu above it. */
- .masthead .languages{position:absolute;right:5vw;top:50px;margin:0;border:0;padding:0;gap:14px!important}
  :is(:lang(ko),:lang(ja)) .hero-copy h1{font-size:min(11.4vw,60px)}
 }
-@media(max-width:380px){.masthead .languages{top:18px;right:3vw;width:auto}}
+
+/* A single row for the collection navigation. The language switcher lives below the credits. */
+.masthead .header-note{margin-top:20px}
+footer>span{font-size:12px;color:#aaaab2}
+footer .languages{margin-inline:auto}
+@media(max-width:760px){
+ footer{display:grid;grid-template-columns:1fr auto;gap:12px 6px}
+ footer>span:nth-child(2){display:none}
+ footer .languages{grid-area:1/1/2/-1;justify-content:center;margin:0;border-bottom:1px solid var(--line);padding-bottom:12px}
+ footer .credit-link{letter-spacing:0}
+}
+@media(min-width:381px) and (max-width:650px){.masthead{height:62px}}
+@media(max-width:380px){.masthead{height:102px}}
+@media(max-width:650px){
+ .masthead nav a{display:inline-flex;align-items:center;min-height:44px}
+ .masthead nav{margin-top:9px}
+}
+@media(max-width:380px){.masthead nav{margin-top:52px}.masthead nav a{font-size:13px;min-width:44px;justify-content:center}}
+/* A card is a link. Pausing its preview has a separate touch and focus target. */
+.preview-toggle:not([hidden]) {
+ position:absolute;z-index:4;right:8px;bottom:8px;
+ display:grid;place-items:center;width:44px;height:44px;padding:0;
+ background:rgb(14 15 19 / .78);color:white;cursor:pointer;
+ border:1px solid #ffffff55;border-radius:50%;backdrop-filter:blur(8px);touch-action:manipulation;
+}
+.preview-toggle .icon {width:17px;height:17px}
+.preview-toggle[data-playing=true] .icon {display:none}
+.preview-toggle[data-playing=true]::before {content:'';width:5px;height:14px;border-inline:3px solid currentColor;box-sizing:content-box}
+.preview-toggle:focus-visible {outline:2px solid white;outline-offset:2px}
+@media(hover:hover) and (pointer:fine) {
+  .artwork:not(:hover,:focus-within) .preview-toggle[data-playing=true] {opacity:0}
+  .preview-toggle:hover {background:#141519}
+}

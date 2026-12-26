@@ -2,7 +2,7 @@
 export default {
   id: 'marble-post',
   title: 'AIB POST',
-  state: 'draft',
+  state: 'published', standalone: true,
   subtitle: 'A New Year card carried by four marbles',
   description:
     'Two pencils start a relay around a sunlit writing desk. A tin of tea, a balance, four pendulums and a little mail train help deliver a New Year card for 2027. Stop the action and look underneath, or watch the whole machine from your own angle.',
@@ -26,6 +26,6 @@ export default {
     ['Sound', 'M toggles sound · B toggles the original score · Contact-driven Foley and local samples'],
     ['Renderer', 'WebGL 2 with floating-point colour buffers · 30 s recorded fallback'],
   ],
-  attribution: null,
+  attribution: {label:'Created by', name:'AIB Inc.', url:'https://www.aib.vote/'},
   license: 'GNU GPL v3 · © 2026 AIB Inc. · https://www.aib.vote',
 } as const;

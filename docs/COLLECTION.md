@@ -1,13 +1,20 @@
 # Wonderworks collection
 
-Wonderworks is a browser gallery and motion workshop for beginners and experienced creators. Preserve the authored rendering, controls and visual quality of each simulation. If the required graphics path cannot run, show its recording and label it clearly. Themes, actions, technologies and runtime environments are independent tag sets. One work can have multiple tags in each group. The gallery lists 42 works in exhibition order. Aquarium is 36, Studio 8277 is 37, From Quarks to the Cosmos is 38, Soft Serve is 39, Moonlit River is 40, Mountain Fog is 41, Dusk in a Bukchon Alley is 42 and Twenty Ways to Move is 43. Exhibition numbers are permanent. A reserved or withdrawn number can leave a gap in the public sequence, as 35 does. The collection uses a responsive grid. The credits, original links in the attribution list and licensed downloads stay available.
+Wonderworks is a browser gallery and motion workshop for beginners and experienced creators. Preserve the authored rendering, controls and visual quality of each simulation. If the required graphics path cannot run, show its recording and label it clearly. Themes, actions, technologies and runtime environments are independent tag sets. One work can have multiple tags in each group. The gallery lists 46 works in exhibition order. Aquarium is 36, Studio 8277 is 37, From Quarks to the Cosmos is 38, Soft Serve is 39, Moonlit River is 40, Mountain Fog is 41, Dusk in a Bukchon Alley is 42, Twenty Ways to Move is 43, AIB POST is 44, Chromatography is 45, Skyline is 46 and The World Tree is 47. Exhibition numbers are permanent. A reserved or withdrawn number can leave a gap in the public sequence, as 35 does. The collection uses a responsive grid. The credits, original links in the attribution list and licensed downloads stay available.
 
 ## Browse
 
 - Each work receives four nonempty arrays. Use concise established labels from `projects/gallery/src/tags.ts`. Add a new tag only for a useful distinction. A tag describes a capability and never loads a module.
+- Search by name, exhibition number, tag, technique or credited artist. For example, `/ja/?find=경복궁#collection` uses a Korean title in the Japanese gallery. The language links in the footer keep the current filters, search and anchor. The guides have their own footer links to the same page in each language.
 - Selected tags narrow the grid to works with all of those tags. Tag order follows frequency, then alphabetical order.
-- A local example is `/?tag=Water&tag=Observe#collection`. Use `group` to open a category. Legacy `q`, `match` and `view` settings are removed. Use More for details and Fruit Jelly variations. Launch opens the work, Download opens its GitHub folder and Prompts opens its beginner guide.
-- Every visible card loops its muted recording. Pausing a card keeps it paused across scrolling. Cards release their videos when hidden or offscreen. Hold a preview or press Space on its link to toggle playback, including with reduced motion. More reveals WebGPU requirements and the Fruit Jelly variation controls.
+- A local example is `/?tag=Water&tag=Observe#collection`. Use `group` to open a category. Legacy `q`, `match` and `view` settings are removed. Use More for details and Fruit Jelly variations. Launch opens the work, Code opens its GitHub folder and Prompts opens its beginner guide.
+- Every visible card loops its muted recording. Pausing a card keeps it paused across scrolling. Cards release their videos when hidden or offscreen. Use the preview button, hold a preview or press Space on its link to toggle playback, including with reduced motion. More reveals WebGPU requirements and the Fruit Jelly variation controls.
+
+## Inside a work
+
+The top left leads back to the collection and to the previous and next works. The top right holds playback, sound, photo and settings, in that order when available. Settings contains fullscreen on supported browsers. The original scene, instruments and gestures continue to run inside each project. The [controls guide](CONTROLS.md) covers the shortcuts and exceptions.
+
+The gallery keeps a poster in place until the work signals its first frame. Large downloads use observed byte counts against the recorded first load in `loads.json`. The cathedral, book and scale journey report their own preparation progress. Other scenes use an indeterminate bar. A long wait offers a retry. An unavailable entry module leaves a localized error, a retry and the way back to the collection.
 
 ## Add a work
 
@@ -52,6 +59,6 @@ Keep the required renderer explicit in the registry. The environment tags descri
 
 ## Local checks
 
-`npm run check:release` runs registry, type and unit checks, the full build, static metadata, guide, GitHub source path and ffprobe checks, then desktop and mobile Chrome checks on a temporary loopback server. Use `npm run check:release -- --built` to repeat the output checks after checking and building the same revision. The command does not upload or deploy. Project skills in `.agents/skills` document creation, preview and release checks.
+`npm run check:release` runs registry, type and unit checks, the full build, static metadata, guide, GitHub source path and ffprobe checks, then desktop and mobile Chrome checks on a temporary loopback server. Use `npm run check:release -- --built` to repeat the output checks after checking and building the same revision. The command does not upload or deploy. Run `node scripts/check-session.mjs 4175 skyline` against a local preview to check a single work’s controls, image export and narrow-screen layout. Project skills in `.agents/skills` document creation, preview and release checks.
 
 © 2026 AIB Inc. (https://www.aib.vote) · GNU GPL v3. Retain third-party notices.

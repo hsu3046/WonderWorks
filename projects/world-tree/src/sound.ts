@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 // The air, water and small impacts are synthesized by Wonderworks' sound-effects mixer.
-import {chance,type Mixer,type Score} from '../runtime/sound.ts';
+import type {ForestMixer} from './acoustics.ts';
+import {chance,type Score} from '../runtime/sound.ts';
 
 export interface Ear {
   z:number;
@@ -20,7 +21,7 @@ export interface Ear {
   side:number;
 }
 
-export function compose(mixer:Mixer):Score<Ear> {
+export function compose(mixer:ForestMixer):Score<Ear> {
   const air=mixer.noise({filter:'lowpass',hz:360,q:.49});
   const tree=mixer.noise({filter:'bandpass',hz:534,q:1.34});
   const leaves=mixer.noise({filter:'bandpass',hz:1720,q:.85});

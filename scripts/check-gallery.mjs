@@ -22,10 +22,25 @@ try{
   await page.waitForSelector('.artwork-open');
   assert.equal(await page.$$eval('.artwork-open',nodes=>nodes.length),projects.length);
   assert.equal(requests.length,0);
-  assert.ok(await page.$$eval('.solid-button,.outline-button',links=>links.every(link=>link.getBoundingClientRect().height===36)));
+  assert.ok(await page.$$eval('.solid-button,.outline-button',links=>links.every(link=>link.getBoundingClientRect().height>=44)));
   assert.equal(await page.$('.artwork .format'),null);
   assert.equal(await page.$$eval('.work-detail .format',nodes=>nodes.length),projects.filter(p=>p.requiresWebGPU).length);
-  assert.equal(await page.$('#explorer :is(input,output,small,[data-view],[data-match])'),null);
+  assert.equal(await page.$('#explorer :is(small,[data-view],[data-match])'),null);
+  assert.ok(await page.$('#explorer input[type=search]'));
+  assert.equal(await page.$eval('#matches',el=>parseInt(el.value,10)),projects.length);
+  assert.equal(await page.$('.masthead .languages'),null);
+  assert.equal(await page.$$eval('footer .languages a',links=>links.length),3);
+  assert.equal(await page.$$eval('.preview-toggle:not([hidden])',buttons=>buttons.length),projects.length);
+  for(const term of ['skyline','스카이라인','スカイライン']) {
+    await page.$eval('#work-search',(input,text)=>{input.value=text;input.dispatchEvent(new Event('input'))},term);
+    assert.deepEqual(await page.$$eval('.project-card:not([hidden])',cards=>cards.map(c=>c.id)),['project-skyline']);
+    assert.equal(new URL(page.url()).searchParams.get('find'),term);
+  }
+  await page.$eval('#work-search',input=>{input.value='not-in-the-catalog';input.dispatchEvent(new Event('input'))});
+  assert.ok(await page.$('#no-results:not([hidden])'));
+  await page.$eval('#no-results [data-clear]',b=>b.click());
+  assert.equal(await page.$eval('#work-search',input=>input.value),'');
+  await page.evaluate(()=>scrollTo({top:0,behavior:'instant'}));
   assert.equal(await page.$('.preview-hint,.preview-label'),null);
   assert.deepEqual(await page.$eval('#projects',grid=>{
     const style=getComputedStyle(grid);
@@ -144,6 +159,14 @@ try{
   await motion('reduce');
   await page.$eval(host,e=>e.scrollIntoView({block:'center',behavior:'instant'}));
   console.log('Visible previews play together, pause separately and unload offscreen');
+  // Manual preview remains available to visitors who opt out of autoplay.
+  const preview=host+' .preview-toggle';
+  await activate(preview);
+  await started('fruit-jelly');
+  assert.ok(await page.$eval(preview,b=>b.dataset.playing==='true'&&b.ariaLabel===b.dataset.pause));
+  await activate(preview);
+  await stopped();
+  assert.ok(await page.$eval(preview,b=>b.dataset.playing==='false'&&b.ariaLabel===b.dataset.play));
   if(touch){
    const {x,y}=await page.$eval(button,el=>{const r=el.getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2}});
    await page.touchscreen.touchStart(x,y);
@@ -251,8 +274,15 @@ try{
   await Promise.all([page.waitForNavigation({waitUntil:'load'}),page.$eval('#ww-back',a=>a.click())]);
   assert.equal(new URL(page.url()).pathname+new URL(page.url()).search,home+'?tag=Paper');
   const next=homePath(languages[(i+1)%languages.length]);
+  const term=locales.ko.tags.Paper;
+  await page.$eval('#work-search',(input,word)=>{input.value=word;input.dispatchEvent(new Event('input'))},term);
+  assert.equal(await page.$eval('#project-origami',el=>el.hidden),false);
   await Promise.all([page.waitForNavigation({waitUntil:'load'}),page.$eval(`.languages a[href="${next}"]`,a=>a.click())]);
-  assert.equal(new URL(page.url()).pathname+new URL(page.url()).search,next+'?tag=Paper');
+  const after=new URL(page.url());
+  assert.equal(after.pathname,next);
+  assert.equal(after.searchParams.get('tag'),'Paper');
+  assert.equal(after.searchParams.get('find'),term);
+  assert.equal(await page.$eval('#project-origami',el=>el.hidden),false);
   await context.close();
  }));
  console.log('English, Korean and Japanese collections lead into works and back');

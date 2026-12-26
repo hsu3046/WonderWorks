@@ -2,7 +2,7 @@
 
 ## 작업 위치
 
-Wonderworks의 `drafts/skyline`에서 이어간다. 완성본은 저장소의 `local-assets/skyline/versions/0.5.2`과 같은 이름의 ZIP에 있다. 0.5.1 등 이전 버전은 별도 폴더로 보존했다. 작품은 로컬 초안 상태다. 저장소의 공개 목록과 배포는 바꾸지 않았다.
+Wonderworks의 `projects/skyline`에서 이어간다. 완성본은 저장소의 `local-assets/skyline/versions/0.5.2`과 같은 이름의 ZIP에 있다. 0.5.1 등 이전 버전은 별도 폴더로 보존했다. 작품은 로컬 초안 상태다. 저장소의 공개 목록과 배포는 바꾸지 않았다.
 
 | 파일 | 용도 |
 | --- | --- |

@@ -43,7 +43,7 @@
 Wonderworks 안에서는 저장소 루트에서 다음 명령을 실행한다.
 
 ```sh
-npm run dev --prefix drafts/marble-post -- --port 4196 --strictPort
+npm run dev --prefix projects/marble-post -- --port 4196 --strictPort
 ```
 
 분리한 소스 ZIP에는 공통 런타임 두 파일을 함께 넣었다. 패키지 의존성이 준비되지 않은 새 폴더에서는 Node.js 24 이상과 npm이 필요하다. 압축을 푼 `AIB-Post` 폴더에서 `npm ci`로 잠금 파일의 의존성을 준비한다. 두 환경 모두 작품 폴더에서 다음 명령을 쓸 수 있다.

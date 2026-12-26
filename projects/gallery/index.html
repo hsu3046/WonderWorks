@@ -2,7 +2,7 @@
 <html lang="{{lang}}"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#111215"><link rel="icon" type="image/svg+xml" href="/mark.svg"><!-- Load layout before the module graph so the first paint is already styled. --><style>html,body{margin:0;background:#111215;color:#f2f0ea}</style><link rel="stylesheet" href="/src/style.css"><link rel="stylesheet" href="/src/explorer.css"><link rel="stylesheet" href="/signature.css"></head>
 <body>
 <!-- phosphor-icons --><!-- Copy lives in src/locales. src/render.ts fills the names in double braces for each language. -->
-<header class="masthead"><a id="ww-brand" href="#top">WONDERWORKS</a><nav aria-label="{{nav}}"><a href="#collection">{{collection}}</a><a href="{{guidesPath}}">{{guides}}</a><a href="#about">{{about}}</a><a href="#credits">{{credits}}</a></nav>{{languages}}<span class="header-note">{{note}}</span></header>
+<header class="masthead"><a id="ww-brand" href="#top">WONDERWORKS</a><nav aria-label="{{nav}}"><a href="#collection">{{collection}}</a><a href="{{guidesPath}}">{{guides}}</a><a href="#about">{{about}}</a><a href="#credits">{{credits}}</a></nav><span class="header-note">{{note}}</span></header>
 <main id="top">
 <section class="hero" aria-labelledby="hero-title">
 <div class="hero-copy"><p class="eyebrow"><span class="tiny-line"></span> {{heroEyebrow}}</p><h1 id="hero-title">{{heroTitle}}</h1><p class="hero-description">{{heroText}}<br><a class="learn-link" href="{{guidesPath}}">{{heroLink}} <svg class="icon" aria-hidden="true"><use href="#icon-arrow-right"></use></svg></a></p></div>
@@ -10,7 +10,14 @@
 </section>
 <section class="collection" id="collection" aria-label="{{collection}}">
 <section id="explorer" aria-label="{{filter}}" hidden>
- <div class="tag-tabs" role="group" aria-label="{{groups}}"></div>
+ <div class="finder">
+  <div class="tag-tabs" role="group" aria-label="{{groups}}"></div>
+  <div class="find-work" role="search">
+   <label for="work-search"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15.5 15.5 6 6"/></svg></label>
+   <input type="search" id="work-search" aria-label="{{search}}" placeholder="{{search}}" maxlength="100" autocomplete="off" autocapitalize="none" spellcheck="false" aria-controls="projects">
+   <output for="work-search" aria-live="polite" id="matches"></output>
+  </div>
+ </div>
  <div id="options" role="group" aria-label="{{options}}"></div>
  <div class="selection"><div id="picked"></div><button type="button" data-clear hidden>{{clear}}</button></div>
 </section>
@@ -28,7 +35,7 @@
 <p><a class="credit-link" href="/experiments/licenses.txt">{{notices}}</a></p></div>
 </section>
 </main>
-<footer><a class="brand" href="#top"><span class="brand-wordmark">wonderworks<span class="brand-period">.</span></span></a><span>{{closing}}</span><span><a class="credit-link" href="https://www.aib.vote" target="_blank" rel="noopener noreferrer">© 2026 AIB Inc.</a></span></footer>
+<footer><a class="brand" href="#top"><span class="brand-wordmark">wonderworks<span class="brand-period">.</span></span></a><span>{{closing}}</span>{{languages}}<span><a class="credit-link" href="https://www.aib.vote" target="_blank" rel="noopener noreferrer">© 2026 AIB Inc.</a></span></footer>
 <script type="application/json" id="words">{{words}}</script>
 <script type="module" src="/src/main.ts"></script>
 </body></html>

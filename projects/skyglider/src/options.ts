@@ -5,8 +5,8 @@ type Phrase='takeoff'|'again'|'land'|'run'|'walk'|'keys'|'arrows';
 type Words=Record<Phrase|'sound'|'night'|'pace'|'move'|'look'|'fly'|'hide'|'descent'|'drag'|'photo'|'full'|'credits',string>;
 /** The gallery is read in three languages. */
 const LANGUAGES:Readonly<Record<string,Words>>={
-  ko:{takeoff:'날아오르기',again:'다시 날아오르기',walk:'걷기',keys:'W A S D로 방향을 잡고, 놓으면 내려앉습니다',arrows:'화살표로 방향을 잡고, 놓으면 내려앉습니다',sound:'소리',night:'밤',run:'달리기',pace:'속도',move:'걷기, 하늘에서는 방향 잡기',look:'둘러보기',fly:'날아오르기 (땅에서도)',land:'내려앉기',hide:'버튼 숨기기',descent:'내려오는 동안에도 방향을 잡을 수 있습니다. 키를 놓으면 가장 가까운 빈터에 내려앉습니다.',drag:'끌어서 둘러보고, 스크롤하거나 두 손가락을 벌려 가까이 봅니다.',photo:'사진 저장',full:'전체 화면',credits:'출처'},
-  ja:{takeoff:'飛び立つ',again:'もう一度飛ぶ',walk:'歩く',keys:'W A S Dで向きを変え、離すと降ります',arrows:'矢印で向きを変え、離すと降ります',sound:'音',night:'夜',run:'走る',pace:'速さ',move:'歩く・空では向きを変える',look:'見回す',fly:'飛び立つ（地上からも）',land:'降りる',hide:'ボタンを隠す',descent:'降りる途中でも向きを変えられます。キーを離すと、いちばん近い空き地に降ります。',drag:'ドラッグで見回し、スクロールやピンチで近づきます。',photo:'写真を保存',full:'全画面',credits:'クレジット'},
+  ko:{takeoff:'날아오르기',again:'다시 날아오르기',walk:'걷기',keys:'WASD 키로 방향을 바꾸고 키를 놓으면 착지합니다',arrows:'방향키로 방향을 바꾸고 키를 놓으면 착지합니다',sound:'소리',night:'밤',run:'달리기',pace:'속도',move:'걷기 · 비행 중 방향 전환',look:'둘러보기',fly:'날아오르기 (땅에서도)',land:'내려앉기',hide:'버튼 숨기기',descent:'내려오는 동안에도 방향을 잡을 수 있습니다. 키를 놓으면 가장 가까운 빈터에 내려앉습니다.',drag:'드래그해 주위를 둘러보세요. 스크롤하거나 두 손가락으로 확대·축소할 수 있습니다.',photo:'사진 저장',full:'전체 화면',credits:'출처'},
+  ja:{takeoff:'飛び立つ',again:'もう一度飛ぶ',walk:'歩く',keys:'WASDキーで向きを変え、キーを離すと着地します',arrows:'矢印キーで向きを変え、キーを離すと着地します',sound:'音',night:'夜',run:'走る',pace:'速さ',move:'歩く・空では向きを変える',look:'見回す',fly:'飛び立つ（地上からも）',land:'降りる',hide:'ボタンを隠す',descent:'降りる途中でも向きを変えられます。キーを離すと、いちばん近い空き地に降ります。',drag:'ドラッグで周囲を見回し、スクロールやピンチで拡大・縮小できます。',photo:'写真を保存',full:'全画面',credits:'クレジット'},
 };
 const ENGLISH:Record<Phrase,string>={takeoff:'Take flight',again:'Fly again',land:'Land',run:'Run',walk:'Walk',keys:'Steer with W A S D. Let go to land.',arrows:'Steer with the arrows. Let go to land.'};
 /** The gallery's frame knows which language its visitor came with. */

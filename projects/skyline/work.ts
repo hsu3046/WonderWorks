@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 export default {
-  id: 'skyline', title: 'Skyline', state: 'draft', standalone: true,
+  id: 'skyline', title: 'Skyline', state: 'published', standalone: true,
   year: '2026', color: '#efa864',
   subtitle: 'Twenty landmarks share a single desert horizon.',
   description: 'Set the Eiffel Tower beside Tokyo Skytree, walk beneath Lotte World Tower at eye level, or compare all twenty silhouettes. Switch to a front elevation to measure the distance between their tips.',
@@ -16,7 +16,7 @@ export default {
     ['Street view', 'G for eye level · Drag to look · WASD or pinch to walk · T to look up'],
     ['View', 'Drag to orbit · Shift and drag to pan · Wheel or pinch to zoom · Space for automatic rotation'],
   ],
-  attribution: {label: 'Selected models via', name: 'Objaverse 1.0 · individual creators in the guide', url: 'https://huggingface.co/datasets/allenai/objaverse'},
+  attribution: {label: 'Selected models via', name: 'Objaverse 1.0', url: 'https://huggingface.co/datasets/allenai/objaverse'},
   license: 'Original code © 2026 AIB Inc. · https://www.aib.vote · GNU GPL v3 · See SOURCE_NOTICE.md for asset terms',
 } as const
 

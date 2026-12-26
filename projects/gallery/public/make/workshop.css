@@ -8,9 +8,9 @@ header{min-height:80px;border-bottom:1px solid var(--line)}
 header #ww-brand{position:static}
 nav,footer,.actions{font-size:14px}
 header>nav:first-of-type{margin-left:auto}
-.languages{gap:14px;border-left:1px solid var(--line);padding-left:22px}
-.languages a{color:#8e9097}
-.languages a:hover,.languages [aria-current]{color:#fff}
+
+
+
 footer{padding:30px 0 44px}
 header a,footer a,.guides a{color:inherit}
 a,button,span,.kicker,em{color:var(--accent)}
@@ -64,7 +64,7 @@ figcaption .icon{margin-left:4px}
 h3 span{font-size:14px;letter-spacing:.04em;margin-right:10px}
 .check{border-left:2px solid var(--accent);padding-left:18px;margin-top:36px}
 .check strong{display:block;color:var(--paper)}
-.status:not(:empty){position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#28282b;padding:8px 18px;border-radius:6px;max-width:90%}
+.status:not(:empty){position:fixed;pointer-events:none;width:max-content;font-size:14px;line-height:1.5;bottom:18px;left:50%;transform:translateX(-50%);background:#28282b;padding:8px 18px;border-radius:6px;max-width:90%}
 .next{padding-bottom:12px;gap:24px 36px}
 .next a{display:flex;align-items:center;gap:14px;font-weight:600}
 .next img{width:90px;flex:none;border-radius:6px}
@@ -114,5 +114,6 @@ html:lang(ja){font-family:"Avenir Next","Hiragino Sans","Noto Sans JP","Yu Gothi
 :is(:lang(ko),:lang(ja)) .kicker{letter-spacing:.04em}
 @media(max-width:700px){
  header{padding:12px 0;row-gap:6px}
- .languages{flex-basis:100%;justify-content:flex-end;border:0;padding:0;font-size:12px}
+ footer{column-gap:10px;font-size:12px}
+ footer .languages{order:-1;justify-content:center;flex-basis:100%;border-bottom:1px solid var(--line);padding-bottom:12px}
 }

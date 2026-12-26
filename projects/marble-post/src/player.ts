@@ -131,6 +131,7 @@ export function player(canvas: HTMLCanvasElement, world: World, signal: AbortSig
     b.title = key ? title + ' (' + key + ')' : title;
     b.setAttribute('aria-label', title);
   }
+  canvas.addEventListener('ww-redraw', emit, { signal });
   function emit() {
     if (pending || offscreen() || signal.aborted) return;
     pending = requestAnimationFrame(draw);

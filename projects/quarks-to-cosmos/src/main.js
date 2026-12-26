@@ -82,6 +82,7 @@ function sceneCam(s) {
   const vp = mul4(persp(2 * Math.atan(F.th), F.asp, n, f), view(pos, B.right, B.up, B.dir)); F.cams[s.id] = { vp, d, tg };
   return { uVP: new Float32Array(vp), uCam: pos, uT: S.t % 3600, uL: F.L, uPx: 2 * F.th / H, uRes: [W, H] };
 }
+cv.addEventListener('ww-redraw', render);
 function render() {
   camera(); let live = []; F.cams = {}; const far = cosmos.on && cosmos.w(F.L) > 0 && cosmos.progs.every(p => p.ready); if (far) cosmos.tick(F); else F.earth = null; earth.sky = far ? 1 - cosmos.w(F.L) : 1;
   for (const s of SCENES) { if (S.look && s !== room) continue; const w = s.w(F.L); if (w > .002 && s.on && s.progs.every(p => p.ready)) { if (!s.seen) { s.seen = 1; warm = performance.now() + 900; } live.push([s, w, sceneCam(s)]); } }

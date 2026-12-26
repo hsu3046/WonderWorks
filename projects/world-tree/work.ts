@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 export default {
-  id:'world-tree',title:'The World Tree',state:'draft',standalone:true,
+  id:'world-tree',title:'The World Tree',state: 'published',standalone:true,
   year:'2026',color:'#86dfcf',
   subtitle:'On the longest night, the forest lights its own Christmas tree.',
   description:'Walk through falling snow past an owl, a fox and a pair of winter hares. Between the old trunks, a 154-metre Christmas tree slowly comes into view. Follow the stream past the white stag to its roots and look up through frozen sap and carved ash to the star.',
