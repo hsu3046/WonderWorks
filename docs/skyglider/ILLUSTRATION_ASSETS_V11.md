@@ -2,7 +2,7 @@
 
 Created 2026-10-03 with the built-in OpenAI image generation tool. One original opaque terrain tile; no new dependency or runtime service. © 2026 AIB Inc. (https://www.aib.vote), GPL-3.0-only. External CC0 asset notices remain unchanged.
 
-- Original PNG: `/Users/yuhitomi/.codex/generated_images/01a0fc3e-5c40-7c43-9f5a-4a66dded1fa1/exec-08394b5c-710a-40de-9f78-a775981a5bd4.png`
+- Original PNG: `exec-08394b5c-710a-40de-9f78-a775981a5bd4.png`
 - Production asset: `projects/skyglider/public/assets/illustrations/coastal-forest-v1.webp`
 - Resolution: 1254 × 1254. WebP conversion: `cwebp -q 88`; 578,036 bytes. Original retained.
 - SHA-256: `f7feaf834dd9a1f196fe6ee336f5a9d42964640c57b3107aa2a1b6057d40b0ac`.
