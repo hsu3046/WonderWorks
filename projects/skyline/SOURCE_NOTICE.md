@@ -1,4 +1,4 @@
-# Skyline · 저작권과 제작 자료
+# 세계에서 가장 높은 건축물 · The World’s Tallest Structures
 
 © 2026 [AIB Inc.](https://www.aib.vote) · 이 작품의 소스 코드는 [GNU GPL v3](https://www.gnu.org/licenses/gpl-3.0.html)를 따릅니다. 전문은 LICENSE에 있습니다. 모델과 사진 자료, 라이브러리에는 각각의 권리 조건이 적용됩니다.
 

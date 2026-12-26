@@ -430,7 +430,7 @@ export class Desk {
       <div class="sources">${anchor('ink-properties','Flow and shading')}${anchor('dual-shaders','Colour separation')}${anchor('sheen-sheen-sheen','Sheen')}${anchor('shimmer-ink','Shimmer')}${anchor('ink-mixing','Mixing tests')}${anchor('copy-paper-conundrum','Copy papers')}</div>
       <h3>How the studio works</h3><p>Drawing on DrawME’s watercolour model, the studio follows water, two mobile dyes and colour bound to the paper. Each new layer absorbs more light. Lighting, paper colour and display settings can change how a swatch looks.</p>
       <p>Mixes estimate the colour on screen. They cannot predict chemical reactions, sediment or whether a real blend is safe for a pen.</p>
-      <h3>Chromatography</h3><p>© 2026 <a href="https://www.aib.vote" target="_blank" rel="noopener noreferrer">AIB Inc.</a> · GNU GPL v3</p></div>`,'small-dialog');
+      <h3>Ink Flow Simulator</h3><p>© 2026 <a href="https://www.aib.vote" target="_blank" rel="noopener noreferrer">AIB Inc.</a> · GNU GPL v3</p></div>`,'small-dialog');
     on('browse-tests',openInkTests);
   }
 }

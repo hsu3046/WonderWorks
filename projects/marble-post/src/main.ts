@@ -28,7 +28,7 @@ function recording(reason: string) {
   video.playsInline = true;
   video.loop = true;
   video.autoplay = !matchMedia('(prefers-reduced-motion: reduce)').matches;
-  video.setAttribute('aria-label', '구슬 우체국 녹화 영상');
+  video.setAttribute('aria-label', '피타고라스위치 녹화 영상');
   video.onerror = () => {
     label.textContent = '녹화 영상도 읽지 못했습니다. 연결을 확인한 뒤 다시 시도해 주세요.';
   };
@@ -45,10 +45,10 @@ function recording(reason: string) {
   loading.hidden = true;
 }
 async function boot() {
-  if (recordOnly) return recording('AIB POST');
+  if (recordOnly) return recording('피타고라스위치');
   const canvas = document.createElement('canvas');
   canvas.tabIndex = 0;
-  canvas.setAttribute('aria-label', '구슬 우체국 3D 장치 · 스페이스로 재생과 정지 · 드래그로 회전');
+  canvas.setAttribute('aria-label', '피타고라스위치 3D 장치 · 스페이스로 재생과 정지 · 드래그로 회전');
   stage.append(canvas);
   const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, powerPreference: 'high-performance' });
   if (!gl?.getExtension('EXT_color_buffer_float'))
@@ -65,7 +65,7 @@ async function boot() {
 }
 boot().catch((err: unknown) => {
   if (controller.signal.aborted) return;
-  console.error('Could not open AIB POST', err);
+  console.error('Could not open Pythagora Switch', err);
   recording('장치를 불러올 수 없습니다');
 });
 if (import.meta.hot) import.meta.hot.dispose(() => controller.abort());

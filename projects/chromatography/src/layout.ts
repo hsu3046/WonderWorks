@@ -44,7 +44,7 @@ export const swatch=(id:string,spot=false)=>{
 export function layout(){
   q('#scene').innerHTML=`
   <header class="top">
-    <div class="brand">${symbol}<h1>Chromatography</h1></div>
+    <div class="brand">${symbol}<h1>Ink Flow Simulator</h1></div>
     <div class="head-actions">
       ${button('ink-tests','Ink tests','proofs',true)}
       ${button('help','Guide','guide',true)}<span class="divider"></span>

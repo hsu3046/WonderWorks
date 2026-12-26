@@ -367,7 +367,7 @@ export class World {
       if(!blob)return
       const a=document.createElement('a')
       a.href=URL.createObjectURL(blob)
-      a.download='Skyline-'+(this.rig.street.stop?this.rig.street.stop.meta.id+'-street':this.focus?.meta.id??this.ids.join('-'))+'.png'
+      a.download='Worlds-Tallest-Structures-'+(this.rig.street.stop?this.rig.street.stop.meta.id+'-street':this.focus?.meta.id??this.ids.join('-'))+'.png'
       a.click()
       setTimeout(()=>URL.revokeObjectURL(a.href),12000)
     },'image/png')

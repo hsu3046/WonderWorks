@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 export default {
-  id:'world-tree',title:'The World Tree',state: 'published',standalone:true,
+  id:'world-tree',title:'Christmas Beneath the World Tree',state: 'published',standalone:true,
   year:'2026',color:'#86dfcf',
-  subtitle:'On the longest night, the forest lights its own Christmas tree.',
-  description:'Walk through falling snow past an owl, a fox and a pair of winter hares. Between the old trunks, a 154-metre Christmas tree slowly comes into view. Follow the stream past the white stag to its roots and look up through frozen sap and carved ash to the star.',
-  aliases:['한겨울의 세계수','세계수','크리스마스 트리','눈','오로라','반딧불이','요정','눈올빼미','붉은여우','산토끼','청설모','흰 사슴','숲길','발자국','마가목','캐럴','썰매 방울','wildlife','winter walk','Yule','Christmas','aurora','fireflies','fairies'],
+  subtitle:'Follow the snowy trail to the star above the forest.',
+  description:'Walk through falling snow past an owl, a fox and a pair of winter hares. Between the old trunks, a 154-metre Christmas tree slowly comes into view. Follow the stream past the white stag. At the foot of the tree, look up through the glowing branches to the star at the top.',
+  aliases:['真冬の世界樹','한겨울의 세계수','세계수','크리스마스 트리','눈','오로라','반딧불이','요정','눈올빼미','붉은여우','산토끼','청설모','흰 사슴','숲길','발자국','마가목','캐럴','썰매 방울','wildlife','winter walk','Yule','Christmas','aurora','fireflies','fairies'],
   tags:{
     theme:['Nature','Snow','Light','Night','Living things','Water'],
     experience:['Observe','Explore','Inspect','Interact','Flight'],

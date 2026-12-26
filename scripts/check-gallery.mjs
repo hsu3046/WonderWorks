@@ -31,10 +31,21 @@ try{
   assert.equal(await page.$('.masthead .languages'),null);
   assert.equal(await page.$$eval('footer .languages a',links=>links.length),3);
   assert.equal(await page.$$eval('.preview-toggle:not([hidden])',buttons=>buttons.length),projects.length);
-  for(const term of ['skyline','스카이라인','スカイライン']) {
+  // Names change, but a saved search in any site language must still find the same work.
+  const renamed={
+    'marble-post':['AIB POST','구슬 우체국','ビー玉郵便局'],
+    chromatography:['Chromatography','크로마토그래피','クロマトグラフィー'],
+    skyline:['Skyline','스카이라인','スカイライン'],
+    'world-tree':['The World Tree','한겨울의 세계수','真冬の世界樹'],
+  };
+  for(const [id,previous] of Object.entries(renamed)){
+   const work=projects.find(p=>p.id===id);
+   const names=languages.map(lang=>translate(work,lang).title);
+   for(const term of new Set([...previous,...names])){
     await page.$eval('#work-search',(input,text)=>{input.value=text;input.dispatchEvent(new Event('input'))},term);
-    assert.deepEqual(await page.$$eval('.project-card:not([hidden])',cards=>cards.map(c=>c.id)),['project-skyline']);
+    assert.deepEqual(await page.$$eval('.project-card:not([hidden])',cards=>cards.map(c=>c.id)),['project-'+id],term);
     assert.equal(new URL(page.url()).searchParams.get('find'),term);
+   }
   }
   await page.$eval('#work-search',input=>{input.value='not-in-the-catalog';input.dispatchEvent(new Event('input'))});
   assert.ok(await page.$('#no-results:not([hidden])'));

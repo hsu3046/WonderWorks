@@ -512,6 +512,10 @@ dialog svg {
   }
 }
 @media (max-width: 426px) {
+  .mark h1 {
+    font-size: clamp(16px, 4.85vw, 21px);
+    white-space: nowrap;
+  }
   header:has(#music:not([hidden])) h1 {
     display: none;
   }
@@ -662,9 +666,6 @@ dialog svg {
   .mark img {
     width: 24px;
     height: 24px;
-  }
-  h1 {
-    font-size: 21px;
   }
   header button {
     padding: 0 7px;

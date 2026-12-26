@@ -47,7 +47,7 @@ function card(ink,k){
 const h=(n,id,title)=>`<h2 id="${id}"><i>${n}</i> ${title}</h2>`;
 const html=String.raw`<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Chromatography · Ink and paper studies</title><link rel="icon" href="data:,">
+<title>Ink Flow Simulator · Ink and paper studies</title><link rel="icon" href="data:,">
 <style>
 :root{--ink:#1a302e;--pine:#0e5a59;--rule:#cecfc4;--paper:#f8f7f1;--copper:#a54b2e;--serif:Baskerville,Georgia,serif;color:var(--ink);background:var(--paper);font:16px/1.86 'Avenir Next','Helvetica Neue',system-ui,sans-serif;word-break:normal;overflow-wrap:anywhere}
 *{box-sizing:border-box}body{margin:0 auto;padding:0 clamp(18px,5vw,84px);max-width:1440px}a{color:var(--pine);text-underline-offset:.26em;text-decoration-thickness:1px}a:hover{color:var(--copper)}
@@ -72,7 +72,7 @@ dialog{background:#fffefb;color:var(--ink);border:0;max-width:95vw;max-height:94
 @media(max-width:374px){.index{grid-template-columns:1fr}.index dl{font-size:14px}.swatch{aspect-ratio:2.4}}
 @media print{body{max-width:none;padding:0}.index{grid-template-columns:repeat(3,minmax(0,1fr))}article,figure,table{break-inside:avoid}.controls,nav,dialog{display:none}*{print-color-adjust:exact}}
 </style></head>
-<body><header id="top"><span>Chromatography</span><span>AIB · FIELD NOTES</span></header>
+<body><header id="top"><span>Ink Flow Simulator</span><span>AIB · FIELD NOTES</span></header>
 <div class="hero"><div><div class="k">42 inks &nbsp; / &nbsp; 6 papers</div><h1>As the ink dries</h1>
 <p>What makes the edge of a teal stroke glow red while the specks inside flash gold? Follow one ink across six papers, then watch two dyes meet on a wet sheet.</p>
 <p class="muted">These studies draw on Kelli McCown’s <a href="https://mountainofink.com/">Mountain of Ink</a> reviews and DrawME’s watercolour model. All images were made in Chromatography.</p></div>
@@ -109,7 +109,7 @@ ${paras(2).slice(-1)[0]}${paras(3)[4]}
 <section>${h('05','model','The model behind the marks')}
 ${paras(5).join('')}
 <h2>Measurements from the studio</h2>${paras(6).join('')}</section>
-<footer><a href="#top">Chromatography ↑</a><span>© 2026 <a href="https://www.aib.vote">AIB Inc.</a> · GNU GPL v3</span></footer>
+<footer><a href="#top">Ink Flow Simulator ↑</a><span>© 2026 <a href="https://www.aib.vote">AIB Inc.</a> · GNU GPL v3</span></footer>
 <dialog><button type="button">Close ✕</button><img alt=""></dialog>
 <script>
 const q=s=>document.querySelector(s), cards=[...document.querySelectorAll('article')];

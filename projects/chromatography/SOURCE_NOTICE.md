@@ -1,4 +1,4 @@
-# Chromatography
+# Ink Flow Simulator
 
 © 2026 [AIB Inc.](https://www.aib.vote) · GNU General Public License, version 3 only. See [LICENSE](LICENSE).
 

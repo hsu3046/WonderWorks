@@ -1,4 +1,4 @@
-# AIB POST · 구슬 우체국
+# 피타고라스위치 · ピタゴラスイッチ · Pythagora Switch
 
 © 2026 [AIB Inc.](https://www.aib.vote/) · [GNU GPL v3](LICENSE)
 

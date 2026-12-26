@@ -48,7 +48,7 @@ Titles link to source folders. Inspiration credits identify visual references. O
 | [Mountain Fog](../fog-mountain/) | Inspired by [@sunset_evm](https://x.com/sunset_evm) | [Notes](../fog-mountain/SOURCE_NOTICE.md) |
 | [Dusk in a Bukchon Alley](../bukchon-alley/) | Original code by [AIB Inc.](https://www.aib.vote/) | [Notes](../bukchon-alley/SOURCE_NOTICE.md) |
 | [Twenty Ways to Move](../motion-reel/) | Inspired by [Leonxlnx (cinetic)](https://github.com/Leonxlnx/cinetic) | [Notes](../motion-reel/SOURCE_NOTICE.md) |
-| [AIB POST](../marble-post/) | Created by [AIB Inc.](https://www.aib.vote/) | [Notes](../marble-post/SOURCE_NOTICE.md) |
-| [Chromatography](../chromatography/) | Ink and paper observations [Kelli McCown · Mountain of Ink](https://mountainofink.com/) | [Notes](../chromatography/SOURCE_NOTICE.md) |
-| [Skyline](../skyline/) | Selected models via [Objaverse 1.0](https://huggingface.co/datasets/allenai/objaverse) | [Notes](../skyline/SOURCE_NOTICE.md) |
-| [The World Tree](../world-tree/) | Textures [Poly Haven](https://polyhaven.com/) | [Notes](../world-tree/SOURCE_NOTICE.md) |
+| [Pythagora Switch](../marble-post/) | Created by [AIB Inc.](https://www.aib.vote/) | [Notes](../marble-post/SOURCE_NOTICE.md) |
+| [Ink Flow Simulator](../chromatography/) | Ink and paper observations [Kelli McCown · Mountain of Ink](https://mountainofink.com/) | [Notes](../chromatography/SOURCE_NOTICE.md) |
+| [The World’s Tallest Structures](../skyline/) | Selected models via [Objaverse 1.0](https://huggingface.co/datasets/allenai/objaverse) | [Notes](../skyline/SOURCE_NOTICE.md) |
+| [Christmas Beneath the World Tree](../world-tree/) | Textures [Poly Haven](https://polyhaven.com/) | [Notes](../world-tree/SOURCE_NOTICE.md) |

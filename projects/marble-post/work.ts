@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 export default {
   id: 'marble-post',
-  title: 'AIB POST',
+  title: 'Pythagora Switch',
   state: 'published', standalone: true,
   subtitle: 'A New Year card carried by four marbles',
   description:
     'Two pencils start a relay around a sunlit writing desk. A tin of tea, a balance, four pendulums and a little mail train help deliver a New Year card for 2027. Stop the action and look underneath, or watch the whole machine from your own angle.',
+  aliases: ['AIB POST', 'Marble Post', '구슬 우체국 · AIB POST', 'ビー玉郵便局 · AIB POST', '피타고라스 스위치'],
   year: '2026',
   color: '#c43e26',
   tags: {

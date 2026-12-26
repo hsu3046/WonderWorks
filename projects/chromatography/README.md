@@ -1,4 +1,4 @@
-# Chromatography · Ink Studio
+# Ink Flow Simulator
 
 Explore 42 fountain pen inks on six papers. Draw a line, overlap two washes, then watch how colour gathers at the edge as the paper dries. The studio renders its own paper, swatches, particles and recording.
 

@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only · © 2026 AIB Inc.
 export default {
-  id:'chromatography', title:'Chromatography', state: 'published', standalone:true,
+  id:'chromatography', title:'Ink Flow Simulator', state: 'published', standalone:true,
   year:'2026', color:'#116c70', subtitle:'What happens where two drops meet?',
   description:'Lay a line of ink on six kinds of paper. Two dyes travel through damp fibres at different speeds. A sheen emerges as a pool dries, and flakes of mica catch the light one by one. Try the same colours mixed in a bottle, touching on wet paper and layered after drying.',
-  aliases:['ink','fountain pen','paper','capillary action','shading','shimmer','sheen','잉크','만년필','혼색','색 분리','펄'],
+  aliases:['잉크 실험실 · 크로마토그래피','インクの実験室 · クロマトグラフィー','잉크 플로우 시뮬레이터','インクフローシミュレーター','ink','fountain pen','paper','capillary action','shading','shimmer','sheen','잉크','만년필','혼색','색 분리','펄'],
   tags:{
     theme:['Paper','Materials','Water','Light'], experience:['Create','Observe','Interact','Physics','Customize'],
     technology:['Three.js','GLSL'], environment:['WebGL 2'],

@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 export default {
-  id: 'skyline', title: 'Skyline', state: 'published', standalone: true,
+  id: 'skyline', title: 'The World’s Tallest Structures', state: 'published', standalone: true,
   year: '2026', color: '#efa864',
   subtitle: 'Twenty landmarks share a single desert horizon.',
   description: 'Set the Eiffel Tower beside Tokyo Skytree, walk beneath Lotte World Tower at eye level, or compare all twenty silhouettes. Switch to a front elevation to measure the distance between their tips.',
-  aliases: ['스카이라인', '사막 위의 건축 도감', '롯데월드타워', '도쿄 스카이트리', '에펠탑', '자유의 여신상'],
+  aliases: ["The World's Tallest Structures", '스카이라인 · 사막 위의 건축 도감', 'スカイライン · 砂漠の建築図鑑', '롯데월드타워', '도쿄 스카이트리', '에펠탑', '자유의 여신상'],
   tags: {
     theme: ['Architecture', 'Light', 'Night', 'Nature'],
     experience: ['Explore', 'Customize', 'Inspect', 'Interact', 'Observe'],

@@ -425,7 +425,7 @@ dt{color:#525952} dd{text-align:right;font-weight:600}
   #page-status{font-size:11px}
 }
 @media(max-width:415px) and (min-height:531px){
-  h1{font-size:24px}
+  h1{font-size:clamp(20px,5.6vw,23px)}
   #save span{display:none}
   .head-actions #save{padding:0;width:35px;min-width:35px}
   .board-bottom .cluster button{min-width:29px}
@@ -435,7 +435,6 @@ dt{color:#525952} dd{text-align:right;font-weight:600}
 }
 @media(max-width:360px) and (min-height:531px){
   .brand{gap:4px}
-  h1{font-size:21px}
   .head-actions{gap:0}
   .seal{width:24px}
   .board-bottom .tools button{min-width:31px;width:31px}

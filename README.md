@@ -89,10 +89,10 @@ A beautiful animation often leaves you wondering how it works. Wonderworks turns
 | [Mountain Fog](projects/fog-mountain/README.md) | Part the fog in a mountain glen and change the hour, the wind and the height of the fog | Three.js, fog flow on the GPU, volumetric light, synthesized sound |
 | [Dusk in a Bukchon Alley](projects/bukchon-alley/README.md) | Walk a hanok lane in Seoul from sunset into the night | Three.js, GLSL, Blender Python, light baked per vertex |
 | [Twenty Ways to Move](projects/motion-reel/README.md) | Watch twenty short motion graphics films, each in its own genre | Python, Skia, GLSL, Blender, synthesized sound |
-| [AIB POST](projects/marble-post/README.md) | Follow four marbles delivering a New Year card across a writing desk | Three.js, Rapier, Web Audio |
-| [Chromatography](projects/chromatography/README.md) | Experiment with 42 inks and six papers | Three.js, GLSL, WebGL 2 |
-| [Skyline](projects/skyline/README.md) | Compare 20 landmarks at the same scale and walk among them | Three.js, glTF, GLSL |
-| [The World Tree](projects/world-tree/README.md) | Leave footprints in a winter forest and look up into a giant Christmas tree | Three.js, GLSL, Web Audio |
+| [Pythagora Switch](projects/marble-post/README.md) | Follow four marbles delivering a New Year card across a writing desk | Three.js, Rapier, Web Audio |
+| [Ink Flow Simulator](projects/chromatography/README.md) | Experiment with 42 inks and six papers | Three.js, GLSL, WebGL 2 |
+| [The World’s Tallest Structures](projects/skyline/README.md) | Compare 20 landmarks at the same scale and walk among them | Three.js, glTF, GLSL |
+| [Christmas Beneath the World Tree](projects/world-tree/README.md) | Leave footprints in a winter forest and look up into a giant Christmas tree | Three.js, GLSL, Web Audio |
 
 ## 🚀 Try It Now
 

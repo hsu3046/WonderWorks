@@ -1,4 +1,4 @@
-# The World Tree · 한겨울의 세계수
+# 세계수 아래의 크리스마스 · Christmas Beneath the World Tree
 
 © 2026 [AIB Inc.](https://www.aib.vote). The original modelling code, shaders, interface, procedural sound effects and tools are licensed under the [GNU GPL v3](LICENSE). The poster, silent preview, four scored films and 4K stills were rendered from this scene.
 

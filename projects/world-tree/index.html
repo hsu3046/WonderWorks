@@ -3,9 +3,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#061221">
-<meta name="description" content="북쪽 숲에 첫별이 내리는 밤. 눈올빼미를 따라 깊은 숲을 걸어 154미터 세계수 아래에서 별을 올려다보세요.">
+<meta name="description" content="눈 덮인 숲길을 따라 높이 154m의 크리스마스트리 아래까지 걸어가 보세요. 반짝이는 가지 사이로 꼭대기의 별이 보입니다.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23edc789' d='M16 0L19 12L32 16L19 19L16 32L13 19L0 16L13 12Z'/%3E%3C/svg%3E">
-<title>한겨울의 세계수 · The World Tree</title>
+<title>세계수 아래의 크리스마스</title>
 <link rel="stylesheet" href="/src/style.css">
 <noscript><style>
   #load,#world,#reload{display:none!important}
@@ -13,10 +13,10 @@
 </style></noscript>
 </head><body>
 <main>
-  <canvas id="world" tabindex="0" aria-label="한겨울의 세계수. WASD로 걸으면서 방향키나 드래그로 둘러보세요. 가지를 누르면 빛이 퍼집니다." aria-describedby="keys"></canvas>
+  <canvas id="world" tabindex="0" aria-label="세계수 아래의 크리스마스. WASD로 걸으면서 방향키나 드래그로 둘러보세요. 가지를 누르면 빛이 퍼집니다." aria-describedby="keys"></canvas>
   <section id="load" role="status">
     <svg viewBox="0 0 56 56" aria-hidden="true"><path d="m28 1 4 19 12-8-8 12 19 4-19 4 8 12-12-8-4 19-4-19-12 8 8-12-19-4 19-4-8-12 12 8Z"/><circle cx="28" cy="28" r="6"/></svg>
-    <span>한겨울의 세계수</span>
+    <span>세계수 아래의 크리스마스</span>
     <small id="progress">숲을 깨우는 중…</small>
   </section>
   <div id="ui" hidden>
@@ -76,10 +76,10 @@
     <output id="toast" aria-live="polite" hidden></output>
   </div>
   <dialog id="notes" aria-labelledby="title">
-    <div class="top"><span>THE WORLD TREE</span><button id="close" type="button" aria-label="닫기">
+    <div class="top"><span>154 m · 장식 201개</span><button id="close" type="button" aria-label="닫기">
       <svg viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></svg>
     </button></div>
-    <h1 id="title">한겨울의 세계수</h1>
+    <h1 id="title">세계수 아래의 크리스마스</h1>
     <p>눈올빼미가 지키는 길에서 개울을 따라 걸어 보세요. 흰 사슴을 지나면 154미터 높이의 세계수 바로 아래에 닿습니다.</p>
     <div id="keys">
       <div><b>숲길 걷기</b><span>시선 기준 W · S 앞뒤, A · D 옆걸음</span></div>
@@ -98,7 +98,7 @@
     <footer>© 2026 AIB Inc. · www.aib.vote</footer>
   </dialog>
   <section id="fallback" hidden>
-    <video id="recording" controls loop playsinline muted preload="none" poster="/world-tree.jpg" src="/world-tree.mp4" aria-label="한겨울의 세계수 녹화 영상"></video>
+    <video id="recording" controls loop playsinline muted preload="none" poster="/world-tree.jpg" src="/world-tree.mp4" aria-label="세계수 아래의 크리스마스 녹화 영상"></video>
     <p role="status" id="reason">실시간 감상에는 자바스크립트가 필요합니다. 이 숲에서 촬영한 30초 무음 영상입니다.</p>
     <button id="reload" type="button">다시 열기</button>
   </section>

@@ -391,7 +391,7 @@ async function studio(){
     save.disabled=true;
     try{
       const blob=await press.png(),url=URL.createObjectURL(blob),a=document.createElement('a');
-      a.href=url;a.download='Chromatography-'+pad.page.plate+(back?'-back':'')+'.png';a.click();
+      a.href=url;a.download='Ink-Flow-Simulator-'+pad.page.plate+(back?'-back':'')+'.png';a.click();
       setTimeout(()=>URL.revokeObjectURL(url),60000);
       message('PNG  ·  3600 × 2700');
     }catch(error){console.error(error);message('Couldn’t save the PNG. Please try again.')}

@@ -6,21 +6,22 @@ import {controls} from './control-labels.js';
 // URLs, a web page, archive material or a collection of album titles.
 const strips = {
   'gyeongbokgung':'#palace-archive,#palace-reader footer,#palace-reader header,.plate-image',
-  'marble-post':'#interface header,#inspection,#holdView,#hint,#transport,#guideSheet',
+  'marble-post':'#stage,#loading b,#interface header,#inspection,#holdView,#hint,#transport,#guideSheet',
   'motion-reel':'#intro,#transport',
   'quarks-to-cosmos':'#cap,#tip,#way',
-  'world-tree':'#tools,#dock,#notes,#reload,#recording',
+  'world-tree':'#world,#load span,#tools,#dock,#notes,#reload,#recording',
   'studio-8277':'#studio-toolbar,#dimensions,#manual,#thermal',
   'soft-serve':'#tip,#tray,#bar,#card',
   'bukchon-alley':'#bar',
   harbor:'#harbor-cameras',
   quarantine:'.keys,dialog#pause',
   skyglider:'.touch-steer,#restore-ui',
-  skyline:'#sky-controls,#dock,#scene-picker,#zoom,#actions,#restore,#shelf,#guide,#recording,#featured',
+  skyline:'#brand,#loader b,#sky-controls,#dock,#scene-picker,#zoom,#actions,#restore,#shelf,#guide,#recording,#featured',
   chromatography:'.top,.board-top,.tools,#desk,#speed,#flip,#zoom-controls,#back-flag,#zoom,#minus,#plus,#pan,#page-status,#dialog,#test-viewer,#retry,#focus,#film',
 };
 const korean = new Set(['skyline','world-tree','marble-post','studio-8277']);
-const exclude = 'svg,script,style,kbd,textarea,[contenteditable],#ww-actions,#ww-description,#ww-content,.ww-variants,[data-ww-delegated],#sound,#pause:not(dialog),#ww-start-over,#card-name,#letterbox,#ink-name,#brand';
+// The ink studio's #brand is a maker's name. The skyline button names the work.
+const exclude = 'svg,script,style,kbd,textarea,[contenteditable],#ww-actions,#ww-description,#ww-content,.ww-variants,[data-ww-delegated],#sound,#pause:not(dialog),#ww-start-over,#card-name,#letterbox,#ink-name,body:not([data-ww-work=skyline]) #brand';
 const fields = ['aria-label','title','placeholder'];
 
 export function localizePanel(work, guide, lang) {
@@ -120,6 +121,8 @@ export function localizePanel(work, guide, lang) {
   guide.addEventListener('beforetoggle',e=>{if(e.newState==='open') bind(guide)});
   guide.addEventListener('toggle',()=>{if(guide.open)bind(guide)});
   if(guide.open)bind(guide);
+  const scene=work==='marble-post' && document.getElementById('scene');
+  if(scene)attribute(scene,'aria-label');
   if (!strips[work]) return;
   const init=()=>document.querySelectorAll(strips[work]).forEach(bind);
   init();
