@@ -94,4 +94,3 @@ export function lantern(s:Structure){
   visitor(s,bridge(.54,0,0),-.39,'red',true)
   visitor(s,bridge(-.59,0,0),-.39,'red')
 }
-

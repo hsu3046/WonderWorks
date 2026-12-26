@@ -7,7 +7,7 @@ import {projectors} from './flood'
 export async function skyAssets(){
   const loader=new T.TextureLoader()
   const [sky,moon,spots,binary]=await Promise.all([
-    
+
     loader.loadAsync(asset('night/sky.webp')),loader.loadAsync(asset('night/moon.webp')),projectors(),
     readBinary('night/catalogue.bin',data=>data)
   ])

@@ -124,4 +124,3 @@ try{
   for(const entry of Object.values(manifest))record.data[entry.file]=entry.sha256
   writeFileSync('tools/night.json',JSON.stringify(record,null,2)+'\n')
 }finally{await api.close()}
-

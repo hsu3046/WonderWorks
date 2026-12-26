@@ -122,4 +122,3 @@ export function seams(geometry,indices){
   return {index:total<65536?Uint16Array.from(result):result,total,
     original:i=>i<count?i:extraIndex[i-count],axis:i=>i<count?axes[i]:extraAxis[i-count]}
 }
-

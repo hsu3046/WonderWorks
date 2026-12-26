@@ -158,4 +158,3 @@ export class Captures{
   }
   dispose(){this.glow?.dispose();this.ground.dispose();this.facades.dispose();this.heights.dispose()}
 }
-

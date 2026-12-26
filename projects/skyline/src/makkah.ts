@@ -163,4 +163,3 @@ export function clockDetails(s:Structure){
   s.prism('travertine',47,51,0,0,83,74,68,65)
   for(const h of [89,172,255,336])s.prism('umber',h,h+1.7,0,0,69,65)
 }
-

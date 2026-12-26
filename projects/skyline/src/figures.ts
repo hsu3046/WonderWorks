@@ -39,4 +39,3 @@ export function visitor(s:Structure,point:V,bearing:number,coat='orange',waving=
   oval('silver',0,1.641,.044,.128,.014,.153)
   oval('steel',0,1.596,.104,.089,.031,.03)
 }
-

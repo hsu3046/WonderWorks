@@ -112,4 +112,3 @@ vec3 irradiance(vec3 n,float h,float direct,float occ){
   vec3 beam=mix(vec3(1.457,1.327,1.116),vec3(1.381,.708,.316),amber);
   return ambient*occ*(.31+.69*occ)+beam*direct*(.58+.42*occ);
 }
-

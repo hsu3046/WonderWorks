@@ -19,4 +19,3 @@ export default {
   attribution: {label: 'Selected models via', name: 'Objaverse 1.0', url: 'https://huggingface.co/datasets/allenai/objaverse'},
   license: 'Original code © 2026 AIB Inc. · https://www.aib.vote · GNU GPL v3 · See SOURCE_NOTICE.md for asset terms',
 } as const
-

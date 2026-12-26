@@ -286,4 +286,3 @@ export class Rig {
     return best
   }
 }
-

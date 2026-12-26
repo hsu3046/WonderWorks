@@ -374,4 +374,3 @@ export function extras(id:string,s:Structure){
   if(id==='skytree')skytree(s)
   if(id==='auckland')auckland(s)
 }
-

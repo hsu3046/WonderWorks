@@ -35,4 +35,3 @@ export const icon=(name:string)=>'<svg viewBox="0 0 24 24" class="icon" aria-hid
 export const paint=(root:ParentNode=document)=>root.querySelectorAll<HTMLElement>('[data-icon]').forEach(el=>{el.innerHTML=icon(el.dataset.icon!)})
 export const get=<T extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id) as T
 export const pad=(i:number)=>String(i).padStart(2,'0')
-

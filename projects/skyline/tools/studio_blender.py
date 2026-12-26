@@ -486,4 +486,3 @@ assert len([o for o in pair.objects if "id" in o])==2
 output.parent.mkdir(parents=True,exist_ok=True)
 bpy.ops.wm.save_as_mainfile(filepath=str(output),compress=True,check_existing=True)
 print("STUDIO OK",output.name,output.stat().st_size)
-

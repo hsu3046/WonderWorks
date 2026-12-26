@@ -40,4 +40,3 @@ try{
     bearings:Object.fromEntries(api.atlas.map(b=>[b.id,b.bearing]))}
   writeFileSync(process.argv[2]+'.json',JSON.stringify(sky)+'\n')
 }finally{await api.close()}
-

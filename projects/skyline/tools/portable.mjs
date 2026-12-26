@@ -55,4 +55,3 @@ mkdirSync(dirname(target),{recursive:true})
 writeFileSync(target,html)
 console.log('Skyline ·',Object.keys(archive).length,'files ·',Buffer.byteLength(html),'bytes')
 console.log(createHash('sha256').update(html).digest('hex'),target)
-

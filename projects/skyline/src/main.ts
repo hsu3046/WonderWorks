@@ -153,4 +153,3 @@ try{
 }catch(err){
   recording(err instanceof Error?err.message:'3D 화면을 준비하지 못했습니다.')
 }
-

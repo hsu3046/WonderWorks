@@ -384,5 +384,3 @@ export class World {
     this.renderer.dispose()
   }
 }
-
-

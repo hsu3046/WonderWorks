@@ -107,4 +107,3 @@ export function envelope(id:string,group:Group,s:Structure){
   }
   s.beam('steel',new V(-38.1,678,0),new V(-38.1,680.5,0),.18)
 }
-

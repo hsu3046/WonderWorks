@@ -161,4 +161,3 @@ export class Model {
     this.textures.forEach(t=>{t.dispose();if(t.image instanceof ImageBitmap)t.image.close()})
   }
 }
-

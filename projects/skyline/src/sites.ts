@@ -688,4 +688,3 @@ const builders:Record<string,(p:Plaza)=>void>={
 export function sites(id:string,s:Structure){
   builders[id](new Plaza(s))
 }
-

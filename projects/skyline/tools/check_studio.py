@@ -149,4 +149,3 @@ if 'extras' in args and 'skip' not in args and 'night' not in args:
 report["uniqueModels"]=len(shared)
 (out/"studio-check.json").write_text(json.dumps(report,ensure_ascii=False,indent=2)+"\n",encoding="utf8")
 print('CHECK PASS',report['uniqueModels'],'models',report["packedTextures"],'images')
-

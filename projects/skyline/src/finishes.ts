@@ -63,4 +63,3 @@ const vision=finish(.37,.134)
 export const glazed=(type:number)=>[1,2,6,16,21].includes(type)
 export const schedule=(key:string,type:number)=>register[key]??(glazed(type)?vision:fallback)
 export const family=(v:Finish)=>!v.map?0:v.map==='concrete'?1:v.map==='granite'?2:v.map==='alloy'?3:v.map==='blocks'?4:5
-

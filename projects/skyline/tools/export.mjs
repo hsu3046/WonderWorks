@@ -208,4 +208,3 @@ try{
     console.log('20 objects',all.size,items.reduce((sum,item)=>sum+item.triangles,0),'triangles')
   }
 }finally{await work.close()}
-

@@ -431,4 +431,3 @@ def add_night(source, terrain_path, full, models, dunes, configure, item, group,
         (west+55.,0.,71.), 36.)
     scene["Night sky"] = "LST 10h42m / 25.2 N / 5044 catalogue entries / 270 site lights / 254 architectural spotlights / 14 local washes"
     return scene
-

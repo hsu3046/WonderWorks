@@ -393,4 +393,3 @@ export class Desert {
     this.ground.material.forEach(m=>m.dispose())
   }
 }
-

@@ -333,4 +333,3 @@ void main(){
   c=mist(c,pos,.000078/max(1.,length(cameraPosition)*.00039));
   gl_FragColor=vec4(c+dither()*.006,1.);
 }
-
