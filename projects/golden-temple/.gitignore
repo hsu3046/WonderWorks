@@ -22,6 +22,7 @@ assets_audio/
 *.flac
 *.aac
 *.m4a
+!src/sounds/*.m4a
 *.raw
 *.y4m
 

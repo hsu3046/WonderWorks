@@ -53,4 +53,4 @@ After changing indoor lighting or architecture, rebuild the local gallery and se
 
 ## Sound
 
-`src/sound.ts` adds pines, pond water, crickets, wind bells and a distant temple bell to the live viewer, made in code with `projects/shared/runtime/sound.ts`. Bells hang where the pagoda and hall eaves are, and the camera's position sets how near they sound. The hall dulls everything outside. Sound is off until its button is pressed. Capture paths are unchanged.
+`src/sound.ts` adds pines, pond water, crickets, wind bells and a distant temple bell to the live viewer through `projects/shared/runtime/sound.ts`. The wind bells are two recordings, a small one for the upper eaves and a larger one for the lower eaves ([sources](../gallery/SOURCE_NOTICE.md#music-and-sound)). Everything else is made in code. Bells hang where the pagoda and hall eaves are, and the camera's position sets how near they sound. The hall dulls everything outside. Sound is off until its button is pressed. Capture paths are unchanged.

@@ -4,7 +4,7 @@
 
 ## Reference
 
-User-supplied `/Users/yuhitomi/Downloads/lmbYk4ICVU4DJDV-.mp4`, 1080 × 1080, 30.379 seconds. Only the lower sample is the reference. Observed: mature central maple, dense individual leaves, sunlit grass, layered distant woodland, green-to-autumn colour progression, wind-driven leaf loss and ground litter. Counters/species/timeline controls visible. No source code supplied. The upper comparison is excluded.
+User-supplied reference clip, 1080 × 1080, 30.379 seconds. Only the lower sample is the reference. Observed: mature central maple, dense individual leaves, sunlit grass, layered distant woodland, green-to-autumn colour progression, wind-driven leaf loss and ground litter. Counters/species/timeline controls visible. No source code supplied. The upper comparison is excluded.
 
 The user expanded the scope to all four seasons, snow, rain, wind, thunder/lightning and time/weather changes. These additional modes are authored extensions rather than claims about the original video.
 
@@ -14,7 +14,7 @@ The user expanded the scope to all four seasons, snow, rain, wind, thunder/light
 - `tree.ts`: merged tapering curved branch geometry; 26,000 leaf instances sharing a GPU deformation kernel with their shadow-depth material. Seasonal colour, leaf veins, growth, wind/flutter, release and settling. Maple, ginkgo, cherry blossom, aspen and Japanese maple foliage on a shared branch scaffold.
 - `environment.ts`: procedural sky/clouds/stars, solar/ambient lighting, atmosphere, 32,000 nearby instanced grass blades over an illustrated meadow, 240 alpha-tested forest cards using the hero-tree atlas, 6,500 rain segments, 4,000 snow particles, snow accumulation tint and lightning with a light flash.
 - `scene.ts`: one WebGL renderer and RAF owner, OrbitControls, bounded DPR/pixel budget, resize, pause, hidden, context loss and snapshots.
-- `audio.ts`: opt-in synthesized wind/rain noise and delayed filtered thunder. No source-video audio is copied.
+- `audio.ts`: opt-in recorded rain, synthesized wind and delayed filtered thunder. Noise stands in for the rain until its recording has loaded. No source-video audio is copied.
 - `main.ts` / `style.css`: full-screen observatory with botanical labels, species selectors, live counters, seasonal timeline, weather/time controls and mobile layout.
 
 ## Lifecycle and limits
