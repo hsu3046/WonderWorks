@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {createSound} from '../runtime/sound.ts';
+import {createSound, createTrack} from '../runtime/sound.ts';
 
 // A stand-in audio device. It records what the module asks for and plays nothing.
 function param(value = 0) {
   return {value, targets: [], events: [], setTargetAtTime(v) { this.targets.push(v); this.value = v; }, setValueAtTime(...event) { this.events.push(event); }, linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {}};
 }
 function node() {
-  const params = Object.fromEntries(['gain', 'frequency', 'Q', 'pan', 'threshold', 'knee', 'ratio', 'attack', 'release'].map(name => [name, param(name === 'gain' ? 1 : 0)]));
+  const params = Object.fromEntries(['gain', 'frequency', 'Q', 'pan', 'threshold', 'knee', 'ratio', 'attack', 'release', 'playbackRate'].map(name => [name, param(name === 'gain' || name === 'playbackRate' ? 1 : 0)]));
   return {...params, connect: next => next, start(at = 0) { this.started = at; }, stop() {}};
 }
 function setup(t, {resume = async () => {}, missing = false, ...options} = {}, compose) {
@@ -158,4 +158,84 @@ test('a work that draws on demand hears the first change after a rest', async t 
   // What happened while the sound was off stays unheard.
   await press(); lid = 7; frame(); await press(); frame();
   assert.equal(frames.at(-1).before.lid, 7); assert.equal(contexts.length, 1);
+});
+
+/** A device whose clock the test turns, with a recording that arrives when the test says so. */
+function recording(t, {status = 200} = {}) {
+  const sources = [], context = {currentTime: 10, decodeAudioData: async () => ({duration: 100})};
+  const make = extra => ({...node(), disconnect() {}, ...extra});
+  Object.assign(context, {createGain: () => make(), createBiquadFilter: () => make(), createBufferSource() {
+    const made = make({stops: [], start(at, from) { this.started = at; this.from = from; }, stop(at) { this.stops.push(at); }});
+    sources.push(made);
+    return made;
+  }});
+  let arrive;
+  t.mock.method(globalThis, 'fetch', () => new Promise(done => { arrive = () => done({ok: status === 200, status, statusText: '', arrayBuffer: async () => new ArrayBuffer(8)}); }));
+  const track = createTrack(context, node(), 'theme.mp3');
+  return {track, context, sources, async arrive() { arrive(); for (let i = 0; i < 9; i++) await Promise.resolve(); }};
+}
+const calm = {from: 0, loop: [2, 10]}, storm = {from: 10, loop: [14, 30]};
+test('music that is still loading starts with the part the scene has reached by then', async t => {
+  const {track, sources, arrive} = recording(t);
+  track.play(calm); track.play(storm);
+  assert.equal(sources.length, 0);
+  await arrive();
+  assert.equal(sources.length, 1);
+  assert.deepEqual([sources[0].started, sources[0].from, sources[0].loop, sources[0].loopStart, sources[0].loopEnd], [10, 10, true, 14, 30]);
+  track.play(storm);
+  assert.equal(sources.length, 1, 'Asking again restarted the music');
+});
+test('a change of music waits for the bar line, or lets the old part leave first', async t => {
+  const {track, context, sources, arrive} = recording(t);
+  track.play(calm); await arrive();
+  context.currentTime = 15;
+  track.play(storm, {bar: 2});
+  assert.equal(sources[1].started, 16); assert.ok(sources[0].stops[0] > 16 && sources[0].stops[0] < 16.1);
+  // The calm part returns before the storm began, so the storm is never heard.
+  track.play(calm, {bar: 2});
+  assert.deepEqual(sources[1].stops, [15]); assert.equal(sources[2].started, 16);
+  context.currentTime = 20;
+  track.play(storm, {fade: 3, delay: 2});
+  assert.equal(sources[3].started, 22); assert.ok(Math.abs(sources[2].stops[0] - 23.02) < 1e-9);
+});
+/** A mixer on a device that keeps the sources it makes, with recordings that arrive or fail. */
+async function recorded(t, {status = 200} = {}, use) {
+  t.mock.method(globalThis, 'fetch', async url => ({ok: status === 200, status, statusText: '', arrayBuffer: async () => url}));
+  let mixer;
+  const {contexts, press, settle} = setup(t, {room: 1}, made => { mixer = made; return () => {}; });
+  globalThis.AudioContext.prototype.decodeAudioData = async bytes => ({name: bytes});
+  await press();
+  const made = use(mixer), from = contexts[0].nodes.length;
+  return {made, loaded: async () => { await settle(); await settle(); }, played: () => contexts[0].nodes.slice(from).filter(n => n.started !== undefined), nodes: contexts[0].nodes};
+}
+test('a recorded loop is ready once it has loaded, and repeats at the length it was given', async t => {
+  const {made, loaded, nodes} = await recorded(t, {}, mixer => mixer.loop('wheels.m4a', 6.5));
+  assert.equal(made.ready, false);
+  await loaded();
+  assert.equal(made.ready, true);
+  const [source] = nodes.filter(n => n.loopEnd);
+  assert.deepEqual([source.loop, source.loopEnd, source.buffer.name], [true, 6.5, 'wheels.m4a']);
+  made.level(.4); made.speed(1.1);
+  assert.equal(source.playbackRate.value, 1.1);
+});
+test('takes stand aside until they have loaded, and never repeat one twice in a row', async t => {
+  const {made, loaded, played} = await recorded(t, {}, mixer => mixer.takes('a.m4a', 'b.m4a', 'c.m4a'));
+  assert.equal(made({level: .5}), false);
+  await loaded();
+  for (let i = 0; i < 40; i++) assert.equal(made({level: .5, echo: .3, delay: .1}), true);
+  const names = played().map(n => n.buffer.name);
+  assert.equal(names.length, 40); assert.equal(new Set(names).size, 3);
+  assert.ok(names.every((name, i) => name !== names[i - 1]));
+  assert.ok(played().every(n => n.started === .1 && Math.abs(n.playbackRate.value - 1) <= .03));
+});
+test('a recording that cannot be loaded leaves the work to the sounds made in code', async t => {
+  const warned = t.mock.method(console, 'warn', () => {}), {made: [loop, take], loaded} = await recorded(t, {status: 404}, mixer => [mixer.loop('x.m4a', 1), mixer.takes('y.m4a')]);
+  await loaded();
+  assert.equal(loop.ready, false); assert.equal(take({level: 1}), false); assert.equal(warned.mock.callCount(), 2);
+});
+test('a work goes on without music that cannot be loaded', async t => {
+  const warned = t.mock.method(console, 'warn', () => {}), {track, sources, arrive} = recording(t, {status: 404});
+  track.play(calm); await arrive();
+  track.play(storm); track.level(.4);
+  assert.equal(sources.length, 0); assert.equal(warned.mock.callCount(), 1);
 });

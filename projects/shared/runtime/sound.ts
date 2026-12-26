@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
-// Sound effects made in code. There is nothing to download or license, and every layer can
-// follow the scene. Sound is off until the visitor presses the work's button.
+// Sound effects made in code, which can follow the scene, recorded ones, and music in parts.
+// Sound is off until the visitor presses the work's button. Recordings download only then.
 
 /** A sound that lasts, such as wind or an engine. It is silent until it is given a level. */
 export interface Layer {
@@ -9,6 +9,27 @@ export interface Layer {
   tone(hz: number, ease?: number): void;
   /** -1 is left and 1 is right. */
   pan(side: number, ease?: number): void;
+}
+
+/** A stretch of a recording, in seconds. It is heard from `from`, and `loop` then repeats without a gap. */
+export interface Part { from: number; loop: readonly [start: number, end: number] }
+interface Change {
+  /** Seconds the last part takes to fade. */
+  fade?: number;
+  /** Seconds to wait before the next one begins. */
+  delay?: number;
+  /** Seconds in a bar. The change waits for the next bar line of the part that is playing. */
+  bar?: number;
+}
+/** Recorded music. Nothing is heard before it has loaded, and the work goes on without it if it cannot. */
+export interface Track {
+  /** False while it loads, and for good if it cannot. */
+  readonly ready: boolean;
+  /** Move to another part. Asking for the one that is playing changes nothing. */
+  play(part: Part, change?: Change): void;
+  level(amount: number, ease?: number): void;
+  /** Dull it, as when it is heard under water. */
+  tone(hz: number, ease?: number): void;
 }
 
 interface Hit {
@@ -24,12 +45,25 @@ interface Hit {
   echo?: number;
   delay?: number;
 }
+/** A recording that repeats, such as wheels or a waterfall. It is silent until it has loaded. */
+export interface Loop extends Layer {
+  /** False while it loads, and for good if it cannot. Sound made in code can stand in. */
+  readonly ready: boolean;
+  /** 1 as recorded. Faster is also higher. */
+  speed(rate: number, ease?: number): void;
+}
+export interface Take extends Pick<Hit, 'level' | 'pan' | 'echo' | 'delay'> { speed?: number }
 export interface Strike extends Hit { wave?: OscillatorType }
 export interface Burst extends Hit { filter?: BiquadFilterType; q?: number }
 
 export interface Mixer {
   noise(options: {filter?: BiquadFilterType; hz: number; q?: number}): Layer;
   drone(options: {wave: OscillatorType; hz: number; cutoff?: number}): Layer;
+  track(url: string): Track;
+  /** `seconds` is the length that repeats. Some browsers add silence to the end of a file. */
+  loop(url: string, seconds: number): Loop;
+  /** Recordings of one event. Each call plays one of them, a little different every time, and returns false if none has loaded. */
+  takes(...urls: string[]): (take: Take) => boolean;
   /** One pitched hit: a drop, a bell partial, a chirp. */
   strike(hit: Strike): void;
   /** One hit of filtered noise: a footfall, a splash, a crunch. */
@@ -93,9 +127,77 @@ function roomEcho(context: BaseAudioContext, seconds: number): AudioBuffer {
   return buffer;
 }
 
+/** A frame often asks for the value something already has. Only schedule real changes. */
+function glide(context: BaseAudioContext, param: AudioParam) {
+  let last = param.value;
+  return (value: number, ease = .15) => {
+    if (Math.abs(value - last) <= Math.max(Math.abs(last) * .004, 1e-5)) return;
+    last = value;
+    param.setTargetAtTime(value, context.currentTime, ease);
+  };
+}
+
+async function recording(context: BaseAudioContext, url: string): Promise<AudioBuffer> {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`${response.status} ${response.statusText}`);
+  return context.decodeAudioData(await response.arrayBuffer());
+}
+const missing = (cause: unknown) => console.warn('A recorded sound is unavailable. The others go on.', cause);
+
+export function createTrack(context: BaseAudioContext, output: AudioNode, url: string): Track {
+  const shape = context.createBiquadFilter(), gain = context.createGain();
+  shape.type = 'lowpass';
+  shape.frequency.value = CLEAR;
+  gain.gain.value = 0;
+  shape.connect(gain).connect(output);
+  let buffer: AudioBuffer | undefined, wanted: Part | undefined;
+  let playing: {source: AudioBufferSourceNode; gain: GainNode; start: number} | undefined;
+
+  function begin(part: Part, {fade = .03, delay = 0, bar = 0}: Change = {}) {
+    if (!buffer) return;
+    const now = context.currentTime;
+    let start = now + delay;
+    if (playing && playing.start > now) {
+      // It was still waiting its turn, so nobody misses it.
+      start = Math.max(start, playing.start);
+      playing.source.stop(now);
+    } else if (playing) {
+      if (bar) start = playing.start + Math.ceil((start - playing.start) / bar) * bar;
+      // With a wait the old part leaves first. Without one it fades under the new part.
+      const leave = delay ? now : start, end = leave + fade;
+      playing.gain.gain.setValueAtTime(1, leave);
+      playing.gain.gain.linearRampToValueAtTime(0, end);
+      playing.source.stop(end + .02);
+    }
+    const source = context.createBufferSource(), voice = context.createGain();
+    source.buffer = buffer;
+    source.loop = true;
+    [source.loopStart, source.loopEnd] = part.loop;
+    source.connect(voice).connect(shape);
+    source.onended = () => voice.disconnect();
+    source.start(start, part.from);
+    playing = {source, gain: voice, start};
+  }
+  recording(context, url).then(decoded => {
+    buffer = decoded;
+    if (wanted) begin(wanted);
+  }).catch(cause => console.warn('Music is unavailable. The other sounds go on.', cause));
+
+  return {
+    get ready() { return !!buffer; },
+    play(part, change) {
+      if (part === wanted) return;
+      wanted = part;
+      begin(part, change);
+    },
+    level: glide(context, gain.gain),
+    tone: glide(context, shape.frequency),
+  };
+}
+
 function createMixer(context: BaseAudioContext, output: AudioNode, room: number) {
   const lid = context.createBiquadFilter(), floor = context.createBiquadFilter();
-  const layers = context.createGain(), hits = context.createGain();
+  const layers = context.createGain(), hits = context.createGain(), music = context.createGain();
   lid.type = 'lowpass';
   lid.frequency.value = CLEAR;
   // Pink noise holds most of its power below what small speakers can play. Left in, it only
@@ -105,6 +207,8 @@ function createMixer(context: BaseAudioContext, output: AudioNode, room: number)
   layers.gain.value = 0;
   layers.connect(floor).connect(lid);
   hits.connect(lid);
+  music.gain.value = 0;
+  music.connect(lid);
   lid.connect(output);
   const noise = pinkNoise(context);
   let echo: ConvolverNode | undefined;
@@ -114,20 +218,11 @@ function createMixer(context: BaseAudioContext, output: AudioNode, room: number)
     echo.connect(lid);
   }
 
-  // A frame often asks for the value a layer already has. Only schedule real changes.
-  function glide(param: AudioParam) {
-    let last = param.value;
-    return (value: number, ease = .15) => {
-      if (Math.abs(value - last) <= Math.max(Math.abs(last) * .004, 1e-5)) return;
-      last = value;
-      param.setTargetAtTime(value, context.currentTime, ease);
-    };
-  }
   function layer(source: AudioNode, pitch: AudioParam): Layer {
     const gain = context.createGain(), side = context.createStereoPanner();
     gain.gain.value = 0;
     source.connect(gain).connect(side).connect(layers);
-    return {level: glide(gain.gain), tone: glide(pitch), pan: glide(side.pan)};
+    return {level: glide(context, gain.gain), tone: glide(context, pitch), pan: glide(context, side.pan)};
   }
   /**
    * Shape one hit from `start`, which is also when its source starts. The clock moves while
@@ -176,6 +271,47 @@ function createMixer(context: BaseAudioContext, output: AudioNode, room: number)
       source.start();
       return layer(shape, source.frequency);
     },
+    track: url => createTrack(context, music, url),
+    loop(url, seconds) {
+      const source = context.createBufferSource(), shape = context.createBiquadFilter();
+      let ready = false;
+      source.loop = true;
+      source.loopEnd = seconds;
+      shape.type = 'lowpass';
+      shape.frequency.value = CLEAR;
+      source.connect(shape);
+      recording(context, url).then(buffer => {
+        source.buffer = buffer;
+        source.start(0, Math.random() * seconds);
+        ready = true;
+      }).catch(missing);
+      return {...layer(shape, shape.frequency), speed: glide(context, source.playbackRate), get ready() { return ready; }};
+    },
+    takes(...urls) {
+      const buffers: AudioBuffer[] = [];
+      let last = -1;
+      for (const url of urls) recording(context, url).then(buffer => { buffers.push(buffer); }).catch(missing);
+      return ({level, pan = 0, echo: send = 0, delay = 0, speed = 1}) => {
+        const count = buffers.length;
+        if (!count) return false;
+        if (level < FAINT) return true;
+        // Never the same one twice in a row.
+        last = count === 1 ? 0 : (last + 1 + Math.floor(Math.random() * (last < 0 ? count : count - 1))) % count;
+        const source = context.createBufferSource(), gain = context.createGain(), side = context.createStereoPanner();
+        source.buffer = buffers[last]!;
+        source.playbackRate.value = speed * (.97 + Math.random() * .06);
+        gain.gain.value = level * (.9 + Math.random() * .2);
+        side.pan.value = Math.max(-1, Math.min(1, pan));
+        source.connect(gain).connect(side).connect(hits);
+        if (echo && send) {
+          const wet = context.createGain();
+          wet.gain.value = send;
+          side.connect(wet).connect(echo);
+        }
+        source.start(context.currentTime + delay);
+        return true;
+      };
+    },
     strike(hit) {
       if (hit.level < FAINT) return;
       const source = context.createOscillator(), start = context.currentTime + (hit.delay ?? 0);
@@ -197,9 +333,10 @@ function createMixer(context: BaseAudioContext, output: AudioNode, room: number)
       source.start(start, Math.random() * noise.duration);
       envelope(hit, start, source, shape);
     },
-    muffle: glide(lid.frequency),
+    muffle: glide(context, lid.frequency),
   };
-  return {mixer, layers: glide(layers.gain)};
+  const beds = [glide(context, layers.gain), glide(context, music.gain)];
+  return {mixer, layers: (level: number, ease?: number) => { for (const bed of beds) bed(level, ease); }};
 }
 
 /**
