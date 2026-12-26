@@ -2,7 +2,7 @@
 import {
   CustomBlending, NormalBlending, AddEquation, OneFactor, DynamicDrawUsage, Camera, Mesh, Scene,
   InstancedBufferAttribute, InstancedBufferGeometry, Float32BufferAttribute, Vector2, Vector3,
-  WebGLRenderer, WebGLRenderTarget, HalfFloatType, LinearFilter, ShaderMaterial, GLSL3, Vector4,
+  WebGLRenderer, WebGLRenderTarget, HalfFloatType, LinearFilter, NearestFilter, ShaderMaterial, GLSL3, Vector4,
   type Texture,
 } from 'three';
 import {pass, Passes} from '../runtime/flow';
@@ -18,6 +18,7 @@ import pull from './shaders/pull.glsl?raw';
 import {flight,fallHeight,type Drop} from './drop.ts';
 import bead from './shaders/air.glsl?raw';
 import read from './shaders/read.glsl?raw';
+import shimmer from './shaders/shimmer.glsl?raw';
 
 export const WIDTH=1200, HEIGHT=900, HZ=32;
 export const capacity=2048;
@@ -68,6 +69,14 @@ export class Press {
   private readonly chemistry;
   private readonly absorb;
   private readonly compose;
+  private readonly capture;
+  private readonly reflection;
+  private readonly highlights=new WebGLRenderTarget(1,1,{
+    count:2,depthBuffer:false,stencilBuffer:false,generateMipmaps:false,
+    minFilter:NearestFilter,magFilter:NearestFilter
+  });
+  private hasFlakes=false;
+  get hasShimmer(){return this.hasFlakes&&!this.uniforms.uBack.value}
   private readonly air;
   private readonly gl:WebGL2RenderingContext;
   private readonly paperTexture;
@@ -139,6 +148,11 @@ export class Press {
     this.chemistry=pass('#define FINISH 1\n'+advance,u);
     this.absorb=pass('#define PORES 1\n'+advance,u);
     this.compose=pass(read,u);
+    this.capture=pass('#define FACETS 1\n'+read,u);
+    this.reflection=pass(shimmer,{
+      uPicture:{value:this.highlights.textures[0]},uFacets:{value:this.highlights.textures[1]},
+      uView:u.uView,uSeconds:{value:0}
+    });
     this.air=pass(bead,u);this.air.transparent=true;this.air.blending=NormalBlending;
     this.probe=pass(`
       uniform sampler2D uWater,uPores;
@@ -220,6 +234,7 @@ export class Press {
     return false;
   }
   clear(){
+    this.hasFlakes=false;
     this.cancelProbe();
     this.front=0;
     for(const target of [...this.film,...this.surface,...this.pores,this.flux]){
@@ -282,6 +297,7 @@ export class Press {
     if(start<marks.length)this.stamp(start?marks.slice(start):marks,ink);
   }
   private stamp(marks:Dab[],ink:Formula){
+    if(!this.hasFlakes&&ink.mica.some(v=>v>0)&&marks.some(m=>m[4]>0))this.hasFlakes=true;
     const {od,fast,penOD,penFast,seconds}=ink;
     const u=this.uniforms;
     u.uResponse.value.set(ink.paper[0],ink.paper[this.sheet?.officeStudy?2:1]);
@@ -366,8 +382,19 @@ export class Press {
     // Synchronise both buffers so the next wet stroke can start with a tiny scissor.
     this.step(0,0,0,true);this.step(0,0,0,true);this.bounded=false;
   }
-  draw(drops?:Iterable<Drop>,now=0){
-    this.passes.draw(this.compose,null);
+  // Once dry, replay just the light on cached facets. Neither the solver nor
+  // the full paper shader runs again until a real change invalidates the view.
+  glint(seconds:number){
+    this.reflection.uniforms.uSeconds.value=seconds;
+    this.passes.draw(this.reflection,null);
+  }
+  draw(drops?:Iterable<Drop>,now=0,seconds?:number){
+    if(seconds!==undefined&&this.hasShimmer){
+      const {width,height}=this.renderer.domElement;
+      this.highlights.setSize(width,height);
+      this.passes.draw(this.capture,this.highlights);
+      this.glint(seconds);
+    }else this.passes.draw(this.compose,null);
     if(!drops||this.uniforms.uBack.value)return;
     for(const drop of drops){
       const t=(now-drop.start)/flight;
@@ -396,8 +423,8 @@ export class Press {
   }
   dispose(){
     this.cancelProbe();
-    for(const target of [...this.film,...this.surface,...this.pores,this.flux,this.tooth])target.dispose();
-    for(const m of [this.inkBrush,this.finishBrush,this.washBrush,this.paperTexture,this.transport,...this.pull,this.stain,this.chemistry,this.absorb,this.compose,this.air,this.probe])m.dispose();
+    for(const target of [...this.film,...this.surface,...this.pores,this.flux,this.tooth,this.highlights])target.dispose();
+    for(const m of [this.inkBrush,this.finishBrush,this.washBrush,this.paperTexture,this.transport,...this.pull,this.stain,this.chemistry,this.absorb,this.compose,this.capture,this.reflection,this.air,this.probe])m.dispose();
     this.passes.dispose();this.geometry.dispose();this.renderer.dispose();
   }
 }

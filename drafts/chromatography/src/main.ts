@@ -11,6 +11,7 @@ import {mixOf,opening,Pad,validPage,type Fill} from './pad.ts';
 import {layout,q,on,pressed,label} from './layout.ts';
 import {drying,instantRate,type DryingRate} from './drying.ts';
 import {icon} from './icons.ts';
+import {shapePointer} from './pointers.ts';
 import type {Plate} from './studies.ts';
 
 layout();
@@ -40,7 +41,7 @@ function recording(error?:unknown){
   });
 }
 
-type Mode='paint'|'pan'|'light'|'tilt';
+type Mode='paint'|'pan';
 type Contact={stroke:Stroke;fill:Fill;time:number};
 async function studio(){
   if(new URLSearchParams(location.search).get('renderer')==='recording'){recording();return;}
@@ -50,9 +51,10 @@ async function studio(){
   let busy=true,away=false,dirty=true,disposed=false,raf=0,last=0,stepTime=0,frame=0;
   let focus=false,back=false,zoom=1,cx=.5,cy=.5;
   let mode:Mode='paint',drag:{id:number;x:number;y:number;cx:number;cy:number}|null=null;
-  let tiltX=0,tiltY=0,seed=72;
+  let seed=72;
   let keyX=WIDTH/2,keyY=HEIGHT/2;
-  let activeTime=0,epoch=0;
+  let activeTime=0,epoch=0,glintTimer=0;
+  const lampStart=Math.random()*117;
   const touches=new Map<number,Contact>();
   const drops=new Map<Drop,Fill>();
   const draft:Draft<ReturnType<typeof validateDraft>>=createDraft({work:'chromatography',read:()=>{
@@ -110,14 +112,24 @@ async function studio(){
     for(const d of drops.keys())if(d.landed)return true;
     return false;
   }
+  const gleaming=()=>press.hasShimmer&&!reduced.matches&&!openDialog();
   function schedule(){
-    if(!raf&&running()&&(dirty||moving()))raf=requestAnimationFrame(draw);
+    if(raf||!running())return;
+    if(dirty||moving()){
+      clearTimeout(glintTimer);glintTimer=0;
+      raf=requestAnimationFrame(draw);
+    }else if(!glintTimer&&gleaming()){
+      // A dry sheet only needs the light pass, at about 20 frames per second.
+      glintTimer=window.setTimeout(()=>{
+        glintTimer=0;
+        if(!raf&&running()&&gleaming())raf=requestAnimationFrame(draw);
+      },42);
+    }
   }
   function refresh(save=false){
     dirty=true;
     press.ruling=state.ruling;press.back=back;
     press.view(back?1-cx:cx,cy,zoom);
-    press.light(...state.light);
     schedule();
     if(save)draft.save();
   }
@@ -139,7 +151,7 @@ async function studio(){
           if(marks.length){supply(c,marks,tick);dirty=true;}
         }
         land(tick);
-        const finished=pad.move(state.speed,tiltX,tiltY,state.speed===instantRate&&applying());
+        const finished=pad.move(state.speed,state.speed===instantRate&&applying());
         dirty=true;
         if(finished){clock();draft.save()}
         else if(state.speed!==instantRate&&++frame%20===0&&pad.wet&&!touches.size&&!drops.size&&press.checkDry()){
@@ -150,13 +162,17 @@ async function studio(){
     // A rapid release still completes its flight. Rendering the transient
     // between solver ticks keeps the acceleration smooth on high-Hz screens.
     if(drops.size)land(t);
-    if(dirty){press.draw(drops.keys(),t*.001);dirty=false;}
+    const gleam=gleaming();
+    if(dirty){
+      press.draw(drops.keys(),t*.001,gleam?lampStart+now():undefined);
+      dirty=false;
+    }else if(gleam&&!moving())press.glint(lampStart+now());
     if(!moving()){last=0;stepTime=0;}
     schedule();
   }
   function sync(){
     activeTime=now();epoch=running()?performance.now():0;
-    cancelAnimationFrame(raf);raf=0;last=0;stepTime=0;
+    cancelAnimationFrame(raf);clearTimeout(glintTimer);glintTimer=0;raf=0;last=0;stepTime=0;
     if(!running()||openDialog())endAll();
     if(!running()||reduced.matches)land();
     clock();refresh();
@@ -175,7 +191,7 @@ async function studio(){
   }
   function pickMode(next:Mode){
     endAll();mode=next;
-    for(const key of ['tilt','pan','light'])pressed(q('#'+key),mode===key);
+    pressed(q('#pan'),mode==='pan');
     canvas.dataset.mode=mode;root.dataset.mode=mode;
     cursor.hidden=true;
   }
@@ -275,12 +291,11 @@ async function studio(){
     if(c){
       // Motion and dwell have already metered the whole stroke. Lifting adds no ink.
       touches.delete(id);
+      if(!touches.size){cursor.classList.remove('writing');cursor.style.setProperty('--pressure','0')}
       refresh(true);
     }
     if(drag?.id===id){
-      drag=null;tiltX=tiltY=0;canvas.classList.remove('grabbing');
-      q('#leaf').style.transform='';
-      refresh(true);
+      drag=null;canvas.classList.remove('grabbing');
     }
   }
   function endAll(){
@@ -296,24 +311,19 @@ async function studio(){
       tiltX:e.pointerType==='pen'?e.tiltX:undefined,tiltY:e.pointerType==='pen'?e.tiltY:undefined,
     };
   }
-  function cursorAt(p:Point,height=canvas.clientHeight){
+  function cursorAt(p:Point,height=canvas.clientHeight,down=touches.size>0){
     const x=((p.x/WIDTH-cx)*zoom+.5),y=((p.y/HEIGHT-cy)*zoom+.5);
     cursor.style.left=(x*100)+'%';cursor.style.top=(y*100)+'%';
-    const radius=tip(desk.setup);
-    cursor.style.width=(radius*200*zoom/WIDTH)+'%';
-    const dropper=state.tool==='drop';
-    cursor.classList.toggle('pipette',dropper);
-    if(dropper)cursor.style.setProperty('--height',(fallHeight+1.14*clamp(4+.239*radius,6,26))*(height/HEIGHT)*zoom+'px');
-    cursor.hidden=mode!=='paint'||back||busy||pad.page.plate==='archive';
+    const setup=desk.setup,radius=tip(setup);
+    shapePointer(cursor,setup,height/HEIGHT*zoom,p.p,down);
+    if(setup.tool==='drop')cursor.style.setProperty('--height',(fallHeight+1.14*clamp(4+.239*radius,6,26))*(height/HEIGHT)*zoom+'px');
+    if(setup.tool==='water')cursor.style.width=(radius*200*zoom/WIDTH)+'%';
+    else cursor.style.removeProperty('width');
+    cursor.hidden=mode!=='paint'||!!drag||back||busy||pad.page.plate==='archive';
     if(pad.page.plate==='archive'&&!back&&mode==='paint'){
       const ink=archiveAt(p);
       q('#key').textContent=ink?ink.maker+'  ·  '+ink.name:'Select a swatch to use its ink';
     }
-  }
-  function pointLight(p:Point){
-    const x=p.x/WIDTH-.5,y=p.y/HEIGHT-.5;
-    state.light=[clamp(1.9*x,-1,1),clamp(-1.9*y,-1,1)];
-    refresh();
   }
   canvas.addEventListener('pointerdown',e=>{
     if(!running()||openDialog()||e.button!==0&&e.button!==1)return;
@@ -324,13 +334,13 @@ async function studio(){
     canvas.setPointerCapture(e.pointerId);
     if(mode!=='paint'||(zoom>1&&e.button===1)){
       if(drag)return;
+      cursor.hidden=true;
       drag={id:e.pointerId,x:e.clientX,y:e.clientY,cx,cy};
-      if(mode==='tilt'&&pad.wet){checkpoint();history()}
-      if(mode==='light')pointLight(p);
       canvas.classList.add('grabbing');
     }else if(e.button===0){
       keyX=clamp(p.x,0,WIDTH);keyY=clamp(p.y,0,HEIGHT);
-      if(e.pointerType!=='touch')cursorAt(p);
+      if(e.pointerType!=='touch')cursorAt(p,canvas.clientHeight,true);
+      else cursor.hidden=true;
       begin(e.pointerId,p,e.pointerType==='mouse');
     }
   },options);
@@ -339,11 +349,7 @@ async function studio(){
     const rect=canvas.getBoundingClientRect(),p=coords(e,rect);
     if(drag?.id===e.pointerId){
       const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
-      if(mode==='light')pointLight(p);
-      else if(mode==='tilt'){
-        tiltX=clamp(dx/(rect.width*.28),-1,1);tiltY=clamp(dy/(rect.height*.28),-1,1);
-        if(!reduced.matches)q('#leaf').style.transform=`perspective(1200px) rotateX(${-tiltY*5}deg) rotateY(${tiltX*5}deg)`;
-      }else setZoom(zoom,drag.cx-(back?-1:1)*dx/rect.width/zoom,drag.cy-dy/rect.height/zoom);
+      setZoom(zoom,drag.cx-(back?-1:1)*dx/rect.width/zoom,drag.cy-dy/rect.height/zoom);
     }else if(touches.has(e.pointerId)){
       const events=e.getCoalescedEvents?.();
       if(events?.length)for(const c of events)move(e.pointerId,coords(c,rect));
@@ -363,6 +369,7 @@ async function studio(){
     const r=canvas.getBoundingClientRect(),next=clamp(zoom*Math.exp(-e.deltaY*.0022),1,5);
     const dx=(e.clientX-r.left)/r.width-.5,dy=(e.clientY-r.top)/r.height-.5;
     setZoom(next,cx+(back?-1:1)*dx*(1/zoom-1/next),cy+dy*(1/zoom-1/next));
+    if(!cursor.hidden)cursorAt({x:(cx+dx/zoom)*WIDTH,y:(cy+dy/zoom)*HEIGHT,p:.5,t:e.timeStamp},r.height);
   },{signal:events.signal,passive:false});
   desk=new Desk(state,{
     now,tool:()=>{if(back)flip();pickMode('paint')},change:()=>refresh(true),isBack:()=>back,page:()=>pad.page,
@@ -373,10 +380,9 @@ async function studio(){
   on('speed-step',()=>desk.chooseSpeed(setSpeed));
   on('undo',()=>recall(false));on('redo',()=>recall(true));
   on('focus',expand);on('zoom',()=>setZoom(1));on('minus',()=>setZoom(zoom/1.4));on('plus',()=>setZoom(zoom*1.4));
-  for(const m of ['light','pan','tilt'] as const)on(m,()=>{
-    if(back&&m!=='pan')flip();
-    pickMode(mode===m?'paint':m);
-    if(mode===m)message(m==='tilt'?'Drag to tilt the sheet and let wet ink run.':m==='light'?'Drag across the paper to move the light.':'Drag to move the sheet.');
+  on('pan',()=>{
+    pickMode(mode==='pan'?'paint':'pan');
+    if(mode==='pan')message('Drag to move the sheet.');
   });
   on('save',async()=>{
     if(busy)return;
@@ -412,10 +418,9 @@ async function studio(){
       keyX=clamp(keyX+(key==='arrowright'?amount:key==='arrowleft'?-amount:0),0,WIDTH);
       keyY=clamp(keyY+(key==='arrowdown'?amount:key==='arrowup'?-amount:0),0,HEIGHT);
       const p={x:keyX,y:keyY,p:.5,t:performance.now()};
-      if(mode==='light')pointLight(p);
-      else if(mode==='pan')setZoom(zoom,keyX/WIDTH,keyY/HEIGHT);
-      else if(mode==='paint'){
-        cursorAt(p);
+      if(mode==='pan')setZoom(zoom,keyX/WIDTH,keyY/HEIGHT);
+      else{
+        cursorAt(p,canvas.clientHeight,key==='enter'||touches.has(-1));
         if(key==='enter'&&!e.repeat)begin(-1,p);else move(-1,p);
       }
     }
@@ -435,7 +440,7 @@ async function studio(){
   const observer=new ResizeObserver(resize);observer.observe(q('#page-frame'));
   const guide=new MutationObserver(sync);guide.observe(document.body,{subtree:true,attributes:true,attributeFilter:['open']});
   function dispose(){
-    disposed=true;events.abort();observer.disconnect();guide.disconnect();cancelAnimationFrame(raf);press.dispose();
+    disposed=true;events.abort();observer.disconnect();guide.disconnect();cancelAnimationFrame(raf);clearTimeout(glintTimer);press.dispose();
   }
   canvas.addEventListener('webglcontextlost',e=>{
     e.preventDefault();draft.save();dispose();recording();

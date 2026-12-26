@@ -41,7 +41,6 @@ await record('Ink-expression',async()=>{
     g.fillStyle=colour;g.font=font;g.textAlign=align;g.fillText(s,x,y);
   };
   const rule=y=>{g.fillStyle='#bcc5be';g.fillRect(60,y,1080,1)};
-  const ease=x=>x<0?0:x>1?1:x*x*(3-2*x);
   window.paint=n=>{
     if(n)press.step(5/HZ);
     const strokes=[],wash=[];
@@ -57,8 +56,8 @@ await record('Ink-expression',async()=>{
     }
     if(strokes.length)press.deposit({ink,marks:strokes});
     if(wash.length)press.deposit({ink:spark,marks:wash});
-    const light=ease((n-180)/59)-ease((n-253)/58);
-    press.light(-.34+.81*light,.36-.73*light);press.draw();
+    // Use the same fixed flakes and real-time reflection as the live sheet.
+    press.draw(undefined,0,n/HZ);
     g.drawImage(canvas,0,0);
     text('Five nib widths',60,65,'650 34px '+sans,'#1e332e');
     text('Pilot Iroshizuku Kon-peki    /    Tomoe River 52 g/m²',1140,62,'italic 24px Baskerville,serif',muted,'right');

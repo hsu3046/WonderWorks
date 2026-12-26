@@ -27,11 +27,11 @@ const idName=(id:string)=>bottles.get(id)!.name;
 const idLabel=(id:string)=>bottles.get(id)!.maker+' '+idName(id);
 export type Settings={
   fill:Fill; solid:string; blend:Recipe; sizes:Record<Tool,number>; tool:Tool; flow:number; dilute:number;
-  speed:DryingRate; ruling:number; light:[number,number];
+  speed:DryingRate; ruling:number;
 };
 export const initial=():Settings=>({
   fill:bottle('chivor'), solid:'chivor',blend:[{id:'chivor',parts:2},{id:'yama',parts:1}],
-  sizes:{...initialSizes}, tool:'brush',flow:100,dilute:0,speed:5,ruling:0,light:[-.34,.36],
+  sizes:{...initialSizes}, tool:'brush',flow:100,dilute:0,speed:5,ruling:0,
 });
 export function validateDraft(raw:unknown):{settings:Settings;page:Page}{
   if(!record(raw)||!validPage(raw.page)||!record(raw.settings))throw Error('Invalid sheet');
@@ -40,9 +40,9 @@ export function validateDraft(raw:unknown):{settings:Settings;page:Page}{
   if(!validFill(a.fill)||typeof a.solid!=='string'||!bottles.has(a.solid)||!validFill({recipe:a.blend,powder:'original',amount:1})||!Array.isArray(a.blend)||a.blend.length<2||
     !record(sizes)||!tools.every(t=>t==='nib'&&!legacy?range(sizes[t],0,100):range(sizes[t],5,130))||
     !tools.some(t=>t===a.tool)||!range(a.flow,20,200)||!range(a.dilute,0,95)||
-    !drying.some(d=>d.rate===a.speed)||!range(a.ruling,0,3)||!Number.isInteger(a.ruling)||
-    !Array.isArray(a.light)||a.light.length!==2||!a.light.every(n=>range(n,-1,1)))throw Error('Invalid controls');
+    !drying.some(d=>d.rate===a.speed)||!range(a.ruling,0,3)||!Number.isInteger(a.ruling))throw Error('Invalid controls');
   const settings={...a};
+  delete settings.light;
   if(legacy){
     if(!range(a.nib,0,4)||!Number.isInteger(a.nib)||!range(sizes.nib,5,130))throw Error('Invalid nib');
     settings.sizes={...sizes,nib:legacyPenPosition(a.nib,sizes.nib)};
@@ -321,7 +321,7 @@ export class Desk {
       ['Auto shimmer',flakeName[autoMetal(single(ink.id))]]
     ];
     const note:Record<string,string>={
-      chivor:'A red sheen forms where the teal ink pools. Move the light to catch the separate flecks of gold. Compare the same stroke on Rhodia and Tomoe River.',
+      chivor:'A red sheen forms where the teal ink pools. Small gold flakes catch the light at different moments. Compare the same stroke on Rhodia and Tomoe River.',
       haha:'Pale blue separates into violet and green. Paint a broad stroke, then touch one edge with a little water.',
       amethyste:'Silver flakes and a faint gold sheen sit over purple ink. The amount of shimmer varies from stroke to stroke.',
       sands:'Gold shimmer can mask the shading in this yellow ink. The reviewer found the ink a little runny.',
@@ -339,7 +339,7 @@ export class Desk {
     const sources=[anchor(ink.review,'Read the review'),...writingSamples(ink.id).map(([title,url])=>sampleLink(title,url))];
     this.show(ink.name,`<div class="detail-mark">${swatch(ink.id)}${swatch(ink.id,true)}</div>
       <div class="origin">${ink.maker}</div><dl>${props.map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>
-      <p>${note[ink.id]??(ink.split?'Wet one side of a stroke. Watch a second colour gather at the edge as the dyes travel through the paper.':ink.mica?'Shimmer settles in the bottle over time. Shake it, then try a broad nib.':ink.sheen?'Move the light across a dark pool to see a second colour reflected from its surface.':'Lay down a thin stroke, then go over part of it again to bring out the shading.')}</p>
+      <p>${note[ink.id]??(ink.split?'Wet one side of a stroke. Watch a second colour gather at the edge as the dyes travel through the paper.':ink.mica?'Shimmer settles in the bottle over time. Shake it, then try a broad nib.':ink.sheen?'Look for a second colour reflected at the edges of a dark pool as it dries.':'Lay down a thin stroke, then go over part of it again to bring out the shading.')}</p>
       <p class="muted">${copyNote(ink)} Nib, paper and ink load affect drying. ${sources.join(' · ')}</p>
       <div class="bar">${back?'<button id="list-back">Library</button>':''}<button class="primary" id="apply-ink">${choose?'Use this ink':'See writing samples'}</button></div>`,'small-dialog');
     if(back)on('list-back',back);
@@ -414,7 +414,7 @@ export class Desk {
       <h3>Fountain pen</h3><p>A nib delivers less water than a brush. Look for gentle shading at turns and a finer edge. Move Width from EF (extra fine) through F (fine), M (medium) and B (broad) to Flex. Tap a mark to jump to that width. Try a slow downstroke and a quick upstroke. Broad strokes respond to direction, while Flex opens under pressure. A compatible stylus also controls pressure and tilt.</p>
       <h3>Dropper</h3><p>Aim with the small ring and press once. The drop falls from the glass tip, then wets the paper. Hold and move to release more drops at regular intervals. With reduced motion enabled, each press places one drop straight on the sheet.</p>
       <h3>Mixing order</h3><p>Let two inks meet on a wet sheet or blend up to three in the Mix tab. Choose Compare mixes to see the same recipe premixed, layered while wet and layered after drying.</p>
-      <h3>Shimmer and light</h3><p>Shimmer matches the ink automatically. Open Shimmer to pick a different colour or choose None. ${icon('sun',15)} Select Move light and drag to see the sheen and individual flakes catch the light. ${icon('tilt',15)} Select Tilt paper and drag to make wet ink run. Select the tool again to return to drawing.</p>
+      <h3>Shimmer and light</h3><p>Shimmer matches the ink automatically. Open Shimmer to pick a different colour or choose None. Watch individual flakes catch the light, even after the ink dries. Their positions stay fixed. Reduced motion keeps the reflections still.</p>
       <h3>Paper and ink</h3><p>Choose Show back, then switch from Tomoe River to Wow Office Works. A soft shadow means you can see the writing through the sheet. Sharper spots of colour mean ink has reached the reverse. Switch back to the front and compare Kon-peki with Kiwa-guro on the same fibres.</p>
       <h3>Spreading and drying</h3><p>Normal lets the edge spread slowly before its colour deepens. Fast dry shortens both stages. Choose Instant dry to fix wet ink in place immediately. New strokes dry just after you lift. On small screens, tap the clock to choose a speed.</p>
       <p>The setting changes how ink moves on the paper. Your hand and falling drops keep their own pace. Ink keeps drying while you choose another colour.</p>

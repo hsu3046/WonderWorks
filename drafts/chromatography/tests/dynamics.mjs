@@ -30,7 +30,7 @@ await test(async page=>{
       const pad=new Pad(p,opening());pad.wet=true;
       const trace=[edge()];
       for(let i=1;i<=(speed===1?384:96);i++){
-        pad.move(speed,0,0);
+        pad.move(speed);
         if([4,16,32,64,96,192,384].includes(i))trace.push(edge());
       }
       clocks.push(trace);
@@ -41,7 +41,7 @@ await test(async page=>{
     const switched=[edge()];
     const switchedPad=new Pad(p,opening());switchedPad.wet=true;
     switchedPad.dry();switched.push(edge());
-    for(let i=0;i<HZ;i++)switchedPad.move(12,0,0);
+    for(let i=0;i<HZ;i++)switchedPad.move(12);
     switched.push(edge());
     const region=(target,k,channel)=>{
       const w=244,h=222,out=new Float32Array(w*h*4);

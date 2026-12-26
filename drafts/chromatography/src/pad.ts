@@ -11,7 +11,8 @@ export const mixOf=(v:Fill)=>formula(v.recipe,v.powder,v.amount);
 export const blankFill=()=>bottle('chivor');
 type Print={marks:Dab[];fill:Fill};
 const quantize=(marks:Dab[])=>marks.map(d=>d.map(round) as Dab);
-type Command=Print|{wait:number;speed:number;x:number;y:number}|'dry';
+// Preserve forces already recorded in old pages. New ticks only store time.
+type Command=Print|{wait:number;speed:number;x?:number;y?:number}|'dry';
 export type Page={
   plate:Plate; sample:Fill; second:string; paper:number; commands:Command[];
 };
@@ -38,7 +39,7 @@ export function validPage(v:unknown):v is Page{
     if(c==='dry')return ++steps<=24000;
     if(!record(c))return false;
     if('wait' in c)return !('marks' in c)&&range(c.wait,1,24000)&&Number.isInteger(c.wait)&&(steps+=c.wait)<=24000&&
-      range(c.speed,1,16)&&range(c.x,-1,1)&&range(c.y,-1,1);
+      range(c.speed,1,16)&&((!('x' in c)&&!('y' in c))||(range(c.x,-1,1)&&range(c.y,-1,1)));
     return validFill(c.fill)&&Array.isArray(c.marks)&&(marks+=c.marks.length)<=90000&&c.marks.every(validMark);
   });
 }
@@ -92,11 +93,11 @@ export class Pad {
     this.press.deposit({ink:mixOf(fill),marks:dabs});
     this.wet=true;
   }
-  move(speed:DryingRate,x:number,y:number,applying=false){
+  move(speed:DryingRate,applying=false){
     if(!this.wet)return false;
     const q=this.page.commands,c=q.at(-1);
-    const event={wait:1,speed,x:round(x),y:round(y)};
-    if(c&&c!=='dry'&&'wait'in c&&c.x===event.x&&c.y===event.y&&speed===c.speed)
+    const event={wait:1,speed};
+    if(c&&c!=='dry'&&'wait'in c&&c.x===undefined&&speed===c.speed)
       q[q.length-1]={...event,wait:c.wait+1};
     else q.push(event);
     tick(this.press,event);

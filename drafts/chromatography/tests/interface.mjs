@@ -44,6 +44,23 @@ async function remoteFree(page){
     .filter(name=>/^(https?|file):/.test(name)).map(u=>u.slice(0,80)));
   assert.deepEqual(hits,[],'No network or sibling files should be needed by the standalone');
 }
+async function toolAt(page,tool,x,y,contact=false){
+  const geometry=await page.$eval('#cursor', (el,name)=>{
+    const svg=el.querySelector('.'+name+'-pointer'),v=svg.viewBox.baseVal;
+    const tip=new DOMPoint(v.x+v.width/2,v.y+v.height).matrixTransform(svg.getScreenCTM());
+    return {
+      visible:Array.from(el.querySelectorAll('svg')).filter(s=>s.getClientRects().length).length,
+      width:parseFloat(getComputedStyle(svg).width),x:tip.x,y:tip.y,
+      writing:el.classList.contains('writing'),
+      spread:getComputedStyle(el.querySelector('.spread-hairs')).opacity==='1'
+    };
+  },tool);
+  assert.equal(geometry.visible,1);
+  assert.ok(Math.hypot(x-geometry.x,y-geometry.y)<1,JSON.stringify({tool,x,y,geometry}));
+  assert.equal(geometry.writing,contact);
+  if(tool==='brush')assert.equal(geometry.spread,contact);
+  return geometry.width;
+}
 async function stroke(page,n=24){
   const r=await bounds(page);
   const move=(u,v)=>page.mouse.move(r.left+r.width*u,r.top+r.height*v);
@@ -94,6 +111,23 @@ await test(async page=>{
   const blank=await fingerprint(page);assert.notEqual(blank,initial);
   await controls('#undo');assert.equal(await fingerprint(page),initial);
   await controls('#redo');assert.equal(await fingerprint(page),blank);
+  const surface=await bounds(page);
+  const mx=Math.round(surface.left+surface.width*.52),my=Math.round(surface.top+surface.height*.54);
+  await click('[data-tool=nib]');await page.mouse.move(mx,my);
+  const nibWidth=await toolAt(page,'nib',mx,my);
+  await click('[data-tool=brush]');await page.mouse.move(mx,my);
+  const brushWidth=await toolAt(page,'brush',mx,my);
+  assert.ok(brushWidth>nibWidth&&nibWidth>=17);
+  await click('#plus');await page.mouse.move(mx,my);
+  assert.ok(await toolAt(page,'brush',mx,my)>brushWidth);
+  await page.mouse.down();await toolAt(page,'brush',mx,my,true);
+  await page.mouse.up();await toolAt(page,'brush',mx,my);
+  await controls('#undo');await controls('#zoom');
+  assert.equal(await fingerprint(page),blank);
+  await controls('#back');await page.mouse.move(mx,my);
+  assert.equal(await page.$eval('#cursor',el=>el.hidden),true);
+  await controls('#back-flag');
+  console.log('OK · nib and brush contact, pressure, zoom, lift and reverse');
   for(const [ink,expected] of [['kon','Silver'],['neko','Blue'],['sunset','Gold'],['haha','Green']]){
     await click('[data-ink='+ink+']');assert.equal(await read(page,'#mica-name'),expected+' · Auto');
     assert.equal(await get(page,'#shake','disabled'),null);
@@ -260,21 +294,23 @@ await test(async page=>{
   await click('#dismiss');await finishSheet(page);
   assert.equal(await get(page,'#phase','data-phase'),'dry');
   const dryOnly=await fingerprint(page);await sleep(210);assert.equal(await fingerprint(page),dryOnly);
-  // Exercise normal motion. The reduced-motion setting suppresses the old
-  // rollover lamp too, so it would mask a regression here.
-  await page.emulateMediaFeatures([{name:'prefers-reduced-motion',value:'no-preference'}]);
+  // The same particles catch light at different moments without mouse input.
+  assert.equal(await page.$('#light,#tilt'),null);
   const box=await bounds(page);
   const over=(x,y)=>page.mouse.move(box.left+box.width*x,box.top+box.height*y);
   for(const [x,y] of [[.1,.3],[.54,.49],[.94,.85]]){
-    await over(x,y);
-    assert.equal(await fingerprint(page),dryOnly,'hover must not relight a dry mica deposit');
+    await over(x,y);assert.equal(await fingerprint(page),dryOnly,'hover alone never changes the deposit');
   }
-  await click('#light');await over(.22,.16);
-  assert.equal(await fingerprint(page),dryOnly,'light mode waits for contact');
-  await page.mouse.down();await over(.23,.22);await page.mouse.up();
-  const moved=await fingerprint(page);assert.notEqual(moved,dryOnly,'explicit lamp movement');
-  await click('#light');await over(.65,.58);
-  assert.equal(await fingerprint(page),moved,'lamp keeps the chosen angle');
+  await page.emulateMediaFeatures([{name:'prefers-reduced-motion',value:'no-preference'}]);
+  const lit=await fingerprint(page);await sleep(600);
+  assert.notEqual(await fingerprint(page),lit,'mica catches light even while the mouse is still');
+  assert.equal(await get(page,'#phase','data-phase'),'dry');
+  await page.emulateMediaFeatures([{name:'prefers-reduced-motion',value:'reduce'}]);
+  assert.equal(await fingerprint(page),dryOnly,'reflection leaves the ink unchanged');
+  // Keep real-time travel and contact dynamics while comparing exact replay pixels.
+  await page.emulateMediaFeatures([{name:'prefers-reduced-motion',value:'no-preference'}]);
+  const plain=async()=>{await click('#mica');await click('[data-metal=none]');await click('#apply-mica')};
+  await plain();
   await controls('#clear');
   await click('[data-tool=brush]');await set(page,'dilute',70);
   await over(.15,.48);await page.mouse.down();
@@ -292,11 +328,11 @@ await test(async page=>{
   await controls('#undo');await controls('#redo');
   assert.equal(await fingerprint(page),flow,'wet age and absorbed water survive replay');
   await remoteFree(page);
-  console.log('OK · seven studies, continuous clock, dry stop, fixed hover light, contact lift and wet replay');
+  console.log('OK · seven studies, continuous clock, dry stop, automatic shimmer, contact lift and wet replay');
 
   // Dwell is tested with the wet film still moving. Once the user dries
   // the stroke, an extra undo returns to the wet stage before the contact.
-  await controls('#clear');await click('#one');await click('[data-ink=kon]');
+  await controls('#clear');await click('#one');await click('[data-ink=kon]');await plain();
   await click('[data-tool=brush]');await set(page,'size',43);
   await set(page,'flow',61);await set(page,'dilute',21);
   assert.equal(await get(page,'#phase','data-phase'),'dry');
@@ -363,7 +399,7 @@ await test(async page=>{
   await controls('#clear');await click('[data-tool=drop]');await set(page,'size',52);
   const at=(x,y)=>page.mouse.click(box.left+box.width*x,box.top+box.height*y);
   await over(.28,.6);await ready(page);
-  await page.waitForSelector('#cursor.pipette:not([hidden]) svg',{visible:true});
+  await page.waitForSelector('#cursor.pipette:not([hidden]) svg:first-child',{visible:true});
   await page.evaluate(()=>{
     const art=document.querySelector('#art'),phase=document.querySelector('#phase');
     window.dropTimes=[];
@@ -537,7 +573,7 @@ await test(async page=>{
   for(const [width,height] of [[320,568],[375,667],[390,844],[430,932],[661,890],[688,890],[768,1024],[844,390],[1024,768],[1031,720],[1280,720],[1440,900]]){
     await page.setViewport({width,height,isMobile:true,hasTouch:true,deviceScaleFactor:1});await ready(page);
     const failures=await page.evaluate(()=>{
-      const active=['#ink-tests','#help','#clear','#save','#art','#undo','#redo','#studies','#speed','#light','#focus','#tilt','#plus','#minus','[data-tool=nib]','[data-tool=water]'];
+      const active=['#ink-tests','#help','#clear','#save','#art','#undo','#redo','#studies','#speed','#focus','#plus','#minus','[data-tool=nib]','[data-tool=water]'];
       const errs=[];
       for(const sel of active){
         const el=document.querySelector(sel),r=el.getBoundingClientRect();
@@ -558,13 +594,15 @@ await test(async page=>{
 // Open a draft from the previous version. The old clock had stopped over
 // wet ink. Preserve the unmodified first stroke and match only new marks.
 await test(async page=>{
+  await page.emulateMediaFeatures([{name:'prefers-reduced-motion',value:'reduce'}]);
   const fill={recipe:[{id:'kon',parts:1}],powder:'original',amount:1};
   const old={
     settings:{fill,solid:'kon',blend:[...fill.recipe,{id:'yama',parts:1}],
       sizes:{nib:48,brush:42,drop:63,water:70},tool:'brush',nib:2,flow:100,dilute:21,
       speed:1,ruling:2,light:[-.34,.36],paused:true},
     page:{plate:'blank',sample:fill,second:'yama',paper:0,commands:[
-      {fill,marks:[[340,450,45,0,.93,1,.79,1,0,0,12,34,.21]]}
+      {fill,marks:[[340,450,45,0,.93,1,.79,1,0,0,12,34,.21]]},
+      {wait:2,speed:1,x:.6,y:-.4}
     ]}
   };
   const init=await page.evaluateOnNewDocument((id,data)=>localStorage.setItem(id,JSON.stringify(data)),key,old);
@@ -577,7 +615,10 @@ await test(async page=>{
   await page.click('#art');await finishSheet(page);
   await page.waitForFunction(k=>JSON.parse(localStorage.getItem(k)).page.commands.at(-1)==='dry',{},key);
   const data=await page.evaluate(k=>JSON.parse(localStorage.getItem(k)),key);
-  assert.ok(!('paused' in data.settings));assert.equal(data.settings.sizes.nib,50);
+  assert.ok(!('paused' in data.settings)&&!('light' in data.settings));assert.equal(data.settings.sizes.nib,50);
+  assert.deepEqual(data.page.commands[1],old.page.commands[1],'replay keeps previously recorded forces');
+  const ticks=data.page.commands.slice(2).filter(c=>c.wait);
+  assert.ok(ticks.length&&ticks.every(t=>!('x' in t)&&!('y' in t)),'new ticks record only time');
   assert.ok(!('nib' in data.settings),'legacy controls are reduced to one width');
   const passes=data.page.commands.filter(c=>c.marks);
   assert.deepEqual(passes[0],old.page.commands[0]);

@@ -19,6 +19,7 @@ Open **Ink tests** in the header, or find it under **Studies** or **Guide**. The
 
 ### Width and drying
 
+- The tip of the fountain pen or brush points to the start of the stroke. The brush hairs pick up the chosen ink colour and spread on contact. Both tools follow the selected width and zoom.
 - Select **Fountain pen**. Move the **Width** slider to change the tip and its response to pressure. The readout shows the closest grade and the nominal diameter in paper pixels. Select a mark for its preset width. You can keep moving between the marks.
 - Draw the same loop several times, slowing on the downstroke and lifting quickly. A nib delivers less water than a brush, so the centre stays closer in colour to the edge. A fine tip leaves a thin, continuous line. The broad tip responds to direction. Flex opens further under pressure. A stylus can also change the angle of contact through tilt.
 - The simulation keeps running as you draw or browse the ink library. Choose **Normal** to watch the fibres slowly take up ink and the edge deepen in colour. **Fast dry** is the starting setting for a new installation. Choose **Instant dry** to dry wet ink in place immediately. It stays selected and dries new strokes about an eighth of a second after you lift. Undo restores the previous speed and wet sheet after a manual finish. Each subsequent stroke and its automatic finish count as one edit.
@@ -34,11 +35,11 @@ Open **Ink tests** in the header, or find it under **Studies** or **Guide**. The
 - **Water** · Compare the same brush stroke with 0%, 35%, 70% and 90% water. Dilute strokes wet slightly more of the surrounding fibres and stay damp longer. Ink delivery ends when you lift the brush. The parts you painted first start settling first.
 - **Layers** · Set Kon-peki to 64% water. Make one, two and four passes on three separate lines. The layers hold more liquid. The outline settles after a small expansion while the colours keep mixing inside it.
 - **Dropper** · Aim with the small ring. A drop falls from the tip of the pipette. The shadow disappears on impact and the wet fibres catch the light. Hold to dispense another drop about every 0.68 seconds. Moving the pointer sets the next target. Flight time stays the same at every drying speed. Reduced motion places one drop at a time without the fall.
-- **Studies → Wet on wet** · Choose a second ink, then drag the water tool across the boundary. Select **Tilt paper** and drag on the sheet. Gravity affects the wet areas.
+- **Studies → Wet on wet** · Choose a second ink, then drag the water tool across the boundary. Watch the two colours mix along the wet path.
 - **Mix** · Select an ingredient to replace it. Adjust the proportions of two or three inks. **Compare mixes** puts a premix, wet layers and dry layers on one sheet. **Recipes** contains three lilac mixtures from Mountain of Ink.
-- **Shimmer** · Auto keeps the shimmer of the bottled ink, chooses a matching colour for plain inks and updates the choice when a mixture changes. Select **As bottled**, pick one of four metals or choose **None**. Changes apply to the next stroke. Choose **Shake** if the flakes have settled.
+- **Shimmer** · Auto keeps the shimmer of the bottled ink, chooses a matching colour for plain inks and updates the choice when a mixture changes. Select **As bottled**, pick one of four metals or choose **None**. Changes apply to the next stroke. Choose **Shake** if the flakes have settled. Individual flakes catch the light at different times. Reduced motion and PNG export keep the reflections still.
 - **Paper** · Write with Kon-peki, choose **Show back** and switch between Tomoe River, Rhodia Nº 18 and Wow Office Works. The same strokes replay on different fibres. A soft shadow is visible through thin paper. When ink reaches the reverse, sharper spots retain the colour of the dye. The comparison keeps the visible side and zoom.
-- **Light** · The light stays fixed while drawing. Select **Move light** and drag over the paper to find reflections in the wet fibres and shimmer.
+- **Dots** · Choose Dots under Paper to see blue-grey points at a spacing of 24 paper pixels.
 
 ### Save and navigate
 
@@ -77,7 +78,7 @@ npm run offline
 ```sh
 npm run test:gpu
 node tests/run.mjs wash
-node tests/run.mjs paper pen-paper edges dynamics layers spread writing viewer
+node tests/run.mjs paper pen-paper edges dynamics layers spread writing shimmer viewer
 INK_SHOTS="$PWD/dist" node tests/run.mjs paper pen-paper dynamics spread
 node tests/run.mjs pooling motion expression dilution
 node tests/run.mjs fallback
@@ -91,6 +92,7 @@ INK_ARTIFACT="$PWD/dist/Chromatography.html" node tests/fallback.mjs
 - `spread` measures the coloured width over eight seconds at three speeds on two screen sizes and checks the dry gaps between fine lines. `wash` compares free water, dye and absorbed moisture at four dilutions.
 - `writing` compares dry line profiles for the five nib grades and a brush on both grids. It also checks how much pen ink remains after a wet brush moves through it.
 - `layers` measures the water, dye, shimmer and wet area after up to six passes and checks that flakes stay in place as the light moves. `edges` samples the centre and both margins of a brush stroke.
+- `shimmer` checks dot contrast at three sizes and verifies that moving reflections stay on the same mica particles. It also checks plain ink and the reverse of the sheet.
 - `dynamics` checks transport, the change in edge colour and the water film after a drop lands. With `INK_SHOTS` set to an existing directory, `dynamics` and `spread` save `Ink-drops.png` and `Ink-timing.png` there.
 - `pooling`, `motion`, `expression` and `dilution` each render a ten-second recording and a PNG. They compare dwell times, drying and drops, nibs and layered shimmer, and four water ratios respectively.
 - `viewer` checks all 27 plates and six recordings, off-screen loading, pointer and keyboard controls, touch gestures, return to the same drawing and ten screen sizes. Run `INK_ARTIFACT="$PWD/dist/Chromatography.html" node tests/viewer.mjs` for the offline edition.
@@ -104,12 +106,12 @@ The browser runner opens a temporary loopback port and closes it on completion. 
 - `src/catalog.ts`, `src/inkLabels.ts` and `src/mix.ts` contain material profiles, display labels, mixing references and optical density calculations.
 - `src/writing.ts` keeps the separate pen colours, copy paper estimates and writing sources. The studio and field notes share these links.
 - `src/testSheets.ts` orders the test plates and recordings in `docs/plates/`. Run `node scripts/test-strip.mjs` with FFmpeg after changing images or their order. The hosted viewer loads the thumbnail strip and selected media on demand. The portable build embeds them directly, sharing the existing studio film. The high-resolution Manyo Haha plate replaces the smaller copy in the viewer.
-- `src/brush.ts` and `src/drop.ts` model contact, dwell, flight and impact. `src/studies.ts` draws the sample sheets.
+- `src/pointers.ts` draws the nib and brush. `src/brush.ts` and `src/drop.ts` model contact, dwell, flight and impact. `src/studies.ts` draws the sample sheets.
 - `src/engine.ts` and `src/shaders/` handle the transport of water and colour, absorption, sheen and shimmer.
 - `src/pad.ts` records and replays actions and time steps when changing the paper or undoing an action.
 - `src/main.ts` and `src/desk.ts` handle the studio, input, performance and local storage.
 
-Earlier drawings with a separate nib and width retain the selected grade and use the nearest available width within that grade for new strokes. Recorded marks keep their original inputs. The player reads older 12-value marks using their original water and dye quantities, 13-value marks with dilution, 15-value drops with impact spread and 16-value brush marks with pickup and direction. Replaying them with a revised paper or transport model can change the rendered appearance.
+Earlier drawings with a separate nib and width retain the selected grade and use the nearest available width within that grade for new strokes. Recorded marks keep their original inputs, including any forces from earlier versions. New sheets rest flat. The player reads older 12-value marks using their original water and dye quantities, 13-value marks with dilution, 15-value drops with impact spread and 16-value brush marks with pickup and direction. Replaying them with a revised paper or transport model can change the rendered appearance.
 
 The studio interprets ink reviews for display. It cannot establish the chemical compatibility of real inks or their suitability for a pen.
 

@@ -91,7 +91,7 @@ await test(async page=>{
         const times=[.125,.25,.5,1,2,3,4,5,8];
         let tick=0;
         const frames=times.map(t=>{
-          while(tick<t*HZ){pad.move(speed,0,0);tick++}
+          while(tick<t*HZ){pad.move(speed);tick++}
           const values=profile();
           if(g&&columns.includes(t)){
             const x=200+columns.indexOf(t)*236,y=207+trials.length*188;

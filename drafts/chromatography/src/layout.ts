@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only · © 2026 AIB Inc.
 import {icon, pipette, symbol, toolIcon, type Icon} from './icons.ts';
 import {inks} from './catalog.ts';
+import {brushPointer,fountainPointer} from './pointers.ts';
 import {tools,nibs,nibNames, type Tool} from './brush.ts';
 import type {Plate} from './studies.ts';
 import {drying} from './drying.ts';
@@ -70,7 +71,7 @@ export function layout(){
       <div id="leaf">
         <canvas id="art" tabindex="0" aria-label="Paper. Press or drag to draw. Use the arrow keys to move and hold Enter to draw."></canvas>
         <div id="cursor" aria-hidden="true" hidden>
-          ${pipette}
+          ${pipette}${fountainPointer}${brushPointer}
         </div>
         <div id="page-status" hidden>Redrawing the sheet…</div>
         <button id="back-flag" hidden>Back of sheet · Return to front</button>
@@ -86,8 +87,7 @@ export function layout(){
         ${tools.map((t,i)=>`<button data-tool="${t}" title="${names[t]} (${i+1})" aria-label="${names[t]}">${toolIcon(t)}<span>${names[t]}</span></button>`).join('')}
       </div>
       <div class="cluster look">
-        ${button('light','Move light','sun')}${button('tilt','Tilt paper','tilt')}
-        <i class="divider"></i>${button('focus','Hide tools (F)','focus')}
+        ${button('focus','Hide tools (F)','focus')}
       </div>
     </div>
   </section>

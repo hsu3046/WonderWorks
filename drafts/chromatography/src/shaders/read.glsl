@@ -1,6 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 in vec2 vUv;
-out vec4 color;
+layout(location=0) out vec4 color;
+#ifdef FACETS
+// Store the strongest visible platelet per pixel in the second, 8-bit target.
+layout(location=1) out vec4 facetData;
+#endif
 uniform sampler2D uWater,uSlow,uFast,uDry,uPaper,uGlint,uMica,uTraits,uFringe,uPores,uOrigin,uInside;
 uniform vec2 uGrid,uSize,uLight;
 uniform vec3 uStock,uView;
@@ -99,7 +103,17 @@ vec3 flakes(vec2 p, float pixel, vec4 weights, float wet, float coverage, vec2 l
         vec3 metal=sampleMetal<c.x?gold:sampleMetal<c.x+c.y?silver:sampleMetal<1.-c.w?blue:green;
         float shineEdge=clamp(.5+(.37*q.x-.18*q.y)/rad,0.,1.);
         vec3 spark=metal*(.60+.19*shineEdge+.49*glow)+(.21+.28*shineEdge)*glow;
-        col=mix(col,spark,mask*smoothstep(chance-.032,chance+.032,count)*(.46+.52*glow));
+        float flake=mask*smoothstep(chance-.032,chance+.032,count);
+        col=mix(col,spark,flake*(.46+.52*glow));
+#ifdef FACETS
+        // The seeds belong to the actual cell, never to a screen pixel or a
+        // frame. Metal, size and edge coverage survive in the emission mask.
+        float weight=flake*(i==0?.48:i==1?.89:1.)*(.78+.22*size);
+        if(weight>facetData.a){
+            float tone=sampleMetal<c.x?0.:sampleMetal<c.x+c.y?.333:sampleMetal<1.-c.w?.667:1.;
+            facetData=vec4(cut,plate,tone,weight);
+        }
+#endif
     }
     return col;
 }
@@ -132,6 +146,9 @@ vec3 reverseSide(vec2 q,vec3 sheet,vec4 bed,vec4 buried){
     return mix(back,sheet*(.048+.952*stain),strength);
 }
 void main(){
+#ifdef FACETS
+    facetData=vec4(0.);
+#endif
     vec2 uv=(vUv-.5)*uView.z+uView.xy;
     if(uBack)uv.x=1.-uv.x;
     vec2 p=uv*uSize;
@@ -146,10 +163,12 @@ void main(){
     vec3 paper=uStock*(illumination+tooth+bed.b*.027);
     if(uRuling!=0){
         vec2 c=abs(mod(p+vec2(12.,6.),24.)-12.);
-        float m=1.-smoothstep(.48,1.29,length(c));
+        // Keep the same centre and pitch. Give a dot enough coverage to
+        // survive a subpixel centre on smaller sheets and a darker core.
+        float m=1.-smoothstep(.61,1.40,length(c)/max(1.,.80*pixel));
         if(uRuling==2)m=1.-smoothstep(.035,.7,min(c.x,c.y));
         if(uRuling==3)m=1.-smoothstep(.02,.83,c.y);
-        paper=mix(paper,vec3(.28,.43,.49),m*(uRuling==1?.24:.13));
+        paper=mix(paper,vec3(.28,.43,.49),m*(uRuling==1?.39:.13));
     }
     // The paper texture and the capillary flow share the same coordinate system.
     // Reconstruct sub-cell fibres at the display and export resolutions.

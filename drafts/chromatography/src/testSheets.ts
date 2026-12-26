@@ -15,7 +15,7 @@ export const testSheets:readonly TestSheet[]=[
   {group:'Comparisons',file:'Paper-and-ink.jpg',title:'Ink on six papers',detail:'Brush, drop and pen',
     caption:'Each row repeats the same marks on a different paper. The last column shows the back of the medium nib stroke.'},
   {group:'Comparisons',file:'Ink-expression.jpg',title:'Nib width and shimmer',detail:'EF to Flex · Kon-peki',seconds:10,
-    caption:'Compare pressure on the left with speed and direction on the right. Below, silver flakes build up over one, two and four passes.'},
+    caption:'Compare pressure on the left with speed and direction on the right. Below, silver flakes build up over one, two and four passes. Watch them catch the light as the ink dries.'},
   {group:'Comparisons',file:'Water-ratios.jpg',title:'Water ratios',detail:'0%, 35%, 70% and 90%',seconds:10,
     caption:'The brush and dropper travel down the page from pure ink to a very dilute wash. Look just beyond each coloured edge for damp paper.'},
   {group:'Comparisons',file:'Ink-pooling.jpg',title:'A pause in the stroke',detail:'Brush contact · Kon-peki',seconds:10,

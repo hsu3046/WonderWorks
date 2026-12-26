@@ -46,7 +46,7 @@ await record('Ink-motion',async()=>{
   const rule=y=>{g.fillStyle='#bcc5be';g.fillRect(60,y,1080,1)};
   const ease=x=>x<=0?0:x>=1?1:x*x*(3-2*x);
   window.paint=n=>{
-    if(n>0)for(const {pad,speed} of rows)pad.move(speed,0,0);
+    if(n>0)for(const {pad,speed} of rows)pad.move(speed);
     const drops=[];
     for(const {start,drop,ink} of events)if(n>=start&&!drop.complete){
       const dose=drop.take(n/HZ);

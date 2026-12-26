@@ -88,9 +88,8 @@ h1{font:italic 500 31px/.98 var(--roman);letter-spacing:-1.2px;color:#172b29}
 #leaf:before{content:"";position:absolute;inset:1px 0 -2px 0;transform:rotate(-.22deg);background:linear-gradient(145deg,#fffefa,#edece7);box-shadow:0 .5px 2px #5147363d;z-index:-1}
 #art{width:100%;height:100%;position:absolute;inset:0;display:block;touch-action:none;cursor:crosshair}
 #art:focus-visible{outline:2px solid #536e69;outline-offset:3px}
-#art[data-mode=pan],#art[data-mode=tilt]{cursor:grab}
+#art[data-mode=pan]{cursor:grab}
 #art.grabbing{cursor:grabbing}
-#art[data-mode=light]{cursor:move}
 #leaf:has(#back-flag:not([hidden])) #art{cursor:default}
 #back-flag,#key,#page-status,#notice{
   color:#faf8f1;background:#1e3331ed;padding:8px 16px;position:absolute;
@@ -105,8 +104,23 @@ h1{font:italic 500 31px/.98 var(--roman);letter-spacing:-1.2px;color:#172b29}
 #cursor svg{display:none}
 #cursor.pipette{border:0;box-shadow:none}
 #cursor.pipette:before{content:"";position:absolute;width:13px;height:13px;top:50%;left:50%;transform:translate(-50%,-50%);border:1px solid #18393098;box-shadow:0 0 0 1px #ffffff9c;border-radius:50%}
-#cursor.pipette svg{display:block;position:absolute;left:50%;bottom:calc(50% + var(--height));height:clamp(56px,8.5vh,80px);transform:translateX(-50%) rotate(24deg);transform-origin:center bottom;filter:drop-shadow(1px 3px 2px #162e283d)}
+#cursor.pipette svg:first-child{display:block;position:absolute;left:50%;bottom:calc(50% + var(--height));height:clamp(56px,8.5vh,80px);transform:translateX(-50%) rotate(24deg);transform-origin:center bottom;filter:drop-shadow(1px 3px 2px #162e283d)}
 #cursor:after{content:'';position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:3px;height:3px;background:#133032;border-radius:50%;box-shadow:0 0 0 1px #fff8}
+#cursor:is([data-pointer=brush],[data-pointer=nib]){border:none;box-shadow:none;min-width:0;width:0;height:0}
+#cursor:is([data-pointer=brush],[data-pointer=nib]):after{display:none}
+#cursor[data-pointer=brush] .brush-pointer,#cursor[data-pointer=nib] .nib-pointer{
+  position:absolute;display:block;left:0;bottom:0;overflow:visible;transform-origin:center bottom;
+  width:var(--breadth);height:var(--length);transform:translateX(-50%) rotate(var(--angle)) scaleY(calc(1 - var(--pressure)*var(--give)));
+  filter:drop-shadow(-1px 3px 2px #35220d40);
+}
+#cursor .brush-pointer{--angle:34deg;--give:.21}
+#cursor .nib-pointer{--angle:28deg;--give:.047}
+#cursor .spread-hairs,#cursor.writing .fine-hairs{opacity:0}
+#cursor.writing .spread-hairs{opacity:1}
+@media(prefers-reduced-motion:no-preference){
+  #cursor .spread-hairs,#cursor .fine-hairs{transition:opacity 70ms}
+  #cursor .brush-pointer,#cursor .nib-pointer{transition:transform 85ms ease-out}
+}
 #zoom{width:53px;font-size:12px;font-variant-numeric:tabular-nums}
 #pan{margin-left:2px}
 .look{justify-content:flex-end}
@@ -116,7 +130,7 @@ h1{font:italic 500 31px/.98 var(--roman);letter-spacing:-1.2px;color:#172b29}
 .tools button svg{width:34px;height:34px;flex:none}
 #scene[data-mode=paint] .tools button[aria-pressed=true],.cluster button[aria-pressed=true]{background:#d9e6de;color:#124e48;box-shadow:0 0 0 1px #b8cdc1 inset}
 #scene.focused{grid-template-columns:1fr;grid-template-rows:1fr}
-.focused .top,.focused #desk,.focused .board-top,.focused .zoom,.focused .tools,.focused .look>:not(#focus){display:none}
+.focused .top,.focused #desk,.focused .board-top,.focused .zoom,.focused .tools{display:none}
 .focused .board{grid-template-rows:1fr;padding:14px}
 .focused .board-bottom{position:absolute;right:15px;bottom:12px}
 .focused #focus{background:#f9f9f3ed;box-shadow:0 1px 6px #2d2d1d21}
@@ -364,7 +378,7 @@ dt{color:#525952} dd{text-align:right;font-weight:600}
   .board{padding:0 14px}
 }
 @media(max-width:660px) and (min-height:531px){
-  .head-actions .divider,.head-actions #help span,.head-actions #clear span,#phase span,.tools button span,.look .divider,#studies>span{display:none}
+  .head-actions .divider,.head-actions #help span,.head-actions #clear span,#phase span,.tools button span,#studies>span{display:none}
   .head-actions .action{min-width:35px;padding:0 6px}
   .head-actions #save{padding:0 11px;gap:5px;min-height:34px}
   #studies{gap:4px;min-width:0;margin:0;max-width:calc(100vw - 260px)}
@@ -377,7 +391,6 @@ dt{color:#525952} dd{text-align:right;font-weight:600}
   .tools button{padding:0 4px;width:40px}
   .tools button svg{width:32px;height:32px}
   .board-bottom button{min-width:31px}
-  .zoom,.look{flex:none}
   #pan{display:none;margin:0}
   .zoom:has(#pan:enabled) #pan{display:flex}
   .zoom:has(#pan:enabled) #zoom{display:none}
