@@ -3,6 +3,7 @@
 import {readFileSync,writeFileSync} from 'node:fs';
 import {join,resolve} from 'node:path';
 import {inks,papers,reviewURL} from '../src/catalog.ts';
+import {writingSamples} from '../src/writing.ts';
 import {describe,flakeName,shade,sheen,copyNote} from '../src/inkLabels.ts';
 const root=resolve(import.meta.dirname,'..');
 const data=(file,type='jpeg')=>'data:image/'+type+';base64,'+readFileSync(join(root,file)).toString('base64');
@@ -33,6 +34,7 @@ function figure(name,title,note=''){
   return `<figure><button class="plate" type="button" aria-label="Enlarge ${esc(title.replace(/<[^>]*>/g,''))}"><img loading="lazy" width="1200" height="900" alt="${esc(title.replace(/<[^>]*>/g,''))}" src="${data('docs/plates/'+name+'.jpg')}"></button><figcaption>${title}<small>${note}</small></figcaption></figure>`;
 }
 function card(ink,k){
+  const links=writingSamples(ink.id).map(([title,url])=>`<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(title)} ↗</a>`).join(' · ');
   const row=Math.floor(k/6),col=k%6;
   const mica=ink.mica?flakeName[ink.mica[0]]+' shimmer':'';
   const properties=[describe[ink.kind],ink.split?'Colour separation':'',mica].filter(Boolean).join(' · ');
@@ -40,7 +42,7 @@ function card(ink,k){
   return `<article data-index="${esc(ink.ko)}"><div class="swatch" style="background-position:${col*20}% ${row*100/6}%"></div>
     <div class="maker">${String(k+1).padStart(2,'0')} · ${esc(ink.maker)}</div>
     <h3>${slug(ink.review,ink.name)}</h3><div class="props">${properties}</div>
-    <dl>${show.map(([key,v])=>`<dt>${key}</dt><dd>${v}</dd>`).join('')}</dl><small>${esc(copyNote(ink))}</small></article>`;
+    <dl>${show.map(([key,v])=>`<dt>${key}</dt><dd>${v}</dd>`).join('')}</dl><small>${esc(copyNote(ink))}${links?' '+links:''}</small></article>`;
 }
 const h=(n,id,title)=>`<h2 id="${id}"><i>${n}</i> ${title}</h2>`;
 const html=String.raw`<!doctype html>
@@ -82,6 +84,7 @@ dialog{background:#fffefb;color:var(--ink);border:0;max-width:95vw;max-height:94
 ${paras(3)[0]}${paras(3)[1]}
 <div class="grid pair">${figure('TomoeBack','Tomoe River · Back','A faint outline shows through the thin sheet.')}${figure('OfficeBack','Wow Office Works · Back','Dark colour penetrates the absorbent fibres.')}</div>
 <div class="grid pair">${figure('Paper-and-ink','Six papers under the same light','Emerald of Chivor, Manyo Haha and Kon-peki. Select the image for a closer look.')}<div>${paras(3)[2]}${paras(3)[5]}</div></div>
+<div class="grid pair">${figure('Writing-on-paper','Writing on three papers','Compare the front and back of each line. Enlarge the image to see the individual marks.')}<div>${paras(3)[6]}${paras(3)[7]}</div></div>
 <details><summary>Compare the six paper settings</summary>${table(3)}${paras(3)[3]}</details></section>
 <section>${h('02','wet','What changes with water and light?')}
 <div class="grid pair">${figure('Sailor',slug('sailor-haha','Sailor Manyo Haha'),'Green appears along a wash of pale blue and violet.')}${figure('Dyes','Emerald of Chivor × Yama-budo','The two colours meet on a sheet already damp with water.')}</div>

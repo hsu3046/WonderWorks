@@ -123,14 +123,14 @@ await test(async page=>{
       // Isolate formulation from position, volume and nib shape. Redraw an
       // identical drop over the very same fibres, including a premixed ink.
       const control={};
-      for(const id of ['kelp','black','kon','blood','kiwa','salix','blend']){
+      for(const id of ['kelp','black','kon','blood','kiwa','salix','chivor','copper','sands','lustre','blend']){
         const ink=id==='blend'?formula([...single('blood'),...single('kiwa')]):formula(single(id));
         p.clear();
         p.deposit({ink,marks:[spot(944,450)]});
         tick(64);p.dry();
         const amount=total(944,450);
         const origin=sample(p.pores[p.front],1,944,450);
-        control[id]={depth:readSpot(944,450),copy:sum(origin,2)/amount,expected:ink.paper[1]};
+        control[id]={depth:readSpot(944,450),copy:sum(origin,2)/amount,expected:ink.paper[2]};
       }
       p.stock(papers[0]);p.clear();p.back=false;
       const cleared=sum(inner(944,450));

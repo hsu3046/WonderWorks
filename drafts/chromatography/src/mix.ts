@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only · © 2026 AIB Inc.
-import { bottles, type Mica, type Ink, type CopyRating } from './catalog.ts';
+import { bottles, type Mica, type Ink } from './catalog.ts';
+import {nibDensity,response} from './writing.ts';
 
 export type RGB = [number, number, number];
 export type Four = [number, number, number, number];
@@ -16,12 +17,14 @@ export const trials: Recipe[] = [
 export interface Formula {
   od: RGB;
   fast: RGB;
+  penOD: RGB;
+  penFast: RGB;
   /** Edge optical depth plus the actual dual-shader fraction. */
   fringe: Four;
   sheen: Four;
   mica: Four;
   traits: Four;
-  paper:[feather:number,penetration:number];
+  paper:[feather:number,penetration:number,officePenetration:number];
   flow: number;
   seconds: number;
 }
@@ -33,10 +36,6 @@ export const density = (hex:string) => rgb(hex).map(v=>-Math.log(Math.max(.005,v
 export const tint = (od: RGB, load=1) => '#' + od.map(v=>Math.round(Math.exp(-v*load)*255).toString(16).padStart(2,'0')).join('');
 export const sum = (recipe: Recipe) => recipe.reduce((t,p)=>t+p.parts,0);
 const flows = {dry:.69, light:.84, regular:1, estimate:1, slightlyWet:1.055, wet:1.14, veryWet:1.31};
-// Relative responses on an open sheet. Downweight reports on a different
-// stock, especially 32 lb. The substrate still decides whether a path opens.
-const fringeRisk:Record<CopyRating,number>={none:.18,trace:.41,broad:.68,some:.87,all:1.06,broadHeavy:1.12,heavy:1.28,unrated:.8};
-const bleedRisk:Record<CopyRating,number>={none:.29,trace:.61,broad:.91,some:1.02,all:1.32,broadHeavy:1.18,heavy:1.32,unrated:.8};
 const hold = {low:.07,medium:.53,high:.976};
 const zero = (): Four => [0,0,0,0];
 const reflectance = [0,.33,.53,.83,1.23,2.12];
@@ -92,16 +91,18 @@ export function formula(recipe: Recipe, powder: Powder='original', amount=1): Fo
   const total=sum(recipe);
   if(!(total>0)||!Number.isFinite(total)) throw new Error('Empty ink well');
   const od: RGB=[0,0,0], fast: RGB=[0,0,0], sheen=zero(), split=zero(), mica=zero(), traits=zero();
-  let seconds=0, flow=0, feather=0, penetration=0;
+  const penOD:RGB=[0,0,0],penFast:RGB=[0,0,0];
+  let seconds=0, flow=0, feather=0, penetration=0, office=0;
   for(const {id,parts} of recipe) {
     const ink: Ink|undefined=bottles.get(id);
     if(!ink || parts<0)throw new Error('Unknown ink or invalid ratio');
     const w=parts/total;
     flow+=flows[ink.flow]*w;
-    const [weight,edge,back]=ink.copy??[24,'unrated','unrated'];
-    const influence=weight===32?.5:weight===24?.82:.89;
-    feather+=w*(.8+influence*(fringeRisk[edge]-.8));
-    penetration+=w*(.8+influence*(bleedRisk[back]-.8));
+    const [lateral,depth,onOffice]=response(ink);
+    feather+=w*lateral;
+    penetration+=w*depth;
+    office+=w*onOffice;
+    const nib=nibDensity[id];
     seconds+=ink.dry*w;
     // Amounts, including the ingredients of the finish, stay additive on paper.
     traits[0]+=w*hold[ink.resistance];
@@ -117,7 +118,13 @@ export function formula(recipe: Recipe, powder: Powder='original', amount=1): Fo
       // A concentrated edge can have a different absorption balance without
       // being a multi-shading ink. Pigments keep the original proportions.
       const mobile=ink.split?fringe[c]*.5:.54*primary[c]+.31*(fringe[c]-primary[c]);
-      fast[c]+=w*Math.min(primary[c]*.96,mobile);
+      const soluble=Math.min(primary[c]*.96,mobile);
+      fast[c]+=w*soluble;
+      // Combine each ink's pen response before mixing. Applying a single
+      // tint to a finished blend would also colour the other ingredients.
+      const writing=w*(nib?.[c]??1);
+      penOD[c]+=writing*primary[c];
+      penFast[c]+=writing*soluble;
       split[c]+=w*fringe[c];
       sheen[c]+=glow*spec[c];
     }
@@ -127,7 +134,10 @@ export function formula(recipe: Recipe, powder: Powder='original', amount=1): Fo
   }
   const initial=od.slice();
   lilacFit(recipe,od);
-  for(let c=0;c<3;c++)fast[c]*=initial[c]>0?od[c]/initial[c]:0;
+  for(let c=0;c<3;c++){
+    const fit=initial[c]>0?od[c]/initial[c]:0;
+    fast[c]*=fit;penOD[c]*=fit;penFast[c]*=fit;
+  }
   if(powder==='auto'){
     if(recipe.length>1||!mica.some(Boolean)){
       mica.fill(0);
@@ -138,7 +148,7 @@ export function formula(recipe: Recipe, powder: Powder='original', amount=1): Fo
     if(powder!=='none')mica[powders.indexOf(powder)]=1;
   }
   for(let c=0;c<4;c++)mica[c]*=amount;
-  return {od,fast,fringe:split,sheen,mica,traits,paper:[feather,penetration],flow,seconds};
+  return {od,fast,penOD,penFast,fringe:split,sheen,mica,traits,paper:[feather,penetration,office],flow,seconds};
 }
 export function validRecipe(value: unknown): value is Recipe {
   return Array.isArray(value)&&value.length>0&&value.length<=3&&value.every((p:unknown)=>{

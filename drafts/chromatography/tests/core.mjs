@@ -3,6 +3,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {bottles,inks,papers,quick,reviewURL} from '../src/catalog.ts';
 import {formula,powders,rgb,single,sum,tint,trials,validRecipe} from '../src/mix.ts';
+import {nibDensity,comparisons,writingSamples} from '../src/writing.ts';
 import {Stroke,tip,nibs,nibStop,penAt,penStep,legacyPenPosition} from '../src/brush.ts';
 import {Drop,flight} from '../src/drop.ts';
 import {layers,plates} from '../src/studies.ts';
@@ -40,6 +41,35 @@ test('Paper response follows the deposited ink and keeps unmatched observations 
   assert.ok(response('kon')[1]>response('kiwa')[1]&&response('blood')[1]>response('kon')[1]);
   const combo=formula([{id:'blood',parts:2},{id:'kiwa',parts:1}],'gold',1.4).paper;
   combo.forEach((v,i)=>close(v,(2*response('blood')[i]+response('kiwa')[i])/3));
+});
+test('Written colour follows each ink without changing brush colour, flow or mobile fraction',()=>{
+  assert.equal(Object.keys(nibDensity).length,8);
+  const paired=['chivor','copper','lustre','sands'];
+  assert.deepEqual(papers.map(p=>!!p.officeStudy),[false,false,false,false,false,true]);
+  for(const {id,hex,copy} of inks){
+    const ink=formula(single(id));
+    const links=writingSamples(id);
+    assert.equal(!!comparisons[id],!copy);
+    assert.equal(!!links.length,!!nibDensity[id]);
+    for(const [title,url] of links)assert.ok(title&&new URL(url).protocol==='https:');
+    assert.equal(ink.paper[2]!==ink.paper[1],paired.includes(id));
+    for(let i=0;i<3;i++){
+      const factor=nibDensity[id]?.[i]??1;
+      close(Math.exp(-ink.od[i]),rgb(hex)[i]);
+      close(ink.penOD[i],ink.od[i]*factor);
+      close(ink.penFast[i],ink.fast[i]*factor);
+      assert.ok(ink.penFast[i]>=0&&ink.penFast[i]<=ink.penOD[i]);
+    }
+  }
+  const a=formula(single('chivor')),b=formula(single('nitrogen'));
+  const blend=formula([{id:'chivor',parts:3},{id:'nitrogen',parts:1}]);
+  for(const key of ['penOD','penFast','od','fast','paper']){
+    blend[key].forEach((v,i)=>close(v,(3*a[key][i]+b[key][i])/4));
+  }
+  close(blend.flow,(3*a.flow+b.flow)/4);
+  close(blend.seconds,(3*a.seconds+b.seconds)/4);
+  close(b.paper[1],.8);
+  assert.ok(formula(single('fire')).paper[0]>b.paper[0]);
 });
 test('Absorption is additive, normalized by parts, and independent of entry order',()=>{
   for(let i=0;i<inks.length;i++)for(let j=i+1;j<inks.length;j++){

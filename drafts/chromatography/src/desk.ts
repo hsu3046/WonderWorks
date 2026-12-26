@@ -7,6 +7,7 @@ import {drying,type DryingRate} from './drying.ts';
 import {formula,powders,single,sum,tint,trials,type Powder,type Recipe} from './mix.ts';
 import {bottle,mixOf,range,record,validFill,validPage,type Fill,type Page} from './pad.ts';
 import {plates,type Plate} from './studies.ts';
+import {writingSamples} from './writing.ts';
 import {describe,flakeName,shade,sheen,copyNote} from './inkLabels.ts';
 
 const autoMetal=(recipe:Recipe)=>powders[formula(recipe,'auto').mica.findIndex(Boolean)];
@@ -14,7 +15,8 @@ const initialSizes={nib:nibStop(2),brush:42,drop:63,water:70};
 const bookFilters=['All','Shading','Colour separation','Sheen','Shimmer','Pigment','Iron gall','Water resistant','Wet flow','Dry flow'];
 const properties=(i:Ink)=>[true,i.shade>=2,!!i.split,!!i.sheen,!!i.mica,i.kind==='pigment',i.kind==='gall',i.resistance==='high',
   i.flow==='wet'||i.flow==='veryWet',i.flow==='dry'||i.flow==='light'];
-const anchor=(slug:string,name:string)=>`<a href="${reviewURL(slug)}" target="_blank" rel="noopener noreferrer">${name}${icon('link',13)}</a>`;
+const sampleLink=(name:string,url:string)=>`<a href="${url}" target="_blank" rel="noopener noreferrer">${name}${icon('link',13)}</a>`;
+const anchor=(slug:string,name:string)=>sampleLink(name,reviewURL(slug));
 const cardTitle=(ink:Ink)=>`<small>${ink.maker}</small><b>${ink.name}</b>`;
 const tags=(ink:Ink)=>[
   ...(ink.kind!=='dye'?[describe[ink.kind]]:[]), ink.split?'Colour separation':ink.shade>=2?'Shading':'',
@@ -331,10 +333,11 @@ export class Desk {
       '162':'Grey and violet emerge from pale green. The drying range covers all the inks in Ink Studio Set 15.',
       fire:'The reviewer described the drying time as average. The studio uses 30 seconds as an estimate. This ink appears in the third lilac recipe.'
     };
+    const sources=[anchor(ink.review,'Read the review'),...writingSamples(ink.id).map(([title,url])=>sampleLink(title,url))];
     this.show(ink.name,`<div class="detail-mark">${swatch(ink.id)}${swatch(ink.id,true)}</div>
       <div class="origin">${ink.maker}</div><dl>${props.map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>
       <p>${note[ink.id]??(ink.split?'Wet one side of a stroke. Watch a second colour gather at the edge as the dyes travel through the paper.':ink.mica?'Shimmer settles in the bottle over time. Shake it, then try a broad nib.':ink.sheen?'Move the light across a dark pool to see a second colour reflected from its surface.':'Lay down a thin stroke, then go over part of it again to bring out the shading.')}</p>
-      <p class="muted">${copyNote(ink)} Nib, paper and ink load affect drying. ${anchor(ink.review,'Read the review')}</p>
+      <p class="muted">${copyNote(ink)} Nib, paper and ink load affect drying. ${sources.join(' · ')}</p>
       <div class="bar">${back?'<button id="list-back">Library</button>':''}<button class="primary" id="apply-ink">${choose?'Use this ink':'See writing samples'}</button></div>`,'small-dialog');
     if(back)on('list-back',back);
     on('apply-ink',()=>{this.close();if(choose)choose(ink.id);else this.use.sheet('swab')});

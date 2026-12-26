@@ -97,6 +97,8 @@ export interface Paper {
   reflect: number;
   bleed: number;
   ghost: number;
+  /** Same inks and nibs photographed on this specific 20 lb stock. */
+  officeStudy?:true;
   /** How readily colour enters the sheet. Independent of lateral wicking. */
   uptake: number;
   /** Fixed formation pattern, local fibre scale, lay and unevenness of the sheet. */
@@ -123,6 +125,6 @@ export const papers: Paper[] = [
     uptake:.235, grain:{seed:159,length:.81,angle:.37,variation:.98},
     note:'Wheat straw copy paper. Clean edges and some sheen in wet strokes.',review:'copy-paper-conundrum'},
   {name:'Wow Office Works', label:'20 lb', hex:'f0f1ed', tooth:.96, wick:.96, retention:.16, reflect:.025, bleed:.91, ghost:.25,
-    uptake:.91, grain:{seed:228,length:1.5,angle:-1.08,variation:1.32},
+    officeStudy:true, uptake:.91, grain:{seed:228,length:1.5,angle:-1.08,variation:1.32},
     note:'Absorbs quickly. Dye follows the fibres and can reach the back.',review:'copy-paper-conundrum'},
 ];

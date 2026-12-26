@@ -10,8 +10,8 @@ const server=await createServer({cacheDir,server:{hmr:false,watch:null,host:'127
 try{
   await server.listen(0);
   process.env.INK_ORIGIN='http://127.0.0.1:'+server.httpServer.address().port+'/';
-  for(const suite of process.argv.length>2?process.argv.slice(2):['physics','paper','wash','edges','writing','dynamics','layers','spread','interface']){
-    if(!['physics','paper','wash','edges','writing','dynamics','layers','spread','interface','atlas','film','expression','dilution','pooling','motion','proof','fallback'].includes(suite))throw Error('Unknown suite '+suite);
+  for(const suite of process.argv.length>2?process.argv.slice(2):['physics','paper','pen-paper','wash','edges','writing','dynamics','layers','spread','interface']){
+    if(!['physics','paper','pen-paper','wash','edges','writing','dynamics','layers','spread','interface','atlas','film','expression','dilution','pooling','motion','proof','fallback'].includes(suite))throw Error('Unknown suite '+suite);
     await import('./'+suite+'.mjs');
   }
 }finally{await server.close();await rm(cacheDir,{recursive:true,force:true})}

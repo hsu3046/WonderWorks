@@ -68,8 +68,8 @@ npm run offline
 ```sh
 npm run test:gpu
 node tests/run.mjs wash
-node tests/run.mjs paper edges dynamics layers spread writing
-INK_SHOTS="$PWD/dist" node tests/run.mjs paper dynamics spread
+node tests/run.mjs paper pen-paper edges dynamics layers spread writing
+INK_SHOTS="$PWD/dist" node tests/run.mjs paper pen-paper dynamics spread
 node tests/run.mjs pooling motion expression dilution
 node tests/run.mjs fallback
 node tests/notes.mjs
@@ -78,6 +78,7 @@ INK_ARTIFACT="$PWD/dist/Chromatography.html" node tests/fallback.mjs
 ```
 
 - `paper` samples surface and embedded colour on six sheets, compares several inks and a blend over the same fibres, then checks both sides and exact replay on both grids. With `INK_SHOTS` set, it writes `Paper-and-ink.png`.
+- `pen-paper` renders eight ink and nib combinations on both sides of three papers. It compares the first four rows with twelve review samples on both grids. With `INK_SHOTS` set, it writes `Writing-on-paper.png`. See [the sampling method and limitations](docs/INK.md#reproducible-checks).
 - `spread` measures the coloured width over eight seconds at three speeds on two screen sizes and checks the dry gaps between fine lines. `wash` compares free water, dye and absorbed moisture at four dilutions.
 - `writing` compares dry line profiles for the five nib grades and a brush on both grids. It also checks how much pen ink remains after a wet brush moves through it.
 - `layers` measures the water, dye, shimmer and wet area after up to six passes and checks that flakes stay in place as the light moves. `edges` samples the centre and both margins of a brush stroke.
@@ -91,6 +92,7 @@ The browser runner opens a temporary loopback port and closes it on completion. 
 
 - [Field notes and model](docs/INK.md) · [Sources and credits](SOURCE_NOTICE.md) · [GNU GPL v3](LICENSE)
 - `src/catalog.ts`, `src/inkLabels.ts` and `src/mix.ts` contain material profiles, display labels, mixing references and optical density calculations.
+- `src/writing.ts` keeps the separate pen colours, copy paper estimates and writing sources. The studio and field notes share these links.
 - `src/brush.ts` and `src/drop.ts` model contact, dwell, flight and impact. `src/studies.ts` draws the sample sheets.
 - `src/engine.ts` and `src/shaders/` handle the transport of water and colour, absorption, sheen and shimmer.
 - `src/pad.ts` records and replays actions and time steps when changing the paper or undoing an action.

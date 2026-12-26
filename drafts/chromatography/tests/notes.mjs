@@ -21,9 +21,13 @@ await test(async page=>{
       atlas:[img.width,img.height],visible:cards.length,urls:new Set(cards.map(el=>el.querySelector('a').href)).size,
       assets:performance.getEntriesByType('resource').filter(r=>/^(https?|file):/.test(r.name)).length};
   });
-  assert.deepEqual(result,{figures:20,rows:[7,5],atlas:[2160,1050],visible:42,urls:42,assets:0});
-  assert.equal(await page.$$eval('article small',items=>items.filter(item=>item.textContent.includes('lb copy paper')).length),38);
-  assert.equal(await page.$$eval('article small',items=>items.filter(item=>item.textContent.includes('estimates how')).length),4);
+  assert.deepEqual(result,{figures:21,rows:[7,5],atlas:[2160,1050],visible:42,urls:42,assets:0});
+  assert.equal(await page.$$eval('article small',items=>items.filter(item=>/^The (set )?review found .* lb copy paper/.test(item.textContent)).length),38);
+  assert.equal(await page.$$eval('article small a',items=>items.length),9);
+  assert.equal(await page.$$eval('article small a',items=>items.filter(a=>a.href.endsWith('/copy-paper-conundrum')).length),4);
+  assert.equal(await page.$$eval('article small a',items=>items.every(a=>a.protocol==='https:'&&a.target==='_blank'&&a.relList.contains('noopener'))),true);
+  await page.$eval('img[alt="Writing on three papers"]',el=>el.scrollIntoView({block:'center'}));
+  await snap('writing-comparison');
   await page.$eval('img[alt*="Six papers under"]',el=>el.scrollIntoView({block:'center'}));
   await snap('paper-comparison');
   await page.evaluate(()=>scrollTo(0,0));
@@ -52,5 +56,5 @@ await test(async page=>{
   await page.setJavaScriptEnabled(false);await page.reload();
   assert.equal(await page.$$eval('article',list=>list.length),42);
   assert.ok(await page.evaluate(()=>{scrollTo(0,document.body.scrollHeight);return scrollY>innerHeight}));
-  console.log('OK · offline field notes, 20 figures, 42 unique reviews, 2 tables, search, mobile and no-script reading');
+  console.log('OK · offline field notes, 21 figures, 42 unique reviews, 2 tables, search, mobile and no-script reading');
 });

@@ -2,6 +2,7 @@
 // Shared by the live ink library and the offline field notes.
 import type {Flow,Kind,Resistance,CopyRating,Ink} from './catalog.ts';
 import type {Powder} from './mix.ts';
+import {comparisons} from './writing.ts';
 
 export const flakeName:Record<Powder,string>={
   auto:'Auto',original:'As bottled',none:'None',gold:'Gold',silver:'Silver',blue:'Blue',green:'Green'
@@ -27,7 +28,7 @@ function finding(grade:CopyRating,effect:'feathering'|'bleed-through'){
   }
 }
 export function copyNote(ink:Ink){
-  if(!ink.copy)return 'The studio estimates how this ink behaves on copy paper.';
+  if(!ink.copy)return comparisons[ink.id]?.note??'The studio estimates how this ink behaves on copy paper.';
   const [lb,edge,back]=ink.copy;
   const subject=ink.id==='123'||ink.id==='162'?'The set review':'The review';
   const report=[finding(edge,'feathering'),finding(back,'bleed-through')].filter(Boolean).join(' and ');

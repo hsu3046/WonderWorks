@@ -114,6 +114,20 @@ await test(async page=>{
   await click('#one');
   await click('#all');
   assert.equal(await page.$$eval('#book [data-id]',list=>list.length),42);
+  for(const [id,host,note] of [
+    ['chivor','mountainofink.com','Flex on three papers'],
+    ['nitrogen','www.reddit.com','shows only the front'],
+    ['fire','janinescribbles.com','weight was not reported'],
+    ['caffe','www.lepleindencre.com','copy paper are estimates'],
+    ['autumn','bystalowka.wordpress.com','75 g/m² Staples'],
+  ]){
+    await click('[data-detail='+id+']');
+    assert.ok((await read(page,'#dialog')).includes(note));
+    const links=await page.$$eval('#dialog a',items=>items.map(a=>[a.hostname,a.target,a.rel]));
+    assert.equal(links.length,id==='autumn'?3:2);
+    assert.deepEqual(links[1],[host,'_blank','noopener noreferrer']);
+    await click('#list-back');
+  }
   await set(page,'find','ÉMERAld');assert.equal(await read(page,'#count'),'1 / 42');
   await set(page,'find','Not an ink');assert.equal(await read(page,'#count'),'0 / 42');
   await set(page,'find','하하');await click('[data-detail=haha]');

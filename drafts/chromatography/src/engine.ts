@@ -36,8 +36,13 @@ const field = (width:number,height:number,count:number) => new WebGLRenderTarget
   depthBuffer:false, stencilBuffer:false, generateMipmaps:false,
 });
 const texture = () => ({value:null as null|Texture});
-const attributes=['mark','load','motion','odSlow','odFast','glint','powder','composition','fringe'];
-const batchBuffer=()=>new InstancedBufferAttribute(new Float32Array(capacity*4),4).setUsage(DynamicDrawUsage);
+// Geometry and water vary within a stroke. The formula stays constant for
+// a whole impression, even when the study includes both nib and brush marks.
+const attributes=['mark','load','motion','dilution'];
+const batchBuffer=(name:string)=>{
+  const size=name==='dilution'?1:4;
+  return new InstancedBufferAttribute(new Float32Array(capacity*size),size).setUsage(DynamicDrawUsage);
+};
 
 /** Shared face values conserve water and dissolved ink, including at a receding front. */
 export class Press {
@@ -106,6 +111,10 @@ export class Press {
       uGlint:texture(),uMica:texture(),uTraits:texture(),uFringe:texture(),
       uPaper:{value:this.tooth.texture},uFlux:{value:this.flux.textures[0]},uDyeFlux:{value:this.flux.textures[1]},
       uGrain:{value:new Vector4()},uUptake:{value:0},uResponse:{value:new Vector2()},
+      uWashSlow:{value:new Vector4()},uWashFast:{value:new Vector3()},
+      uPenSlow:{value:new Vector4()},uPenFast:{value:new Vector3()},
+      uSheenDose:{value:new Vector4()},uPowderDose:{value:new Vector4()},
+      uComposition:{value:new Vector4()},uEdgeDose:{value:new Vector4()},
       uRetention:{value:1},uWick:{value:0},uTooth:{value:0},uReflect:{value:0},uBleed:{value:0},uGhost:{value:0},
       uStock:{value:new Vector3()},uView:{value:new Vector3(.5,.5,1)},uLight:{value:new Vector2(-.34,.36)},
       uRuling:{value:0},uBack:{value:false},uBlot:{value:false},uDt:{value:0},uFlowStep:{value:1},uTilt:{value:new Vector2()},
@@ -273,9 +282,18 @@ export class Press {
     if(start<marks.length)this.stamp(start?marks.slice(start):marks,ink);
   }
   private stamp(marks:Dab[],ink:Formula){
-    const {od,fast,sheen,mica,traits}=ink;
-    this.uniforms.uResponse.value.set(...ink.paper);
-    const [location,load,impulse,a,b,spec,flakes,mat,split]=this.stamps;
+    const {od,fast,penOD,penFast,seconds}=ink;
+    const u=this.uniforms;
+    u.uResponse.value.set(ink.paper[0],ink.paper[this.sheet?.officeStudy?2:1]);
+    u.uWashSlow.value.set(od[0]-fast[0],od[1]-fast[1],od[2]-fast[2],seconds);
+    u.uPenSlow.value.set(penOD[0]-penFast[0],penOD[1]-penFast[1],penOD[2]-penFast[2],seconds);
+    u.uWashFast.value.fromArray(fast);
+    u.uPenFast.value.fromArray(penFast);
+    u.uSheenDose.value.fromArray(ink.sheen);
+    u.uPowderDose.value.fromArray(ink.mica);
+    u.uComposition.value.fromArray(ink.traits);
+    u.uEdgeDose.value.fromArray(ink.fringe);
+    const [location,load,impulse,dilution]=this.stamps;
     const renderer=this.renderer;
     for(let start=0;start<marks.length;start+=capacity){
       const count=Math.min(marks.length-start,capacity);
@@ -287,13 +305,10 @@ export class Press {
         const impact=dab.length===15;
         load.setXYZW(i,dye,water,aspect,impact?6:shape);
         impulse.setXYZW(i,impact?dab[13]:vx,impact?dab[14]:vy,seed,hairs);
-        a.setXYZW(i,od[0]-fast[0],od[1]-fast[1],od[2]-fast[2],ink.seconds);
-        const clear=dab[12]??(shape===3||dye===0?1:0);
-        b.setXYZW(i,fast[0],fast[1],fast[2],clear);
-        spec.setXYZW(i,...sheen);flakes.setXYZW(i,...mica);mat.setXYZW(i,...traits);split.setXYZW(i,...ink.fringe);
+        dilution.setX(i,dab[12]??(shape===3||dye===0?1:0));
       }
       for(const attr of this.stamps){
-        attr.clearUpdateRanges();attr.addUpdateRange(0,count*4);attr.needsUpdate=true;
+        attr.clearUpdateRanges();attr.addUpdateRange(0,count*attr.itemSize);attr.needsUpdate=true;
       }
       this.geometry.instanceCount=count;
       this.mesh.material=this.inkBrush;

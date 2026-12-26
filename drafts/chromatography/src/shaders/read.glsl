@@ -119,9 +119,15 @@ vec3 reverseSide(vec2 q,vec3 sheet,vec4 bed,vec4 buried){
     vec3 back=sheet*(1.-shadow*(.49*uGhost*opacity));
     // A breakthrough occurs first in thin spots. The latent dose is the
     // dye actually held inside the sheet, independent of sheen and mica.
-    float path=clamp(.96-.85*uBleed-.42*bed.b-.32*bed.g-.21*bed.r,.052,1.32);
-    float opened=smoothstep(path*.69,path*1.25+.054,buried.a);
-    float strength=opened*min(.96,2.5*uBleed+.16*uUptake);
+    if(buried.a<.0001)return back;
+    // Some dye can stay inside the mat without reaching the far face.
+    // Open sheets accept a larger interior load, but have more connected
+    // paths. In a thin line only locally saturated bundles break through.
+    float connected=smoothstep(.015,.10,uBleed);
+    float capacity=mix(.76,.23,connected)+.22*uUptake;
+    float local=buried.a*clamp(1.+.44*bed.r+.33*bed.g+.45*bed.b,.53,1.54);
+    float opened=smoothstep(.78*capacity,1.21*capacity,local);
+    float strength=opened*min(.97,.08+1.97*sqrt(uBleed));
     vec3 stain=exp(-buried.rgb*(1.04+.51*bed.g+.39*bed.r));
     return mix(back,sheet*(.048+.952*stain),strength);
 }

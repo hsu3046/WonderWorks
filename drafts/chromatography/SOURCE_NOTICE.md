@@ -8,6 +8,8 @@ The simulation, input paths, user interface, procedural paper, chip atlas and re
 
 The ink and paper names identify the materials reviewed by Kelli McCown at [Mountain of Ink](https://mountainofink.com/). The studio uses condensed observations and independently chosen display coefficients. The three lilac mixtures refer to the proportions in [Adventures in Ink Mixing](https://mountainofink.com/blog/ink-mixing). The [research notes](docs/INK.md) link to the individual reviews and distinguish observations, fitted colours and assumptions. Product names and trademarks remain the property of their owners. This experiment makes no claim of endorsement or physical compatibility.
 
+The first four writing comparisons use the pens and paper pairings in [The Copy Paper Conundrum](https://mountainofink.com/blog/copy-paper-conundrum). The other four draw on [Janine Scribbles](https://janinescribbles.com/2017/03/03/robert-oster-signature-fire-ice/), [LizEF](https://www.reddit.com/r/fountainpens/comments/1ftol6c/), [By Stalówka](https://bystalowka.wordpress.com/2018/02/02/diamine-autumn-oak/), [Pen 138](https://pen138.blogspot.com/2015/02/ink-review-diamine-autumn-oak.html), [Le Plein d’Encre](https://www.lepleindencre.com/robert-oster-signature-caffe-crema/) and [Mountain of Ink](https://mountainofink.com/blog/robert-oster-caffe-crema). These sources inform the colour and paper settings. The writing paths are original.
+
 DrawME by AIB Inc. informed the separation of water, suspended material and bound stain. The original WebGL 2 implementation here computes face transfers on a grid. DrawME's Swift and Metal files and its reference materials are not redistributed.
 
 ## Software
