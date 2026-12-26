@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <script id="file-entry">
+    // A local browser cannot import the Vite entry or fetch its assets.
+    if (location.protocol === 'file:') {
+      const root = location.pathname.endsWith('/dist/index.html') ? '../' : './';
+      // Stop parsing before the browser tries to fetch the web modules.
+      window.stop();
+      location.replace(root + 'exports/AIB-Post.html' + location.search + location.hash);
+    }
+  </script>
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#1f292b">
+  <meta name="description" content="구슬 네 알과 작은 우편 열차가 전하는 2027년 새해 카드. 달리는 구슬을 따라가며 원하는 각도에서 연쇄 장치를 살펴보세요.">
+  <link rel="icon" type="image/svg+xml" href="./post.svg">
+  <title>AIB POST · 구슬 우체국</title>
+</head>
+<body>
+  <main id="scene" aria-label="구슬 우체국">
+    <div id="stage"></div>
+    <div id="loading" role="status">
+      <img src="./post.svg" width="60" height="60" alt="">
+      <b>AIB POST</b>
+      <span id="loadText">작업실 문을 여는 중</span>
+    </div>
+    <div id="interface" hidden>
+      <header>
+        <div class="mark"><img src="./post.svg" width="38" height="38" alt=""><h1>AIB POST</h1></div>
+        <div class="row">
+          <button id="trace" aria-pressed="false" aria-label="충돌 관찰" title="충돌 관찰 (T)"><span data-symbol="trace"></span><span class="viewName">충돌 관찰</span></button>
+          <button id="music" data-symbol="music" aria-pressed="true" aria-label="배경음악 끄기" title="배경음악 끄기 (B)" hidden></button>
+          <button id="sound" data-symbol="mute" aria-label="소리 켜기" title="소리 켜기 (M)"></button>
+          <button id="loop" data-symbol="loop" aria-label="반복 재생" aria-pressed="false" title="반복 재생 (L)"></button>
+          <button id="guide" data-symbol="help" aria-label="장면과 조작법" aria-haspopup="dialog" title="장면과 조작법 (?)"></button>
+        </div>
+      </header>
+      <aside id="inspection" aria-label="충돌 탐색" hidden>
+        <button id="beforeHit" data-symbol="left" aria-label="이전 충돌" title="이전 충돌 ([)"></button>
+        <button id="contact" title="표시한 충돌 순간으로 이동">
+          <span id="impactName"></span><span id="impactData"></span>
+        </button>
+        <button id="afterHit" data-symbol="right" aria-label="다음 충돌" title="다음 충돌 (])"></button>
+      </aside>
+      <span id="reticle" aria-hidden="true" hidden></span>
+      <button id="holdView" title="이 시점에서 재생 (V)" hidden><span data-symbol="play"></span>이 시점에서 재생</button>
+      <aside id="hint" hidden>드래그로 회전 · 휠로 확대 · 두 번 눌러 초점 이동</aside>
+      <section id="transport" aria-label="재생 조작">
+        <div class="row meta">
+          <button id="chapter" aria-label="장면 선택" aria-haspopup="dialog"><span id="number"></span><span id="name"></span><span data-symbol="chevron"></span></button>
+          <output id="time" aria-live="off"></output>
+        </div>
+        <div id="strip">
+          <div class="line"><div id="elapsed"></div><div id="marks"></div></div>
+          <input type="range" min="0" max="46000" step="1" value="0" id="progress" aria-label="재생 위치">
+          <span id="tooltip" hidden></span>
+        </div>
+        <div class="row foot">
+          <div class="row">
+            <button id="reset" data-symbol="reset" aria-label="처음부터 재생" title="처음부터 재생 (R)"></button>
+            <button id="prev" data-symbol="prev" aria-label="이전 장면" title="이전 장면 (Shift + ←)"></button>
+            <button id="play" data-symbol="pause" aria-label="일시정지" title="일시정지 (Space)"></button>
+            <button id="next" data-symbol="next" aria-label="다음 장면" title="다음 장면 (Shift + →)"></button>
+            <button id="speed" title="재생 속도 바꾸기 (S)">자동 속도</button>
+          </div>
+          <div class="row views">
+            <button id="wide" aria-label="전체 보기" title="전체 보기 (O)"><span data-symbol="overview"></span><span class="viewName">전체 보기</span></button>
+            <button id="follow" aria-label="구슬 추적" aria-pressed="true" title="구슬 추적 (F)"><span data-symbol="focus"></span><span class="viewName">구슬 추적</span></button>
+            <button id="full" data-symbol="full" aria-label="전체 화면" title="전체 화면"></button>
+          </div>
+        </div>
+      </section>
+    </div>
+    <dialog id="guideSheet" aria-labelledby="guideTitle">
+      <form method="dialog"><button id="close" data-symbol="close" aria-label="닫기"></button></form>
+      <h2 id="guideTitle">구슬 우체국</h2>
+      <p>연필 위에서 출발한 구슬이 새해 카드를 배달합니다. 재생 중에 화면을 드래그해 원하는 각도로 구슬을 따라가 보세요.</p>
+      <div id="chapters"></div>
+      <h3>조작법</h3>
+      <dl>
+        <dt>화면 누르기 · Space</dt><dd>멈추고 다시 재생</dd>
+        <dt>드래그 · 휠 · 핀치</dt><dd>구슬을 따라가며 회전과 확대</dd>
+        <dt>오른쪽 드래그 · 두 손가락</dt><dd>밀어서 추적을 풀고 시점 이동</dd>
+        <dt>두 번 누르기</dt><dd>선택한 물체에 초점 맞추기</dd>
+        <dt>← → · Shift + ← →</dt><dd>시간 이동 · 장면 이동</dd>
+        <dt>V · 쉼표 · 마침표</dt><dd>시점 고정 재생 · 한 칸씩 이전과 다음</dd>
+        <dt>M · B</dt><dd>전체 소리 · 배경음악</dd>
+        <dt>L · S · H</dt><dd>반복 · 재생 속도 · 버튼 숨기기</dd>
+        <dt>T · [ · ]</dt><dd>충돌 관찰 · 이전 충돌 · 다음 충돌</dd>
+        <dt>O · F · R</dt><dd>전체 보기 · 자동 구도 복귀 · 처음부터</dd>
+      </dl>
+      <p class="note">재생 중에 V를 누르면 그 자리에 카메라를 두고 장치를 지켜볼 수 있습니다. 오른쪽 아래의 조준선 버튼이나 F로 자동 구도에 돌아옵니다. 멈춰서 구도를 잡았다면 ‘이 시점에서 재생’을 누르세요.</p>
+      <p class="note">자동 속도에서는 짧은 충돌을 천천히 보여 줍니다. 1×는 실제 경과 시간입니다.</p>
+      <p class="note">충돌 관찰에서 시간은 실제 장치 기준입니다. 구슬과 열차의 위치가 0.04초 간격으로 표시됩니다. 주황색은 지나온 길, 흰색은 앞으로 갈 길입니다. 위쪽 화살표나 충돌 이름을 누르면 해당 시각에 멈춥니다. 접근 속도는 부딪히기 직전 두 표면이 서로를 향해 움직이는 속도입니다.</p>
+      <p class="note">스피커를 누르면 구슬 소리와 함께 〈Marble Express〉가 흐릅니다. 음표 버튼을 누르면 효과음만 남습니다.</p>
+      <footer>© 2026 AIB Inc. · <a href="https://www.aib.vote/" target="_blank" rel="noreferrer">www.aib.vote</a> · GPL v3</footer>
+    </dialog>
+  </main>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>
