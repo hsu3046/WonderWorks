@@ -7,6 +7,7 @@ import {notices} from '../projects/gallery/scripts/notices.mjs';
 import {exercise,guidePath,skillPath} from '../projects/gallery/src/workshop.ts';
 import {escapeHTML} from '../projects/gallery/src/render.ts';
 import {projects,sourceFolder,sourceURL} from '../projects/gallery/src/catalog.ts';
+import {touchHints} from '../projects/gallery/src/locales/touch.ts';
 import {guidesPath,homePath,languages,locales,translate,untranslated} from '../projects/gallery/src/locale.ts';
 const root=resolve(import.meta.dirname,'../projects/gallery/dist'),html=await readFile(resolve(root,'index.html'),'utf8');
 // Lock the public order independently of the catalog so a merge cannot silently drop a work.
@@ -215,6 +216,15 @@ for (const p of projects) for (const v of p.variants) {
  if(['harbor','skyglider'].includes(v.id))
    assert.doesNotMatch(guide, /id="ww-description"/, v.path);
  else assert.match(guide, /id="ww-description">[^<]{1,150}<\/p>/, v.path);
+ const touch=touchHints[v.id];
+ if(touch){
+   assert.ok(guide.includes('id="ww-description"'),v.path);
+   for(const lang of languages){
+     const hint=touch[lang];
+     assert.ok(hint.trim()&&page.includes(JSON.stringify(hint)),v.id+' touch help in '+lang);
+     assert.doesNotMatch(hint,/WASD|Spacebar|arrow keys|키보드|스페이스바|マウス|キーボード/i);
+   }
+ }
  assert.doesNotMatch(guide, /<dl>|<dt>/, v.path);
  assert.ok(guide.includes('id="ww-actions"') && guide.includes('id="ww-content"'), v.path);
  assert.doesNotMatch(guide, /href="\/#project-|ww-tech|Watch recorded preview/, v.path);

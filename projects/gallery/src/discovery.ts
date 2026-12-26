@@ -3,6 +3,7 @@ import type { Work as Project, Variant } from './catalog.ts';
 import { projects as published, sourceURL } from './catalog.ts';
 import { exercise, guidePath, skillPath, workshopIndex, workshopPage } from './workshop.ts';
 import {flatten} from './tags.ts';
+import {touchHints} from './locales/touch.ts';
 import { escapeHTML as escape } from './render.ts';
 import { guidesPath, homePath, languages, locales, openGraph, put, translate, type Language } from './locale.ts';
 import dates from './dates.json' with { type: 'json' };
@@ -144,6 +145,11 @@ if(lang==='en'||Object.hasOwn(all,lang)) {
   }
 }
 const words=Object.hasOwn(all,lang)?all[lang]:null;
+const gestures=${JSON.stringify(touchHints[variant.id] ?? null).replaceAll('<', '\\u003c')};
+if(gestures && matchMedia('(pointer: coarse)').matches) {
+  if(words)words.text['#ww-description']=gestures[lang];
+  else document.getElementById('ww-description').textContent=gestures.en;
+}
 if(!words)return;
 document.getElementById('ww-signature').lang=lang;
 const each=(list,change)=>{for(const key in list)for(const node of document.querySelectorAll(key)){node.lang=lang;change(node,list[key])}};
