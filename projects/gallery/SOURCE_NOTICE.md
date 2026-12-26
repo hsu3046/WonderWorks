@@ -14,7 +14,7 @@ Original gallery code © 2026 [AIB Inc.](https://www.aib.vote), [GPL-3.0-only](.
 
 ## Music and sound
 
-The scores in [shared/music](../shared/music) for Aquarium, Silver Current, A Bubble’s Journey, Cathedral Pendulums and Tidelight Harbor, the two local `score.mp3` files for The Abduction and The Train That Came Back Empty, `theme.mp3` for Flying Squirrel and `session.mp3` for Seaside Skate were generated with ElevenLabs Music v2.5 via Higgsfield. AIB synthesized the Aquarium bubble loop. Generated recordings are separate media subject to the applicable service terms. The code license does not extend to them.
+The scores in [shared/music](../shared/music) for Aquarium, Silver Current, A Bubble’s Journey, Cathedral Pendulums and Tidelight Harbor, the two local `score.mp3` files for The Abduction and The Train That Came Back Empty, `theme.mp3` for Flying Squirrel, `session.mp3` for Seaside Skate and `siege.mp3` for Zombie Ward were generated with ElevenLabs Music v2.5 via Higgsfield. AIB synthesized the Aquarium bubble loop. Generated recordings are separate media subject to the applicable service terms. The code license does not extend to them.
 
 Four works also play recorded sound effects. [Seaside Skate](../november/commerce-globe/SOURCE_NOTICE.md#sound-effects) lists its own. The others are:
 

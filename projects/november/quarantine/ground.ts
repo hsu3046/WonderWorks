@@ -3,6 +3,13 @@ import * as T from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
 import { material, random, tex } from '../shared/studio';
 
+/** Where water lies, for the mirror and for the damp rim of the floor around it. `p` is (x, −z). */
+export const puddles = `
+  float grain(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+  float noise(vec2 p){vec2 a=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+    return mix(mix(grain(a),grain(a+vec2(1,0)),f.x),mix(grain(a+vec2(0,1)),grain(a+1.),f.x),f.y);}
+  float wetness(vec2 p){return noise(p*vec2(1.2,.54))*.58 + noise(p*3.6)*.26 + noise(p*14.)*.16;}`;
+
 export function surface(color: string, grit: number, seed: number, lines = false) {
   const rng = random(seed);
   const texture = tex(512, 512, (ctx) => {
@@ -59,10 +66,7 @@ export function wetFloor(
     .replace(
       'varying vec4 vUv;',
       `varying vec4 vUv; varying vec2 floorPoint;
-      uniform float rippleClock, waveSize;
-      float grain(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
-      float noise(vec2 p){vec2 a=floor(p),f=fract(p);f=f*f*(3.-2.*f);
-        return mix(mix(grain(a),grain(a+vec2(1,0)),f.x),mix(grain(a+vec2(0,1)),grain(a+1.),f.x),f.y);}`,
+      uniform float rippleClock, waveSize;${puddles}`,
     )
     .replace(
       'vec4 base = texture2DProj( tDiffuse, vUv );',
@@ -83,9 +87,9 @@ export function wetFloor(
     reflection.fragmentShader = reflection.fragmentShader.replace(
       '#include <tonemapping_fragment>',
       `
-      float wetness = noise(floorPoint*vec2(1.2,.54))*.58 + noise(floorPoint*3.6)*.26 + noise(floorPoint*14.)*.16;
-      if(wetness<.44) discard;
-      gl_FragColor.a = smoothstep(.44,.63,wetness)*.88;
+      float wet = wetness(floorPoint);
+      if(wet<.44) discard;
+      gl_FragColor.a = smoothstep(.44,.63,wet)*.88;
       #include <tonemapping_fragment>`,
     );
     return update;
