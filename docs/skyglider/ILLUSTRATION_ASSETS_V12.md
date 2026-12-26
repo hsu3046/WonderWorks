@@ -2,8 +2,8 @@
 
 Created 2026-10-03 with built-in OpenAI image generation, editing the original alpine panorama. © 2026 AIB Inc. (https://www.aib.vote), GPL-3.0-only. Transparent sky and opaque coastal land/sea; original PNGs retained. External CC0 notices unchanged.
 
-- Input: `/Users/yuhitomi/.codex/generated_images/01a0fc3e-5c40-7c43-9f5a-4a66dded1fa1/exec-098521a0-43b7-4fc9-992b-6f750296a319.png`
-- Original output: `/Users/yuhitomi/.codex/generated_images/01a0fc3e-5c40-7c43-9f5a-4a66dded1fa1/exec-1e9ff9a8-5e80-4a55-8c36-c04cc07f47aa.png`
+- Input: `exec-098521a0-43b7-4fc9-992b-6f750296a319.png`
+- Original output: `exec-1e9ff9a8-5e80-4a55-8c36-c04cc07f47aa.png`
 - Runtime: `projects/skyglider/public/assets/illustrations/alpine-coast-panorama-v2.webp`, 2172×724, 313,954 bytes; alpha-preserving `cwebp -q 88`.
 - SHA-256: `d3ca0e76c4349163a4c6053076ee4bc1dfe9535ba92f8f160808906840b01236`.
 

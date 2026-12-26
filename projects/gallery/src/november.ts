@@ -67,9 +67,10 @@ const entries: Study[] = [
     description:
       'Carve the quarter-pipes, roll over the painted mound and line up an ollie with the rails.',
     specs: [
-      ['Controls', 'Arrow keys or WASD · Space to jump · Drag to steer'],
-      ['Skating', 'Steer · Push · Brake · Ollie · Grind'],
-      ['Sound', 'Wheels, rails and the sea · Muted by default'],
+      ['Controls', 'WASD to ride · Space to ollie · J, K and L to flip · I to grab · U for a manual'],
+      ['Skating', 'Flips · Grabs · Spins · Grinds · Combos'],
+      ['Touch', 'Drag to steer · Tap to ollie · Swipe in the air for tricks'],
+      ['Sound', 'Music, wheels, rails and the sea · Starts with your first key'],
     ],
   },
   {

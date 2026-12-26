@@ -14,7 +14,15 @@ Original gallery code © 2026 [AIB Inc.](https://www.aib.vote), [GPL-3.0-only](.
 
 ## Music and sound
 
-The scores in [shared/music](../shared/music) for Aquarium, Silver Current, A Bubble’s Journey, Cathedral Pendulums and Tidelight Harbor and the two local `score.mp3` files for The Abduction and The Train That Came Back Empty were generated with ElevenLabs Music v2.5 via Higgsfield. AIB synthesized the Aquarium bubble loop. Generated recordings are separate media subject to the applicable service terms. The code license does not extend to them.
+The scores in [shared/music](../shared/music) for Aquarium, Silver Current, A Bubble’s Journey, Cathedral Pendulums and Tidelight Harbor, the two local `score.mp3` files for The Abduction and The Train That Came Back Empty, `theme.mp3` for Flying Squirrel and `session.mp3` for Seaside Skate were generated with ElevenLabs Music v2.5 via Higgsfield. AIB synthesized the Aquarium bubble loop. Generated recordings are separate media subject to the applicable service terms. The code license does not extend to them.
+
+Four works also play recorded sound effects. [Seaside Skate](../november/commerce-globe/SOURCE_NOTICE.md#sound-effects) lists its own. The others are:
+
+- Flying Squirrel, `skyglider/src/sounds/waterfall.m4a`, and Through the Seasons, `foliage/src/sounds/rain.m4a`: generated for these works with Mirelo SFX 2.0 via Higgsfield on a paid plan in December 2026. AIB Inc. cut them and made them repeat without a gap.
+- Golden Temple, `golden-temple/src/sounds/large-bell.m4a`: generated and cut in the same way.
+- Golden Temple, `golden-temple/src/sounds/wind-bell.m4a`: cut from [Bronze Bell 1](https://bigsoundbank.com/bronze-bell-1-s2703.html) on BigSoundBank, released under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Checked on 26 December 2026.
+
+The generated effects are separate recordings subject to the service terms. The code license does not extend to them. They are here to be played inside these works. Do not offer them as standalone files or use them to train AI models.
 
 For other soundtracks see [Before the Last Light Fades](../afterglow/README.md), [Under the Canopy](../canopy/README.md), [Dreaming of the Amazon](../watershed/SOURCE_NOTICE.md), [Midnight Rush over Kyoto](../kyoto/SOURCE_NOTICE.md) and [Santa’s Visit](../christmas/SOURCE_NOTICE.md). [Seeing Her Again](../november/koenji/SOURCE_NOTICE.md) uses an authorized excerpt of “Collision”. [Gyeongbokgung in 1889](../gyeongbokgung/SOURCE_NOTICE.md) includes National Gugak Center recordings under KOGL Type 1.
 

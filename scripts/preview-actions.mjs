@@ -184,11 +184,13 @@ export async function direct(id,page,wait){
    }break;
  case 'commerce-globe':
    await page.waitForFunction(()=>document.querySelector('#status').hidden);
-   for(let i=0;i<3;i++){
-     const t=i*10;
-     hold(t+.15,'ArrowUp',.7);at(t+1.2,press,'Space');hold(t+2.1,'ArrowRight',.64);
-     at(t+3.8,press,'Space');hold(t+5,'ArrowLeft',1.3);hold(t+6,'ArrowUp',.9);
-     at(t+7.4,press,'Space');hold(t+8.4,'ArrowRight',.88);
+   await hide('#ww-sound,#ww-signature,#ww-signature *,#lesson,#hint,#balance');
+   // Short turns to the right keep the lap inside the park. Each jump brings another trick.
+   hold(.1,'w',1.2);
+   for(let s=.9;s<28;s+=1.2)hold(s,'d',.42);
+   for(let s=3;s<28;s+=3)hold(s,'w',.35);
+   for(const [i,key] of ['j','k','l','i','j','l'].entries()){
+     const s=2.6+i*4;at(s,press,'Space');hold(s+.2,key,key==='i'?.6:.08);
    }break;
  case 'cocoon':
    await click('#controls button',1);
@@ -305,9 +307,10 @@ export async function direct(id,page,wait){
    select(16,'[data-view=lilies]');select(20,'[data-mood=rain]');
    select(23,'[data-view=garden]');select(26,'[data-mood=dusk]');break;
  case 'skyglider':
-   await ready();await hide('#notice');await click('#takeoff');await click('#cinema');
-   hold(3,'a',.7);hold(7,'d',1.2);hold(11,'w',1.4);hold(16,'a',1);
-   select(20,'#light');hold(23,'d',.6);select(26,'#land');break;
+   await ready();await hide('#notice,.wings,#ww-sound,#ww-signature,#ww-signature *');
+   await click('#ww-game-start');
+   hold(9,'a',.7);hold(12,'d',1.2);hold(15,'w',1);hold(17,'a',1);
+   at(20,press,'n');hold(23,'d',.6);at(25,press,'l');break;
  case 'crawler':
    await page.addStyleTag({content:'.browser-bar{opacity:.85}'});
    select(.15,'[data-count="3"]');at(.3,input,'#speed',2);

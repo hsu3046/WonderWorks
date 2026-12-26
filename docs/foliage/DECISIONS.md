@@ -4,7 +4,7 @@
 - Reference only the lower video. Preserve central tree, grass, distant forest, long shadow, leaf counters and compact controls.
 - Procedural geometry/textures allow seasons and foliage to change continuously without external asset downloads or Blender runtime. Original reference video remains outside the downloadable source.
 - Use deterministic GPU leaf trajectories, one scene renderer and shared geometry for a bounded rendering cost.
-- Sound is explicitly opt-in. Rain/thunder audio is synthesized, with no autoplay sound.
+- Sound is explicitly opt-in. Wind and thunder are synthesized and the rain is a recording, with no autoplay sound.
 - Four-season and day drift are independently controlled. Weather may be changed directly at any date.
 
 ### Mature tree and organic meadow — 2026-09-29

@@ -15,7 +15,8 @@ import {
 } from './physics.ts';
 import * as T from 'three';
 import { skidMarks, splashEffect } from './effects.ts';
-import { stance, thighLength, shinLength } from './stance.ts';
+import { ankleHeight, stance, thighLength, shinLength } from './stance.ts';
+import { mount, soleHeight } from './footing.ts';
 
 const coast = { steer: 0, push: false, brake: false };
 function simulate(b, seconds, hz = 60, controls = coast) {
@@ -137,7 +138,7 @@ test('clearing a ramp or jumping off the pier does not reset at the old boundary
   jump.buffer = 0.14;
   simulate(jump, 0.5);
   assert.ok(jump.z > halfDepth && jump.y > 0 && jump.splash === 0);
-  simulate(jump, 0.6);
+  simulate(jump, 0.8);
   assert.ok(jump.splash > 0);
 });
 
@@ -195,6 +196,7 @@ test('skid updates touch a single segment, then only its fading colour', () => {
 
 test('hips, knees and ankles stay connected throughout pushing, turning and landing', () => {
   const pose = stance(),
+    place = mount(),
     rider = level(0, -5, Math.PI / 2);
   let planted = false,
     airborne = false,
@@ -203,15 +205,21 @@ test('hips, knees and ankles stay connected throughout pushing, turning and land
     const input = { push: i < 150, steer: Math.sin(i / 100), brake: false };
     if (i === 170) rider.buffer = 0.14;
     advance(rider, input, 1 / 120);
-    const { legs } = pose(rider, input, 1 / 120);
+    const { deck } = place(rider, 1 / 120);
+    const { legs } = pose(rider, input, deck, 1 / 120);
     for (const { hip, knee, foot } of legs) {
       assert.ok(Math.abs(knee.distanceTo(hip) - thighLength) < 1e-6);
       assert.ok(Math.abs(knee.distanceTo(foot) - shinLength) < 1e-6);
     }
     const [rear, front] = legs;
-    assert.equal(front.foot.y, 0.315);
-    if (rear.foot.y < 0.31) assert.ok(rear.foot.x > 0.28);
-    if (rear.foot.y < 0.09) planted = true;
+    const standing = soleHeight + ankleHeight;
+    // The front foot never leaves the deck, and the rear one clears its edge before it drops.
+    assert.ok(front.foot.distanceTo(deck.position) < 0.5);
+    if (rider.grounded) {
+      assert.ok(Math.abs(front.foot.y - standing) < 1e-6);
+      if (rear.foot.y < standing - 0.006) assert.ok(rear.foot.x > 0.2, `${rear.foot.x}`);
+      if (rear.foot.y < ankleHeight + 0.012) planted = true;
+    }
     if (rider.jumped) airborne = true;
     if (airborne && rider.grounded) landed = true;
   }

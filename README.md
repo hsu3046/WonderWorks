@@ -1,6 +1,6 @@
 # ✳ Wonderworks
 
-[Play the collection](https://wonderworks.aib.vote) · [Collection and runtime](docs/COLLECTION.md) · [Setup](docs/SETUP.md) · [Rendering](docs/RENDERING.md) · [November and Golden Temple](docs/NOVEMBER-RENDERING.md) · [Controls](docs/CONTROLS.md) · [Recordings](docs/VIDEO-PREVIEWS.md) · [Search](docs/SEO.md) · [Release checks](docs/FULL-AUDIT-REPORT.md)
+[Play the collection](https://wonderworks.aib.vote) · [Collection and runtime](docs/COLLECTION.md) · [Setup](docs/SETUP.md) · [Rendering](docs/RENDERING.md) · [November and Golden Temple](docs/NOVEMBER-RENDERING.md) · [Controls](docs/CONTROLS.md) · [Recordings](docs/VIDEO-PREVIEWS.md) · [Sound effects](docs/SOUND-EFFECTS.md) · [Search](docs/SEO.md) · [Release checks](docs/FULL-AUDIT-REPORT.md)
 
 I believe anyone can use AI to create a masterpiece of their own. I share the code, prompts and experiments behind Wonderworks so you can follow the artists who inspired me and try your own ideas.
 

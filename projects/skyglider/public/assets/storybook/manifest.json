@@ -1,0 +1,109 @@
+[
+  {
+    "file": "local/cottage.glb",
+    "bytes": 326972,
+    "sha256": "eb59a3e6132470eab0803af9f48bd27eb51dc2d6be8ecd71002ed6dad3c99486",
+    "triangles": 4600,
+    "origin": "Higgsfield: single-object picture (Nano Banana 3), then Hyper3D Rodin Gen-2.5 Fast image to 3D",
+    "rights": "© 2026 AIB Inc. (https://www.aib.vote), GPL-3.0-only"
+  },
+  {
+    "file": "local/mushroom-house.glb",
+    "bytes": 248884,
+    "sha256": "9a8eabdab6843c8ae0d86fa48c882a779ed701aa112697b64bac5dccc504be32",
+    "triangles": 3600,
+    "origin": "Higgsfield: single-object picture (Nano Banana 3), then Hyper3D Rodin Gen-2.5 Fast image to 3D",
+    "rights": "© 2026 AIB Inc. (https://www.aib.vote), GPL-3.0-only"
+  },
+  {
+    "file": "local/treehouse.glb",
+    "bytes": 689656,
+    "sha256": "2f3a3a4fa9eba387a0f335573dc4a51c6ecba69cc4115b93a2dfdd176be3fe6a",
+    "triangles": 7197,
+    "origin": "Higgsfield: single-object picture (Nano Banana 3), then Hyper3D Rodin Gen-2.5 Fast image to 3D",
+    "rights": "© 2026 AIB Inc. (https://www.aib.vote), GPL-3.0-only"
+  },
+  {
+    "file": "local/balloon.glb",
+    "bytes": 165840,
+    "sha256": "e608dbfd5aabbfd7600cf9c5272261339530e8eaca93eba75ac16013c4ed106a",
+    "triangles": 2200,
+    "origin": "Higgsfield: single-object picture (Nano Banana 3), then Hyper3D Rodin Gen-2.5 Fast image to 3D",
+    "rights": "© 2026 AIB Inc. (https://www.aib.vote), GPL-3.0-only"
+  },
+  {
+    "file": "local/boat.glb",
+    "bytes": 141632,
+    "sha256": "abb8516e3b7f85c3b2691618014921ed938488ba279b4a04b8c5f91c5def84b3",
+    "triangles": 2200,
+    "origin": "Higgsfield: single-object picture (Nano Banana 3), then Hyper3D Rodin Gen-2.5 Fast image to 3D",
+    "rights": "© 2026 AIB Inc. (https://www.aib.vote), GPL-3.0-only"
+  },
+  {
+    "file": "local/mushrooms.glb",
+    "bytes": 86336,
+    "sha256": "ba8be8e240637f71e4a57c405ba5c346c23cef812ed9ecfa170d57512a1d8217",
+    "triangles": 1300,
+    "origin": "Higgsfield: single-object picture (Nano Banana 3), then Hyper3D Rodin Gen-2.5 Fast image to 3D",
+    "rights": "© 2026 AIB Inc. (https://www.aib.vote), GPL-3.0-only"
+  },
+  {
+    "file": "local/castle.glb",
+    "bytes": 543372,
+    "sha256": "52a61afebf4d76c1af6925cc274e62d46f6ccd155873869ba5f77a09aa246994",
+    "triangles": 9500,
+    "origin": "Higgsfield: single-object picture (Nano Banana 3), then Tripo H3.1 image to 3D",
+    "rights": "© 2026 AIB Inc. (https://www.aib.vote), GPL-3.0-only"
+  },
+  {
+    "file": "local/bridge.glb",
+    "bytes": 467628,
+    "sha256": "09cf3a9ddf4799f7320cdd17fc99219ec9a5161130cd7120c570f49e470e0cbf",
+    "triangles": 6999,
+    "origin": "Reduced and repainted from the supplied refined model listed in local/processing.json",
+    "rights": "supplied model; see ATTRIBUTION.md"
+  },
+  {
+    "file": "local/gazebo.glb",
+    "bytes": 410548,
+    "sha256": "704600bd629af4fe211830a9c1e2797bb7270facc70f95a94e8423e71556ef2f",
+    "triangles": 6999,
+    "origin": "Reduced and repainted from the supplied refined model listed in local/processing.json",
+    "rights": "supplied model; see ATTRIBUTION.md"
+  },
+  {
+    "file": "storybook/panorama-day.webp",
+    "bytes": 138100,
+    "sha256": "bfeb25e9fb7c3bc22c2e4de164f01c4066842e3f1353f87818364b981b14b7d5",
+    "origin": "Higgsfield: Nano Banana 3",
+    "rights": "© 2026 AIB Inc. (https://www.aib.vote), GPL-3.0-only"
+  },
+  {
+    "file": "storybook/panorama-night.webp",
+    "bytes": 106802,
+    "sha256": "783665db77cdc662caaa677c3c91418ec440838a769c6f0cfc8ff9281c2d2c92",
+    "origin": "Higgsfield: Nano Banana 3",
+    "rights": "© 2026 AIB Inc. (https://www.aib.vote), GPL-3.0-only"
+  },
+  {
+    "file": "storybook/wildflowers.webp",
+    "bytes": 166662,
+    "sha256": "b95b05439d180b0350e2bb37b23ef18c75aa7453eec1791df0062374c5e78fa3",
+    "origin": "Higgsfield: Nano Banana 3",
+    "rights": "© 2026 AIB Inc. (https://www.aib.vote), GPL-3.0-only"
+  },
+  {
+    "file": "storybook/bark.webp",
+    "bytes": 76568,
+    "sha256": "84a35bfe2e638b29849f446e13e1ad357885c5af367dc6f35b9331cea5d9957b",
+    "origin": "Higgsfield: Nano Banana 3",
+    "rights": "© 2026 AIB Inc. (https://www.aib.vote), GPL-3.0-only"
+  },
+  {
+    "file": "storybook/bark-normal.webp",
+    "bytes": 40080,
+    "sha256": "65a21bbfe9174e5ccd4c9580e6f0049f9014b5569c2ed0dc143b842dda1239e2",
+    "origin": "Computed from bark.webp",
+    "rights": "© 2026 AIB Inc. (https://www.aib.vote), GPL-3.0-only"
+  }
+]

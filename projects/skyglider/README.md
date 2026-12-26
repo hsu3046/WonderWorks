@@ -1,8 +1,8 @@
 # Flying Squirrel
 
-A flying-squirrel journey through an alpine fantasy valley. Original browser study inspired by the supplied `halJf1qJTKzrYRpJ.mp4` reference.
+A flying-squirrel journey through a warm storybook valley, by golden afternoon or lantern-lit dusk. Original browser study inspired by the supplied `halJf1qJTKzrYRpJ.mp4` reference.
 
-**© 2026 AIB Inc. (https://www.aib.vote) · GNU GPL v3**. Poly Haven models/textures retain CC0; user-supplied scenery has separate source rights. See [asset credits](public/assets/ATTRIBUTION.md).
+**© 2026 AIB Inc. (https://www.aib.vote) · GNU GPL v3**. The homes, castle, balloons, boats, painted sky and flowers were generated for this piece; the stream bridge and gazebos come from user-supplied models with separate source rights. See [asset credits](public/assets/ATTRIBUTION.md).
 
 ## Run
 
@@ -16,22 +16,23 @@ Open **http://127.0.0.1:4182/**. Standalone build: `npm run build`; numerical sa
 
 ## Explore
 
-- **Take flight / Space**: a 10.5-second branch approach, climb to the crown, gather and forward leap, then an 82-second guided glide; Space pauses during flight.
-- **Drag / scroll / pinch**: orbit the following camera and adjust distance.
-- **WASD / arrow keys**: walk along the departure bough or explore dry ground after landing; during flight, bank left/right and change altitude. On small touch displays, use the arrow controls.
-- **Land nearby / L**: leave the flight route and descend into the nearest suitable forest clearing. The button appears after takeoff. Landing can be paused; once on the ground, drag to look around and use **Back to the oak / R** to start another journey.
-- **R**: return to the old oak. **H**: hide/show interface. **P**: pause the whole scene.
-- Speaker button: wind that follows your speed, paw steps and waterfalls as you pass them, made in code. Off until pressed.
-- Sun button: golden-hour light. Camera button: save the actual canvas as PNG.
-- Field guide: controls, journey speed, sources. Opening it suspends the renderer.
+- **W A S D**: walk along the bough and on the grass; in the air, turn and change height. Touch screens show four arrows instead.
+- **Arrow keys**, or a drag: look around. Scroll or pinch to come closer.
+- **Shift**: change between walking and running.
+- **Space**: take flight. From the bough the squirrel runs, climbs and leaps into an 82-second guided glide. From the grass it leaps, and a warm gust carries it back up to the tour. It also breaks off a landing that is still high enough.
+- **L**: come down. Keep steering as long as you like; let go, and the squirrel lands in the gap between the trees that is nearest to where it is heading.
+- **N**: afternoon or lantern-lit dusk. **M**: sound. **H**: hide and show the buttons. **?**: settings.
+- The gear in the lower right corner holds everything else: the switches, the pace, a photo, full screen, this list and the credits. In the gallery it is the gallery's own gear.
 
-The initial state respects reduced motion. Hidden tabs and explicit pause stop the single requestAnimationFrame loop. A paused camera interaction renders only the invalidated frame.
+Sound starts with the first key or press, because browsers keep a page silent until then. After that only its switch decides. Where the system asks for less motion, nothing moves until the visitor does. Hidden tabs stop the single requestAnimationFrame loop.
 
 ## What is included
 
-- Original glider with a continuous 14-bone skin, grizzled brown fur and pale belly, recessed reflective eyes, sculpted nose, cupped ears, detailed paws, distance-driven bounding and climbing, fur-covered folding wing membranes and a bushy tail.
-- Scanned PBR surface maps, real fern/moss-rock models and an optimized broadleaf tree; an HDR sky supplies reflections and ambient light.
-- Three-dimensional terrain, distant mountains, castle, village, suspension bridge, flowing waterfall shaders, mist, pollen and circling birds.
+- A mail-carrier flying squirrel with chestnut fur, caramel side stripes, hazel eyes that look around and blink, a red neckerchief, a leather satchel, a ringed plume of a tail and a soft, rounded gliding membrane. It bounds, climbs, leaps, glides and lands with planted paws.
+- Rounded sandstone cliffs with moss, soft firs, blossom and apricot trees, daisies, poppies and lavender, and two painted skies.
+- Thatched cottages, mushroom houses, treehouses and a bright castle with windows that light up at dusk; more than 300 lanterns share one baked light map.
+- Hot-air balloons, sailing boats, chimney smoke, butterflies by day and fireflies by night.
+- Three-dimensional terrain, suspension bridge, waterfalls that gather speed as they drop, mist, pollen and circling birds.
 - TypeScript strict + Three.js WebGL2 + Vite. Browser WebGL2 hardware acceleration is required.
 
 This is a focused visual flight experience. Manual climbing controls, collecting items, combat, a complete game physics system, physical fur simulation and the reference's original assets are not implemented. Water uses approximate reflections and procedural flow, rather than a full fluid simulation.
@@ -40,10 +41,8 @@ The gallery lists this project as Flying Squirrel. Research, design decisions an
 
 ## Assets
 
-Checked-in assets run without the Poly Haven API. `scripts/fetch-assets.py` reproduces the direct CC0 texture/fern/rock downloads. The tree authoring script accepts a separately downloaded original Poly Haven glTF folder and uses the existing workspace meshoptimizer and `cwebp`; it is not part of the runtime or normal build. `manifest.json` verifies the checked-in, processed tree files.
+Everything needed to run is checked in. Where each file comes from, the prompts and the rebuild steps: [`docs/skyglider/STORYBOOK_WORLD.md`](../../docs/skyglider/STORYBOOK_WORLD.md) and `public/assets/storybook/manifest.json`. `scripts/prepare-storybook.mjs` turns generated models into the light runtime files. `scripts/fetch-assets.py` and `scripts/prepare-local-scenery.mjs` belong to earlier versions and would bring the removed scenery files back; do not run the latter over the current `local/` folder.
 
-Inspect the squirrel at **http://127.0.0.1:4182/character.html**. It has six views, four poses and an optional animation loop. Try **Side → Running → Animate**, **Gliding → Top**, or **Resting → Face**. It uses the same model factory as the valley. To regenerate the original body after sculpt changes: `node --experimental-strip-types scripts/build-squirrel.mjs`.
+Inspect the squirrel at **http://127.0.0.1:4182/character.html**. It has six views, four poses and an optional animation loop. Try **Side → Running → Animate**, **Gliding → Top**, or **Resting → Face**. It uses the same model factory as the valley. To regenerate the body after sculpt changes: `node --experimental-strip-types scripts/build-squirrel.mjs <generated.glb>` (needs Blender; see `../../docs/skyglider/HERO_MODEL.md`).
 
-Painted alpine scenery and distant oak cards provide detailed silhouettes at low geometry cost. Nearby oak branches remain 3D, with curved tapered limbs and dedicated foliage clusters. Static architecture is merged per material; broadleaf and ground-detail LOD reuse authored transforms. Asset provenance and prompts: `../../docs/skyglider/ILLUSTRATION_ASSETS.md`.
-
-Water and meadow update: illustrated ripples, terrain-fitted waterfall veils with impact foam/spray, a circular sea fading into distance fog and seven organic painted wildflower meadows with nearby sprite detail. Full new illustration provenance: `../../docs/skyglider/ILLUSTRATION_ASSETS_V10.md`.
+Trees, small plants and buildings are instanced or merged per material. The near and far shapes of a tree dissolve into each other, and small plants rise one after another as you come closer.

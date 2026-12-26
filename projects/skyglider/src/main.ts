@@ -1,66 +1,109 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc. https://www.aib.vote
-import {createScene,type Settings,type Readout} from './scene';
+import {walkKeys} from '../../shared/runtime/walk-keys';
+import {phrase,placeOptions} from './options';
+import {createScene,type Controls,type Readout,type Settings} from './scene';
 import {createFlightSound} from './sound';
+
 const $=<E extends HTMLElement=HTMLElement>(selector:string):E=>{const element=document.querySelector<E>(selector);if(!element)throw new Error(`Missing element: ${selector}`);return element;};
-const settings:Settings={paused:matchMedia('(prefers-reduced-motion:reduce)').matches,speed:1,golden:false,cinema:false};
+/** The chosen light lasts for this visit. Private windows may refuse storage; the piece then starts by day. */
+function remembered(choice?:'day'|'night'):string|null{try{if(choice)sessionStorage.setItem('skyglider-light',choice);return sessionStorage.getItem('skyglider-light');}catch{return null;}}
+const settings:Settings={speed:1,night:remembered()==='night',cinema:false};
 const preview=new URLSearchParams(location.search).has('preview');
 if(preview)document.body.classList.add('preview');
-const dialog=$<HTMLDialogElement>('#guide');let flying=false,grounded=false,noteTimer=0;
-const notify=(text:string)=>{$('#notice').textContent=text;clearTimeout(noteTimer);noteTimer=window.setTimeout(()=>$('#notice').textContent='',4500);};
+let noteTimer=0;
+const notify=(text:string,ms=4500)=>{$('#notice').textContent=text;clearTimeout(noteTimer);noteTimer=window.setTimeout(()=>$('#notice').textContent='',ms);};
 function fail(message:string){$('#loading').hidden=true;$('#error').hidden=false;$('#error-message').textContent=message;if(preview)parent.postMessage({type:'wonderworks:error'},location.origin);}
-function syncPause(){
-  $('#pause').setAttribute('aria-pressed',String(settings.paused));$('#pause').setAttribute('aria-label',settings.paused?'Resume the scene':'Pause the scene');
-  $('#pause-icon').innerHTML=settings.paused?'<path d="m8 5 11 7-11 7Z"/>':'<path d="M8 5v14M16 5v14"/>';
-  $('#takeoff span').textContent=grounded?'Back to the oak':flying?(settings.paused?'Continue journey':'Pause journey'):'Take flight';
-  $('#takeoff kbd').textContent=grounded?'R':'SPACE';
+
+type World=Awaited<ReturnType<typeof createScene>>;
+let world:World|undefined;
+const soundButton=$<HTMLButtonElement>('#sound'),runButton=$<HTMLButtonElement>('#run'),takeoff=$<HTMLButtonElement>('#takeoff'),landButton=$<HTMLButtonElement>('#land'),startButton=document.createElement('button');
+
+/** Browsers keep a page silent until the visitor does something. The first step, turn or press starts the sound; after that only its switch decides. */
+let heard=preview;
+soundButton.addEventListener('click',()=>{heard=true;});
+function begin(){
+  if(!world||preview)return;world.wake();document.body.classList.add('begun');if(!heard)soundButton.click();
+  // The gallery starts its music as soon as the START button is gone.
+  if(startButton.isConnected){startButton.remove();takeoff.hidden=false;document.dispatchEvent(new Event('ww-start'));}
 }
-const start=document.createElement('button');
-function onStatus(state:Readout){
-  start.hidden=state.mode!=='perched';
-  flying=state.flying;grounded=state.mode==='grounded';document.body.classList.toggle('flying',flying);document.body.classList.toggle('grounded',grounded);
-  $('#speed-label').textContent=flying?'M/S · AIRSPEED':'M/S · WALKING';$('#location').textContent=state.phase;$('#altitude').textContent=String(Math.round(state.altitude));$('#airspeed').textContent=String(state.speed);$('#progress').style.width=`${state.progress*100}%`;
-  $('#home').hidden=!flying;$('#land').hidden=!state.canLand&&state.mode!=='landing';$<HTMLButtonElement>('#land').disabled=state.mode==='landing';
-  $('#land span').textContent=state.mode==='landing'?'Landing…':'Land nearby';$('.touch-steer').hidden=!state.canLand&&state.mode!=='grounded'&&state.mode!=='perched';
-  $('.touch-steer').setAttribute('aria-label',flying?'Flight steering':'Walking controls');
-  const labels=flying?['Bank left','Rise','Descend','Bank right']:['Walk left','Walk forward','Walk backward','Walk right'];
-  document.querySelectorAll<HTMLButtonElement>('[data-steer]').forEach((button,i)=>button.setAttribute('aria-label',labels[i]!));
-  $('#control-hint').textContent=grounded?'WASD / ARROWS TO WALK · R TO RETURN TO THE OAK':flying?'DRAG TO LOOK AROUND · SCROLL TO GET CLOSER':'WASD / ARROWS TO WALK THE BOUGH · SPACE TO FLY';syncPause();
+
+// W, A, S and D move, the arrow keys look, Shift changes the pace and Space flies.
+const pad={side:0,ahead:0},pressed={side:0,ahead:0};
+/** Runs opposite to what Shift says after the switch in the settings has been used. */
+let swapped=false;
+const running=():boolean=>keys.fast!==swapped;
+const showRun=():void=>runButton.setAttribute('aria-pressed',String(running()));
+const fly=():void=>{begin();if(!world?.depart())world?.rise();};
+const keys=walkKeys({
+  ready:()=>world!==undefined&&!document.querySelector('dialog[open]'),
+  begin(){begin();if(keys.side)pressed.side=keys.side;if(keys.ahead)pressed.ahead=keys.ahead;},
+  play:()=>fly(),fast:'Run',steady:'Walk',
+  say(){showRun();const run=running();notify(phrase(run?'run':'walk'),1500);},
+});
+const controls:Controls={
+  move(){
+    const side=keys.side||pad.side,ahead=keys.ahead||pad.ahead,tapped=!side&&!ahead&&(pressed.side!==0||pressed.ahead!==0),now={side:side||(tapped?pressed.side:0),ahead:ahead||(tapped?pressed.ahead:0),tapped};
+    pressed.side=pressed.ahead=0;return now;
+  },
+  get fast(){return running();},
+  look:dt=>keys.look(dt),
+  release(){keys.release();pad.side=pad.ahead=pressed.side=pressed.ahead=0;},
+};
+
+let shown='';
+/** One button at a time: up while the squirrel stands, down while it flies. */
+function onStatus({mode,canLand}:Readout){
+  const state=`${mode}${canLand}`;if(state===shown)return;shown=state;
+  const standing=mode==='perched'||mode==='grounded';document.body.classList.toggle('flying',!standing);if(!standing)document.body.classList.add('begun');
+  takeoff.hidden=!standing||startButton.isConnected;landButton.hidden=!canLand;
+  $('#takeoff span').textContent=phrase(mode==='grounded'?'again':'takeoff');$('#land span').textContent=phrase('land');
 }
 try{
-  const world=await createScene($<HTMLCanvasElement>('#world'),settings,onStatus,text=>$('#load-message').textContent=text,fail,createFlightSound($<HTMLButtonElement>('#sound')));
-  $('#loading').hidden=true;document.body.classList.add('ready');syncPause();
-  const pause=()=>{settings.paused=!settings.paused;world.pause();syncPause();};
-  $('#takeoff').onclick=()=>{if(grounded)world.home();else if(flying)pause();else{world.depart();syncPause();}};
+  world=await createScene($<HTMLCanvasElement>('#world'),settings,controls,onStatus,text=>$('#load-message').textContent=text,fail,createFlightSound(soundButton));
+  const valley=world;$('#loading').hidden=true;document.body.classList.add('ready');
+  takeoff.onclick=fly;
   if(document.body.dataset.wwWork&&!preview){
-    start.id='ww-game-start';
-    start.textContent='START';
-    start.onclick=()=>{ $('#takeoff').click(); $('#world').focus({preventScroll:true}); };
-    document.body.append(start);
+    startButton.id='ww-game-start';startButton.textContent='START';startButton.onclick=()=>{fly();$('#world').focus({preventScroll:true});};
+    document.body.append(startButton);shown='';
   }
-  const land=()=>{if(world.land())notify('Finding a quiet clearing. Your paws will do the rest.');};$('#land').onclick=land;
-  $('#pause').onclick=pause;$('#home').onclick=()=>world.home();
-  $('#light').onclick=()=>{settings.golden=!settings.golden;$('#light').setAttribute('aria-pressed',String(settings.golden));world.mood();notify(settings.golden?'The last golden light.':'A clear, sunlit morning.');};
-  const toggleCinema=()=>{settings.cinema=!settings.cinema;document.body.classList.toggle('cinema',settings.cinema);$('#restore-ui').hidden=!settings.cinema;$('#cinema').setAttribute('aria-pressed',String(settings.cinema));(settings.cinema?$('#restore-ui'):$('#cinema')).focus();};
+  let told=false;
+  const land=()=>{begin();if(!valley.land()||told)return;told=true;notify(phrase(matchMedia('(hover:none)').matches?'arrows':'keys'));};
+  landButton.onclick=land;
+  const lightButton=$<HTMLButtonElement>('#light'),showLight=()=>lightButton.setAttribute('aria-pressed',String(settings.night));
+  const toggleLight=async()=>{
+    settings.night=!settings.night;const night=settings.night;showLight();lightButton.setAttribute('aria-busy','true');
+    try{await valley.setNight(night);if(settings.night!==night)return;remembered(night?'night':'day');}
+    catch{if(settings.night===night){settings.night=false;showLight();notify('The night sky could not load. Check the connection and try again.');}}
+    finally{if(settings.night===night||!night)lightButton.removeAttribute('aria-busy');}
+  };
+  showLight();lightButton.onclick=()=>void toggleLight();
+  runButton.onclick=()=>{swapped=!swapped;showRun();};
+  const toggleCinema=()=>{settings.cinema=!settings.cinema;document.body.classList.toggle('cinema',settings.cinema);$('#restore-ui').hidden=!settings.cinema;$('#cinema').setAttribute('aria-pressed',String(settings.cinema));document.querySelector<HTMLDialogElement>('dialog[open]')?.close();};
   $('#cinema').onclick=toggleCinema;$('#restore-ui').onclick=toggleCinema;
-  $('#guide-open').onclick=()=>{world.setActive(false);dialog.showModal();};
-  $('#guide-close').onclick=()=>dialog.close();dialog.addEventListener('close',()=>{world.setActive(true);$('#guide-open').focus();});
-  dialog.addEventListener('click',event=>{if(event.target!==dialog)return;const r=dialog.getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)dialog.close();});
   $('#speed').oninput=e=>{settings.speed=Number((e.target as HTMLInputElement).value);$('#speed-value').textContent=`${settings.speed.toFixed(1)}×`;};
-  $('#capture').onclick=async()=>{try{const blob=await world.snapshot(),url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download='skyglider-a-moment-in-the-valley.png';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);notify('A little piece of the valley, saved.');}catch(error){notify(error instanceof Error?error.message:'The photograph could not be saved.');}};
+  $('#capture').onclick=async()=>{try{const blob=await valley.snapshot(),url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download='skyglider-a-moment-in-the-valley.png';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}catch(error){notify(error instanceof Error?error.message:'The photograph could not be saved.');}};
+  placeOptions(open=>{if(open)controls.release();});
   document.querySelectorAll<HTMLButtonElement>('[data-steer]').forEach(button=>{
-    const key=button.dataset.steer!;button.addEventListener('pointerdown',e=>{e.preventDefault();button.setPointerCapture(e.pointerId);world.setSteering(key,true);});
-    for(const name of ['pointerup','pointercancel','lostpointercapture'])button.addEventListener(name,()=>world.setSteering(key,false));
+    const axis=button.dataset.steer as 'side'|'ahead',way=Number(button.dataset.way);
+    button.addEventListener('pointerdown',e=>{e.preventDefault();button.setPointerCapture(e.pointerId);pad[axis]=pressed[axis]=way;begin();});
+    // A touch counts as a wish to hear something only when the finger is lifted.
+    button.addEventListener('pointerup',begin);
+    for(const name of ['pointerup','pointercancel','lostpointercapture'])button.addEventListener(name,()=>{if(pad[axis]===way)pad[axis]=0;});
   });
-  addEventListener('keydown',e=>{if(dialog.open||e.repeat)return;const target=e.target as HTMLElement;if(target.closest('input,textarea,select,[contenteditable=true]'))return;if(e.code==='Space'&&!target.closest('button,a')){e.preventDefault();if(grounded)world.home();else if(flying)pause();else world.depart();}if(e.code==='KeyL')land();if(e.code==='KeyR')world.home();if(e.code==='KeyH')toggleCinema();if(e.code==='KeyP')pause();});
-  addEventListener('pagehide',e=>{if(e.persisted)world.setActive(false);else world.dispose();});addEventListener('pageshow',e=>{if(e.persisted)world.setActive(true);});
+  $('#world').addEventListener('pointerup',begin);
+  addEventListener('keydown',e=>{
+    if(e.repeat||e.metaKey||e.ctrlKey||e.altKey||document.querySelector('dialog[open]')||(e.target as HTMLElement).closest('input,textarea,select,[contenteditable=true]'))return;
+    if(e.code==='KeyL')land();if(e.code==='KeyH')toggleCinema();if(e.code==='KeyN')void toggleLight();if(e.code==='KeyM')soundButton.click();
+  });
+  addEventListener('pagehide',e=>{if(e.persisted)valley.setActive(false);else valley.dispose();});addEventListener('pageshow',e=>{if(e.persisted)valley.setActive(true);});
   if(preview){
-    world.depart();world.setActive(false);
+    valley.depart();valley.setActive(false);
     addEventListener('message',event=>{
       if(event.origin!==location.origin||event.source!==parent)return;
-      if(event.data?.type==='wonderworks:play')world.setActive(true);
-      if(event.data?.type==='wonderworks:pause')world.setActive(false);
+      if(event.data?.type==='wonderworks:play')valley.setActive(true);
+      if(event.data?.type==='wonderworks:pause')valley.setActive(false);
     });
     parent.postMessage({type:'wonderworks:ready'},location.origin);
   }
-  if(import.meta.env.DEV)Object.defineProperty(window,'skygliderDiagnostics',{value:world.diagnostics});
+  if(import.meta.env.DEV)Object.defineProperties(window,{skygliderDiagnostics:{value:valley.diagnostics},skygliderSeek:{value:valley.seek}});
 }catch(error){console.error(error);fail(error instanceof Error?error.message:'WebGL2 could not start. Please reload in a browser with hardware acceleration.');}
