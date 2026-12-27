@@ -20,6 +20,9 @@ body[data-ww-work] #ww-signature {left:var(--ww-left);max-width:calc(100vw - var
 body[data-ww-work] #ww-tools {right:var(--ww-right)}
 body[data-ww-work] #ww-tools:has(> :only-child[hidden]),
 body[data-ww-mode=recording] #ww-tools {display:none}
+/* Leave recovery actions in settings available without a rendered frame. */
+body:is([data-ww-work=bloom],[data-ww-work=prism],[data-ww-work=foil],[data-ww-work=cassette],[data-ww-work=studio-8277]):has(#loading.error:not([hidden])) #ww-tools > :is(#ww-camera,#ww-play),
+body[data-ww-work=golden-temple]:has(#status.error) #ww-tools {display:none}
 body[data-ww-work] #ww-travel {display:contents}
 body[data-ww-work] #ww-signature :is(#ww-brand,#ww-back,.ww-step),
 body[data-ww-work] #ww-tools > button {

@@ -235,6 +235,7 @@ async function init(): Promise<void> {
     }, text => { message(text, true); saveButton.disabled = true; }, weddingPhoto);
     renderer.update(state, source); element('loading').hidden = true;
   } catch (error) {
+    element('loading').classList.add('error');
     element('loading').textContent = 'The 3D preview needs WebGL. Try a browser with hardware acceleration.';
     saveButton.disabled = true; errorMessage(error);
   }

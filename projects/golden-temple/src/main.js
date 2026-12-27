@@ -56,9 +56,16 @@ if (fluid) canvas.style.cssText = 'width:100%;height:100dvh;touch-action:none';
 else { canvas.style.width = W + 'px'; canvas.style.height = H + 'px'; }
 document.body.appendChild(canvas);
 
-const renderer = new THREE.WebGLRenderer({
-  canvas, antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: !RT.enabled, alpha: false, stencil: false,
-});
+let renderer;
+try {
+  renderer = new THREE.WebGLRenderer({
+    canvas, antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: !RT.enabled, alpha: false, stencil: false,
+  });
+} catch (error) {
+  document.getElementById('status')?.classList.add('error');
+  status('WebGL 2 is required. Enable hardware acceleration and reload this page.');
+  throw error;
+}
 
 renderer.toneMapping = THREE.NoToneMapping;
 renderer.shadowMap.enabled = true;

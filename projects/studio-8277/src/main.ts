@@ -74,6 +74,7 @@ function webGL() {
   try {
     return new T.WebGLRenderer({ canvas, antialias: false, alpha: false, preserveDrawingBuffer: true });
   } catch (error) {
+    el('loading').classList.add('error');
     el('loading').textContent = '3D 화면을 시작할 수 없습니다. WebGL 2를 지원하는 브라우저에서 열어 주세요.';
     throw error;
   }

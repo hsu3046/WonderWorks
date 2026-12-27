@@ -97,6 +97,43 @@ async function retryEntry(variant) {
     console.log(variant.id,'retry and keyboard guard passed');
   } finally {await context.close()}
 }
+// Native recovery can still offer actions when the first asset or GPU fails.
+async function checkRecovery(variant,blockCard=false){
+  const context=await browser.createBrowserContext(),page=await context.newPage();
+  const {id,path}=variant;
+  try {
+    if(blockCard){
+      await page.setRequestInterception(true);
+      page.on('request',request=>request.url().includes('/art/cards/')?request.abort('failed'):request.continue());
+    }else{
+      await page.evaluateOnNewDocument(()=>{
+        const get=HTMLCanvasElement.prototype.getContext;
+        HTMLCanvasElement.prototype.getContext=function(type,...args){
+          return type.includes('webgl')?null:get.call(this,type,...args);
+        };
+      });
+    }
+    await page.goto(site+path,{waitUntil:'domcontentloaded'});
+    await page.waitForSelector('#ww-loading',{hidden:true,timeout:7000});
+    await page.waitForSelector(id==='golden-temple'?'#status.error':'#loading.error',{visible:true,timeout:3000});
+    assert.ok(await page.$eval('#ww-back',node=>node.checkVisibility()));
+    if(blockCard||id==='bloom'){
+      await page.click('#ww-open');
+      await page.waitForSelector('#ww-guide[open]',{visible:true});
+      if(blockCard){
+        const [chooser]=await Promise.all([page.waitForFileChooser({timeout:3000}),page.click('#upload')]);
+        await chooser.cancel();
+      }else{
+        await page.evaluate(()=>{
+          HTMLAnchorElement.prototype.click=function(){window.qrDownload=this.download};
+        });
+        await page.click('#download');
+        await page.waitForFunction(()=>window.qrDownload?.endsWith('-qr.png'),{timeout:5000});
+      }
+    }
+    console.log(id,blockCard?'card upload after network failure':'WebGL recovery','passed');
+  }finally{await context.close()}
+}
 try{
   const queue=projects.flatMap(project=>project.variants).filter(variant=>!ids.length||ids.includes(variant.id));
   // What a work downloads does not depend on what else is open, so check three at a time.
@@ -116,7 +153,10 @@ try{
     else if(bar&&Math.abs(recorded[variant.id]-result.bytes)>result.bytes*.05)issues.push(`${variant.id} reads ${result.bytes} bytes, ${recorded[variant.id]} recorded`);
   }}));
   if(!write)for(const variant of projects.flatMap(p=>p.variants)){
-    if(['dearly','skyline'].includes(variant.id)&&(!ids.length||ids.includes(variant.id)))await retryEntry(variant);
+    if(ids.length&&!ids.includes(variant.id))continue;
+    if(['dearly','skyline'].includes(variant.id))await retryEntry(variant);
+    if(variant.id==='prism')await checkRecovery(variant,true);
+    if(['prism','bloom','foil','cassette','studio-8277','golden-temple'].includes(variant.id))await checkRecovery(variant);
   }
 }finally{await browser.close()}
 if(write){

@@ -53,8 +53,8 @@ async function load(get:(abort:AbortSignal)=>Promise<Blob>,name:string,cardIndex
    picture=null;draft.save();
    if(cardIndex===null)void keep(blob);else void draft.forgetPicture().catch(()=>undefined);
   }
-  el('loading').hidden=true;el<HTMLButtonElement>('save').disabled=false;message('Your card, in a different light.');
- }catch(error){if(ticket!==generation)return;requestedCard=displayedCard;const fallback=current.signal.aborted?'Image loading timed out. Try uploading the file.':error instanceof TypeError?'This server does not allow image access. Download the image and upload it here.':error instanceof Error?error.message:'The image could not be loaded.';message(fallback,true);if(!hasImage){el('loading').textContent='Drop a card image to begin.';}}
+  el('loading').classList.remove('error');el('loading').hidden=true;el<HTMLButtonElement>('save').disabled=false;message('Your card, in a different light.');
+ }catch(error){if(ticket!==generation)return;requestedCard=displayedCard;const fallback=current.signal.aborted?'Image loading timed out. Try uploading the file.':error instanceof TypeError?'This server does not allow image access. Download the image and upload it here.':error instanceof Error?error.message:'The image could not be loaded.';message(fallback,true);if(!hasImage){el('loading').classList.add('error');el('loading').textContent='Drop a card image to begin.';}}
  finally{clearTimeout(timer);if(ticket===generation)el('stage').removeAttribute('aria-busy');}
 }
 function fileLoad(file:File){void load(async()=>file,file.name);}
@@ -85,6 +85,6 @@ el<HTMLButtonElement>('save').disabled=true;
 try{viewer=new Viewer(el('stage'),text=>{message(text,true);el<HTMLButtonElement>('save').disabled=true;},()=>browse(1));
  const kept=draft.load();if(kept){Object.assign(state,kept.settings);picture=kept.picture;source=kept.name;}
  sync();opened=true;void open(kept);
-}catch(error){el('loading').textContent='This studio needs WebGL.';message(error instanceof Error?error.message:'Please enable hardware acceleration.',true);}
+}catch(error){el('loading').classList.add('error');el('loading').textContent='This studio needs WebGL.';message(error instanceof Error?error.message:'Please enable hardware acceleration.',true);}
 // A successful user image is never replaced by a late sample response.
 if(import.meta.hot)import.meta.hot.dispose(()=>{generation++;controller?.abort();eventController.abort();viewer?.dispose();});
