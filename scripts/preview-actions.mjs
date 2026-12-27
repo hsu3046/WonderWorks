@@ -171,10 +171,16 @@ export async function direct(id,page,wait,now){
  case 'gyeongbokgung':
    await page.waitForSelector('#stage[data-renderer="webgl"]',{timeout:60000});
    await hide('#ww-player,#ww-signature,#ww-sound');
-   await page.evaluate(async()=>{
+   // Stand still at 19 seconds and set off with the film, so that it ends just before the cut at 49.
+   await page.evaluate(()=>new Promise(done=>{
      const film=document.querySelector('#film');
-     film.muted=true;film.controls=false;film.currentTime=19;await film.play();
-   });break;
+     film.addEventListener('seeked',()=>requestAnimationFrame(()=>requestAnimationFrame(done)),{once:true});
+     film.muted=true;film.controls=false;
+     // Draw as many pixels as on a Retina display. The lattices flicker less when they are made smaller.
+     Object.defineProperty(window,'devicePixelRatio',{value:2});dispatchEvent(new Event('resize'));
+     film.currentTime=19;
+   }));
+   at(0,()=>page.evaluate(()=>document.querySelector('#film').play()));break;
  case 'abduction': case 'last-train':
    await input('#controls input',id==='abduction'?41:21);
    await start();await wait(120);break;
@@ -362,7 +368,7 @@ export async function direct(id,page,wait,now){
  default:throw Error('No recording plan for '+id);
  }
  // The menu and player of the site belong to no film. They go last, because some works start from them.
- await hide('#ww-open,#ww-signature,#ww-signature *,#ww-sound,#ww-fullscreen,#ww-player');
+ await hide('#ww-tools,#ww-tools *,#ww-open,#ww-signature,#ww-signature *,#ww-sound,#ww-fullscreen,#ww-player');
  async function pressEnvelope(){await page.focus('#envelope');await press('Enter')}
  return async t=>{
    for(const [s,fn] of shots.sort((a,b)=>a[0]-b[0])){
