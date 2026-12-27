@@ -13,7 +13,7 @@ import { Showcase,type Prize } from './showcase'
 import { handle,slot,plunger,outlet } from './cabinets'
 import { Mechanism } from './mechanism'
 import { foley } from './sound'
-import { filePath } from './graphics'
+import { filePath,releaseSheets } from './graphics'
 import { dispose,tau } from './sculpt'
 
 const canvas=el<HTMLCanvasElement>('world')
@@ -49,7 +49,7 @@ function start(stage:Stage){
     const [x,y,z]=anchor
     const p=tour.at(x,y,z),q=tour.at(x+w/2,y+h/2,z)
     const e=btn(id)
-    e.hidden=false;e.tabIndex=-1
+    e.hidden=false;e.tabIndex=id==='insert'?0:-1
     Object.assign(e.style,{left:p.x+'px',top:p.y+'px',width:2*(q.x-p.x)+'px',height:2*(p.y-q.y)+'px'})
     e.classList.toggle('active',on)
   }
@@ -82,6 +82,7 @@ function start(stage:Stage){
     el('item').style.visibility=revealed?'visible':'hidden'
     visible('refund',focus&&shop.escrow>0&&!crank.ending)
     for(const id of ['poster','insert','push','turn','take','device'])visible(id,false)
+    visible('action',true)
     btn('action').disabled=false
     if(prize){
       const l=catalog[prize.index],n=shop.wallet.counts[itemKey(prize.index,prize.v)]
@@ -104,7 +105,8 @@ function start(stage:Stage){
         el('hint').innerHTML='<span class="coins">'+Array.from({length:amount},(_,i)=>'<b class="'+(i<shop.escrow?'paid':'')+'"></b>').join('')+'</span>'+
           (shop.coins?'100엔 '+(amount-due)+' / '+amount+'개 투입　·　잔액 '+shop.coins*100+'엔':'동전이 부족합니다')
       }
-      ui('action',pending?(fx.settled?'캡슐 꺼내기':'뽑는 중…'):crank.ending?'회전 중…':empty?'다른 기계 찾기':!due?windLabel():shop.coins?'100엔 넣기':'환전기로 이동')
+      const action=pending?(fx.settled?'캡슐 꺼내기':'뽑는 중…'):crank.ending?'회전 중…':empty?'다른 기계 찾기':!due?windLabel():shop.coins?'':'환전기로 이동'
+      ui('action',action);visible('action',!!action)
       btn('action').disabled=crank.ending||!!pending&&!fx.settled
       if(!busy||crank.ending){
         if(!busy)zone('poster',[0,.454,.021],.206,.241,false)
@@ -115,7 +117,6 @@ function start(stage:Stage){
           drawDial()
         }
       }else if(fx.settled)zone('take',outlet,.101,.106,true)
-      for(const [id,direction] of [['prev',-1],['next',1]] as const)visible(id,!!neighbor(m,direction,0))
     }else if(using){
       const exchange=target.kind==='exchange',empty=!shop.wallet.empty&&!exchange
       const full=exchange&&shop.coins>989
@@ -357,8 +358,6 @@ function start(stage:Stage){
   btn('refund').onclick=btn('push').onclick=refund
   btn('book').onclick=()=>{if(!locked())uiSheet.book()}
   btn('poster').onclick=btn('product').onclick=()=>{if(shop.machine&&!locked())uiSheet.lineup(shop.machine.line)}
-  btn('prev').onclick=()=>shift(-1)
-  btn('next').onclick=()=>shift(1)
   btn('wallet').onclick=()=>{if(!locked())uiSheet.wallet()}
   btn('back').onclick=exit
   btn('help').onclick=uiSheet.guide
@@ -546,7 +545,7 @@ function start(stage:Stage){
   window.addEventListener('pagehide',e=>{
     away=true;sync()
     if(e.persisted)return
-    display.hide();save.stop();stage.env.dispose();stage.floor.dispose();dispose(scene);renderer.dispose()
+    display.hide();save.stop();stage.env.dispose();stage.floor.dispose();dispose(scene);renderer.dispose();releaseSheets()
   })
   window.addEventListener('pageshow',()=>{away=false;sync()})
   if(shop.wallet.pending){
@@ -558,7 +557,7 @@ function start(stage:Stage){
   refresh();loop(performance.now())
   visible('loading',false);visible('controls',true)
   document.documentElement.dataset.ready='true'
-  if(import.meta.hot)import.meta.hot.dispose(()=>{away=true;sync();renderer.dispose()})
+  if(import.meta.hot)import.meta.hot.dispose(()=>{away=true;sync();renderer.dispose();releaseSheets()})
 }
 async function init(){
   try{

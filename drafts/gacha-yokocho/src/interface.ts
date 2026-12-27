@@ -7,7 +7,7 @@ export function el<T extends HTMLElement=HTMLElement>(id:string){return document
 export function btn(id:string){return el<HTMLButtonElement>(id)}
 const lines:Record<string,string>={
   book:'M12 6Q7 3 2 5V20Q7 18 12 21Q17 18 22 20V5Q17 3 12 6V21M6 9L9 10M6 13L9 14',
-  add:'M5 12H19M12 5V19',left:'M15 5L8 12L15 19',right:'M9 5L16 12L9 19',
+  add:'M5 12H19M12 5V19',left:'M15 5L8 12L15 19',
   close:'M6 6L18 18M6 18L18 6',full:'M4 9V4H9M15 4H20V9M20 15V20H15M9 20H4V15',
   play:'M6 4L20 12L6 20Z',pause:'M8 5V19M16 5V19',
   help:'M21.5 12A9.5 9.5 0 1 1 2.5 12A9.5 9.5 0 1 1 21.5 12M9.2 9A2.8 2.8 0 1 1 13.2 11.6Q12 12 12 14M12 17V17.1',

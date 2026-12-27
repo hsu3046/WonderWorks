@@ -18,8 +18,10 @@ try{
  for(const entry of ['draft.ts','quality.ts','sound.ts','walk-keys.ts'])cpSync('runtime/'+entry,join(target,'runtime',entry))
  const clock=existsSync('tools/film-clock.mjs')?'tools/film-clock.mjs':'../../scripts/film-clock.mjs'
  cpSync(clock,join(target,'tools','film-clock.mjs'))
- const master=existsSync('blender/Cabinet.blend')?'blender/Cabinet.blend':'../../local-assets/gacha-yokocho/Cabinet.blend'
- if(existsSync(master))cpSync(master,join(target,'blender','Cabinet.blend'))
+ for(const name of ['Cabinet.blend','Tabby.blend']){
+   const master=existsSync('blender/'+name)?'blender/'+name:'../../local-assets/gacha-yokocho/'+name
+   if(existsSync(master))cpSync(master,join(target,'blender',name))
+ }
  const items=readdirSync(target,{recursive:true})
  for(const item of items){
    assert(!lstatSync(join(target,item)).isSymbolicLink())

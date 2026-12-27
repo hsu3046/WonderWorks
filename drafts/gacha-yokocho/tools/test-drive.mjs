@@ -33,16 +33,34 @@ p.setDefaultTimeout(14000)
 const size=mobile?{width:390,height:844,hasTouch:true,isMobile:true,deviceScaleFactor:1}:{width:1440,height:900}
 const click=async s=>{await p.waitForSelector(s,{visible:true}); if(mobile)await p.tap(s);else await p.click(s)}
 const state=()=>p.evaluate(()=>[document.body.dataset.mode,document.body.dataset.current,document.body.dataset.kind,...['balance','hint','action','itemName'].map(k=>document.getElementById(k).textContent)])
+// A loaded WebGL texture does not guarantee that CSS accepted its URL.
+async function albumArtwork(selector,n,width,height){
+ const sheet=await p.$$eval(selector,async nodes=>{
+   const urls=new Set(nodes.map(node=>getComputedStyle(node).backgroundImage))
+   const value=[...urls][0]
+   if(urls.size!==1||!value?.startsWith('url("'))throw Error('Missing album artwork')
+   const image=new Image()
+   image.src=value.slice(5,-2)
+   await image.decode()
+   return [nodes.length,image.naturalWidth,image.naturalHeight]
+ })
+ assert.deepEqual(sheet,[n,width,height])
+}
 const shot=async name=>{await wait(210);console.log(name,await state());await p.screenshot({path:out+'/'+prefix+name+'.jpg',quality:95})}
 const phase=v=>p.waitForFunction(v=>document.body.dataset.mode===v,{},v)
 try{
  await p.setViewport(size)
  await p.goto(url,{waitUntil:'domcontentloaded'})
  await phase('walk');await shot('start')
- await click('#sound');await click('#book');await shot('book')
- await click('[data-line="0"]');await shot('line')
+ await click('#sound');await click('#book');await albumArtwork('.card .art',21,3920,1980);await shot('book')
+ await click('[data-line="0"]');await albumArtwork('.variant .pic',6,3456,2592);await shot('line')
  await click('#shopHere');await phase('focus');await shot('focus')
- for(let i=0;i<4;i++){await click('#insert');await wait(95);if(i===1)await shot('insert')}
+ assert.equal(await p.$('#prev,#next'),null)
+ for(let i=0;i<4;i++){
+   assert(await p.$eval('#action',el=>el.hidden))
+   await click('#insert');await wait(95);if(i===1)await shot('insert')
+ }
+ assert(await p.$eval('#action',el=>!el.hidden))
  await shot('paid')
  for(let i=0;i<6;i++){await click('#turn');if(i===2)await shot('ratchet');await wait(98)}
  await phase('focus')

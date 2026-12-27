@@ -32,6 +32,9 @@ try{
  assert.equal(await p.$eval('#paused',e=>e.hidden),false)
  await click('#resume');await click('#back');await phase('walk')
  await focus(0)
+ assert.equal(await p.$('#prev,#next'),null)
+ assert(await p.$eval('#action',e=>e.hidden&&!e.textContent))
+ assert.equal(await p.$eval('#buttons',e=>e.getBoundingClientRect().height),0)
  await click('#turn');await wait(210);assert.equal(await label('#balance'),'× 10')
  await ready(4)
  const sizeList=[[320,568],[360,740],[390,844],[430,932],[568,320],[667,375],[844,390],[768,1024],[1024,768],[1180,550],[1620,1000],[1200,800]]
@@ -41,7 +44,7 @@ try{
    const deviation=Math.max(Math.abs(x-(w/2-.005*m)),Math.abs(y-(h/2+.104*m)),Math.abs(d-.133*m))
    assert(deviation<.1,'guide deviation '+deviation+' px')
    const overlaps=await p.evaluate(()=>{
-     const elements=['back','wallet','product','prev','next','turn','push','action','refund','sound','help','pause'].map(k=>document.getElementById(k))
+     const elements=['back','wallet','product','turn','push','action','refund','sound','help','pause'].map(k=>document.getElementById(k))
      return elements.flatMap(e=>{
        const r=e.getBoundingClientRect()
        if(!r.width||!r.height)return []

@@ -75,7 +75,11 @@ export function exhibits(s:Sculpt,scene:T.Scene){
         const geo:T.BufferGeometry=mesh.geometry.clone().applyMatrix4(mesh.matrixWorld)
         if(mat.map){
           const label=mat.clone()
-          label.map=mat.map.clone();label.map.needsUpdate=true
+          if(!mat.map.userData.shared){
+            label.map=mat.map.clone();label.map.needsUpdate=true
+          }
+          label.onBeforeCompile=mat.onBeforeCompile
+          label.customProgramCacheKey=mat.customProgramCacheKey
           caseGroup.add(new T.Mesh(geo,label));return
         }
         const pos=geo.getAttribute('position'),col=geo.getAttribute('color')

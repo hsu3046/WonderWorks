@@ -15,5 +15,14 @@ function draw(...args){
  renderer.info.reset();cabinets.update(camera,shop,0,0);renderer.render(scene,camera)
  return [renderer.info.render.calls,renderer.info.render.triangles]
 }
+// Validation surface only, separate from the game and its persistent wallet.
+window.bin=(id,stock)=>{
+ const m=machines[id]
+ if(stock!==undefined)shop.wallet.used[id]=m.capacity-stock
+ const mesh=scene.getObjectByName('Capsule hoppers')
+ const first=machines.slice(0,id).reduce((s,m)=>s+m.capacity,0)
+ const visible=mesh.geometry.getAttribute('live')
+ return Array.from(visible.array.slice(first,first+m.capacity)).reduce((n,on)=>n+on,0)
+}
 window.draw=draw;draw()
 </script></body></html>

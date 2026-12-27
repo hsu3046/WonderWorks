@@ -5,30 +5,22 @@ import {existsSync} from 'node:fs'
 import {rename,rm,writeFile} from 'node:fs/promises'
 import {once} from 'node:events'
 import {spawn} from 'node:child_process'
-import {setTimeout as wait} from 'node:timers/promises'
 import assert from 'node:assert/strict'
 const {filmClock}=await import(existsSync('tools/film-clock.mjs')?'./film-clock.mjs':'../../../scripts/film-clock.mjs')
 const draft=process.argv.includes('--draft')
 const fps=draft?4:60,parts=draft?4:1
 const file=out+'/Gacha-Yokocho'+(draft?'-proof':'')+'.mp4',tmp=file+'.partial.mp4'
 const browser=await launch(['--window-size=1200,800'])
-async function settle(){
- const p=await browser.newPage();await p.setViewport(null)
- const h=()=>p.evaluate(()=>innerHeight)
- const first=await h()
- for(let n=0;n<48&&first===await h();n++)await wait(500)
- await p.close()
-}
+const viewport={width:1200,height:800,deviceScaleFactor:1.65}
 let ff,finished
 try{
- if(!draft)await settle()
  const p=await browser.newPage(),errors=audit(p),clock=await filmClock(p)
  const cdp=await p.createCDPSession()
  await p.setViewport(null)
  const [dx,dy]=await p.evaluate(()=>[outerWidth-innerWidth,outerHeight-innerHeight])
  const {windowId}=await cdp.send('Browser.getWindowForTarget')
  await cdp.send('Browser.setWindowBounds',{windowId,bounds:{width:1200+dx,height:800+dy}})
- await p.setViewport({width:1200,height:800,deviceScaleFactor:1.65})
+ await p.setViewport(viewport)
  await p.goto(url+'?preview',{waitUntil:'domcontentloaded'})
  await p.waitForSelector('html[data-ready]')
  await p.evaluate(()=>document.fonts.ready)
@@ -106,12 +98,12 @@ try{
  at(11.66,()=>click('light','prize'))
  drag(11.78,12.91,525,382,-65,-12)
  at(13.11,()=>click('back','prize'))
- at(13.99,()=>pick(15))
- deal(5,14.86,17.17,.355,20.27,21.5)
+ at(13.99,()=>pick(1))
+ deal(3,15.14,17.17,.453,20.27,21.5)
  drag(20.66,21.29,605,350,65,0)
- at(23.17,()=>click('light','prize'))
- drag(22.92,25.39,424,350,293,24)
- at(25.17,()=>click('light','prize'))
+ at(22.92,()=>p.mouse.wheel({deltaY:-111}))
+ drag(23.04,24.19,507,348,111,13)
+ drag(24.23,25.53,618,361,-131,-16)
  at(25.8,()=>click('back','prize'))
  drag(26.37,27.55,825,320,-391.66,20.277)
  at(27.55,()=>p.keyboard.down('s'));at(29.82,()=>p.keyboard.up('s'))
@@ -123,6 +115,25 @@ try{
    {stdio:['pipe','ignore','inherit']})
  finished=once(ff,'close')
  ff.stdin.on('error',e=>errors.push(e.message))
+ // Some macOS Chrome windows change their inner height once, several seconds
+ // after opening. Reassert the emulated camera size without advancing film time.
+ const correct=()=>p.evaluate(v=>innerWidth===v.width&&innerHeight===v.height&&Math.abs(devicePixelRatio-v.deviceScaleFactor)<.001,viewport)
+ const restore=async()=>{
+   await p.setViewport(viewport)
+   await p.evaluate(()=>window.dispatchEvent(new Event('resize')))
+   await clock.step(0)
+   assert(await correct(),'Chrome did not restore the capture viewport')
+ }
+ async function photograph(){
+   for(let attempt=0;attempt<3;attempt++){
+     if(!await correct())await restore()
+     const {data}=await cdp.send('Page.captureScreenshot',{format:'png',optimizeForSpeed:true})
+     const result=Buffer.from(data,'base64')
+     if(result.readUInt32BE(16)===viewport.width&&result.readUInt32BE(20)===viewport.height&&await correct())return result
+     await restore()
+   }
+   throw Error('Unstable capture dimensions')
+ }
  let prev,longest=0,hold=0,held=0
  const start=Date.now()
  for(let n=0;n<30*fps;n++){
@@ -130,9 +141,7 @@ try{
      while(events.length&&events[0][0]<=frame)await events.shift()[1]()
      await clock.step(1000/(fps*parts));frame++
    }
-   const {data}=await cdp.send('Page.captureScreenshot',{format:'png',optimizeForSpeed:true})
-   const image=Buffer.from(data,'base64')
-   assert.equal(image.readUInt32BE(16),1200);assert.equal(image.readUInt32BE(20),800)
+   const image=await photograph()
    if(!n)await writeFile(out+(draft?'/proof.png':'/Gacha-Yokocho.png'),image)
    hold=prev?.equals(image)?hold+1:0
    if(hold)held++

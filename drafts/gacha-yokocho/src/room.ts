@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 import * as T from 'three'
 import { Reflector } from 'three/addons/objects/Reflector.js'
-import { Sculpt, coat, draw, pi, tau, type Paint } from './sculpt'
+import { Sculpt, coat, draw, pi, type Paint } from './sculpt'
 import { fixtures, islandX, islandZ, mixSeed, racks, type Station } from './layout'
 import {exhibits} from './samples'
-import { chars, controlSign, logo, printed, shellColors } from './graphics'
+import {joinery,frieze} from './interior'
+import { chars, controlSign, printed, shellColors } from './graphics'
 
-const ivory='#fffdf7',blue='#165270',dark='#183344',grey='#91969c',verm='#e14435',wood='#c69462'
+const ivory='#fffdf7',blue='#165270',dark='#183344',grey='#91969c',verm='#e14435'
 const lit=(color:string)=>new T.MeshBasicMaterial({color})
 function terrazzo(scene:T.Scene,renderer:T.WebGLRenderer,ground:HTMLImageElement){
   const floor=new Reflector(new T.PlaneGeometry(8.6,10.2),{
@@ -78,38 +79,6 @@ function terrazzo(scene:T.Scene,renderer:T.WebGLRenderer,ground:HTMLImageElement
   scene.add(floor)
   return floor
 }
-function mural(){
-  return draw(3780,468,(c,w,h)=>{
-    c.fillStyle='#f2f7fa';c.fillRect(0,0,w,h)
-    const colors=['#86b4bd','#38627c','#a4cbca','#23455c','#afbfc3','#7094a7']
-    for(let i=0;i<37;i++){
-      const x=32+i*104,y=361+mixSeed(i+24)*55,k=88+mixSeed(i+41)*202
-      if(Math.abs(x-w/2)<674)continue
-      const color=colors[i%colors.length]
-      c.save();c.translate(x,y);c.fillStyle=color;c.strokeStyle=color;c.lineWidth=6;c.lineCap='round'
-      c.beginPath();c.moveTo(0,0);c.lineTo(0,-k*.8);c.stroke()
-      if(i%3===0){
-        for(let q=0;q<3;q++){
-          c.beginPath();c.moveTo(0,-k+q*k*.22);c.lineTo(-.25*k+.6,-k*.55+q*k*.22);c.lineTo(k*.225,-k*.57+q*k*.22);c.fill()
-        }
-      }else if(i%3===1){
-        for(let j=0;j<9;j++){
-          c.beginPath();c.arc(Math.sin(j*2.4)*k*.158,-k*.639+k*.194*Math.cos(j*2.4),k*.122,0,tau);c.fill()
-        }
-        c.beginPath();c.ellipse(0,-k*.64,k*.201,k*.23,0,0,tau);c.fill()
-        c.strokeStyle='#f2f7fa';c.lineWidth=4;c.beginPath();c.moveTo(0,-k*.41);c.lineTo(-2,-k*.721);c.stroke()
-      }else for(let j=1;j<=7;j++)for(const sign of [-1,1]){
-        const y0=-k*j*.11,ext=k*(.25-j*.02)*sign
-        c.beginPath();c.moveTo(0,y0);c.quadraticCurveTo(ext,y0,ext,y0-.116*k);c.stroke()
-        c.beginPath();c.ellipse(ext,y0-.12*k,k*.043,k*.07,sign*.4,0,tau);c.fill()
-      }
-      c.restore()
-    }
-    logo(c,1380,236,100)
-    chars(c,'カプセル横丁',2033,205,154,1000,dark,900)
-    chars(c,'C A P S U L E     Y O K O C H O',2026,339,38,909,blue)
-  })
-}
 function fitting(s:Sculpt,st:Station){
   const exchange=st.kind==='exchange',key=exchange?blue:'#318477'
   s.group([st.x,0,st.z],[0,st.yaw,0],1,()=>{
@@ -146,17 +115,18 @@ function fitting(s:Sculpt,st:Station){
     s.disk(s.silver,[.372,.89,-.004],.018,.023)
   })
 }
-export function room(scene:T.Scene,renderer:T.WebGLRenderer,ground:HTMLImageElement){
+export function room(scene:T.Scene,renderer:T.WebGLRenderer,ground:HTMLImageElement,forest:HTMLImageElement,seasons:HTMLImageElement){
   const floor=terrazzo(scene,renderer,ground)
-  const s=new Sculpt()
+  // The bevels on racks, trim and tiles are only a few millimetres wide.
+  const s=new Sculpt(false,1)
   const daylight=lit('#ffffff'),rail=coat('#e3e2dc',.296,.33)
-  const wallTone=coat('#eef2f2',.772),rear=printed(mural())
+  const wallTone=coat('#e8e4d7',.772)
+  const {oak:wood,ceiling}=joinery()
+  frieze(s,wood,forest,seasons)
   s.block(wallTone,[0,1.445,-4.34],[8.44,2.9,.18],0)
-  s.add(new T.PlaneGeometry(8.22,1.018),rear,[0,2.229,-4.247])
   for(const sign of [-1,1]){
     s.block(wallTone,[sign*4.119,1.442,0],[.158,2.883,8.52],0)
-    s.add(new T.PlaneGeometry(8.22,1.018),rear,[sign*4.037,2.222,0],[0,-sign*pi/2,0])
-    for(const j of [-1,1])s.block('#f2efe7',[3.83*sign,1.01,3.65*j],[.426,2.017,.438],.008)
+    for(const j of [-1,1])s.block(wood,[3.83*sign,.944,3.65*j],[.426,1.888,.438],.008)
   }
   for(const r of racks){
     s.group([r.x,0,r.z],[0,r.yaw,0],1,()=>{
@@ -170,10 +140,18 @@ export function room(scene:T.Scene,renderer:T.WebGLRenderer,ground:HTMLImageElem
   for(const sign of [-1,1]){
     for(const side of [-1,1]){
       s.group([sign*islandX,0,side*(islandZ+.018)],[0,side>0?0:pi,0],1,()=>{
-        s.block('#eae7de',[0,.962,0],[.921,1.834,.042],.012)
+        s.block(wood,[0,.962,0],[.921,1.834,.042],.012)
+        s.block('#46322b',[0,.091,.01],[.919,.093,.025],.003)
+        s.block('#6c4a2e',[0,1.087,.022],[.721,1.044,.013],.011)
+        s.block(rail,[0,1.103,.032],[.708,1.018,.021],.007)
+        for(const edge of [-1,1]){
+          s.block('#a57c57',[edge*.436,.967,.031],[.021,1.746,.017],.003)
+          for(const high of [-1,1])s.disk(s.silver,[edge*.318,1.103+high*.471,.045],.009,.009,.009,12)
+        }
         s.block(wood,[0,1.857,.011],[.931,.038,.083],.008)
-        s.add(new T.PlaneGeometry(.678,.986),poster,[0,1.103,.022])
-        s.label([0,.408,.022],.67,.122,sign*side>0?'B    |    おもちゃ':'A    |    ミニチュア','#eae7de',blue)
+        s.add(new T.PlaneGeometry(.678,.986),poster,[0,1.103,.043])
+        s.block('#80582b',[0,.40,.029],[.701,.156,.027],.007)
+        s.label([0,.403,.044],.691,.144,sign*side>0?'B    |    おもちゃ':'A    |    ミニチュア',blue,ivory)
       })
     }
     s.block('#c5c7c5',[sign*islandX,.955,0],[.12,1.862,islandZ*2],.014)
@@ -182,8 +160,8 @@ export function room(scene:T.Scene,renderer:T.WebGLRenderer,ground:HTMLImageElem
   for(const f of fixtures)fitting(s,f)
   // Acoustic panels, slots between the panels, paired spots and suspended signs.
   s.block('#8e9498',[0,2.857,0],[8.45,.081,9.18],0)
-  for(let i=-4;i<=4;i++)for(let j=-4;j<=4;j++)s.block((i+j)%3?'#fcfdff':'#f8fafa',[i*.98,2.803,j*.984],[.977,.031,.98],.0012)
-  for(let j=-2;j<3;j++){
+  for(let i=-4;i<=4;i++)for(let j=-4;j<=4;j++)s.block(ceiling,[i*.98,2.803,j*.984],[.977,.031,.98],.0012)
+  for(let j=-1;j<=1;j++){
     const z=j*2.24
     s.block(rail,[0,2.748,z],[8.2,.078,.144],.005)
     s.block(daylight,[0,2.704,z],[8.16,.02,.116],.008)
@@ -216,19 +194,19 @@ export function room(scene:T.Scene,renderer:T.WebGLRenderer,ground:HTMLImageElem
       s.add(new T.PlaneGeometry(1.099,.302),sign,[f.x,2.218,z+.039*a],[0,a>0?0:pi,0])
     }
   }
-  shopfront(s,daylight)
+  shopfront(s,daylight,wood)
   exhibits(s,scene)
   const walls=s.finish(false)
   scene.add(walls)
   return floor
 }
 
-function shopfront(s:Sculpt,daylight:Paint){
+function shopfront(s:Sculpt,daylight:Paint,wood:Paint){
   // The mall beyond the glass has a second plane of lights and shop windows.
   for(const side of [-1,1]){
     s.block(wood,[side*3.598,1.4,4.02],[.96,2.8,.483],.014)
     s.block('#d1b493',[side*2.107,1.163,4.039],[2.94,2.34,.215],.016)
-    for(let j=0;j<15;j++)s.block('#d2ac84',[side*(1.141+j*.14),1.31,3.896],[.041,2.64,.101],.005)
+    for(let j=0;j<15;j++)s.block(wood,[side*(1.141+j*.14),1.31,3.896],[.041,2.64,.101],.005)
     s.block('#172f43',[side*.735,1.293,4.07],[.072,2.59,.146],.003)
     s.block(s.glass,[side*.367,1.157,4.06],[.712,2.29,.017],0)
     s.block(s.silver,[side*.115,1.055,4.006],[.028,.591,.056],.006)

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
-import { Color, Float32BufferAttribute } from 'three'
+import {clamp,mixSeed} from './layout'
+import { Color, Float32BufferAttribute, MeshPhysicalMaterial, DoubleSide, CircleGeometry } from 'three'
 import { Sculpt, white, gold, brown, red, coat, tau, type XYZ, type Paint } from './sculpt'
 
 const matcha='#749333',cream='#fff3cd'
@@ -13,8 +14,8 @@ function plate(s:Sculpt,c:Paint){
   s.ring('#efc565',[0,.011,0],.657,.012)
 }
 function drink(s:Sculpt,v:number,wide=false){
-  const colors=['#14a35a','#0c9bda','#ed8461','#ca295e','#39339b','#e4b42a','#e42941']
-  const tint=['#96ed57','#76eeff','#ffc846','#fe8759','#c26adb','#ffe482','#ff887c']
+  const colors=['#007c38','#003cef','#ed8461','#ca295e','#39339b','#e4b42a','#e42941']
+  const tint=['#94fc4d','#4cedff','#ffc846','#fe8759','#c26adb','#ffe482','#ff887c']
   if(wide){
     s.cyl('#ad2d40',[0,-.703,0],.513,.042)
     s.ring(cream,[0,-.679,0],.481,.009)
@@ -22,32 +23,107 @@ function drink(s:Sculpt,v:number,wide=false){
     s.line(s.silver,[[-.219,.339,-.1],[-.301,.502,-.094],[-.485,.839,-.093]],.017)
   }
   s.group([0,0,0],[0,0,0],wide?[1,.78,1]:1,()=>{
-    s.lathe(s.glass,[[.001,-.87],[.3,-.87],[.33,-.85],[.31,-.82],[.09,-.8],[.075,-.75],[.075,-.57],[.13,-.51],[.27,-.46],[.33,-.25],[.374,.58],[.359,.59],[.344,.56],[.29,-.26],[.001,-.44]])
-    const crystal=coat('#bce9ee',.093,.273,.63)
-    s.lathe(crystal,[[.055,-.84],[.064,-.793],[.061,-.559],[.113,-.513],[.214,-.482]])
-    s.cyl(coat('#cbf8fa',.12,.308,.51),[0,-.851,0],.317,.038,.29)
-    s.ring('#c5e6eb',[0,-.85,0],.313,.012)
-    s.ring('#c4edee',[0,.571,0],.36,.014)
-    const syrup=coat('#ffffff',.17,.02)
-    syrup.vertexColors=true
-    const m=s.lathe(syrup,[[0,-.46],[.16,-.45],[.264,-.37],[.306,-.16],[.328,.2],[.338,.49],[0,.49]])
+    const glass=new MeshPhysicalMaterial({
+      color:'#ddf3ff',roughness:.042,clearcoat:1,clearcoatRoughness:.074,
+      metalness:.13,envMapIntensity:1.8,transparent:true,opacity:.206,side:DoubleSide,depthWrite:false
+    })
+    const crystal=glass.clone()
+    crystal.opacity=.517;crystal.metalness=.53;crystal.roughness=.082
+    const edge=glass.clone()
+    edge.opacity=.825;edge.metalness=.39
+    s.lathe(glass,[[0,-.879],[.25,-.879],[.316,-.873],[.327,-.864],[.328,-.848],[.317,-.834],[.253,-.827],
+      [.123,-.815],[.089,-.796],[.071,-.764],[.071,-.572],[.087,-.539],[.139,-.51],[.237,-.477],
+      [.277,-.437],[.301,-.38],[.333,-.228],[.374,.57],[.366,.582],[.353,.569],[.303,-.231],[.27,-.376],[.226,-.429],[0,-.457]],undefined,88)
+    s.lathe(crystal,[[0,-.872],[.307,-.853],[.28,-.837],[.13,-.808],[.073,-.793],[.058,-.758],[.064,-.553],[.163,-.488],[.243,-.45],[.24,-.443],[.148,-.463],[0,-.467]])
+    s.ring(edge,[0,-.858,0],.322,.008)
+    s.ring(crystal,[0,-.84,0],.303,.009)
+    s.ring(edge,[0,.572,0],.362,.012)
+    s.ring(crystal,[0,-.445,0],.262,.009)
+    const syrup=new MeshPhysicalMaterial({color:'#ffffff',roughness:.115,metalness:.052,
+      clearcoat:.78,clearcoatRoughness:.079,vertexColors:true})
+    const profile=[[0,-.453],[.166,-.45],[.222,-.425],[.253,-.389],[.276,-.328],[.2935,-.26]]
+    for(let i=0;i<=20;i++)profile.push([.299+.0021*i,-.214+.0352*i])
+    profile.push([.34,.5],[.323,.488],[.229,.494],[0,.493])
+    const m=s.lathe(syrup,profile,undefined,96)
     const attr=m.geometry.getAttribute('position'),paint=[]
+    const base=new Color(colors[v]),top=new Color(tint[v])
     for(let i=0;i<attr.count;i++){
-      const c=new Color(colors[v]).lerp(new Color(tint[v]),(attr.getY(i)+.45)**2)
-      paint.push(c.r,c.g,c.b)
+      const h=attr.getY(i),x=attr.getX(i),z=attr.getZ(i),az=Math.atan2(x,z)
+      const level=clamp((h+.45)/.93,0,1)
+      // Small colour variations within the cast resin follow the liquid surface.
+      const lens=(.5+.5*Math.sin(az*14+h*7+Math.cos(az*22+h*9)))**6
+      const caustic=lens*(.16+Math.abs(.5-level)**2*2.9)
+      const col=base.clone().lerp(top,Math.min(1,level**1.19+caustic*.22))
+      col.multiplyScalar(.74+level*.71+.15*Math.cos(az*4)*Math.cos(az*4)+caustic)
+      paint.push(col.r,col.g,col.b)
     }
     m.geometry.setAttribute('color',new Float32BufferAttribute(paint,3))
-    const fizz=coat('#fdffe8',.09,0,.6)
-    for(let i=0;i<33;i++){
-      const y=-.27+((i*13)%33)*.023,r=.305+y*.09
-      s.ball(fizz,[r*Math.cos(i*5),y,r*Math.sin(i*5)],.008+(i%6)*.0026,9)
+    if(!s.small){
+      // Each little trapped air bubble has its own reflective meniscus.
+      const fizz=coat('#a0d3db',.037,.84)
+      fizz.envMapIntensity=1.74
+      const pearl=coat('#fffef8',.054,.06)
+      for(let i=0;i<179;i++){
+        const y=-.27+mixSeed(93+i)*.715,a=mixSeed(i+15)*tau
+        const r=.3116+y*.0595
+        const size=.0026+.0115*mixSeed(406+i)**2.4
+        const x=r*Math.cos(a),z=r*Math.sin(a)
+        s.egg(fizz,[x,y,z],[size,size*1.075,size],undefined,8)
+        if(size>.007)s.ball(pearl,[x+Math.cos(a)*size*.82,y+.36*size,z+Math.sin(a)*size*.82],size*.261,7)
+      }
     }
-    const ice=coat('#e6fafa',.18,0,.47)
-    for(let i=0;i<6;i++)s.block(ice,[.209*Math.cos(i*1.04),.495,.21*Math.sin(i*1.04)],[.166,.125,.17],.022,[i,i*.6,i*.2])
-    s.line(red,[[.12,.46,-.18],[.3,1.02,-.19],[.49,1.1,-.19]],.023)
-    s.ball(cream,[-.065,.65,.005],.252)
-    for(let i=0;i<13;i++)s.ball(cream,[-.065+.205*Math.sin(i*.483),.583,.205*Math.cos(i*.483)],.058,13)
-    cherry(s,.12,.855,.112,.11)
+    const ice=crystal.clone()
+    ice.opacity=.7;ice.envMapIntensity=1.69
+    // Keep a dark refraction line next to each reflected studio strip.
+    // This local finish is only needed on the large, rotating collection model.
+    if(!s.small){
+      for(const part of [glass,crystal,edge,ice]){
+        part.onBeforeCompile=shader=>{
+          shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',()=>`
+            vec3 eye=normalize(vViewPosition);
+            vec3 bounce=reflect(-eye,normal);
+            float angle=abs(dot(eye,normal));
+            float edge=pow(1.-clamp(angle,0.,1.),2.16);
+            float spec=abs(bounce.x+.784)+.075*abs(bounce.y-.1);
+            float light=1.-smoothstep(.018,.096,spec);
+            light+=.79*(1.-smoothstep(.027,.178,abs(bounce.x-.848)+.079*abs(bounce.y+.06)));
+            light*=.42+.58*smoothstep(-.57,.07,bounce.z);
+            float offset=abs(bounce.x+.636);
+            float dark=1.-smoothstep(.006,.107,offset);
+            outgoingLight=mix(outgoingLight,vec3(.017,.097,.14),.69*dark+.21*edge);
+            outgoingLight+=vec3(1.95,2.08,2.19)*light+vec3(.32,.51,.57)*edge;
+            diffuseColor.a=min(1.,diffuseColor.a*(.46+.58*edge)+.45*light+.21*dark+.22*edge);
+            #include <opaque_fragment>`)
+        }
+      }
+    }
+    for(let i=0;i<8;i++){
+      const a=i*.785+.31
+      s.block(ice,[.23*Math.cos(a),.47+mixSeed(314+i)*.034,.23*Math.sin(a)],[.15,.16,.149],.016,[i,i*.6,i*.2])
+    }
+    s.ring(ice,[0,.491,0],.338,.009)
+    const straw=coat('#da092a',.134,.023)
+    s.line(straw,[[.13,.412,-.18],[.275,.94,-.19],[.343,1.047,-.19],[.494,1.098,-.19]],.0255)
+    s.ring('#ff4a55',[.493,1.098,-.19],.022,.0034,false,[0,Math.PI/2,.319])
+    s.add(new CircleGeometry(.021,28),'#810f23',[.4938,1.098,-.19],[0,Math.PI/2,.319])
+    const vanilla=coat('#ffebbf',.426)
+    const scoop=s.ball(vanilla,[-.073,.663,.005],.251,88)
+    // A spoon scrapes shallow parallel arcs into the mould for the scoop.
+    const surface=scoop.geometry.getAttribute('position')
+    for(let i=0;i<surface.count;i++){
+      const x=surface.getX(i),y=surface.getY(i),z=surface.getZ(i)
+      const arc=y-.43*x+.16*x*x
+      const marks=.49*Math.sin(arc*38+2*z)+.28*Math.sin(arc*112+.4*Math.sin(x*21))+.18*Math.sin(arc*179-z*4)
+      const fine=Math.sin(x*114+y*23)*Math.cos(y*157+z*39)*Math.sin(z*81+x*39)
+      const k=1+marks*.019+fine*.009+.009*Math.sin(x*7+z*4)
+      surface.setXYZ(i,x*k,y*k,z*k)
+    }
+    scoop.geometry.computeVertexNormals()
+    for(let i=0;i<22;i++){
+      const a=i*tau/22,r=.226+mixSeed(96+i)*.013
+      s.egg(vanilla,[-.073+r*Math.sin(a),.587+mixSeed(i+200)*.021,.005+r*Math.cos(a)],[.047,.014+.019*mixSeed(30+i),.02],[.33,a,.27],11)
+    }
+    cherry(s,.118,.862,.112,.106)
   })
 }
 function soft(s:Sculpt,v:number){

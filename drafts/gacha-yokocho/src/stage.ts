@@ -3,6 +3,7 @@ import * as T from 'three'
 import { banks } from './cabinets'
 import { artwork } from './graphics'
 import { room } from './room'
+import { loadKitten } from './kitten'
 import { studio } from './sculpt'
 import { spawn } from './layout'
 import { warm } from '../runtime/quality'
@@ -21,8 +22,12 @@ export async function build(canvas:HTMLCanvasElement,shop:Shop){
   const sun=new T.DirectionalLight(0xfff9ee,.54);sun.position.set(2,5,1)
   const rim=new T.DirectionalLight(0xe9f7ff,.348);rim.position.set(-2,1,-3)
   scene.add(sky,sun,rim)
-  const [ground,cabinets]=await Promise.all([artwork('aisle-light.png'),banks(scene)])
-  const floor=room(scene,renderer,ground)
+  const [ground,forest,seasons,cabinets]=await Promise.all([
+    artwork('aisle-light.png'),artwork('mural.webp'),artwork('seasons.webp'),banks(scene),
+    // A missing optional sculpt must not disable the machine, album or the other prizes.
+    loadKitten().catch(error=>console.warn('Using the local kitten sculpt.',error))
+  ])
+  const floor=room(scene,renderer,ground,forest,seasons)
   function resize(ratio=1){
     const w=innerWidth,h=innerHeight
     renderer.setPixelRatio(Math.min(2,window.devicePixelRatio,Math.sqrt(2780000/(w*h)))*ratio)

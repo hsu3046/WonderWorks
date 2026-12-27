@@ -45,7 +45,10 @@ export function dispose(root:T.Object3D){
     }
   })
   geometries.forEach(g=>g.dispose())
-  materials.forEach(m=>{if(m instanceof T.MeshStandardMaterial||m instanceof T.MeshBasicMaterial)m.map?.dispose();m.dispose()})
+  materials.forEach(m=>{
+    if((m instanceof T.MeshStandardMaterial||m instanceof T.MeshBasicMaterial)&&!m.map?.userData.shared)m.map?.dispose()
+    m.dispose()
+  })
 }
 export function draw(w:number,h:number,paint:(c:CanvasRenderingContext2D,w:number,h:number)=>void){
   const canvas=document.createElement('canvas')
@@ -61,13 +64,15 @@ export function ink(canvas:HTMLCanvasElement){
   return map
 }
 export class Sculpt{
-  private small:boolean
-  constructor(small=false){this.small=small}
+  readonly small:boolean
+  private bevelSteps:number
+  constructor(small=false,bevelSteps=small?1:3){this.small=small;this.bevelSteps=bevelSteps}
   root=new T.Group()
   parent=this.root
   silver=coat('#e2e2e4',.21,.83)
   brass=coat('#eab348',.24,.73)
   glass=coat('#d7f6fc',.1,.26,.24)
+  private standalone=new WeakSet<T.Mesh>()
   private joints=new Map<T.Mesh,T.Group>()
   private joint?:T.Group
   paint=new Map<string,T.Material>()
@@ -88,6 +93,12 @@ export class Sculpt{
     part.name=name;part.position.set(...origin);this.joint=part
     build();this.joint=parent
   }
+  // Keep a textured sculpt's vertex index. The other parts are batched by material.
+  independent(g:T.BufferGeometry,c:Paint,p:XYZ){
+    const mesh=this.add(g,c,p)
+    this.standalone.add(mesh)
+    return mesh
+  }
   group(p:XYZ,rot:XYZ,s:number|XYZ,make:()=>void){
     const prev=this.parent,m=new T.Group()
     prev.add(m);m.position.set(...p);m.rotation.set(...rot)
@@ -102,7 +113,7 @@ export class Sculpt{
   }
   ball(c:Paint,p:XYZ,r:number,n=20){return this.egg(c,p,[r,r,r],undefined,n)}
   block(c:Paint,p:XYZ,size:XYZ,r=.04,rot?:XYZ){
-    return this.add(r>0?new RoundedBoxGeometry(...size,this.small?1:3,r):new T.BoxGeometry(...size),c,p,rot)
+    return this.add(r>0?new RoundedBoxGeometry(...size,this.bevelSteps,r):new T.BoxGeometry(...size),c,p,rot)
   }
   cyl(c:Paint,p:XYZ,r:number,h:number,top=r,rot?:XYZ,n=40){
     return this.add(new T.CylinderGeometry(top,r,h,this.small?Math.min(n,18):n),c,p,rot)
@@ -141,6 +152,12 @@ export class Sculpt{
     this.root.traverse(m=>{
       if(!(m instanceof T.Mesh))return
       const node=this.joints.get(m)??result,p=node.position
+      if(this.standalone.has(m)){
+        m.geometry.applyMatrix4(m.matrixWorld).translate(-p.x,-p.y,-p.z)
+        if(node!==result)result.add(node)
+        node.add(new T.Mesh(m.geometry,m.material))
+        return
+      }
       const geo:T.BufferGeometry=m.geometry.index?m.geometry.toNonIndexed():m.geometry
       geo.applyMatrix4(m.matrixWorld).translate(-p.x,-p.y,-p.z)
       if(!batches.has(node))batches.set(node,new Map())

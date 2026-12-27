@@ -2,7 +2,15 @@
 
 © 2026 [AIB Inc.](https://www.aib.vote) · [GNU GPL v3](LICENSE) · SPDX-License-Identifier GPL-3.0-only
 
-The shop, its name, wall graphics, machines, capsule emblem, Japanese point-of-sale cards, toy sculpts, virtual banknote, software and silent film are original work by AIB Inc. The geometry and renders are produced by the source in this package. The Three.js licence is in [docs/THREE-LICENSE.txt](docs/THREE-LICENSE.txt).
+The shop layout, cabinet, capsule emblem, virtual banknote, labels, Korean interface, interaction design and code were created for this project by AIB Inc. The rendering code uses [Three.js](docs/THREE-LICENSE.txt) and its [meshoptimizer decoder](docs/MESHOPT-LICENSE.txt). The GPL applies to the project code. Generated artwork, generated meshes, third-party libraries and recordings have separate terms.
+
+## Generated artwork and sculpture
+
+On 27 December 2026 we used GPT Image to create the two original mural sheets in public/mural.webp and public/seasons.webp, the backgrounds in tools/art/settings-a.webp and settings-b.webp, the cream soda illustration in tools/art/soda.webp and the kitten concept in tools/art/tabby.png. The two input renders in tools/art were made from our original procedural models. See [the production record and prompts](docs/ART.md).
+
+The kitten concept was the sole image input to one Tripo Studio HD H3.1 generation on the user's Studio subscription. The result had 54,986 triangles. In Blender we aligned and cleaned the mesh and made two levels of detail. The web asset public/tabby.glb (650,108 bytes) shares one 2K texture across a 32,000-triangle model and an 8,500-triangle display model. It retains the generation provenance. The carton, five poses and coat variations use our own geometry, labels and shaders. The Blender file contains the reduced models. The original Studio download and download credentials are excluded.
+
+Generated media also appears in the photo sheet, point-of-sale cards and rendered film. The respective service terms apply to generated output. This is a local draft. Check [Studio's private-model settings and terms](https://www.tripo3d.ai/product-doc/studio/getting-started/pricing-credits) before public distribution.
 
 ## Space and mechanisms
 

@@ -12,8 +12,16 @@ try{
  p.on('request',r=>{if(offline&&/^https?:/.test(r.url()))errors.push(r.url().slice(0,95))})
  await p.evaluateOnNewDocument(counts=>{
    localStorage.setItem('wonderworks.gacha-yokocho.draft.v1',JSON.stringify({counts,coins:10}))
-   window.tris=0
+   window.tris=window.tabby=0
    const proto=WebGL2RenderingContext.prototype,original=proto.drawArrays
+   const indexed=proto.drawElements
+   proto.drawElements=function(mode,count,type,offset){
+     if(mode===this.TRIANGLES){
+       window.tris+=count/3
+       if(count===32000*3)window.tabby++
+     }
+     return indexed.call(this,mode,count,type,offset)
+   }
    proto.drawArrays=function(mode,first,count){
      if(mode===this.TRIANGLES)window.tris+=count/3
      return original.call(this,mode,first,count)
@@ -31,9 +39,10 @@ try{
        click('[data-line="'+i+'"]')
        if(document.querySelector('#body a').href!==line.url)throw Error('Wrong official link '+line.id)
        click('.variant[data-v="'+j+'"]')
-       await wait();window.tris=0;await wait();await wait()
+       await wait();window.tris=window.tabby=0;await wait();await wait()
        const v={id:line.id,index:j,name:by('itemName').textContent,triangles:window.tris,action:by('light').hidden?'':by('light').textContent}
        if(v.name!==name||document.body.dataset.mode!=='prize'||v.triangles<100)throw Error('Missing geometry '+JSON.stringify(v))
+       if(line.id==='cat'&&!window.tabby)throw Error('Kitten is missing its detailed GLB mesh')
        if(v.action){click('#light');await wait()}
        if(by('world').getContext('webgl2').getError())throw Error('GL error '+v.id)
        report.push(v);click('#back')

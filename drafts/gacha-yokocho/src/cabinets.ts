@@ -2,11 +2,11 @@
 import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { catalog } from './catalog'
-import { machines, mixSeed, type Machine } from './layout'
+import { machines, type Machine } from './layout'
 import { artwork, chars, faceSheet, filePath, shellColors } from './graphics'
 import { coat, draw, ink, pi, tau } from './sculpt'
 import type { Shop } from './shop'
-import {settle,radius} from './stock'
+import {hopper} from './hopper'
 // Local face anchors, in metres. Use the depth of the rim that the guide follows.
 export const handle=[-.005,.195,.0012] as const
 export const slot=[.084,.273,.0096] as const
@@ -16,19 +16,40 @@ export const outlet=[-.067,.075,-.0025] as const
 class Batch {
   mesh:T.InstancedMesh
   n=0
-  constructor(scene:T.Scene,geo:T.BufferGeometry,mat:T.Material,max=machines.length){
-    const mesh=this.mesh=new T.InstancedMesh(geo,mat,max)
+  private slots=new Int16Array(machines.length).fill(-1)
+  private first=Infinity
+  private end=0
+  constructor(scene:T.Scene,geo:T.BufferGeometry,mat:T.Material){
+    const mesh=this.mesh=new T.InstancedMesh(geo,mat,machines.length)
     mesh.frustumCulled=false
     mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
     mesh.count=0;scene.add(mesh)
   }
-  add(matrix:T.Matrix4){this.mesh.setMatrixAt(this.n++,matrix)}
-  commit(){
-    this.mesh.visible=this.n>0;this.mesh.count=this.n
-    if(this.n){
-      this.mesh.instanceMatrix.clearUpdateRanges()
-      this.mesh.instanceMatrix.addUpdateRange(0,16*this.n)
-      this.mesh.instanceMatrix.needsUpdate=true
+  // An unchanged slot still represents the same fixed cabinet. Moving parts
+  // deliberately use -1 so their next resting pose is also written once.
+  add(matrix:T.Matrix4,id:number,tint?:T.Color){
+    const idx=this.n++
+    if(id>=0&&this.slots[idx]===id)return false
+    this.slots[idx]=id
+    if(tint)this.mesh.setColorAt(idx,tint)
+    this.mesh.setMatrixAt(idx,matrix)
+    this.first=Math.min(this.first,idx)
+    this.end=idx+1
+    return true
+  }
+  private upload(data:T.BufferAttribute){
+    data.clearUpdateRanges()
+    data.addUpdateRange(this.first*data.itemSize,(this.end-this.first)*data.itemSize)
+    data.needsUpdate=true
+  }
+  commit(tile?:T.BufferAttribute){
+    const mesh=this.mesh
+    mesh.visible=this.n>0;mesh.count=this.n
+    if(this.end){
+      this.upload(mesh.instanceMatrix)
+      if(mesh.instanceColor)this.upload(mesh.instanceColor)
+      if(tile)this.upload(tile)
+      this.first=Infinity;this.end=0
     }
     this.n=0
   }
@@ -135,8 +156,8 @@ export async function banks(scene:T.Scene){
       vEmissiveMapUv=vMapUv;`)
   }
   const batches:Batch[]=[]
-  function batch(g:T.BufferGeometry,m:T.Material,n?:number){
-    const b=new Batch(scene,g,m,n);batches.push(b);return b
+  function batch(g:T.BufferGeometry,m:T.Material){
+    const b=new Batch(scene,g,m);batches.push(b);return b
   }
   const posters=batch(paper,poster)
   const shadowDial=batch(new T.PlaneGeometry(.104,.064),new T.MeshBasicMaterial({
@@ -176,29 +197,8 @@ export async function banks(scene:T.Scene){
     pieces.push({id,b:batch(g,mats[id]),near})
     o.geometry.dispose();o.material.dispose()
   })
-  const ballG=new T.SphereGeometry(radius,12,8),ballM=coat('#ffffff',.221,.067)
-  ballM.onBeforeCompile=shader=>{
-    shader.vertexShader='varying vec3 plastic;\n'+shader.vertexShader.replace('#include <begin_vertex>',()=>`#include <begin_vertex>
-      plastic = position / ${radius.toFixed(6)};`)
-    shader.fragmentShader='varying vec3 plastic;\n'+shader.fragmentShader.replace('#include <color_fragment>',()=>`#include <color_fragment>
-      vec3 q=normalize(plastic);
-      float label=smoothstep(.02,.12,q.y) * (1.-smoothstep(.64,.693,q.y)) * smoothstep(.3,.45,q.z);
-      float band=1.-smoothstep(.028,.078,abs(q.y));
-      float ridge=1.-smoothstep(.0,.035,abs(abs(q.y)-.059));
-      float ink=step(.29,fract(q.y*9.));
-      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.806,.805,.756),smoothstep(.0,.76,q.y)*.53);
-      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.55,.51,.47)+.16*ink,label*.85);
-      diffuseColor.rgb=diffuseColor.rgb*(.69-.38*band)+ridge*.18;`)
-  }
-  const balls=batch(ballG,ballM,machines.length*29)
-  const pigments=shellColors.map(c=>new T.Color(c))
-  const packs=Array.from({length:12},(_,n)=>settle(n+18,(n+18)*73+1))
-  const stock=machines.map(m=>packs[m.capacity-18].map((p,i)=>{
-    const k=m.id*82+i*334
-    const mat=new T.Matrix4().makeRotationFromEuler(new T.Euler(mixSeed(k)*3,mixSeed(k+21)*6,mixSeed(k+32)*3))
-    mat.setPosition(m.id%2?p.x:-p.x,p.y,p.z)
-    return {mat:mat.premultiply(world[m.id]),tint:pigments[Math.floor(mixSeed(k+58)*6)],edge:Math.abs(p.x)>.058&&p.z>-.086}
-  }))
+  const balls=hopper(scene,world)
+  const light=machines.map(deckLight)
   const frustum=new T.Frustum(),vp=new T.Matrix4(),rot=new T.Matrix4(),change=new T.Matrix4()
   const tmp=new T.Vector3(),mx=new T.Matrix4(),shade=new T.Color()
   function update(cam:T.PerspectiveCamera,shop:Shop,door:number,pressed:number){
@@ -207,13 +207,13 @@ export async function banks(scene:T.Scene){
     const pos=cam.position
     for(const m of machines){
       const i=m.id,selected=shop.machine===m
-      if(!selected&&!frustum.intersectsSphere(centers[i]))continue
+      if(!selected&&!frustum.intersectsSphere(centers[i])){balls.show(i,0);continue}
       const dist=tmp.subVectors(pos,fronts[i]).length()
-      const facing=tmp.x*Math.sin(m.yaw)+tmp.z*Math.cos(m.yaw)
+      const normal=world[i].elements,facing=tmp.x*normal[8]+tmp.z*normal[10]
       // Back-to-back banks share a solid partition and end boards.
-      if(!selected&&facing<-.05)continue
+      if(!selected&&facing<-.05){balls.show(i,0);continue}
       const near=selected||dist<1.22,mat=world[i]
-      const v=deckLight(m)
+      const v=light[i]
       shade.setRGB(v,v,v*1.013)
       for(const p of pieces){
         if(p.near!==near)continue
@@ -222,37 +222,25 @@ export async function banks(scene:T.Scene){
           change.makeRotationAxis(axisZ,selected?-shop.turn*tau:0).setPosition(handle[0],handle[1],0)
           mm=mx.multiplyMatrices(mat,change)
         }else if(p.id==='Plunger'&&selected)mm=mx.multiplyMatrices(mat,change.makeTranslation(0,0,-pressed*.008))
-        p.b.mesh.setColorAt(p.b.n,shade);p.b.add(mm)
+        p.b.add(mm,selected&&(p.id==='Dial'||p.id==='Plunger')?-1:i,shade)
       }
       if(near){
         change.makeRotationAxis(axisZ,selected?-shop.turn*tau:0)
         change.setPosition(handle[0]+.001,handle[1]-.005,.01875)
-        shadowDial.add(mx.multiplyMatrices(mat,change))
+        shadowDial.add(mx.multiplyMatrices(mat,change),selected?-1:i)
       }
       const pd=cards[catalog[m.line].price/100-2]
-      pd.mesh.setColorAt(pd.n,shade);pd.add(mat)
-      offsets.setXY(posters.n,m.line%7,2-Math.floor(m.line/7));posters.add(mat)
-      if(!shop.remaining(m))sold.add(mat)
-      if(dist<6.8)windows.add(mat)
-      rot.makeRotationX(selected?-door*1.55:0).setPosition(-.067,.123,-.0025)
-      hatch.add(mx.multiplyMatrices(mat,rot))
+      pd.add(mat,i,shade)
+      if(posters.add(mat,i))offsets.setXY(posters.n-1,m.line%7,2-Math.floor(m.line/7))
       const count=shop.remaining(m)
-      for(let j=0;j<count;j++){
-        const {mat:matrix,tint,edge}=stock[i][j]
-        if(dist>2.1&&!edge)continue
-        balls.mesh.setColorAt(balls.n,tint)
-        if(selected&&shop.crank.active&&shop.turn>0){
-          const impulse=Math.pow(Math.sin(shop.turn*12*pi),4)
-          mx.copy(matrix);mx.elements[13]+=(.001+.0015*mixSeed(i+j))*impulse
-          balls.add(mx)
-        }else balls.add(matrix)
-      }
+      if(!count)sold.add(mat,i)
+      if(dist<6.8)windows.add(mat,i)
+      rot.makeRotationX(selected?-door*1.55:0).setPosition(-.067,.123,-.0025)
+      hatch.add(mx.multiplyMatrices(mat,rot),selected?-1:i)
+      balls.show(i,count)
     }
-    offsets.needsUpdate=true
-    for(const b of batches){
-      if(b.mesh.instanceColor)b.mesh.instanceColor.needsUpdate=true
-      b.commit()
-    }
+    balls.commit(shop)
+    for(const b of batches)b.commit(b===posters?offsets:undefined)
   }
   return {update}
 }

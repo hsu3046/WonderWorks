@@ -21,7 +21,8 @@ const add=(file,mime)=>{
   return data
 }
 const assets={
-  'cabinet.glb':'model/gltf-binary','photos.webp':'image/webp','posters.webp':'image/webp',
+  'cabinet.glb':'model/gltf-binary','tabby.glb':'model/gltf-binary','photos.webp':'image/webp','posters.webp':'image/webp',
+  'mural.webp':'image/webp','seasons.webp':'image/webp',
   'face-light.png':'image/png','aisle-light.png':'image/png',
   'sounds/gear.m4a':'audio/mp4','sounds/lid.m4a':'audio/mp4','sounds/coin.m4a':'audio/mp4','sounds/change.m4a':'audio/mp4'
 }
@@ -29,7 +30,7 @@ for(const [file,mime] of Object.entries(assets)){
   embedded.push('<script type="application/octet-stream" id="ww-'+file+'">'+add(file,mime)+'</script>')
 }
 const video=add('walk.mp4','video/mp4')
-const notice=['SOURCE_NOTICE.md','docs/THREE-LICENSE.txt','LICENSE'].map(text).join('\n\n')
+const notice=['SOURCE_NOTICE.md','docs/THREE-LICENSE.txt','docs/MESHOPT-LICENSE.txt','LICENSE'].map(text).join('\n\n')
 embedded.push('<script type="text/plain" id="credits">'+scriptSafe(notice)+'</script>')
 embedded.push('<script type="module">'+module+'</script>')
 const html=text('dist/index.html')

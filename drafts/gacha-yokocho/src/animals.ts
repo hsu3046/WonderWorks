@@ -1,12 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 // Original animal studies in glossy and frosted resin.
 import { Sculpt, coat, white, black, red, pi, tau, type XYZ } from './sculpt'
+import {kitten} from './kitten'
 const rose='#ee9191'
 function eye(s:Sculpt,x:number,y:number,z:number,r=.062){
   s.ball('#151426',[x,y,z],r)
   s.ball('#fffefa',[x-r*.258,y+r*.387,z+r*.819],r*.174,10)
 }
 function pet(s:Sculpt,v:number,dog:boolean){
+  if(!dog&&kitten(s,v))return
   const m=dog?['#d89c57','#302b2c','#ca692c','#8a4728','#f8d6ae']:['#726055','#e2cfb7','#ed9a47','#f8f2e9','#eddec3']
   const fur=coat(m[v],.55),bib=coat(dog&&v===3?'#b46f3e':white,.52)
   const stripe=dog?(v===1?'#d57d3b':'#9a501e'):['#392d2c','#604337','#a8421c','#efbfb7','#82605c'][v]

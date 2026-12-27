@@ -81,28 +81,88 @@ export const shellColors=['#f75263','#2c8aee','#50bd87','#ffbb29','#9c62d7','#fa
 export function printed(canvas:HTMLCanvasElement,shine=.54){
   return new T.MeshStandardMaterial({map:ink(canvas),roughness:shine})
 }
-export function filePath(name:string) {
+// A multi-megabyte data URL exceeds the CSS custom-property limit in Chromium.
+// Give the WebGL poster and its album card the same short, document-local URL.
+const sheets=new Map<string,string>()
+export function filePath(name:string){
+  const cached=sheets.get(name)
+  if(cached)return cached
   const embedded=document.getElementById('ww-'+name)?.textContent
-  return embedded || './'+name
+  if(!embedded)return './'+name
+  if(name!=='posters.webp'&&name!=='photos.webp')return embedded
+  const raw=atob(embedded.slice(embedded.indexOf(',')+1))
+  const data=new Uint8Array(raw.length)
+  for(let i=0;i<data.length;i++)data[i]=raw.charCodeAt(i)
+  const url=URL.createObjectURL(new Blob([data],{type:'image/webp'}))
+  sheets.set(name,url)
+  return url
+}
+export function releaseSheets(){
+  sheets.forEach(url=>URL.revokeObjectURL(url))
+  sheets.clear()
 }
 export async function artwork(name:string){
   const img=new Image();img.src=filePath(name)
   await img.decode()
   return img
 }
+// An enamel sign bolted to the end panel. Its diagrams are part of the room.
 export function controlSign(){
-  return draw(600,872,c=>{
-    const navy='#174366',red='#e54832'
-    c.fillStyle='#fffcf5';c.fillRect(0,0,600,872)
-    round(c,0,0,600,161,0,navy);chars(c,'あそびかた',300,63,70,484,'white');chars(c,'HOW TO PLAY',300,126,26,420,'#a7e4fc')
+  return draw(1200,1744,c=>{
+    c.scale(2,2)
+    const navy='#143648',red='#c33427',aqua='#196e70',milk='#fff8e3',gold='#efb93d'
+    const rule=(x:number,y:number,w:number,h:number,ink:string)=>round(c,x,y,w,h,0,ink)
+    const circle=(x:number,y:number,r:number,ink:string)=>round(c,x-r,y-r,r*2,r*2,r,ink)
+    rule(0,0,600,872,milk)
+    const stripe=c.createLinearGradient(0,0,600,0)
+    stripe.addColorStop(0,'#87451625');stripe.addColorStop(.28,'#fffaf000');stripe.addColorStop(.928,'#fffaf006');stripe.addColorStop(1,'#87451619')
+    c.fillStyle=stripe;c.fillRect(0,0,600,872)
+    rule(0,0,600,163,navy)
+    c.strokeStyle='#d5a259';c.lineWidth=2;c.strokeRect(12,12,576,848);c.strokeRect(17,17,566,838)
+    chars(c,'カプセル横丁',300,42,20,227,'#fee6b1')
+    chars(c,'あそびかた',300,92,62,430,milk)
+    chars(c,'H O W   T O   P L A Y',300,140,17,264,'#a6dfe5')
+    for(const x of [137,463])rule(x-54,39,108,2,'#d5a259')
+    function diagram(i:number){
+      circle(0,0,76,'#e3d6b5');circle(0,-3,76,'#fffcf2')
+      c.save();c.rotate(-.19)
+      if(i===0){
+        circle(19,-10,49,navy);circle(19,-10,44,'#8d989e');circle(19,-10,38,'#c8d0cf')
+        round(c,14,-42,10,64,5,navy)
+        for(let j=0;j<2;j++){
+          const x=-(14+j*19),y=11+j*9
+          circle(x,y,32,'#55422d');circle(x,y-2,31,'#d2cec4');circle(x,y-2,27,'#7f898d');circle(x,y-2,25,'#fffefa')
+          chars(c,'100',x,y-1,21,43,navy)
+        }
+      }else if(i===1){
+        circle(0,0,60,navy);circle(0,0,54,gold);circle(0,0,48,navy);circle(0,0,44,milk)
+        c.rotate(.78)
+        round(c,-40,-10,80,26,13,navy);round(c,-38,-9,76,22,11,'#cec1aa')
+        round(c,-37,-11,74,15,8,whiteInk)
+        for(const sign of [-1,1])rule(sign*28-4,-7,8,3,'#eee5cf')
+      }else{
+        round(c,-58,-53,116,93,12,navy)
+        round(c,-53,-48,106,32,7,'#507189')
+        chars(c,'PUSH',0,-33,19,83,milk)
+        circle(0,24,44,navy);circle(0,24,41,'#f5fcfd')
+        c.beginPath();c.arc(0,24,40,0,Math.PI);c.fillStyle=red;c.fill()
+        rule(-41,22,82,5,navy);circle(18,9,8,whiteInk)
+        c.save();c.globalAlpha=.6;circle(-16,42,8,'#ff9785');c.restore()
+      }
+      c.restore()
+    }
+    const whiteInk='#ffffff'
     ;['お金を入れる','右に1回まわす','カプセルを取る'].forEach((t,i)=>{
-      const y=285+i*211
-      round(c,44,y-65,126,126,63,i===1?red:navy)
-      chars(c,String(i+1),108,y,77,88,'white')
-      chars(c,t,380,y-16,42,349,navy)
-      chars(c,['INSERT COINS','TURN CLOCKWISE','PICK UP'][i],380,y+44,26,340,red)
-      round(c,48,y+103,504,3,1,'#a7bfca')
+      const y=268+i*209,tint=[aqua,red,navy][i]
+      c.save();c.translate(131,y);diagram(i);c.restore()
+      circle(63,y-54,26,milk);circle(63,y-54,23,tint)
+      chars(c,String(i+1),63,y-54,32,34,whiteInk)
+      chars(c,t,390,y-31,38,305,navy)
+      chars(c,['INSERT COINS','TURN CLOCKWISE','PICK UP'][i],390,y+13,21,311,tint)
+      chars(c,['100円玉を1枚ずつ','ハンドルはゆっくりと','ふたを押して取り出す'][i],390,y+52,18,307,'#5c5146',600)
+      c.save();c.setLineDash([5,5]);c.strokeStyle='#a79978';c.lineWidth=1.4
+      c.beginPath();c.moveTo(44,y+100);c.lineTo(556,y+100);c.stroke();c.restore()
     })
-    chars(c,'100円硬貨専用     •     100 YEN COINS ONLY',300,844,18,520,navy)
+    chars(c,'100円硬貨専用    •    100 YEN COINS ONLY',300,822,18,508,navy)
   })
 }
