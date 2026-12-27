@@ -1,0 +1,70 @@
+# 실행과 재제작
+
+## 브라우저
+
+단일 파일 Gacha-Yokocho.html을 브라우저에서 엽니다. 그림과 모델, 소리와 녹화 영상까지 포함돼 있습니다. 화면 조작에는 JavaScript와 WebGL 2가 필요합니다. 설정상 둘 중 하나를 쓸 수 없으면 무음 녹화 영상을 볼 수 있습니다.
+
+## 개발 환경
+
+Node.js 24 이상과 npm을 사용합니다. 소스 ZIP을 독립 폴더에 풀었을 때의 순서입니다. 패키지는 프로젝트 로컬에 설치합니다.
+
+```sh
+cd Gacha-Yokocho
+npm ci
+npm run check
+npm test
+npm run dev -- --port 4226 --strictPort
+```
+
+서버가 실행 중이면 [로컬 매장](http://127.0.0.1:4226/)을 엽니다. Wonderworks 저장소에서 작업한다면 drafts/gacha-yokocho가 작업 디렉터리입니다. 저장소의 runtime 심볼릭 링크에 해당하는 네 개의 소스 파일이 ZIP에는 실물로 들어 있습니다.
+
+빌드와 단일 파일 생성은 다음과 같습니다.
+
+```sh
+npm run build
+node tools/portable.mjs Gacha-Yokocho.html
+node tools/source.mjs Gacha-Yokocho-source.zip
+```
+
+dist에는 상대 경로로 배치 가능한 정적 파일이 생성됩니다. 단일 HTML은 모델, 이미지, 효과음과 동영상을 데이터 URL로 넣고 라이선스 자료 및 프로그램을 한 번씩 포함합니다. ZIP 생성에는 zip과 unzip이 필요합니다. 앱을 실행하는 데 별도 인증 정보는 필요하지 않습니다.
+
+## 에셋 제작
+
+- Blender 원본은 아카이브의 blender/Cabinet.blend에 있습니다. 재생성에는 tools/cabinet.py를 사용합니다. Blender 5.2.2에서 검증했습니다. 깊이가 다른 두 메시 세트를 한 파일로 내보냅니다.
+- 전면 조명과 통로 그림자는 tools/bake.py가 계산합니다. 이 스크립트는 Node를 실행해 src/layout.ts의 매장 좌표를 읽습니다.
+- 상품 사진과 포스터를 바꾸려면 개발 서버가 실행 중인 상태에서 tools/print.mjs를 사용합니다. 포스터의 모형은 이 작업의 3D 모델을 직접 촬영한 것입니다. 제작 시 일본어 폰트가 필요합니다.
+- 원본 녹음의 출처와 사용 구간은 [SOURCE_NOTICE.md](../SOURCE_NOTICE.md)에 있습니다. 원본 MP3는 별도로 준비하고 0193.mp3, 0341.mp3, 2667.mp3, 2899.mp3로 이름을 붙입니다. 게임에 쓰이는 편집된 AAC 파일은 이미 포함돼 있습니다.
+
+```sh
+blender -b --factory-startup -t 4 -P tools/cabinet.py
+blender -b --factory-startup -t 4 -P tools/bake.py
+node tools/print.mjs photos posters
+sh tools/samples.sh /path/to/cc0-clips
+```
+
+## 브라우저 검사와 영상
+
+브라우저 자동 검증은 Wonderworks의 기존 Chromium 및 puppeteer-core 도구를 사용합니다. 독립 환경에서 실행할 때는 WW_KIT에 puppeteer-core가 있는 도구 프로젝트 경로를, CHROME_PATH에 Chrome 실행 파일 경로를 지정합니다. 검증 전용 옵션이며 앱 실행과 빌드에는 영향을 주지 않습니다.
+
+WW_URL의 기본값은 http://127.0.0.1:4226/ 입니다. WW_OUT에 캡처 폴더를 지정할 수 있습니다. 파일 검사에는 file URL을 사용합니다. 자동 검사는 별도 브라우저 프로필에서 동작합니다.
+
+```sh
+node tools/test-drive.mjs
+node tools/test-drive.mjs --touch
+node tools/controls.mjs
+node tools/alignment.mjs
+node tools/exhibits.mjs
+node tools/toys.mjs
+node tools/collection.mjs
+node tools/fallback.mjs
+node tools/benchmark.mjs final
+```
+
+tools/film.mjs는 로컬 매장에서 30초짜리 영상을 찍습니다. Wonderworks의 공용 시계가 페이지를 1/60초씩 전진시키고 FFmpeg가 H.264로 인코딩합니다. 촬영 때만 두 가지 상품 색상을 고정하고 조작 요소를 감춥니다. 동전과 손잡이는 고해상도 렌더링 화면을 확대해 촬영합니다.
+
+```sh
+node tools/film.mjs --draft
+node tools/film.mjs
+```
+
+녹화 결과를 확인한 뒤에만 public/walk.mp4를 교체합니다. 실시간 모드에는 영향을 주지 않고 지원하지 않는 환경에서 재생되는 영상만 바뀝니다.
