@@ -2,6 +2,22 @@
 
 2026년 12월 27일 · [AIB Inc.](https://www.aib.vote)
 
+## 매장 음악 〈요코초 산책〉
+
+Higgsfield에서 ElevenLabs Music v2로 60초짜리 연주곡 한 곡을 생성했습니다. 보컬을 제외했고 기존 음원이나 참조곡은 사용하지 않았습니다. 제출 전 견적은 3.84크레딧입니다. 첫 마림바 리듬에 건반과 베이스가 차례로 더해집니다.
+
+| 항목 | 제작 값 |
+| --- | --- |
+| 원본 | 스테레오 MP3, 44.1kHz, 128kbps. 원본 파일은 작업 보관소에 보존 |
+| 박자 | 4분의 4박자, 112BPM. 도입부는 한 번 재생하고 뒤의 14마디를 반복 |
+| 레벨 | 16.8초부터 25.7초까지 입력 배율을 1.5에서 0.8로 점차 줄인 뒤 전체를 3.9dB 낮춤 |
+| 이음새 | 27.8835초와 57.8837초를 연결. 끝의 40ms를 반복 시작 직전 구간과 교차 페이드하고 파일에는 1초 여유분을 포함 |
+| 게임 파일 | `public/sounds/yokocho.m4a` · 스테레오 AAC, 48kHz, 1,207,912바이트. 전체 음량 −20.8 LUFS, 최대 피크 −5.8dBFS |
+
+생성 시 사용한 프롬프트입니다.
+
+> Original instrumental background music for a small sunlit Japanese capsule-toy shop. A gently bouncy, simple, quietly joyful Japanese jazz-pop groove, 112 BPM, 4/4, D major. Soft round wooden marimba plays a short, playful syncopated question and answer with lots of space. Warm electric piano, muted springy finger bass and very light brushed kit with a soft shaker. Tiny muted guitar offbeats. Small ensemble, intimate dry stereo mix, smooth top end and a steady easy pulse under the scene. Keep the tune modest and hummable. 28 bars, start directly in the groove on beat one, two 8-bar phrases A then B with an understated variation, 8 bars of A again and 4 more bars like the opening for a clean loop edit. Keep the same beat, key and volume to the final second. No intro, fade, final cadence, pads, sharp bells, solos, big fills, breakdowns, voices, speech, shop sounds or sound effects. Fresh new melody and accompaniment.
+
 ## 한 장의 원화로 고양이 다섯 종 만들기
 
 기존 치즈 태비 3D 모형을 촬영한 뒤 ChatGPT의 GPT Image로 주황색 고양이 원화를 만들었습니다. 털 결이 살짝 파인 레진 표면과 검은 유리 눈을 표현하고, 꼬리가 몸통과 구별되도록 했습니다. 상자를 분리한 덕분에 뒷다리와 발까지 모델링할 수 있었습니다. 아래의 고양이 원화 한 장만 연결된 Tripo Studio 계정으로 보냈습니다.

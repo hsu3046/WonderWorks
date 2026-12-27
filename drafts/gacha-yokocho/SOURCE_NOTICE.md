@@ -24,7 +24,9 @@ The fictional room, bank layout, service fixtures, estimated height per tier, st
 
 ## Audio
 
-These short field recordings are listed by BigSoundBank under [CC0](https://creativecommons.org/publicdomain/zero/1.0/). Each excerpt was trimmed, filtered, levelled, faded and encoded in AAC with tools/samples.sh. The app varies playback speed, stereo placement and room reflections. Mechanical transients, buzzers, footsteps and ventilation use Web Audio. No music is included.
+**Yokocho Stroll · 요코초 산책** (`sounds/yokocho.m4a`) is an original instrumental generated on 27 December 2026 through Higgsfield with ElevenLabs Music v2. AIB Inc. prepared the stereo mix, loop and AAC version for playback in this local draft. See the [production record](docs/ART.md), [Higgsfield terms](https://higgsfield.ai/terms-of-use-agreement) and [ElevenLabs creative terms](https://elevenlabs.io/creative-terms). The recording has separate terms from the GPL project code. This package grants no separate music distribution or training rights.
+
+The following short field recordings are listed by BigSoundBank under [CC0](https://creativecommons.org/publicdomain/zero/1.0/). Each excerpt was trimmed, filtered, levelled, faded and encoded in AAC with tools/samples.sh. The app varies playback speed, stereo placement and room reflections. Mechanical transients, buzzers, footsteps and ventilation use Web Audio.
 
 | Local clip | Original | Author | Start · length |
 | --- | --- | --- | --- |

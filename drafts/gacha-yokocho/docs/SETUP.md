@@ -29,7 +29,7 @@ node tools/pack-cats.mjs Nekobin.html
 node tools/source.mjs Gacha-Yokocho-source.zip
 ```
 
-dist에는 상대 경로로 배치 가능한 정적 파일이 생성됩니다. 단일 HTML은 모델, 이미지, 효과음과 동영상을 데이터 URL로 넣고 라이선스 자료 및 프로그램을 한 번씩 포함합니다. ZIP 생성에는 zip과 unzip이 필요합니다. 앱을 실행하는 데 별도 인증 정보는 필요하지 않습니다.
+dist에는 상대 경로로 배치 가능한 정적 파일이 생성됩니다. 단일 HTML은 모델, 이미지, 배경음악, 효과음과 동영상을 데이터 URL로 넣고 라이선스 자료 및 프로그램을 한 번씩 포함합니다. ZIP 생성에는 zip과 unzip이 필요합니다. 앱을 실행하는 데 별도 인증 정보는 필요하지 않습니다.
 
 ## 에셋 제작
 
@@ -70,6 +70,7 @@ WW_URL의 기본값은 http://127.0.0.1:4226/ 입니다. WW_OUT에 캡처 폴더
 ```sh
 node tools/test-drive.mjs
 node tools/test-drive.mjs --touch
+node tools/music.mjs --long
 node tools/controls.mjs
 node tools/alignment.mjs
 node tools/exhibits.mjs

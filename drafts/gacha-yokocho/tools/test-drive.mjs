@@ -9,7 +9,7 @@ const offline=url.startsWith('file:')
 if(offline)await p.setOfflineMode(true)
 p.on('request',r=>{if(offline&&/^https?:/.test(r.url()))errors.push(r.url().slice(0,90))})
 await p.evaluateOnNewDocument(()=>{
-  const bus=window.sfxStats={decoded:[],played:0,peak:0}
+  const bus=window.sfxStats={decoded:[],played:0,music:0,peak:0}
   const original=BaseAudioContext.prototype.decodeAudioData
   BaseAudioContext.prototype.decodeAudioData=function(...args){
     const data=original.apply(this,args)
@@ -19,6 +19,7 @@ await p.evaluateOnNewDocument(()=>{
   const play=AudioBufferSourceNode.prototype.start
   AudioBufferSourceNode.prototype.start=function(...args){
     if(this.buffer?.duration<1)bus.played++
+    if(this.loop&&this.buffer?.duration>50&&this.loopEnd>this.loopStart)bus.music++
     return play.apply(this,args)
   }
   const compressor=BaseAudioContext.prototype.createDynamicsCompressor
@@ -77,7 +78,9 @@ try{
  await click('#book');await click('[data-line="0"]');await shot('kept')
  await click('.variant:not(:disabled)');await phase('prize');await shot('inspect')
  const stats=await p.evaluate(()=>window.sfxStats);console.log('audio',stats)
- assert.equal(stats.decoded.length,4);assert(stats.played>=5);assert(stats.peak>.03&&stats.peak<1.01)
+ assert.equal(stats.decoded.filter(seconds=>seconds<1).length,4)
+ assert.equal(stats.decoded.filter(seconds=>seconds>50).length,1)
+ assert.equal(stats.music,1);assert(stats.played>=5);assert(stats.peak>.03&&stats.peak<1.01)
  assert.deepEqual(errors,[])
 } catch(e){
  console.error('Failed',e,errors);await shot('error');process.exitCode=1

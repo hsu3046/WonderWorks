@@ -31,7 +31,6 @@ function start(stage:Stage){
   const {scene,camera,renderer,cabinets}=stage,tour=new Tour(camera,stage.specimens),display=new Showcase(stage),fx=new Mechanism(scene,stage.paper)
   paintControls()
   for(const file of ['photos','posters'])document.documentElement.style.setProperty('--'+file,'url("'+filePath(file+'.webp')+'")')
-  const sound=foley(btn('sound'))
   let paused=false,away=false,dirty=true,recording=false
   const crank=shop.crank
   let refundAt:Machine|null=null,repeat:Machine|null=null,album=false,first=false
@@ -42,6 +41,7 @@ function start(stage:Stage){
   const uiSheet=sheets(shop,{sync,visit,select:find,inspect,reset:home,browse:()=>!locked()&&!paused&&!tour.approach})
   const active=()=>!paused&&!away&&!document.hidden&&!uiSheet.modal.open&&!document.querySelector('#ww-guide[open]')
   const walking=()=>!display.prize&&!tour.target&&!tour.approach
+  const sound=foley(btn('sound'),walking)
   const locked=()=>!!shop.wallet.pending||crank.ending||fx.busy||!!display.prize
   const keys=walkKeys({ready:()=>active()&&walking(),play:pause,fast:'빠른 걸음',steady:'보통 걸음',say,
     aim:{tap:.024,slow:.24,fast:1.92,wait:.035,rise:.191,nod:.7},

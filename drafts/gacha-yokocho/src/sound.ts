@@ -3,17 +3,22 @@ import {feed} from './change'
 import {createSound} from '../runtime/sound'
 import {filePath} from './graphics'
 export type Cue='quiz'|'right'|'wrong'|'step'|'stop'|'load'|'coin'|'ratchet'|'handle'|'return'|'landing'|'snap'|'change'|'recycle'|'take'
-export function foley(button:HTMLButtonElement){
+export function foley(button:HTMLButtonElement,inAisle:()=>boolean){
   const cues:Record<Cue,number>={quiz:0,right:0,wrong:0,step:0,stop:0,load:0,coin:0,ratchet:0,handle:0,return:0,landing:0,snap:0,change:0,recycle:0,take:0}
   const system=createSound<typeof cues>(button,m=>{
     const coin=m.takes(filePath('sounds/coin.m4a')),gear=m.takes(filePath('sounds/gear.m4a'))
     const lid=m.takes(filePath('sounds/lid.m4a')),change=m.takes(filePath('sounds/change.m4a'))
+    // Play the sparse opening once. The same voice keeps time through every camera move.
+    const music=m.track(filePath('sounds/yokocho.m4a'))
+    music.play({from:0,loop:[27.8835,57.8837]})
     const room=m.noise({hz:450,filter:'lowpass'}),air=m.noise({hz:2190,q:.59})
     function impact(hz:number,level:number,delay=0){
       m.burst({level,hz:hz*3,q:3,length:.079,attack:.001,delay})
       m.strike({hz,to:hz*.74,length:.083,level:level*.45,attack:.001,echo:.11,delay})
     }
     return (now,before)=>{
+      // Let the coin, ratchet and toy sounds come forward throughout a close-up.
+      music.level(inAisle() ? .46 : .27,.24)
       room.level(.032);air.level(.006)
       const hit=(n:Cue)=>now[n]!==before[n]
       if(hit('quiz')||hit('right')||hit('wrong')){
