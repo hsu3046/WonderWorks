@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#ffedf1">
+  <meta name="description" content="두 개의 버튼으로 움직이는 작은 일본식 오락실. 봉제 인형 여덟 친구를 뽑아 보세요.">
+  <link rel="icon" href="data:,">
+  <title>Plush Parlor · 인형 뽑기</title>
+</head>
+<body data-ww-work="plush-parlor">
+<svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
+  <symbol id="i-bag" viewBox="0 0 24 24"><path d="M5 7h14l1.4 12.3a2 2 0 0 1-2 2.2H5.6a2 2 0 0 1-2-2.2Z"/><path d="M8.5 9V6a3.5 3.5 0 0 1 7 0v3"/><path d="M8 14.5q4 5 8 0"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><rect x="5" y="3.5" width="5" height="17" rx="1.8" fill="currentColor" stroke="none"/><rect x="14" y="3.5" width="5" height="17" rx="1.8" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M6.5 4.5q0-2 2-.8l12 7.4q1.5 1 0 1.9l-12 7.4q-2 1.1-2-.9Z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-speaker" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></symbol>
+  <symbol id="i-muted" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z" fill="currentColor"/><path d="m16 10 5 5m0-5-5 5"/></symbol>
+  <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 7h3l2-3h6l2 3h3a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Z"/><circle cx="12" cy="13" r="4"/></symbol>
+  <symbol id="i-options" viewBox="0 0 24 24"><path d="m10 2-.65 2.37-2.1 1.21-2.44-.61-2 3.46L4.6 10.2v3.6l-1.79 1.77 2 3.46 2.44-.61 2.1 1.21L10 22h4l.65-2.37 2.1-1.21 2.44.61 2-3.46-1.79-1.77v-3.6l1.79-1.77-2-3.46-2.44.61-2.1-1.21L14 2Z"/><circle cx="12" cy="12" r="3.3"/></symbol>
+  <symbol id="i-right" viewBox="0 0 48 48"><path d="M7 24h33M25 9l15 15-15 15" fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-front" viewBox="0 0 24 24"><path d="m3.5 6.5 6-4h11l-6 4zm11 0v14h-11v-14m11 14 6-4v-14"/><path d="M6.7 10h4.6v7H6.7Z" fill="currentColor" stroke-width="1"/></symbol>
+  <symbol id="i-side" viewBox="0 0 24 24"><path d="m3 7 6-4h12l-6 4zm0 0v14h12V7"/><path d="m15 7 6-4v14l-6 4Z" fill="currentColor"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12m0-12L6 18"/></symbol>
+  <symbol id="i-full" viewBox="0 0 24 24"><path d="M3 9V4h5m8 0h5v5m0 6v5h-5m-8 0H3v-5"/></symbol>
+  <symbol id="i-reset" viewBox="0 0 24 24"><path d="M4 5v5h5M4 10a8 8 0 1 1 1 7"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 2 3 6.5 7.2 1-5.2 5 1.2 7-6.2-3.3-6.2 3.3 1.2-7-5.2-5 7.2-1Z" fill="currentColor"/></symbol>
+</svg>
+<main id="game" aria-label="Plush Parlor 인형 뽑기" inert>
+  <div id="window">
+    <canvas id="scene" tabindex="0" aria-label="좌우 드래그나 A와 D로 기계 옆으로 걸어가고 위아래 드래그로 눈높이를 바꿉니다. 휠이나 두 손가락으로 거리를 조절합니다. 오른쪽 방향키, 위 방향키 순서로 집게를 움직입니다."></canvas>
+    <div class="header">
+      <button id="bag" class="round" aria-label="인형 보관함" aria-haspopup="dialog"><svg><use href="#i-bag"/></svg><span>보관함</span><b id="total">0</b></button>
+      <div class="tools">
+        <button class="round" id="pause" aria-label="일시정지" title="일시정지 (Space)" aria-pressed="false"><svg><use href="#i-pause"/></svg></button>
+        <button class="round" id="sound" aria-label="소리" title="음악과 효과음 (M)" aria-keyshortcuts="M"><svg><use href="#i-muted"/></svg><svg><use href="#i-speaker"/></svg></button>
+        <button class="round" id="photo" aria-label="사진 저장" title="사진 저장"><svg><use href="#i-camera"/></svg></button>
+        <button class="round" id="settings" aria-label="조작법과 설정" aria-haspopup="dialog" title="조작법과 설정 (?)"><svg><use href="#i-options"/></svg></button>
+      </div>
+    </div>
+    <button id="resume" hidden><svg><use href="#i-play"/></svg>계속하기</button>
+    <div id="receipt" role="status" hidden><b>GET!</b><div><strong id="winner"></strong><span id="size"></span></div></div>
+    <div id="notice" role="status" hidden></div>
+  </div>
+  <footer id="console" data-phase="right">
+    <i class="screw" aria-hidden="true"></i><i class="screw" aria-hidden="true"></i>
+    <div class="console-inner">
+      <div class="score" aria-label="이번 판 기록">
+        <div><span>PLAY</span><b id="plays" aria-label="시도 횟수">00</b></div>
+        <div><span>GET</span><b id="wins" aria-label="획득 수">00</b></div>
+      </div>
+      <div class="moves" role="group" aria-label="집게 조작">
+        <button id="right" class="move" aria-label="1 오른쪽으로 이동, 누르고 있다가 놓기" aria-keyshortcuts="ArrowRight 1">
+          <span class="ring"><span class="cap"><svg><use href="#i-right"/></svg></span></span>
+          <span class="legend"><span><b>1</b>오른쪽</span><small>누른 만큼 이동</small></span>
+        </button>
+        <button id="back" class="move" aria-label="2 안쪽으로 이동, 놓으면 집게 하강" aria-keyshortcuts="ArrowUp 2" aria-disabled="true">
+          <span class="ring"><span class="cap"><svg><use href="#i-right"/></svg></span></span>
+          <span class="legend"><span><b>2</b>안쪽</span><small>놓으면 집게 하강</small></span>
+        </button>
+      </div>
+      <div class="view" role="group" aria-label="보는 방향">
+        <button id="front" title="정면 (R)" aria-pressed="true"><svg><use href="#i-front"/></svg>정면</button>
+        <button id="side" title="측면 (C)" aria-pressed="false"><svg><use href="#i-side"/></svg>측면</button>
+      </div>
+    </div>
+    <output id="phase" class="sr" aria-live="polite"></output>
+  </footer>
+</main>
+
+<dialog id="guide" aria-labelledby="guide-title">
+  <div class="topline">
+    <h2 id="guide-title">조작법과 설정</h2>
+    <button id="fullscreen" class="round" title="전체 화면" aria-label="전체 화면"><svg><use href="#i-full"/></svg></button>
+    <button class="round close" aria-label="닫기"><svg><use href="#i-close"/></svg></button>
+  </div>
+  <div class="guide-content">
+    <div class="instructions">
+      <p><kbd>→</kbd> <span>버튼을 눌러 오른쪽으로 이동하고 원하는 위치에서 손을 떼세요.</span></p>
+      <p><kbd>↑</kbd> <span>안쪽으로 이동하다가 놓으면 집게가 내려갑니다. 한 번씩만 움직일 수 있어요.</span></p>
+      <p class="mouse-hint"><kbd>C</kbd> <span>좌우로 드래그하거나 A·D로 걸어가세요. 위아래로 눈높이를, 휠로 거리를 조절하세요. C로 정면과 측면을 오갈 수 있어요.</span></p>
+      <p class="touch-hint"><span>좌우로 밀어 기계 옆으로 이동하세요. 위아래로 눈높이를, 두 손가락으로 거리를 조절할 수 있어요.</span></p>
+    </div>
+    <p id="advice" class="advice">맨 앞 고양이나 펭귄부터 노려 보세요. 집게가 발밑까지 들어가야 잘 들립니다. 뒤 선반은 전시용이에요.</p>
+    <fieldset><legend>인형 배치</legend>
+      <div class="trays">
+        <button data-tray="mini">미니 168개</button>
+        <button data-tray="mix" aria-pressed="true">모둠 120개</button>
+        <button data-tray="big">점보 36개</button>
+      </div>
+      <p id="tray-hint"></p>
+    </fieldset>
+    <div class="setting">
+      <label for="power">집게 힘</label>
+      <input id="power" type="range" min="60" max="140" value="100" step="5"><output id="power-label" for="power">100%</output>
+    </div>
+    <div class="setting">
+      <span>조준 레이저</span>
+      <button id="laser" role="switch" aria-label="조준 레이저" aria-checked="true"></button>
+    </div>
+    <div class="setting follow-row">
+      <span>집을 때 가까이 보기</span>
+      <button id="follow" role="switch" aria-label="집을 때 가까이 보기" aria-checked="true"></button>
+    </div>
+    <details class="mix">
+      <summary>소리 조절</summary>
+      <div class="setting">
+        <label for="music-volume">배경음악</label>
+        <input id="music-volume" type="range" min="0" max="100" step="5"><output id="music-label" for="music-volume"></output>
+      </div>
+      <div class="setting">
+        <label for="arcade-volume">주변 오락기</label>
+        <input id="arcade-volume" type="range" min="0" max="100" step="5"><output id="arcade-label" for="arcade-volume"></output>
+      </div>
+      <div class="setting">
+        <label for="cabinet-volume">집게 기계</label>
+        <input id="cabinet-volume" type="range" min="0" max="100" step="5"><output id="cabinet-label" for="cabinet-volume"></output>
+      </div>
+      <p>게임 화면의 스피커 버튼이나 M 키로 소리를 켜고 끌 수 있어요.</p>
+    </details>
+    <button id="stock" class="action"><svg><use href="#i-reset"/></svg><span>새로 채우기</span></button>
+    <p class="footnote">새로 채우면 이번 판 기록과 인형 배치만 바뀝니다. 보관함은 유지됩니다.</p>
+    <p class="legal">© 2026 AIB Inc. · www.aib.vote · GNU GPL v3</p>
+  </div>
+</dialog>
+<dialog id="collection" aria-labelledby="collection-title">
+  <div class="topline">
+    <h2 id="collection-title">인형 보관함</h2><span id="distinct"></span>
+    <button class="round close" aria-label="닫기"><svg><use href="#i-close"/></svg></button>
+  </div>
+  <p id="collection-hint">뽑은 인형은 여기에 모여요. 인형을 눌러 자세히 볼 수 있어요.</p>
+  <div id="cards"></div>
+  <div id="inspection" hidden>
+    <canvas id="turntable" tabindex="0" aria-label="인형을 눌러 보세요. 드래그하거나 방향키로 돌릴 수 있어요."></canvas>
+    <h3 id="specimen"></h3><p id="measure"></p>
+    <div class="plush-actions"><button id="all">모두 보기</button><button id="squeeze">꾹 눌러보기</button></div>
+  </div>
+</dialog>
+
+<section id="loading" role="status">
+  <strong>Plush Parlor</strong>
+  <div class="track"></div>
+  <p id="progress">인형을 채우고 있어요</p>
+  <button id="retry" hidden>다시 시도</button>
+</section>
+<section id="recording" aria-label="녹화 영상" hidden>
+  <video id="movie" src="/play.mp4" poster="/poster.jpg" preload="none" playsinline controls muted loop aria-label="인형 뽑기 시연 영상"></video>
+  <p>이 환경에서는 실시간 조작을 지원하지 않아 플레이 녹화 영상을 표시합니다.</p>
+  <button id="reload">다시 시도</button>
+</section>
+<noscript>직접 플레이하려면 JavaScript를 켜 주세요.</noscript>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>
