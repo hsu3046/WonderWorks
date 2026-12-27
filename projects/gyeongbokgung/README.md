@@ -59,6 +59,20 @@ python3 bundle.py "$OUT"
 
 Use `python3 master.py "$OUT" --blender "/path/to/blender"` to specify the executable. For a picture-only rerender, copy the supplied Blender scene to OUT and run master.py directly. For a score-only revision, prepare the new mix then pass `--picture "/path/to/previous.mp4"` to finish.py to copy the encoded picture. Use a new release directory for each version.
 
+## Preview film
+
+The gallery card shows 00:19–00:49 at 60 fps, drawn from the same scene. `--60` renders the animation between its keys, and lets each shot carry on by itself until the next cut. Set OUT as above. It took about 30 minutes on an M1 Pro.
+
+```sh
+for part in "457 600 9" "601 888 11" "889 1176 8"; do
+  set -- $part
+  blender -b --factory-startup watch/Gyeongbokgung.blend --python-exit-code 1 -P animation.py -- "$OUT/card" 100 $3 $1 $2 --60
+done
+ffmpeg -framerate 60 -start_number 1143 -i "$OUT/card/f%04d.jpg" -an -vf "scale=1920:1080:in_range=pc:out_range=tv:in_color_matrix=bt601:out_color_matrix=bt709,format=yuv420p,eq=contrast=1.035:saturation=1.055,vignette=PI/6.7,crop=1620:1080,scale=1200:800:flags=lanczos,setparams=colorspace=bt709:color_primaries=bt709:color_trc=bt709" -c:v libx264 -preset slow -crf 20 -maxrate 5M -bufsize 8M -movflags +faststart "$OUT/gyeongbokgung.mp4"
+```
+
+The grade is the one in finish.py. The film shows the offline render. The page that opens behind the card draws the palace in real time, with simpler materials.
+
 ## Performance
 
 The camera travels between fully modeled buildings and trees. The landscape uses eight image files. Only one pair of meshes is active for a given direction. The nearer foothills and more distant granite ridges have different depths, so they shift against one another as the camera moves. The four textile materials share one 512 × 512 weave map. Its object coordinates move with the officials as they bow.

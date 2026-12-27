@@ -30,7 +30,7 @@ const formats=new Map([
   ['foliage-winter-hq.mp4',[12,30]],
   ['fruit-jelly.mp4',[6,60]],
   ['golden-temple.mp4',[16,30]],
-  ['gyeongbokgung.mp4',[30,30]],
+  ['gyeongbokgung.mp4',[30,60]],
   ['harbor-hq.mp4',[15,60]],
   ['koenji.mp4',[20,30]],
   ['kyoto.mp4',[12,30]],
