@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 // Sound effects made in code, which can follow the scene, recorded ones, and music in parts.
-// Sound is off until the visitor presses the work's button. Recordings download only then.
+// Recordings load only when the visitor activates sound.
 
 /** A sound that lasts, such as wind or an engine. It is silent until it is given a level. */
 export interface Layer {
@@ -77,6 +77,8 @@ export type Score<S> = (now: S, before: S, seconds: number) => void;
 
 export interface Options {
   volume?: number;
+  /** Arm sound on load. Call unlock() from the work's first user gesture. */
+  defaultOn?: boolean;
   /** Seconds a hit rings in the room. */
   room?: number;
   /** When a work that is on should fall silent. By default, when its tab is hidden. */
@@ -344,16 +346,17 @@ function createMixer(context: BaseAudioContext, output: AudioNode, room: number)
  * Connect a score to a work's sound button. Call `update` once a frame. The state is only
  * read while the sound is on, so a silent work does no extra work.
  */
-export function createSound<S>(button: HTMLButtonElement, compose: (mixer: Mixer) => Score<S>, {volume = .8, room = 0, quiet = () => document.hidden, onDemand = false}: Options = {}) {
+export function createSound<S>(button: HTMLButtonElement, compose: (mixer: Mixer) => Score<S>, {volume = .8, room = 0, quiet = () => document.hidden, onDemand = false, defaultOn = false}: Options = {}) {
   let context: AudioContext | undefined, master: GainNode | undefined;
   let layers: ReturnType<typeof createMixer>['layers'] | undefined, score: Score<S> | undefined;
-  let on = false, resting = false, before: S | undefined, peek: (() => S) | undefined, last = 0, seen = 0, sleep = 0, watch = 0;
-  button.setAttribute('aria-pressed', 'false');
+  let on = defaultOn, resting = false, before: S | undefined, peek: (() => S) | undefined, last = 0, seen = 0, sleep = 0, watch = 0;
+  button.setAttribute('aria-pressed', String(on));
 
   function start() {
     context = new AudioContext();
     master = context.createGain();
-    master.gain.value = 0;
+    // A release can be the very gesture that unlocks a pre-armed work.
+    master.gain.value = defaultOn ? volume : 0;
     // Two loud moments can land together. Hold them below clipping.
     const limiter = context.createDynamicsCompressor();
     limiter.threshold.value = -9;
@@ -408,9 +411,7 @@ export function createSound<S>(button: HTMLButtonElement, compose: (mixer: Mixer
     button.setAttribute('aria-pressed', 'false');
     button.title = 'Sound is unavailable in this browser';
   }
-  button.addEventListener('click', () => {
-    on = !on;
-    button.setAttribute('aria-pressed', String(on));
+  function activate() {
     try {
       if (on && !context) start();
       // Nothing may move for a while. Compare the next change with the scene as it is now.
@@ -420,12 +421,20 @@ export function createSound<S>(button: HTMLButtonElement, compose: (mixer: Mixer
       return;
     }
     apply().catch(fail);
+  }
+  button.addEventListener('click', () => {
+    on = !on;
+    button.setAttribute('aria-pressed', String(on));
+    activate();
   });
   const visibility = () => { if (context && on) apply().catch(fail); };
   for (const event of ['visibilitychange', 'study-visibility']) document.addEventListener(event, visibility);
   window.addEventListener('pageshow', visibility);
 
   return {
+    unlock() {
+      if (on && !context) activate();
+    },
     update(running: boolean, read: () => S) {
       peek = read;
       if (!on || !context) return;
