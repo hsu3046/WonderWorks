@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 export default {
-  id: 'gacha-yokocho', title: 'Gacha Yokocho', state: 'draft', standalone: true,
+  id: 'gacha-yokocho', title: 'Gacha Yokocho', state: 'published', standalone: true,
   subtitle: 'A pocket-sized surprise from a three-storey wall of capsule toys.',
   description: 'Follow the tiled aisles to a machine, feed the coin slot and feel the dial catch on each tooth. Open your capsule, switch on a tiny lamp or spin a second machine small enough to fit in your palm.',
   aliases: ['가챠 요코초', '카푸세루 요코초', 'カプセル横丁', '가챠가챠', '가샤폰', 'カプセルトイ'],

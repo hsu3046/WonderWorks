@@ -2,7 +2,7 @@
 export default {
   id: 'plush-parlor',
   title: 'Plush Parlor',
-  state: 'draft',
+  state: 'published', standalone: true,
   subtitle: 'A two-button prize machine',
   description: 'Slide the carriage across the glass, look through the side and let go. The scoops press into the padding. A cat can ride home on its paws or slip back between the other toys.',
   year: '2026',
@@ -19,6 +19,6 @@ export default {
     ['Collect', 'B to inspect and squeeze eight original plush designs'],
     ['Cabinet', 'Space to pause · M for arcade sound and music · / for settings and volume'],
   ],
-  attribution: null,
+  attribution: { label: 'Created by', name: 'AIB Inc.', url: 'https://www.aib.vote/' },
   license: 'GNU GPL v3 · © 2026 AIB Inc. · https://www.aib.vote',
 } as const;

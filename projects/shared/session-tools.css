@@ -102,7 +102,8 @@ body[data-ww-work] .ww-film-note a {flex-shrink:0}
   body:is([data-ww-work=foil],[data-ww-work=origami],[data-ww-work=prism],[data-ww-work=bloom],
     [data-ww-work=citrus],[data-ww-work=melon],[data-ww-work=cassette],[data-ww-work=dearly],
     [data-ww-work=soft-serve]) #ww-signature #ww-title {color:#222621;text-shadow:0 1px 5px white}
-  body:is([data-ww-work=skyline],[data-ww-work=world-tree],[data-ww-work=marble-post],
+  body:is([data-ww-work=gacha-yokocho],[data-ww-work=plush-parlor],[data-ww-work=pisa],[data-ww-work=reefbreak],
+    [data-ww-work=skyline],[data-ww-work=world-tree],[data-ww-work=marble-post],
     [data-ww-work=chromatography],[data-ww-work=studio-8277],[data-ww-work=quarks-to-cosmos]) #ww-signature #ww-title {
     clip-path:inset(50%);width:1px;height:1px;
   }
@@ -205,4 +206,16 @@ body[data-ww-work] #ww-guide #ww-manual {
 }
 @media(max-width:420px){
   body[data-ww-work=marble-post] #chapters {grid-template-columns:1fr}
+}
+
+/* Leave the controls that are specific to each game below the gallery toolbar. */
+body[data-ww-work=gacha-yokocho] #controls > header,
+body[data-ww-work=plush-parlor] #game .header,
+body[data-ww-work=reefbreak] #interface > header {top:var(--ww-row)}
+body[data-ww-work=gacha-yokocho] #controls .tools,
+body[data-ww-work=plush-parlor] #game .header .tools,
+body[data-ww-work=reefbreak] #interface :is(#guide,#fullscreen) {display:none}
+body[data-ww-work=pisa] #instruments {--top:var(--ww-row)}
+body[data-ww-work=reefbreak] #interface :is(#lesson,#danger.barrel,#toast,#stunt) {
+  top:max(calc(var(--ww-row) + 52px),17vh);
 }

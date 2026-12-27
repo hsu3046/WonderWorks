@@ -41,6 +41,7 @@ function recording(){
   const cinema=el('cinema'), player=cinema.querySelector('video')!
   player.onerror=()=>error('실시간 서핑에는 WebGL 2가 필요합니다. 미리보기 영상도 열 수 없어요.')
   cinema.hidden=false
+  document.body.dataset.wwMode='recording'
   ready()
 }
 
@@ -97,7 +98,7 @@ async function startGame(){
   function unlock(e:Event){
     if(!e.isTrusted)return
     const button=e.target instanceof Element?e.target.closest('button'):null
-    const soundKey=button===soundButton||button===toggle
+    const soundKey=button===soundButton||button===toggle||button?.id==='ww-sound'
     if(e instanceof KeyboardEvent){
       if(e.repeat||e.isComposing||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey)return
       if(e.code==='KeyM'||!(/^(Key[A-Z]|Arrow(Left|Right|Up|Down)|Space|Enter|Escape)$/.test(e.code)))return
@@ -217,6 +218,8 @@ async function startGame(){
     sound.update(active,listen)
     if(active&&!manual)frameId=requestAnimationFrame(frame)
   }
+  // Repaint a discarded WebGL buffer without advancing a paused ride.
+  canvas.addEventListener('ww-redraw',()=>renderer.render(scene,camera))
   const studyVisibility=()=>{sync()}
   const visibility=()=>{
     if(document.hidden&&playing&&!b.finished&&!paused&&!ui.guide.open){paused=true;ui.pauseUI()}

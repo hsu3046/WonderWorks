@@ -51,6 +51,7 @@ function recording(reason:string){
     else location.reload()
   }
   document.body.dataset.state='recording'
+  document.body.dataset.wwMode='recording'
 }
 
 async function start(){
@@ -144,7 +145,7 @@ async function start(){
   if(scope.signal.aborted)return
   if(shaderError)throw Error('그래픽 프로그램을 준비할 수 없습니다.')
   let held=false,last=0,id=0,idle=0,cancelInput=()=>{}
-  const active=()=>!held&&!document.hidden&&!scope.signal.aborted&&!manual
+  const active=()=>!held&&!document.querySelector('#ww-guide[open]')&&!document.hidden&&!scope.signal.aborted&&!manual
   function wake(){
     if(!active())return
     clearTimeout(idle)
@@ -253,7 +254,7 @@ async function start(){
     return body?()=>desk.track(index):null
   })
   window.addEventListener('resize',()=>{resize();wake()},options)
-  document.addEventListener('visibilitychange',()=>hold(sheet().open),options)
+  for(const event of ['visibilitychange','study-visibility'])document.addEventListener(event,()=>hold(sheet().open),options)
   window.addEventListener('pagehide',()=>hold(true),options)
   window.addEventListener('pageshow',()=>hold(sheet().open),options)
   rig.reduced.addEventListener('change',wake,options)

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 export default {
-  id:'pisa',title:'Galileo’s Drop',state:'draft',standalone:true,
+  id:'pisa',title:'Galileo’s Drop',state:'published',standalone:true,
   year:'2026',color:'#bc623b',
   subtitle:'Four objects, one release, 55.86 metres above Pisa.',
   description:'Look down from the belfry or walk across the Piazza del Duomo. Release up to four objects together and follow a blue feather through the air. Rewind the fall, try a vacuum and compare their first impacts.',
@@ -20,6 +20,6 @@ export default {
     ['Controls','More (…) for options · G for optional guides · H to hide · I for help · L for morning light · M for sound'],
     ['Renderer','WebGL 2 and DecompressionStream · Labeled recording if unavailable'],
   ],
-  attribution:null,
+  attribution: { label: 'Created by', name: 'AIB Inc.', url: 'https://www.aib.vote/' },
   license:'Original code © 2026 AIB Inc. · https://www.aib.vote · GNU GPL v3 · See SOURCE_NOTICE.md for assets',
 } as const

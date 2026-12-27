@@ -52,3 +52,7 @@ Titles link to source folders. Inspiration credits identify visual references. O
 | [Ink Flow Simulator](../chromatography/) | Ink and paper observations [Kelli McCown · Mountain of Ink](https://mountainofink.com/) | [Notes](../chromatography/SOURCE_NOTICE.md) |
 | [The World’s Tallest Structures](../skyline/) | Selected models via [Objaverse 1.0](https://huggingface.co/datasets/allenai/objaverse) | [Notes](../skyline/SOURCE_NOTICE.md) |
 | [Christmas Beneath the World Tree](../world-tree/) | Textures [Poly Haven](https://polyhaven.com/) | [Notes](../world-tree/SOURCE_NOTICE.md) |
+| [Gacha Yokocho](../gacha-yokocho/) | Sound effects from [BigSoundBank](https://bigsoundbank.com/) | [Notes](../gacha-yokocho/SOURCE_NOTICE.md) |
+| [Plush Parlor](../plush-parlor/) | Created by [AIB Inc.](https://www.aib.vote/) | [Notes](../plush-parlor/SOURCE_NOTICE.md) |
+| [Galileo’s Drop](../pisa/) | Created by [AIB Inc.](https://www.aib.vote/) | [Notes](../pisa/SOURCE_NOTICE.md) |
+| [Reefbreak](../reefbreak/) | Created by [AIB Inc.](https://www.aib.vote/) | [Notes](../reefbreak/SOURCE_NOTICE.md) |

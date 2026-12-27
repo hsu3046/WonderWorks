@@ -160,6 +160,10 @@ if(['foil','bloom','prism','cassette','origami','dearly'].includes(work)){
 // Keep the full illustrated help sheet of an authored work one step from
 // Settings. Use the work's own opener, including its playback and focus rules.
 const manuals={
+  'gacha-yokocho':['#help','Using the machines','가챠 사용법','カプセルトイの遊び方'],
+  'plush-parlor':['#settings','Claw and sound settings','집게 조작과 소리 설정','クレーン操作と音の設定'],
+  pisa:['#guide','Experiment controls','낙하 실험 조작법','落下実験の操作'],
+  reefbreak:['#guide','Surfing and jump coach','서핑 조작과 점프 코치','サーフィンとジャンプコーチ'],
   'world-tree':['#guide','Forest controls','숲길 조작법','森の歩き方と操作'],
   'marble-post':['#guide','Scenes and controls','장면과 조작법','場面と操作方法'],
   'studio-8277':['#help','Controls and saving files','조작 방법과 파일 저장','操作方法とファイルの保存'],
@@ -208,7 +212,8 @@ const compact = {
 };
 const observed=new WeakSet();
 function bind(button) {
-  if(['marble-post','world-tree','skyline','chromatography','motion-reel'].includes(work) &&
+  if(['marble-post','world-tree','skyline','chromatography','motion-reel',
+    'gacha-yokocho','plush-parlor','pisa','reefbreak'].includes(work) &&
     !button.closest('#ww-tools,#ww-actions'))return;
   // Studio navigation and zoom already supply their own icons and labels.
   if(work==='studio-8277' && button.closest('#studio-toolbar'))return;
