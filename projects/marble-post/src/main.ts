@@ -15,7 +15,7 @@ const recordOnly = params.get('renderer') === 'recording';
 function recording(reason: string) {
   if (controller.signal.aborted) return;
   controller.abort();
-  document.querySelector('dialog[open]')?.removeAttribute('open');
+  document.querySelector<HTMLDialogElement>('dialog[open]')?.close();
   document.getElementById('interface')!.hidden = true;
   const container = document.createElement('section'),
     video = document.createElement('video');
@@ -42,6 +42,7 @@ function recording(reason: string) {
   container.append(video, label, restart);
   stage.replaceChildren(container);
   document.body.dataset.ready = 'recording';
+  document.body.dataset.wwMode = 'recording';
   loading.hidden = true;
 }
 async function boot() {

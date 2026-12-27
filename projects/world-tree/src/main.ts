@@ -23,9 +23,11 @@ function fail(reason:string,cause?:unknown){
   cancelAnimationFrame(pending);
   abort.abort();
   if(notes.open)notes.close();
+  document.querySelector<HTMLDialogElement>('#ww-guide[open]')?.close();
   ui.hidden=get('load').hidden=canvas.hidden=true;
   get('fallback').hidden=false;
   document.body.dataset.mode='recording';
+  document.body.dataset.wwMode='recording';
   const movie=get<HTMLVideoElement>('recording');
   get('reason').textContent=reason+' 이 숲에서 촬영한 30초 무음 영상입니다.';
   movie.onerror=()=>{movie.hidden=true;get('reason').textContent=reason+' 녹화 영상도 열 수 없습니다. 다시 시도해 주세요.'};

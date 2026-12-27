@@ -161,7 +161,8 @@ function cathedralPanel(guide,gui){
           controller._callOnFinishChange();
         },()=>!controller.getValue());
         document.querySelector('iframe').contentWindow.addEventListener('keydown',event=>{
-          if(event.code==='Space')sync();
+          // The frame can register its own keydown handler after the settings panel.
+          if(event.code==='Space')requestAnimationFrame(sync);
         });
         continue;
       }

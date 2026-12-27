@@ -27,6 +27,8 @@ function message(text:string){
 function recording(error?:unknown){
   if(error)console.warn('Live rendering is unavailable.',error);
   loading.hidden=true;root.className='recording';root.dataset.wwMode='recording';
+  document.body.dataset.wwMode='recording';
+  document.querySelector<HTMLDialogElement>('dialog[open]')?.close();
   root.inert=false;
   const film=q('#film');
   root.replaceChildren(film);film.hidden=false;

@@ -96,6 +96,14 @@ async function verify({id,path},idle=false){
       };
       if(await label('#ww-play')===play)await toggle(pause);
       assert.equal(await label('#ww-play'),pause);
+      if(id==='pendulum'){
+        // Deliver real key events inside the scene, where the native handler runs.
+        await page.focus('iframe');
+        for(const expected of [play,pause]){
+          await page.keyboard.press('Space');
+          await page.waitForFunction(text=>document.querySelector('#ww-play').ariaLabel===text,{timeout:3000},expected);
+        }
+      }
       await wait(600);
       await toggle(play);
       await wait(250);

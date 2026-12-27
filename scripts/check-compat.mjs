@@ -24,6 +24,21 @@ async function recording(page,work) {
 }
 try {
   assert.deepEqual(works.map(p=>p.id).sort(),['afterglow','kyoto','ocean','pendulum']);
+  // Native WebGL works can also start directly in recording mode.
+  for(const id of ['world-tree','marble-post','chromatography']){
+    const page=await browser.newPage();
+    page.on('pageerror',error=>issues.push([id,error.message]));
+    try {
+      await page.goto(site+projects.find(p=>p.id===id).variants[0].path+'?renderer=recording');
+      await page.waitForSelector('video[controls]',{visible:true});
+      await page.waitForSelector('#ww-loading',{hidden:true});
+      assert.equal(await page.$eval('#ww-tools',node=>node.checkVisibility()),false,id+' live toolbar');
+      assert.equal(await page.$eval('#ww-back',node=>node.checkVisibility()),true,id+' gallery link');
+      await page.$eval('video',video=>video.play());
+      await page.waitForFunction(()=>document.querySelector('video').currentTime>0);
+      console.log(id,'native recording controls and playback checked');
+    } finally {await page.close()}
+  }
   // Check the final gallery HTML, including the discovery fallback added after staging.
   const plain=await browser.newPage();
   try {
