@@ -73,13 +73,22 @@ async function start(){
   const mix={...defaults};
   // Unlock Web Audio in the gesture itself. Begin the file requests on the
   // first running frame, after both the pointer event and context wake-up.
-  const sound=createSound<ReturnType<typeof sample>>(btn('sound'),m=>{
+  const speaker=btn('sound');
+  // The mixer treats its first frame as idle. Keep just the initial button
+  // counter so the press that wakes it can click, even on touch release.
+  let opening:Pick<ReturnType<typeof sample>,'presses'|'phase'>|undefined={presses:machine.clicks,phase:machine.phase};
+  const sound=createSound<ReturnType<typeof sample>>(speaker,m=>{
     let playing:ReturnType<typeof compose>|undefined;
     return (now,before,dt)=>{
-      playing??=compose(m,mix);
+      if(!playing){
+        playing=compose(m,mix);
+        if(opening)before={...before,...opening};
+        opening=undefined;
+      }
       playing(now,before,dt);
     };
   },{room:.23,volume:.82,quiet:()=>document.hidden||loop.held});
+  speaker.addEventListener('click',()=>{if(speaker.ariaPressed!=='true')opening=undefined;});
   for(const channel of ['music','arcade','cabinet'] as const){
     const range=el<HTMLInputElement>(channel+'-volume');
     range.value=String(mix[channel]*100);
@@ -126,6 +135,7 @@ async function start(){
   }
   function hold(reason:string,stop:boolean) {
     if(stop){
+      opening=undefined;
       loop.hold(reason);input.interrupt();sound.update(false,readSound);
     }else loop.let(reason);
     status();

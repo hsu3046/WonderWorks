@@ -35,7 +35,7 @@ export async function serve(folder) {
  * Open one page. `limit` is the longest the whole run may take, in seconds: headless Chrome can
  * hang while it closes, so it is always ended by force, and nothing is left running.
  */
-export async function openPage(url, {width = 1280, height = 720, scale = 1, touch = false, limit = 120, loadLimit = 15, args = [], reducedMotion = false, before} = {}) {
+export async function openPage(url, {width = 1280, height = 720, scale = 1, touch = false, limit = 120, loadLimit = 15, args = [], reducedMotion = false, userGesture = true, before} = {}) {
   const profile = mkdtempSync(join(tmpdir(), 'page-'));
   const chrome = spawn(findChrome(), ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run', '--no-default-browser-check', '--mute-audio', '--hide-scrollbars', '--enable-gpu', '--ignore-gpu-blocklist', ...(process.platform === 'darwin' ? ['--use-angle=metal'] : []), `--window-size=${width},${height}`, ...args, 'about:blank'], {stdio: 'ignore'});
   let socket, closed = false;
@@ -62,7 +62,7 @@ export async function openPage(url, {width = 1280, height = 720, scale = 1, touc
     if (before) await send('Page.addScriptToEvaluateOnNewDocument', {source: before});
     async function evaluate(code, ...values) {
       const expression = typeof code === 'function' ? `(${code})(${values.map(v => JSON.stringify(v) ?? 'undefined').join(',')})` : code;
-      const r = await send('Runtime.evaluate', {expression, awaitPromise: true, returnByValue: true, userGesture: true});
+      const r = await send('Runtime.evaluate', {expression, awaitPromise: true, returnByValue: true, userGesture});
       if (r.exceptionDetails) throw new Error((r.exceptionDetails.exception?.description ?? r.exceptionDetails.text).split('\n')[0]);
       return r.result.value;
     }

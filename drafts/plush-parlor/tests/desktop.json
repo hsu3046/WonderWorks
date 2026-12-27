@@ -3,6 +3,7 @@
   {"expect":"game.machine.remaining===120 && game.machine.y>.74 && !game.loop.held && document.querySelector('#sound').ariaPressed==='false'","say":"tall mixed tray and muted start"},
   {"shot":"01-cabinet"},
   {"click":"#side"},
+  {"expect":"document.querySelector('#sound').ariaPressed==='true'","say":"first camera button enables sound"},
   {"tap":"Space"},
   {"expect":"game.loop.held","say":"Space after pointer click pauses"},
   {"click":"#settings"},

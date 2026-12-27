@@ -10,6 +10,20 @@ interface Controls {
 export function controls({walker,canvas,read,held,refresh,pause,free}:Controls){
   const {aim}=walker;
   const controller=new AbortController(),options={signal:controller.signal};
+  // A manual toggle also consumes the first gesture. After that, only the
+  // speaker or M may change the user's choice, even after a refill.
+  const speaker=get('sound'),game=document.getElementById('game')!;
+  let waiting=true;
+  speaker.addEventListener('click',()=>{waiting=false;},{...options,once:true});
+  function beginSound(){if(waiting)speaker.click();}
+  for(const type of ['pointerdown','pointerup','click'] as const){
+    game.addEventListener(type,e=>{
+      if(!waiting||e.button!==0||!(e.target instanceof Element)||speaker.contains(e.target))return;
+      // A touch or pen can grant playback permission only on release.
+      if(e.type==='pointerdown'&&e.pointerType!=='mouse'&&!navigator.userActivation?.isActive)return;
+      if(e.target.closest('button,canvas'))beginSound();
+    },{...options,capture:true});
+  }
   // Preserve keyboard focus for people tabbing between buttons. A mouse click
   // should hand Space back to the game, even when the button opened a modal.
   for(const button of document.querySelectorAll<HTMLButtonElement>('#game button:not(.move)')){
@@ -101,6 +115,8 @@ export function controls({walker,canvas,read,held,refresh,pause,free}:Controls){
     const button=e.target instanceof HTMLButtonElement?e.target:null;
     const activation=e.code==='Space'||e.code==='Enter';
     if(activation&&button&&!button.classList.contains('move'))return;
+    if(!e.repeat&&e.code!=='KeyM'&&!e.isComposing&&
+      (e.key.length===1||e.code.startsWith('Arrow')||activation))beginSound();
     const axis=activation&&button?button.id as Axis:direction[e.code];
     if(axis){
       e.preventDefault();
@@ -115,7 +131,7 @@ export function controls({walker,canvas,read,held,refresh,pause,free}:Controls){
         if(!held()&&!points.size){free();keys.add(e.code);stride();refresh();}
         break;
       case 'KeyR':front();break;
-      case 'KeyM':get('sound').click();break;
+      case 'KeyM':speaker.click();break;
       case 'KeyB':get('bag').click();break;
       case 'Slash':get('settings').click();break;
       case 'Minus':zoom(.9);refresh();break;

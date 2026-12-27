@@ -10,8 +10,14 @@ const web=/^https?:/.test(target),phone=process.argv.includes('--phone');
 const url=web?target:pathToFileURL(resolve(target)).href;
 const count=readdirSync(new URL('../public/sounds/',import.meta.url)).filter(f=>/\.(mp3|m4a)$/.test(f)).length;
 const before=`
-window.audioTest={requests:0,decoded:0,loops:[],contexts:0,oneShots:0};
+window.audioTest={requests:0,decoded:0,loops:[],contexts:0,oneShots:0,presses:0};
 const stats=window.audioTest;
+// The 500 → 280 Hz button strike accompanies both recorded and synthesized clicks.
+const ramp=AudioParam.prototype.exponentialRampToValueAtTime;
+AudioParam.prototype.exponentialRampToValueAtTime=function(value,end){
+  if(value===280)stats.presses++;
+  return ramp.call(this,value,end);
+};
 const fetchAsset=window.fetch;
 window.fetch=(url,...args)=>{
   if(typeof url==='string'&&(url.startsWith('data:audio/')||url.includes('/sounds/')))stats.requests++;
@@ -42,7 +48,8 @@ AudioNode.prototype.connect=function(dest,...args){
   }
   return result;
 };`;
-const p=await openPage('about:blank',{width:phone?390:1280,height:phone?844:800,touch:phone,before,limit:110});
+// Reading the test meters must never count as a user activation.
+const p=await openPage('about:blank',{width:phone?390:1280,height:phone?844:800,touch:phone,userGesture:false,before,limit:110});
 const network=[];
 p.on('Network.requestWillBeSent',({request})=>{if(/^https?:/.test(request.url))network.push(request.url.slice(-68));});
 try{
@@ -53,8 +60,17 @@ try{
   await p.send('Page.navigate',{url:url+'?test&preview'});
   await p.waitFor('!!window.game?.loop&&document.body.dataset.wwMode==="live"');
   assert.deepEqual(await p.evaluate("[audioTest.contexts,audioTest.requests,document.getElementById('sound').ariaPressed]"),[0,0,'false']);
-  await p.click('#sound');
+  if(phone){
+    const point=await p.evaluate(()=>{
+      const r=document.getElementById('right').getBoundingClientRect();
+      return {x:r.x+r.width/2,y:r.y+r.height/2};
+    });
+    await p.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[point]});
+    await p.waitFor('game.machine.held');
+    await p.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  }else await p.key('ArrowRight',.18);
   await p.waitFor('audioTest.decoded==='+count+'&&audioTest.loops.length===3&&rms()>.002',15);
+  assert.deepEqual(await p.evaluate("[document.getElementById('sound').ariaPressed,game.machine.phase,audioTest.presses]"),['true','back',1]);
   const running='soundClock.state==="running"&&!game.loop.held';
   const frozen='soundClock.state==="suspended"';
   const stats=await p.evaluate('audioTest');
@@ -86,16 +102,18 @@ try{
   assert.ok(music>.001,'Music missing');
   const idle=await volumes(0,0,85);
   assert.ok(idle<.0005,'Motor audible at rest');
-  await p.send('Input.dispatchKeyEvent',{type:'keyDown',key:'ArrowRight',code:'ArrowRight'});
+  await p.send('Input.dispatchKeyEvent',{type:'keyDown',key:'ArrowUp',code:'ArrowUp'});
   await p.waitFor('game.machine.held&&rms()>.002',3);
   const motor=await p.evaluate('rms()');
-  await p.send('Input.dispatchKeyEvent',{type:'keyUp',key:'ArrowRight',code:'ArrowRight'});
+  await p.send('Input.dispatchKeyEvent',{type:'keyUp',key:'ArrowUp',code:'ArrowUp'});
   await volumes(70,80,85);
   await p.key('p');await p.waitFor(frozen);
   const paused=await p.evaluate('soundClock.currentTime');
   await sleep(340);assert.equal(await p.evaluate('soundClock.currentTime'),paused);
   await p.key('p');await p.waitFor(running);
   await p.key('m');await p.waitFor(frozen);
+  await p.click('#side');await p.key('r');
+  assert.deepEqual(await p.evaluate("[document.getElementById('sound').ariaPressed,soundClock.state]"),['false','suspended']);
   await p.key('m');await p.waitFor(running+'&&rms()>.002');
   await p.evaluate(()=>{Object.defineProperty(document,'hidden',{configurable:true,value:true});document.dispatchEvent(new Event('visibilitychange'));});
   await p.waitFor('game.loop.held&&'+frozen);

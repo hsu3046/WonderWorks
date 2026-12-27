@@ -3,6 +3,7 @@
   {"expect":"game.machine.edition==='mix' && document.querySelector('#total').textContent==='0'","say":"touch start"},
   {"shot":"01-phone"},
   {"fingers":[[[111,378],[62,378]],[[288,402],[329,402]]],"over":0.38,"hold":0.05},
+  {"expect":"document.querySelector('#sound').ariaPressed==='true'","say":"first canvas gesture enables sound"},
   {"expect":"game.view.aim.zoom>1.25","say":"two finger zoom"},
   {"shot":"02-pinch"},
   {"fingers":[[[230,360],[108,404]]],"over":0.4},
