@@ -42,7 +42,7 @@ body[data-ww-work] :is(button[data-ww-icon],button[data-ww-close])::before {
   margin-inline-end:6px;
   pointer-events:none;
 }
-body[data-ww-work] :is(#chrome button,#controls button,#menu button,#ww-open,#ww-sound,#ww-guide button:not(.ww-editor *),#settings-toggle,button.ww-compact) {
+body[data-ww-work] :is(#chrome button,#controls button,#menu button,#ww-guide button:not(.ww-editor *),#settings-toggle,button.ww-compact) {
   box-sizing:border-box;
   min-height:var(--ww-size);
   border:1px solid var(--ww-line);
@@ -60,10 +60,10 @@ body[data-ww-work] :is(#chrome button,#controls button,#menu button,#ww-open,#ww
   transition:background-color .15s, color .15s, border-color .15s;
 }
 body[data-ww-work] :is(#chrome button,#controls button,#menu button,button.ww-compact)[aria-pressed=true],
-body[data-ww-work] :is(#ww-open,#ww-sound,#ww-guide button:not(.ww-editor *),button.ww-compact):hover {
+body[data-ww-work] :is(#ww-guide button:not(.ww-editor *),button.ww-compact):hover {
   color:#17191e;background:#fcf8ee;border-color:#17191e30;
 }
-body[data-ww-work] :is(#ww-open,#ww-sound,button.ww-compact,#ww-guide #ww-actions button) {
+body[data-ww-work] :is(button.ww-compact,#ww-guide #ww-actions button) {
   display:inline-grid;
   place-content:center;
   min-width:0;
@@ -74,20 +74,13 @@ body[data-ww-work] :is(#ww-open,#ww-sound,button.ww-compact,#ww-guide #ww-action
   flex:none;
   gap:0;
 }
-body[data-ww-work] :is(#ww-open,#ww-sound,button.ww-compact,#ww-guide #ww-actions button)::before {
+body[data-ww-work] :is(button.ww-compact,#ww-guide #ww-actions button)::before {
   width:20px;height:20px;margin:0;
 }
 body[data-ww-work] :is(.ww-compact > svg,#play > span,#save > span,#sound > span,#download > span,
  #write-tab > span,#box-tab > span,#pause-symbol,#random-button svg,#guide-open .icon,#snapshot span,
  [data-ww-work=pond] #settings-toggle span,[data-ww-work=lightning] #reset span,
  [data-ww-work=crawler] #reset span[aria-hidden]) { display:none }
-body[data-ww-work] :is(#ww-open,#ww-sound,body>#ww-fullscreen) {
-  position:fixed;right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));
-  z-index:991;pointer-events:auto;box-shadow:0 2px 8px #0002;
-}
-body[data-ww-work] #ww-sound {top:max(16px,env(safe-area-inset-top));bottom:auto}
-body:is(.preview,.hidden-ui,.hide-ui,.ui-hidden,.cinema,[data-capture=true]) :is(#ww-open,#ww-sound,body>#ww-fullscreen),
-body:has(dialog[open]) :is(#ww-open,#ww-sound,body>#ww-fullscreen) {visibility:hidden}
 body[data-ww-work] #chrome header {padding-right:46px}
 body[data-ww-work] :is(header.hud,header.topbar) {padding-right:43px;gap:8px}
 body:is([data-ww-work=pond],[data-ww-work=foliage],[data-ww-work=lightning]) header {padding-right:46px;gap:10px}
@@ -125,9 +118,6 @@ body[data-ww-work] #ww-guide:not([open]) {display:none}
 #ww-guide details > summary {display:none!important}
 @media (pointer:coarse),(max-width:700px) {
   :root {--ww-size:44px}
-  body[data-ww-work] #ww-sound {top:max(10px,env(safe-area-inset-top));bottom:auto}
-  body[data-ww-work] :is(#ww-open,#ww-sound,body>#ww-fullscreen) {right:max(10px,env(safe-area-inset-right))}
-  body[data-ww-work] :is(#ww-open,body>#ww-fullscreen) {bottom:max(10px,env(safe-area-inset-bottom))}
   body[data-ww-work] :is(#chrome button,#controls button,#settings-toggle) {padding:8px 10px;font-size:12px}
   body[data-ww-work] :is(input:not([type=range],[type=checkbox],[type=color]),textarea) {font-size:16px}
   body[data-ww-work] #chrome footer #controls {max-width:100%}
@@ -170,7 +160,6 @@ body[data-ww-mode=recording] {margin:0;background:#0b0c0e;color:var(--ww-ink)}
 /* Align the guide with the tank's existing glass toolbar. */
 body[data-ww-work=aquarium] #tank-controls header {right:max(68px,calc(env(safe-area-inset-right) + 58px))}
 
-body[data-ww-work=aquarium]:has(#tank-controls[hidden]) :is(#ww-open,#ww-sound,body>#ww-fullscreen) {display:none}
 
 @media(max-width:370px) {
   body[data-ww-work=aquarium] .wordmark {font-size:0;gap:0}
@@ -180,12 +169,10 @@ body[data-ww-work=aquarium]:has(#tank-controls[hidden]) :is(#ww-open,#ww-sound,b
 /* Reserve the original header space without duplicating home links. */
 body[data-ww-work] header :is(a.brand,a.wordmark,a.studio-brand,a.collection,a.back,a#back),
 body[data-ww-work=foil] header.brand a {visibility:hidden;pointer-events:none}
-body:is([data-ww-work=citrus],[data-ww-work=melon],[data-ww-work=foil],[data-ww-work=bloom],[data-ww-work=prism],[data-ww-work=origami],[data-ww-work=dearly],[data-ww-work=cassette]) :is(#ww-brand,#ww-back,#ww-title,.ww-step) {color:#292c28;text-shadow:none}
 body[data-ww-work] #chrome header>div:first-child,
 body[data-ww-work=afterglow] header .identity,
 body[data-ww-work=kyoto] header .brand,
 body[data-ww-work=aquarium] #tank-controls .wordmark {margin-top:64px}
-body:is(.preview,.hidden-ui,.hide-ui,.ui-hidden,.cinema,[data-capture=true]) :is(#ww-brand,#ww-back,#ww-title,.ww-step) {visibility:hidden}
 
 /* Scene-specific actions remain available above the shared transport. */
 body.ww-has-player :is(#chrome footer,#chrome #readout,#start-film,#tools footer #clock) {display:none}
@@ -283,7 +270,7 @@ body:is([data-ww-work=whiteout],[data-ww-work=cd-collection]) > #readout {
   color:white;text-align:center;pointer-events:none;text-shadow:0 1px 4px #000;z-index:5;
 }
 
-html.ww-full-idle body[data-ww-work] :is(#ww-signature,#ww-signature *,#ww-open,#ww-sound,#ww-fullscreen,#ww-player,#readout),
+html.ww-full-idle body[data-ww-work] :is(#ww-signature,#ww-signature *,#ww-tools,#ww-fullscreen,#ww-player,#readout),
 html.ww-full-idle body[data-ww-work=afterglow] .chrome {
   visibility:hidden!important;opacity:0!important;pointer-events:none!important;
 }

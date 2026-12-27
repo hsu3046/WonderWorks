@@ -3,6 +3,7 @@ import type { Work as Project, Variant } from './catalog.ts';
 import { projects as published, sourceURL } from './catalog.ts';
 import { exercise, guidePath, skillPath, workshopIndex, workshopPage } from './workshop.ts';
 import {flatten} from './tags.ts';
+import {touchHints} from './locales/touch.ts';
 import { escapeHTML as escape } from './render.ts';
 import { guidesPath, homePath, languages, locales, openGraph, put, translate, type Language } from './locale.ts';
 import dates from './dates.json' with { type: 'json' };
@@ -24,19 +25,34 @@ function details(project: Project, variant: Variant) {
     name: variant.name,
     description: project.description,
     specs: project.specs,
-    lang: project.id === 'studio-8277' ? 'ko' : 'en',
+    lang: ['studio-8277','marble-post','skyline','world-tree'].includes(project.id) ? 'ko' : 'en',
   };
 }
 
-// Keep the button, keyboard shortcut and accessible description in sync.
-const withoutSettings = new Set([
-  'watershed','kyoto','canopy','koenji','last-train','abduction','gyeongbokgung','christmas',
-  'quarantine','shabon','afterglow','whiteout','cocoon','membrane','studio-8277','quarks-to-cosmos','soft-serve','motion-reel',
-]);
-export const hasSettings = (id: string) => !withoutSettings.has(id);
-
 // Gallery cards carry the full description and specs. Only gestures belong here.
 const instructions: Record<string,string> = {
+  'gyeongbokgung': 'Select a chapter or press Play. Drag to look around and use WASD to walk.',
+  'watershed': 'Drag to look around. Press Space to pause and R to face forward.',
+  'kyoto': 'Drag or use the arrow keys to look around. Pause with Space to explore with WASD.',
+  'canopy': 'Drag to look around. Press R to face forward or Space to pause.',
+  'koenji': 'Drag to look around. Move the playhead to revisit a moment.',
+  'last-train': 'Drag to look around. Press R to face forward. Drag the playhead to seek.',
+  'abduction': 'Drag to look around the station. Press R to face forward or drag the playhead to seek.',
+  'christmas': 'Press Play to open the book. Use the caption controls to choose a language or hide subtitles.',
+  'afterglow': 'Drag to look around. Press R to face forward, Space to pause or M to mute.',
+  'quarantine': 'Move with WASD. Use the mouse to aim, left-click to fire and press R to reload. Esc releases the pointer.',
+  'shabon': 'Touch the screen to blow bubbles. Drag to look around.',
+  'whiteout': 'Steer with the arrow keys or by dragging. Hold a turn to drift, then release to accelerate.',
+  'cocoon': 'Tap to release the cocoon. Drag to look around and scroll to zoom.',
+  'membrane': 'Drag the membrane to stretch it. Pull farther to tear it.',
+  'studio-8277': 'Choose a view in the toolbar. Walk with WASD, then drag or use the arrow keys to look around.',
+  'quarks-to-cosmos': 'Scroll or pinch to change scale. Drag to rotate or press Space to start the tour.',
+  'soft-serve': 'Hold to pour. Slide down to add more, then move sideways to shape the swirl.',
+  'motion-reel': 'Choose a film to watch it, or play all 20 in sequence.',
+  'marble-post': 'Drag to orbit. Space pauses the machine. Press F to follow the marble again.',
+  chromatography: 'Drag to draw. Hold still to pool the ink. Press 1–4 to switch tools.',
+  skyline: 'Select a landmark. Drag to orbit, scroll to zoom or press G for street level.',
+  'world-tree': 'Walk with WASD. Drag to look around. Press B to find the animals or V to see your footprints.',
   ocean: 'Move to scatter the school. Tap for ripples.',
   pendulum: 'Drag or use the arrow keys to look. Walk with WASD. R restarts the tour.',
   aquarium: 'Tap a fish to follow it. Pinch or scroll to zoom.',
@@ -52,13 +68,13 @@ const instructions: Record<string,string> = {
   crawler: 'Tap a word to feed a spider.',
   citrus: 'Drag to stretch. Double-click to switch fruit.',
   melon: 'Drag to stretch or slice. Double-click to switch fruit.',
-  bloom: '',
-  foil: '',
+  bloom: 'Enter a link, choose a bouquet and turn the flowers into a QR code. Check the code before saving.',
+  foil: 'Drag to tilt the card. Choose where to add foil, then open the card to see your photo and message.',
   prism: 'Click the card to advance. Drag to tilt.',
-  chroma: '',
+  chroma: 'Choose a motion, then adjust its speed and colours. Copy the link to share this variation.',
   origami: 'Drag to rotate. Pinch or scroll to zoom.',
-  dearly: '',
-  cassette: '',
+  dearly: 'Write a letter, choose a stamp and seal the envelope. Letters stay in this browser.',
+  cassette: 'Drag to turn the cassette. Play or rewind to watch the reels turn.',
   'bukchon-alley': 'Drag or use the arrow keys to look. Walk with WASD or a tap on the ground. Press Shift to speed up.',
   'cd-collection': 'Select an album to inspect its case. Drag to rotate it.',
   'commerce-globe': 'Steer with WASD, arrow keys or a drag. Press Space or tap on mobile to jump.',
@@ -89,6 +105,7 @@ function translateFrame(project: Project, variant: Variant) {
       text: {
         '#ww-title': several ? work.title + ' · ' + work.variants[at]!.name : work.title,
         '#ww-back': frame.back,
+        '#ww-settings-title': frame.settings,
         '.ww-step[rel=prev]': frame.previous,
         '.ww-step[rel=next]': frame.next,
         ...(hint ? { '#ww-description': typeof hint === 'string' ? hint : hint[at] } : {}),
@@ -107,41 +124,66 @@ function translateFrame(project: Project, variant: Variant) {
     }];
   }));
   return `<script id="ww-words">(all=>{
-let lang,words;try{lang=localStorage.getItem('ww-language');words=all[lang]}catch{}
+// Another tab can change the saved preference. Follow the collection that
+// opened this work and carry its language along the previous/next links.
+let lang=new URL(location.href).searchParams.get('ww-lang');
+if(lang!=='en'&&!Object.hasOwn(all,lang))lang=null;
+if(!lang && document.referrer) {
+  const from=new URL(document.referrer);
+  if(from.origin===location.origin) {
+    const first=from.pathname.split('/')[1];
+    if(Object.hasOwn(all,first))lang=first;
+    else if(!first||first==='index.html'||first==='make')lang='en';
+  }
+}
+if(!lang)try{lang=localStorage.getItem('ww-language')}catch{}
+if(lang==='en'||Object.hasOwn(all,lang)) {
+  for(const link of document.querySelectorAll('a.ww-step,.ww-variants a')){
+    const url=new URL(link.href);
+    url.searchParams.set('ww-lang',lang);
+    link.href=url.href;
+  }
+}
+const words=Object.hasOwn(all,lang)?all[lang]:null;
+const gestures=${JSON.stringify(touchHints[variant.id] ?? null).replaceAll('<', '\\u003c')};
+if(gestures && matchMedia('(pointer: coarse)').matches) {
+  if(words)words.text['#ww-description']=gestures[lang];
+  else document.getElementById('ww-description').textContent=gestures.en;
+}
 if(!words)return;
 document.getElementById('ww-signature').lang=lang;
 const each=(list,change)=>{for(const key in list)for(const node of document.querySelectorAll(key)){node.lang=lang;change(node,list[key])}};
 each(words.text,(node,text)=>{node.textContent=text});
+document.title=words.text['#ww-title']+' | Wonderworks';
 each(words.label,(node,[label,title])=>{node.setAttribute('aria-label',label);if(title)node.title=title});
 for(const link of document.querySelectorAll('#ww-brand,#ww-back'))link.href=words.home;
 })(${JSON.stringify(words).replaceAll('<', '\\u003c')})</script>`;
 }
 
-function step(rel: 'prev' | 'next', work: Project, lang: string) {
-  const korean = lang === 'ko';
-  const text = rel === 'prev' ? (korean ? '이전' : 'Previous') : (korean ? '다음' : 'Next');
-  const label = `${text}${korean ? ' 작품' : ''}: ${work.title}`;
-  return `<a class="ww-step" rel="${rel}" href="${escape(work.variants[0]!.path)}" title="${escape(work.title)}" aria-label="${escape(label)}">${text}</a>`;
+function step(rel: 'prev' | 'next', work: Project) {
+  const text = rel === 'prev' ? 'Previous' : 'Next';
+  const label = text + ' work · ' + work.title;
+  return `<a class="ww-step" rel="${rel}" href="${escape(work.variants[0]!.path)}" data-ww-icon="caret-${rel==='prev'?'left':'right'}" title="${escape(work.title)}" aria-label="${escape(label)}">${text}</a>`;
 }
 
 export function renderGuide(project: Project, variant: Variant) {
-  const { name, lang } = details(project, variant);
+  const { name } = details(project, variant);
   const { previous, next } = neighbours(project);
-  const instruction = hasSettings(variant.id) ? instructions[variant.id] : undefined;
+  const instruction = instructions[variant.id];
   const variants = project.variants.length > 1 ? '<nav class="ww-variants" aria-label="Fruit">' +
     project.variants.map(v=>v.path===variant.path ? `<span aria-current="page">${escape(v.name)}</span>` :
       `<a href="${escape(v.path)}">${escape(v.name)}</a>`).join('') + '</nav>' : '';
-  return `<div id="ww-signature">
+  return `<div id="ww-signature" lang="en">
     <a id="ww-brand" href="/#project-${escape(project.id)}">WONDERWORKS</a>
     <div id="ww-title" role="heading" aria-level="1">${escape(name)}</div>
-    <div id="ww-travel" role="navigation" aria-label="${lang === 'ko' ? '작품 이동' : 'Works'}">
-      <a id="ww-back" href="/#project-${escape(project.id)}">← Back to Collection</a>
-      ${step('prev', previous, lang)}
-      ${step('next', next, lang)}
+    <div id="ww-travel" role="navigation" aria-label="Works">
+      <a id="ww-back" data-ww-icon="house" href="/#project-${escape(project.id)}">Collection</a>
+      ${step('prev', previous)}
+      ${step('next', next)}
     </div>
   </div>
-  <dialog id="ww-guide" closedby="any" aria-label="${lang === 'ko' ? '설정' : 'Settings'}" ${instruction ? 'aria-describedby="ww-description"' : ''}>
-    <div id="ww-actions"><button type="button" data-ww-close aria-label="${lang === 'ko' ? '설정 닫기' : 'Close settings'}"></button></div>
+  <dialog id="ww-guide" lang="en" closedby="any" aria-label="Settings" ${instruction ? 'aria-describedby="ww-description"' : ''}>
+    <div id="ww-actions"><strong id="ww-settings-title">Settings</strong><button type="button" data-ww-close aria-label="Close settings"></button></div>
     ${variants}
     ${instruction ? `<p id="ww-description">${escape(instruction)}</p>` : ''}
     <div id="ww-content"></div>
@@ -285,7 +327,8 @@ export function discovery(projects: Project[], origin: string) {
     const guide = html.includes('id="ww-guide"') ? '' : renderGuide(project, variant);
     const instructions = metadata.lang === 'ko' ? 'JavaScript를 켜면 작품을 체험할 수 있습니다.' : 'Enable JavaScript to interact with this work.';
     // Full-screen canvases and loaders otherwise obscure the entire fallback.
-    const fallback = `<noscript><style>body > :not(noscript){display:none!important}body{overflow:auto!important}</style>
+    // Preserve an authored recording above the general description and links.
+    const fallback = `<noscript><style>body > :not(noscript,[data-ww-noscript]){display:none!important}body > [data-ww-noscript]{position:relative}body{overflow:auto!important}</style>
       <section style="padding:2rem;background:#111215;color:white;font:16px/1.5 system-ui">
         <h1>${escape(metadata.name)}</h1><p>${escape(metadata.description)}</p>
         <p>${instructions}</p><p><a style="color:inherit" href="${guidePath(project)}">AI prompts and tutorial</a></p><a href="/#project-${escape(project.id)}" style="color:inherit">Wonderworks</a>

@@ -22,10 +22,36 @@ try{
   await page.waitForSelector('.artwork-open');
   assert.equal(await page.$$eval('.artwork-open',nodes=>nodes.length),projects.length);
   assert.equal(requests.length,0);
-  assert.ok(await page.$$eval('.solid-button,.outline-button',links=>links.every(link=>link.getBoundingClientRect().height===36)));
+  assert.ok(await page.$$eval('.solid-button,.outline-button',links=>links.every(link=>link.getBoundingClientRect().height>=44)));
   assert.equal(await page.$('.artwork .format'),null);
   assert.equal(await page.$$eval('.work-detail .format',nodes=>nodes.length),projects.filter(p=>p.requiresWebGPU).length);
-  assert.equal(await page.$('#explorer :is(input,output,small,[data-view],[data-match])'),null);
+  assert.equal(await page.$('#explorer :is(small,[data-view],[data-match])'),null);
+  assert.ok(await page.$('#explorer input[type=search]'));
+  assert.equal(await page.$eval('#matches',el=>parseInt(el.value,10)),projects.length);
+  assert.equal(await page.$('.masthead .languages'),null);
+  assert.equal(await page.$$eval('footer .languages a',links=>links.length),3);
+  assert.equal(await page.$$eval('.preview-toggle:not([hidden])',buttons=>buttons.length),projects.length);
+  // Names change, but a saved search in any site language must still find the same work.
+  const renamed={
+    'marble-post':['AIB POST','구슬 우체국','ビー玉郵便局'],
+    chromatography:['Chromatography','크로마토그래피','クロマトグラフィー'],
+    skyline:['Skyline','스카이라인','スカイライン'],
+    'world-tree':['The World Tree','한겨울의 세계수','真冬の世界樹'],
+  };
+  for(const [id,previous] of Object.entries(renamed)){
+   const work=projects.find(p=>p.id===id);
+   const names=languages.map(lang=>translate(work,lang).title);
+   for(const term of new Set([...previous,...names])){
+    await page.$eval('#work-search',(input,text)=>{input.value=text;input.dispatchEvent(new Event('input'))},term);
+    assert.deepEqual(await page.$$eval('.project-card:not([hidden])',cards=>cards.map(c=>c.id)),['project-'+id],term);
+    assert.equal(new URL(page.url()).searchParams.get('find'),term);
+   }
+  }
+  await page.$eval('#work-search',input=>{input.value='not-in-the-catalog';input.dispatchEvent(new Event('input'))});
+  assert.ok(await page.$('#no-results:not([hidden])'));
+  await page.$eval('#no-results [data-clear]',b=>b.click());
+  assert.equal(await page.$eval('#work-search',input=>input.value),'');
+  await page.evaluate(()=>scrollTo({top:0,behavior:'instant'}));
   assert.equal(await page.$('.preview-hint,.preview-label'),null);
   assert.deepEqual(await page.$eval('#projects',grid=>{
     const style=getComputedStyle(grid);
@@ -40,6 +66,7 @@ try{
   assert.equal(await page.$eval('.variant-picker',el=>el.checkVisibility()),false);
   assert.equal(await page.$('#project-index'),null);
   assert.ok(await page.$('.hero + #collection > #explorer:first-child'));
+  await page.waitForSelector('#sculpture[data-engine]:not([aria-busy])',{visible:true,timeout:12000});
   const canvas=await page.$('#sculpture');
   const box=await canvas.boundingBox();
   assert.ok(box,'WebGL sculpture is available');
@@ -144,6 +171,14 @@ try{
   await motion('reduce');
   await page.$eval(host,e=>e.scrollIntoView({block:'center',behavior:'instant'}));
   console.log('Visible previews play together, pause separately and unload offscreen');
+  // Manual preview remains available to visitors who opt out of autoplay.
+  const preview=host+' .preview-toggle';
+  await activate(preview);
+  await started('fruit-jelly');
+  assert.ok(await page.$eval(preview,b=>b.dataset.playing==='true'&&b.ariaLabel===b.dataset.pause));
+  await activate(preview);
+  await stopped();
+  assert.ok(await page.$eval(preview,b=>b.dataset.playing==='false'&&b.ariaLabel===b.dataset.play));
   if(touch){
    const {x,y}=await page.$eval(button,el=>{const r=el.getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2}});
    await page.touchscreen.touchStart(x,y);
@@ -237,7 +272,10 @@ try{
   assert.equal(await text('#project-origami h3'),work.title);
   await page.$eval('#project-origami .expand',b=>b.click());
   assert.equal(await page.$eval('#project-origami .expand',b=>b.ariaLabel),words.live.lessAbout.replace('{title}',work.title));
+  // A different language may now be open in another tab.
+  await page.evaluate(lang=>localStorage.setItem('ww-language',lang),languages[(i+1)%languages.length]);
   await Promise.all([page.waitForNavigation({waitUntil:'load'}),page.$eval('#project-origami .solid-button',a=>a.click())]);
+  assert.ok((await page.title()).includes(work.title));
   assert.equal(await text('#ww-title'),work.title);
   assert.equal(await text('#ww-back'),words.frame.back);
   assert.equal(await page.$eval('#ww-open',b=>b.ariaLabel),words.frame.settings);
@@ -251,10 +289,56 @@ try{
   await Promise.all([page.waitForNavigation({waitUntil:'load'}),page.$eval('#ww-back',a=>a.click())]);
   assert.equal(new URL(page.url()).pathname+new URL(page.url()).search,home+'?tag=Paper');
   const next=homePath(languages[(i+1)%languages.length]);
+  const term=locales.ko.tags.Paper;
+  await page.$eval('#work-search',(input,word)=>{input.value=word;input.dispatchEvent(new Event('input'))},term);
+  assert.equal(await page.$eval('#project-origami',el=>el.hidden),false);
   await Promise.all([page.waitForNavigation({waitUntil:'load'}),page.$eval(`.languages a[href="${next}"]`,a=>a.click())]);
-  assert.equal(new URL(page.url()).pathname+new URL(page.url()).search,next+'?tag=Paper');
+  const after=new URL(page.url());
+  assert.equal(after.pathname,next);
+  assert.equal(after.searchParams.get('tag'),'Paper');
+  assert.equal(after.searchParams.get('find'),term);
+  assert.equal(await page.$eval('#project-origami',el=>el.hidden),false);
   await context.close();
  }));
+ // Even with storage disabled, stepping into a second work keeps the
+ // language of the original tab and the home link in the right collection.
+ const visitor=await browser.createBrowserContext();
+ try{
+  const page=await visitor.newPage();
+  await page.setViewport({width:390,height:844,isMobile:true,hasTouch:true});
+  await page.evaluateOnNewDocument(()=>Object.defineProperty(window,'localStorage',{get(){throw new Error('Storage disabled')}}));
+  await page.goto(origin+'/ko/?find=Chromatography',{waitUntil:'domcontentloaded'});
+  for(const selector of ['#project-chromatography .solid-button','.ww-step[rel=next]']){
+   await Promise.all([page.waitForNavigation({waitUntil:'domcontentloaded'}),page.$eval(selector,a=>a.click())]);
+   assert.equal(await page.$eval('#ww-signature',el=>el.lang),'ko');
+   assert.equal(await page.$eval('#ww-back',el=>el.pathname),'/ko/');
+   const hint=await page.$eval('#ww-description',el=>el.textContent);
+   assert.match(hint,/손가락/);
+   assert.doesNotMatch(hint,/휠|키보드|숫자 키|G를/);
+  }
+ }finally{await visitor.close()}
+ // The hero is optional. Even a failed chunk must leave the catalog usable.
+ const limited=await browser.createBrowserContext();
+ try{
+  const page=await limited.newPage();
+  let blocked=false;
+  page.on('pageerror',error=>errors.push(error.message));
+  await page.setRequestInterception(true);
+  page.on('request',request=>{
+   if(request.resourceType()==='script'&&/\/sculpture[-.]/.test(new URL(request.url()).pathname)){
+    blocked=true;
+    return request.abort('failed');
+   }
+   return request.continue();
+  });
+  await page.goto(origin+'/ko/',{waitUntil:'domcontentloaded'});
+  await page.waitForSelector('.stage-fallback:not([hidden])',{visible:true,timeout:12000});
+  assert.ok(blocked);
+  await page.waitForFunction(()=>document.querySelector('.stage-fallback').naturalWidth>0);
+  await page.type('#work-search','Skyline');
+  await page.waitForFunction(()=>document.querySelector('#project-origami').hidden);
+  assert.equal(await page.$eval('#project-skyline',el=>el.hidden),false);
+ }finally{await limited.close()}
  console.log('English, Korean and Japanese collections lead into works and back');
 }finally{await browser.close()}
 assert.deepEqual(errors,[]);

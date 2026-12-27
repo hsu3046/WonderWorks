@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 // This layer is mounted only by the gallery. Each work owns its input handlers,
 // playback state and simulation. Never replace buttons or their event targets.
+import {localizePanel} from './panel-labels.js';
+import {mountTools,label as frameLabel} from './session-tools.js';
 import {mountPanel,mountActions} from './scene-panel.js';
 const guide = document.querySelector('#ww-guide');
 const opener = document.querySelector('#ww-open');
@@ -21,6 +23,7 @@ if(document.referrer && history.length>1){
 const spoken = ['en','ko','ja'];
 const language = Math.max(0, spoken.indexOf(document.querySelector('#ww-signature').lang || document.documentElement.lang));
 const work = document.body.dataset.wwWork;
+guide.querySelector('#ww-actions').lang=spoken[language];
 if(['citrus','melon'].includes(work)){
   const section=document.createElement('div');
   section.className='ww-jelly';
@@ -66,7 +69,7 @@ for(const details of guide.querySelectorAll('details')){
   }
 }
 function showGuide() {
-  if (opener.hidden || document.body.dataset.wwMode === 'recording') return;
+  if (opener.hidden || document.getElementById('ww-loading') || document.body.dataset.wwMode === 'recording') return;
   if (document.querySelector('dialog[open]') || document.pointerLockElement) return;
   collectHints();
   guide.showModal();
@@ -91,16 +94,24 @@ guide.querySelector('[data-ww-close]').addEventListener('click', () => guide.clo
 guide.addEventListener('close', () => {
   hidden();
   const target=work==='commerce-globe'?document.querySelector('#scene'):opener;
-  target.focus({preventScroll:true});
+  if(!document.querySelector('dialog[open]'))target.focus({preventScroll:true});
 });
+// Preserve native button/link activation without also invoking scene shortcuts.
+// Delegate to the containers because scene-specific actions can arrive later.
+for(const bar of document.querySelectorAll('#ww-tools,#ww-signature')){
+  bar.addEventListener('keydown',event=>{
+    if(event.key==='Enter'||event.key===' ')event.stopPropagation();
+  });
+}
 // Keep shortcuts out of the underlying simulation while reading the guide.
 window.addEventListener('keydown', event => {
   if (guide.open) {
     event.stopImmediatePropagation();
     return;
   }
-  if (event.key === '?' && !event.target.closest('input, textarea, [contenteditable]')) {
+  if (event.key === '?' && !document.querySelector('dialog[open]') && !event.target.closest('input, textarea, [contenteditable]')) {
     event.preventDefault();
+    event.stopImmediatePropagation();
     showGuide();
   }
 }, true);
@@ -127,29 +138,53 @@ if (document.fullscreenEnabled) {
   });
   document.addEventListener('fullscreenchange',update);
   update();
-  // Games and freeform scenes have no transport bar or settings dialog.
-  if (['whiteout','quarantine','shabon','cocoon','membrane'].includes(work)) {
-    toggle.classList.add('ww-compact');
-    opener.after(toggle);
-  } else guide.querySelector('#ww-actions').prepend(toggle);
+  guide.querySelector('#ww-actions').prepend(toggle);
 }
 
 mountActions(work,guide,language,spoken[language]);
+mountTools();
 
 // These studios keep unfinished work in the browser. The button appears once there is some.
 if(['foil','bloom','prism','cassette','origami','dearly'].includes(work)){
   const restart=document.createElement('button');
   restart.type='button';
   restart.id='ww-start-over';
-  restart.textContent='Start over';
+  restart.lang=spoken[language];
+  restart.textContent=frameLabel('Start over','처음부터 다시 만들기','最初から作り直す');
   restart.addEventListener('click',()=>{
-    const kept=work==='dearly'?' Letters in your letterbox stay.':'';
-    if(confirm('Start over? This clears your unfinished work from this browser.'+kept))document.dispatchEvent(new Event('ww-draft-clear'));
+    const kept=work==='dearly'?frameLabel(' Letters in your letterbox stay.', ' 편지함의 편지는 그대로 남습니다.', ' ポストに届いた手紙は残ります。'):'';
+    if(confirm(frameLabel('Start over? This clears your unfinished work from this browser.', '이 브라우저에 저장된 작업을 지우고 처음부터 다시 만들까요?', 'このブラウザに保存した作業途中のデータを消して、最初から作り直しますか？')+kept))document.dispatchEvent(new Event('ww-draft-clear'));
   });
   guide.append(restart);
 }
-// The dialog's name is translated, but the scene's own controls keep the language of the work.
+// Keep the full illustrated help sheet of an authored work one step from
+// Settings. Use the work's own opener, including its playback and focus rules.
+const manuals={
+  'world-tree':['#guide','Forest controls','숲길 조작법','森の歩き方と操作'],
+  'marble-post':['#guide','Scenes and controls','장면과 조작법','場面と操作方法'],
+  'studio-8277':['#help','Controls and saving files','조작 방법과 파일 저장','操作方法とファイルの保存'],
+  'skyline':['#help','Controls and credits','사용법과 출처','使い方と出典'],
+  'chromatography':['#help','Studio guide','실험실 사용법','スタジオの使い方'],
+};
+const manual=manuals[work];
+if (manual && document.querySelector(manual[0])) {
+  const button=document.createElement('button');
+  button.type='button';
+  button.id='ww-manual';
+  button.lang=spoken[language];
+  button.textContent=manual[language+1];
+  button.setAttribute('aria-haspopup','dialog');
+  button.addEventListener('click',()=>{
+    const source=document.querySelector(manual[0]);
+    if(!source || source.disabled)return;
+    guide.close();
+    source.click();
+  });
+  guide.querySelector('#ww-content').append(button);
+}
+// Preserve the original language for authored material and localize the UI separately.
 for(const part of guide.children)part.lang||=document.documentElement.lang;
+localizePanel(work,guide,spoken[language]);
 
 // Observe only controls that change state, never the scene's counters or frames.
 const byId = {
@@ -173,6 +208,8 @@ const compact = {
 };
 const observed=new WeakSet();
 function bind(button) {
+  if(['marble-post','world-tree','skyline','chromatography','motion-reel'].includes(work) &&
+    !button.closest('#ww-tools,#ww-actions'))return;
   // Studio navigation and zoom already supply their own icons and labels.
   if(work==='studio-8277' && button.closest('#studio-toolbar'))return;
   // This journey draws its own transport icons.
@@ -205,8 +242,8 @@ function bind(button) {
     let icon=states.get(label)||fixed;
     if(id==='pause'||id==='play'){
       const state=button.getAttribute('aria-label')||label;
-      if(/pause|일시정지/i.test(state))icon='pause';
-      if(/play|resume|재생|계속/i.test(state))icon='play';
+      if(/pause|일시\s*정지|一時停止/i.test(state))icon='pause';
+      if(/play|resume|재생|계속|再生|再開/i.test(state))icon='play';
     }
     if(id==='snd')icon=button.getAttribute('aria-label')?.startsWith('Mute')?'speaker-high':'speaker-slash';
     if(id==='sound')icon=button.getAttribute('aria-pressed')==='true'?'speaker-high':'speaker-slash';

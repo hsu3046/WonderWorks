@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 // Reparent live nodes so each scene keeps its state, input handlers and outputs.
+import {label,transport} from './session-tools.js';
 import {bindMusic} from './music.js';
 const layouts={
   lightning:['.instruments','.actions'],
@@ -36,25 +37,25 @@ export function soundControl(toggle){
   };
   const work=document.body.dataset.wwWork;
   if(['harbor','aquarium','ocean','pendulum','shabon'].includes(work) && document.body.dataset.wwMode!=='recording') bindMusic(work,button);
-  document.querySelector('#ww-open').before(button);
+  document.querySelector('#ww-camera,#ww-open').before(button);
   return on=>{
     button.dataset.wwIcon=on?'speaker-high':'speaker-slash';
-    button.ariaLabel=button.title=on?'Mute sound':'Enable sound';
+    button.ariaLabel=button.title=on?label('Mute sound','소리 끄기','音を消す'):label('Enable sound','소리 켜기','音を出す');
     button.ariaPressed=String(on);
   };
 }
 
 function bindSound(work){
-  const selector={afterglow:'#sound',lightning:'#sound','soft-serve':'#sound',dearly:'#sound',foliage:'#sound',pond:'#sound','moonlit-river':'#sound','fog-mountain':'#sound','bukchon-alley':'#sound',skyglider:'#sound',whiteout:'#sound','golden-temple':'#sound',
-    'commerce-globe':'#sound',cocoon:'#sound','cd-collection':'#sound',membrane:'#sound',tension:'#sound',chroma:'#sound',citrus:'#sound',melon:'#sound',shabon:'[data-act=sound]',quarantine:'#controls button'}[work];
+  const selector={'marble-post':'#sound','world-tree':'#sound','quarks-to-cosmos':'#sndBtn',afterglow:'#sound',lightning:'#sound','soft-serve':'#sound',dearly:'#sound',foliage:'#sound',pond:'#sound','moonlit-river':'#sound','fog-mountain':'#sound','bukchon-alley':'#sound',skyglider:'#sound',whiteout:'#sound','golden-temple':'#sound',
+    'commerce-globe':'#sound',cocoon:'#sound','cd-collection':'#sound',membrane:'#sound',tension:'#sound',chroma:'#sound',citrus:'#sound',melon:'#sound',shabon:'[data-act=sound]',quarantine:'#sound'}[work];
   if(!selector)return;
   function bind(){
-    const original=[...document.querySelectorAll(selector)].find(b=>work!=='quarantine'||/^Sound (on|off)$/.test(b.textContent.trim()));
+    const original=document.querySelector(selector);
     if(!original)return false;
     original.style.setProperty('display','none','important');
     const set=soundControl(()=>original.click());
     const state=work==='shabon'?document.querySelector('#snd'):original;
-    const sync=()=>set(work==='shabon'?state.ariaPressed==='false':work==='quarantine'?state.textContent.trim()==='Sound on':state.ariaPressed==='true');
+    const sync=()=>set(work==='shabon'?state.ariaPressed==='false':state.ariaPressed==='true');
     new MutationObserver(sync).observe(state,{attributes:true,attributeFilter:['aria-pressed'],childList:true,subtree:true,characterData:true});
     sync();
     return true;
@@ -66,7 +67,8 @@ function bindSound(work){
 }
 
 export function mountPanel(work,guide){
-  if(['harbor','aquarium','ocean'].includes(work) && document.body.dataset.wwMode!=='recording'){
+  if(document.body.dataset.wwMode==='recording')return;
+  if(['harbor','aquarium','ocean'].includes(work)){
     let enabled=true;
     const set=soundControl(()=>set(enabled=!enabled));
     set(enabled);
@@ -153,6 +155,17 @@ function cathedralPanel(guide,gui){
   const readers=[];
   function add(group){
     for(const controller of group.controllers){
+      if(controller.property==='paused'){
+        const sync=transport(()=>{
+          controller.setValue(!controller.getValue());
+          controller._callOnFinishChange();
+        },()=>!controller.getValue());
+        document.querySelector('iframe').contentWindow.addEventListener('keydown',event=>{
+          // The frame can register its own keydown handler after the settings panel.
+          if(event.code==='Space')requestAnimationFrame(sync);
+        });
+        continue;
+      }
       if(controller._name==='Sound'){
         const set=soundControl(()=>{
           controller.setValue(!controller.getValue());
@@ -224,52 +237,38 @@ export function mountActions(work,guide,language,lang){
   const bar=guide.querySelector('#ww-actions');
   const close=bar.querySelector('[data-ww-close]');
   const names={
-    reset:['Reset view','보기 초기화','視点をリセット','arrow-counter-clockwise'],
+    reset:['Reset view','시점 초기화','視点をリセット','arrow-counter-clockwise'],
     restart:['Restart','다시 시작','最初から','arrow-counter-clockwise'],
-    pause:['Pause','일시 정지','一時停止','pause'],
-    play:['Resume','계속 재생','再生','play'],
-    capture:['Save frame','화면 저장','画像を保存','camera'],
   };
   const special={
     foil:'#reset-view',
     chroma:'#restart'
   };
   const restart=['chroma','citrus','melon','crawler'];
-  const slots=new Map();
+  let activeSource;
   function mount(){
-    const buttons=[...guide.querySelectorAll('button:not(#ww-actions button)')];
-    const match=re=>buttons.find(b=>re.test(b.textContent.trim()));
-    const reset=guide.querySelector(special[work]||'#reset')||match(/^(Restart|Replay|New cell)$/i);
-    const pause=guide.querySelector('#pause')||match(/^(Pause|Resume)$/i);
-    const capture=guide.querySelector('#capture,#snapshot')||(['foliage','cassette'].includes(work)&&guide.querySelector('#save'));
-    for(const [key,source] of [['pause',pause],['capture',capture],['reset',reset]]){
-      if(!source||slots.has(key))continue;
-      // Preserve native shortcuts and preview hooks without mirroring utility
-      // buttons into simple viewing panels. Keep essential editing actions.
-      if (['foliage','ocean','cassette'].includes(work) ||
-          (key==='reset' && ['bloom','foil','prism'].includes(work))) {
-        source.dataset.wwDelegated=key;
-        continue;
-      }
-      const button=document.createElement('button');
-      button.type='button';
-      button.dataset.action=key;
-      button.lang=lang;
-      source.dataset.wwDelegated=key;
-      const sync=()=>{
-        const stopped=/^(play|resume|continue|재생|계속|▷|▶)/i.test(source.ariaLabel||source.innerText.trim());
-        const action=key==='pause'&&stopped?'play':key==='reset'&&restart.includes(work)?'restart':key;
-        button.title=button.ariaLabel=names[action][language];
-        button.dataset.wwIcon=names[action][3];
-        button.disabled=source.disabled;
-        button.hidden=source.hidden;
-      };
-      button.onclick=()=>{source.click();sync()};
-      new MutationObserver(sync).observe(source,{attributes:true,attributeFilter:['disabled','hidden','aria-label'],childList:true,characterData:true,subtree:true});
-      bar.insertBefore(button,close);
-      slots.set(key,button);
-      sync();
-    }
+    const source=guide.querySelector(special[work]||'#reset')||
+      [...guide.querySelectorAll('button:not(#ww-actions button)')].find(b=>/^(Restart|Replay|New cell)$/i.test(b.textContent.trim()));
+    if(!source || activeSource===source)return;
+    activeSource=source;
+    source.dataset.wwDelegated='reset';
+    // These studios have their own editing controls or a start-over action.
+    if (['foliage','ocean','cassette','bloom','foil','prism'].includes(work))return;
+    const button=document.createElement('button');
+    button.type='button';
+    button.dataset.action='reset';
+    button.lang=lang;
+    const name=names[restart.includes(work)?'restart':'reset'];
+    button.title=button.ariaLabel=name[language];
+    button.dataset.wwIcon=name[3];
+    const sync=()=>{
+      button.disabled=source.disabled;
+      button.hidden=source.hidden;
+    };
+    button.onclick=()=>source.click();
+    new MutationObserver(sync).observe(source,{attributes:true,attributeFilter:['disabled','hidden']});
+    bar.insertBefore(button,close);
+    sync();
   }
   guide.addEventListener('beforetoggle',e=>{if(e.newState==='open')mount()});
   guide.addEventListener('toggle',()=>{if(guide.open)mount()});

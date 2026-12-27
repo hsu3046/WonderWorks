@@ -151,6 +151,8 @@ function start(){
   if(pointer!==null||contacts.size>0||pieces.some(p=>!p.activity.sleeping)||!$('#feedback').hidden)raf=requestAnimationFrame(frame);
   else{last=0;accumulator=0;}
  }
+ // Capture sleeping pieces in place. Waking them would restart physics.
+ canvas.addEventListener('ww-redraw',()=>{if(!raf&&!lost)renderer.render(scene,camera);});
  function wake(){if(!raf&&!document.hidden&&!lost&&nativeActive()){last=0;raf=requestAnimationFrame(frame);}}
  function suspend(){release();cancelAnimationFrame(raf);raf=0;last=0;accumulator=0;}
  document.addEventListener('visibilitychange',()=>document.hidden?suspend():wake());window.addEventListener('pagehide',suspend);window.addEventListener('pageshow',wake);window.addEventListener('blur',()=>{release();wake();});canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();lost=true;suspend();status.hidden=false;status.textContent='Restoring the 3D view…';});canvas.addEventListener('webglcontextrestored',()=>{lost=false;status.hidden=true;wake();});

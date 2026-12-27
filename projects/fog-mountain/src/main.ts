@@ -155,6 +155,7 @@ async function start(): Promise<void> {
       trees: clamp(1.15 - near / 90), song: smooth(-4, 3, world.light.height) * (1 - .75 * smooth(12, 40, world.light.height)), sweep: hand.sweep, side: hand.side,
     };
   }
+  canvas.addEventListener('ww-redraw', () => { stale = true; });
   function tick(now: number): void {
     frame = requestAnimationFrame(tick);
     const passed = Math.min(.05, Math.max(0, (now - last) / 1000)), seconds = playing ? passed : 0;

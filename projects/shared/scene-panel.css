@@ -81,7 +81,7 @@ body[data-ww-work] #ww-guide #ww-actions button {
 body[data-ww-work] #ww-guide #ww-actions button::before {width:20px;height:20px;margin:0}
 body[data-ww-work] #ww-guide #ww-actions button:disabled {opacity:.4}
 body[data-ww-work] #ww-guide #ww-description {font-size:14px;line-height:1.5;margin:0 0 14px}
-body[data-ww-work] #ww-guide #ww-description:last-of-type:has(+ #ww-content:last-child) {margin-bottom:0}
+body[data-ww-work] #ww-guide #ww-description:last-of-type:has(+ #ww-content:empty:last-child) {margin-bottom:0}
 body[data-ww-work] #ww-guide :is([data-ww-delegated],.telemetry,.ww-jelly .readout,#technical,.meal-log,.counter,.panel-head,.instrument-heading,.studio-intro,.box-foot,.readout:not(#readout)),
 body[data-ww-work] #ww-guide #ww-actions button[hidden],
 body[data-ww-work] #ww-guide .ww-scene:not(:has(> :not([data-ww-delegated],[hidden]))),

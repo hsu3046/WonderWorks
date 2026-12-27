@@ -60,6 +60,7 @@ export function player(canvas: HTMLCanvasElement, paint: (t: number) => void, re
     prev.disabled = t <= 0
     next.disabled = t >= closedAt
   }
+  canvas.addEventListener('ww-redraw', () => paint(t))
   function resetSize() {
     resize()
     layer.width = canvas.width

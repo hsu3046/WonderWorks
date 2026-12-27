@@ -1,0 +1,188 @@
+// SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
+// Run against a built preview with node scripts/check-session.mjs 4175 [id ...]
+// Check actual button presses and PNG pixels, including a paused WebGL drawing buffer.
+import assert from 'node:assert/strict';
+import {createRequire} from 'node:module';
+import {findChrome} from '../projects/golden-temple/tools/lib/chrome.mjs';
+import {projects} from '../projects/gallery/src/catalog.ts';
+
+const require=createRequire(new URL('../projects/golden-temple/package.json',import.meta.url));
+const {default:puppeteer}=await import(require.resolve('puppeteer-core'));
+const [port='4175',...ids]=process.argv.slice(2);
+const queue=projects.flatMap(p=>p.variants).filter(v=>!ids.length||ids.includes(v.id));
+assert.ok(queue.length,'No matching works');
+const noPhoto=new Set(['dearly','motion-reel','crawler']);
+const player=new Set(['gyeongbokgung','harbor','koenji','golden-temple','canopy','afterglow','lightning',
+  'abduction','last-train','watershed','ocean','kyoto','christmas','pendulum','foliage','cocoon','membrane',
+  'crawler','chroma','origami','cassette','quarks-to-cosmos','moonlit-river','fog-mountain','bukchon-alley',
+  'marble-post','world-tree','skyline']);
+const manuals={
+  'world-tree':'#notes','studio-8277':'#manual','marble-post':'#guideSheet',
+  'skyline':'#guide',chromatography:'#dialog',
+};
+const silent=new Set(['crawler','bloom','foil','prism','origami','cassette','studio-8277','motion-reel','chromatography','skyline']);
+const browser=await puppeteer.launch({executablePath:findChrome(),args:['--enable-gpu','--mute-audio']});
+const issues=[];
+const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+const totals={works:0,photos:0,playback:0,sound:0};
+
+async function verify({id,path},idle=false){
+  const context=await browser.createBrowserContext();
+  const page=await context.newPage();
+  page.on('pageerror',error=>issues.push([id,error.message]));
+  try{
+    if(idle)await page.emulateMediaFeatures([{name:'prefers-reduced-motion',value:'reduce'}]);
+    await page.setViewport({width:1040,height:692});
+    await page.evaluateOnNewDocument(()=>{
+      localStorage.setItem('ww-language','ja');
+      window.photos=[];
+      const original=HTMLAnchorElement.prototype.click;
+      // Read the download before the work revokes the URL. Keep the test out of Downloads.
+      HTMLAnchorElement.prototype.click=async function(){
+        if(!this.download)return original.call(this);
+        try{
+          const blob=await fetch(this.href).then(response=>response.blob());
+          const image=await createImageBitmap(blob);
+          const canvas=document.createElement('canvas');
+          canvas.width=canvas.height=40;
+          const ctx=canvas.getContext('2d');
+          ctx.drawImage(image,0,0,40,40);
+          const pixels=new Uint32Array(ctx.getImageData(0,0,40,40).data.buffer);
+          window.photos.push({name:this.download,colors:new Set(pixels).size,width:image.width,height:image.height});
+          image.close();
+        }catch(error){window.photos.push({error:error.message})}
+      };
+    });
+    await page.goto('http://127.0.0.1:'+Number(port)+path,{waitUntil:'domcontentloaded',timeout:90000});
+    await page.waitForFunction(()=>!document.getElementById('ww-loading'),{timeout:90000});
+    if(await page.evaluate(()=>document.body.dataset.wwMode==='recording')){
+      console.log(id,'recorded fallback, covered by check-compat');
+      return;
+    }
+    await wait(450);
+    const label=selector=>page.$eval(selector,el=>el.ariaLabel);
+    assert.equal(await label('#ww-open'),'設定');
+    assert.equal(!!await page.$('#ww-camera'),!noPhoto.has(id),'Camera availability');
+    assert.equal(!!await page.$('#ww-play'),player.has(id),'Playback availability');
+    assert.equal(!!await page.$('#ww-sound'),!silent.has(id),'Audio availability');
+    async function take(key){
+      if(noPhoto.has(id))return;
+      const n=await page.evaluate(()=>window.photos.length);
+      assert.equal(await label('#ww-camera'),'写真を保存');
+      if(key){
+        await page.focus('#ww-camera');
+        await page.keyboard.press(key);
+      }else await page.click('#ww-camera');
+      await page.waitForFunction(n=>window.photos.length>n,{timeout:12000},n);
+      const photo=await page.evaluate(n=>window.photos[n],n);
+      assert.ok(photo.colors>1&&photo.width>100&&photo.height>100,JSON.stringify(photo));
+      assert.match(photo.name,/\.png$/i);
+      totals.photos++;
+    }
+    if(idle){
+      if(id==='bloom'){
+        await page.$eval('#transform',button=>button.click());
+        await page.waitForSelector('body.qr-mode');
+      }
+      // Allow transitions and physics to settle, then save the actual pixels.
+      await wait(id==='citrus'||id==='melon'?4200:1600);
+      await take();
+      console.log(id,'idle PNG OK');
+      return;
+    }
+    await take();
+    if(player.has(id)){
+      const [play,pause]=id==='skyline'?['自動回転','回転を停止']:['再生','一時停止'];
+      const toggle=async expected=>{
+        await page.click('#ww-play');
+        await page.waitForFunction(text=>document.querySelector('#ww-play').ariaLabel===text,{timeout:6000},expected);
+      };
+      if(await label('#ww-play')===play)await toggle(pause);
+      assert.equal(await label('#ww-play'),pause);
+      if(id==='pendulum'){
+        // Deliver real key events inside the scene, where the native handler runs.
+        await page.focus('iframe');
+        for(const expected of [play,pause]){
+          await page.keyboard.press('Space');
+          await page.waitForFunction(text=>document.querySelector('#ww-play').ariaLabel===text,{timeout:3000},expected);
+        }
+      }
+      await wait(600);
+      await toggle(play);
+      await wait(250);
+      await take();
+      if(id==='canopy'){
+        // The scene also uses both activation keys to toggle flight.
+        for(const key of ['Enter','Space']){
+          await take(key);
+          assert.equal(await label('#ww-play'),play,key+' must leave the flight paused');
+        }
+      }
+      totals.playback++;
+    }
+    if(!silent.has(id)){
+      const initial=await label('#ww-sound');
+      if(id==='quarantine'){
+        // Opening translated settings must not change the actual audio state.
+        await page.click('#ww-open');
+        await page.waitForSelector('#ww-guide[open]',{visible:true});
+        await page.keyboard.press('Escape');
+        await page.waitForSelector('#ww-guide[open]',{hidden:true});
+        assert.equal(await label('#ww-sound'),initial);
+        assert.equal(await page.$eval('#controls #sound',b=>b.ariaPressed),String(initial==='音を消す'));
+      }
+      assert.ok(['音を消す','音を出す'].includes(initial),initial);
+      for(const text of [initial==='音を消す'?'音を出す':'音を消す',initial]){
+        await page.click('#ww-sound');
+        await page.waitForFunction(text=>{
+          const b=document.querySelector('#ww-sound');
+          return b.ariaLabel===text&&b.ariaPressed===String(text==='音を消す');
+        },{timeout:5000},text);
+      }
+      totals.sound++;
+    }
+    for(const width of [390,360,320]){
+      await page.setViewport({width,height:768});
+      await wait(110);
+      const missing=await page.evaluate(()=>{
+        const nav=document.getElementById('ww-signature').getBoundingClientRect();
+        const tools=document.getElementById('ww-tools').getBoundingClientRect();
+        const controls=[...document.querySelectorAll('#ww-tools button,#ww-signature a')];
+        const blocked=controls.filter(node=>{
+          const b=node.getBoundingClientRect();
+          return b.width&&!node.contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2));
+        }).map(node=>node.id||node.rel);
+        if(!tools.width||!nav.width||tools.left<nav.right+2)blocked.push('toolbar bounds');
+        return blocked;
+      });
+      assert.deepEqual(missing,[],width+'px toolbar '+missing.join(', '));
+    }
+    if(id==='studio-8277'){
+      // Number keys select a view directly, even when the floor plan is closed.
+      await page.keyboard.press('9');
+      await page.waitForFunction(()=>document.querySelector('#caption strong').textContent==='AIBオフィス',{timeout:3000});
+    }
+    await page.click('#ww-open');
+    await page.waitForSelector('#ww-guide[open]',{visible:true});
+    await wait(180);
+    assert.ok(await page.$eval('#ww-guide',g=>g.scrollWidth<=g.clientWidth+2),'Narrow settings overflow');
+    if(manuals[id]){
+      const selector=manuals[id]+'[open]';
+      await page.click('#ww-manual');
+      await page.waitForSelector(selector,{visible:true,timeout:4000});
+      await wait(150);
+      assert.equal(await page.$('#ww-guide[open]'),null);
+      assert.ok(await page.$eval(selector,d=>/[ぁ-んァ-ヶ]/u.test(d.innerText)&&d.scrollWidth<=d.clientWidth+2),'Japanese help sheet should fit at 320px');
+    }
+    totals.works++;
+    console.log(id,'session OK');
+  }catch(error){issues.push([id,error.stack.split('\n').slice(0,4).join(' ')])}
+  finally{await context.close()}
+}
+try{
+  const idle=queue.filter(v=>['aquarium','pond','bloom','foil','citrus','melon'].includes(v.id));
+  await Promise.all([1,2].map(async()=>{while(queue.length)await verify(queue.shift())}));
+  for(const variant of idle)await verify(variant,true);
+}finally{await browser.close()}
+console.log('Sessions checked',totals);
+assert.deepEqual(issues,[]);

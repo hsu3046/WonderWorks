@@ -24,6 +24,7 @@ try{
  viewer.setTitle(state.title);viewer.setShell(shells[state.shell]!);viewer.setHolo(state.holo);viewer.setAuto(state.auto);viewer.setTransport(state.transport);
  el('loading').hidden=true;
 }catch(error){
+ el('loading').classList.add('error');
  el('loading').textContent='The cassette needs WebGL. Try a browser with hardware acceleration.';
  status(error instanceof Error?error.message:'WebGL is unavailable.',true);
 }

@@ -2,6 +2,7 @@
 import type {Attribution, Work} from './catalog.ts';
 import type {Group} from './tags.ts';
 import type {LessonText} from './lessons.ts';
+import {creditCaption} from './locales/credits.ts';
 import * as en from './locales/en.ts';
 import * as ko from './locales/ko.ts';
 import * as ja from './locales/ja.ts';
@@ -43,7 +44,7 @@ export function translate(work: Work, language: Language): Work {
   const text = locales[language].works?.[work.id];
   if (!text) return work;
   const {title, subtitle, description, specs} = text;
-  return {...work, title, subtitle, description, specs,
+  return {...work, title, subtitle, description, specs, license: creditCaption(work.license, language),
     variants: work.variants.map((variant, i) => ({...variant, name: text.variants?.[i] ?? title}))};
 }
 
@@ -57,6 +58,13 @@ export function untranslated(works: readonly Work[], language: Language) {
 /** What explorer.ts reads from the page. */
 export function liveWords(language: Language) {
   const {live, groups, tags} = locales[language];
-  return {...live, groups: (groups ?? {}) as Partial<Record<Group, string>>, tags: tags ?? {}};
+  // A saved query should match the same tags after switching languages.
+  const names = new Map<string, Set<string>>();
+  for (const lang of languages) for (const [key,value] of Object.entries(locales[lang].tags ?? {})) {
+    if (!names.has(key)) names.set(key,new Set());
+    names.get(key)!.add(value);
+  }
+  const tagTerms = Object.fromEntries([...names].map(([tag,values])=>[tag,[...values]]));
+  return {...live, groups: (groups ?? {}) as Partial<Record<Group, string>>, tags: tags ?? {}, tagTerms};
 }
-export type LiveWords = ReturnType<typeof liveWords>;
+export type LiveWords = ReturnType<typeof liveWords> & { titles: string[][] };

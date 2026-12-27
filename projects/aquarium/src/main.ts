@@ -77,6 +77,7 @@ async function boot(){
     if(!app.paused)redraw()
   }
   await app.prepare()
+  canvas.addEventListener('ww-redraw',()=>{if(app.paused)app.render(0,true)})
   app.render(0,true)
   if(!app.paused)redraw()
   controls.hidden=false

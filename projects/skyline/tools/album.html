@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#0d1115">
+  <link rel="icon" href="data:,">
+  <title>Skyline · 사막 위의 건축 도감</title>
+  <style>
+    :root {color-scheme:dark;--sand:#efcda6;--ink:#f7f5ef;--soft:#aeb7bf;--edge:clamp(14px,3.4vw,68px)}
+    * {box-sizing:border-box}
+    body {margin:0;background:#0d1115;color:var(--ink);font:14px/1.45 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;letter-spacing:-.01em}
+    [hidden] {display:none!important}
+    button,a {font:inherit;color:inherit;text-decoration:none;cursor:pointer;touch-action:manipulation;white-space:nowrap;-webkit-tap-highlight-color:transparent}
+    button {padding:0;border:0;background:none}
+    :focus-visible {outline:2px solid var(--sand);outline-offset:3px}
+    svg {fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+    main {height:100vh;height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;
+      padding:env(safe-area-inset-top) max(var(--edge),env(safe-area-inset-right)) env(safe-area-inset-bottom) max(var(--edge),env(safe-area-inset-left))}
+    header,header nav,.action,.brand,.caption,.text {display:flex;align-items:center}
+    header,.caption {justify-content:space-between;gap:12px}
+    header {min-height:clamp(62px,8.3vh,92px)}
+    .brand {gap:10px;font:500 26px/1 Georgia,serif;letter-spacing:-1px}
+    .brand svg {color:var(--sand);stroke-width:1.55}
+    .edition {font:500 11px/1.2 -apple-system,sans-serif;letter-spacing:.19em;color:var(--soft);margin:4px 0 0 9px}
+    header nav {gap:18px}
+    .action {min-height:42px;gap:7px;font-weight:500;font-size:13px}
+    #explore {color:var(--sand)}
+    #toggle[aria-pressed=true] {color:var(--sand)}
+    #stage {min-height:0;position:relative;width:100%;display:grid;grid-template-columns:52px minmax(0,1fr) 52px;gap:16px;align-items:center}
+    #picture {position:relative;display:grid;place-items:center;width:100%;height:100%;touch-action:pan-y pinch-zoom;user-select:none}
+    #picture img {position:absolute;inset:0;width:100%;height:100%;object-fit:contain;user-select:none;-webkit-user-drag:none}
+    #picture[aria-busy=true]::after {position:absolute;content:"";width:36px;height:2px;background:var(--sand);bottom:4px}
+    #failure {text-align:center;font-size:14px;color:var(--soft);padding:1em}
+    #retry {display:block;margin:10px auto;color:var(--sand);min-height:44px}
+    .arrow {border:1px solid #ffffff26;background:#151a1e;border-radius:50%;width:48px;height:48px;display:grid;place-items:center;justify-self:center}
+    .arrow svg {width:21px;height:21px}
+    .caption {padding:clamp(14px,2vh,25px) 0}
+    .text {gap:20px}
+    #count,.details {font-variant-numeric:tabular-nums;font-size:13px;color:var(--soft);white-space:nowrap}
+    #count {letter-spacing:.07em;color:var(--sand)}
+    h1 {font-size:clamp(17px,1.4vw,23px);font-weight:550;letter-spacing:-.025em;word-break:keep-all;margin:0}
+    #original {color:var(--soft)}
+    .details {padding-right:7px}
+    #rail {display:flex;align-items:start;gap:8px;overflow-x:auto;overflow-y:hidden;overscroll-behavior:contain;scroll-snap-type:x proximity;scrollbar-width:thin;
+      scrollbar-color:#454c50 transparent;padding:4px 1px clamp(13px,2.25vh,25px)}
+    .tile {display:grid;flex:0 0 auto;position:relative;width:clamp(94px,14vh,165px);padding:3px;scroll-snap-align:center;border:1.5px solid transparent;border-radius:5px;text-align:left;overflow:hidden}
+    .tile img {object-fit:cover;width:100%;aspect-ratio:1.65;opacity:.62;display:block;border-radius:2px}
+    .tile[aria-current=true] {border-color:var(--sand)}
+    .tile[aria-current=true] img {opacity:1}
+    .tile:focus-visible {outline-offset:-2px}
+    .tile span {display:none;white-space:normal}
+    .grid main {grid-template-rows:auto minmax(0,1fr)}
+    .grid #stage,.grid .caption {display:none}
+    .grid #rail {display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,246px),1fr));gap:18px 12px;align-content:start;grid-auto-rows:max-content;overflow:auto;scroll-snap-type:none;padding:8px 4px 28px}
+    .grid .tile {width:100%;height:auto;align-content:start}
+    .grid .tile img {opacity:1;aspect-ratio:1.78;object-fit:contain;background:#090c0f}
+    .grid .tile span {display:block;padding:9px 6px 6px;font-size:14px;font-weight:500;word-break:keep-all}
+    .grid .tile[aria-current=true] span {color:var(--sand)}
+    @media(hover:hover) {
+      .arrow:hover,.tile:hover {background:#24292e;color:var(--sand)}
+      .tile:hover img {opacity:1}
+      .action:hover,#original:hover,#explore:hover {color:#fff}
+    }
+    @media(max-width:780px) {
+      .edition,.details {display:none}
+      header nav {gap:15px}
+      #stage {display:block}
+      .brand {font-size:22px;gap:6px}
+      .brand svg {width:32px}
+      .arrow {position:absolute;bottom:-56px;z-index:1;width:42px;height:42px}
+      #next {right:0}
+      #prev {left:0}
+      .caption {display:grid;grid-template-columns:1fr auto;gap:2px 8px;padding:10px 0 8px}
+      .text {display:contents}
+      #count {text-align:center;grid-column:1/-1;height:42px;line-height:42px}
+      h1 {font-size:16px}
+      #rail {padding-bottom:14px;gap:4px}
+      .tile {width:93px}
+      .grid #rail {grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+      .grid .tile span {font-size:13px}
+    }
+    @media(max-width:390px) {
+      :root {--edge:10px}
+      .brand {font-size:20px}
+      .action {font-size:12px;gap:5px}
+      header nav {gap:10px}
+      h1 {font-size:15px}
+    }
+    @media(max-width:780px) and (orientation:portrait) {
+      body:not(.grid) main {grid-template-rows:auto min(68vw,50dvh) auto minmax(0,1fr)}
+      body:not(.grid) #rail {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:max-content;align-content:start;gap:5px;
+        overflow-y:auto;overflow-x:hidden;scroll-snap-type:y proximity}
+      body:not(.grid) .tile {width:100%;padding:2px}
+      body:not(.grid) .tile img {aspect-ratio:1.6;object-fit:contain;background:#080b0e}
+    }
+    @media(max-height:520px) and (orientation:landscape) {
+      header {min-height:46px}
+      .brand {font-size:20px}
+      .brand svg {width:30px}
+      .edition {display:none}
+      body:not(.grid) #rail {display:none}
+      #stage {display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:8px}
+      .arrow {position:static;width:42px;height:42px}
+      .caption {display:flex;padding:2px 0;min-height:46px}
+      .text {display:flex;gap:12px}
+      #count {height:auto;line-height:1.3}
+      h1 {font-size:15px}
+      .grid #rail {grid-template-columns:repeat(auto-fill,minmax(176px,1fr))}
+    }
+  </style>
+</head>
+<body>
+  <main aria-label="Skyline 건축 사진집">
+    <header>
+      <div class="brand">
+        <svg width="39" height="35" viewBox="0 0 50 44" aria-hidden="true">
+          <path d="M1 38h48M4 35h4V25l5-3v13m3 0V15l4-2v22m3 0 1-24 2-9 2 9 1 24m3 0V17l5 4v14m3 0v-9h4v9h3"/>
+          <path d="M7 20A19 19 0 0 1 21 7M31 7A19 19 0 0 1 44 22" opacity=".65"/>
+        </svg>Skyline<span class="edition">DESERT STUDIES</span>
+      </div>
+      <nav aria-label="보기 방식">
+        <button id="toggle" class="action" aria-pressed="false" aria-controls="rail">
+          <svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg>
+          <span>전체 보기</span>
+        </button>
+        <a id="explore" class="action" title="관련 건축물을 3D 장면에서 열기">3D로 보기
+          <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg>
+        </a>
+      </nav>
+    </header>
+    <section id="stage" aria-label="선택한 장면">
+      <button class="arrow" id="prev" aria-label="이전 장면" title="이전 장면 (←)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>
+      </button>
+      <div id="picture" aria-busy="false">
+        <div id="failure" role="alert" hidden>
+          이미지 파일을 열 수 없습니다. 압축을 모두 풀고 PNG 파일이 같은 폴더에 있는지 확인해 주세요.
+          <button id="retry">다시 열기</button>
+        </div>
+      </div>
+      <button class="arrow" id="next" aria-label="다음 장면" title="다음 장면 (→)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
+      </button>
+    </section>
+    <div class="caption">
+      <div class="text" aria-live="polite" aria-atomic="true"><span id="count"></span><h1></h1></div>
+      <a id="original" class="action" title="원본 이미지를 새 탭에서 열기" target="_blank" rel="noopener"><span class="details"></span>원본 PNG
+        <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg>
+      </a>
+    </div>
+    <nav id="rail" aria-label="장면 선택"></nav>
+  </main>
+  <script>
+    'use strict'
+    const photos=/*FRAMES*/[]
+    const el=id=>document.getElementById(id)
+    const rail=el('rail'), picture=el('picture'), toggle=el('toggle')
+    const indexes=new Map(photos.map((p,i)=>[p.id,i]))
+    const grid=()=>document.body.classList.contains('grid')
+    const pad=n=>String(n).padStart(2,'0')
+    let chosen='', revision=0, gesture=null
+    const tiles=photos.map((photo,i)=>{
+      const tile=document.createElement('button')
+      tile.className='tile'
+      tile.title=photo.title
+      tile.dataset.id=photo.id
+      tile.setAttribute('aria-label',pad(i+1)+' · '+photo.title)
+      const img=new Image()
+      img.src=photo.thumb
+      img.alt=''
+      img.draggable=false
+      const caption=document.createElement('span')
+      caption.textContent=pad(i+1)+'　'+photo.title
+      tile.append(img,caption)
+      tile.onclick=()=>{
+        const wasGrid=grid()
+        if(wasGrid)showGrid(false)
+        select(photo.id)
+        if(wasGrid&&tile.offsetWidth===0)toggle.focus({preventScroll:true})
+      }
+      rail.append(tile)
+      return tile
+    })
+    function align() {
+      const tile=tiles[indexes.get(chosen)]
+      if(!tile||!tile.offsetWidth)return
+      const rect=tile.getBoundingClientRect(),outer=rail.getBoundingClientRect()
+      if(getComputedStyle(rail).display==='grid'){
+        if(rect.top<outer.top||rect.bottom>outer.bottom)
+          rail.scrollTop+=rect.top-outer.top-(rail.clientHeight-rect.height)*.5
+      } else {
+        rail.scrollLeft+=rect.left-outer.left-(rail.clientWidth-rect.width)*.5
+      }
+    }
+    function showGrid(open) {
+      document.body.classList.toggle('grid',open)
+      toggle.setAttribute('aria-pressed',String(open))
+      toggle.querySelector('span').textContent=open?'한 장씩 보기':'전체 보기'
+      el('explore').hidden=open||!photos[indexes.get(chosen)].view
+      align()
+    }
+    async function select(id,force=false){
+      if(!indexes.has(id)) id=photos[0].id
+      if(id===chosen&&!force){align();return}
+      chosen=id
+      const current=++revision,i=indexes.get(id),p=photos[i]
+      const keyboard=rail.contains(document.activeElement)
+      for(const [j,tile] of tiles.entries()){
+        tile.setAttribute('aria-current',String(j===i))
+        tile.tabIndex=j===i?0:-1
+      }
+      if(keyboard)tiles[i].focus({preventScroll:true})
+      if(location.hash!=='#'+id)history.replaceState(null,'','#'+id)
+      document.title=p.title+' · Skyline'
+      document.querySelector('h1').textContent=p.title
+      el('count').textContent=pad(i+1)+' / '+pad(photos.length)
+      el('original').href=p.src
+      el('original').querySelector('.details').textContent=p.width+' × '+p.height
+      el('explore').hidden=grid()||!p.view
+      if(p.view)el('explore').href=p.view
+      else el('explore').removeAttribute('href')
+      el('failure').hidden=true
+      align()
+      picture.setAttribute('aria-busy','true')
+      const image=new Image()
+      image.alt=p.title
+      image.draggable=false
+      image.src=p.src
+      try{
+        await image.decode()
+        if(current!==revision)return
+        picture.querySelector('img')?.remove()
+        picture.append(image)
+      }catch{
+        if(current!==revision)return
+        picture.querySelector('img')?.remove()
+        el('failure').hidden=false
+      }finally{
+        if(current===revision)picture.setAttribute('aria-busy','false')
+      }
+    }
+    function step(delta){
+      select(photos[(indexes.get(chosen)+delta+photos.length)%photos.length].id)
+    }
+    el('prev').onclick=()=>step(-1)
+    el('next').onclick=()=>step(1)
+    el('retry').onclick=()=>select(chosen,true)
+    toggle.onclick=()=>showGrid(!grid())
+    document.addEventListener('keydown',e=>{
+      if(e.altKey||e.metaKey||e.ctrlKey||e.shiftKey)return
+      const layout=getComputedStyle(rail)
+      const columns=layout.display==='grid'?layout.gridTemplateColumns.split(' ').length:1
+      if(e.key==='ArrowLeft')step(-1)
+      else if(e.key==='ArrowRight')step(1)
+      else if(columns>1&&e.key==='ArrowUp')step(-columns)
+      else if(columns>1&&e.key==='ArrowDown')step(columns)
+      else if(e.key==='Home')select(photos[0].id)
+      else if(e.key==='End')select(photos.at(-1).id)
+      else if(e.key==='Escape'&&grid()){showGrid(false);toggle.focus({preventScroll:true})}
+      else return
+      e.preventDefault()
+    })
+    picture.onpointerdown=e=>{
+      if(!e.isPrimary||e.button!==0){gesture=null;return}
+      picture.setPointerCapture(e.pointerId)
+      gesture={x:e.clientX,y:e.clientY,id:e.pointerId}
+    }
+    picture.onpointercancel=()=>{gesture=null}
+    picture.onlostpointercapture=()=>{gesture=null}
+    picture.onpointerup=e=>{
+      if(!gesture||gesture.id!==e.pointerId)return
+      const dx=e.clientX-gesture.x,dy=e.clientY-gesture.y
+      gesture=null
+      if(Math.abs(dx)>Math.max(40,Math.abs(dy)*1.4))step(dx<0?1:-1)
+    }
+    addEventListener('resize',()=>requestAnimationFrame(align))
+    addEventListener('hashchange',()=>select(location.hash.slice(1)))
+    select(location.hash.slice(1))
+  </script>
+</body>
+</html>

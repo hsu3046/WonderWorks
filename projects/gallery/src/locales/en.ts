@@ -19,7 +19,8 @@ export const page = {
   groups: 'Tag groups',
   options: 'Available tags',
   clear: 'Clear all',
-  empty: 'No works match this selection.',
+  search: 'Search works or tools',
+  empty: 'No works match your search and filters.',
   showAll: 'Show all works',
   aboutEyebrow: 'ABOUT WONDERWORKS',
   aboutTitle: 'A place to follow<br>the <em>“what if?”</em>',
@@ -41,9 +42,11 @@ export const text = {
   description: 'Make interactive art with AI. Explore {count} motion graphics projects with video demos, GitHub source code and prompts for Three.js, WebGPU and more.',
   launch: 'Launch',
   launchWork: 'Launch {title}',
+  playPreview: 'Play preview of {title}',
+  pausePreview: 'Pause preview of {title}',
   hold: 'Hold or press Space to pause or resume the preview',
-  download: 'Download',
-  downloadWork: 'Download {title} source via GitHub',
+  download: 'Code',
+  downloadWork: 'View {title} source on GitHub',
   source: 'Open source folder on GitHub',
   prompts: 'Prompts',
   promptsWork: 'AI prompts for {title}',
@@ -58,6 +61,7 @@ export const text = {
 
 /** The few words the page still needs once it is running. */
 export const live = {
+  matches: '{count} works',
   more: 'More',
   less: 'Less',
   moreAbout: 'More details for {title}',
@@ -67,7 +71,7 @@ export const live = {
 
 /** The frame around every work. */
 export const frame = {
-  back: '← Back to Collection',
+  back: 'Collection',
   previous: 'Previous',
   next: 'Next',
   previousWork: 'Previous: {title}',

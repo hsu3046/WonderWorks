@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import { notices } from './notices.mjs';
+import { panelCopy } from './panel-copy.mjs';
 import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { stripTypeScriptTypes } from 'node:module';
@@ -62,6 +63,7 @@ await patch('shabon/src/main.js',
  "const dprEff = () => (CAPTURE ? 1 : Math.min(window.devicePixelRatio || 1, 1.25));",
  "const dprEff = () => (params.has('preview') ? Math.min(2, Math.sqrt(1600000 / (innerWidth * innerHeight))) : CAPTURE ? 1 : Math.min(window.devicePixelRatio || 1, 1.25));\n  if (params.has('preview')) { q.scale = 1; q.auto = false; }");
 await patch('shabon/src/main.js', 'else frame();', `else frame();
+  canvas.addEventListener('ww-redraw',()=>{ if (app.paused) render(); });
   if (params.has('preview')) {
     setMuted(true); director.click();
     window.dispatchEvent(new CustomEvent('wonderworks:register', {detail: {
@@ -92,32 +94,40 @@ console.log('Prepared projects with frozen-frame preview adapters.');
 // Share one cacheable control layer across all published study variants.
 import {projects,additions} from '../src/catalog.ts';
 import {escapeHTML} from '../src/render.ts';
-import {hasSettings, renderGuide} from '../src/discovery.ts';
+import {renderGuide} from '../src/discovery.ts';
 const shared=path.join(root,'shared');
 await cp(path.join(shared,'music'),path.join(output,'shared/music'),{recursive:true});
-for(const file of ['music.js','loading.css','loading.js','scene-panel.js','scene-panel.css'])await cp(path.join(shared,file),path.join(output,'shared',file));
+for(const file of ['music.js','control-labels.js','panel-labels.js','session-tools.js','session-tools.css','photo.js','loading.css','loading.js','scene-panel.js','scene-panel.css'])await cp(path.join(shared,file),path.join(output,'shared',file));
 // Bytes each heavy work reads before its scene appears. See scripts/check-loading.mjs.
 const loads=JSON.parse(await readFile(new URL('../src/loads.json',import.meta.url),'utf8'));
-const posters=new Map(projects.flatMap(p=>p.variants).map(v=>[v.id,v.image]));
-function withLoader(html,id){
- const poster=posters.get(id);
- const styles='<link rel="preload" as="image" href="'+poster+'"><style>:root{--ww-poster:url("'+poster+'")}</style><link rel="stylesheet" href="/experiments/shared/loading.css"></head>';
- const marker=id==='crawler'?'id="scene-loader"':
-    html.includes('id="loading"')?'id="loading"':html.includes('id="status"')&&
-    !['dearly','afterglow','crawler'].includes(id)?'id="status"':null;
- if(['chroma','foliage','afterglow'].includes(id))return html.replace('</head>',()=>styles);
- if(!marker||!html.includes(marker))return html;
- return html.replace(marker,()=>marker+' data-ww-loading'+(loads[id]?' data-ww-bytes="'+loads[id]+'"':''))
-   .replace('</head>',()=>styles)
-   .replace('</body>','<script src="/experiments/shared/loading.js"></script></body>');
+// Put the same first paint in front of every work. The authored start and
+// recovery nodes remain in place and still decide when interaction can begin.
+function withLoader(html,project,variant){
+ const {id,image}=variant;
+ const title=project.variants.length>1?project.title+' · '+variant.name:project.title;
+ const native={skyline:'loader','world-tree':'load','quarks-to-cosmos':'load',canopy:'opening',
+   chroma:'loading',foliage:'status',afterglow:'status',crawler:'scene-loader',pendulum:'frame',
+   'motion-reel':'',dearly:''}[id]??(html.includes('id="loading"')?'loading':html.includes('id="status"')?'status':null);
+ if(native===null)throw Error('Set a first-frame signal for '+id);
+ const styles=`<link rel="preload" as="image" href="${image}"><style>:root{--ww-poster:url("${image}")}</style><link rel="stylesheet" href="/experiments/shared/loading.css"><noscript><style>#ww-loading,#ww-tools{display:none!important}</style></noscript></head>`;
+ const panel=`<div id="ww-loading" data-ww-loading data-signal="${native}"${loads[id]?' data-ww-bytes="'+loads[id]+'"':''}>
+   <div class="ww-arrival">
+    <div class="ww-caption"><span>WONDERWORKS</span> / ${project.number}</div>
+    <div class="ww-load-title">${escapeHTML(title)}</div>
+    <div class="ww-load-line"><span role="status">Loading…</span><span id="ww-percent" aria-hidden="true"></span></div>
+    <div role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100"><i></i></div>
+    <div id="ww-wait" hidden><span></span><a href="">Retry</a></div>
+   </div>
+ </div>`;
+ return html.replace('<head>', '<head><script defer src="/experiments/shared/loading.js"></script>').replace('</head>',()=>styles).replace(/<body[^>]*>/i,tag=>tag+panel);
 }
 // The cathedral runs inside a separate document. Keep its timer nodes for the simulation.
 await patch('november/pendulum-runtime/settings.js','  gui.close();',`  gui.hide();
   parent.dispatchEvent(new parent.CustomEvent('ww-cathedral-ready',{detail:{frame:window,gui}}));`);
 await patch('shabon/src/main.js','if (!fsEl() && !app.paused && app.ready) openMenu(true);','');
 const cathedral=path.join(output,'november/pendulum-runtime/index.html');
-await writeFile(cathedral,withLoader((await readFile(cathedral,'utf8'))
- .replace('<header>PENDULUM</header>','').replace('<p id="controls"','<p hidden style="display:none" id="controls"'),'pendulum'));
+await writeFile(cathedral,(await readFile(cathedral,'utf8'))
+ .replace('<header>PENDULUM</header>','').replace('<p id="controls"','<p hidden style="display:none" id="controls"'));
 await cp(path.join(shared,'renderer.js'),path.join(output,'shared/renderer.js'));
 const symbols=await readFile(path.join(shared,'controls.svg'),'utf8');
 const icons=[...symbols.matchAll(/<symbol viewBox="([^"]+)" id="([^"]+)">(.+?)<\/symbol>/g)].map(([,box,id,paths])=>{
@@ -148,9 +158,10 @@ for(const project of projects)for(const variant of project.variants){
    entry=entry.replace('</body>',boot+'</body>');
  }
  const markup=/rel=["']icon["']/i.test(entry)?entry:entry.replace('</head>','<link rel="icon" href="/mark.svg"></head>');
- const label=markup.includes('lang="ko"')?'설정':'Settings';
- const controls=`<button type="button" id="ww-open"${!hasSettings(variant.id)?" hidden":""} aria-label="${label}" title="${label} (?)" aria-haspopup="dialog" aria-controls="ww-guide"></button>${renderGuide(project,variant)}<script type="module" src="/experiments/shared/work-controls.js"></script>`;
- await writeFile(file,withLoader(markup,variant.id).replace('<body',()=>`<body data-ww-work="${variant.id}"`)
-   .replace('</head>','<link rel="stylesheet" href="/signature.css"><link rel="stylesheet" href="/experiments/shared/work-controls.css"><link rel="stylesheet" href="/experiments/shared/scene-panel.css"></head>')
+ const rows=panelCopy[variant.id];
+ const dictionary=rows?`<script type="application/json" id="ww-panel-copy">${JSON.stringify(rows).replaceAll('<','\\u003c')}</script>`:'';
+ const controls=`<div id="ww-tools" lang="en"><button type="button" id="ww-open" data-ww-icon="gear-six" aria-label="Settings" title="Settings (?)" aria-haspopup="dialog" aria-controls="ww-guide"></button></div>${renderGuide(project,variant)}${dictionary}<script type="module" src="/experiments/shared/work-controls.js"></script>`;
+ await writeFile(file,withLoader(markup,project,variant).replace('<body',()=>`<body data-ww-work="${variant.id}"`)
+   .replace('</head>','<link rel="stylesheet" href="/signature.css"><link rel="stylesheet" href="/experiments/shared/work-controls.css"><link rel="stylesheet" href="/experiments/shared/scene-panel.css"><link rel="stylesheet" href="/experiments/shared/session-tools.css"></head>')
    .replace('</body>',()=>controls+'</body>'));
 }

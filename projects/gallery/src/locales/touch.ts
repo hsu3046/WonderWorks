@@ -1,0 +1,121 @@
+// SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
+import type {Language} from '../locale.ts';
+
+type Hint = Record<Language,string>;
+const film: Hint = {
+  en:'Drag to look around. Tap pause at the top or drag the playhead to revisit a moment.',
+  ko:'손가락으로 화면을 밀어 주위를 둘러보세요. 위쪽에서 잠시 멈추거나 재생 막대를 움직여 원하는 장면으로 돌아갈 수 있습니다.',
+  ja:'画面をなぞって見回せます。上のボタンで一時停止したり、再生バーを動かして好きな場面に戻ったりできます。',
+};
+const drift: Hint = {
+  en:'Drag to look around. Use the button at the top to pause and resume.',
+  ko:'손가락으로 화면을 밀어 둘러보세요. 위쪽 버튼을 누르면 멈췄다가 다시 재생할 수 있습니다.',
+  ja:'画面をなぞって辺りを見回しましょう。上のボタンで一時停止や再生ができます。',
+};
+const jelly: Hint = {
+  en:'Drag to stretch the jelly. Choose another fruit in Settings.',
+  ko:'젤리를 손가락으로 당겨 보세요. 설정에서 다른 과일을 고를 수 있습니다.',
+  ja:'指でゼリーを引っ張ってみましょう。設定で別の果物を選べます。',
+};
+
+// Only override instructions that depend on a physical keyboard or mouse.
+// Leave authored control panels and their own shortcut lists in place.
+export const touchHints: Partial<Record<string,Hint>> = {
+  'gyeongbokgung':{
+    en:'Tap a picture to open a scene. Drag to look around or pinch to zoom. Play returns to the tour.',
+    ko:'사진을 눌러 장면을 고르세요. 손가락 하나로 둘러보고 두 손가락을 벌려 확대하세요. 재생을 누르면 다시 자동으로 이동합니다.',
+    ja:'写真をタップして場面を選びます。指1本で見回し、2本の指を広げると拡大できます。再生を押すとツアーに戻ります。',
+  },
+  'golden-temple':{
+    en:'Drag across the scene to change the view. Pause to look closer at the reflections on the pond.',
+    ko:'화면을 밀어 시점을 바꿔 보세요. 잠시 멈추고 연못에 비친 풍경도 살펴보세요.',
+    ja:'画面をなぞって視点を変えられます。一時停止して、池に映る景色も眺めてみましょう。',
+  },
+  watershed:drift, kyoto:drift, canopy:film, 'last-train':film, abduction:film, pendulum:drift,
+  afterglow:{
+    en:'Drag to look around. Tap the speaker at the top to turn sound on or off.',
+    ko:'화면을 밀어 주위를 둘러보세요. 위쪽 스피커 버튼으로 소리를 켜거나 끌 수 있습니다.',
+    ja:'画面をなぞって見回せます。上のスピーカーボタンで音をオン・オフできます。',
+  },
+  quarantine:{
+    en:'Drag on the left to walk and on the right to aim. Tap to fire. Tap the round count to reload.',
+    ko:'왼쪽을 밀어 걷고 오른쪽을 밀어 조준하세요. 화면을 누르면 발사하고, 남은 탄약 수를 누르면 재장전합니다.',
+    ja:'左側をなぞって歩き、右側で狙いを定めます。タップで発射し、残弾数をタップすると再装填できます。',
+  },
+  whiteout:{
+    en:'Drag to steer. Hold a turn to drift, then lift your finger to accelerate.',
+    ko:'좌우로 밀어 방향을 바꾸세요. 회전할 때 길게 누르면 차가 미끄러지고 손을 떼면 속도가 붙습니다.',
+    ja:'左右に指を動かしてハンドルを切ります。カーブで長押しするとドリフトし、指を離すと加速します。',
+  },
+  cocoon:{
+    en:'Tap to release the cocoon, then drag to see it from another angle.',
+    ko:'화면을 눌러 고치를 놓아 보세요. 손가락으로 화면을 밀면 다른 각도에서도 볼 수 있습니다.',
+    ja:'タップして繭を放し、画面をなぞって別の角度から眺めてみましょう。',
+  },
+  'studio-8277':{
+    en:'Tap a thumbnail to switch views. Tap the floor to walk there, then drag to look around.',
+    ko:'아래 사진을 눌러 시점을 바꾸세요. 바닥을 누르면 그곳으로 이동하고, 화면을 밀면 주위를 둘러볼 수 있습니다.',
+    ja:'下の写真をタップして視点を切り替えます。床をタップするとそこまで歩き、画面をなぞると辺りを見回せます。',
+  },
+  'quarks-to-cosmos':{
+    en:'Pinch to change scale. Drag to rotate. Tap play at the top to begin the tour.',
+    ko:'두 손가락을 벌리거나 오므려 배율을 바꾸고, 손가락 하나로 화면을 돌려 보세요. 위쪽 재생 버튼을 누르면 여행이 시작됩니다.',
+    ja:'2本の指を広げたり閉じたりして倍率を変え、指1本で回転させます。上の再生ボタンで旅が始まります。',
+  },
+  'marble-post':{
+    en:'Drag to orbit the marble. Pinch to zoom or double-tap to focus. The crosshair resumes tracking.',
+    ko:'손가락 하나로 시점을 돌리고 두 손가락으로 확대해 보세요. 두 번 누르면 그곳에 초점이 맞고, 조준선 버튼을 누르면 다시 구슬을 따라갑니다.',
+    ja:'指1本で視点を回し、2本の指で拡大できます。ダブルタップでピントを合わせ、照準ボタンでビー玉の追跡に戻ります。',
+  },
+  chromatography:{
+    en:'Pick a tool and drag on the paper to draw. Hold still to let the ink pool.',
+    ko:'도구를 고르고 종이 위에 손가락으로 선을 그어 보세요. 한곳을 꾹 누르면 잉크가 고입니다.',
+    ja:'道具を選び、紙の上を指でなぞって描きます。同じ場所を押さえたままにすると、インクがたまります。',
+  },
+  skyline:{
+    en:'Tap a building, drag to orbit or pinch to zoom. Tap Street view below to see it from the ground.',
+    ko:'건물을 누른 뒤 손가락 하나로 시점을 돌리고 두 손가락을 벌려 확대하세요. 아래의 ‘눈높이’를 누르면 지상에서 건물을 올려다볼 수 있습니다.',
+    ja:'建物を選び、指1本で視点を回したり、2本の指で拡大したりできます。下の「地上」を押すと、建物を見上げられます。',
+  },
+  'world-tree':{
+    en:'Move along the trail using the scale below. Drag to look around. Tap the binoculars to watch the animals.',
+    ko:'아래 눈금을 움직여 숲길을 따라가세요. 화면을 밀어 둘러보고, 쌍안경을 눌러 동물을 가까이에서 관찰해 보세요.',
+    ja:'下の目盛りを動かして森の道を進みます。画面をなぞって見回し、双眼鏡をタップして動物を観察してみましょう。',
+  },
+  aquarium:{
+    en:'Tap a fish to follow it. Spread two fingers to zoom in.',
+    ko:'물고기를 누르면 카메라가 따라갑니다. 두 손가락을 벌려 가까이에서 살펴보세요.',
+    ja:'魚をタップするとカメラが追いかけます。2本の指を広げて近くから観察しましょう。',
+  },
+  foliage:{
+    en:'Drag to see the tree from different angles. Pause at the top to study a season.',
+    ko:'화면을 밀어 나무를 여러 각도에서 살펴보세요. 마음에 드는 계절에 위쪽 일시 정지 버튼을 눌러 보세요.',
+    ja:'画面をなぞって、いろいろな角度から木を眺めましょう。好きな季節になったら上のボタンで一時停止できます。',
+  },
+  citrus:jelly,
+  melon:{
+    en:'Drag to stretch or slice the jelly. Choose another fruit in Settings.',
+    ko:'젤리를 손가락으로 당기거나 가로질러 잘라 보세요. 설정에서 다른 과일을 고를 수 있습니다.',
+    ja:'指でゼリーを引っ張ったり、横切るようになぞって切ったりできます。設定で別の果物を選べます。',
+  },
+  prism:{
+    en:'Tap for the next card. Drag to tilt it and catch the light.',
+    ko:'카드를 누르면 다음 장으로 넘어갑니다. 손가락으로 기울여 빛이 어떻게 달라지는지 살펴보세요.',
+    ja:'タップすると次のカードに進みます。指で傾けて光の変化を楽しみましょう。',
+  },
+  origami:{
+    en:'Drag to rotate the paper. Spread two fingers to zoom in.',
+    ko:'손가락 하나로 종이를 돌리고 두 손가락을 벌려 접힌 부분을 확대해 보세요.',
+    ja:'指1本で紙を回し、2本の指を広げて折り目を拡大できます。',
+  },
+  'bukchon-alley':{
+    en:'Tap the ground to walk there. Drag to look around the alley.',
+    ko:'걸어갈 곳을 누르세요. 화면을 밀면 골목을 둘러볼 수 있습니다.',
+    ja:'行きたい場所の地面をタップして歩きます。画面をなぞって路地を見回してみましょう。',
+  },
+  'commerce-globe':{
+    en:'Drag sideways to steer. Tap with a second finger to jump while turning.',
+    ko:'좌우로 밀어 방향을 바꾸세요. 회전하면서 다른 손가락으로 화면을 누르면 뛰어오릅니다.',
+    ja:'左右に指を動かして方向を変えます。曲がりながら別の指でタップするとジャンプできます。',
+  },
+};

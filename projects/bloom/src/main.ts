@@ -59,5 +59,5 @@ el('share').addEventListener('click',async()=>{if(!applyLink())return;try{const 
 el('stage').addEventListener('garden-error',e=>message((e as CustomEvent<string>).detail,true));
 sync();
 try{garden=new Garden(el('stage'),state,toggle,()=>{if(qr)message('In full bloom. Scan from the front or download your QR.');});update();el('loading').hidden=true;}
-catch(error){el('loading').textContent='The 3D garden needs WebGL. QR downloads are still available.';message(error instanceof Error?error.message:'The garden could not start.',true);}
+catch(error){el('loading').classList.add('error');el('loading').textContent='The 3D garden needs WebGL. QR downloads are still available.';message(error instanceof Error?error.message:'The garden could not start.',true);}
 if(import.meta.hot)import.meta.hot.dispose(()=>garden?.dispose());

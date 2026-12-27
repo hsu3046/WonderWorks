@@ -46,6 +46,7 @@ function resize() {
 function schedule() {
   if (renderer && !request && !document.hidden) request = requestAnimationFrame(render)
 }
+canvas.addEventListener('ww-redraw', invalidate)
 function invalidate() {
   changed = true
   schedule()

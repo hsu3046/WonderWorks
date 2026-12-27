@@ -21,15 +21,14 @@ try{
   try{
    for(const [width,height] of [[1200,800],[390,844]]){
     await page.setViewport({width,height,deviceScaleFactor:width===390?2:1});
-    const passive=['watershed','kyoto','canopy','koenji','last-train','abduction','quarantine','gyeongbokgung','shabon','afterglow','whiteout','christmas','cocoon','membrane','studio-8277','quarks-to-cosmos','soft-serve','motion-reel'].includes(id);
     if(width===1200){
      await page.goto('http://127.0.0.1:'+port+path,{waitUntil:'domcontentloaded',timeout:60000});
      if(id==='aquarium')await page.waitForSelector('#tank-controls:not([hidden])',{timeout:60000});
      if(id==='golden-temple')await page.waitForFunction(()=>window.__READY&&document.querySelector('#controls button'),{timeout:180000});
      if(['harbor','shabon','skyglider','ocean'].includes(id))await page.waitForFunction(()=>document.getElementById('loading')?.hidden||!!document.querySelector('[data-ww-mode=recording] video'),{timeout:60000});
-     await page.waitForFunction(passive=>document.body.dataset.wwMode==='recording' ||
-       (!!document.querySelector('#ww-open') && (passive || !!document.querySelector('#ww-open').getClientRects().length)),
-       {timeout:id==='pendulum'?90000:9000},passive);
+     await page.waitForFunction(()=>document.body.dataset.wwMode==='recording' ||
+       (!document.getElementById('ww-loading') && document.querySelector('#ww-open')?.getClientRects().length),
+       {timeout:90000});
     }
     await new Promise(r=>setTimeout(r,width===390?330:780));
     await page.waitForFunction(()=>![...document.querySelectorAll('[data-ww-loading],#loading')].some(el=>
@@ -141,7 +140,7 @@ try{
       await page.click('#plan');
       assert.ok(await page.$('#air[hidden]'));
       await page.click('[data-shot="8"]');
-      assert.equal(await page.$eval('#caption strong', el=>el.textContent),'AIB 사무실');
+      assert.equal(await page.$eval('#caption strong', el=>el.textContent),'AIB office');
       await page.click('#heat');
       await page.click('#office-zone');
       assert.equal((await page.$$('.fan-mark')).length,1);
@@ -150,7 +149,7 @@ try{
       await page.click('#studio-zone');
       await page.click('#walk');
     }
-    if(passive || await page.$('[data-ww-mode=recording]')){
+    if(await page.$('[data-ww-mode=recording]')){
       assert.equal(await page.$eval('#ww-open',el=>el.getClientRects().length),0);
       continue;
     }
@@ -163,15 +162,33 @@ try{
       if(!getComputedStyle(opener,'::before').maskImage.includes('svg'))list.push('missing icon');
       if(document.querySelector('a[href*="x.com/"],a[href*="patch.gg"],.original-view'))list.push('outgoing original');
       if(!opener.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)))list.push('guide covered');
+      const tools=document.getElementById('ww-tools'),nav=document.getElementById('ww-signature');
+      const box=tools.getBoundingClientRect(), travel=nav.getBoundingClientRect();
+      if(box.left<travel.right+2||box.right>innerWidth||Math.abs(box.top-travel.top)>1||r.top>50||innerWidth-r.right>24)list.push('toolbar placement');
+      for(const button of tools.children){
+        const b=button.getBoundingClientRect();
+        if(button.hidden)continue;
+        if(!button.ariaLabel || !getComputedStyle(button,'::before').maskImage.includes('svg'))list.push('unlabelled control '+button.id);
+        if(b.width<40||b.height<44||!button.contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2)))list.push('unreachable '+button.id);
+      }
+      const work=document.body.dataset.wwWork;
+      if(!['crawler','dearly','motion-reel'].includes(work)&&!tools.querySelector('#ww-camera'))list.push('missing camera');
       const sound=document.querySelector('#ww-sound');
       if(sound){
         const b=sound.getBoundingClientRect();
-        if(Math.abs(b.x+b.width/2-r.x-r.width/2)>1||b.y>50||!b.width)list.push('sound alignment');
+        if(Math.abs(b.y+b.height/2-r.y-r.height/2)>1||b.right>r.left+1||!b.width)list.push('sound alignment');
         if(!getComputedStyle(sound,'::before').maskImage.includes('svg'))list.push('missing speaker');
       }
       // Test the closed scene, not just the gear's own hit area.
       for(const node of document.querySelectorAll('button,input,textarea,summary,a')){
-        if(node.closest('#ww-signature,#ww-open,#ww-sound,#ww-game-start,#ww-guide,dialog,.ww-screening,[role=alert],#restore-ui,.touch-steer'))continue;
+        if(node.closest('#ww-signature,#ww-tools,#ww-game-start,#ww-guide,dialog,.ww-screening,[role=alert],#restore-ui,.touch-steer'))continue;
+        const native={
+          'gyeongbokgung':'#palace-archive', 'christmas':'#language',
+          'studio-8277':'#studio-toolbar', 'quarks-to-cosmos':'#stage', 'soft-serve':'#stage,#bar,#card',
+          'motion-reel':'#intro,#wall', 'marble-post':'#interface', 'skyline':'#hud',
+          'chromatography':'#scene', 'world-tree':'#ui',
+        };
+        if(native[work] && node.closest(native[work]))continue;
         if(document.body.dataset.wwWork==='afterglow'&&node.closest('#start,footer.chrome'))continue;
         // The walk and the time of day are its transport and stay on the picture.
         if(document.body.dataset.wwWork==='bukchon-alley'&&node.closest('#bar'))continue;
@@ -179,9 +196,9 @@ try{
           list.push('outside panel: '+(node.id||node.outerHTML.slice(0,70)));
       }
       for(const element of document.querySelectorAll('button,a,summary,input')){
-        if(element===opener||!element.checkVisibility({opacityProperty:true,visibilityProperty:true}))continue;
+        if(element.closest('#ww-signature,#ww-tools')||!element.checkVisibility({opacityProperty:true,visibilityProperty:true}))continue;
         const b=element.getBoundingClientRect();
-        if(b.width&&b.height&&b.right>r.left+1&&b.bottom>r.top&&b.left<r.right&&b.top<r.bottom)list.push('guide overlaps '+(element.id||element.innerText));
+        if(b.width&&b.height&&[box,travel].some(area=>b.right>area.left+1&&b.bottom>area.top&&b.left<area.right&&b.top<area.bottom))list.push('controls overlap '+(element.id||element.innerText));
       }
       return list;
     });

@@ -1,0 +1,27 @@
+{
+  "name": "vote.aib.wonderworks-skyline",
+  "version": "0.5.2",
+  "private": true,
+  "type": "module",
+  "license": "GPL-3.0-only",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "tsc --noEmit && vite build --base=./",
+    "check": "tsc --noEmit",
+    "portable": "npm run build && node tools/portable.mjs",
+    "export:glb": "node tools/export.mjs",
+    "originals": "node tools/originals.mjs",
+    "prepare:models": "node tools/prepare.mjs",
+    "prepare:distance": "node tools/distance.mjs",
+    "verify:assets": "node tools/verify.mjs"
+  },
+  "dependencies": {
+    "three": "0.186.0"
+  },
+  "devDependencies": {
+    "@types/three": "0.186.0",
+    "meshoptimizer": "1.1.1",
+    "typescript": "7.0.2",
+    "vite": "8.3.8"
+  }
+}

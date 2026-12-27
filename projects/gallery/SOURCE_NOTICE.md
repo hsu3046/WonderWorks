@@ -32,6 +32,10 @@ For other soundtracks see [Before the Last Light Fades](../afterglow/README.md),
 - [Mountain Fog](../fog-mountain/SOURCE_NOTICE.md) uses rocks, a fir and ground textures from Poly Haven (CC0).
 - [Dusk in a Bukchon Alley](../bukchon-alley/SOURCE_NOTICE.md) follows OpenStreetMap building outlines (ODbL) and sets its signs in Noto Sans KR and Maru Buri (OFL). Its models are original. The house fronts beyond the lane, seven worn surfaces and the distant city were generated with OpenAI image generation.
 - [Twenty Ways to Move](../motion-reel/SOURCE_NOTICE.md) is drawn, rendered and synthesized by code. Film 06 cites a Bank of Korea survey.
+- [Pythagora Switch](../marble-post/SOURCE_NOTICE.md) includes an original chain reaction, a generated score and sampled effects.
+- [Ink Flow Simulator](../chromatography/SOURCE_NOTICE.md) credits its ink observations and writing samples.
+- [The World’s Tallest Structures](../skyline/SOURCE_NOTICE.md) documents each landmark model, its creator, licence, modifications and the sources of textures.
+- [Christmas Beneath the World Tree](../world-tree/SOURCE_NOTICE.md) lists the origins of its wildlife, textures, sky and recordings.
 - [From Quarks to the Cosmos](../quarks-to-cosmos/SOURCE_NOTICE.md) uses the HYG star database (CC BY-SA 4.0), OpenStreetMap and Overture map data (ODbL), Solar System Scope textures (CC BY 4.0) and NASA and Copernicus imagery. Its music was generated with ElevenLabs Music on Higgsfield.
 - [Aquarium](../aquarium/SOURCE_NOTICE.md) and the live [Koi Pond](../pond/public/models/ATTRIBUTION.md) use Nachat Aquarium assets (CC0). The pond’s frog and earlier somitsu fish have separate CC BY 4.0 credits. See also [pond textures](../pond/public/textures/ATTRIBUTION.md) and [Flying Squirrel scenery](../skyglider/public/assets/ATTRIBUTION.md). Some supplied models lack documented redistribution terms.
 - [Gilded Invitations](../../docs/foil/) includes generated wedding imagery. Bouquet in Code uses generated flower thumbnails. Letters in a Box uses original vector stamps. Mixtape uses original procedural artwork. The gallery does not distribute the private reference recordings.

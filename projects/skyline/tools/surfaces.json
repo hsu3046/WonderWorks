@@ -1,0 +1,79 @@
+{
+  "concrete-color.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete/concrete_diff_1k.jpg",
+    "sha256": "046c0e2aebe31e6043a6bc074e779f6a345f1d823d0ca1c69446c5cabadefa8a"
+  },
+  "concrete-normal.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete/concrete_nor_gl_1k.jpg",
+    "sha256": "298a0e93040c9d76d239a894bdf28a9787755ea5f22baa068ffa8075369ee428"
+  },
+  "concrete-response.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete/concrete_arm_1k.jpg",
+    "sha256": "98bd4ffb8ec52620b1053f6f576f1154caf20ee7a8786721724ea169b16582e0"
+  },
+  "granite-color.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/granite_tile/granite_tile_diff_1k.jpg",
+    "sha256": "9df48b66055588708d446e69f37ea6146b8d5d3df54cd1ff088ec688acdca95c"
+  },
+  "granite-normal.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/granite_tile/granite_tile_nor_gl_1k.jpg",
+    "sha256": "bb9a122e0a1171c52458fc9ac82f588f4e100f1f7b461cc15028bed1c63fe961"
+  },
+  "granite-response.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/granite_tile/granite_tile_arm_1k.jpg",
+    "sha256": "3262e58c2f3bd9fff8e374c9aa52ef88c28a4115b550934faa90433dba67470a"
+  },
+  "dunes-normal.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/sand_03/sand_03_nor_gl_1k.jpg",
+    "sha256": "1bde5f49ea78f94bcad73592696bf3949711c4ac197133b710c0c8521b6e996b"
+  },
+  "blocks-color.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/sandstone_blocks_08/sandstone_blocks_08_diff_1k.jpg",
+    "sha256": "0cac65461ba33003b8a27b03c2b87f3393a824a9a98036c4c8de6182a1449369"
+  },
+  "blocks-normal.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/sandstone_blocks_08/sandstone_blocks_08_nor_gl_1k.jpg",
+    "sha256": "1203d5300dfc717db67220531fcdad75214d48b98d21114a155b3f01d54ab012"
+  },
+  "blocks-response.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/sandstone_blocks_08/sandstone_blocks_08_arm_1k.jpg",
+    "sha256": "4a211353047f52b9f0cf545e669fa8c29ac0d4ca87dd1f74e3a17f13d9a5b50d"
+  },
+  "pavers-color.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_pavement_02/concrete_pavement_02_diff_1k.jpg",
+    "sha256": "e129ee6b59b6ed7f65b4c4c5ba9eb583d13d040ec26bef5d5d4e0080fe342e7a"
+  },
+  "pavers-normal.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_pavement_02/concrete_pavement_02_nor_gl_1k.jpg",
+    "sha256": "26c09320b3373da7f55edb8165562f16d36c07161c9c715787a09daf5910450c"
+  },
+  "pavers-response.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_pavement_02/concrete_pavement_02_arm_1k.jpg",
+    "sha256": "544908f84d1ba795a5a7cc843dbf9b35a91d7e24e8c4127a41ae4bdebc06ca80"
+  },
+  "alloy-color.jpg": {
+    "url": "https://ambientcg.com/get?file=Metal011_1K-JPG.zip",
+    "file": "Metal011_1K-JPG_Color.jpg",
+    "sha256": "8e7823f54208e8765e4ceaf9221ccc475710cb80e6dfe39c89bca3ea9023aa6f"
+  },
+  "alloy-normal.jpg": {
+    "url": "https://ambientcg.com/get?file=Metal011_1K-JPG.zip",
+    "file": "Metal011_1K-JPG_NormalGL.jpg",
+    "sha256": "e9f4e6eae2c860538f1fdd0ed88d06b606deb13e0a342a392c914130bc138249"
+  },
+  "alloy-response.jpg": {
+    "url": "https://ambientcg.com/get?file=Metal011_1K-JPG.zip",
+    "file": "Metal011_1K-JPG_Roughness.jpg",
+    "sha256": "14e89c4d658bb67e1eca246bc404c37ea06a227aa7a877730d4d28827cb7fa7b"
+  },
+  "glass-dust.jpg": {
+    "url": "https://ambientcg.com/get?file=SurfaceImperfections001_1K-JPG.zip",
+    "file": "SurfaceImperfections001_1K-JPG_Opacity.jpg",
+    "sha256": "b475f27c591a374075b7299ab2d4e011cb3cd32994c7f268e443d831121f43b6"
+  },
+  "glass-streak.jpg": {
+    "url": "https://ambientcg.com/get?file=SurfaceImperfections010_1K-JPG.zip",
+    "file": "SurfaceImperfections010_1K-JPG_Opacity.jpg",
+    "sha256": "2131c6ac6f230ba26661ce1e007dd3ce3ef443904a5d59a5accceba06b8c6ff6"
+  }
+}

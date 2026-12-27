@@ -24,6 +24,73 @@ async function recording(page,work) {
 }
 try {
   assert.deepEqual(works.map(p=>p.id).sort(),['afterglow','kyoto','ocean','pendulum']);
+  // Native WebGL works can also start directly in recording mode.
+  for(const id of ['world-tree','marble-post','chromatography']){
+    const page=await browser.newPage();
+    page.on('pageerror',error=>issues.push([id,error.message]));
+    try {
+      await page.goto(site+projects.find(p=>p.id===id).variants[0].path+'?renderer=recording');
+      await page.waitForSelector('video[controls]',{visible:true});
+      await page.waitForSelector('#ww-loading',{hidden:true});
+      assert.equal(await page.$eval('#ww-tools',node=>node.checkVisibility()),false,id+' live toolbar');
+      assert.equal(await page.$eval('#ww-back',node=>node.checkVisibility()),true,id+' gallery link');
+      await page.$eval('video',video=>video.play());
+      await page.waitForFunction(()=>document.querySelector('video').currentTime>0);
+      console.log(id,'native recording controls and playback checked');
+    } finally {await page.close()}
+  }
+  // Check the final gallery HTML, including the discovery fallback added after staging.
+  const plain=await browser.newPage();
+  try {
+    await plain.setJavaScriptEnabled(false);
+    for(const id of ['world-tree','chromatography']){
+      for(const width of [390,1280]){
+        await plain.setViewport({width,height:800});
+        await plain.goto(site+projects.find(p=>p.id===id).variants[0].path,{waitUntil:'load'});
+        assert.equal(await plain.$eval('#ww-loading',el=>getComputedStyle(el).display),'none');
+        assert.ok(await plain.$eval('video',v=>{
+          const rect=v.getBoundingClientRect();
+          return v.controls && rect.width>0 && rect.height>0 &&
+            document.elementFromPoint(rect.left+rect.width/2,rect.top+rect.height/2)===v;
+        }),id+' recording must be unobstructed without JavaScript at '+width+'px');
+      }
+    }
+    console.log('No-script video controls checked at phone and desktop sizes');
+  } finally { await plain.close() }
+  // A slow first frame may arrive after window.load without changing any
+  // observed class or hidden attribute. Exercise both orders deterministically.
+  for(const late of [true,false]){
+    const music=await browser.newPage();
+    try {
+      await music.goto(site+'/robots.txt',{waitUntil:'load'});
+      const state=await music.evaluate(async late=>{
+        const {bindMusic}=await import('/experiments/shared/music.js');
+        const overlay=document.createElement('div');
+        overlay.dataset.wwLoading='';
+        if(late)document.body.append(overlay);
+        const button=document.createElement('button');
+        button.ariaPressed='true';
+        const plays=[];
+        window.Audio=class {
+          constructor(src){this.src=src;this.paused=true}
+          pause(){this.paused=true}
+          async play(){this.paused=false;plays.push(this.src.split('/').pop())}
+        };
+        bindMusic('aquarium',button);
+        const before=plays.length;
+        overlay.remove();
+        document.dispatchEvent(new Event('ww-first-frame'));
+        const count=plays.length;
+        button.ariaPressed='false';
+        await Promise.resolve();
+        button.ariaPressed='true';
+        await Promise.resolve();
+        return [before,count,plays];
+      },late);
+      assert.deepEqual(state,[late?0:2,2,['aquarium.mp3','bubbles.mp3','aquarium.mp3','bubbles.mp3']]);
+    } finally { await music.close() }
+  }
+  console.log('Music follows the first frame before and after load');
   const palace=await browser.newPage();
   try {
     await palace.evaluateOnNewDocument(()=>{

@@ -20,6 +20,8 @@ npm run check:previews
 npm run check:gallery -- 4175
 npm run check:ui -- 4175
 node scripts/check-controls.mjs 4175
+node scripts/check-loading.mjs 4175
+node scripts/check-session.mjs 4175
 node scripts/profile-works.mjs 4175
 ```
 

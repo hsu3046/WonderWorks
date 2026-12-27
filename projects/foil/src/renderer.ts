@@ -91,6 +91,9 @@ export class CardRenderer {
     this.root.add(this.book); this.scene.add(this.root); this.reset();
     this.observer = new ResizeObserver(() => { this.cancel(); this.resize(); }); this.observer.observe(host);
     const options = { signal: this.abort.signal };
+    this.renderer.domElement.addEventListener('ww-redraw', () => {
+      if (!this.disposed && !this.frame) this.renderer.render(this.scene, this.camera);
+    }, options);
     host.addEventListener('pointerdown', this.down, options); host.addEventListener('pointermove', this.move, options);
     host.addEventListener('pointerup', this.up, options); host.addEventListener('pointercancel', this.cancel, options);
     host.addEventListener('lostpointercapture', this.cancel, options);

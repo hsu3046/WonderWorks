@@ -7,6 +7,7 @@ import {notices} from '../projects/gallery/scripts/notices.mjs';
 import {exercise,guidePath,skillPath} from '../projects/gallery/src/workshop.ts';
 import {escapeHTML} from '../projects/gallery/src/render.ts';
 import {projects,sourceFolder,sourceURL} from '../projects/gallery/src/catalog.ts';
+import {touchHints} from '../projects/gallery/src/locales/touch.ts';
 import {guidesPath,homePath,languages,locales,translate,untranslated} from '../projects/gallery/src/locale.ts';
 const root=resolve(import.meta.dirname,'../projects/gallery/dist'),html=await readFile(resolve(root,'index.html'),'utf8');
 // Lock the public order independently of the catalog so a merge cannot silently drop a work.
@@ -24,10 +25,11 @@ const published = [
   'chroma', 'origami', 'dearly',
   'cassette', 'cd-collection',
   'studio-8277', 'quarks-to-cosmos', 'soft-serve', 'moonlit-river', 'fog-mountain', 'bukchon-alley', 'motion-reel',
+  'marble-post', 'chromatography', 'skyline', 'world-tree',
 ];
 assert.deepEqual(projects.map(p=>p.id),published,'Published works in gallery order');
 // 35 was withdrawn. Exhibition numbers are permanent, so nothing takes its place.
-assert.deepEqual(projects.map(p=>p.number).sort(),Array.from({length:43},(_,i)=>String(i+1).padStart(2,'0')).filter(n=>n!=='35'));
+assert.deepEqual(projects.map(p=>p.number).sort(),Array.from({length:47},(_,i)=>String(i+1).padStart(2,'0')).filter(n=>n!=='35'));
 assert.match(html,/anyone can use AI to create a masterpiece of their own/);
 assert.deepEqual(Array.from(html.matchAll(/class="artwork-open" href="([^"]+)" data-work="([^"]+)"/g),m=>[m[2],m[1]]),
  projects.map(p=>[p.id,p.variants[0].path]),'Artwork destinations and order');
@@ -41,12 +43,13 @@ assert.match(html, /<section class="collection"[^>]*>\s*<section id="explorer"/)
 assert.ok(!html.includes('<dialog'),'Collection uses direct navigation and inline information');
 assert.ok(!html.includes('data-open='),'Experience links are not intercepted by a detail dialog');
 assert.equal((html.match(/class="project-specs"/g)||[]).length,projects.length,'Each card includes its experience details');
+assert.equal((html.match(/class="preview-toggle"/g)||[]).length,projects.length);
 assert.equal((html.match(/class="project-actions"/g)||[]).length,projects.length,'Each card includes launch and source actions');
 for(const link of html.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/g)){
  const experience=/data-work=/.test(link[1]);
  if(experience)assert.doesNotMatch(link[1],/target=/,'Open experiences in this tab');
  const footerCopyright=/class="credit-link"/.test(link[1]);
- if(link[1].includes('href="https://github.com/hsu3046/WonderWorks/tree/main/projects/'))assert.match(link[2],/Download .*#icon-download-simple/);
+ if(link[1].includes('href="https://github.com/hsu3046/WonderWorks/tree/main/projects/'))assert.match(link[2],/Code .*#icon-link-simple/);
  else if(link[1].includes('href="https://github.com/hsu3046/WonderWorks"'))assert.match(link[2],/GitHub .*#icon-github-logo/);
  else if(!experience&&!footerCopyright&&(/href="https?:\/\//.test(link[1])||/target="_blank"/.test(link[1])))assert.ok(link[2].includes('#icon-link-simple'),'Other external links use Phosphor link-simple');
 }
@@ -149,9 +152,13 @@ assert.deepEqual(list.itemListElement.map(item => item.url), projects.map(p => u
 
 const artifact = path => readFile(resolve(root, path), 'utf8');
 // Korean and Japanese pages hold the same works, links and filters as the English one.
-const checkAlternates = (page, path) => assert.deepEqual(
+const checkAlternates = (page, path) => {
+ assert.equal(page.match(/<nav class="languages"/g)?.length,1,path('en'));
+ assert.match(page,/<footer[ >][\s\S]*?<nav class="languages"[\s\S]*?<\/footer>/,path('en'));
+ assert.deepEqual(
  Array.from(page.matchAll(/<link rel="alternate" hreflang="([^"]+)" href="([^"]+)"/g), m => [m[1], m[2]]),
  [...languages.map(language => [language, url(path(language))]), ['x-default', url(path('en'))]], path('en'));
+}
 // A link into the guides leads to the guide in the same language.
 const facts = page => ({
  cards: Array.from(page.matchAll(/ id="project-([^"]+)"/g), m => m[1]),
@@ -173,7 +180,7 @@ for (const language of languages) {
  const headline = page.match(/<h1 id="hero-title">(.*?)<\/h1>/)[1].replace(/<[^>]+>/g, '').trim();
  if (language === 'en') assert.equal(headline, 'Make interactive art with AI.');
  for (const start of ['<title>', 'property="og:title" content="', 'name="twitter:title" content="'])
-  assert.ok(page.includes(start + headline.slice(0, -1) + ' | Wonderworks'), path + ' ' + start);
+  assert.ok(page.includes(start + headline.replace(/[.。]$/, '') + ' | Wonderworks'), path + ' ' + start);
  assert.equal((page.match(/aria-current="page"/g) ?? []).length, 1, path);
  if (language === 'en') continue;
  assert.deepEqual(facts(page), facts(html), path);
@@ -202,9 +209,22 @@ for (const p of projects) for (const v of p.variants) {
  assert.equal((page.match(/id="ww-guide"/g) ?? []).length, 1, v.path);
  const guide = page.match(/<dialog id="ww-guide"[^>]*>([\s\S]*?)<\/dialog>/)?.[1];
  assert.ok(guide?.includes('data-ww-close') && !guide.includes('id="ww-title"') && page.includes('id="ww-title"'), v.path);
- if(page.includes('id="ww-open" hidden') || ['harbor','skyglider','bloom','foil','chroma','dearly','cassette'].includes(v.id))
+ for (const id of ['ww-tools','ww-open','ww-loading','ww-settings-title','ww-percent']) {
+   assert.equal(page.split('id="'+id+'"').length,2,v.id+' single '+id);
+ }
+ assert.doesNotMatch(page,/id="ww-open" hidden/);
+ if(['harbor','skyglider'].includes(v.id))
    assert.doesNotMatch(guide, /id="ww-description"/, v.path);
  else assert.match(guide, /id="ww-description">[^<]{1,150}<\/p>/, v.path);
+ const touch=touchHints[v.id];
+ if(touch){
+   assert.ok(guide.includes('id="ww-description"'),v.path);
+   for(const lang of languages){
+     const hint=touch[lang];
+     assert.ok(hint.trim()&&page.includes(JSON.stringify(hint)),v.id+' touch help in '+lang);
+     assert.doesNotMatch(hint,/WASD|Spacebar|arrow keys|키보드|스페이스바|マウス|キーボード/i);
+   }
+ }
  assert.doesNotMatch(guide, /<dl>|<dt>/, v.path);
  assert.ok(guide.includes('id="ww-actions"') && guide.includes('id="ww-content"'), v.path);
  assert.doesNotMatch(guide, /href="\/#project-|ww-tech|Watch recorded preview/, v.path);

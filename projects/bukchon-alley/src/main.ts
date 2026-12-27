@@ -231,6 +231,7 @@ async function start() {
     render(scene);
   }
 
+  canvas.addEventListener('ww-redraw', () => { changed = true; });
   const point = (e: PointerEvent) => new Vector2(e.clientX, e.clientY);
   const gap = () => {
     const [a, b] = [...pointers.values()];

@@ -104,6 +104,8 @@ function start(){
   if(!body.grab&&Math.sqrt(speed2/(body.v.length/3))<.004)settled+=elapsed;else settled=0;
   if(settled<1.5){raf=requestAnimationFrame(frame);}else{sleeping=true;last=0;accumulator=0;}
  }
+ // Capture sleeping pieces in place. Waking them would restart physics.
+ canvas.addEventListener('ww-redraw',()=>{if(!raf&&!contextLost)renderer.render(scene,camera);});
  function wake(){settled=0;sleeping=false;if(!raf&&!document.hidden&&!contextLost&&nativeActive()){last=0;raf=requestAnimationFrame(frame);}}
  function suspend(){stopGrab();cancelAnimationFrame(raf);raf=0;last=0;accumulator=0;}
  document.addEventListener('visibilitychange',()=>document.hidden?suspend():wake());window.addEventListener('blur',stopGrab);window.addEventListener('pagehide',suspend);window.addEventListener('pageshow',wake);

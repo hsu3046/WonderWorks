@@ -44,3 +44,15 @@
   #ww-signature {left:max(12px,env(safe-area-inset-left))}
   #ww-title {font-size:19px}
 }
+
+/* The same language navigation is available on the gallery and each guide. */
+footer nav.languages{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+footer nav.languages a {
+ display:inline-flex;align-items:center;justify-content:center;min-height:44px;
+ padding-inline:12px;font:500 14px/1.2 system-ui,sans-serif;letter-spacing:0;
+ color:#b7bac4;text-decoration:none;border-radius:9px;
+}
+footer nav.languages a:is(:focus-visible,:hover){background:#ffffff0e;color:white}
+footer nav.languages a[aria-current]{color:#ffab84;text-decoration:underline;text-underline-offset:6px}
+footer nav.languages a:focus-visible{outline:2px solid currentColor}
+@media(max-width:360px){footer nav.languages a{padding-inline:8px}}

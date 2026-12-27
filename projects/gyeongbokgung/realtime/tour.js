@@ -128,6 +128,7 @@ export async function createTour(canvas, clock, gl) {
     opening.style.opacity = String(fade);
     return moving;
   }
+  canvas.addEventListener('ww-redraw',redraw);
   function redraw() {
     if (!pending && !document.hidden) pending = requestAnimationFrame(tick);
   }

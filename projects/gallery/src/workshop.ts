@@ -17,7 +17,7 @@ export function exercise(p: Work, language: Language = 'en') {
   const { guide, attribution, lessons: translated } = locales[language], original = lessons[p.id];
   if (!original) throw Error('Add a workshop guide for ' + p.id);
   const { question, principle: answer, build, refine, remix, check } = translated?.[p.id] ?? original;
-  const stack = p.tech.join(' · '), title = translate(p, language).title;
+  const stack = p.tech.join(' · '), {title, license} = translate(p, language);
   const folder = sourceURL(p);
   const sources = original.files.map(([file, symbol]) => ({ file, symbol, url: new URL(file, folder.replace('/tree/main/', '/blob/main/') + '/').href }));
   const movie = p.highlight || p.variants[0]!.movie;
@@ -36,7 +36,7 @@ export function exercise(p: Work, language: Language = 'en') {
     ...sources.map(({ file, symbol, url }) => `[${file} · ${symbol}](${url})`),
     ...steps.map(({ label, prompt }, i) => '## 0' + (i+1) + '. ' + label + '\n\n' + prompt), '## ' + guide.check, check,
     ...(credit ? [(attribution?.[credit.label] ?? credit.label) + ' ' + credit.name + ' — ' + credit.url] : []),
-    p.license, guide.rights + ' · https://www.aib.vote'].join('\n\n') + '\n';
+    license, guide.rights + ' · https://www.aib.vote'].join('\n\n') + '\n';
   return { question, answer, steps, check, text, stack, sources, movie, demo };
 }
 
@@ -46,9 +46,9 @@ function shell(content: string, language: Language, path: (language: Language) =
 <html lang="${language}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="/signature.css"><link rel="stylesheet" href="/make/workshop.css">
 <script defer src="/make/copy.js"></script></head>
-<body>${renderIconSprite()}<header><a id="ww-brand" href="${home}">WONDERWORKS</a><nav aria-label="${esc(guide.nav)}"><a href="${home}#collection">${esc(page.collection)}</a><a href="${guidesPath(language)}">${esc(guide.all)}</a></nav>${languageLinks(language, path)}</header>
+<body>${renderIconSprite()}<header><a id="ww-brand" href="${home}">WONDERWORKS</a><nav aria-label="${esc(guide.nav)}"><a href="${home}#collection">${esc(page.collection)}</a><a href="${guidesPath(language)}">${esc(guide.all)}</a></nav></header>
 <main>${content}</main>
-<footer><a href="${home}#credits">${esc(page.creditsLink)}</a><a href="https://www.aib.vote/">© 2026 AIB Inc.</a></footer></body></html>`;
+<footer><a href="${home}#credits">${esc(page.creditsLink)}</a>${languageLinks(language, path)}<a href="https://www.aib.vote/">© 2026 AIB Inc.</a></footer></body></html>`;
 }
 
 function toolkit(language: Language) {

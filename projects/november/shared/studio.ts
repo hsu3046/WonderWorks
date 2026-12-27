@@ -207,6 +207,7 @@ export function animate(
     }
   }
   resize();
+  canvas.addEventListener('ww-redraw', invalidate);
   new ResizeObserver(resize).observe(canvas);
   window.addEventListener('resize', resize);
   const stop = () => {
