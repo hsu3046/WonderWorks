@@ -151,6 +151,7 @@ export class Showcase{
     this.still=0
   }
   enlarge(factor:number){this.zoom=clamp(this.zoom*factor,.66,1.49)}
+  redraw(){this.stage.renderer.render(this.scene,this.camera)}
   draw(dt:number,reduced:boolean){
     const {renderer}=this.stage
     const {halves,upper,lower}=this.shell

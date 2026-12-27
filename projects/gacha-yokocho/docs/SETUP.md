@@ -16,7 +16,7 @@ npm test
 npm run dev -- --port 4226 --strictPort
 ```
 
-서버가 실행 중이면 [로컬 매장](http://127.0.0.1:4226/)을 엽니다. Wonderworks 저장소에서 작업한다면 drafts/gacha-yokocho가 작업 디렉터리입니다. 저장소의 runtime 심볼릭 링크에 해당하는 네 개의 소스 파일이 ZIP에는 실물로 들어 있습니다.
+서버가 실행 중이면 [로컬 매장](http://127.0.0.1:4226/)을 엽니다. Wonderworks 저장소에서 작업한다면 projects/gacha-yokocho가 작업 디렉터리입니다. 저장소의 runtime 심볼릭 링크에 해당하는 네 개의 소스 파일이 ZIP에는 실물로 들어 있습니다.
 
 출입문과 진열장 유리의 정적 반사 이미지는 실내 배치나 재질이 바뀌었을 때 개발 서버를 켜 두고 `node tools/visit.mjs --glass`로 갱신합니다.
 

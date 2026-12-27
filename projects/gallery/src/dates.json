@@ -47,7 +47,11 @@
     "marble-post": "2026-12-27",
     "chromatography": "2026-12-27",
     "skyline": "2026-12-27",
-    "world-tree": "2026-12-27"
+    "world-tree": "2026-12-27",
+    "gacha-yokocho": "2026-12-27",
+    "plush-parlor": "2026-12-27",
+    "pisa": "2026-12-27",
+    "reefbreak": "2026-12-27"
   },
   "films": {
     "/media/previews/gyeongbokgung.mp4": {
@@ -328,6 +332,30 @@
     },
     "/media/previews/world-tree.mp4": {
       "uploaded": "2026-12-27T03:04:15+09:00",
+      "seconds": 30,
+      "width": 1200,
+      "height": 800
+    },
+    "/media/previews/gacha-yokocho.mp4": {
+      "uploaded": "2026-12-27T10:12:46.037Z",
+      "seconds": 30,
+      "width": 1200,
+      "height": 800
+    },
+    "/media/previews/plush-parlor.mp4": {
+      "uploaded": "2026-12-27T10:12:46.037Z",
+      "seconds": 30,
+      "width": 1200,
+      "height": 800
+    },
+    "/media/previews/pisa.mp4": {
+      "uploaded": "2026-12-27T10:12:46.037Z",
+      "seconds": 30,
+      "width": 1200,
+      "height": 800
+    },
+    "/media/previews/reefbreak.mp4": {
+      "uploaded": "2026-12-27T10:12:46.037Z",
       "seconds": 30,
       "width": 1200,
       "height": 800

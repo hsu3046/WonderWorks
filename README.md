@@ -6,7 +6,7 @@ I believe anyone can use AI to create a masterpiece of their own. I share the co
 
 ## Explore the collection
 
-Search the 46 works by title, tag, technology or exhibition number. The language links are in the footer of the gallery and each guide. Open a work and use the top left to return to your place in the collection. Playback, sound, photos and settings are grouped at the top right where supported. Press **?** for [controls and shortcuts](docs/CONTROLS.md).
+Search the 50 works by title, tag, technology or exhibition number. The language links are in the footer of the gallery and each guide. Open a work and use the top left to return to your place in the collection. Playback, sound, photos and settings are grouped at the top right where supported. Press **?** for [controls and shortcuts](docs/CONTROLS.md).
 
 ## Make your first sketch
 
@@ -93,6 +93,10 @@ A beautiful animation often leaves you wondering how it works. Wonderworks turns
 | [Ink Flow Simulator](projects/chromatography/README.md) | Experiment with 42 inks and six papers | Three.js, GLSL, WebGL 2 |
 | [The World’s Tallest Structures](projects/skyline/README.md) | Compare 20 landmarks at the same scale and walk among them | Three.js, glTF, GLSL |
 | [Christmas Beneath the World Tree](projects/world-tree/README.md) | Leave footprints in a winter forest and look up into a giant Christmas tree | Three.js, GLSL, Web Audio |
+| [Gacha Yokocho](projects/gacha-yokocho/README.md) | Explore a capsule toy shop and operate a miniature prize | Three.js, GLSL, Web Audio |
+| [Plush Parlor](projects/plush-parlor/README.md) | Line up a claw and lift a soft toy with two buttons | Three.js, Rapier, Web Audio |
+| [Galileo’s Drop](projects/pisa/README.md) | Drop four objects from the Leaning Tower of Pisa in air or vacuum | Three.js, GLSL, Web Audio |
+| [Reefbreak](projects/reefbreak/README.md) | Ride an Oʻahu barrel and learn nine aerial tricks | Three.js, GLSL, Web Audio |
 
 ## 🚀 Try It Now
 

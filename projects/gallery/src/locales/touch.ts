@@ -77,6 +77,10 @@ export const touchHints: Partial<Record<string,Hint>> = {
     ko:'건물을 누른 뒤 손가락 하나로 시점을 돌리고 두 손가락을 벌려 확대하세요. 아래의 ‘눈높이’를 누르면 지상에서 건물을 올려다볼 수 있습니다.',
     ja:'建物を選び、指1本で視点を回したり、2本の指で拡大したりできます。下の「地上」を押すと、建物を見上げられます。',
   },
+  'gacha-yokocho':{"en":"Tap the floor to walk. Tap a machine, feed it coins and swipe around the dial.","ko":"바닥을 눌러 걷고 기계를 골라 동전을 넣으세요. 손잡이를 시계 방향으로 밀어 보세요.","ja":"床をタップして進み、台を選びます。硬貨を入れ、指でハンドルを時計回りになぞります。"},
+  'plush-parlor':{"en":"Hold the right button, then the up button. Lift your finger to drop the claw. Drag for a side view.","ko":"오른쪽 버튼과 위쪽 버튼을 차례로 꾹 눌렀다 놓으세요. 옆으로 밀어 집게 위치를 확인하세요.","ja":"右、上の順にボタンを長押しして離します。横にスワイプして位置を確かめましょう。"},
+  'pisa':{"en":"Tap release, then tap an object to follow it. Drag the time slider back to compare the landings.","ko":"동시에 놓기를 누른 뒤 물체를 눌러 추적하세요. 시간 막대를 뒤로 끌어 착지 순간을 비교하세요.","ja":"落下ボタンを押し、物体をタップして追跡します。時間バーを戻して着地を比べます。"},
+  'reefbreak':{"en":"Hold Crouch under the wave. Release and tap Jump on the open face. Follow the highlighted buttons.","ko":"숙이기를 길게 눌러 배럴을 통과하세요. 앞이 트이면 손을 떼고 점프한 뒤 표시된 버튼을 누르세요.","ja":"しゃがむボタンを長押しして波を抜けます。前が開いたら離してジャンプし、光るボタンを押します。"},
   'world-tree':{
     en:'Move along the trail using the scale below. Drag to look around. Tap the binoculars to watch the animals.',
     ko:'아래 눈금을 움직여 숲길을 따라가세요. 화면을 밀어 둘러보고, 쌍안경을 눌러 동물을 가까이에서 관찰해 보세요.',

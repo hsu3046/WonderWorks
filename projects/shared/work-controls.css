@@ -77,7 +77,7 @@ body[data-ww-work] :is(button.ww-compact,#ww-guide #ww-actions button) {
 body[data-ww-work] :is(button.ww-compact,#ww-guide #ww-actions button)::before {
   width:20px;height:20px;margin:0;
 }
-body[data-ww-work] :is(.ww-compact > svg,#play > span,#save > span,#sound > span,#download > span,
+body[data-ww-work] :is(.ww-compact > svg,#play[data-ww-icon] > span,#save > span,#sound > span,#download > span,
  #write-tab > span,#box-tab > span,#pause-symbol,#random-button svg,#guide-open .icon,#snapshot span,
  [data-ww-work=pond] #settings-toggle span,[data-ww-work=lightning] #reset span,
  [data-ww-work=crawler] #reset span[aria-hidden]) { display:none }
@@ -236,7 +236,7 @@ body[data-ww-work=chroma] main aside {padding-right:74px}
  body[data-ww-work=dearly] .bottom-nav a {display:none}
 }
 
-body[data-ww-work] h1:not(dialog h1) {display:none!important}
+body[data-ww-work] h1:not(dialog h1,#spotName,#desk h1) {display:none!important}
 #ww-guide .ww-jelly :is(.controls,.readout,#technical) {
   position:static; inset:auto; width:100%; max-width:none; max-height:none;
   transform:none; margin:0 0 16px; padding:0; background:none; box-shadow:none;

@@ -547,6 +547,11 @@ function start(stage:Stage){
     refresh();sync()
   })
   window.addEventListener('blur',cancel)
+  // Photograph the active view even when animation is idle or paused.
+  canvas.addEventListener('ww-redraw',()=>{
+    if(display.prize)display.redraw()
+    else renderer.render(scene,camera)
+  })
   for(const event of ['study-visibility','visibilitychange'])document.addEventListener(event,sync)
   reduced.addEventListener('change',sync)
   window.addEventListener('pagehide',e=>{
@@ -582,6 +587,7 @@ function recorded(){
   const loading=el('loading'),video=el<HTMLVideoElement>('walk')
   loading.innerHTML='<strong>가챠 요코초 · 녹화 영상</strong><span>실시간으로 조작하려면 WebGL 2가 필요합니다.</span><button>실시간 매장 열기</button>'
   document.documentElement.dataset.wwMode='recording'
+  document.body.dataset.wwMode='recording'
   loading.querySelector('button')!.before(video)
   video.hidden=false;video.preload='auto'
   video.onerror=()=>{video.hidden=true;loading.querySelector('strong')!.textContent='매장을 불러오지 못했습니다'}

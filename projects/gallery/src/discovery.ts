@@ -25,7 +25,7 @@ function details(project: Project, variant: Variant) {
     name: variant.name,
     description: project.description,
     specs: project.specs,
-    lang: ['studio-8277','marble-post','skyline','world-tree'].includes(project.id) ? 'ko' : 'en',
+    lang: ['studio-8277','marble-post','skyline','world-tree','gacha-yokocho', 'plush-parlor', 'pisa', 'reefbreak'].includes(project.id) ? 'ko' : 'en',
   };
 }
 
@@ -52,6 +52,10 @@ const instructions: Record<string,string> = {
   'marble-post': 'Drag to orbit. Space pauses the machine. Press F to follow the marble again.',
   chromatography: 'Drag to draw. Hold still to pool the ink. Press 1–4 to switch tools.',
   skyline: 'Select a landmark. Drag to orbit, scroll to zoom or press G for street level.',
+  'gacha-yokocho': "Explore with WASD or tap the floor. Press E at a machine and turn the dial clockwise.",
+  'plush-parlor': "Hold →, then ↑. Release to drop the claw. Press C to check the side view.",
+  'pisa': "Press Space to drop the objects. Press F to follow the feather or 4 to walk across the square.",
+  'reefbreak': "Hold ↓ through the barrel. Release and jump with Space on the open face, then follow the trick prompt.",
   'world-tree': 'Walk with WASD. Drag to look around. Press B to find the animals or V to see your footprints.',
   ocean: 'Move to scatter the school. Tap for ripples.',
   pendulum: 'Drag or use the arrow keys to look. Walk with WASD. R restarts the tour.',

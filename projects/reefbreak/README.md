@@ -65,7 +65,7 @@
 
 ## 개발과 검증
 
-Wonderworks 저장소에서는 `drafts/reefbreak`로 이동합니다. 이 폴더의 `runtime`은 저장소 안의 `projects/shared/runtime`을 가리킵니다. 소스 ZIP에는 필요한 런타임 두 파일이 직접 들어 있습니다. Node.js 24 이상에서 잠금 파일에 지정된 의존성을 사용합니다. 현재 폴더에 의존성이 없다면 `npm ci`로 준비하세요.
+Wonderworks 저장소에서는 `projects/reefbreak`로 이동합니다. 이 폴더의 `runtime`은 저장소 안의 `projects/shared/runtime`을 가리킵니다. 소스 ZIP에는 필요한 런타임 두 파일이 직접 들어 있습니다. Node.js 24 이상에서 잠금 파일에 지정된 의존성을 사용합니다. 현재 폴더에 의존성이 없다면 `npm ci`로 준비하세요.
 
 ```sh
 npm run dev -- --port 4296 --strictPort
