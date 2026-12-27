@@ -8,6 +8,8 @@ The shop layout, cabinet, capsule emblem, virtual banknote, labels, Korean inter
 
 On 27 December 2026 we used GPT Image to create the two original mural sheets in public/mural.webp and public/seasons.webp, the backgrounds in tools/art/settings-a.webp and settings-b.webp, the cream soda illustration in tools/art/soda.webp and the kitten concept in tools/art/tabby.png. The two input renders in tools/art were made from our original procedural models. See [the production record and prompts](docs/ART.md).
 
+GPT Image also produced two fictional arcade storefronts (komugido.webp, arcade.webp), oak veneer (mizunara.webp) and both faces of a fictional specimen note (sen-en.webp). The glass.webp reflection comes from our own shop render. The hangers, double-sided signs, lettering, change machine, play coins and collection bins were built for the scene.
+
 The kitten concept was the sole image input to one Tripo Studio HD H3.1 generation on the user's Studio subscription. The result had 54,986 triangles. In Blender we aligned and cleaned the mesh and made two levels of detail. The web asset public/tabby.glb (650,108 bytes) shares one 2K texture across a 32,000-triangle model and an 8,500-triangle display model. It retains the generation provenance. The carton, five poses and coat variations use our own geometry, labels and shaders. The Blender file contains the reduced models. The original Studio download and download credentials are excluded.
 
 Generated media also appears in the photo sheet, point-of-sale cards and rendered film. The respective service terms apply to generated output. This is a local draft. Check [Studio's private-model settings and terms](https://www.tripo3d.ai/product-doc/studio/getting-started/pricing-credits) before public distribution.
@@ -15,6 +17,8 @@ Generated media also appears in the photo sheet, point-of-sale cards and rendere
 ## Space and mechanisms
 
 We consulted [ガチャガチャの森](https://www.gachagachanomori.com/) for dense aisles, staggered white machines, reflected shop lighting and wall decoration. [The operator](https://www.luluarq.co.jp/fc/) illustrates displays, change machines and capsule recovery. [The Umeda store feature](https://tokk-kansai.jp/contents/area/umeda/shopping/article87075/) shows the three tiers. The [machine specification](https://www.a-muzu.com/item/A0131.html) and [Bandai release](https://prtimes.jp/main/html/rd/p/000000087.000038376.html) informed the face width and slot proportions.
+
+The [Bank of Japan](https://www.boj.or.jp/note_tfjgs/note/valid/issue.htm) supplied dimensions for the notes and coins. We consulted the [BOSTEC BX-203 technical drawing](https://www.bostec.jp/hs-fs/hubfs/BX-catalog-2026.pdf#page=1) for the cabinet and base. The fictional 1,000 yen specimen bears the shop name and SAMPLE. See [scale, estimates and sources](docs/DISPLAY.md).
 
 The fictional room, bank layout, service fixtures, estimated height per tier, stock, simulated resistance and probabilities are design choices. No shop photograph, manufacturer-supplied model, trade logo, official packaging image or product photograph is embedded. The virtual store operates locally and has no affiliation with the referenced businesses. Product names and trademarks belong to their respective owners.
 

@@ -1,13 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 import * as T from 'three'
 import { Reflector } from 'three/addons/objects/Reflector.js'
-import { Sculpt, coat, draw, pi, type Paint } from './sculpt'
-import { fixtures, islandX, islandZ, mixSeed, racks, type Station } from './layout'
+import { Sculpt, coat, pi } from './sculpt'
+import { fixtures, islandX, islandZ, racks } from './layout'
+import {entrance,shopGlass,type Street} from './entrance'
+import {returnUnits} from './returns'
+import {exchangeUnits} from './exchange'
 import {exhibits} from './samples'
-import {joinery,frieze} from './interior'
-import { chars, controlSign, printed, shellColors } from './graphics'
+import {joinery,frieze,wayfinding,aislePlaques,wallPrints} from './interior'
+import { controlSign, printed } from './graphics'
 
-const ivory='#fffdf7',blue='#165270',dark='#183344',grey='#91969c',verm='#e14435'
+const ivory='#fffdf7',grey='#91969c'
 const lit=(color:string)=>new T.MeshBasicMaterial({color})
 function terrazzo(scene:T.Scene,renderer:T.WebGLRenderer,ground:HTMLImageElement){
   const floor=new Reflector(new T.PlaneGeometry(8.6,10.2),{
@@ -79,49 +82,13 @@ function terrazzo(scene:T.Scene,renderer:T.WebGLRenderer,ground:HTMLImageElement
   scene.add(floor)
   return floor
 }
-function fitting(s:Sculpt,st:Station){
-  const exchange=st.kind==='exchange',key=exchange?blue:'#318477'
-  s.group([st.x,0,st.z],[0,st.yaw,0],1,()=>{
-    s.block(dark,[0,.08,-.252],[.784,.153,.476],.016)
-    s.block(ivory,[0,.884,-.289],[.812,1.641,.557],.021)
-    s.block(key,[0,.886,-.011],[.709,1.448,.03],.018)
-    s.block('#f0eee8',[0,1.006,.014],[.57,.681,.033],.011)
-    const title=exchange?'両替機':'カプセル回収'
-    s.add(new T.PlaneGeometry(.693,.213),printed(draw(1024,320,c=>{
-      c.fillStyle=key;c.fillRect(0,0,1024,320)
-      chars(c,title,512,117,141,904,ivory)
-      chars(c,exchange?'MONEY CHANGER':'CAPSULE RETURN',512,247,49,823,'#bbeded')
-    })),[0,1.493,.005])
-    if(exchange){
-      s.block('#2e3039',[0,1.109,.061],[.432,.138,.083],.012)
-      s.block('#02131e',[0,1.112,.109],[.337,.056,.037],.007)
-      s.block(lit('#6dffc5'),[0,1.146,.125],[.289,.009,.01],.003)
-      s.block('#282834',[0,.812,.056],[.431,.184,.057],.016)
-      s.block('#697280',[0,.74,.114],[.432,.045,.146],.012)
-      s.label([0,1.263,.032],.492,.092,'千円札   ▼   ¥1,000','#f0eee8',dark)
-      s.label([0,.97,.032],.442,.07,'100円 × 10枚','#f0eee8',verm)
-      s.label([0,.473,.006],.553,.209,'1,000 → 100 × 10',key,ivory)
-    }else{
-      s.disk('#91a7ac',[0,1.115,.033],.177,.035)
-      s.disk('#112c38',[0,1.115,.052],.15,.018)
-      s.label([0,.812,.035],.495,.099,'空カプセル専用','#f0eee8',key)
-      s.block(dark,[0,.464,.01],[.524,.316,.035])
-      for(let i=0;i<27;i++){
-        const j=i%9
-        s.ball(shellColors[Math.floor(mixSeed(i+827)*6)],[(j-4)*.053,.342+Math.floor(i/9)*.069+mixSeed(i+624)*.045,.052],.036,10)
-      }
-      s.block(s.glass,[0,.465,.064],[.501,.316,.076],.014)
-    }
-    s.disk(s.silver,[.372,.89,-.004],.018,.023)
-  })
-}
-export function room(scene:T.Scene,renderer:T.WebGLRenderer,ground:HTMLImageElement,forest:HTMLImageElement,seasons:HTMLImageElement){
+export function room(scene:T.Scene,renderer:T.WebGLRenderer,ground:HTMLImageElement,forest:HTMLImageElement,seasons:HTMLImageElement,veneer:HTMLImageElement,prints:T.Texture,street:Street){
   const floor=terrazzo(scene,renderer,ground)
   // The bevels on racks, trim and tiles are only a few millimetres wide.
   const s=new Sculpt(false,1)
   const daylight=lit('#ffffff'),rail=coat('#e3e2dc',.296,.33)
   const wallTone=coat('#e8e4d7',.772)
-  const {oak:wood,ceiling}=joinery()
+  const {oak:wood,ceiling}=joinery(veneer)
   frieze(s,wood,forest,seasons)
   s.block(wallTone,[0,1.445,-4.34],[8.44,2.9,.18],0)
   for(const sign of [-1,1]){
@@ -136,7 +103,7 @@ export function room(scene:T.Scene,renderer:T.WebGLRenderer,ground:HTMLImageElem
       s.block('#bdbdbc',[0,.971,-.408],[.284,1.789,.063],0)
     })
   }
-  const poster=printed(controlSign())
+  const poster=printed(controlSign()),plaques=aislePlaques()
   for(const sign of [-1,1]){
     for(const side of [-1,1]){
       s.group([sign*islandX,0,side*(islandZ+.018)],[0,side>0?0:pi,0],1,()=>{
@@ -151,13 +118,15 @@ export function room(scene:T.Scene,renderer:T.WebGLRenderer,ground:HTMLImageElem
         s.block(wood,[0,1.857,.011],[.931,.038,.083],.008)
         s.add(new T.PlaneGeometry(.678,.986),poster,[0,1.103,.043])
         s.block('#80582b',[0,.40,.029],[.701,.156,.027],.007)
-        s.label([0,.403,.044],.691,.144,sign*side>0?'B    |    おもちゃ':'A    |    ミニチュア',blue,ivory)
+        s.add(new T.PlaneGeometry(.684,.139),plaques[sign*side>0?1:0],[0,.403,.044])
       })
     }
     s.block('#c5c7c5',[sign*islandX,.955,0],[.12,1.862,islandZ*2],.014)
     s.block(ivory,[sign*islandX,1.873,0],[.94,.022,islandZ*2],.007)
   }
-  for(const f of fixtures)fitting(s,f)
+  exchangeUnits(s,fixtures,wood)
+  returnUnits(s,fixtures)
+  wallPrints(s,prints)
   // Acoustic panels, slots between the panels, paired spots and suspended signs.
   s.block('#8e9498',[0,2.857,0],[8.45,.081,9.18],0)
   for(let i=-4;i<=4;i++)for(let j=-4;j<=4;j++)s.block(ceiling,[i*.98,2.803,j*.984],[.977,.031,.98],.0012)
@@ -179,94 +148,11 @@ export function room(scene:T.Scene,renderer:T.WebGLRenderer,ground:HTMLImageElem
     s.block('#979993',[i*2.58,2.776,-1.441],[.67,.037,.64],.006)
     for(let k=-5;k<=5;k++)s.block('#e6e6e3',[i*2.58,2.744,-1.441+k*.053],[.641,.035,.044],.003)
   }
-  for(const f of fixtures){
-    const exchange=f.kind==='exchange'
-    const z=f.z*.778
-    s.block(exchange?blue:'#27796e',[f.x,2.218,z],[1.12,.316,.077],.011)
-    const sign=printed(draw(1024,282,c=>{
-      c.fillStyle=exchange?blue:'#27796e';c.fillRect(0,0,1024,282)
-      chars(c,'↓',122,144,169,179,ivory)
-      chars(c,exchange?'両 替 機':'カプセル回収',593,102,121,721,ivory)
-      chars(c,exchange?'MONEY CHANGER':'CAPSULE RETURN',593,216,46,681,'#ccf1f5')
-    }))
-    for(const a of [-1,1]){
-      s.cyl(s.silver,[f.x+a*.443,2.586,z],.005,.432,.005,undefined,8)
-      s.add(new T.PlaneGeometry(1.099,.302),sign,[f.x,2.218,z+.039*a],[0,a>0?0:pi,0])
-    }
-  }
-  shopfront(s,daylight,wood)
-  exhibits(s,scene)
-  const walls=s.finish(false)
+  wayfinding(s,fixtures)
+  const glass=shopGlass(street.reflection)
+  entrance(s,wood,street,glass)
+  const specimens=exhibits(s,scene,glass)
+  const walls=s.finish(false,true)
   scene.add(walls)
-  return floor
-}
-
-function shopfront(s:Sculpt,daylight:Paint,wood:Paint){
-  // The mall beyond the glass has a second plane of lights and shop windows.
-  for(const side of [-1,1]){
-    s.block(wood,[side*3.598,1.4,4.02],[.96,2.8,.483],.014)
-    s.block('#d1b493',[side*2.107,1.163,4.039],[2.94,2.34,.215],.016)
-    for(let j=0;j<15;j++)s.block(wood,[side*(1.141+j*.14),1.31,3.896],[.041,2.64,.101],.005)
-    s.block('#172f43',[side*.735,1.293,4.07],[.072,2.59,.146],.003)
-    s.block(s.glass,[side*.367,1.157,4.06],[.712,2.29,.017],0)
-    s.block(s.silver,[side*.115,1.055,4.006],[.028,.591,.056],.006)
-    s.block(wood,[side*1.431,.461,3.944],[1.154,.92,.521],.016)
-    s.block('#fffbf2',[side*1.431,.931,3.944],[1.222,.034,.567],.009)
-  }
-  s.block(dark,[0,2.522,4.021],[7.54,.472,.524],.012)
-  s.label([0,2.508,3.756],3.61,.377,'またのお越しをお待ちしています',dark,ivory).rotation.y=pi
-  s.block('#948f86',[0,.009,3.674],[1.83,.018,.771],.005)
-  s.block('#d9d7d0',[0,-.06,6.55],[11,.107,5.2],0)
-  for(let i=-4;i<=4;i++){
-    s.block('#b2b3a4',[i,.001,6],[.007,.002,4.18],0)
-    if(i>0)s.block('#b2b3a4',[0,.001,3.883+i],[10,.002,.007],0)
-  }
-  // An opposite storefront provides a second depth plane through the doors.
-  s.block('#d8d6c8',[0,2.84,6.571],[12,.147,6.22],0)
-  s.block('#504135',[0,1.463,8.06],[12,3,.183],0)
-  s.block('#584136',[0,2.41,7.463],[10,.659,.831],.017)
-  s.label([0,2.441,7.045],3.11,.377,'こむぎ堂   |   BAKERY','#584136','#fff2dc').rotation.y=pi
-  s.block(daylight,[0,2.08,7.18],[9,.024,.037],0)
-  const stripes=coat('#bd6941',.73)
-  for(let j=-22;j<=22;j++){
-    const paint=j%2?stripes:'#f3ddbc'
-    s.block(paint,[j*.183,2.053,6.927],[.185,.045,.414],.007,[-.32,0,0])
-    s.block(paint,[j*.183,1.938,6.708],[.184,.111,.033],.012)
-  }
-  const amber=lit('#fff2c3')
-  for(const x of [-1.7,-.713,.713,1.7]){
-    s.cyl(dark,[x,2.165,6.284],.008,1.42,.008,undefined,10)
-    s.cyl('#8a6448',[x,1.77,6.284],.152,.167,.055,undefined,20)
-    s.ball(amber,[x,1.683,6.284],.079,12)
-  }
-  s.block('#c48c5b',[0,.463,6.94],[8.85,.914,.829],.007)
-  s.block('#674530',[0,.083,6.94],[8.86,.097,.845],.006)
-  s.block('#f7dfb9',[0,.938,6.94],[8.949,.067,.862],.011)
-  for(let j=-7;j<=7;j++){
-    s.block('#b77645',[j*.511,.997,6.852],[.498,.046,.441],.007)
-    for(let k=0;k<6;k++){
-      s.egg(['#dd9047','#ae5d2f','#f6c178','#d99443'][Math.abs(j)%4],[(k%3-1)*.154+j*.511,1.058,6.765+(k%2)*.171],[.076,.061,.101],[0,.118,0],10)
-    }
-    s.block('#faf0d3',[j*.511,1.016,6.601],[.128,.071,.018],.001,[-.194,0,0])
-  }
-  s.block(s.glass,[0,1.194,6.546],[8.93,.461,.014],0)
-  s.block(s.silver,[0,1.428,6.546],[8.94,.014,.024],0)
-  for(const sign of [-1,1]){
-    s.block(wood,[sign*.51,1.654,4.063],[.226,.002,.04])
-    s.label([sign*.375,1.566,4.032],.324,.105,'カプセル横丁',ivory,blue).rotation.y=pi
-    for(const y of [1.467,1.661])s.block('#f6f3e8',[sign*.375,y,4.033],[.692,.01,.004],0)
-    s.cyl(ivory,[sign*.94,.211,5.249],.181,.444,.242)
-    s.cyl('#4f3527',[sign*.94,.425,5.249],.228,.039)
-    for(let j=0;j<22;j++){
-      const a=2.4*j,h=.397+mixSeed(j+23)*.487,r=.138+mixSeed(j+51)*.187
-      s.egg(['#5d8839','#7d9d45','#345837'][j%3],[sign*.94+r*Math.cos(a)*.6,.397+h*.45,5.249+r*Math.sin(a)*.6],[.069,h*.58,.034],[.494*Math.sin(a),0,-.516*Math.cos(a)],10)
-    }
-  }
-  for(let i=-4;i<=4;i++){
-    s.block(wood,[i,1.22,7.852],[.056,2.48,.171],.006)
-    for(let k=0;k<4;k++){
-      s.block('#526c72',[i+.5,.452+k*.478,7.682],[.975,.045,.48],0)
-      for(let j=0;j<6;j++)s.block(['#ce9162','#e6e0d5','#97b4b4','#cec1b3'][(j+k)%4],[i+.105+j*.154,.625+k*.478,7.74],[.138,.299,.166],0)
-    }
-  }
+  return {floor,specimens}
 }

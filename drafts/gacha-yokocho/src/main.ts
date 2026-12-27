@@ -11,6 +11,8 @@ import { catalog,itemKey,total } from './catalog'
 import { btn,el,icon,paintControls,say,sheets } from './interface'
 import { Showcase,type Prize } from './showcase'
 import { handle,slot,plunger,outlet } from './cabinets'
+import {chute} from './returns'
+import {cash,changer} from './change'
 import { Mechanism } from './mechanism'
 import { foley } from './sound'
 import { filePath,releaseSheets } from './graphics'
@@ -26,7 +28,7 @@ const shop=new Shop(save.load()??emptyWallet())
 function visible(id:string,v:boolean){el(id).hidden=!v}
 const ui=(id:string,s:string)=>{el(id).textContent=s}
 function start(stage:Stage){
-  const {scene,camera,renderer,cabinets}=stage,tour=new Tour(camera),display=new Showcase(stage),fx=new Mechanism(scene)
+  const {scene,camera,renderer,cabinets}=stage,tour=new Tour(camera,stage.specimens),display=new Showcase(stage),fx=new Mechanism(scene,stage.paper)
   paintControls()
   for(const file of ['photos','posters'])document.documentElement.style.setProperty('--'+file,'url("'+filePath(file+'.webp')+'")')
   const sound=foley(btn('sound'))
@@ -81,7 +83,8 @@ function start(stage:Stage){
     visible('item',!!prize)
     el('item').style.visibility=revealed?'visible':'hidden'
     visible('refund',focus&&shop.escrow>0&&!crank.ending)
-    for(const id of ['poster','insert','push','turn','take','device'])visible(id,false)
+    for(const id of ['poster','insert','push','turn','take','device','paper'])visible(id,false)
+    fx.offer=false
     visible('action',true)
     btn('action').disabled=false
     if(prize){
@@ -126,8 +129,12 @@ function start(stage:Stage){
       if(!fx.busy&&!empty&&!full){
         const device=btn('device')
         device.classList.toggle('round',!exchange)
-        if(exchange)zone('device',[0,1.109-target.y,.104],.441,.145,true)
-        else zone('device',[0,1.115-target.y,.053],.361,.361,true)
+        if(exchange){
+          const {inlet,held}=changer
+          zone('device',[0,inlet.y-target.y,inlet.z],inlet.width+.006,inlet.height+.006,true)
+          fx.offer=!fx.paidOut
+          if(fx.offer)zone('paper',[held.x,held.y-target.y,held.z],cash.length,cash.width,false)
+        }else zone('device',[0,chute.y-target.y,chute.z],chute.radius*2,chute.radius*2,true)
       }
     }
     visible('paused',paused)
@@ -354,7 +361,7 @@ function start(stage:Stage){
     sound.update(true);schedule()
   }
   btn('action').onclick=mainAction
-  for(const id of ['insert','take','device'])btn(id).onclick=mainAction
+  for(const id of ['insert','take','device','paper'])btn(id).onclick=mainAction
   btn('refund').onclick=btn('push').onclick=refund
   btn('book').onclick=()=>{if(!locked())uiSheet.book()}
   btn('poster').onclick=btn('product').onclick=()=>{if(shop.machine&&!locked())uiSheet.lineup(shop.machine.line)}
@@ -552,6 +559,8 @@ function start(stage:Stage){
     const m=machines[shop.wallet.pending.machine]
     tour.go(m,true);tour.advance(0);fx.aim(m);fx.drop(shop.wallet.pending.shell,true)
     say('아직 열지 않은 캡슐이 있습니다.')
+  }else if(new URLSearchParams(location.search).get('view')==='exchange'){
+    go(fixtures[3],true);tour.advance(0)
   }
   recording=new URLSearchParams(location.search).has('preview')
   refresh();loop(performance.now())

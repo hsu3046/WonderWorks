@@ -47,6 +47,7 @@ export function dispose(root:T.Object3D){
   geometries.forEach(g=>g.dispose())
   materials.forEach(m=>{
     if((m instanceof T.MeshStandardMaterial||m instanceof T.MeshBasicMaterial)&&!m.map?.userData.shared)m.map?.dispose()
+    if(m instanceof T.MeshStandardMaterial&&m.bumpMap!==m.map)m.bumpMap?.dispose()
     m.dispose()
   })
 }
@@ -107,28 +108,34 @@ export class Sculpt{
     return m
   }
   egg(c:Paint,p:XYZ,size:XYZ,rot?:XYZ,n=24){
-    if(this.small)n=Math.min(n,12)
-    const m=this.add(new T.SphereGeometry(1,n,Math.max(7,Math.ceil(n*.68))),c,p,rot)
+    // Only the 20–104 mm exhibition moulds take this path. A rice grain or
+    // a sesame seed needs fewer rings than the animal it sits beside.
+    if(this.small){
+      const r=Math.max(...size)
+      n=Math.min(n,r<.065?6:r<.16?8:r<.245?10:12)
+    }
+    const m=this.add(new T.SphereGeometry(1,n,Math.max(this.small?4:7,Math.ceil(n*(this.small?.625:.68)))),c,p,rot)
     m.scale.set(...size);return m
   }
   ball(c:Paint,p:XYZ,r:number,n=20){return this.egg(c,p,[r,r,r],undefined,n)}
   block(c:Paint,p:XYZ,size:XYZ,r=.04,rot?:XYZ){
+    if(this.small&&r<.014)r=0
     return this.add(r>0?new RoundedBoxGeometry(...size,this.bevelSteps,r):new T.BoxGeometry(...size),c,p,rot)
   }
   cyl(c:Paint,p:XYZ,r:number,h:number,top=r,rot?:XYZ,n=40){
-    return this.add(new T.CylinderGeometry(top,r,h,this.small?Math.min(n,18):n),c,p,rot)
+    return this.add(new T.CylinderGeometry(top,r,h,this.small?Math.min(n,Math.max(r,top)<.2?10:16):n),c,p,rot)
   }
   disk(c:Paint,p:XYZ,r:number,h:number,top=r,n=48){
     return this.cyl(c,p,r,h,top,[pi/2,0,0],n)
   }
   ring(c:Paint,p:XYZ,r:number,t:number,vertical=false,rot?:XYZ){
-    return this.add(new T.TorusGeometry(r,t,this.small?5:10,this.small?19:48),c,p,rot??(vertical?[0,0,0]:[pi/2,0,0]))
+    return this.add(new T.TorusGeometry(r,t,this.small?4:10,this.small?(r<.2?10:16):48),c,p,rot??(vertical?[0,0,0]:[pi/2,0,0]))
   }
   lathe(c:Paint,profile:number[][],p:XYZ=[0,0,0],size=56){
-    return this.add(new T.LatheGeometry(profile.map(([x,y])=>new T.Vector2(x,y)),this.small?18:size),c,p)
+    return this.add(new T.LatheGeometry(profile.map(([x,y])=>new T.Vector2(x,y)),this.small?14:size),c,p)
   }
   line(c:Paint,points:XYZ[],radius:number,steps=16){
-    return this.add(new T.TubeGeometry(new T.CatmullRomCurve3(points.map(p=>new T.Vector3(...p))),this.small?Math.min(steps,8):steps,radius,this.small?5:8),c,[0,0,0])
+    return this.add(new T.TubeGeometry(new T.CatmullRomCurve3(points.map(p=>new T.Vector3(...p))),this.small?Math.min(steps,6):steps,radius,this.small?4:8),c,[0,0,0])
   }
   flat(c:Paint,p:XYZ,outline: [number,number][],depth:number,bevel=.03,rot?:XYZ){
     const path=new T.Shape(outline.map(q=>new T.Vector2(...q)))
@@ -143,11 +150,15 @@ export class Sculpt{
     }))
     return this.add(new T.PlaneGeometry(w,h),new T.MeshStandardMaterial({map,roughness:.45}),p)
   }
-  finish(normalize=true){
+  finish(normalize=true,packPaint=false){
     // Batch by material only within the same joint so a moving grip or lid
     // remains independent even if it shares its paint with the body.
     this.root.updateMatrixWorld(true)
     const result=new T.Group()
+    // Static architecture has dozens of small pieces of identical finish
+    // whose only difference is the tint. Preserve linear colour in 16 bits.
+    const paints=new Set(packPaint?this.paint.values():[])
+    const enamel=packPaint?new T.MeshStandardMaterial({roughness:.32,vertexColors:true}):null
     const batches=new Map<T.Group,Map<T.Material,T.BufferGeometry[]>>()
     this.root.traverse(m=>{
       if(!(m instanceof T.Mesh))return
@@ -162,8 +173,17 @@ export class Sculpt{
       geo.applyMatrix4(m.matrixWorld).translate(-p.x,-p.y,-p.z)
       if(!batches.has(node))batches.set(node,new Map())
       const byMat=batches.get(node)!
-      if(!byMat.has(m.material))byMat.set(m.material,[])
-      byMat.get(m.material)!.push(geo)
+      let finish=m.material
+      if(enamel&&paints.has(finish)&&finish instanceof T.MeshStandardMaterial){
+        const count=geo.getAttribute('position').count
+        const color=new T.BufferAttribute(new Uint16Array(count*3),3,true)
+        const {r,g,b}=finish.color
+        for(let i=0;i<count;i++)color.setXYZ(i,r,g,b)
+        geo.deleteAttribute('uv');geo.setAttribute('color',color)
+        finish=enamel
+      }
+      if(!byMat.has(finish))byMat.set(finish,[])
+      byMat.get(finish)!.push(geo)
       m.geometry.dispose()
     })
     for(const [node,byMat] of batches){

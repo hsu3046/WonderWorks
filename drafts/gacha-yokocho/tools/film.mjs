@@ -105,8 +105,9 @@ try{
  drag(23.04,24.19,507,348,111,13)
  drag(24.23,25.53,618,361,-131,-16)
  at(25.8,()=>click('back','prize'))
- drag(26.37,27.55,825,320,-391.66,20.277)
- at(27.55,()=>p.keyboard.down('s'));at(29.82,()=>p.keyboard.up('s'))
+ // Finish facing the two display cases and the bakery across the arcade.
+ drag(26.37,27.79,825,320,-383.12,45.556)
+ at(27.90,()=>p.keyboard.down('w'));at(29.59,()=>p.keyboard.up('w'))
  events.sort((a,b)=>a[0]-b[0])
  ff=spawn('ffmpeg',['-nostdin','-loglevel','error','-y','-f','image2pipe','-framerate',String(fps),'-c:v','png','-i','pipe:0',
    '-vf','scale=out_color_matrix=bt709:out_range=tv,format=yuv420p,setparams=colorspace=bt709:color_primaries=bt709:color_trc=bt709',

@@ -37,7 +37,7 @@ function machine(s:Sculpt,v:number,old=false){
   s.disk(s.silver,[.314,-.331,.425],.042,.028)
   s.disk(s.silver,[.29,-.052,.419],.096,.042)
   s.block(black,[.29,-.052,.448],[.018,.134,.008],.002)
-  s.label([-.295,-.051,.425],.243,.112,old?'200':'300',trim,white)
+  if(!s.small)s.label([-.295,-.051,.425],.243,.112,old?'200':'300',trim,white)
   if(!old)s.ring(s.silver,[0,1,0],.111,.026,true)
   else s.block(trim,[0,.098,0],[.991,.076,.903],.035)
 }
@@ -212,7 +212,8 @@ function buttons(s:Sculpt,v:number,quiz:boolean){
     s.label([0,.225,.207],1.321,.278,v<2?'つめた～い':'あたたかい',v<2?blue:red,white)
     s.block('#26252c',[0,-.124,.236],[1.29,.397,.14],.067)
     s.part('key',[-.354,-.129,.334],()=>s.block(s.silver,[-.354,-.129,.334],[.476,.255,.159],.079))
-    s.part('led',[.223,-.124,.315],()=>s.label([.223,-.124,.315],.679,.243,v%2?'売切れ':v<2?'￥150':'￥120','#161922',v%2?'#ff6458':'#c5f779'))
+    const led=v%2?'売切れ':s.small?'販売中':v<2?'￥150':'￥120'
+    s.part('led',[.223,-.124,.315],()=>s.label([.223,-.124,.315],.679,.243,led,'#161922',v%2?'#ff6458':'#c5f779'))
   }
 }
 function mushroom(s:Sculpt,v:number){

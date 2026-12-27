@@ -2,12 +2,15 @@
 <body style="margin:0;overflow:hidden"><canvas style="width:100vw;height:100vh"></canvas><script type="module">
 import {build} from '/src/stage.ts'
 import {Shop} from '/src/shop.ts'
-import {machines,local} from '/src/layout.ts'
+import {machines,local,targets} from '/src/layout.ts'
+import {Tour} from '/src/tour.ts'
+import {changer} from '/src/change.ts'
 const shop=new Shop()
-const {camera,renderer,scene,cabinets}=await build(document.querySelector('canvas'),shop)
+const {camera,renderer,scene,cabinets,specimens}=await build(document.querySelector('canvas'),shop)
 function draw(...args){
- if(args.length===5){
+ if(args.length>=5){
    camera.position.set(...args.slice(0,3));camera.rotation.set(args[4],args[3],0)
+   camera.fov=args[5]??63;camera.updateProjectionMatrix()
  }else if(args.length===2){
    const m=machines[args[0]],p=local(m,0,args[1]);shop.select(m)
    camera.position.set(p.x,m.y+.299,p.z);camera.rotation.set(0,m.yaw,0)
@@ -16,6 +19,27 @@ function draw(...args){
  return [renderer.info.render.calls,renderer.info.render.triangles]
 }
 // Validation surface only, separate from the game and its persistent wallet.
+window.exhibits=specimens.map(({box,line,v})=>({line,v,min:box.min.toArray(),max:box.max.toArray()}))
+window.scanRays=()=>{
+ const eye=camera.clone()
+ eye.aspect=innerWidth/innerHeight
+ const tour=new Tour(eye,specimens),mismatches=[],outside=[]
+ let pass=0,blank=0
+ for(const item of targets){
+   tour.reset();tour.go(item,true);tour.advance(0)
+   const inlet=item.kind==='exchange'?changer.inlet:null
+   const q=tour.at(0,inlet?inlet.y-item.y:item.kind==='machine'?.299:0,inlet?.z??0)
+   if(q.x<0||q.y<0||q.x>=innerWidth||q.y>=innerHeight)outside.push(item.id)
+   const {target:hit}=tour.pick(q.x,q.y)
+   if(hit!==item)mismatches.push([item.kind,item.id,hit?.kind,hit?.id])
+   else pass++
+   if(inlet)for(const side of [-1,1]){
+     const wall=tour.at(side*.19,.05,0)
+     if(!tour.pick(wall.x,wall.y).target)blank++
+   }
+ }
+ return {pass,blank,mismatches,outside}
+}
 window.bin=(id,stock)=>{
  const m=machines[id]
  if(stock!==undefined)shop.wallet.used[id]=m.capacity-stock

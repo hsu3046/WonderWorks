@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
+import { changer } from './change.ts'
 import { catalog } from './catalog.ts'
 
 export type Point = { x:number, z:number }
@@ -16,14 +17,38 @@ export const fixtures:Station[]=[
   {kind:'return',id:2,x:-2.565,y:1.04,z:3.69,yaw:Math.PI},
   {kind:'exchange',id:3,x:2.565,y:1.04,z:3.69,yaw:Math.PI}
 ]
-// The entrance showcases use the same series as the vending banks.
-const displayList=[
-  [[14,1],[8,3],[3,2],[0,1],[15,1],[16,4],[1,2],[5,3],[18,1]],
-  [[10,5],[6,1],[17,2],[4,3],[9,0],[11,0],[19,4],[12,0],[2,2]]
+// Shelf dimensions are metres. Scale the longest unrotated model axis in mm,
+// never the width of a slot. Source ranges and estimates are in docs/DISPLAY.md.
+export const casework={center:1.431,base:.969,pitchX:.32,pitchY:.214,glass:3.608}
+const displayList:[string,number,number[]][][]=[
+  [
+    ['matcha',1,[40,30,34,34,24]],['cafe',3,[55,55,55,40,50,31]],['sushi',2,[42,42,43,45,27]],
+    ['soda',1,[40,40,40,40,40]],['cone',1,[104,104,104,104]],['fruit',4,[25,32,39,30,40]],
+    ['cat',2,[37,37,44,42,45]],['bird',3,[50,35,43,43]],['dog',1,[48,42,42,38,32]]
+  ],[
+    ['fish',5,[28,28,25,29,30,30]],['deep',1,[42,45,46,47,43]],['mushroom',2,[55,55,55,55,55,55]],
+    ['camera',3,[22,23,26,32,35]],['retro',0,[33,34,37,33,37]],['button',0,[45,45,45,45,45]],
+    ['vintage',4,[65,65,65,65,65]],['quiz',0,[48,48,48,48,46]],['station',2,[40,40,40,40,40]]
+  ]
 ]
-export const samples=displayList.flatMap((side,i)=>side.map(([line,v],j)=>({
-  x:(i*2-1)*1.431+(1-j%3)*.358,y:.958+Math.floor(j/3)*.325,z:3.737,line,v
-})))
+export const samples=displayList.flatMap((side,i)=>side.map(([id,hero,mm],j)=>{
+  const line=catalog.findIndex(l=>l.id===id),{base,center,pitchX,pitchY,glass}=casework
+  const x=(i*2-1)*center+(1-j%3)*pitchX,y=base+Math.floor(j/3)*pitchY
+  // The long lights stand side by side. All other sets have two levels.
+  // Leave the secret cream soda in its capsule until the visitor draws it.
+  const front=id==='cone'?4:3
+  const order=mm.map((_,v)=>v).filter(v=>v!==hero)
+  order.splice(1,0,hero)
+  const toys=order.map((v,k)=>{
+    const upper=k>=front,n=upper?mm.length-front:front
+    const offset=(n-1)*.5-(upper?k-front:k)
+    const dx=offset*(n===4?.071:n===2?.104:.092)
+    const dz=id==='cone'?.092:upper?.139:.054
+    const dy=id==='cone'?.038:upper?.096:.028
+    return {v,x:x+dx,y:y+dy,z:glass+dz,length:mm[v]/1000,upper}
+  })
+  return {x,y,z:glass,line,toys}
+}))
 export const obstacles:Rect[]=[-1,1].map(sign=>({x:sign*islandX,z:0,w:islandDepth+.02,d:islandZ*2+.154}))
 export const spawn:Face={x:-.09,y:1.34,z:1.88,yaw:-.035}
 export function local(f:Face,u:number,v:number):Point {
@@ -71,7 +96,7 @@ export function walk(p:Point,x:number,z:number){
   }
 }
 export function stop(t:Target):Point{
-  const p=local(t,0,t.kind==='machine'?.63:1)
+  const p=local(t,0,t.kind==='machine'?.63:t.kind==='exchange'?changer.distance:1)
   return {x:clamp(p.x,-3.64+radius,3.64-radius),z:clamp(p.z,-3.39,3.39)}
 }
 export function clear(a:Point,b:Point){

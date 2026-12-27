@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {catalog,total,itemKey} from '../src/catalog.ts'
-import {machines,targets,allowed,clear,distance,walk,stop,spawn,route,local} from '../src/layout.ts'
+import {machines,targets,allowed,clear,distance,walk,stop,spawn,route,local,samples,casework} from '../src/layout.ts'
 import {settle,radius} from '../src/stock.ts'
 import {Shop,restore} from '../src/shop.ts'
 import {Ratchet,strokes} from '../src/ratchet.ts'
@@ -24,6 +24,29 @@ test('21 distinct Japanese release entries with stable keys for every prize',()=
    assert(l.items.every(Boolean))
  }
 })
+test('two cases, eighteen nameplates and one of each public colourway',()=>{
+ assert.equal(samples.length,18)
+ assert.equal(new Set(samples.map(b=>b.line)).size,18)
+ assert.equal(samples.flatMap(b=>b.toys).length,91)
+ for(const bay of samples){
+   const line=catalog[bay.line]
+   assert(line)
+   const shown=bay.toys.map(t=>t.v).sort()
+   assert.deepEqual(shown,line.items.flatMap((name,v)=>name==='시크릿'?[]:[v]))
+   for(const toy of bay.toys){
+     assert(toy.length>=.02&&toy.length<=.104)
+     assert(toy.y>=bay.y&&toy.y+toy.length<bay.y+casework.pitchY-.022)
+     assert(Math.abs(toy.x-bay.x)<casework.pitchX/2)
+     assert(toy.z>bay.z&&toy.z<bay.z+.2)
+   }
+ }
+})
+test('the mould size does not depend on the display compartment',()=>{
+ for(const [id,mm] of [['vintage',65],['mushroom',55],['soda',40],['cone',104]]){
+   const set=samples.find(b=>catalog[b.line].id===id)
+   for(const t of set.toys)equal(t.length,.001*mm)
+ }
+})
 test('all 357 machines and four service stations have centred, reachable approaches',()=>{
  assert.equal(machines.length,357);assert.equal(targets.length,361)
  assert.equal(new Set(machines.map(m=>m.line)).size,21)
@@ -31,7 +54,7 @@ test('all 357 machines and four service stations have centred, reachable approac
  for(const t of targets){
    const dest=stop(t)
    assert(allowed(dest))
-   equal(distance(dest,local(t,0,t.kind==='machine'?.63:1)),0)
+   equal(distance(dest,local(t,0,t.kind==='machine'?.63:t.kind==='exchange'?.74:1)),0)
    for(const from of starts){
      const path=route(from,dest)
      assert.deepEqual(path.at(-1),dest)

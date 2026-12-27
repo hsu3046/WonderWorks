@@ -70,7 +70,7 @@ try{
  await click('#action');await phase('prize');await shot('reveal')
  await click('#back');await phase('walk');await shot('leave')
  await click('#wallet');await click('#toChange');await phase('exchange');await shot('exchange')
- await click('#device');await wait(1900)
+ await click('#device');await p.waitForSelector('#back',{visible:true});await shot('paid-out')
  await click('#back');await phase('walk');await click('#wallet');await click('#toReturn');await phase('return');await shot('return')
  await click('#action');await wait(1620)
  await click('#back');await phase('walk')

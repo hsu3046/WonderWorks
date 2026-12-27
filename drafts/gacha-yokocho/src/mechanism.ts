@@ -1,45 +1,21 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 import * as T from 'three'
 import { capsule, slot } from './cabinets'
-import { chars, logo, round, shellColors } from './graphics'
-import { draw, ink, pi, coat, tau } from './sculpt'
+import { chars, logo, shellColors } from './graphics'
+import { draw, ink, pi } from './sculpt'
 import { slide } from './tour'
 import type { Target } from './layout'
+import {banknote,yen} from './currency'
+import {feed,payoutCoin} from './change'
 
-function yen(){
-  const metal=coat('#c1c4ca',.329,.631)
-  const map=ink(draw(256,256,c=>{
-    const g=c.createLinearGradient(0,0,238,254)
-    g.addColorStop(0,'#8d8b89');g.addColorStop(.468,'#f8f5eb');g.addColorStop(1,'#b4b0a2')
-    c.fillStyle=g;c.fillRect(0,0,256,256);c.beginPath();c.arc(128,128,116,0,tau)
-    c.lineWidth=5;c.strokeStyle='#897d6e';c.stroke()
-    chars(c,'100',128,117,115,206,'#ffffff');chars(c,'100',126,114,115,206,'#696568')
-    chars(c,'令 和 八 年',128,193,24,138,'#645f5d')
-  }))
-  const face=new T.MeshStandardMaterial({map,metalness:.42,roughness:.294})
-  const m=new T.Mesh(new T.CylinderGeometry(.0113,.0113,.0018,48),[metal,face,face])
-  return m
-}
-function bill(){
-  const map=ink(draw(784,378,c=>{
-    c.fillStyle='#b9d0cd';c.fillRect(0,0,784,378)
-    for(let i=0;i<75;i++){
-      c.strokeStyle=i%2?'#90afa7':'#a1b6b6';c.lineWidth=1.9;c.beginPath()
-      c.ellipse(392,189,329,110,i*.789,0,tau);c.stroke()
-    }
-    round(c,28,26,728,323,18,'#eef8eff0')
-    chars(c,'カプセル横丁   体験用',392,86,41,531,'#365a5e')
-    chars(c,'1000',392,207,147,445,'#356067')
-    logo(c,119,195,58);logo(c,665,195,58)
-    chars(c,'SAMPLE   •   NO CASH VALUE',392,304,26,536,'#366e73')
-  }))
-  return new T.Mesh(new T.PlaneGeometry(.308,.149),new T.MeshStandardMaterial({map,side:T.DoubleSide}))
-}
 export class Mechanism {
   root=new T.Group()
   private coin=yen()
   private payments=Array.from({length:5},()=>({mesh:this.coin.clone(),time:1}))
-  note=bill()
+  private note:ReturnType<typeof banknote>
+  private reverse=false
+  paidOut=false
+  offer=false
   chamber=capsule()
   coins=Array.from({length:10},()=>this.coin.clone())
   discarded=Array.from({length:6},(_,i)=>{
@@ -52,7 +28,8 @@ export class Mechanism {
   turned=0
   door=0
   plunger=0
-  constructor(scene:T.Scene){
+  constructor(scene:T.Scene,paper:HTMLImageElement){
+    this.note=banknote(paper)
     // A folded instruction sheet is visible through the clear hemisphere.
     const wrap=new T.Mesh(new T.CylinderGeometry(.021,.021,.023,30,1,true,-1.82,3.64),new T.MeshStandardMaterial({
       map:ink(draw(288,96,c=>{
@@ -62,12 +39,13 @@ export class Mechanism {
       })),side:T.DoubleSide
     }))
     wrap.position.y=.009;this.chamber.halves.add(wrap)
-    this.root.add(...this.payments.map(item=>item.mesh),this.note,this.chamber.halves,...this.coins,...this.discarded)
+    this.root.add(...this.payments.map(item=>item.mesh),this.note.mesh,this.chamber.halves,...this.coins,...this.discarded)
     this.root.visible=false;scene.add(this.root)
   }
   aim(t:Target|null){
     this.root.visible=!!t
     for(const part of this.root.children)part.visible=false
+    this.offer=this.paidOut=false
     this.door=this.plunger=0
     this.clearCoins()
     this.falling=this.pushing=this.changing=this.recycling=-1
@@ -94,10 +72,14 @@ export class Mechanism {
     this.chamber.paint.color.set(shellColors[shell])
   }
   update(dt:number,reduced:boolean){
-    const step=reduced?2:dt
+    const step=reduced?feed.end+1:dt
     const tick=(t:number,d:number)=>t<0||t+step>d?-1:t+step
     this.pushing=tick(this.pushing,.365)
-    this.changing=tick(this.changing,1.484)
+    if(this.changing>=0){
+      this.changing=tick(this.changing,feed.end)
+      this.paidOut=this.changing<0
+      if(this.paidOut)this.reverse=!this.reverse
+    }
     this.recycling=tick(this.recycling,1.101)
     for(const c of this.payments){
       const t=c.time+=step
@@ -108,20 +90,14 @@ export class Mechanism {
       c.mesh.rotation.set(1.388*(1-face),0,-pi/2*face)
     }
     this.plunger=this.pushing<0?0:Math.sin(pi*this.pushing/.365)
-    this.note.visible=this.changing>=0&&this.changing<.581
-    if(this.note.visible){
-      const t=slide(0,.577,this.changing)
-      this.note.position.set(0,1.104-.133*(1-t),.311-.269*t)
-      this.note.rotation.x=-(.869+t*.688)
-    }
+    this.note.mesh.visible=this.changing>=0?this.changing<feed.gone:this.offer&&!this.paidOut
+    if(this.note.mesh.visible)this.note.bend(Math.max(this.changing,0),this.reverse)
     this.coins.forEach((m,i)=>{
-      const v=this.changing-.572-.056*i
-      m.visible=v>=0
-      if(!m.visible)return
-      const t=clamp01(v/.194)
-      m.scale.setScalar(1.427)
-      m.position.set((i%5-2)*.046,.847-t*t*.078+Math.max(0,.026*Math.sin((v-.192)*22))*(1-slide(.212,.348,v)),.122+.035*Math.floor(i/5))
-      m.rotation.set(0,i*1.434,pi*(1-t)*1.1)
+      const coin=payoutCoin(i,this.paidOut?feed.end:this.changing)
+      m.visible=!!coin
+      if(!coin)return
+      m.position.set(coin.x,coin.y,coin.z)
+      m.rotation.set(coin.tilt,coin.spin,0,'XYZ')
     })
     this.discarded.forEach((m,i)=>{
       const v=this.recycling-.117*i

@@ -23,6 +23,8 @@ const add=(file,mime)=>{
 const assets={
   'cabinet.glb':'model/gltf-binary','tabby.glb':'model/gltf-binary','photos.webp':'image/webp','posters.webp':'image/webp',
   'mural.webp':'image/webp','seasons.webp':'image/webp',
+  'komugido.webp':'image/webp','arcade.webp':'image/webp','glass.webp':'image/webp',
+  'sen-en.webp':'image/webp','mizunara.webp':'image/webp',
   'face-light.png':'image/png','aisle-light.png':'image/png',
   'sounds/gear.m4a':'audio/mp4','sounds/lid.m4a':'audio/mp4','sounds/coin.m4a':'audio/mp4','sounds/change.m4a':'audio/mp4'
 }

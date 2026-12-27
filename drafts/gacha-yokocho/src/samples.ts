@@ -1,107 +1,138 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 import * as T from 'three'
-import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
-import {Sculpt,coat,draw,dispose,ink,pi} from './sculpt'
-import {chars,printed} from './graphics'
-import {miniature} from './miniatures'
+import {coat,draw,ink,pi,type Sculpt} from './sculpt'
+import {chars,logo,printed,round} from './graphics'
 import {catalog} from './catalog'
-import {samples} from './layout'
+import {casework,mixSeed,samples} from './layout'
+import {shelfToys} from './shelfToys'
+import {lacquer,waves} from './finishes'
 
-/** Two shop-window exhibits. Build low-poly copies from the original moulds,
- *  then batch opaque resin across an entire case. Labelled faces retain UVs. */
-export function exhibits(s:Sculpt,scene:T.Scene){
-  const trim='#dad8c9',inkBlue='#18374e',silver=coat('#d5d7dd',.225,.55)
-  const edge=new T.MeshBasicMaterial({color:0xfffefa})
+const inkBlue='#19374e',red='#b1382b',porcelain='#faf7ed'
+const {base,pitchX,pitchY,center,glass}=casework
+const top=base+pitchY*3,width=3*pitchX,back=glass+.201
+
+function enamel(sign:number){
+  return printed(draw(2048,200,(c,w,h)=>{
+    const light=c.createLinearGradient(0,0,0,h)
+    const main=sign>0?red:inkBlue
+    light.addColorStop(0,sign>0?'#dc6650':'#426680')
+    light.addColorStop(.33,main);light.addColorStop(1,sign>0?'#932e25':'#122838')
+    c.fillStyle=light;c.fillRect(0,0,w,h)
+    waves(c,0,0,w,h,58,'#ffeaba1c')
+    c.strokeStyle='#ffedcaab';c.lineWidth=4;c.strokeRect(13,12,w-26,h-24)
+    logo(c,215,103,62)
+    chars(c,sign>0?'コレクション':'おすすめ',731,104,119,747,'#fffbeb')
+    round(c,1189,51,3,98,1,'#ffe6bc')
+    chars(c,sign>0?'C O L L E C T I O N':'P I C K  U P',1578,106,77,603,'#ffefd2')
+    lacquer(c,w,h,49)
+  }),.38)
+}
+
+function lining(){
+  return printed(draw(768,512,(c,w,h)=>{
+    const light=c.createLinearGradient(0,0,0,h)
+    light.addColorStop(0,'#beb4a2');light.addColorStop(.13,'#f8f3e5')
+    light.addColorStop(.38,'#e9e4da');light.addColorStop(.72,'#c6bcb0');light.addColorStop(1,'#998f7c')
+    c.fillStyle=light;c.fillRect(0,0,w,h)
+    const glow=c.createRadialGradient(w*.5,0,0,w*.5,0,w*.56)
+    glow.addColorStop(0,'#fffef1b8');glow.addColorStop(.51,'#fffef124');glow.addColorStop(1,'#411b001a')
+    c.fillStyle=glow;c.fillRect(0,0,w,h)
+    for(let y=0;y<h;y+=18)for(let x=9;x<w;x+=18){
+      c.fillStyle='#5d462919';c.fillRect(x,y+1,2,2)
+      c.fillStyle='#fffafa58';c.fillRect(x,y,2,1)
+    }
+    for(let i=0;i<2900;i++){
+      c.fillStyle=i%2?'#fdf6dd36':'#1e264111'
+      c.fillRect(w*mixSeed(i+404),h*mixSeed(i+312),1,3)
+    }
+  }),.67)
+}
+
+// A single sheet of nameplates. Prices belong to the machines.
+function nameplates(s:Sculpt){
+  const material=printed(draw(1890,456,c=>{
+    for(const [i,item] of samples.entries()){
+      const accent=item.x>0?red:inkBlue
+      c.save();c.translate(i%3*630,Math.floor(i/3)*76)
+      c.fillStyle='#fffdf4';c.fillRect(0,0,630,76)
+      for(const side of [-1,1]){
+        round(c,308+side*275,32,12,12,6,accent)
+        round(c,278+side*226,37,75,2,1,'#b59f74')
+      }
+      chars(c,catalog[item.line].headline,315,39,45,359,inkBlue)
+      c.restore()
+    }
+  }))
+  for(const [i,item] of samples.entries()){
+    const g=new T.PlaneGeometry(.254,.029),uv=g.getAttribute('uv')
+    for(let j=0;j<uv.count;j++){
+      uv.setXY(j,(i%3+.005+.99*uv.getX(j))/3,1-(Math.floor(i/3)+.036+.928*(1-uv.getY(j)))/6)
+    }
+    s.add(g,material,[item.x,item.y+.001,glass-.012],[0,pi,0])
+  }
+}
+
+export function exhibits(s:Sculpt,scene:T.Scene,panel:T.Material){
+  const metal=coat('#ced1d2',.27,.6),trim=coat('#b59c75',.32,.6)
+  const lip=coat('#c5d7db',.245,.23,.46)
+  const led=new T.MeshBasicMaterial({color:0xfffff6})
   const shadow=new T.MeshBasicMaterial({transparent:true,depthWrite:false,map:ink(draw(128,128,c=>{
     const fade=c.createRadialGradient(64,64,0,64,64,64)
-    fade.addColorStop(0,'#3a140daf');fade.addColorStop(.53,'#43251138');fade.addColorStop(1,'#97653800')
+    fade.addColorStop(0,'#3a140dd2');fade.addColorStop(.46,'#43251142');fade.addColorStop(1,'#97653800')
     c.fillStyle=fade;c.fillRect(0,0,128,128)
   }))})
-  const backing=printed(draw(300,270,c=>{
-    const g=c.createLinearGradient(0,0,0,270)
-    g.addColorStop(0,'#fffdf4');g.addColorStop(.52,'#e5e5db');g.addColorStop(1,'#c5b9a7')
-    c.fillStyle=g;c.fillRect(0,0,300,270)
-  }))
+  const backing=lining()
   for(const sign of [-1,1]){
-    const x=1.431*sign
-    const batches:T.BufferGeometry[][]=[[],[]]
-    const trimColor=sign===1?'#b54139':inkBlue
-    const caseGroup=new T.Group()
-    caseGroup.position.set(x,0,3.737)
-    scene.add(caseGroup)
+    const x=center*sign,mid=(base+top)/2
+    s.block(porcelain,[x,mid,back+.01],[width+.05,top-base+.033,.019],.004)
+    s.block(porcelain,[x,top+.053,glass+.101],[width+.069,.126,.245],.012)
+    s.block(trim,[x,top+.053,glass-.024],[width+.024,.105,.008],.003)
+    s.add(new T.PlaneGeometry(width+.016,.098),enamel(sign),[x,top+.053,glass-.0282],[0,pi,0])
     for(const side of [-1,1]){
-      s.block(trim,[x+side*.557,1.475,3.731],[.037,1.055,.233],.006)
-      s.block(silver,[x+side*.555,1.47,3.608],[.04,1.046,.017],.004)
+      s.block(porcelain,[x+side*(width/2+.012),mid,glass+.102],[.025,top-base+.035,.228],.005)
+      s.block(metal,[x+side*(width/2+.012),mid,glass-.01],[.026,top-base+.034,.016],.003)
+      s.block(trim,[x+side*(width/2+.022),mid,glass-.019],[.003,top-base+.025,.002],0)
+      for(const y of [base+.007,top-.021])s.disk(s.silver,[x+side*(width/2+.012),y,glass-.018],.004,.003,.004,10)
     }
-    s.block(trim,[x,2.015,3.737],[1.158,.164,.246],.013)
-    s.label([x,2.015,3.611],1.119,.134,sign===1?'コレクション   |   COLLECTION':'おすすめ   |   PICK UP',trimColor,'#fffdf3').rotation.y=pi
     for(let row=0;row<3;row++){
-      const y=.958+.325*row
-      s.add(new T.PlaneGeometry(1.096,.325),backing,[x,y+.162,3.84],[0,pi,0])
-      s.block('#f5f1e6',[x,y-.009,3.73],[1.104,.018,.24],.003)
-      s.block(silver,[x,y-.012,3.611],[1.102,.024,.013],.002)
-      s.block(edge,[x,y+.301,3.648],[1.06,.012,.023],.003)
-    }
-    // The door joins fall between each pair of miniatures.
-    for(const side of [-1,0,1]){
-      s.block(coat('#defbff',.112,.07,.074),[x+side*.358,1.436,3.605],[.354,.969,.003],0)
-      if(side){
-        s.block(silver,[x+side*.179,1.441,3.6],[.006,.974,.011],.002)
-        s.block(silver,[x+side*.193,1.498,3.59],[.011,.102,.027],.005)
+      const y=base+pitchY*row
+      s.block(porcelain,[x,y-.008,glass+.1],[width,.016,.203],.002)
+      s.block(metal,[x,y,glass],[width,.033,.018],.002)
+      s.block(led,[x,y+pitchY-.021,glass+.032],[width-.019,.005,.016],.001)
+      s.block(trim,[x,y+pitchY-.018,glass+.013],[width-.012,.006,.007],.001)
+      for(const col of [-1,0,1]){
+        const cx=x+col*pitchX
+        s.add(new T.PlaneGeometry(pitchX,pitchY),backing,[cx,y+pitchY/2,back],[0,pi,0])
+        s.block(porcelain,[cx,y,glass-.008],[.259,.031,.007],.002)
       }
     }
-    for(const entry of samples.filter(a=>a.x*sign>0)){
-      const {x:cx,y,z,line,v}=entry
-      const subject=catalog[line],model=miniature(line,v,true)
-      model.rotation.y=pi+.19*Math.cos(37*line)
-      model.updateMatrixWorld(true)
-      const bounds=new T.Box3().setFromObject(model,true)
-      const b=bounds.getSize(new T.Vector3()),ctr=bounds.getCenter(new T.Vector3())
-      const f=Math.min(.217/b.y,.231/b.x,.18/b.z)
-      model.scale.setScalar(f)
-      model.position.set(cx-x-ctr.x*f,y+.034-bounds.min.y*f,-ctr.z*f)
-      model.updateMatrixWorld(true)
-      s.cyl('#f7f2ed',[cx,y+.017,z],.107,.034,.108,undefined,24)
-      s.cyl(trimColor,[cx,y+.008,z],.109,.008,.109,undefined,24)
-      s.add(new T.PlaneGeometry(.222,.194),shadow,[cx,y+.035,z],[-pi/2,0,0])
-      s.add(new T.PlaneGeometry(.328,.048),printed(draw(596,86,c=>{
-        c.fillStyle='#fffdfa';c.fillRect(0,0,596,86)
-        chars(c,subject.headline,209,45,44,382,inkBlue)
-        chars(c,'¥'+subject.price,506,45,49,138,'#bd3d28')
-      })),[cx,y+.018,3.619],[0,pi,0])
-      model.traverse(mesh=>{
-        if(!(mesh instanceof T.Mesh))return
-        const mat:T.MeshStandardMaterial=mesh.material
-        const geo:T.BufferGeometry=mesh.geometry.clone().applyMatrix4(mesh.matrixWorld)
-        if(mat.map){
-          const label=mat.clone()
-          if(!mat.map.userData.shared){
-            label.map=mat.map.clone();label.map.needsUpdate=true
-          }
-          label.onBeforeCompile=mat.onBeforeCompile
-          label.customProgramCacheKey=mat.customProgramCacheKey
-          caseGroup.add(new T.Mesh(geo,label));return
-        }
-        const pos=geo.getAttribute('position'),col=geo.getAttribute('color')
-        const colors=new Float32Array(pos.count*3)
-        for(let i=0;i<pos.count;i++){
-          const tint=.85+.19*Math.min(1,(pos.getY(i)-y)/.17)
-          colors[3*i]=mat.color.r*tint*(col?.getX(i)??1)
-          colors[3*i+1]=mat.color.g*tint*(col?.getY(i)??1)
-          colors[3*i+2]=mat.color.b*tint*(col?.getZ(i)??1)
-        }
-        geo.setAttribute('color',new T.BufferAttribute(colors,3))
-        geo.deleteAttribute('uv')
-        batches[mat.transparent?1:0].push(geo)
-      })
-      dispose(model)
+    for(const col of [-1,0,1]){
+      s.add(new T.PlaneGeometry(pitchX-.002,top-base),panel,[x+col*pitchX,mid,glass],[0,pi,0])
+      if(col){
+        s.block(lip,[x+col*pitchX/2,mid,glass],[.005,top-base,.005],0)
+        s.block(metal,[x+col*pitchX/2,mid,glass-.01],[.006,.083,.012],.002)
+      }
     }
-    batches.forEach((group,k)=>{
-      if(!group.length)return
-      const resin=coat('#ffffff',k?.16:.382,.057,k?.352:1)
-      resin.vertexColors=true
-      caseGroup.add(new T.Mesh(mergeGeometries(group,false),resin))
-      group.forEach(g=>g.dispose())
-    })
   }
+  for(const {x,y,toys} of samples){
+    for(const upper of [false,true]){
+      const tier=toys.filter(t=>t.upper===upper)
+      if(!tier.length)continue
+      const first=tier[0],length=tier.length===2?.198:.271
+      const h=first.y-y,d=toys.length===4&&!upper?.085:.071
+      // Frosted acrylic steps. Their front edges must not hide the tiny feet.
+      s.block(porcelain,[x,first.y-.004,first.z],[length,.008,d],.002)
+      s.block(lip,[x,first.y-.009,first.z],[length,.003,d+.002],.001)
+      for(const side of [-1,1]){
+        s.block(lip,[x+side*(length/2-.008),y+(h-.009)/2,first.z],[.005,h-.009,d-.003],.001)
+      }
+      for(const toy of tier){
+        const size=Math.min(.077,toy.length*1.37)
+        s.add(new T.PlaneGeometry(size,size*.78),shadow,[toy.x,toy.y+.00022,toy.z],[-pi/2,0,0])
+        if(toy.length>.1)s.cyl(lip,[toy.x,toy.y+.01,toy.z],.012,.02,.014,undefined,16)
+      }
+    }
+  }
+  nameplates(s)
+  return shelfToys(scene)
 }

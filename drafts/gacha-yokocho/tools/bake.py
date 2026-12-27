@@ -56,7 +56,7 @@ save(light,'face-light.png')
 
 # The throw of the ceiling strips and the shadow of the plinths on the aisle.
 plan=json.loads(subprocess.check_output(['node','--input-type=module','-e',
-  'import {racks,fixtures,obstacles} from "./src/layout.ts";console.log(JSON.stringify({racks,fixtures,obstacles}))'],cwd=root))
+  'import {racks,fixtures,obstacles} from "./src/layout.ts";import {changer} from "./src/change.ts";console.log(JSON.stringify({racks,fixtures,obstacles,changer}))'],cwd=root))
 vertices=[];faces=[]
 def block(x,z,w,d,y,h):
     n=len(vertices)
@@ -68,11 +68,21 @@ for f in plan['racks']:
     for w,d,back,y,h in [(.281,.438,.193,.082,1.799),(.236,.35,.136,0,.082),(.148,.153,-.018,0,.059)]:
         block(f['x']-dx*back,f['z']-dz*back,*((w,d) if abs(dx)<.5 else (d,w)),y,h)
 for f in plan['fixtures']:
-    block(f['x'],f['z']-.249*math.cos(f['yaw']),.794,.479,0,1.696)
+    if f['kind']=='exchange':
+        c=plan['changer']
+        back=f['z']-c['depth']*.5*math.cos(f['yaw'])
+        block(f['x'],back,*c['footprint'],0,c['base'])
+        block(f['x'],back,c['width'],c['depth'],c['base'],c['height']-c['base'])
+        if f['z']<0:block(f['x'],f['z']-.464,.854,.168,0,1.88)
+    else:
+        block(f['x'],f['z']-.249*math.cos(f['yaw']),.794,.479,0,1.696)
 for f in plan['obstacles']:
     block(f['x'],0,.895,3.79,.044,1.819)
 for side in (-1,1):
-    block(side*1.431,3.944,1.154,.52,0,.94)
+    block(side*1.431,3.805,1.084,.344,0,.113)
+    block(side*1.431,3.787,1.137,.39,.103,.835)
+    block(side*1.431,3.706,1.023,.245,.938,.772)
+    block(side*2.107,4.039,2.94,.215,0,2.34)
     block(side*3.593,4,.96,.483,0,2.59)
     for z in (-3.65,3.65):block(side*3.833,z,.426,.438,0,2.018)
 tree=BVHTree.FromPolygons(vertices,faces)

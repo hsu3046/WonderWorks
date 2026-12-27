@@ -1,17 +1,21 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 import * as T from 'three'
-import { allowed,clamp,distance,local,obstacles,route,samples,spawn,stop,targets,walk,type Point,type Target } from './layout'
+import { allowed,casework,clamp,distance,local,obstacles,route,samples,spawn,stop,targets,walk,type Point,type Target } from './layout'
+import {changer} from './change'
+import type {Specimen} from './shelfToys'
 
 const ease=(t:number)=>t*t*(3-2*t)
 export const slide=(start:number,end:number,v:number)=>ease(clamp((v-start)/(end-start),0,1))
 export const arc=(angle:number)=>Math.atan2(Math.sin(angle),Math.cos(angle))
 const mobile=()=>innerWidth<630
 const walkFov=()=>innerHeight>innerWidth?81:63
-function height(t:Target){return t.kind==='machine'?t.y+.299:t.y}
+function height(t:Target){return t.kind==='machine'?t.y+.299:t.kind==='exchange'?t.y+changer.rise:t.y}
 function view(t:Target){
-  const units=t.kind==='machine'?.82:1.673,wide=t.kind==='machine'?.391:1
+  const cash=t.kind==='exchange'
+  const units=t.kind==='machine'?.82:cash?changer.span:1.673
+  const wide=t.kind==='machine'?.391:cash?changer.width+.073:1
   const span=Math.max(units,wide*innerHeight/innerWidth,Math.min(1.29,620/innerHeight)*units)
-  return 360/Math.PI*Math.atan(span/(t.kind==='machine'?1.26:2))
+  return 360/Math.PI*Math.atan(span/(t.kind==='machine'?1.26:cash?2*changer.distance:2))
 }
 function cut(from:Point,d:Point,r:{x:number,z:number,w:number,d:number}){
   const tx=(r.x-from.x)/(d.x||1e-7),tz=(r.z-from.z)/(d.z||1e-7)
@@ -33,9 +37,24 @@ export class Tour {
   private bob=0
   private elapsed=0
   private cast=new T.Raycaster()
+  private specimens:Specimen[]
+  private contact=new T.Vector3()
   camera:T.PerspectiveCamera
-  constructor(cam:T.PerspectiveCamera){
+  constructor(cam:T.PerspectiveCamera,specimens:Specimen[]){
     this.camera=cam
+    this.specimens=specimens
+    // Deep links open the same walkable shop. No saved position, wallet or
+    // draw state is overwritten. A pending draw still takes precedence.
+    const view=new URLSearchParams(location.search).get('view')
+    if(view==='entrance'||view==='street'){
+      this.eye={...spawn,x:0,z:view==='street'?2.92:1.31,yaw:Math.PI}
+      this.pitch=view==='street'?-.025:0
+    }else if(view==='collection'||view==='pickup'){
+      const x=casework.center*(view==='collection'?1:-1)
+      const dist=Math.max(.87,.568/(cam.aspect*Math.tan(walkFov()*Math.PI/360)))
+      this.eye={...spawn,x,z:Math.max(2.17,casework.glass-dist),yaw:Math.PI}
+      this.pitch=-.005
+    }
     this.camera.fov=walkFov();this.apply()
   }
   reset(){this.eye={...spawn};this.pitch=-.091;this.target=null;this.route=[];this.approach=false;this.bob=0;this.camera.fov=walkFov();this.apply()}
@@ -107,7 +126,8 @@ export class Tour {
     const mf=start.fov+(midFov-start.fov)*a
     c.fov=mf+(finalFov-mf)*f
     this.eye.y=mid+((dest?height(dest):spawn.y)-mid)*f
-    this.pitch=start.pitch+((dest?0:-.164)-start.pitch)*u
+    const finalPitch=dest?.kind==='exchange'?-Math.atan(changer.rise/changer.distance):dest?0:-.164
+    this.pitch=start.pitch+(finalPitch-start.pitch)*u
     this.eye.yaw=start.yaw+arc(lastYaw-start.yaw)*u
     this.apply()
     if(t<1)return true
@@ -139,18 +159,32 @@ export class Tour {
       const lambda=((t.x-o.x)*a+(t.z-o.z)*b+.016)/approach
       if(lambda<0||lambda>=limit||lambda>nearest+.05)continue
       const y=o.y+d.y*lambda-t.y
-      if(t.kind==='machine'?y<0||y>.598:y<-1.03||y>.69)continue
+      if(t.kind==='machine'?y<0||y>.598:t.kind==='exchange'?y+t.y<0||y+t.y>changer.height:y<-1.03||y>.69)continue
       const x=(o.x+d.x*lambda-t.x)*b-(o.z+d.z*lambda-t.z)*a
-      if(Math.abs(x)>(t.kind==='machine'?.1425:.412))continue
+      if(Math.abs(x)>(t.kind==='machine'?.1425:t.kind==='exchange'?changer.width/2:.412))continue
       limit=lambda;hit=t
     }
     const t=-o.y/d.y,floor={x:o.x+d.x*t,z:o.z+d.z*t}
     const point=t>0&&t<nearest&&allowed(floor)?floor:null
-    // Intersect the glass before looking up the displayed miniature.
-    const glass=(3.604-o.z)/d.z
-    const sample=glass>0&&glass<nearest&&glass<limit?samples.find(s=>
-      Math.abs(o.x+d.x*glass-s.x)<.177&&Math.abs(o.y+d.y*glass-s.y-.156)<.162):undefined
-    return {target:hit,point,sample:sample?.line}
+    const glass=(casework.glass-o.z)/d.z
+    let sample:number|undefined
+    if(glass>0&&glass<nearest&&glass<limit){
+      const x=o.x+d.x*glass,y=o.y+d.y*glass
+      const bay=samples.find(s=>Math.abs(x-s.x)<=casework.pitchX/2&&y>=s.y-.017&&y<s.y+casework.pitchY-.017)
+      if(bay){
+        // A small visitor target still has the full bay and nameplate for
+        // touch. At a grazing angle a real figure can project into the next bay.
+        sample=bay.line
+        if(y>bay.y+.017){
+          let first=Infinity
+          for(const {box,line} of this.specimens){
+            const q=ray.ray.intersectBox(box,this.contact)
+            if(q&&q.z<first){first=q.z;sample=line}
+          }
+        }
+      }
+    }
+    return {target:sample===undefined?hit:null,point,sample}
   }
   guided(){
     return this.pick(innerWidth/2,innerHeight/2).target??

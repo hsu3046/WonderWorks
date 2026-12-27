@@ -22,12 +22,14 @@ export async function build(canvas:HTMLCanvasElement,shop:Shop){
   const sun=new T.DirectionalLight(0xfff9ee,.54);sun.position.set(2,5,1)
   const rim=new T.DirectionalLight(0xe9f7ff,.348);rim.position.set(-2,1,-3)
   scene.add(sky,sun,rim)
-  const [ground,forest,seasons,cabinets]=await Promise.all([
+  const [ground,forest,seasons,cabinets,bakery,neighbors,reflection,veneer,paper]=await Promise.all([
     artwork('aisle-light.png'),artwork('mural.webp'),artwork('seasons.webp'),banks(scene),
+    artwork('komugido.webp'),artwork('arcade.webp'),artwork('glass.webp'),
+    artwork('mizunara.webp'),artwork('sen-en.webp'),
     // A missing optional sculpt must not disable the machine, album or the other prizes.
     loadKitten().catch(error=>console.warn('Using the local kitten sculpt.',error))
   ])
-  const floor=room(scene,renderer,ground,forest,seasons)
+  const {floor,specimens}=room(scene,renderer,ground,forest,seasons,veneer,cabinets.art,{bakery,neighbors,reflection})
   function resize(ratio=1){
     const w=innerWidth,h=innerHeight
     renderer.setPixelRatio(Math.min(2,window.devicePixelRatio,Math.sqrt(2780000/(w*h)))*ratio)
@@ -37,6 +39,6 @@ export async function build(canvas:HTMLCanvasElement,shop:Shop){
   resize()
   cabinets.update(camera,shop,0,0)
   await warm(renderer,scene,camera)
-  return {renderer,scene,camera,env,resize,floor,cabinets}
+  return {renderer,scene,camera,env,resize,floor,cabinets,specimens,paper}
 }
 export type Stage=Awaited<ReturnType<typeof build>>

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
+import {feed} from './change'
 import {createSound} from '../runtime/sound'
 import {filePath} from './graphics'
 export type Cue='quiz'|'right'|'wrong'|'step'|'stop'|'load'|'coin'|'ratchet'|'handle'|'return'|'landing'|'snap'|'change'|'recycle'|'take'
@@ -45,7 +46,12 @@ export function foley(button:HTMLButtonElement){
       if(hit('handle'))gear({level:.445,speed:.96+Math.random()*.095,echo:.08})
       if(hit('return')||hit('change')){
         impact(341,.17)
-        const delay=hit('return')?.069:.5
+        if(hit('change')){
+          m.burst({hz:1170,to:618,length:.31,level:.073,delay:.173,q:.79})
+          m.strike({wave:'triangle',hz:245,to:139,length:.397,level:.055,delay:feed.draw})
+          m.burst({hz:810,to:425,length:.404,level:.104,delay:feed.draw})
+        }
+        const delay=hit('return')?.069:feed.release+.088
         if(!change({level:.68,delay,echo:.13}))impact(1434,.265,delay)
         coin({level:.208,speed:1.45,delay:delay+.185})
       }

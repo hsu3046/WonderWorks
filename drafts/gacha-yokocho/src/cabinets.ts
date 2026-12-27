@@ -242,7 +242,7 @@ export async function banks(scene:T.Scene){
     balls.commit(shop)
     for(const b of batches)b.commit(b===posters?offsets:undefined)
   }
-  return {update}
+  return {update,art}
 }
 function deckLight(m:Machine){
   // Floor bounce falls off towards the lower deck. The ceiling tracks are 2.24 m apart.

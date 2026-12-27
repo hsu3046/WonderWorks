@@ -50,7 +50,9 @@ export function sheets(shop:Shop,actions:SheetCallbacks){
   }
   function hide(){modal.close();actions.sync()}
   btn('close').onclick=hide
-  modal.addEventListener('close',actions.sync)
+  // A queued close event can arrive *during* the next shelf tap. Resume once,
+  // synchronously, for both the button and the native Escape/back request.
+  modal.addEventListener('cancel',event=>{event.preventDefault();hide()})
   modal.onclick=e=>{
     if(e.target!==modal)return
     const r=modal.getBoundingClientRect()

@@ -18,6 +18,8 @@ npm run dev -- --port 4226 --strictPort
 
 서버가 실행 중이면 [로컬 매장](http://127.0.0.1:4226/)을 엽니다. Wonderworks 저장소에서 작업한다면 drafts/gacha-yokocho가 작업 디렉터리입니다. 저장소의 runtime 심볼릭 링크에 해당하는 네 개의 소스 파일이 ZIP에는 실물로 들어 있습니다.
 
+출입문과 진열장 유리의 정적 반사 이미지는 실내 배치나 재질이 바뀌었을 때 개발 서버를 켜 두고 `node tools/visit.mjs --glass`로 갱신합니다.
+
 빌드와 단일 파일 생성은 다음과 같습니다.
 
 ```sh
@@ -71,6 +73,8 @@ node tools/test-drive.mjs --touch
 node tools/controls.mjs
 node tools/alignment.mjs
 node tools/exhibits.mjs
+node tools/shopfront.mjs
+node tools/exchange.mjs
 node tools/toys.mjs
 node tools/collection.mjs
 node tools/fallback.mjs
@@ -78,6 +82,8 @@ node tools/benchmark.mjs final
 node tools/test-cats.mjs Nekobin.html
 node tools/cat-draw.mjs
 ```
+
+exhibits는 개발 서버에서 실제 모형 91점의 위치, 크기와 간섭도 검사합니다. shopfront는 진열칸과 입구, exchange는 지폐의 양면과 반복 투입, 잠금과 동전 배출을 확인합니다.
 
 다음 두 검사는 개발 서버의 tools/visit.html을 사용합니다. 첫 번째는 2.1m 경계와 재고 변경을, 두 번째는 동일한 경로에서 전송한 그래픽 버퍼와 삼각형 수를 계측합니다.
 
