@@ -18,6 +18,11 @@ export interface Rect {
 export const END = 23.9,
   WALL = 2.5,
   BEHIND = 2.7;
+// The sill projects farther into the corridor than either the masonry or the frame.
+export const sill = { x: -2.51, width: 0.41, thickness: 0.12, tilt: -0.05 } as const;
+const inside = sill.x + (sill.width * Math.cos(sill.tilt) + sill.thickness * Math.abs(Math.sin(sill.tilt))) / 2;
+// Leave room for the widest arm swing on the move and the skin outside the falling body's joints.
+export const WINDOW_SIDE = { player: inside + 0.28, walking: inside + 0.81, falling: inside + 0.08 } as const;
 export const DOOR = { half: 0.65, height: 2.6 },
   GATE = { half: 1.45, height: 2.95 };
 /** The middle of each doorway along the corridor. */
@@ -57,7 +62,7 @@ export const panels = solid.slice(0, doors.length + 1);
 const clamp = (v: number, low: number, high: number) => Math.min(high, Math.max(low, v));
 /** Half a pair of shoulders: how close to a wall somebody can stand. */
 const BODY = 0.3;
-const corridor: Rect = { x0: -2.13, x1: 2.13, z0: -22.6, z1: 22.6 };
+const corridor: Rect = { x0: WINDOW_SIDE.walking, x1: 2.13, z0: -22.6, z1: 22.6 };
 /** Behind a gate and in a room there is only the floor that the furniture leaves free. */
 const spaces: Rect[] = [
   ...[-1, 1].flatMap((end) => {
@@ -112,11 +117,9 @@ export function wayOut({ x, z }: Spot): Spot | undefined {
     : { x: 1.8, z: clamp(z, door - 0.3, door + 0.3) };
 }
 
-/** Whether somebody in the corridor can see any part of a body that stands at `p`. */
-export function visible(eye: Spot, p: Spot): boolean {
-  const past = (wall: number, from: number, to: number) => (wall - from) / (to - from),
-    // Half a body, and a little more where it is seen past the edge of a wall.
-    shoulder = 0.55;
+/** Allow for a shoulder peeking round the corner. A strike needs a clear path through the doorway. */
+export function visible(eye: Spot, p: Spot, shoulder = 0.55): boolean {
+  const past = (wall: number, from: number, to: number) => (wall - from) / (to - from);
   if (Math.abs(p.z) > END) {
     const t = past(Math.sign(p.z) * (END + 0.1), eye.z, p.z);
     return Math.abs(eye.x + (p.x - eye.x) * t) < GATE.half + shoulder;
@@ -127,21 +130,21 @@ export function visible(eye: Spot, p: Spot): boolean {
 }
 
 /** A place in the hall behind a gate, or in a room, that nobody in the corridor sees from `eye`. */
-export function hidden(eye: Spot, from: { end: number } | { door: number }, rng: () => number): Spot {
+export function hidden(eye: Spot, from: { end: number; side?: number } | { door: number }, rng: () => number): Spot {
   let p: Spot = { x: 0, z: 0 };
   for (let i = 0; i < 24; i++) {
-    if ('end' in from) p = { x: (rng() < 0.5 ? -1 : 1) * (2.4 + 2.2 * rng()), z: from.end * (24.9 + 1.8 * rng()) };
-    else {
+    if ('end' in from) {
+      const side = from.side ?? (rng() < 0.5 ? -1 : 1);
+      p = { x: side * (2.4 + 2.2 * rng()), z: from.end * (24.9 + 1.8 * rng()) };
+    } else {
       const { z0, z1 } = roomAt(from.door);
       p = { x: 3.1 + 1.5 * rng(), z: z0 + BODY + rng() * (z1 - z0 - 2 * BODY) };
     }
-    if (!visible(eye, p)) return p;
+    // The near corner can be closer than its doorway, especially along the room wall.
+    if (!visible(eye, p) && Math.hypot(p.x - eye.x, p.z - eye.z) >= CLOSE) return p;
   }
-  // The corner beside the doorway, on the side of whoever looks in.
-  if ('door' in from) {
-    const { z0, z1 } = roomAt(from.door);
-    return { x: 3.05, z: eye.z < from.door ? z0 + BODY : z1 - BODY };
-  }
+  // Against the foot of the bed, still screened by the wall even from the window side.
+  if ('door' in from) return { x: 4.5, z: from.door };
   return { x: Math.sign(p.x) * 5.8, z: from.end * 24.9 };
 }
 
@@ -155,7 +158,10 @@ export function gateFor(eye: Spot & { angle: number }): number {
   return away(facing) > 30 && away(-facing) > CLOSE ? -facing : facing;
 }
 /** The rooms that somebody can come out of without standing right beside the player. */
-export const roomsFor = (eye: Spot): number[] => {
-  const fair = doors.filter((door) => Math.abs(door - eye.z) > CLOSE && Math.abs(door - eye.z) < 15);
-  return fair.length ? fair : doors.filter((door) => Math.abs(door - eye.z) > CLOSE);
+export const roomsFor = (eye: Spot, needed = 1): number[] => {
+  const away = (door: number) => Math.abs(door - eye.z),
+    safe = doors.filter((door) => away(door) > CLOSE),
+    near = safe.filter((door) => away(door) < 15);
+  // At either end of the ward a large group may need the next room beyond 15 m.
+  return near.length >= needed ? near : safe.sort((a, b) => away(a) - away(b)).slice(0, needed);
 };

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { cover, dragGain, FIELD, field, firstHit, friction, stride, ZOOM } from './aim.ts';
+import { cover, dragGain, FIELD, field, firstHit, friction, movementScale, PACE, SPRINT, stride, ZOOM } from './aim.ts';
 
 const eye = { x: 0, z: 0, angle: 0, pitch: 0, height: 1.5 },
   at = (x, z, top = 1.75) => ({ x, z, top });
@@ -45,12 +45,24 @@ test('a slow drag keeps the picture under the finger and a quick one turns furth
 });
 test('a walk starts softly, stops within a hand’s breadth more and never overshoots', () => {
   let speed = 0, way = 0;
-  for (let i = 0; i < 60; i++) { speed = stride(speed, 3.5, 1 / 60); assert.ok(speed <= 3.5); }
-  assert.ok(speed > 3.49);
+  for (let i = 0; i < 60; i++) { speed = stride(speed, PACE, 1 / 60); assert.ok(speed <= PACE); }
+  assert.ok(speed > PACE - 0.01);
   for (let i = 0; i < 60; i++) { speed = stride(speed, 0, 1 / 60); assert.ok(speed >= 0); way += speed / 60; }
   assert.equal(speed, 0);
   assert.ok(way < 0.16, `${way} m`);
-  assert.equal(stride(2, 3.5, 0), 2, 'a paused game does not move');
+  assert.equal(stride(2, PACE, 0), 2, 'a paused game does not move');
+});
+test('walking and running have the same cap with two keys or a diagonal thumb drag', () => {
+  assert.equal(PACE, 3.1);
+  assert.equal(SPRINT, 5.2);
+  for (const fast of [false, true]) {
+    const cap = fast ? SPRINT : PACE;
+    for (const [x, z] of [[0, -1], [1, 1], [-1, 0.9], [2, -2], [0.5, 0.3], [0, 0]]) {
+      const speed = Math.hypot(x, z) * movementScale(x, z, fast, 0);
+      assert.ok(Math.abs(speed - Math.min(1, Math.hypot(x, z)) * cap) < 1e-10);
+    }
+  }
+  assert.ok(Math.abs(movementScale(1, 0, false, 1) - PACE * 0.6) < 1e-10);
 });
 test('the sights bring everything nearer by the same factor in the whole picture', () => {
   const size = (degrees) => 1 / Math.tan((degrees * Math.PI) / 360);

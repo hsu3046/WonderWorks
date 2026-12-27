@@ -1,17 +1,43 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
-import { keepInside } from './ward.ts';
+import { keepInside, visible, wayOut } from './ward.ts';
 
-interface Position {
+export interface Position {
   x: number;
   z: number;
 }
 
-export const spacing = 0.72;
-const personalSpace = 0.67;
+// A lunging arm and the neighbour's chest need more room than two pairs of feet.
+export const spacing = 1.18;
+const personalSpace = 0.82;
+
+/** The hands can still reach a little past the point where the feet stop, even in a jostling crowd. */
+export function inReach(p: Position, player: Position, distance = Math.hypot(p.x - player.x, p.z - player.z)) {
+  return distance <= personalSpace + 0.12 && visible(player, p, 0);
+}
+
+/** Clear the doorway, fan out across the hall and close the last few metres on the player. */
+export function pursue(p: Position, player: Position, speed: number, lane: number, seconds: number) {
+  const distance = Math.hypot(p.x - player.x, p.z - player.z),
+    way = wayOut(p),
+    ahead = player.z - p.z,
+    spread = Math.min(1, Math.max(0, (Math.abs(ahead) - 2) / 3)),
+    // Steer towards a spot a few metres ahead so even distant figures clear one another.
+    dx = way ? way.x - p.x : (player.x - p.x) * (1 - spread) + (lane - p.x) * spread,
+    dz = way ? way.z - p.z : Math.max(-3.2, Math.min(3.2, ahead)),
+    // Hurry through the doorway and over long distances.
+    stride = speed * (way ? 1.6 : 1 + 0.9 * Math.min(1, Math.max(0, (distance - 15) / 8))),
+    attacking = inReach(p, player, distance);
+  if (distance > personalSpace + 0.02 || !attacking) {
+    const step = (seconds * stride) / Math.hypot(dx, dz);
+    p.x += dx * step;
+    p.z += dz * step;
+  }
+  return { stride, attacking, angle: Math.atan2(dx, dz) };
+}
 
 // Project overlapping footprints apart on the floor of the ward. Recheck the
 // neighbours after each pass, as one correction can move a third actor.
-export function separateCrowd(bodies: Position[], players: Position[], passes = 10) {
+export function separateCrowd(bodies: Position[], obstacles: Position[], passes = 28) {
   for (let pass = 0; pass < passes; pass++) {
     let moved = false;
     for (let i = 0; i < bodies.length; i++) {
@@ -36,13 +62,13 @@ export function separateCrowd(bodies: Position[], players: Position[], passes = 
       }
     }
     for (const a of bodies) {
-      for (const player of players) {
-        const x = a.x - player.x,
-          z = a.z - player.z;
+      for (const obstacle of obstacles) {
+        const x = a.x - obstacle.x,
+          z = a.z - obstacle.z;
         if (x * x + z * z >= (personalSpace - 0.0001) ** 2) continue;
         const d = Math.hypot(x, z);
-        a.x = player.x + (d ? x / d : 0) * personalSpace;
-        a.z = player.z + (d ? z / d : 1) * personalSpace;
+        a.x = obstacle.x + (d ? x / d : 0) * personalSpace;
+        a.z = obstacle.z + (d ? z / d : 1) * personalSpace;
         moved = true;
       }
       if (keepInside(a)) moved = true;

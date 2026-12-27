@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { CLOSE, doors, gateFor, hidden, keepInside, roomsFor, solid, visible, wayOut } from './ward.ts';
+import { CLOSE, doors, gateFor, hidden, keepInside, roomsFor, sill, solid, visible, wayOut, WINDOW_SIDE } from './ward.ts';
 
 let seed = 7;
 const rng = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
@@ -19,10 +19,20 @@ const starts = (eye) => [
 test('nobody starts where the player can see it', () => {
   for (const eye of eyes) for (const from of starts(eye)) for (let i = 0; i < 6; i++) {
     const p = hidden(eye, from, rng);
+    assert.ok(Math.hypot(p.x - eye.x, p.z - eye.z) >= CLOSE);
     assert.ok(!visible(eye, p), `${JSON.stringify(from)} seen from ${eye.x} ${eye.z}`);
     // Both shoulders and the middle are behind a wall.
     for (const s of [-0.25, 0, 0.25]) assert.ok(crosses(eye, { x: p.x + s, z: p.z }) && crosses(eye, { x: p.x, z: p.z + s }));
     assert.ok(!blocked(p, 0.2), 'and it does not stand in one');
+  }
+});
+test('even a run of unlucky rolls leaves room to react beside the nearest allowed doorway', () => {
+  const door = doors[5];
+  for (const x of [-2.22, 2.22]) for (const side of [-1, 1]) {
+    const eye = { x, z: door + side * (CLOSE + 0.01) };
+    const p = hidden(eye, { door }, () => side > 0 ? 0.999 : 0);
+    assert.ok(!visible(eye, p) && !keepInside({ ...p }));
+    assert.ok(Math.hypot(p.x - eye.x, p.z - eye.z) >= CLOSE);
   }
 });
 test('everybody finds the way into the corridor without walking through a wall', () => {
@@ -52,6 +62,18 @@ test('whoever is pushed into a wall comes back out on the same side', () => {
     assert.ok(Math.hypot(p.x - goal.x, p.z - goal.z) < 1e-9, JSON.stringify(p));
     assert.equal(keepInside(p), false);
   }
+});
+test('the windows stop the widest measured arm swing and a falling body before the lip of the sill', () => {
+  const lip = sill.x + (sill.width * Math.cos(sill.tilt) + sill.thickness * Math.abs(Math.sin(sill.tilt))) / 2;
+  for (let z = -22.5; z <= 22.5; z += 0.25) {
+    const p = { x: -2.15, z };
+    assert.ok(keepInside(p));
+    assert.ok(p.x - 0.78 > lip && p.z === z);
+    assert.ok(!keepInside(p));
+  }
+  assert.ok(WINDOW_SIDE.falling - 0.06 > lip);
+  assert.ok(WINDOW_SIDE.walking - WINDOW_SIDE.player < 0.82);
+  assert.equal(keepInside({ x: -4, z: 26 }), false, 'the hall behind a gate has no sill');
 });
 test('a line of sight ends at a wall and goes through a doorway', () => {
   const door = doors[5];

@@ -2,6 +2,8 @@
 import { btn } from '../shared/studio';
 import { recording } from '../../shared/runtime/sound';
 import { studyHidden } from '../shared/reference';
+import { splitActions, type Action } from './actions';
+import { LANDING } from './vitals';
 import { corridorEcho, foley, type Handled, type Sample, type Struck } from './foley';
 
 /** What the sound follows. */
@@ -24,6 +26,7 @@ export interface Groan {
 
 /** Real sounds, and how loud each is played. The first three take the place of the ones that `foley.ts` makes. */
 type Recorded = 'shot' | 'shell' | 'glass' | 'groan';
+type Cue = Sample | 'groan' | Action;
 export const recordings: Record<Recorded, { files: string[]; level: number }> = {
   shot: { files: [new URL('./sounds/shot.m4a', import.meta.url).href], level: 1.25 },
   shell: { files: [new URL('./sounds/shell.m4a', import.meta.url).href], level: 2.2 },
@@ -63,15 +66,19 @@ export function mixingDesk(ctx: BaseAudioContext, takes: ReturnType<typeof foley
   lid.curve = curve;
   lid.connect(out);
   const headroom = gain(0.5, lid);
-  const limiter = ctx.createDynamicsCompressor();
-  limiter.threshold.value = -11;
-  limiter.knee.value = 8;
-  limiter.ratio.value = 12;
-  limiter.attack.value = 0.005;
-  limiter.release.value = 0.14;
-  const level = gain(0.62, headroom);
-  limiter.connect(level);
-  const effects = gain(1, limiter);
+  // A shot must not push down the player's own hit or final breath. Both paths share the output ceiling.
+  function channel(level: number) {
+    const limiter = ctx.createDynamicsCompressor();
+    limiter.threshold.value = -11;
+    limiter.knee.value = 8;
+    limiter.ratio.value = 12;
+    limiter.attack.value = 0.005;
+    limiter.release.value = 0.14;
+    limiter.connect(gain(level, headroom));
+    return limiter;
+  }
+  const effects = channel(0.62),
+    injury = channel(1.12);
 
   const room = ctx.createConvolver(),
     echo = corridorEcho(ctx.sampleRate),
@@ -90,31 +97,40 @@ export function mixingDesk(ctx: BaseAudioContext, takes: ReturnType<typeof foley
   const duck = gain(1, headroom),
     music = gain(1, duck);
 
-  const buffers = { groan: [] as AudioBuffer[] } as Record<Sample | 'groan', AudioBuffer[]>,
-    loud: Partial<Record<Sample | 'groan', number>> = {};
+  const originals = {} as Record<Sample, AudioBuffer[]>,
+    loud: Partial<Record<Cue, number>> = {};
   for (const name of Object.keys(takes) as Sample[])
-    buffers[name] = takes[name].map((data) => {
+    originals[name] = takes[name].map((data) => {
       const buffer = ctx.createBuffer(1, data.length, 48000);
       buffer.copyToChannel(data, 0);
       return buffer;
     });
+  const buffers: Record<Cue, AudioBuffer[]> = {
+    ...originals, groan: [], step: [], hurt: [], attack: [], expire: [], death: [], cycle: [], blow: [], snap: [],
+  };
   /** From now on these recordings are heard instead. */
   function use(name: Recorded, recorded: AudioBuffer[], level: number) {
     buffers[name] = recorded;
     loud[name] = level;
   }
-  const last: Partial<Record<Sample | 'groan', number>> = {};
+  function actions(reel: AudioBuffer) {
+    // Install the whole set at once. A bad download leaves the original foley intact.
+    Object.assign(buffers, splitActions(ctx, reel));
+    Object.assign(loud, { out: 1.5, in: 2, pull: 1.35, slide: 2, empty: 1.12, clatter: 1.75, pocket: 1.1 });
+  }
+  const last: Partial<Record<Cue, number>> = {};
   /** Any take but the one that played last. */
-  function pick(name: Sample | 'groan'): AudioBuffer {
+  function pick(name: Cue): AudioBuffer {
     const all = buffers[name],
-      before = last[name] ?? 0,
-      next = (before + 1 + Math.floor(Math.random() * (all.length - 1))) % all.length;
+      before = last[name],
+      next = before === undefined ? Math.floor(Math.random() * all.length) : (before + 1 + Math.floor(Math.random() * (all.length - 1))) % all.length;
     last[name] = next;
     return all[next]!;
   }
   interface Voice {
     at: number;
     level: number;
+    bus?: AudioNode;
     /** How much of it reaches the room. */
     wet: number;
     pan?: number;
@@ -124,7 +140,20 @@ export function mixingDesk(ctx: BaseAudioContext, takes: ReturnType<typeof foley
     /** Seconds into the recording. */
     from?: number;
   }
-  function play(buffer: AudioBuffer, { at, level, wet, pan = 0, dull, speed = 1, from = 0 }: Voice) {
+  const playing = new Map<AudioBufferSourceNode, GainNode>();
+  /** End scheduled echoes and close sounds too. A quick restart can interrupt the last breath. */
+  function clear() {
+    const at = ctx.currentTime;
+    for (const [source, volume] of playing) {
+      volume.gain.cancelScheduledValues(at);
+      volume.gain.setTargetAtTime(0, at, 0.006);
+      source.stop(at + 0.035);
+    }
+    playing.clear();
+    duck.gain.cancelScheduledValues(at);
+    duck.gain.setTargetAtTime(1, at, 0.025);
+  }
+  function play(buffer: AudioBuffer, { at, level, wet, pan = 0, dull, speed = 1, from = 0, bus = effects }: Voice) {
     const source = ctx.createBufferSource(),
       volume = ctx.createGain(),
       side = ctx.createStereoPanner(),
@@ -142,9 +171,11 @@ export function mixingDesk(ctx: BaseAudioContext, takes: ReturnType<typeof foley
       source.connect(filter).connect(volume);
     } else source.connect(volume);
     volume.connect(side);
-    side.connect(effects);
+    side.connect(bus);
     side.connect(send);
+    playing.set(source, volume);
     source.onended = () => {
+      playing.delete(source);
       side.disconnect();
       send.disconnect();
     };
@@ -152,12 +183,21 @@ export function mixingDesk(ctx: BaseAudioContext, takes: ReturnType<typeof foley
     return { source, volume, side, filter };
   }
   const some = (spread: number) => 1 + (Math.random() * 2 - 1) * spread;
+  function duckMusic(at: number, level: number, hold: number, recover = 0.24) {
+    duck.gain.cancelScheduledValues(at);
+    duck.gain.setTargetAtTime(level, at, 0.012);
+    duck.gain.setTargetAtTime(1, at + hold, recover);
+  }
 
   function shot(at: number, z: number, angle: number) {
     const buffer = pick('shot'),
       speed = some(0.035),
       level = some(0.07) * (loud.shot ?? 1);
     play(buffer, { at, level: 1.15 * level, wet: 0.21, pan: 0.06, speed });
+    // Only the report echoes down the hall. The cycling slide is close to the ear.
+    if (buffers.cycle.length) {
+      play(pick('cycle'), { at: at + 0.018, level: 0.45 * some(0.1), wet: 0.04, pan: 0.16, speed: some(0.035) });
+    }
     // The two ends of the corridor answer late, and once more after the sound has gone the whole way.
     for (const end of [-1, 1])
       for (const again of [0, 1]) {
@@ -172,32 +212,57 @@ export function mixingDesk(ctx: BaseAudioContext, takes: ReturnType<typeof foley
         });
       }
     play(pick('shell'), { at: at + 0.46 + Math.random() * 0.12, level: 0.085 * some(0.3) * (loud.shell ?? 1), wet: 0.1, pan: 0.42 + Math.random() * 0.3, speed: some(0.06) });
-    duck.gain.cancelScheduledValues(at);
-    duck.gain.setTargetAtTime(0.6, at, 0.008);
-    duck.gain.setTargetAtTime(1, at + 0.11, 0.24);
+    duckMusic(at, 0.6, 0.11);
   }
   /** Something that a bullet met, `away` metres ahead. */
-  function hit(kind: Struck, at: number, away: number) {
+  function hit(kind: Struck, at: number, away: number, head = false, bus = effects) {
     const near = 1 / (1 + away / 7);
-    play(pick(kind), {
+    const contact = {
+      bus,
       at: at + away / BULLET + away / SOUND,
-      level: (kind === 'body' ? 0.62 : 0.5) * near * some(0.12) * (loud[kind] ?? 1),
       wet: 0.13 + 0.1 * (1 - near),
       dull: 1800 + 13000 * near * near,
       pan: (Math.random() - 0.5) * 0.2,
       speed: some(0.07),
+    };
+    play(pick(kind), { ...contact, level: (kind === 'body' ? 0.62 : 0.5) * near * some(0.12) * (loud[kind] ?? 1) });
+    if (kind === 'body' && buffers.blow.length) {
+      play(pick(head ? 'snap' : 'blow'), { ...contact, level: (head ? 0.84 : 0.65) * near });
+    }
+  }
+  function fall(at: number, away: number, bus = effects) {
+    const near = 1 / (1 + away / 7);
+    play(pick('fall'), { bus, at: at + away / SOUND, level: 0.62 * near * some(0.12), wet: 0.16, dull: 1500 + 9000 * near, speed: some(0.08) });
+  }
+  function footstep(at: number, foot: number, running: number) {
+    if (!buffers.step.length) return;
+    play(pick('step'), {
+      at, level: (0.4 + 0.21 * running) * some(0.1), wet: 0.12,
+      pan: foot * 0.16, speed: (0.97 + running * 0.11) * some(0.045),
     });
   }
-  function fall(at: number, away: number) {
-    const near = 1 / (1 + away / 7);
-    play(pick('fall'), { at: at + away / SOUND, level: 0.62 * near * some(0.12), wet: 0.16, dull: 1500 + 9000 * near, speed: some(0.08) });
+  /** The attacker has a bearing. The player's own breath stays in the centre. */
+  function wound(at: number, side: number, fatal: boolean) {
+    hit('body', at, 0, false, injury);
+    if (fatal) {
+      duckMusic(at, 0.1, 2.1, 0.65);
+      if (buffers.death.length) play(pick('death'), { bus: injury, at: at + 0.035, level: 1.4, wet: 0.055 });
+      fall(at + LANDING, 0, injury);
+      return;
+    }
+    duckMusic(at, 0.36, 0.36);
+    if (!buffers.hurt.length) return;
+    play(pick('attack'), { bus: injury, at, level: 0.52 * some(0.1), wet: 0.12, pan: side * 0.8, speed: some(0.055) });
+    play(pick('hurt'), { bus: injury, at: at + 0.085, level: 1.08 * some(0.08), wet: 0.05, speed: some(0.03) });
   }
   /** What the hands do, close to the ear, or a magazine that lands `away` metres off. */
   function handle(kind: Handled, at: number, away = 0) {
     const near = 1 / (1 + away / 5);
+    if (kind === 'out') duckMusic(at, 0.61, 0.89);
+    if (kind === 'pull') duckMusic(at, 0.61, 0.2);
     play(pick(kind), {
       at: at + away / SOUND,
-      level: (kind === 'clatter' ? 0.3 : 0.4) * near * some(0.1),
+      level: (kind === 'clatter' ? 0.3 : 0.4) * near * some(0.1) * (loud[kind] ?? 1),
       wet: 0.05 + 0.1 * (1 - near),
       pan: away ? 0 : 0.16,
       speed: some(0.03),
@@ -236,9 +301,14 @@ export function mixingDesk(ctx: BaseAudioContext, takes: ReturnType<typeof foley
   let gasp = 0;
   /** The last breath of somebody who falls. It sinks as the air leaves, just behind the crack of the shot. */
   function cry(at: number, away: number, side: number, pitch: number) {
-    if (!buffers.groan.length) return;
-    gasp = (gasp + 1 + Math.floor(Math.random() * (breaths.length - 1))) % breaths.length;
-    const { take, from, seconds } = breaths[gasp]!,
+    const count = buffers.expire.length + (buffers.groan.length ? breaths.length : 0);
+    if (!count) return;
+    gasp = (gasp + 1 + Math.floor(Math.random() * (count - 1))) % count;
+    if (gasp < buffers.expire.length) {
+      play(buffers.expire[gasp]!, { ...voiced(away, side), at: at + 0.09 + away / SOUND, speed: pitch * some(0.05) });
+      return;
+    }
+    const { take, from, seconds } = breaths[gasp - buffers.expire.length]!,
       sound = voiced(away, side),
       speed = pitch * some(0.05),
       start = at + 0.09 + away / SOUND,
@@ -252,7 +322,7 @@ export function mixingDesk(ctx: BaseAudioContext, takes: ReturnType<typeof foley
     volume.gain.linearRampToValueAtTime(0, end);
     source.stop(end);
   }
-  return { out, music, duck, use, shot, hit, fall, handle, groan, cry };
+  return { out, music, duck, use, actions, clear, shot, hit, fall, footstep, wound, handle, groan, cry };
 }
 
 /**
@@ -265,14 +335,20 @@ export function soundscape(read: () => Situation) {
   const takes = foley();
   let ctx: AudioContext | undefined,
     desk: ReturnType<typeof mixingDesk> | undefined,
-    muted = false;
+    muted = false,
+    paused = false;
   const waiting: ((context: AudioContext, music: GainNode) => void)[] = [];
+  function mix() {
+    if (!ctx || !desk) return;
+    if (muted || paused) desk.clear();
+    desk.out.gain.setTargetAtTime(muted || paused ? 0 : 1, ctx.currentTime, 0.012);
+  }
   const toggle = btn('Sound on', () => {
     muted = !muted;
     toggle.setAttribute('aria-pressed', String(!muted));
     toggle.textContent = muted ? 'Sound off' : 'Sound on';
     if (!muted) unlock();
-    if (ctx && desk) desk.out.gain.setTargetAtTime(muted ? 0 : 1, ctx.currentTime, 0.012);
+    mix();
   });
   toggle.id = 'sound';
   toggle.setAttribute('aria-pressed', String(!muted));
@@ -284,6 +360,9 @@ export function soundscape(read: () => Situation) {
   }
   /** Until they are here, and if they never come, the sounds made in code go on. */
   function load(ctx: AudioContext, desk: ReturnType<typeof mixingDesk>) {
+    void recording(ctx, new URL('./sounds/actions.m4a', import.meta.url).href)
+      .then(desk.actions)
+      .catch((cause: unknown) => console.warn('Using the original action sounds.', cause));
     for (const [name, { files, level }] of Object.entries(recordings) as [Recorded, (typeof recordings)[Recorded]][])
       Promise.all(files.map((file) => recording(ctx, file))).then(
         (recorded) => desk.use(name, recorded, level),
@@ -313,17 +392,24 @@ export function soundscape(read: () => Situation) {
   for (const event of ['visibilitychange', 'study-visibility']) document.addEventListener(event, visibility);
   /** Do this now, if there is something to hear. */
   function now(act: (desk: ReturnType<typeof mixingDesk>, at: number) => void) {
-    if (!muted && ctx && desk) act(desk, ctx.currentTime);
+    if (!muted && !paused && ctx && desk) act(desk, ctx.currentTime);
   }
   return {
     unlock,
+    pause(value: boolean) {
+      paused = value;
+      mix();
+    },
+    reset: () => desk?.clear(),
     get on() {
       return !muted;
     },
     toggle: () => toggle.click(),
     shot: () => now((desk, at) => desk.shot(at, read().z, read().angle)),
-    hit: (kind: Struck, away: number) => now((desk, at) => desk.hit(kind, at, away)),
+    hit: (kind: Struck, away: number, head = false) => now((desk, at) => desk.hit(kind, at, away, head)),
     fall: (away: number) => now((desk, at) => desk.fall(at, away)),
+    footstep: (foot: number, running: number) => now((desk, at) => desk.footstep(at, foot, running)),
+    wound: (side: number, fatal: boolean) => now((desk, at) => desk.wound(at, side, fatal)),
     handle: (kind: Handled, away?: number) => now((desk, at) => desk.handle(kind, at, away)),
     groan: (away: number, side: number, pitch: number) => {
       let voice: Groan | undefined;

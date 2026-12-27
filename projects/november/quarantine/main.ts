@@ -26,16 +26,17 @@ import {
 import { surface, wetFloor } from './ground';
 import { luck, MAGAZINE, rounds, type Moment } from './ammo.ts';
 import { annex } from './annex';
-import { roundsCounter } from './counter';
+import { healthMeter, roundsCounter } from './counter';
+import { SEGMENTS, vitals } from './vitals';
 import { supplies } from './supplies';
 import { crumb, finishes } from './room';
 import { smoothEdges, warm } from '../../shared/runtime/quality';
 import { walkKeys } from '../../shared/runtime/walk-keys';
 import { follow, openMusic } from './music';
 import { surfaces } from './surfaces';
-import { plan } from './waves';
-import { CLOSE, doors, END, gateFor, hidden, roomsFor, visible, wayOut } from './ward.ts';
-import { separateCrowd } from './crowd';
+import { assault, plan } from './waves';
+import { doors, sill, visible, wayOut, WINDOW_SIDE } from './ward.ts';
+import { inReach, pursue, separateCrowd, type Position } from './crowd';
 import { loadCast } from './cast';
 import { infectedCrowd, settledBodies, type Infected } from './infected';
 import { gait, handling, scatter, type Stance } from './handling';
@@ -45,7 +46,7 @@ import { chorus } from './chorus';
 import { soundscape, type Groan } from './sound';
 import type { Struck } from './foley';
 import './game.css';
-import { arrows, cover, dragGain, EYE, FIELD, field, firstHit, friction, MOUSE, PACE, SPRINT, stride, type Target } from './aim';
+import { arrows, cover, dragGain, EYE, FIELD, field, firstHit, friction, MOUSE, movementScale, PACE, SPRINT, stride, type Target } from './aim';
 import { holdMouse } from './mouse';
 import { legend, pauseWindow } from './pause';
 import type { Pose, Sight } from './pose';
@@ -103,8 +104,8 @@ run(async () => {
     box(scene, wall, -2.59, 3.48, z, 0.17, 0.82, 4.11);
     const window = box(scene, daylightPane, -2.75, 2.07, z, 3.52, 2.0, 0.1);
     window.rotation.y = Math.PI / 2;
-    const sill = box(scene, concrete, -2.51, 1.05, z, 0.41, 0.12, 3.75);
-    sill.rotation.z = -0.05;
+    const ledge = box(scene, concrete, sill.x, 1.05, z, sill.width, sill.thickness, 3.75);
+    ledge.rotation.z = sill.tilt;
     for (const edge of [-1, 0, 1]) box(scene, metal, -2.5, 2.08, z + edge * 1.72, 0.12, 2.27, 0.067);
     box(scene, metal, -2.48, 2.08, z, 0.12, 0.065, 3.58);
     box(scene, metal, 0, 3.75, z, 5.32, 0.1, 0.17);
@@ -241,35 +242,31 @@ run(async () => {
     contact = new T.Vector3();
   const enemies = new Map<number, Infected>();
   const falling = new Set<Infected>();
-  function creature(id: number, x: number, z: number, pace = 1) {
-    const one = crowd.create(id, x, z);
-    one.hp = rules.hits;
-    one.speed = rules.speed * pace;
-    const { x: toX, z: toZ } = wayOut({ x, z }) ?? self;
-    one.model.rotation.y = Math.atan2(toX - x, toZ - z);
-    enemies.set(id, one);
-  }
-  /** Who is still to come in this wave: after how many seconds, and from which gate or some room. */
-  let expected: { wait: number; end: number | undefined; pace: number }[] = [];
-  /** They start behind a wall and walk into sight. */
+  // A fresh sequence on each visit, independent of the corridor, the player's shots and the loot.
+  const arrivals = random(Math.random() * 0x100000000);
   function letIn(seconds: number) {
-    const due = expected.filter((one) => (one.wait -= seconds) <= 0);
-    if (!due.length) return;
-    expected = expected.filter((one) => one.wait > 0);
-    for (const { end, pace } of due) {
-      const near = roomsFor(self),
-        { x, z } = hidden(self, end ? { end } : { door: near[Math.floor(rng() * near.length)]! }, rng);
-      creature(++counter, x, z, pace);
+    for (const arrival of rules.enter(seconds, self)) {
+      const { x, z } = arrival,
+        one = crowd.create(++counter, arrival),
+        goal = wayOut(arrival) ?? self;
+      one.hp = rules.hits;
+      one.model.rotation.y = Math.atan2(goal.x - x, goal.z - z);
+      enemies.set(counter, one);
     }
   }
   const bodies = settledBodies();
   const footprints: T.Vector3[] = [],
-    players: Pose[] = [];
-  function spaceEnemies(passes: number) {
-    footprints.length = players.length = 0;
+    obstacles: Position[] = [];
+  function spaceEnemies() {
+    footprints.length = obstacles.length = 0;
     for (const e of enemies.values()) footprints.push(e.model.position);
-    players.push(self);
-    separateCrowd(footprints, players, passes);
+    // The next row gives way to a falling head until it is below knee height.
+    for (const e of falling) {
+      const head = e.skull();
+      if (head.y > 0.43) obstacles.push(head);
+    }
+    obstacles.push(self);
+    separateCrowd(footprints, obstacles);
   }
   /** The nurse has the lightest voice and the guard the deepest. */
   const voices = [1, 0.9, 1.24, 0.96],
@@ -304,7 +301,7 @@ run(async () => {
       away = target.model.position.distanceTo(camera.position);
     marker = head ? 0.32 : down ? 0.24 : 0.14;
     cross.dataset.hit = head ? 'head' : down ? 'down' : 'hit';
-    audio.hit('body', away);
+    audio.hit('body', away, head);
     target.flinch();
     dust.burst(head ? contact.copy(target.skull()) : target.impact(contact), down);
     if (!down) return;
@@ -325,8 +322,9 @@ run(async () => {
   let self: Pose = { x: 0, z: -7.4, angle: 0.045 },
     pitch = 0,
     wave = 0,
-    rules = plan(1),
-    health = 100,
+    rules = assault(1, arrivals),
+    health = vitals(),
+    hurt = health.effect(reduced.matches),
     score = 0,
     counter = 0,
     clock = 0,
@@ -347,8 +345,8 @@ run(async () => {
   const eye = (): Sight => ({
     x: camera.position.x,
     z: camera.position.z,
-    angle: self.angle + hand.side,
-    pitch: pitch + hand.up,
+    angle: self.angle + hand.side + hurt.yaw,
+    pitch: pitch + hand.up + hurt.pitch,
     height: camera.position.y,
   });
   /** Turn the view by these angles, a little less while the reticle is on somebody. */
@@ -399,15 +397,8 @@ run(async () => {
     banner.hidden = false;
   }
   function freshWave() {
-    rules = plan(++wave);
-    const gate = gateFor(self);
-    expected = Array.from({ length: rules.count }, (_, i) => ({
-      // One after another, and some are slower than others.
-      wait: (i * (0.85 + 0.4 * rng())) / (rules.speed * (rules.both ? 1.5 : 1)),
-      pace: 1.08 - (0.4 * i) / rules.count,
-      // Spread evenly, the share of the rooms falls on every so many.
-      end: Math.floor((i + 1) * rules.rooms) > Math.floor(i * rules.rooms) ? undefined : rules.both && i % 2 && Math.abs(self.z + gate * END) > CLOSE ? -gate : gate,
-    }));
+    rules = assault(++wave, arrivals);
+    crowd.lineUp();
     letIn(0);
   }
   function clearEffects() {
@@ -420,18 +411,21 @@ run(async () => {
   }
   function begin() {
     delete document.body.dataset.outcome;
+    delete document.body.dataset.dying;
+    outcome.hidden = true;
     keys.release();
     canvas.focus({preventScroll:true});
     void mouse.take();
     for (const id of enemies.keys()) removeEnemy(id);
     hushAll();
     speak = chorus();
-    expected = [];
     audio.unlock();
+    audio.reset();
     clearEffects();
     self = { x: 0, z: -7.4, angle: 0.045 };
     pitch = 0;
-    side = ahead = 0;
+    stickId = -1;
+    moveSide = moveForward = side = ahead = 0;
     cooldown = marker = raised = 0;
     aiming = queued = false;
     gun.reset();
@@ -439,7 +433,8 @@ run(async () => {
     counted.clear();
     without = 0;
     delete cross.dataset.hit;
-    health = 100;
+    health = vitals();
+    hurt = health.effect(reduced.matches);
     wave = 0;
     score = 0;
     wait = 0;
@@ -447,18 +442,20 @@ run(async () => {
     lendEscape();
     announce(1);
     freshWave();
+    draw();
   }
+  const outcome = document.querySelector<HTMLElement>('#ww-outcome')!;
   const beginButton = btn('START', () => {
-    // The last shots of a lost fight are no answer to the button that has just come up.
-    if (clock - ended > 0.7) begin();
+    if (!running && (!hurt.fall || hurt.fall.over)) begin();
   }, document.body);
   beginButton.id = 'ww-game-start';
   // The first drawn frame shows it.
   beginButton.hidden = true;
-  document.body.append(document.querySelector('#readout')!);
+  // The gallery hides the native header. On its own page the score stays below the title.
+  if (document.body.dataset.wwWork) document.body.append(document.querySelector('#readout')!);
   const manual = legend(document.body);
   manual.hidden = true;
-  /** Everything stops, the music steps back, and the pointer is free. */
+  /** The game and its sounds stop, and the pointer is free. */
   function pause() {
     if (!running || document.querySelector('dialog[open]')) return;
     keys.release();
@@ -466,7 +463,8 @@ run(async () => {
     stickId = -1;
     moveSide = moveForward = 0;
     hushAll();
-    menu.open(state());
+    audio.pause(true);
+    menu.open(`${state()} · ${health.left}/${SEGMENTS} health`);
     mouse.free();
   }
   /** Close the window once the mouse is back in the game. */
@@ -478,6 +476,7 @@ run(async () => {
     menu.close();
     canvas.focus({ preventScroll: true });
     audio.unlock();
+    audio.pause(false);
     then?.();
   }
   const menu = pauseWindow({
@@ -497,12 +496,14 @@ run(async () => {
   });
   const mouse = holdMouse(canvas, {
     look: (right, down) => {
+      if (!running) return;
       // Along the sights a movement covers as much of the picture as from the hip.
       const gain = (MOUSE * menu.sensitivity * Math.tan((camera.fov * Math.PI) / 360)) / Math.tan((FIELD * Math.PI) / 360);
       self.angle -= right * gain;
       pitch = clamp(pitch - down * gain, -1.35, 1.35);
     },
     press: (button) => {
+      if (!running) return;
       if (button === 2) aiming = true;
       if (button !== 0) return;
       // A click that comes a moment too early still counts.
@@ -535,7 +536,7 @@ run(async () => {
   }
   document.addEventListener('fullscreenchange', lendEscape);
   const audio = soundscape(() => ({
-    fighting: running && enemies.size + expected.length > 0 && !document.querySelector('dialog[open]'),
+    fighting: running && enemies.size + rules.pending > 0 && !document.querySelector('dialog[open]'),
     wave,
     z: self.z,
     angle: self.angle,
@@ -552,6 +553,7 @@ run(async () => {
   banner.hidden = true;
   document.body.append(banner);
   const counted = roundsCounter(document.body, reload);
+  const showHealth = healthMeter(document.body);
   let touchX = 0,
     touchY = 0,
     lookTravel = 0,
@@ -560,7 +562,8 @@ run(async () => {
     stickId = -1;
   drag({
     start: (x, y, id) => {
-      if (running && mouse.loose) void mouse.take();
+      if (!running) return;
+      if (mouse.loose) void mouse.take();
       lookTravel = lookSpeed = 0;
       lookTime = performance.now();
       if (matchMedia('(pointer:coarse)').matches && x < innerWidth * 0.43) {
@@ -570,6 +573,7 @@ run(async () => {
       }
     },
     move: (x, y, dx, dy, id) => {
+      if (!running) return;
       lookTravel += Math.hypot(dx, dy);
       if (id === stickId) {
         moveSide = clamp((x - touchX) / 48, -1, 1);
@@ -602,10 +606,8 @@ run(async () => {
     /** Half the gap of the reticle, in pixels. */
     opening = 0,
     /** Seconds without a single round anywhere. */
-    without = 0,
-    ended = -1;
-  const state = () =>
-    `Wave ${wave} · ${rules.title} · ${Math.ceil(health)} health · ${score} pts`;
+    without = 0;
+  const state = () => `Wave ${wave} · ${rules.title} · ${score} pts`;
   function shoot() {
     if (!running || cooldown > 0 || gun.changing) return;
     cooldown = 0.21;
@@ -632,10 +634,8 @@ run(async () => {
     audio.unlock();
   }
   const heard: Record<Moment, () => void> = {
-    out: () => {
-      audio.handle('out');
-      window.setTimeout(() => running && audio.handle('clatter', 1.2), 430);
-    },
+    out: () => audio.handle('out'),
+    clatter: () => audio.handle('clatter', 1.2),
     in: () => audio.handle('in'),
     pull: () => audio.handle('pull'),
     slide: () => audio.handle('slide'),
@@ -643,10 +643,11 @@ run(async () => {
   /** Change the magazine, pick up what lies on the floor and never leave anybody without a way out. */
   function supply(step: number) {
     for (const moment of gun.step(step)) heard[moment]();
-    const found = magazines.collect(self, gun.take);
-    if (found) {
+    const before = gun.spare;
+    if (magazines.collect(self, gun.take)) {
       audio.handle('pocket');
-      counted.say(`+${found * MAGAZINE} rounds`, clock);
+      // A pickup near the carry limit can add less than a full magazine.
+      counted.say(`+${gun.spare - before} to reserve`, clock);
     }
     without = gun.left || magazines.count ? 0 : without + step;
     if (without < 1.2) return;
@@ -658,14 +659,14 @@ run(async () => {
     audio.handle('clatter', Math.abs(door! - self.z));
   }
   const keys = walkKeys({
-    ready: () => !document.querySelector('dialog[open]'),
+    ready: () => running && !document.querySelector('dialog[open]'),
     play: shoot,
     repeat: true,
     aim: arrows,
   });
   instructions(
     matchMedia('(pointer: coarse)').matches
-      ? 'Left drag to walk · Right drag to look · Tap to fire · Tap the rounds to reload'
+      ? 'Left drag to walk · Right drag to look · Tap to fire · Tap ammo to reload'
       : 'WASD to walk · Mouse or arrow keys to look · Click or Space to fire · Right button to aim · R to reload · Shift for fast walk on or off · Esc to pause',
   );
   const composer = new EffectComposer(renderer);
@@ -676,18 +677,90 @@ run(async () => {
   /** The lens enlarges the middle of the picture by 1 / LENS and bends its rim. */
   const LENS = 0.89;
   const optics = new ShaderPass({
-    uniforms: { tDiffuse: { value: null }, clock: { value: 0 } },
+    uniforms: { tDiffuse: { value: null }, clock: { value: 0 }, wound: { value: new T.Vector4(0, 0, 0, 0) }, fade: { value: 0 } },
     vertexShader:
       'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader: `uniform sampler2D tDiffuse;uniform float clock;varying vec2 v;
+    fragmentShader: `uniform sampler2D tDiffuse;uniform float clock, fade;uniform vec4 wound;varying vec2 v;
       void main(){vec2 p=v-.5;float r2=dot(p,p);
         vec2 q=.5+p*(${LENS}+.22*r2);vec2 fringe=p*r2*.003;
         vec3 rgb=vec3(texture2D(tDiffuse,q+fringe).r,texture2D(tDiffuse,q).g,texture2D(tDiffuse,q-fringe).b);
         float grain=fract(sin(dot(floor(gl_FragCoord.xy)+floor(clock*24.),vec2(12.9898,78.233)))*43758.5453);
-        gl_FragColor=vec4(rgb*(1.-.55*r2)+(grain-.5)*.036,1.);}`,
+        rgb = rgb * (1. - .55*r2) + (grain-.5)*.036;
+        // Keep the sights clear. A blow from behind colours the bottom edge.
+        if (wound.x + wound.y > 0.) {
+          vec2 edge = abs(p) * 2.;
+          float rim = smoothstep(.32, 1.13, length(edge));
+          float border = smoothstep(.64, 1., max(edge.x, edge.y));
+          float direction = 1. + .82 * dot(vec2(p.x, -p.y), wound.zw);
+          float bruise = (.46 * rim + .28 * border) * direction * wound.x
+                       + (.14 * rim + .18 * border) * wound.y;
+          rgb = mix(rgb, vec3(.52 + .19 * wound.x, .016, .031), min(.91, bruise));
+        }
+        // Peripheral vision fades first. Keep the centre visible through the landing.
+        if (fade > 0.) {
+          float shade = clamp(fade + 2.4 * r2 * fade * (1. - fade), 0., 1.);
+          rgb = mix(rgb, vec3(dot(rgb, vec3(.21, .72, .07))), shade * .7) * (1. - shade);
+        }
+        gl_FragColor=vec4(rgb,1.);}`,
   });
   composer.addPass(optics);
-  // Behind a window the picture stands still, so it is not drawn again until the window closes.
+  function advance(seconds: number) {
+    let attackers = 0, nearest = Infinity, right = 0, behind = 0;
+    if (running && seconds > 0) {
+      letIn(seconds);
+      for (const e of enemies.values()) {
+        const { position, rotation } = e.model,
+          { angle, stride } = pursue(position, self, e.speed, e.lane, seconds);
+        e.stride = stride;
+        const left = angle - rotation.y;
+        rotation.y += Math.atan2(Math.sin(left), Math.cos(left)) * (1 - Math.exp(-seconds * 8));
+      }
+      // Count contacts only after everyone has a place. A neighbour can push an attacker out of reach.
+      spaceEnemies();
+      murmur(seconds);
+      for (const e of enemies.values()) {
+        const p = e.model.position, x = p.x - self.x, z = p.z - self.z, distance = Math.hypot(x, z);
+        e.pose(seconds, e.stride, distance);
+        if (!inReach(p, self, distance)) continue;
+        attackers++;
+        if (distance < nearest) {
+          nearest = distance;
+          const scale = 1 / Math.max(0.5, distance);
+          right = (x * Math.cos(self.angle) - z * Math.sin(self.angle)) * scale;
+          behind = (x * Math.sin(self.angle) + z * Math.cos(self.angle)) * scale;
+        }
+      }
+    } else if (hurt.fall && hurt.fall.fade < 1 && seconds > 0) {
+      // Let the last reach play out without moving the crowd or scoring more blows.
+      for (const e of enemies.values()) {
+        const p = e.model.position;
+        e.stride *= Math.exp(-seconds * 8);
+        e.pose(Math.min(seconds, 0.065), e.stride, Math.hypot(p.x - self.x, p.z - self.z));
+      }
+    }
+    if (health.step(seconds, attackers, right, behind)) audio.wound(right, health.left === 0);
+    hurt = health.effect(reduced.matches);
+    optics.uniforms.wound!.value.set(hurt.pulse, hurt.critical, hurt.side, hurt.back);
+    optics.uniforms.fade!.value = hurt.fall?.fade ?? 0;
+    if (running && !health.left) {
+      running = aiming = queued = false;
+      stickId = -1;
+      moveSide = moveForward = 0;
+      document.body.dataset.dying = '';
+      banner.hidden = true;
+      keys.release();
+      hushAll();
+      mouse.free();
+      lendEscape();
+    }
+    if (hurt.fall?.over && outcome.hidden) {
+      outcome.querySelector('span')!.textContent = `Wave ${wave} · ${score} pts`;
+      delete document.body.dataset.dying;
+      outcome.hidden = false;
+      document.body.dataset.outcome = 'lost';
+    }
+  }
+  // A pause or a fully black result needs no more frames until resume or restart.
   const draw = animate(
     {
       prepare: async () => {
@@ -707,7 +780,7 @@ run(async () => {
     },
     scene,
     camera,
-    (passed) => {
+    (passed, elapsed) => {
       const modal = !!document.querySelector('dialog[open]'),
         // Nothing moves behind the window of a paused game.
         dt = running && modal ? 0 : passed,
@@ -728,16 +801,18 @@ run(async () => {
       }
       cross.toggleAttribute('data-sights', sighted);
       cross.toggleAttribute('data-busy', gun.changing);
-      const diagonal = keys.side && keys.ahead ? Math.SQRT1_2 : 1,
-        pace = (keys.fast && !aiming ? SPRINT : PACE) * (1 - 0.4 * sights),
-        f = (ahead = stride(ahead, (moveForward + keys.ahead * diagonal) * pace, step)),
-        s = (side = stride(side, (moveSide + keys.side * diagonal) * pace, step));
-      turn(...keys.look(step, 1 + 0.4 * sights), step);
+      const forward = moveForward + keys.ahead,
+        lateral = moveSide + keys.side,
+        pace = movementScale(lateral, forward, keys.fast && !aiming, sights),
+        f = (ahead = stride(ahead, forward * pace, step)),
+        s = (side = stride(side, lateral * pace, step));
+      if (running) turn(...keys.look(step, 1 + 0.4 * sights), step);
       // Turning the view stops the repeat of a held Space, so the trigger goes on by itself.
       if (step && keys.trigger && clock - lastShot > 0.27) shoot();
+      const oldX = self.x, oldZ = self.z;
       self.x = clamp(
         self.x + (s * Math.cos(self.angle) - f * Math.sin(self.angle)) * step,
-        -2.22,
+        WINDOW_SIDE.player,
         2.22,
       );
       self.z = clamp(
@@ -745,24 +820,38 @@ run(async () => {
         -22.3,
         22.3,
       );
-      const steps = walk(dt, running ? Math.hypot(f, s) : 0);
+      // Only the closing shot follows elapsed screen time, so the landing stays with its sound.
+      advance(hurt.fall ? elapsed : dt);
+      // Holding a movement key against a wall should not produce footsteps.
+      const speed = running && step ? Math.hypot(self.x - oldX, self.z - oldZ) / step : 0,
+        steps = walk(dt, speed);
+      if (steps.landed) audio.footstep(steps.landed, steps.running);
       stance = { walking: steps.walking, running: steps.running, sights };
       hand.step(dt);
-      const { flash, kick } = view.update(dt, camera.aspect, clock, steps, reduced.matches, sights, gun);
+      const { flash, kick } = view.update(dt, camera.aspect, clock, steps, reduced.matches, sights, gun, hurt);
       // Every step lifts the eye and swings it over the foot that carries. Along the sights a player walks softly.
       const leap = reduced.matches ? 0 : steps.walking * (1 - 0.6 * sights),
         sway = leap * steps.swing * (0.016 + 0.014 * steps.running);
       camera.rotation.order = 'YXZ';
       camera.rotation.set(
-        pitch + hand.up,
-        self.angle + hand.side,
-        reduced.matches ? 0 : 0.015 * kick - leap * steps.swing * (0.006 + 0.005 * steps.running),
+        pitch + hand.up + hurt.pitch,
+        self.angle + hand.side + hurt.yaw,
+        reduced.matches ? 0 : hurt.roll + 0.015 * kick - leap * steps.swing * (0.006 + 0.005 * steps.running),
       );
       camera.position.set(
         self.x + Math.cos(self.angle) * sway,
-        EYE + leap * (steps.lift - 0.4) * (0.052 + 0.036 * steps.running),
+        EYE - hurt.drop + leap * (steps.lift - 0.4) * (0.052 + 0.036 * steps.running),
         self.z - Math.sin(self.angle) * sway,
       );
+      if (hurt.fall) {
+        const fall = hurt.fall, sin = Math.sin(self.angle), cos = Math.cos(self.angle);
+        camera.position.x = clamp(camera.position.x + fall.slide * cos + fall.retreat * sin, WINDOW_SIDE.player, 2.22);
+        camera.position.z = clamp(camera.position.z - fall.slide * sin + fall.retreat * cos, -22.3, 22.3);
+        camera.position.y = T.MathUtils.lerp(camera.position.y, 0.17, fall.drop) + fall.bounce;
+        camera.rotation.x = T.MathUtils.lerp(camera.rotation.x, -0.09, fall.settle) - fall.nod;
+        camera.rotation.y += fall.yaw;
+        camera.rotation.z += fall.tilt;
+      }
       // The gap of the reticle is as wide as the shots scatter.
       const half = innerHeight / 2 / LENS / Math.tan((camera.fov * Math.PI) / 360),
         gap = Math.round(Math.tan(hand.spread(stance)) * half * 2) / 2;
@@ -772,47 +861,12 @@ run(async () => {
         .copy(camera.position)
         .add(camera.getWorldDirection(forwardVector).multiplyScalar(8));
       torch.intensity = 5 + flash * 12;
-      if (running) {
-        if (step) letIn(step);
-        for (const e of enemies.values()) {
-          const { position: ep, rotation } = e.model,
-            d = Math.hypot(ep.x - self.x, ep.z - self.z),
-            // Out of the room or through the gate first, then straight to the player.
-            way = wayOut(ep),
-            goal = way ?? self,
-            far = Math.hypot(goal.x - ep.x, goal.z - ep.z);
-          // Whoever is still behind a wall or far down the corridor hurries to get closer.
-          e.stride = e.speed * (way ? 1.6 : 1 + 0.9 * clamp((d - 15) / 8, 0, 1));
-          if (d > 0.68) {
-            ep.x += ((goal.x - ep.x) / far) * step * e.stride;
-            ep.z += ((goal.z - ep.z) / far) * step * e.stride;
-          } else health = Math.max(0, health - step * 10);
-          const left = Math.atan2(goal.x - ep.x, goal.z - ep.z) - rotation.y;
-          rotation.y += Math.atan2(Math.sin(left), Math.cos(left)) * (1 - Math.exp(-step * 8));
-        }
-        if (step) {
-          spaceEnemies(10);
-          murmur(step);
-        }
-        for (const e of enemies.values()) {
-          const ep = e.model.position;
-          e.pose(step, e.stride, Math.hypot(ep.x - self.x, ep.z - self.z));
-        }
-        if (!enemies.size && !expected.length) {
-          if (step && !wait) announce(wave + 1);
-          wait += step;
-          if (wait > 2) {
-            wait = 0;
-            freshWave();
-          }
-        }
-        if (health === 0) {
-          running = aiming = queued = false;
-          ended = clock;
-          banner.hidden = true;
-          mouse.free();
-          lendEscape();
-          document.body.dataset.outcome = 'lost';
+      if (running && !enemies.size && !rules.pending) {
+        if (step && !wait) announce(wave + 1);
+        wait += step;
+        if (wait > 2) {
+          wait = 0;
+          freshWave();
         }
       }
       for (const enemy of falling) {
@@ -824,18 +878,19 @@ run(async () => {
       }
       crowd.show();
       magazines.show(dt, clock, camera, reduced.matches, (at) => audio.handle('clatter', Math.hypot(at.x - self.x, at.z - self.z)));
-      if (music) follow(music, { running, fighting: audio.fighting, health });
-      const hideStart = running;
+      if (music) follow(music, { running, fighting: audio.fighting, health: health.percent });
+      const hideStart = running || (hurt.fall !== null && !hurt.fall.over);
       const action = wave ? 'RESTART' : 'START';
       if (beginButton.hidden !== hideStart) beginButton.hidden = hideStart;
       if (beginButton.textContent !== action) beginButton.textContent = action;
       if (cross.hidden !== !running) cross.hidden = halt.hidden = !running;
       if (manual.hidden !== !!wave) manual.hidden = !!wave;
       counted.show(gun, running, clock);
-      setReadout(wave ? state() : '');
+      showHealth(health.left, running);
+      setReadout(running ? state() : '');
     },
     undefined,
-    () => !document.querySelector('dialog[open]'),
+    () => outcome.hidden && !document.querySelector('dialog[open]'),
   );
   document.addEventListener('close', draw, true);
 });

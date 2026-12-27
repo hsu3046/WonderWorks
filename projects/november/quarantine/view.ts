@@ -289,7 +289,11 @@ export function firstPerson([right, left]: readonly [T.Mesh, T.Mesh]) {
     flare.material.rotation = drift * 6;
     origin.copy(start).applyQuaternion(prop.quaternion).add(prop.position);
   }
-  function update(dt: number, aspect: number, time: number, steps: Readonly<Step>, reduced: boolean, raised: number, { age: changing, ends, open }: Pick<Rounds, 'age' | 'ends' | 'open'>) {
+  function update(
+    dt: number, aspect: number, time: number, steps: Readonly<Step>, reduced: boolean, raised: number,
+    { age: changing, ends, open }: Pick<Rounds, 'age' | 'ends' | 'open'>,
+    hurt: { pitch: number; yaw: number; roll: number; fall: { lower: number } | null },
+  ) {
     if (camera.aspect !== aspect) {
       camera.aspect = aspect;
       camera.updateProjectionMatrix();
@@ -327,6 +331,16 @@ export function firstPerson([right, left]: readonly [T.Mesh, T.Mesh]) {
       lerp(lean.y + drift * kick * 0.1 * steady + sway * 0.012 + 0.2 * busy * swing, 0.52, over),
       lerp(lean.z - sway * 0.026 + drift * kick * 0.3 * steady - 0.42 * busy * swing, 0.38, over),
     );
+    // The hands lag behind the head on impact. Looking down the sights keeps the barrel centred.
+    prop.position.x += hurt.yaw * 0.32 * (1 - raised);
+    prop.position.y -= hurt.pitch * 0.29 * (1 - raised);
+    prop.rotation.z -= hurt.roll * 0.55 * steady;
+    // The grip falls out of sight before the head reaches the tiles.
+    const lower = hurt.fall?.lower ?? 0;
+    pass.enabled = lower < 1;
+    prop.position.y -= lower * 0.81;
+    prop.rotation.x -= lower * 0.84;
+    prop.rotation.z -= lower * 0.46;
     // The old magazine drops out by its own weight. The next one is pushed in below the picture.
     const fallen = changing > OUT ? 5.4 * (changing - OUT) ** 2 : 0,
       out = changing < OUT || changing >= IN ? 0 : changing < 0.6 ? fallen : 0.2 * (1 - ease(changing, 0.72, IN));
