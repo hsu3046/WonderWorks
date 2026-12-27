@@ -96,6 +96,13 @@ guide.addEventListener('close', () => {
   const target=work==='commerce-globe'?document.querySelector('#scene'):opener;
   if(!document.querySelector('dialog[open]'))target.focus({preventScroll:true});
 });
+// Preserve native button/link activation without also invoking scene shortcuts.
+// Delegate to the containers because scene-specific actions can arrive later.
+for(const bar of document.querySelectorAll('#ww-tools,#ww-signature')){
+  bar.addEventListener('keydown',event=>{
+    if(event.key==='Enter'||event.key===' ')event.stopPropagation();
+  });
+}
 // Keep shortcuts out of the underlying simulation while reading the guide.
 window.addEventListener('keydown', event => {
   if (guide.open) {

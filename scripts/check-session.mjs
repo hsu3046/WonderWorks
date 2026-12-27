@@ -65,11 +65,14 @@ async function verify({id,path},idle=false){
     assert.equal(!!await page.$('#ww-camera'),!noPhoto.has(id),'Camera availability');
     assert.equal(!!await page.$('#ww-play'),player.has(id),'Playback availability');
     assert.equal(!!await page.$('#ww-sound'),!silent.has(id),'Audio availability');
-    async function take(){
+    async function take(key){
       if(noPhoto.has(id))return;
       const n=await page.evaluate(()=>window.photos.length);
       assert.equal(await label('#ww-camera'),'写真を保存');
-      await page.click('#ww-camera');
+      if(key){
+        await page.focus('#ww-camera');
+        await page.keyboard.press(key);
+      }else await page.click('#ww-camera');
       await page.waitForFunction(n=>window.photos.length>n,{timeout:12000},n);
       const photo=await page.evaluate(n=>window.photos[n],n);
       assert.ok(photo.colors>1&&photo.width>100&&photo.height>100,JSON.stringify(photo));
@@ -108,6 +111,13 @@ async function verify({id,path},idle=false){
       await toggle(play);
       await wait(250);
       await take();
+      if(id==='canopy'){
+        // The scene also uses both activation keys to toggle flight.
+        for(const key of ['Enter','Space']){
+          await take(key);
+          assert.equal(await label('#ww-play'),play,key+' must leave the flight paused');
+        }
+      }
       totals.playback++;
     }
     if(!silent.has(id)){
