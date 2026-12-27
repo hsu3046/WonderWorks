@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#003e52">
+  <meta name="description" content="오아후의 네 해변에서 파도의 경사를 타고 올라가세요. 몸을 낮춰 배럴을 통과하고, 공중에서 회전하고, 물살 위에 착지하는 3D 서핑 게임.">
+  <link rel="icon" href="data:,">
+  <title>Reefbreak · Oʻahu Surfing</title>
+  <style>html,body{margin:0;background:#073c50;color:white;font-family:system-ui,sans-serif}[hidden]{display:none!important}#loading{display:grid;position:fixed;inset:0;place-content:center;text-align:center;z-index:12;background:#073c50}</style>
+  <link rel="stylesheet" href="./src/style.css">
+</head>
+<body data-phase="beach">
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true" style="position:absolute">
+  <symbol id="i-volume" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 8c2 2 2 6 0 8m3-11c4 4 4 10 0 14"/></symbol>
+  <symbol id="i-mute" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 10l5 5m0-5-5 5"/></symbol>
+  <symbol id="i-view" viewBox="0 0 24 24"><path d="M5 7h2l2-3h6l2 3h3a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2z"/><circle cx="12" cy="13" r="3.8"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="3.8"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M6 4L20 12 6 20Z" fill="currentColor"/></symbol>
+  <symbol id="i-expand" viewBox="0 0 24 24"><path d="M3 9V4h5m8 0h5v5m0 6v5h-5m-8 0H3v-5"/></symbol>
+  <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.2 9a2.84 2.84 0 1 1 4.45 2.35C12.4 12.18 12 12.5 12 14m0 3h.01"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></symbol>
+  <symbol id="i-left" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+  <symbol id="i-right" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+  <symbol id="i-wave" viewBox="0 0 24 24"><path d="M1 17C9 16 7 2 18 5a7 7 0 0 1 4 4c-5-3-9 3-5 6 1.5 1.4 4 1.5 5 1M3 20h17"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><path d="M12 8v5l3 1.5M9 2h6"/><circle cx="12" cy="13" r="8"/></symbol>
+  <symbol id="i-go" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7" stroke-width="2.6"/></symbol>
+  <symbol id="i-return" viewBox="0 0 24 24"><path d="M3 6v6h6m-6 0a9 9 0 1 1 1 5"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 68 56"><path fill="currentColor" d="M7 33a26 26 0 1 1 51 0q-10-1-14-8c6-1 13 1 16 4C43 6 25 18 18 27q-4 5-11 6Z"/><path fill="currentColor" d="M0 41c26-3 18-24 46-21-12 0-10 19 21 18C51 44 42 39 29 34q-10 7-29 7Zm0 6c18 2 23-7 31-7 10 0 17 9 36 3-23 16-23 1-40 5q-18 6-27-1Z"/></symbol>
+</svg>
+<main id="scene" aria-label="하와이 실시간 서핑"></main>
+<div id="loading" role="status">
+  <div class="brand"><svg><use href="#i-sun"/></svg>REEFBREAK</div>
+  <div class="loader"></div><span id="loadText">파도를 만들고 있어요</span>
+  <button id="reload" class="primary" hidden>다시 열기</button>
+</div>
+<section id="cinema" hidden>
+  <video playsinline controls loop preload="none" src="/ride.mp4" poster="/poster.jpg" aria-label="Reefbreak 미리 녹화한 플레이 영상"></video>
+  <p>플레이 영상 · 실시간 조작에는 WebGL 2가 필요합니다.</p>
+  <noscript>
+    <style>#loading,#cinema>p{display:none!important}#cinema[hidden]{display:grid!important}</style>
+    <p>녹화한 플레이 영상입니다. 직접 조작하려면 JavaScript와 WebGL 2를 지원하는 브라우저에서 열어 주세요.</p>
+  </noscript>
+</section>
+<div id="interface" hidden>
+  <div class="shade"></div>
+  <header>
+    <div class="brand" id="brand"><svg aria-hidden="true"><use href="#i-sun"/></svg>REEFBREAK</div>
+    <div id="points" class="during">
+      <span class="eyebrow">SCORE</span>
+      <div><strong id="score">0</strong><b id="combo" hidden></b></div>
+      <div class="gauge"><i id="goal"></i></div>
+    </div>
+    <div class="during" id="timer"><svg class="icon"><use href="#i-clock"/></svg><span id="remaining">1:00</span></div>
+    <nav aria-label="게임 도구">
+      <button id="pause" class="round" aria-label="일시정지" title="일시정지 (P)"><svg class="icon"><use href="#i-pause"/></svg></button>
+      <button id="sound" class="round" aria-label="음악과 파도 소리" title="음악과 파도 소리 (M)"><svg class="icon off"><use href="#i-mute"/></svg><svg class="icon on"><use href="#i-volume"/></svg></button>
+      <button id="view" class="round" aria-label="카메라 전환" title="카메라 전환 (C)"><svg class="icon"><use href="#i-view"/></svg></button>
+      <button id="guide" class="round" aria-label="조작법" title="조작법 (H)"><svg class="icon"><use href="#i-help"/></svg></button>
+      <button id="fullscreen" class="round" aria-label="전체 화면" title="전체 화면 (F)"><svg class="icon"><use href="#i-expand"/></svg></button>
+    </nav>
+  </header>
+  <section id="landing" aria-label="해변과 모드 선택">
+    <div id="spot">
+      <div class="eyebrow place"><svg class="icon"><use href="#i-pin"/></svg>OʻAHU <i></i> HAWAIʻI</div>
+      <div class="spot-title"><h1 id="spotName" aria-live="polite">Sunset Beach</h1></div>
+      <div class="condition"><svg class="icon"><use href="#i-wave"/></svg><strong id="height"></strong><i></i><span id="kind"></span><i></i><span id="level"></span></div>
+      <div class="picker">
+        <button class="round" id="prev" aria-label="이전 해변" title="이전 해변 (←)"><svg class="icon"><use href="#i-left"/></svg></button>
+        <div id="dots" role="group" aria-label="해변 선택"></div>
+        <button class="round" id="next" aria-label="다음 해변" title="다음 해변 (→)"><svg class="icon"><use href="#i-right"/></svg></button>
+      </div>
+    </div>
+    <div class="start-stack">
+      <div id="modes" role="group" aria-label="게임 모드">
+        <button id="heat" aria-pressed="true">60초 챌린지</button>
+        <button id="free" aria-pressed="false">자유 서핑</button>
+      </div>
+      <button id="start" class="primary">라이딩 시작 <kbd>SPACE</kbd><svg class="icon"><use href="#i-go"/></svg></button>
+      <div id="objective"></div>
+    </div>
+  </section>
+  <section id="hud" class="during" aria-label="선수 기록">
+    <div id="lesson" role="status" aria-live="polite" aria-atomic="true" hidden>
+      <div class="lesson-title">
+        <div><span id="lessonState"></span><span id="lessonCount"></span></div>
+        <strong id="lessonName"></strong>
+      </div>
+      <div id="lessonKeys"></div>
+      <div class="window" aria-hidden="true"><i id="lessonTime"></i></div>
+    </div>
+    <div id="stunt" hidden><span id="move"></span><b id="bonus"></b></div>
+    <div id="danger" hidden><b id="warning"></b><div><i id="risk"></i></div></div>
+    <div id="speedometer">
+      <div id="rush" hidden>
+        <div class="rush-tag">
+          <svg aria-hidden="true" viewBox="0 0 20 24"><path fill="currentColor" d="M10 1h9l-8 9h7L2 24l5-11H1z"/></svg>
+          <span id="chargeLabel"></span><span id="countdown"></span>
+        </div>
+        <div class="tank"><i id="charge"></i></div>
+        <span id="reward"></span>
+      </div>
+      <div class="read"><span id="speed">0</span> <small>km/h</small></div>
+      <div class="gauge"><i id="pace"></i></div>
+      <div id="oceanRead"><svg class="icon"><use href="#i-wave"/></svg><b id="swell"></b><i></i><span id="distance"></span></div>
+    </div>
+    <div id="stance"><span id="status"></span><span id="tube"></span></div>
+    <div id="hints"><span><kbd>←</kbd> <kbd>→</kbd> 턴</span><span><kbd>↑</kbd> 가속</span><span><kbd>↓</kbd> 숙이기</span><span><kbd>SPACE</kbd> 점프</span><span><kbd>H</kbd> 기술표</span></div>
+    <div id="touch" aria-label="터치 조작">
+      <div class="turn-buttons">
+        <button data-input="left" aria-label="왼쪽 턴"><svg class="icon"><use href="#i-left"/></svg></button>
+        <button data-input="right" aria-label="오른쪽 턴"><svg class="icon"><use href="#i-right"/></svg></button>
+      </div>
+      <div class="action-buttons">
+        <button data-input="tuck">숙이기</button><button data-input="pump">가속</button><button id="jump" data-input="air">점프</button>
+      </div>
+    </div>
+  </section>
+  <div id="toast" role="status" hidden></div>
+  <dialog id="pauseSheet">
+    <div class="eyebrow">TIME OUT</div><h2>잠시 멈춤</h2>
+    <button class="primary" id="resume">계속 타기 <svg class="icon"><use href="#i-play"/></svg></button>
+    <div class="pairs"><button id="restart">다시 시작</button><button id="shore">해변 선택</button><button id="helpPaused">조작법</button></div>
+    <section class="mix" aria-label="소리 설정">
+      <div><span>음량</span><button id="mixToggle" aria-label="음악과 파도 소리" aria-pressed="false">소리 켜기</button></div>
+      <label for="musicLevel">배경 음악<input id="musicLevel" type="range" min="0" max="100" value="72"><output for="musicLevel">72%</output></label>
+      <label for="effectsLevel">바다 소리<input id="effectsLevel" type="range" min="0" max="100" value="90"><output for="effectsLevel">90%</output></label>
+    </section>
+  </dialog>
+  <dialog id="guideSheet">
+    <button class="round x" id="closeGuide" aria-label="조작법 닫기"><svg class="icon"><use href="#i-close"/></svg></button>
+    <div class="eyebrow">SURF SCHOOL</div><h2>파도 타는 법</h2>
+    <label class="coach-option"><input type="checkbox" id="coach" checked>
+      <span><b>점프 코치</b>점프할 때 잠깐 느려지며 가능한 기술을 하나씩 알려줘요. 착지에 성공하면 다음 기술로 넘어갑니다.</span>
+    </label>
+    <p id="feverGuide"><b>BIG WAVE</b> <span id="threshold"></span> 파도 사면에서 0.7초 버티면 <b>FEVER</b>가 시작돼요. 5초 동안 가속하고 기술 점수가 두 배가 됩니다. 넘어지면 종료돼요.</p>
+    <dl>
+      <dt>턴</dt><dd><kbd>←</kbd> <kbd>→</kbd> 또는 좌우로 드래그. 왼쪽은 바다, 오른쪽은 해변이에요.</dd>
+      <dt>기본 조작</dt><dd><kbd>↑</kbd> 가속 · <kbd>↓</kbd> 숙이기 · <kbd>SPACE</kbd> 점프<br>WASD와 화면 버튼도 쓸 수 있어요.</dd>
+      <dt>백플립</dt><dd>점프하고 올라갈 때 점프를 한 번 더 눌러요. 좌우 턴을 섞으면 로데오 플립!</dd>
+      <dt>슈퍼맨</dt><dd>가속을 누른 채 점프하거나, 뜨자마자 가속을 눌러 두 다리를 뒤로 뻗어요.</dd>
+      <dt>그랩</dt><dd>착지까지 숙이면 인디 그랩, 내려올 때 점프를 한 번 더 누르면 테일 그랩이에요.</dd>
+      <dt>360°</dt><dd>점프와 동시에 또는 뜨자마자 왼쪽이나 오른쪽을 눌러요. 슈퍼맨과 그랩에도 회전을 더할 수 있어요.</dd>
+      <dt>컷백</dt><dd>오른쪽으로 크게 나갔다가 몸을 낮추고 왼쪽으로 돌아와요.</dd>
+      <dt>리엔트리</dt><dd>완만한 파도 마루를 넘은 뒤 오른쪽으로 꺾어 사면에 다시 올라타요.</dd>
+      <dt>배럴</dt><dd>파도가 머리 위로 말리면 <kbd>↓</kbd> 또는 숙이기를 길게 눌러요. 1.1초 넘게 타고 그 자세로 빠져나오면 스핏 아웃!</dd>
+    </dl>
+    <p>공중 기술은 착지해야 득점해요. 회전할 틈이 좁으면 테일 그랩으로 바뀝니다. 3.6초 안에 기술을 이어 최대 5배까지 콤보를 올려 보세요.</p>
+    <p class="help-keys">첫 조작과 함께 음악과 파도 소리가 시작됩니다.<br>시점 C · 소리 M · 일시정지 및 음량 조절 P · 재시작 R<br>해변으로 돌아가려면 Esc를 누르고 해변 선택을 누르세요.</p>
+    <button class="primary" id="gotIt">확인</button>
+    <small>© 2026 AIB Inc. · www.aib.vote</small>
+  </dialog>
+  <dialog id="results">
+    <div class="eyebrow" id="finishTitle"></div><h2 id="outcome"></h2>
+    <div id="finalScore"></div><p id="record"></p>
+    <dl id="stats"></dl>
+    <button id="again" class="primary">다시 타기 <svg class="icon"><use href="#i-return"/></svg></button>
+    <button id="beaches">해변 선택</button>
+  </dialog>
+</div>
+<script type="module" src="./src/main.ts"></script>
+</body>
+</html>

@@ -1,0 +1,88 @@
+// SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
+import assert from 'node:assert/strict'
+import {browser,open,path} from './shot.mjs'
+const run=await browser()
+try{
+  const page=await open(run,'?manual',390,844,true)
+  const errors=[]
+  page.on('pageerror',err=>errors.push(err.message))
+  const cdp=await page.createCDPSession()
+  const advance=dt=>page.evaluate(s=>sim.advance(s),dt)
+  const state=()=>page.evaluate(()=>({paused:sim.paused,playing:sim.playing,active:sim.active,view:sim.view,...sim.b}))
+  const shot=async name=>page.screenshot({path:path('touch-'+name+'.png')})
+  const event=(type,...touchPoints)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints})
+  const find=(id,selector)=>page.$eval(selector,(elem,id)=>{
+    const box=elem.getBoundingClientRect()
+    if(!box.width||!box.height)throw Error(elem.outerHTML+' not visible')
+    return {x:box.x+box.width/2,y:box.y+box.height/2,id}
+  },id)
+  assert.equal((await state()).index,1)
+  await page.tap('#next');assert.equal((await state()).index,2)
+  await page.tap('#next');assert.equal((await state()).index,3)
+  await page.tap('#dots button:nth-child(3)');assert.equal((await state()).index,2)
+  await page.tap('#free')
+  await page.tap('#start')
+  assert.equal((await state()).free,true)
+  assert.equal((await state()).playing,true)
+  const [right,pump,left,air,tuck]=await Promise.all(['right','pump','left','air','tuck'].map((a,i)=>find(i+1,'[data-input='+a+']')))
+  await event('touchStart',right,pump)
+  await advance(.4)
+  const moving=await state()
+  assert.ok(moving.turn>.9&&moving.pump>.85)
+  await shot('pump')
+  await event('touchEnd')
+  await event('touchStart',left,air,tuck)
+  await advance(.42)
+  const jumping=await state()
+  assert.ok(jumping.hop>.38&&jumping.spinSign===-1&&jumping.crouch>.9)
+  await shot('air')
+  await event('touchEnd',left,air)
+  assert.deepEqual(await page.evaluate(()=>Array.from(document.querySelectorAll('[data-active=true]'),n=>n.dataset.input)),['tuck'])
+  await advance(1)
+  const landed=await state()
+  assert.equal(landed.aerials,1)
+  assert.equal(landed.event,'360° 그랩')
+  await event('touchEnd')
+  await shot('score')
+  const finger={x:155,y:321,id:3}
+  await event('touchStart',finger)
+  await event('touchMove',{...finger,x:51})
+  await advance(.3)
+  assert.ok((await state()).turn<-.8)
+  await event('touchCancel')
+  await advance(.34)
+  assert.ok(Math.abs((await state()).turn)<.1)
+  await page.tap('#pause')
+  const paused=await state()
+  assert.equal(paused.paused,true)
+  await page.tap('#helpPaused')
+  await shot('guide')
+  await page.tap('#closeGuide')
+  await advance(.56)
+  assert.deepEqual(await state(),paused)
+  await page.tap('#resume')
+  await page.tap('#view')
+  assert.equal((await state()).view,1)
+  await page.setViewport({width:844,height:390,isMobile:true,hasTouch:true,deviceScaleFactor:1})
+  await advance(.66);await shot('landscape')
+  await page.tap('#pause')
+  await page.tap('#restart')
+  assert.equal((await state()).score,0)
+  await page.tap('#pause');await page.tap('#shore')
+  assert.equal((await state()).playing,false)
+  for(const [width,height] of [[320,568],[360,800],[390,844],[412,915],[568,320],[768,1024],[1024,768],[1366,768]]){
+    await page.setViewport({width,height,hasTouch:true,isMobile:true,deviceScaleFactor:1})
+    const layout=await page.evaluate(()=>{
+      const bad=[]
+      for(const key of ['#start','#prev','#next','#guide','#view','#free','#heat','#sound','#pause']){
+        const b=document.querySelector(key).getBoundingClientRect()
+        if(b.left<0||b.right>innerWidth||b.top<0||b.bottom>innerHeight||b.width<30||!document.elementFromPoint(b.x+.5*b.width,b.y+.5*b.height)?.closest(key)) bad.push([key,b.toJSON()])
+      }
+      return bad
+    })
+    if(layout.length)console.log(width,height,layout)
+    assert.deepEqual(layout,[])
+  }
+  assert.deepEqual(errors,[])
+  console.log('PASS · switch beaches, multi-touch and drag, 360 grab, pause + guide, rotation, restart, 8 viewport sizes', {peak:jumping.hop,score:landed.score})
+}finally{await run.close()}
