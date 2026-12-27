@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#162e2a">
+  <meta name="description" content="피사의 사탑에서 여러 물체를 동시에 놓고, 진공과 공기 중의 낙하 시간과 속도를 비교하는 3D 실험입니다.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle fill='%231e443d' cx='16' cy='16' r='16'/%3E%3Cg fill='none' stroke='%23fff4dd' stroke-width='2' transform='rotate(-8 16 16)'%3E%3Cpath d='M11 25V10h10v15m-9-15V6h8v4m-11 4h14M9 18h14M9 22h14'/%3E%3C/g%3E%3C/svg%3E">
+  <title>갈릴레이의 낙하 실험 · 피사의 사탑</title>
+  <link rel="stylesheet" href="/src/style.css">
+  <link rel="stylesheet" href="/src/compact.css">
+</head>
+<body>
+  <audio id="score" preload="none" hidden></audio>
+  <main aria-label="피사의 사탑 낙하 시뮬레이터" id="stage">
+    <canvas id="world" tabindex="0" aria-label="피사 대성당 광장 3D 장면. 드래그로 회전, 휠이나 두 손가락으로 확대, 스페이스 바로 낙하와 일시 정지. F로 깃털 추적, 지상에서 WASD로 이동, G로 낙하 가이드 전환"></canvas>
+    <canvas id="markers" aria-hidden="true" hidden></canvas>
+    <section id="instruments" aria-label="실험 도구" hidden>
+      <header class="mobile-brand"><small>PISA <span class="conditions"></span></small><strong>갈릴레이의 낙하 실험</strong></header>
+      <aside class="panel" id="desk">
+        <header class="mast">
+          <div><p class="eyebrow"><span class="tricolour"></span> PISA <span class="conditions"></span></p>
+          <h1>갈릴레이의 낙하 실험</h1></div>
+          <svg class="seal" viewBox="0 0 46 54" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true">
+            <g transform="rotate(-6 25 44)">
+              <path d="M12 47V12q10-3 20 0v35M10 12q12-3 24 0M15 11V5q7-3 14 0v6M13 5q9-3 18 0M18 10V7m4 3V7m4 3V7"/>
+              <path d="M10 17q12-3 24 0M10 22q12-3 24 0M10 27q12-3 24 0M10 32q12-3 24 0M10 37q12-3 24 0M10 42q12-3 24 0M19 47v-3a3 3 0 0 1 6 0v3"/>
+              <path d="M15 12v29M19 11v29M24 11v29M29 12v29" stroke-width=".91"/>
+            </g>
+            <path d="M4 48h38M10 51h27"/>
+          </svg>
+        </header>
+        <div class="chamber">
+          <div id="roster" role="group" aria-label="물체를 눌러 확대 추적"></div>
+          <button id="choose" aria-label="낙하할 물체 선택" title="물체 바꾸기" aria-haspopup="dialog"><i data-glyph="edit"></i></button>
+        </div>
+        <section class="timing" aria-label="실험 시간">
+          <div class="clock" title="마지막 물체가 처음 닿는 순간까지의 낙하 시간"><span id="time">0.000</span><span class="unit">s</span><small id="afterTime" hidden></small></div>
+          <div class="scrub"><input id="timeline" type="range" min="0" max="1" value="0" step="any" aria-label="실험 시간 이동"><div id="events"></div></div>
+          <button id="reset" class="reset" aria-label="처음으로 (R)" title="처음으로 (R)"><i data-glyph="reset"></i></button>
+        </section>
+        <div class="launch">
+          <div class="choice" id="medium" role="group" aria-label="공기 저항">
+            <button id="vacuum" aria-pressed="true" title="진공에서는 바닥 진동만 짧은 저음으로 표현합니다.">진공</button>
+            <button id="air" aria-pressed="false">공기 중</button>
+          </div>
+          <button id="play" class="solid" aria-keyshortcuts="Space"><i data-glyph="play"></i><span>동시에 놓기</span></button>
+        </div>
+      </aside>
+      <nav id="views" class="bar" aria-label="카메라 시점"></nav>
+      <div id="walkPad" role="group" aria-label="지상 이동. 원을 끌거나 WASD를 누르세요" title="끌어서 걷기 · WASD로 이동 · Shift로 빠르게" hidden>
+        <svg viewBox="0 0 80 80" fill="currentColor" aria-hidden="true">
+          <path d="M35 12l5-6 5 6zM35 68l5 6 5-6zM12 35l-6 5 6 5zM68 35l6 5-6 5z"/>
+        </svg>
+        <span><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M6.6 5c-2 .4-3 3.8-2.3 6.6l.7 3 4.8-.9c-.2-2.2.4-3.4-.1-5.7-.3-1.7-1.3-3.3-3.1-3ZM5.4 16l.4 2.1c.5 3.1 5.2 2.5 4.7-.8l-.3-2.1ZM17.5 2c-1.7-.4-2.9 1.1-3.3 3.1-.5 2.3.1 3.9-.3 5.8l4.8 1 1-3.3c.7-3-.2-6.2-2.2-6.6ZM13.6 12.4l-.4 2.1c-.6 3.4 4.2 4.1 4.8 1l.3-2.1Z"/>
+        </svg></span>
+      </div>
+      <nav id="tools" class="bar" aria-label="더보기">
+        <button id="more" aria-label="실험 도구 더보기" title="실험 도구 더보기" aria-haspopup="dialog"><i data-glyph="more"></i></button>
+      </nav>
+      <button id="restore" hidden aria-label="화면 도구 보이기 (H)" title="화면 도구 보이기 (H)"><i data-glyph="collapse"></i></button>
+      <div class="summary" id="result" hidden><button aria-label="측정 결과 상세 보기" id="measure"><strong></strong><span></span><i data-glyph="chevron"></i></button></div>
+      <p class="hint" id="hint" hidden>드래그로 회전 · 휠로 확대</p>
+      <div id="toast" role="status"></div>
+      <span class="sr" aria-live="polite" id="announcement"></span>
+    </section>
+  </main>
+  <div class="cover" id="loading" role="status">
+    <div class="loading-mark" aria-hidden="true"><span></span><span></span><span></span></div>
+    <h2>피사의 사탑</h2>
+    <p id="loadStep">대성당 광장을 준비하고 있습니다</p>
+  </div>
+  <section id="recording" hidden aria-label="미리보기 영상">
+    <video id="film" controls muted loop playsinline></video>
+    <div class="fallback"><h2>갈릴레이의 낙하 실험 <em>녹화 영상</em></h2>
+    <p id="failure"></p><button id="retry">3D로 다시 열기</button></div>
+  </section>
+  <dialog id="sheet" aria-labelledby="sheetTitle">
+    <header>
+      <button id="back" aria-label="실험 도구로 돌아가기" hidden><i data-glyph="chevron"></i></button>
+      <h2 id="sheetTitle"></h2>
+      <button id="close" aria-label="닫기"><i data-glyph="x"></i></button>
+    </header>
+    <div id="menu" hidden>
+      <section class="menu-list" aria-label="실험">
+        <button id="settings"><i data-glyph="ruler"></i>낙하 조건<small><span id="altitude">55.86 m</span> · <span id="planet">지구</span></small><i data-glyph="chevron"></i></button>
+        <button id="rate"><i data-glyph="clock"></i>재생 속도<small id="rateValue">1×</small><i data-glyph="chevron"></i></button>
+        <button id="graph"><i data-glyph="graph"></i>그래프와 CSV 저장<i data-glyph="chevron"></i></button>
+        <div class="guide-line">
+          <button id="display" aria-label="낙하 가이드 세부 설정"><i data-glyph="path"></i>낙하 가이드<i data-glyph="chevron"></i></button>
+          <button id="guides" class="toggle" aria-label="낙하 가이드 전체 전환" aria-pressed="false" aria-keyshortcuts="G" title="낙하 가이드 (G)"><small id="guideState">꺼짐</small><span class="switch"></span></button>
+        </div>
+        <div class="guide-line">
+          <button id="playlist" aria-label="배경음악 선곡과 음량"><i data-glyph="music"></i>배경음악<i data-glyph="chevron"></i></button>
+          <button id="music" class="toggle" aria-label="배경음악" aria-pressed="true" aria-keyshortcuts="B" title="배경음악 (B)"><small id="musicState">준비됨</small><span class="switch"></span></button>
+        </div>
+      </section>
+      <section class="menu-grid" aria-label="감상">
+        <button id="view-follow"><i data-glyph="follow"></i>따라가기</button>
+        <button id="view-sky"><i data-glyph="sky"></i>광장 전체</button>
+        <button id="sound" aria-pressed="true" title="효과음 (M)"><i data-glyph="muted"></i><i data-glyph="sound"></i>효과음</button>
+        <button id="light" aria-pressed="false" title="아침 햇살 전환 (L)"><i data-glyph="sun"></i>아침 햇살</button>
+        <button id="photo"><i data-glyph="camera"></i>사진 저장</button>
+        <button id="hide" title="화면 도구 감추기 (H)"><i data-glyph="expand"></i>도구 숨기기</button>
+      </section>
+      <button id="guide" title="실험 안내 (I)"><i data-glyph="info"></i>실험 안내와 단축키</button>
+    </div>
+    <div id="content"></div>
+  </dialog>
+  <noscript>
+    <article class="reading-copy">
+      <header>
+        <p class="eyebrow"><span class="tricolour"></span> PISA &nbsp; / &nbsp; ITALIA</p>
+        <h1>갈릴레이의 낙하 실험</h1>
+      </header>
+      <p>이 화면은 실험 결과를 읽을 수 있는 정적 문서입니다. 직접 물체를 떨어뜨리려면 JavaScript를 사용할 수 있는 브라우저에서 이 파일을 여세요.</p>
+      <h2>어느 쪽이 먼저 닿을까요?</h2>
+      <p>피사의 사탑 55.86 m 높이에서 쇠공과 나무공, 깃털을 동시에 놓습니다. 진공에서는 질량과 관계없이 중력 가속도가 같아 세 물체가 한꺼번에 바닥에 닿습니다. 공기 중에서는 깃털이 두 공보다 한참 뒤에 도착합니다.</p>
+      <table>
+        <caption>지구 중력에서의 낙하 시간</caption>
+        <thead><tr><th>물체</th><th>진공</th><th>공기 중</th></tr></thead>
+        <tbody>
+          <tr><th>쇠공</th><td>3.375초</td><td>3.382초</td></tr>
+          <tr><th>나무공</th><td>3.375초</td><td>3.463초</td></tr>
+          <tr><th>깃털</th><td>3.375초</td><td>20.897초</td></tr>
+          <tr><th>대리석 공</th><td>3.375초</td><td>3.378초</td></tr>
+        </tbody>
+      </table>
+      <p>진공에서 낙하 시간은 √(2h/g)입니다. 위 계산에서는 g를 9.80665 m/s²로 놓았습니다. 공기 중에서는 속력의 제곱에 비례하는 저항을 더하고, 공기 밀도와 물체마다 정한 항력 계수, 단면적은 일정하다고 가정했습니다.</p>
+      <footer>© 2026 AIB Inc. · www.aib.vote · GNU GPL v3</footer>
+    </article>
+  </noscript>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>
