@@ -70,6 +70,10 @@ export class Garden {
     this.scene.add(this.props);
     this.observer=new ResizeObserver(()=>this.resize());this.observer.observe(host);
     const opts={signal:this.abort.signal};
+    // Capture the current flower or QR pose without advancing the transition.
+    this.renderer.domElement.addEventListener('ww-redraw',()=>{
+      if(!this.closed&&!this.raf)this.renderer.render(this.scene,this.camera);
+    },opts);
     host.addEventListener('pointerdown',e=>{if(e.isPrimary&&e.button===0)this.pointer={x:e.clientX,y:e.clientY,id:e.pointerId};},opts);
     host.addEventListener('pointerup',e=>{const p=this.pointer;this.pointer=null;if(p&&p.id===e.pointerId&&Math.hypot(e.clientX-p.x,e.clientY-p.y)<5)this.toggle();},opts);
     host.addEventListener('pointercancel',()=>{this.pointer=null;},opts);

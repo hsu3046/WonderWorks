@@ -26,11 +26,12 @@ const issues=[];
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 const totals={works:0,photos:0,playback:0,sound:0};
 
-async function verify({id,path}){
+async function verify({id,path},idle=false){
   const context=await browser.createBrowserContext();
   const page=await context.newPage();
   page.on('pageerror',error=>issues.push([id,error.message]));
   try{
+    if(idle)await page.emulateMediaFeatures([{name:'prefers-reduced-motion',value:'reduce'}]);
     await page.setViewport({width:1040,height:692});
     await page.evaluateOnNewDocument(()=>{
       localStorage.setItem('ww-language','ja');
@@ -74,6 +75,17 @@ async function verify({id,path}){
       assert.ok(photo.colors>1&&photo.width>100&&photo.height>100,JSON.stringify(photo));
       assert.match(photo.name,/\.png$/i);
       totals.photos++;
+    }
+    if(idle){
+      if(id==='bloom'){
+        await page.$eval('#transform',button=>button.click());
+        await page.waitForSelector('body.qr-mode');
+      }
+      // Allow transitions and physics to settle, then save the actual pixels.
+      await wait(id==='citrus'||id==='melon'?4200:1600);
+      await take();
+      console.log(id,'idle PNG OK');
+      return;
     }
     await take();
     if(player.has(id)){
@@ -150,7 +162,9 @@ async function verify({id,path}){
   finally{await context.close()}
 }
 try{
+  const idle=queue.filter(v=>['aquarium','pond','bloom','foil','citrus','melon'].includes(v.id));
   await Promise.all([1,2].map(async()=>{while(queue.length)await verify(queue.shift())}));
+  for(const variant of idle)await verify(variant,true);
 }finally{await browser.close()}
 console.log('Sessions checked',totals);
 assert.deepEqual(issues,[]);

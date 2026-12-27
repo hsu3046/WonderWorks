@@ -41,6 +41,9 @@ export function bindMusic(work, button) {
   }
   observer.observe(scene.body,{attributes:true,attributeFilter:['class']});
   if (loader) observer.observe(loader,{attributes:true,attributeFilter:['hidden','class']});
+  // The shared overlay is removed, not hidden. Its first frame can arrive
+  // after window.load, when neither of the attribute observers will run.
+  document.addEventListener('ww-first-frame',checkReady,{once:true});
   scene.defaultView.addEventListener('load',checkReady,{once:true});
   checkReady();
 }

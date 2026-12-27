@@ -42,6 +42,40 @@ try {
     }
     console.log('No-script video controls checked at phone and desktop sizes');
   } finally { await plain.close() }
+  // A slow first frame may arrive after window.load without changing any
+  // observed class or hidden attribute. Exercise both orders deterministically.
+  for(const late of [true,false]){
+    const music=await browser.newPage();
+    try {
+      await music.goto(site+'/robots.txt',{waitUntil:'load'});
+      const state=await music.evaluate(async late=>{
+        const {bindMusic}=await import('/experiments/shared/music.js');
+        const overlay=document.createElement('div');
+        overlay.dataset.wwLoading='';
+        if(late)document.body.append(overlay);
+        const button=document.createElement('button');
+        button.ariaPressed='true';
+        const plays=[];
+        window.Audio=class {
+          constructor(src){this.src=src;this.paused=true}
+          pause(){this.paused=true}
+          async play(){this.paused=false;plays.push(this.src.split('/').pop())}
+        };
+        bindMusic('aquarium',button);
+        const before=plays.length;
+        overlay.remove();
+        document.dispatchEvent(new Event('ww-first-frame'));
+        const count=plays.length;
+        button.ariaPressed='false';
+        await Promise.resolve();
+        button.ariaPressed='true';
+        await Promise.resolve();
+        return [before,count,plays];
+      },late);
+      assert.deepEqual(state,[late?0:2,2,['aquarium.mp3','bubbles.mp3','aquarium.mp3','bubbles.mp3']]);
+    } finally { await music.close() }
+  }
+  console.log('Music follows the first frame before and after load');
   const palace=await browser.newPage();
   try {
     await palace.evaluateOnNewDocument(()=>{
