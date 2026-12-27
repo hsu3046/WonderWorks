@@ -151,9 +151,20 @@ export class Showcase{
     this.still=0
   }
   enlarge(factor:number){this.zoom=clamp(this.zoom*factor,.66,1.49)}
-  redraw(){this.stage.renderer.render(this.scene,this.camera)}
-  draw(dt:number,reduced:boolean){
+  // A photo uses the same lighting as a live frame without ticking the toy.
+  redraw(){
     const {renderer}=this.stage
+    const {toneMapping,toneMappingExposure}=renderer
+    try{
+      renderer.toneMapping=T.NeutralToneMapping
+      renderer.toneMappingExposure=1.05
+      renderer.render(this.scene,this.camera)
+    }finally{
+      renderer.toneMapping=toneMapping
+      renderer.toneMappingExposure=toneMappingExposure
+    }
+  }
+  draw(dt:number,reduced:boolean){
     const {halves,upper,lower}=this.shell
     this.still+=dt;this.t+=dt
     const reveal=this.mode==='opening'?(reduced?1:this.t/1.24):this.closed?0:1
@@ -182,10 +193,7 @@ export class Showcase{
     this.curtain.uniforms.brightness.value=this.lit?.117:1
     this.lamp.intensity=this.lit?.333:1.945
     this.scene.environmentIntensity=this.lit?.154:.772
-    renderer.toneMapping=T.NeutralToneMapping
-    renderer.toneMappingExposure=1.05
-    renderer.render(this.scene,this.camera)
-    renderer.toneMapping=T.NoToneMapping;renderer.toneMappingExposure=1
+    this.redraw()
     if(this.opening&&reveal>=1){
       this.mode='item';this.still=0;return true
     }
