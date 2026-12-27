@@ -81,6 +81,8 @@ export function scatter(spread: number, far: number, round: number): [left: numb
 }
 
 export interface Step extends Omit<Stance, 'sights'> {
+  /** Only the frame that plants a foot: left, neither, right. */
+  landed: -1 | 0 | 1;
   /** From −1 over the left foot to 1 over the right one. */
   swing: number;
   /** 0 when a foot lands and 1 in the middle of the leap. */
@@ -89,14 +91,17 @@ export interface Step extends Omit<Stance, 'sights'> {
 /** The rhythm of the steps at a speed in metres a second. Faster means longer steps, not only quicker ones. */
 export function gait(usual: number, fast: number) {
   let phase = 0;
-  const now: Step = { swing: 0, lift: 0, walking: 0, running: 0 };
+  const now: Step = { swing: 0, lift: 0, walking: 0, running: 0, landed: 0 };
   return (seconds: number, speed: number): Readonly<Step> => {
-    const settle = 1 - Math.exp(-seconds * 9);
+    const settle = 1 - Math.exp(-seconds * 9),
+      previous = Math.floor(phase / Math.PI);
     now.walking += (Math.min(1, speed / usual) - now.walking) * settle;
     now.running += (Math.min(1, Math.max(0, (speed - usual) / (fast - usual))) - now.running) * settle;
     if (now.walking < 0.004) now.walking = phase = 0;
     // From 2.5 steps a second to 3.2.
     else phase += Math.PI * (2.5 + 0.7 * now.running) * (0.4 + 0.6 * now.walking) * seconds;
+    const planted = Math.floor(phase / Math.PI);
+    now.landed = planted > previous && speed > 0.15 ? (planted % 2 ? -1 : 1) : 0;
     now.swing = Math.sin(phase);
     // The foot lands hard and the body leaves the floor softly.
     now.lift = Math.abs(now.swing) ** 1.3;

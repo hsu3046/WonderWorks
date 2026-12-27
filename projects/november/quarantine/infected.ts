@@ -4,7 +4,9 @@ import { mix, smooth, tex } from '../shared/studio';
 import type { Skull } from './aim';
 import { boneCount, dress, rowTexels, type Person } from './cast';
 import { measure, partNames, ragdoll, type Ball, type Block, type Ragdoll, type Wall } from './ragdoll';
-import { END, HALL, ROOM, solid } from './ward.ts';
+import { END, HALL, ROOM, solid, WINDOW_SIDE } from './ward.ts';
+import { wardrobe } from './wardrobe.ts';
+import type { Arrival } from './waves.ts';
 
 // People in the order of the cast: patient, guard, nurse, worker. They share the
 // tempo of the wave and differ in how they carry themselves through each step.
@@ -60,8 +62,6 @@ const bearings: Bearing[] = [
     gap: 0.03, hand: -1,
   },
 ];
-// Any four neighbours differ, and both ends of the corridor get everyone.
-const order = [1, 0, 2, 1, 3, 2, 0, 3];
 const sides = ['L', 'R'] as const;
 const down = new T.Vector3(0, -1, 0),
   vertical = new T.Vector3(0, 1, 0),
@@ -130,7 +130,8 @@ interface Figure {
 }
 
 export function infectedCrowd(scene: T.Scene, view: T.PerspectiveCamera, cast: Person[]) {
-  const frames = cast.map(skeleton);
+  const frames = cast.map(skeleton),
+    outfits = wardrobe(Math.random);
   let capacity = 32,
     rows = new Float32Array(rowTexels * 4 * capacity),
     used = 0;
@@ -219,8 +220,8 @@ export function infectedCrowd(scene: T.Scene, view: T.PerspectiveCamera, cast: P
   const posed = new T.Matrix4(),
     spot = new T.Vector3(),
     swivel = new T.Quaternion();
-  function create(id: number, x: number, z: number) {
-    const kind = order[Math.abs(Math.trunc(id)) % order.length]!,
+  function create(id: number, { x, z, speed, lane }: Arrival) {
+    const { kind, outfit } = outfits.next(),
       way = bearings[kind]!,
       frame = frames[kind]!,
       { bones: names, parent } = cast[kind]!.rig;
@@ -263,10 +264,9 @@ export function infectedCrowd(scene: T.Scene, view: T.PerspectiveCamera, cast: P
     });
     const figure: Figure = { kind, slot: claim(), close: false, x, z, yaw: 0, settle: 0 };
     figures.add(figure);
-    // Clothes fade and soak differently; skin keeps the colours of the picture.
-    const worn = 0.74 + 0.4 * chance(3),
-      warm = (chance(4) - 0.5) * 0.16;
-    const wear = [worn * (1 + warm), worn, worn * (1 - warm), 0.72 + 0.5 * chance(5)];
+    const [red, green, blue, trim] = outfit,
+      worn = 0.84 + 0.32 * chance(3),
+      wear = [red * worn, green * worn, blue * worn, 0.72 + 0.5 * chance(5)];
     const seed = chance(6);
     // The middle of the head, seen from the joint below it.
     const { head: joint, tail: crown } = cast[kind]!.rig,
@@ -275,7 +275,8 @@ export function infectedCrowd(scene: T.Scene, view: T.PerspectiveCamera, cast: P
       reaction = 0,
       time = id * 1.78,
       stride = time;
-    const hand = way.hand,
+    // Keep the nurse's limp on the bare foot. Others can reach with either arm.
+    const hand = kind !== 2 && chance(4) < 0.45 ? -way.hand : way.hand,
       before = model.position.clone(),
       pace = new T.Vector3();
     function pose(dt: number, speed: number, distance: number) {
@@ -430,6 +431,7 @@ export function infectedCrowd(scene: T.Scene, view: T.PerspectiveCamera, cast: P
       }
       rows.set(wear, out);
       rows[out + 6] = seed;
+      rows[out + 7] = trim;
     }
     /** Where the eyes look, sideways and up. */
     function look(x: number, y: number) {
@@ -446,7 +448,7 @@ export function infectedCrowd(scene: T.Scene, view: T.PerspectiveCamera, cast: P
       const { x: mx, z: mz } = model.position,
         size = model.scale.x,
         back = Math.abs(mz) > END ? HALL.back : HALL.back + 4;
-      for (const [x, z, d] of [[1, 0, Math.abs(mz) > END ? -HALL.side : -2.44], [-1, 0, -ROOM], [0, 1, -back], [0, -1, -back]] as const)
+      for (const [x, z, d] of [[1, 0, Math.abs(mz) > END ? -HALL.side : WINDOW_SIDE.falling], [-1, 0, -ROOM], [0, 1, -back], [0, -1, -back]] as const)
         walls.push({ n: home(new T.Vector3(x, 0, z)), d: (d - x * mx - z * mz) / size });
       // The pieces of wall that a falling body can reach.
       const u = home(new T.Vector3(1, 0, 0)),
@@ -525,8 +527,9 @@ export function infectedCrowd(scene: T.Scene, view: T.PerspectiveCamera, cast: P
       /** Shots in the body that are left. */
       hp: 2,
       /** Metres a second: the usual, and right now. */
-      speed: 1,
-      stride: 1,
+      speed,
+      stride: speed,
+      lane,
       pose,
       drop,
       fall,
@@ -554,8 +557,10 @@ export function infectedCrowd(scene: T.Scene, view: T.PerspectiveCamera, cast: P
   /** Choose what the coming frame draws. Call after the camera has moved. */
   function show() {
     const { x, z } = view.position,
-      { x: pitch, y: angle } = view.rotation;
-    const half = Math.atan(Math.tan((view.fov * Math.PI) / 360) * view.aspect),
+      { x: pitch, y: angle, z: roll } = view.rotation;
+    // When the player falls sideways, even a narrow screen sees more of the corridor.
+    const width = Math.abs(Math.cos(roll)) * view.aspect + Math.abs(Math.sin(roll)),
+      half = Math.atan(Math.tan((view.fov * Math.PI) / 360) * width),
       cos = Math.cos(half),
       sin = Math.sin(half);
     for (const { near, far } of batches) near.seen = near.mirrored = far.seen = far.mirrored = 0;
@@ -593,7 +598,7 @@ export function infectedCrowd(scene: T.Scene, view: T.PerspectiveCamera, cast: P
       for (const { material } of [near, far])
         for (const picture of [material.map, material.normalMap]) if (picture) renderer.initTexture(picture);
   }
-  return { create, show, upload };
+  return { create, show, upload, lineUp: outfits.lineUp };
 }
 export type Infected = ReturnType<ReturnType<typeof infectedCrowd>['create']>;
 

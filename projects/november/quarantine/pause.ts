@@ -14,7 +14,7 @@ const TOUCHES = [
   ['Left side', 'Walk'],
   ['Right side', 'Look'],
   ['Tap', 'Fire'],
-  ['Rounds', 'Reload'],
+  ['Tap ammo', 'Reload'],
 ] as const;
 
 function add<Tag extends keyof HTMLElementTagNameMap>(host: Element, tag: Tag, text = '', className = '') {

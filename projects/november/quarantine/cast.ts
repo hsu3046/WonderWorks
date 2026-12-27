@@ -6,6 +6,7 @@ import guardUrl from './people/guard.glb?url';
 import nurseUrl from './people/nurse.glb?url';
 import patientUrl from './people/patient.glb?url';
 import workerUrl from './people/worker.glb?url';
+import { detail } from './wardrobe.ts';
 
 // The four people of the ward. One file holds a close and a distant body, their
 // pictures and the joints. A row of a data texture poses each figure on the GPU,
@@ -31,7 +32,7 @@ export const boneCount = 18;
 export const rowTexels = boneCount * 3 + 2;
 
 /** Real heights for the positions, small numbers for the rest. The figures share these buffers for good. */
-function unpack(source: T.BufferGeometry, scale: number) {
+function unpack(source: T.BufferGeometry, { scale, bones }: Rig) {
   const out = new T.BufferGeometry();
   const copy = (from: string, to: string, into: T.BufferAttribute, size: number, factor = 1) => {
     const a = source.getAttribute(from);
@@ -47,7 +48,18 @@ function unpack(source: T.BufferGeometry, scale: number) {
   copy('uv', 'uv', new T.BufferAttribute(new Uint16Array(count * 2), 2, true), 2);
   copy('skinIndex', 'skinIndex', bytes(false), 4);
   copy('skinWeight', 'skinWeight', bytes(true), 4);
-  copy('_cloth', 'cloth', bytes(true), 1);
+  // Use a spare channel for the arm weights. A sleeve band must not continue across the chest.
+  const cloth = bytes(true),
+    arm = bones.map((name) => /^(arm|fore|hand)/.test(name)),
+    joints = out.getAttribute('skinIndex'),
+    weights = out.getAttribute('skinWeight');
+  copy('_cloth', 'cloth', cloth, 1);
+  for (let i = 0; i < count; i++) {
+    let sleeve = 0;
+    for (let j = 0; j < 4; j++)
+      if (arm[joints.getComponent(i, j)]) sleeve += weights.getComponent(i, j);
+    cloth.setY(i, Math.min(1, sleeve));
+  }
   out.setIndex(source.getIndex());
   return out;
 }
@@ -65,7 +77,7 @@ export async function loadCast(anisotropy: number): Promise<Person[]> {
         if (!(mesh instanceof T.Mesh)) throw Error('Missing body: ' + name);
         const material = mesh.material as T.MeshStandardMaterial;
         if (material.map) material.map.anisotropy = anisotropy;
-        return { geometry: unpack(mesh.geometry, rig.scale), material };
+        return { geometry: unpack(mesh.geometry, rig), material };
       };
       if (rig.bones.length !== boneCount) throw Error('Unexpected skeleton');
       return { rig, near: body('near'), far: body('far') };
@@ -89,11 +101,12 @@ export function dress(
       .replace(
         '#include <common>',
         `#include <common>
-        attribute float slot, cloth;
+        attribute float slot;
+        attribute vec2 cloth;
         attribute vec4 skinIndex, skinWeight;
         uniform highp sampler2D boneRows;
-        varying vec3 dye, restPoint;
-        varying vec2 soil;
+        varying vec3 restPoint, soil;
+        flat varying vec4 dye;
         flat varying vec2 gaze;
         vec4 boneRow(int column) { return texelFetch(boneRows, ivec2(column, int(slot + .5)), 0); }
         mat3x4 joint(float index) {
@@ -114,9 +127,9 @@ export function dress(
         if (skinWeight.z > 0.) posed += joint(skinIndex.z) * skinWeight.z;
         if (skinWeight.w > 0.) posed += joint(skinIndex.w) * skinWeight.w;
         vec4 wear = boneRow(${boneCount * 3}), look = boneRow(${boneCount * 3 + 1});
-        dye = wear.rgb;
+        dye = vec4(wear.rgb, look.w);
         vec3 place = position * vec3(5.2, 4.1, 5.2) + look.z * 37.;
-        soil = vec2((blotch(place) * .65 + blotch(place * 3.1) * .35) * wear.a, cloth);
+        soil = vec3((blotch(place) * .65 + blotch(place * 3.1) * .35) * wear.a, cloth);
         restPoint = position;
         gaze = look.xy;
         vec3 objectNormal = vec4(normal, 0.) * posed;`,
@@ -127,16 +140,64 @@ export function dress(
         '#include <common>',
         `#include <common>
         uniform vec4 eyes;
-        varying vec3 dye, restPoint;
-        varying vec2 soil;
-        flat varying vec2 gaze;`,
+        varying vec3 restPoint, soil;
+        flat varying vec4 dye;
+        flat varying vec2 gaze;
+        // All trim is measured on the unposed body. Ease the edges over a pixel at a distance.
+        float strip(float d, float halfWidth, float aa) {
+          return 1. - smoothstep(halfWidth - aa, halfWidth + aa, abs(d));
+        }`,
       )
       .replace(
         '#include <map_fragment>',
         `#include <map_fragment>
-        float dirt = smoothstep(.34, .62, soil.x);
-        // The corridor lamps are warm; the skin should stay ashen under them.
-        diffuseColor.rgb *= mix(vec3(.89, .97, 1.17), dye, soil.y) * mix(vec3(1.), vec3(.42, .34, .26), dirt * (.3 + .6 * soil.y));
+        float dirt = smoothstep(.34, .62, soil.x), sleeve = smoothstep(.3, .7, soil.z);
+        float lightness = dot(diffuseColor.rgb, vec3(.3, .59, .11));
+        // Keep the original folds, tears and shading under the new colour. Leave the boots dark.
+        float upper = max(sleeve, smoothstep(.86, 1.04, restPoint.y));
+        vec3 tint = mix(mix(vec3(.55, .62, .72), dye.rgb, .48), dye.rgb, upper);
+        vec3 fabric = mix(vec3(lightness), diffuseColor.rgb, .23) * tint;
+        vec3 skin = diffuseColor.rgb * vec3(.89, .97, 1.17);
+        // The baked masks soften at the collar and rolled cuffs. Keep dye off the exposed skin.
+        float neck = smoothstep(1.41, 1.49, restPoint.y) * (1. - smoothstep(.048, .123, abs(restPoint.x)));
+        float cuff = sleeve * (1. - smoothstep(1.11, 1.24, restPoint.y));
+        float coverage = soil.y * (1. - max(neck, cuff)) * smoothstep(.12, .24, restPoint.y);
+        vec3 clothColor = mix(skin, fabric, coverage);
+        float aa = clamp(.52 * fwidth(restPoint.y), .001, .032);
+        float worn = (1. - .42 * dirt) * (.54 + .46 * smoothstep(.005, .13, lightness));
+        if (dye.w == ${detail.badge}.) {
+          // Clipped staff pass with a coloured header, a small portrait and a worn metal clip.
+          vec2 card = mat2(.998, -.067, .067, .998) * (restPoint.xy - vec2(.084, 1.3));
+          float front = smoothstep(.01, .055, restPoint.z) * (1. - sleeve) * soil.y;
+          float pass = strip(card.x, .038, aa) * strip(card.y, .05, aa);
+          vec3 paper = mix(vec3(.65, .64, .55), vec3(.04, .15, .17), smoothstep(.026-aa, .026+aa, card.y));
+          vec2 portrait = card - vec2(-.015, .003);
+          float photo = strip(portrait.x, .014, aa) * strip(portrait.y, .018, aa);
+          float head = strip(length(portrait - vec2(0., .005)), .007, aa);
+          float shoulders = strip(length(portrait - vec2(0., -.018)), .013, aa);
+          float lines = strip(card.x - .015, .011, aa) * strip(abs(card.y - .005) - .006, .002, aa);
+          paper *= 1. - .7 * max(photo * (.32 + .68 * max(head, shoulders)), lines);
+          paper *= 1. - .6 * strip(card.x, .029, aa) * strip(card.y + .031, .003, aa);
+          clothColor *= 1. - .6 * front * strip(card.x, .041, aa) * strip(card.y + .002, .054, aa);
+          clothColor = mix(clothColor, paper * worn, pass * front);
+          vec3 clip = vec3(.16, .15, .12) + .34 * strip(card.y - .058, .004, aa);
+          clothColor = mix(clothColor, clip * worn, strip(card.x, .008, aa) * strip(card.y - .053, .015, aa) * front);
+        } else if (dye.w == ${detail.band}. || dye.w == ${detail.wrist}.) {
+          // A faded rescue armband or the patient's identification bracelet.
+          bool wrist = dye.w == ${detail.wrist}.;
+          float y = wrist ? restPoint.y - .38 * restPoint.x - .315 * restPoint.z - .857
+                          : restPoint.y - .43 * restPoint.x - 1.15;
+          float band = sleeve * step(0., restPoint.x) * strip(y, wrist ? .018 : .04, aa);
+          vec3 ribbon = wrist ? vec3(.78, .74, .62) : vec3(.62, .083, .034);
+          vec3 edge = wrist ? vec3(.045, .21, .24) : vec3(.87, .73, .49);
+          clothColor = mix(clothColor, mix(ribbon, edge, strip(y, .008, aa)) * worn, band);
+        } else if (dye.w == ${detail.tape}.) {
+          // Faded reflective workwear on both upper arms and below the knees.
+          float arm = restPoint.y - .46 * abs(restPoint.x) - 1.155;
+          float tape = max(sleeve * strip(arm, .032, aa), strip(abs(restPoint.y - .365) - .043, .018, aa));
+          clothColor = mix(clothColor, vec3(.77, .76, .57) * worn, tape * soil.y);
+        }
+        diffuseColor.rgb = clothColor * mix(vec3(1.), vec3(.42, .34, .26), dirt * (.3 + .6 * soil.y));
         float wetEye = 0.;
         ${
           close

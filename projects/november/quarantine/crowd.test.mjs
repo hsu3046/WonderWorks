@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { separateCrowd, spacing } from './crowd.ts';
-import { keepInside } from './ward.ts';
+import { inReach, pursue, separateCrowd, spacing } from './crowd.ts';
+import { doors, keepInside, WINDOW_SIDE } from './ward.ts';
 
 function check(bodies, players, tolerance) {
   for (const [i, a] of bodies.entries()) {
@@ -11,7 +11,7 @@ function check(bodies, players, tolerance) {
       const gap = Math.hypot(a.x - b.x, a.z - b.z);
       assert.ok(gap >= spacing - tolerance, 'neighbours too close: ' + gap);
     }
-    for (const p of players) assert.ok(Math.hypot(a.x - p.x, a.z - p.z) >= 0.67 - tolerance);
+    for (const p of players) assert.ok(Math.hypot(a.x - p.x, a.z - p.z) >= 0.82 - tolerance);
   }
 }
 
@@ -33,6 +33,7 @@ test('a full wave cannot stack up against a player or the corridor walls', () =>
   for (const player of [
     { x: 0, z: 0 },
     { x: 2.22, z: -22.3 },
+    { x: WINDOW_SIDE.player, z: -22.3 },
   ]) {
     const bodies = Array.from({ length: 18 }, (_, i) => ({
       x: ((i % 5) - 2) * 0.78,
@@ -41,7 +42,7 @@ test('a full wave cannot stack up against a player or the corridor walls', () =>
     for (let frame = 0; frame < 320; frame++) {
       for (const a of bodies) {
         const d = Math.hypot(a.x - player.x, a.z - player.z);
-        if (d <= 0.68) continue;
+        if (d <= 0.84) continue;
         a.x += ((player.x - a.x) / d) * 0.075;
         a.z += ((player.z - a.z) / d) * 0.095;
       }
@@ -50,4 +51,30 @@ test('a full wave cannot stack up against a player or the corridor walls', () =>
       check(bodies, [player], player.x ? 0.085 : 0.055);
     }
   }
+});
+
+test('a front row can reach the player at the window without stacking or pushing arms into the sill', () => {
+  const player = { x: WINDOW_SIDE.player, z: -22.3 };
+  const bodies = Array.from({ length: 18 }, (_, i) => ({
+    x: (i % 3 - 1) * 1.25, z: -20 + 1.3 * Math.floor(i / 3),
+  }));
+  let contact = 0, longest = 0;
+  for (let frame = 0; frame < 200; frame++) {
+    for (const a of bodies) pursue(a, player, 2.4, 0, 1 / 30);
+    separateCrowd(bodies, [player]);
+    check(bodies, [player], 0.065);
+    for (const a of bodies) assert.ok(a.x >= WINDOW_SIDE.walking);
+    const front = bodies.filter((a) => inReach(a, player));
+    assert.ok(front.length < 4);
+    contact = front.length ? contact + 1 : 0;
+    longest = Math.max(longest, contact);
+  }
+  assert.ok(longest >= 30);
+});
+
+test('a visible shoulder behind the door frame cannot hit through the wall', () => {
+  const z = doors[5], attacker = { x: 2.92, z: z + 0.95 };
+  assert.ok(!inReach(attacker, { x: 2.22, z: z + 0.9 }));
+  assert.ok(inReach({ x: 2.92, z }, { x: 2.22, z }));
+  assert.ok(!inReach({ x: 0, z: 1 }, { x: 0, z: 0 }));
 });

@@ -12,13 +12,14 @@ export const MAGAZINE = 17,
  * that was shot empty the other hand takes hold of the open slide and lets it spring shut.
  */
 export const OUT = 0.22,
+  CLATTER = OUT + 0.43,
   IN = 0.92,
   PULL = 1.27,
   SLIDE = 1.4;
 /** When the pistol can fire again. */
 export const ready = (open: boolean) => (open ? 1.75 : 1.25);
 
-export type Moment = 'out' | 'in' | 'pull' | 'slide';
+export type Moment = 'out' | 'clatter' | 'in' | 'pull' | 'slide';
 
 export type Rounds = ReturnType<typeof rounds>;
 export function rounds() {
@@ -80,6 +81,7 @@ export function rounds() {
         moments: Moment[] = [];
       age += seconds;
       if (passed(OUT)) moments.push('out');
+      if (passed(CLATTER)) moments.push('clatter');
       if (passed(IN)) {
         const more = Math.min(MAGAZINE - loaded, spare);
         loaded += more;

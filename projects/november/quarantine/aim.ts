@@ -88,8 +88,12 @@ export const dragGain = (speed: number): number => 0.0019 + 0.0029 * smooth(90, 
 export const MOUSE = 0.001;
 
 /** Metres a second, as a rule and with Shift. */
-export const PACE = 3.5,
-  SPRINT = 6.4;
+export const PACE = 3.1,
+  SPRINT = 5.2;
+/** A thumb can push both axes all the way. Limit the combined input just as for W + D. */
+export function movementScale(side: number, ahead: number, fast: boolean, sights: number) {
+  return ((fast ? SPRINT : PACE) * (1 - 0.4 * sights)) / Math.max(1, Math.hypot(side, ahead));
+}
 /** The height of the eye. A level look meets the chest of most of them, so that a head has to be aimed at. */
 export const EYE = 1.44;
 
