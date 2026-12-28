@@ -40,7 +40,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--teal);outline-o
 
 #card{gap:18px;padding:8px 8px 8px 26px;border-radius:34px}
 #title,#warm{display:flex;align-items:center;gap:10px}
-#title span,#warm span{font-weight:600;font-size:16px}
+#title span,#warm span{font-weight:600;font-size:16px;white-space:nowrap}
 #words{width:210px;height:44px;padding:0 14px 1px;border:2px solid var(--soft);border-radius:14px;background:#fff;font-size:17px;user-select:text;-webkit-user-select:text}
 #themes{display:flex;gap:4px}
 #themes button{width:40px;height:44px;display:grid;place-items:center;position:relative}

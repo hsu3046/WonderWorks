@@ -31,6 +31,10 @@ test('a photo is not mistaken for a drawing on a sheet', () => {
   assert.deepEqual(sheetColour(data), [255, 255, 255]);
   const dark = picture(8, () => [30, 40, 50]), before = [...dark];
   ontoPaper(dark, 8, midnight); assert.deepEqual([...dark], before);
+  // Black fills most of a night photo, but nobody draws on a black sheet. What is lit must stay.
+  const night = picture(8, x => x < 6 ? [8, 8, 8] : [150, 120, 90]), lit = [...night];
+  assert.deepEqual(sheetColour(night), [255, 255, 255]);
+  ontoPaper(night, 8, midnight); assert.deepEqual([...night], lit);
   const white = picture(8, () => [255, 255, 255]);
   ontoPaper(white, 8, midnight); assert.deepEqual(at(white, 8, 3, 3), midnight);
 });

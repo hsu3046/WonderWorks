@@ -14,6 +14,7 @@ export function sheetColour(data: Uint8ClampedArray): [number, number, number] {
     const bin = (data[i]! >> 3) << 10 | (data[i + 1]! >> 3) << 5 | data[i + 2]! >> 3;
     if (++counts[bin]! > counts[most]!) most = bin;
   }
+  if (!counts[most]) return [255, 255, 255];
   const middle = [most >> 10, most >> 5 & 31, most & 31].map(value => value * 8 + 4), sum: [number, number, number] = [0, 0, 0];
   let near = 0;
   const [red, green, blue] = middle as [number, number, number];
