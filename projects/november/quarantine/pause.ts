@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 // The window of a paused game: go on, start again or leave, and what a player may want to set.
 
-const KEYS = [
+export const KEYS = [
   ['W A S D', 'Walk'],
   ['Mouse', 'Look'],
   ['Left click', 'Fire'],
@@ -11,7 +11,7 @@ const KEYS = [
   ['Shift', 'Fast walk'],
   ['Esc', 'Pause'],
 ] as const;
-const TOUCHES = [
+export const TOUCHES = [
   ['Left side', 'Walk'],
   ['Right side', 'Look'],
   ['Tap', 'Fire'],
