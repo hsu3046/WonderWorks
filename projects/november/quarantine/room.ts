@@ -414,5 +414,5 @@ export function finishes(renderer: T.WebGLRenderer, anisotropy: number) {
     material.customProgramCacheKey = () => 'finish-' + kind;
     return material;
   }
-  return { finish, arrived };
+  return { finish, arrived, cloud: maps.cloud! };
 }

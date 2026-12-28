@@ -68,12 +68,15 @@ function crater() {
 export function surfaces(
   scene: T.Scene,
   burst: (position: T.Vector3, normal: T.Vector3, metal: boolean) => void,
+  /** Solid things that are drawn in another way. */
+  more: T.Mesh[],
 ) {
   // Snapshot only the solid set. Reflections, actors and old marks are never
   // candidates for another mark.
   const solids = scene.children.filter(
-    (o): o is T.Mesh => o instanceof T.Mesh && !(o instanceof T.InstancedMesh) && !o.material.transparent,
-  );
+    (o): o is T.Mesh =>
+      o instanceof T.Mesh && !(o instanceof T.InstancedMesh) && !(o instanceof T.BatchedMesh) && !o.material.transparent,
+  ).concat(more);
   const ray = new T.Raycaster(),
     rotation = new T.Euler(0, 0, 0, 'YXZ');
   const matrix = new T.Matrix3(),
@@ -112,7 +115,7 @@ export function surfaces(
     stamp.position.copy(point).addScaledVector(normal, 0.001);
     stamp.quaternion.setFromUnitVectors(front, normal);
     stamp.rotateZ(cursor * 2.39996);
-    stamp.scale.setScalar((metal ? 0.15 : 0.24) * (1 + 0.14 * Math.sin(cursor * 9.6)));
+    stamp.scale.setScalar(((object.userData.hole as number | undefined) ?? (metal ? 0.15 : 0.24)) * (1 + 0.14 * Math.sin(cursor * 9.6)));
     stamp.updateMatrix();
     marks.setMatrixAt(cursor, stamp.matrix);
     // Bare steel is darker than broken plaster.

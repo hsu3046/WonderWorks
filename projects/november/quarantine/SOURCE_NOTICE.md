@@ -27,6 +27,14 @@ The gloved left hand, which pulls the slide after the last round, was made the s
 
 The generated output was used under the terms of the paid Higgsfield and Tripo plans. The finished files are © 2026 [AIB Inc.](https://www.aib.vote) and are published with this scene under GNU GPL v3, as far as rights exist in generated material.
 
+## The furniture (`fittings/ward.glb`, `fittings/shade.webp`)
+
+The bed, wheelchair, drip stand, emergency trolley, bedside table, patient monitor, examination lamp, defibrillator and curtain are adapted from the [SimReady assets](https://huggingface.co/datasets/nvidia/simready-assets) © NVIDIA Corporation, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The starting point was the lightest level of detail in the web version by codepawl, [SimReady GLB](https://huggingface.co/datasets/codepawl/simready-glb) at `c8164c030c555b1fac02f4c4eebecb28e028d4d4`, checked on 28 December 2026:
+
+`bed_hospital_standard_a01`, `wheelChair_c01`, `IV_pole_a03`, `trolley_emergency_a01`, `table_bedside_b01`, `monitor_patient_a01`, `light_surgical_ceiling_arm_b01`, `defibrillator_a01`, `screen_hospital_b01`.
+
+Changes by AIB Inc.: our own scripts merged the parts, took out all pictures and moving parts, repainted the things in plain colours, replaced two thin poles, cut one side out of the curtain, made the wheelchair larger, reduced everything to a close and a distant shape and worked out the shade in the corners and on the floor. `fittings.ts` adds dust, rust and stains in the browser. The adapted files stay under CC BY 4.0. NVIDIA and codepawl have not endorsed this work.
+
 ## The surfaces of the building (`finishes/*.webp`)
 
 Five flat pictures of materials (peeling paint, old brick, damp concrete, a tiled floor and rusted steel) were made for this scene in December 2026 with Seedream 5.5 on Higgsfield (paid plan) from written descriptions only. No photograph or texture library was used. Our own script evened out their light, cut them so that they repeat without a seam, and worked out slope and roughness from them: `*-relief.webp` holds the slope in red and green and the roughness in blue. `room.ts` mixes them in the browser and adds stains, dirt, runs of water and edges.

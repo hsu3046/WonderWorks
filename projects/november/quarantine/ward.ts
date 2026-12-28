@@ -69,14 +69,14 @@ const spaces: Rect[] = [
     const along = (a: number, b: number) => ({ z0: Math.min(end * a, end * b), z1: Math.max(end * a, end * b) });
     return [
       { x0: BODY - GATE.half, x1: GATE.half - BODY, ...along(22.4, 25.4) },
-      { x0: BODY - HALL.side, x1: HALL.side - BODY, ...along(24.5, 27.5) },
+      { x0: BODY - HALL.side, x1: HALL.side - BODY, ...along(24.5, 26.7) },
     ];
   }),
   ...doors.flatMap((door) => {
     const { z0, z1 } = roomAt(door);
     return [
       { x0: 2, x1: 3.2, z0: door - DOOR.half + BODY, z1: door + DOOR.half - BODY },
-      { x0: BEHIND + BODY, x1: 5, z0: z0 + BODY, z1: z1 - BODY },
+      { x0: BEHIND + BODY, x1: 4.75, z0: z0 + BODY, z1: z1 - BODY },
     ];
   }),
 ];

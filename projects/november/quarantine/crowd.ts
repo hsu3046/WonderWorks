@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
+import { AROUND, detour, stepAround } from './furniture.ts';
 import { keepInside, visible, wayOut } from './ward.ts';
 
 export interface Position {
@@ -22,13 +23,14 @@ export function pursue(p: Position, player: Position, speed: number, lane: numbe
     ahead = player.z - p.z,
     spread = Math.min(1, Math.max(0, (Math.abs(ahead) - 2) / 3)),
     // Steer towards a spot a few metres ahead so even distant figures clear one another.
-    dx = way ? way.x - p.x : (player.x - p.x) * (1 - spread) + (lane - p.x) * spread,
-    dz = way ? way.z - p.z : Math.max(-3.2, Math.min(3.2, ahead)),
+    [dx, dz] = way
+      ? [way.x - p.x, way.z - p.z]
+      : detour(p, (player.x - p.x) * (1 - spread) + (lane - p.x) * spread, Math.max(-3.2, Math.min(3.2, ahead))),
     // Hurry through the doorway and over long distances.
     stride = speed * (way ? 1.6 : 1 + 0.9 * Math.min(1, Math.max(0, (distance - 15) / 8))),
     attacking = inReach(p, player, distance);
   if (distance > personalSpace + 0.02 || !attacking) {
-    const step = (seconds * stride) / Math.hypot(dx, dz);
+    const step = (seconds * stride) / (Math.hypot(dx, dz) || 1);
     p.x += dx * step;
     p.z += dz * step;
   }
@@ -72,6 +74,7 @@ export function separateCrowd(bodies: Position[], obstacles: Position[], passes 
         moved = true;
       }
       if (keepInside(a)) moved = true;
+      if (stepAround(a, AROUND.others)) moved = true;
     }
     if (!moved) break;
   }

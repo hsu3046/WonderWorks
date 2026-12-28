@@ -36,6 +36,8 @@ import { follow, openMusic } from './music';
 import { surfaces } from './surfaces';
 import { assault, plan } from './waves';
 import { doors, sill, visible, wayOut, WINDOW_SIDE } from './ward.ts';
+import { fittings, loadFittings } from './fittings';
+import { AROUND, blocks as furnished, stepAround } from './furniture.ts';
 import { inReach, pursue, separateCrowd, type Position } from './crowd';
 import { loadCast } from './cast';
 import { infectedCrowd, settledBodies, type Infected } from './infected';
@@ -57,7 +59,8 @@ run(async () => {
     anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()),
     arriving = loadCast(anisotropy),
     gripping = loadHands(anisotropy),
-    { finish, arrived } = finishes(renderer, anisotropy),
+    fitting = loadFittings(),
+    { finish, arrived, cloud } = finishes(renderer, anisotropy),
     scene = new T.Scene(),
     camera = new T.PerspectiveCamera(FIELD, 1, 0.05, 75),
     rng = random(1811);
@@ -120,7 +123,7 @@ run(async () => {
   // Between two windows and in the corners at both ends the wall goes on.
   for (let j = -6; j <= 5; j++) box(scene, wall, -2.59, 2.05, j * 4.1 + 2.05, 0.17, 2.1, 0.66);
   for (const z of [-23.3, 23.3]) box(scene, wall, -2.59, 1.9, z, 0.17, 3.85, 1.52);
-  const panels = annex(scene, { wall, slab: concrete, tiles, metal, enamel, cloth: plaster });
+  const panels = annex(scene, { wall, slab: concrete, tiles, metal, enamel });
   // Crumbs and flat flakes of what is missing from the walls: plaster, mortar and brick.
   const fallen = ['#8d877c', '#a39d90', '#6e6a63', '#5c443c', '#6b5046', '#7f8a80'];
   for (const [count, flat] of [
@@ -202,6 +205,9 @@ run(async () => {
       1.1 + rng() * 1.15,
     );
     scrap.rotation.y = rng() * 0.9;
+    // Boards do not go through the wheels of what stands there.
+    const { x } = scrap.position;
+    if (furnished.some(({ x0, x1, z0, z1 }) => x > x0 - 0.2 && x < x1 + 0.2 && z > z0 - 0.9 && z < z1 + 0.9)) scrap.removeFromParent();
   }
   // Retain individual static matrices for the surface queries, then batch
   // the visible architecture by material for both the hallway and its reflection.
@@ -220,10 +226,11 @@ run(async () => {
   scene.add(camera);
   camera.layers.enable(1);
   // The page keeps its loading note, and no start button, until everybody is here.
-  const [cast, hands] = await Promise.all([arriving, gripping, arrived]);
+  const [cast, hands, kit] = await Promise.all([arriving, gripping, fitting, arrived]);
   const view = firstPerson(hands),
     dust = debris(scene),
-    environment = surfaces(scene, dust.scatter),
+    furniture = fittings(scene, kit, cloud),
+    environment = surfaces(scene, dust.scatter, furniture.solids),
     gun = rounds(),
     magazines = supplies(scene);
   for (const [mat, parts] of blocks) {
@@ -367,6 +374,7 @@ run(async () => {
       if (down) score += 100;
     } else if (surface) {
       environment.show(surface);
+      furniture.knock(surface, p);
       audio.hit(struck(surface), surface.distance);
     }
   }
@@ -407,6 +415,7 @@ run(async () => {
     bodies.clear();
     dust.clear();
     environment.clear();
+    furniture.settle();
     magazines.clear();
   }
   function begin() {
@@ -820,6 +829,7 @@ run(async () => {
         -22.3,
         22.3,
       );
+      stepAround(self, AROUND.player);
       // Only the closing shot follows elapsed screen time, so the landing stays with its sound.
       advance(hurt.fall ? elapsed : dt);
       // Holding a movement key against a wall should not produce footsteps.
@@ -847,6 +857,7 @@ run(async () => {
         const fall = hurt.fall, sin = Math.sin(self.angle), cos = Math.cos(self.angle);
         camera.position.x = clamp(camera.position.x + fall.slide * cos + fall.retreat * sin, WINDOW_SIDE.player, 2.22);
         camera.position.z = clamp(camera.position.z - fall.slide * sin + fall.retreat * cos, -22.3, 22.3);
+        stepAround(camera.position, 0.2);
         camera.position.y = T.MathUtils.lerp(camera.position.y, 0.17, fall.drop) + fall.bounce;
         camera.rotation.x = T.MathUtils.lerp(camera.rotation.x, -0.09, fall.settle) - fall.nod;
         camera.rotation.y += fall.yaw;
@@ -877,6 +888,7 @@ run(async () => {
         falling.delete(enemy);
       }
       crowd.show();
+      furniture.show(dt, camera);
       magazines.show(dt, clock, camera, reduced.matches, (at) => audio.handle('clatter', Math.hypot(at.x - self.x, at.z - self.z)));
       if (music) follow(music, { running, fighting: audio.fighting, health: health.percent });
       const hideStart = running || (hurt.fall !== null && !hurt.fall.over);

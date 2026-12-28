@@ -28,6 +28,7 @@ For other soundtracks see [Before the Last Light Fades](../afterglow/README.md),
 
 ## Models and imagery
 
+- [Zombie Ward](../november/quarantine/SOURCE_NOTICE.md) furnishes its corridor and rooms with hospital models adapted from the NVIDIA SimReady assets (CC BY 4.0).
 - [Moonlit River](../moonlit-river/SOURCE_NOTICE.md) uses plants, rocks and ground textures from Poly Haven (CC0) and a Moon map from the NASA Scientific Visualization Studio.
 - [Mountain Fog](../fog-mountain/SOURCE_NOTICE.md) uses rocks, a fir and ground textures from Poly Haven (CC0).
 - [Dusk in a Bukchon Alley](../bukchon-alley/SOURCE_NOTICE.md) follows OpenStreetMap building outlines (ODbL) and sets its signs in Noto Sans KR and Maru Buri (OFL). Its models are original. The house fronts beyond the lane, seven worn surfaces and the distant city were generated with OpenAI image generation.

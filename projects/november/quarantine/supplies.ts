@@ -5,6 +5,7 @@ import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { tex } from '../shared/studio';
+import { stepAround } from './furniture.ts';
 import { doors, DOOR } from './ward.ts';
 
 /** More than this many never lie around. The oldest makes room. */
@@ -160,6 +161,8 @@ export function supplies(scene: T.Scene) {
     /** One that lies there from now on, or lands there. */
     lay(to: T.Vector3, from = to) {
       if (lying.length === PLACES) lying.shift();
+      // Not under a bed, where nobody can get at it.
+      stepAround(to, 0.12);
       to.y = 0.04;
       lying.push({ from, to, turn: to.x * 7 + to.z * 3, age: from === to ? FLIGHT : 0 });
     },

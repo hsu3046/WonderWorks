@@ -3,6 +3,7 @@
 // at each end. Nobody walks in there but those who come out.
 import * as T from 'three';
 import { box, random, tex } from '../shared/studio';
+import { CURTAIN } from './furniture.ts';
 import { DOOR, doors, END, GATE, HALL, panels, ROOM, roomAt, solid } from './ward.ts';
 
 const CEILING = 3.8,
@@ -10,7 +11,7 @@ const CEILING = 3.8,
   LOW = 3.1;
 
 /** Builds it all and returns the pieces of the long wall between the doorways, from end to end. */
-export function annex(scene: T.Scene, { wall, slab, tiles, metal, enamel, cloth }: Record<'wall' | 'slab' | 'tiles' | 'metal' | 'enamel' | 'cloth', T.Material>): T.Mesh[] {
+export function annex(scene: T.Scene, { wall, slab, tiles, metal, enamel }: Record<'wall' | 'slab' | 'tiles' | 'metal' | 'enamel', T.Material>): T.Mesh[] {
   const rng = random(907);
   const middle = (a: number, b: number) => (a + b) / 2;
 
@@ -41,29 +42,9 @@ export function annex(scene: T.Scene, { wall, slab, tiles, metal, enamel, cloth 
       for (const s of [-1, 0, 1]) box(scene, metal, ROOM - 0.05, 2.12, door + s * 0.84, 0.08, 0.8, 0.05);
       for (const s of [-1, 1]) box(scene, metal, ROOM - 0.05, 2.12 + s * 0.38, door, 0.08, 0.05, 1.74);
     }
-    // A bed along the back wall, or what is left of one.
     if (door < doors[0]! + 1) return;
-    const z = door + (rng() - 0.5) * 0.9,
-      turn = (rng() - 0.5) * 0.2,
-      bed = new T.Group();
-    const piece = (mat: T.Material, x: number, y: number, along: number, w: number, h: number, d: number) => box(bed, mat, x, y, along, w, h, d);
-    for (const s of [-1, 1]) {
-      piece(metal, s * 0.42, 0.46, 0, 0.04, 0.06, 1.95);
-      piece(metal, 0, s < 0 ? 0.86 : 0.7, s * 0.98, 0.86, 0.04, 0.04);
-      for (const x of [-0.42, 0.42]) piece(metal, x, s < 0 ? 0.44 : 0.36, s * 0.98, 0.045, s < 0 ? 0.88 : 0.72, 0.045);
-    }
-    if (i % 4 !== 2) piece(cloth, 0, 0.56, 0.02, 0.8, 0.14, 1.86);
-    else for (let k = -4; k <= 4; k++) piece(metal, 0, 0.47, k * 0.2, 0.82, 0.02, 0.03);
-    bed.position.set(ROOM - 0.62, 0, z);
-    bed.rotation.y = turn;
-    // One of them has been thrown over.
-    if (i % 4 === 3) {
-      bed.rotation.z = 1.38;
-      bed.position.set(ROOM - 0.75, 0.44, z);
-    }
-    bed.updateMatrixWorld(true);
-    // Everything that a bullet can meet is a child of the scene.
-    for (const part of [...bed.children]) scene.attach(part);
+    // The rail of the curtain in front of the bed.
+    if (i % 3 === 0) box(scene, metal, CURTAIN, 2.82, door, 0.03, 0.03, 3.94);
     // A locker in the corner.
     const side = i % 2 ? 1 : -1;
     box(scene, metal, ROOM - 0.3, 0.92, middle(door, door + side * 3.3), 0.5, 1.84, 0.52).rotation.y = (rng() - 0.5) * 0.3;
