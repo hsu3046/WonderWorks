@@ -52,7 +52,8 @@
     "plush-parlor": "2026-12-27",
     "pisa": "2026-12-27",
     "reefbreak": "2026-12-27",
-    "parallax": "2026-12-28"
+    "parallax": "2026-12-28",
+    "handcraft": "2026-12-28"
   },
   "films": {
     "/media/previews/gyeongbokgung.mp4": {
@@ -363,6 +364,12 @@
     },
     "/media/previews/parallax.mp4": {
       "uploaded": "2026-12-28T10:05:39.382Z",
+      "seconds": 30,
+      "width": 1200,
+      "height": 800
+    },
+    "/media/previews/handcraft.mp4": {
+      "uploaded": "2026-12-28T11:52:17.091Z",
       "seconds": 30,
       "width": 1200,
       "height": 800

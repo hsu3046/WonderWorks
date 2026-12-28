@@ -57,3 +57,4 @@ Titles link to source folders. Inspiration credits identify visual references. O
 | [Galileo’s Drop](../pisa/) | Created by [AIB Inc.](https://www.aib.vote/) | [Notes](../pisa/SOURCE_NOTICE.md) |
 | [Reefbreak](../reefbreak/) | Created by [AIB Inc.](https://www.aib.vote/) | [Notes](../reefbreak/SOURCE_NOTICE.md) |
 | [Parallax](../parallax/) | Created by [AIB Inc.](https://www.aib.vote/) | [Notes](../parallax/SOURCE_NOTICE.md) |
+| [Handcraft](../handcraft/) | Created by [Kevin Ngo](https://github.com/kevintngo/handcraft) | [Notes](../handcraft/SOURCE_NOTICE.md) |
