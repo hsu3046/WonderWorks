@@ -9,6 +9,8 @@ import { daylight, lamp, material, mesh, random, tex } from '../shared/studio';
 import rightUrl from './people/hand.glb?url';
 import leftUrl from './people/left.glb?url';
 import { IN, OUT, PULL, SLIDE, type Rounds } from './ammo.ts';
+import { buildShotgun, type Finishes } from './shotgun.ts';
+import { BACK, FORTH, type Shells } from './shells.ts';
 import type { Step } from './handling.ts';
 
 function finish(color: number, metal: number, roughness: number, grain: T.Texture) {
@@ -179,7 +181,9 @@ function buildProp() {
   for (const [mat, geometries] of still) mesh(prop, mergeGeometries(geometries), mat);
   for (const [mat, geometries] of moving) mesh(slide, mergeGeometries(geometries), mat);
   for (const [mat, geometries] of loose) mesh(feed, mergeGeometries(geometries), mat);
-  return { prop, slide, feed };
+  const red = finish(0x7d1712, 0.05, 0.55, scuffs),
+    finishes: Finishes = { black, steel, edge, bright, shadow, amber, glow, red };
+  return { prop, slide, feed, finishes };
 }
 
 function plume(fire: boolean) {
@@ -262,16 +266,18 @@ export function firstPerson([right, left]: readonly [T.Mesh, T.Mesh]) {
   const rim = new T.DirectionalLight(0xfff0d5, 3.1);
   rim.position.set(-1, 1, -2);
   scene.add(rim);
-  const { prop, slide, feed } = buildProp(),
+  const { prop, slide, feed, finishes } = buildProp(),
+    shotgun = buildShotgun(finishes, right),
     flare = plume(true),
     smoke = plume(false);
-  scene.add(prop, smoke);
+  scene.add(prop, shotgun.prop, smoke);
   // The right hand holds the frame, so it stays while the slide runs back.
   prop.add(right, left, flare);
   flare.position.set(0, 0.022, -0.389);
   const light = lamp(prop, 0xff9e41, 0, 0.8, 0, 0.11, -0.37);
   flare.material.color.setScalar(3.6);
-  const start = flare.position,
+  const barrel = flare.position.clone(),
+    start = flare.position,
     origin = new T.Vector3();
   // The pistol at the hip and along the line of sight, just above the front sight.
   const hip = new T.Vector3(),
@@ -282,17 +288,46 @@ export function firstPerson([right, left]: readonly [T.Mesh, T.Mesh]) {
     turned = new T.Quaternion();
   let age = 1,
     drift = 0,
-    held = 0;
+    pulled = 0;
+  let long = false;
   function shoot() {
     age = 0;
     drift = Math.random() - 0.5;
     flare.material.rotation = drift * 6;
-    origin.copy(start).applyQuaternion(prop.quaternion).add(prop.position);
+    const held = long ? shotgun.prop : prop;
+    held.add(flare, light);
+    start.copy(long ? shotgun.muzzle : barrel);
+    light.position.copy(start).y += 0.09;
+    origin.copy(start).applyQuaternion(held.quaternion).add(held.position);
+  }
+  /** The shotgun in both hands, with the same light on it and the same steps under it. */
+  function pose(
+    pump: Pick<Shells, 'age' | 'filling' | 'changing'>, dt: number, narrow: number, raised: number, lowered: number,
+    { bob, sway, kick, steady, swing }: Record<'bob' | 'sway' | 'kick' | 'steady' | 'swing', number>,
+  ) {
+    const { load, click, slid } = shotgun.work(pump, dt),
+      { prop: held } = shotgun,
+      free = 1 - raised;
+    // It jumps harder than the pistol, and working the fore-end rocks it.
+    const jump = kick * 1.7,
+      rack = pump.age < 3 ? Math.exp(-(((pump.age - (BACK + FORTH) / 2) / 0.11) ** 2)) : 0;
+    held.position.set(
+      T.MathUtils.lerp(0.135 + 0.09 * narrow, 0, raised) + sway * 0.011 + drift * jump * 0.02 * steady - 0.07 * load,
+      T.MathUtils.lerp(-0.19, -0.0585, raised) + bob + 0.045 * jump * steady + 0.05 * load + 0.006 * click - 0.52 * lowered,
+      T.MathUtils.lerp(-0.42 + 0.02 * narrow, -0.3, raised) + jump * 0.085 + 0.012 * slid - 0.08 * load,
+    );
+    held.rotation.set(
+      0.09 * free + 0.3 * jump * (1 - 0.55 * raised) + bob * 1.5 + (0.34 * load + 0.035 * click - 0.05 * rack * (1 - 0.5 * raised)) * swing - 0.75 * lowered,
+      (0.21 + 0.06 * narrow) * free + drift * jump * 0.06 * steady + sway * 0.012 + 0.3 * load * swing,
+      -0.06 * free - sway * 0.024 + drift * jump * 0.2 * steady + (0.07 * rack * (1 - 0.6 * raised) - 0.62 * load) * swing,
+    );
   }
   function update(
     dt: number, aspect: number, time: number, steps: Readonly<Step>, reduced: boolean, raised: number,
     { age: changing, ends, open }: Pick<Rounds, 'age' | 'ends' | 'open'>,
     hurt: { pitch: number; yaw: number; roll: number; fall: { lower: number } | null },
+    /** Which of the two is in the hands, and how far it is lowered to change it: 0 to 1. */
+    pump: Pick<Shells, 'age' | 'filling' | 'changing'> | undefined, lowered: number,
   ) {
     if (camera.aspect !== aspect) {
       camera.aspect = aspect;
@@ -331,16 +366,23 @@ export function firstPerson([right, left]: readonly [T.Mesh, T.Mesh]) {
       lerp(lean.y + drift * kick * 0.1 * steady + sway * 0.012 + 0.2 * busy * swing, 0.52, over),
       lerp(lean.z - sway * 0.026 + drift * kick * 0.3 * steady - 0.42 * busy * swing, 0.38, over),
     );
+    prop.position.y -= 0.52 * lowered;
+    prop.rotation.x -= 0.75 * lowered;
+    long = !!pump;
+    prop.visible = !pump;
+    shotgun.prop.visible = long;
+    if (pump) pose(pump, dt, narrow, raised, lowered, { bob, sway, kick, steady, swing });
+    const held = pump ? shotgun.prop : prop;
     // The hands lag behind the head on impact. Looking down the sights keeps the barrel centred.
-    prop.position.x += hurt.yaw * 0.32 * (1 - raised);
-    prop.position.y -= hurt.pitch * 0.29 * (1 - raised);
-    prop.rotation.z -= hurt.roll * 0.55 * steady;
+    held.position.x += hurt.yaw * 0.32 * (1 - raised);
+    held.position.y -= hurt.pitch * 0.29 * (1 - raised);
+    held.rotation.z -= hurt.roll * 0.55 * steady;
     // The grip falls out of sight before the head reaches the tiles.
     const lower = hurt.fall?.lower ?? 0;
     pass.enabled = lower < 1;
-    prop.position.y -= lower * 0.81;
-    prop.rotation.x -= lower * 0.84;
-    prop.rotation.z -= lower * 0.46;
+    held.position.y -= lower * 0.81;
+    held.rotation.x -= lower * 0.84;
+    held.rotation.z -= lower * 0.46;
     // The old magazine drops out by its own weight. The next one is pushed in below the picture.
     const fallen = changing > OUT ? 5.4 * (changing - OUT) ** 2 : 0,
       out = changing < OUT || changing >= IN ? 0 : changing < 0.6 ? fallen : 0.2 * (1 - ease(changing, 0.72, IN));
@@ -348,8 +390,8 @@ export function firstPerson([right, left]: readonly [T.Mesh, T.Mesh]) {
     feed.visible = out < 0.7;
     // The slide is thrown back, opens the port and closes again well before the next shot.
     // After the last round it stays open until there is a new one to take along.
-    held = open ? 1 : Math.max(0, held - dt / 0.04);
-    slide.position.z = 0.076 * Math.max((0.92 + 0.13 * tug) * held * Math.min(1, age / 0.028), T.MathUtils.clamp(age < 0.04 ? age / 0.028 : 1 - (age - 0.04) / 0.062, 0, 1));
+    pulled = open ? 1 : Math.max(0, pulled - dt / 0.04);
+    slide.position.z = 0.076 * Math.max((0.92 + 0.13 * tug) * pulled * Math.min(1, age / 0.028), T.MathUtils.clamp(age < 0.04 ? age / 0.028 : 1 - (age - 0.04) / 0.062, 0, 1));
     // The left hand comes up from below and down on the slide. When it lets go, it flies on over the back.
     const reach = ease(changing, IN + 0.02, PULL - 0.02),
       away = 1 - reach,
@@ -361,17 +403,17 @@ export function firstPerson([right, left]: readonly [T.Mesh, T.Mesh]) {
       .add(hold.set(0, 0.16 * Math.sin(Math.PI * reach ** 1.4), 0.076 * (0.92 + 0.13 * tug) + 0.22 * gone));
     const flash = Math.max(0, 1 - age / 0.083) ** 2 * (reduced ? 0.33 : 1);
     flare.visible = flash > 0;
-    flare.scale.setScalar(0.29 + Math.abs(drift) * 0.27 + age * 0.34);
+    flare.scale.setScalar((0.29 + Math.abs(drift) * 0.27 + age * 0.34) * (long ? 1.5 : 1));
     // Along the sights it burns right in front of the target.
     flare.material.opacity = flash * (1 - 0.55 * raised);
-    light.intensity = flash * 1.1;
+    light.intensity = flash * (long ? 1.7 : 1.1);
     smoke.visible = age < 0.42;
     if (smoke.visible) {
       smoke.position.copy(origin);
       smoke.position.y += 0.033 + age * 0.31;
       smoke.position.x += age * drift * 0.26;
       smoke.position.z -= age * 0.33;
-      smoke.scale.setScalar(0.096 + age * 0.66);
+      smoke.scale.setScalar((0.096 + age * 0.66) * (long ? 1.5 : 1));
       smoke.material.rotation = drift + age * 1.44;
       smoke.material.opacity = Math.max(0, 0.46 - age * 1.1) * (1 - 0.6 * raised);
     }

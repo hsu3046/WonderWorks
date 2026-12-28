@@ -7,6 +7,7 @@ const KEYS = [
   ['Left click', 'Fire'],
   ['Right click', 'Aim'],
   ['R', 'Reload'],
+  ['1 2', 'Switch weapon'],
   ['Shift', 'Fast walk'],
   ['Esc', 'Pause'],
 ] as const;
@@ -15,6 +16,7 @@ const TOUCHES = [
   ['Right side', 'Look'],
   ['Tap', 'Fire'],
   ['Tap ammo', 'Reload'],
+  ['Tap weapon', 'Switch'],
 ] as const;
 
 function add<Tag extends keyof HTMLElementTagNameMap>(host: Element, tag: Tag, text = '', className = '') {

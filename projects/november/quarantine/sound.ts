@@ -214,6 +214,39 @@ export function mixingDesk(ctx: BaseAudioContext, takes: ReturnType<typeof foley
     play(pick('shell'), { at: at + 0.46 + Math.random() * 0.12, level: 0.085 * some(0.3) * (loud.shell ?? 1), wet: 0.1, pan: 0.42 + Math.random() * 0.3, speed: some(0.06) });
     duckMusic(at, 0.6, 0.11);
   }
+  /** The shotgun: the crack of the pistol an octave lower, with a push of air under it that the walls send back for longer. */
+  function blast(at: number, z: number, angle: number) {
+    const buffer = pick('shot'),
+      speed = 0.66 * some(0.03),
+      level = some(0.05) * (loud.shot ?? 1);
+    play(buffer, { at, level: 1.3 * level, wet: 0.3, pan: 0.05, speed });
+    play(buffer, { at: at + 0.004, level: 1.25 * level, wet: 0.36, speed: speed * 0.56, dull: 620 });
+    // The crack on top, sharp and short of the room.
+    play(buffer, { at, level: 1.05 * level, wet: 0.16, pan: -0.06, speed: speed * 1.5 });
+    for (const end of [-1, 1])
+      for (const again of [0, 1]) {
+        const away = END - end * z + again * 2 * END;
+        play(buffer, {
+          at: at + (2 * away) / SOUND,
+          level: (0.62 * level) / (1 + away / 30) / (1 + again),
+          wet: 0.7,
+          pan: -end * Math.sin(angle) * 0.75,
+          dull: 1700 / (1 + away / 30),
+          speed: speed * 0.9,
+        });
+      }
+    duckMusic(at, 0.42, 0.22);
+  }
+  /** The hands on the shotgun: the fore-end back and forth, the empty case, a shell pushed into the tube. */
+  function pump(kind: 'back' | 'forth' | 'insert', at: number) {
+    const close = { wet: 0.07, pan: 0.05 };
+    if (kind === 'insert') {
+      play(pick('in'), { ...close, at, level: 0.42 * some(0.1) * (loud.in ?? 1), speed: 1.32 * some(0.05) });
+      return;
+    }
+    play(pick(kind === 'back' ? 'pull' : 'slide'), { ...close, at, level: 0.62 * (loud[kind === 'back' ? 'pull' : 'slide'] ?? 1), speed: (kind === 'back' ? 0.74 : 0.82) * some(0.03) });
+    if (kind === 'back') play(pick('shell'), { at: at + 0.4 + Math.random() * 0.1, level: 0.09 * (loud.shell ?? 1), wet: 0.1, pan: 0.5, speed: 0.55 * some(0.06), dull: 2600 });
+  }
   /** Something that a bullet met, `away` metres ahead. */
   function hit(kind: Struck, at: number, away: number, head = false, bus = effects) {
     const near = 1 / (1 + away / 7);
@@ -330,7 +363,7 @@ export function mixingDesk(ctx: BaseAudioContext, takes: ReturnType<typeof foley
     volume.gain.linearRampToValueAtTime(0, end);
     source.stop(end);
   }
-  return { out, music, duck, use, actions, clear, shot, hit, fall, door, footstep, wound, handle, groan, cry };
+  return { out, music, duck, use, actions, clear, shot, blast, pump, hit, fall, door, footstep, wound, handle, groan, cry };
 }
 
 /**
@@ -414,6 +447,8 @@ export function soundscape(read: () => Situation) {
     },
     toggle: () => toggle.click(),
     shot: () => now((desk, at) => desk.shot(at, read().z, read().angle)),
+    blast: () => now((desk, at) => desk.blast(at, read().z, read().angle)),
+    pump: (kind: 'back' | 'forth' | 'insert') => now((desk, at) => desk.pump(kind, at)),
     hit: (kind: Struck, away: number, head = false) => now((desk, at) => desk.hit(kind, at, away, head)),
     fall: (away: number) => now((desk, at) => desk.fall(at, away)),
     door: (away: number, side: number) => now((desk, at) => desk.door(at, away, side)),

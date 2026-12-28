@@ -65,6 +65,42 @@ function crater() {
   return texture;
 }
 
+/** How long a stretch of wall is that a shot looks through triangle by triangle, in metres. */
+const STRETCH = 2;
+/** The same mesh in short stretches. A shot passes most of them by, so ten pellets cost less than one did. */
+function stretches(mesh: T.Mesh): T.Mesh[] {
+  const { geometry } = mesh,
+    at = geometry.getAttribute('position'),
+    corners = geometry.index?.array ?? Uint32Array.from({ length: at.count }, (_, i) => i);
+  if (corners.length < 3000 || Array.isArray(mesh.material)) return [mesh];
+  geometry.computeBoundingBox();
+  const { min, max } = geometry.boundingBox!,
+    size = max.clone().sub(min),
+    axis = (['x', 'y', 'z'] as const).reduce((long, one) => (size[one] > size[long] ? one : long)),
+    parts = new Map<number, number[]>(),
+    p = new T.Vector3();
+  for (let i = 0; i < corners.length; i += 3) {
+    const cell = Math.floor((p.fromBufferAttribute(at, corners[i]!)[axis] - min[axis]) / STRETCH),
+      part = parts.get(cell);
+    if (part) part.push(corners[i]!, corners[i + 1]!, corners[i + 2]!);
+    else parts.set(cell, [corners[i]!, corners[i + 1]!, corners[i + 2]!]);
+  }
+  mesh.updateMatrixWorld();
+  return [...parts.values()].map((part) => {
+    const piece = new T.BufferGeometry();
+    for (const [name, attribute] of Object.entries(geometry.attributes)) piece.setAttribute(name, attribute);
+    piece.setIndex(part);
+    // Around these triangles only. The corners belong to the whole mesh.
+    piece.boundingBox = new T.Box3();
+    for (const corner of part) piece.boundingBox.expandByPoint(p.fromBufferAttribute(at, corner));
+    piece.boundingSphere = piece.boundingBox.getBoundingSphere(new T.Sphere());
+    const stretch = new T.Mesh(piece, mesh.material);
+    stretch.userData = mesh.userData;
+    stretch.matrixWorld.copy(mesh.matrixWorld);
+    return stretch;
+  });
+}
+
 export function surfaces(
   scene: T.Scene,
   burst: (position: T.Vector3, normal: T.Vector3, metal: boolean) => void,
@@ -76,7 +112,11 @@ export function surfaces(
   const solids = scene.children.filter(
     (o): o is T.Mesh =>
       o instanceof T.Mesh && !(o instanceof T.InstancedMesh) && !(o instanceof T.BatchedMesh) && !o.material.transparent,
-  ).concat(more);
+  )
+    .flatMap(stretches)
+    .concat(more);
+  // Round a bed a box fits far closer than a ball, and most shots go over it.
+  for (const { geometry } of solids) if (!geometry.boundingBox) geometry.computeBoundingBox();
   const ray = new T.Raycaster(),
     rotation = new T.Euler(0, 0, 0, 'YXZ');
   const matrix = new T.Matrix3(),

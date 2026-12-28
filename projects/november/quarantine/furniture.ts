@@ -169,6 +169,19 @@ for (const one of blocks) {
 /** How near the middle of a body comes to a piece. The player keeps a little farther off than the others can go. */
 export const AROUND = { player: 0.34, others: 0.28 };
 
+/** Somewhere on the free floor of a room, a few steps behind its doorway. */
+export function freeSpot({ z0, z1 }: Rect, rng: () => number): Spot {
+  let best: Spot = { x: 4.6, z: (z0 + z1) / 2 },
+    room = -1;
+  for (let i = 0; i < 90; i++) {
+    const p = { x: 4 + 2.7 * rng(), z: z0 + 0.7 + (z1 - z0 - 1.4) * rng() },
+      // As much room around it as there is.
+      free = [0.7, 0.55, 0.42].find((margin) => !stepAround({ ...p }, margin)) ?? 0;
+    if (free > room) [best, room] = [p, free];
+    if (free === 0.7) break;
+  }
+  return best;
+}
 /** Put somebody or something that is inside a piece back beside it. Says whether that was needed. */
 export function stepAround(p: Spot, margin: number): boolean {
   // The halls behind the gates and the service corridor have nothing to do with it.

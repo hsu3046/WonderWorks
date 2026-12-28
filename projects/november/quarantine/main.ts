@@ -26,18 +26,19 @@ import {
 import { surface, wetFloor } from './ground';
 import { luck, MAGAZINE, rounds, type Moment } from './ammo.ts';
 import { annex } from './annex';
-import { healthMeter, roundsCounter } from './counter';
+import { healthMeter, roundsCounter, type Weapon } from './counter';
 import { SEGMENTS, vitals } from './vitals';
-import { supplies } from './supplies';
+import { supplies, type Find } from './supplies';
 import { crumb, finishes } from './room';
 import { smoothEdges, warm } from '../../shared/runtime/quality';
 import { walkKeys } from '../../shared/runtime/walk-keys';
 import { follow, openMusic } from './music';
 import { surfaces } from './surfaces';
 import { assault, plan } from './waves';
-import { doors, keepPlayer, route, sill, spaces, visible } from './ward.ts';
+import { ARMS, boxes, cone, harm, pattern, READY, shells, shove, TUBE } from './shells.ts';
+import { doors, keepInside, keepPlayer, placeOf, rooms, route, sill, spaces, visible } from './ward.ts';
 import { fittings, loadFittings } from './fittings';
-import { AROUND, blocks as furnished, stepAround } from './furniture.ts';
+import { AROUND, blocks as furnished, freeSpot, stepAround } from './furniture.ts';
 import { inReach, pursue, separateCrowd, turns, type Position } from './crowd';
 import { swingDoors } from './flaps';
 import { loadCast } from './cast';
@@ -256,6 +257,7 @@ run(async () => {
     flaps = swingDoors(scene, { enamel: painted, metal: finish('metal', { own: true }), wired }),
     environment = surfaces(scene, dust.scatter, [...furniture.solids, ...flaps.solids]),
     gun = rounds(),
+    tube = shells(),
     magazines = supplies(scene);
   for (const [mat, parts] of blocks) {
     if (parts.length < 3) continue;
@@ -333,7 +335,7 @@ run(async () => {
     groans.clear();
   }
   let marker = 0;
-  function impact(id: number, down: boolean, head: boolean, from: Sight) {
+  function impact(id: number, down: boolean, head: boolean, from: Sight, power = 1) {
     const target = enemies.get(id)!,
       away = target.model.position.distanceTo(camera.position);
     marker = head ? 0.32 : down ? 0.24 : 0.14;
@@ -353,8 +355,9 @@ run(async () => {
       at = new T.Vector3(from.x, from.height, from.z),
       { x, z } = target.model.position;
     at.addScaledVector(way, ((x - from.x) * way.x + (z - from.z) * way.z) / level ** 2);
-    target.drop(at, way, head);
-    if (rng() < luck(gun.left + magazines.count * MAGAZINE)) magazines.drop(x, z, self);
+    // One bullet in the head lets a body collapse. A load of shot throws it back all the same.
+    target.drop(at, way.multiplyScalar(power), head && power === 1);
+    if (rng() < luck(gun.left + magazines.count('magazine') * MAGAZINE)) magazines.drop(x, z, self);
   }
   /** Beside the door of the first room to search. */
   const start: Pose = { x: 0, z: -5.6, angle: 0.045 };
@@ -410,6 +413,38 @@ run(async () => {
       audio.hit(struck(surface), surface.distance);
     }
   }
+  /** One shell. A pellet stops in the first body that the pellets before it have not brought down. */
+  function blast(p: Sight) {
+    const all = [...targets()],
+      met = new Map<number, { worth: number; head: boolean }>();
+    let sounds = 2;
+    for (const [left, up] of pattern(rng, stance.sights)) {
+      const one = { ...p, angle: p.angle + left / Math.cos(p.pitch), pitch: p.pitch + up },
+        surface = environment.trace(one),
+        standing = all.filter(([id]) => (met.get(id)?.worth ?? 0) < enemies.get(id)!.hp),
+        best = firstHit(one, standing, Math.min(24, (surface?.distance ?? Infinity) * Math.cos(one.pitch)));
+      if (best) {
+        const { x, z } = enemies.get(best.id)!.model.position,
+          { worth, head } = met.get(best.id) ?? { worth: 0, head: false };
+        met.set(best.id, { worth: worth + harm(Math.hypot(x - p.x, z - p.z), best.head), head: head || best.head });
+      } else if (surface) {
+        environment.show(surface);
+        furniture.knock(surface, one);
+        if (sounds-- > 0) audio.hit(struck(surface), surface.distance);
+      }
+    }
+    for (const [id, { worth, head }] of met) {
+      const e = enemies.get(id)!,
+        { x, z } = e.model.position,
+        far = Math.hypot(x - p.x, z - p.z) || 1,
+        back = shove(worth) / far;
+      e.hp -= worth;
+      e.push.x += (x - p.x) * back;
+      e.push.z += (z - p.z) * back;
+      impact(id, e.hp <= 0, head, p, 1 + 0.12 * Math.min(6, worth));
+      if (e.hp <= 0) score += 100;
+    }
+  }
   /** What a bullet sounds like there. */
   function struck({ object, face, point }: T.Intersection): Struck {
     const { material } = object as T.Mesh,
@@ -440,6 +475,28 @@ run(async () => {
     rules = assault(++wave, arrivals);
     crowd.lineUp();
     letIn(0);
+    stock();
+  }
+  /** Something to look for in the rooms: first the shotgun, then the shells for it. */
+  function stock() {
+    const here = placeOf(self),
+      others = rooms.filter((room) => spaces.indexOf(room) !== here),
+      off = ({ z0, z1 }: (typeof rooms)[number]) => Math.max(z0 - self.z, self.z - z1, 0),
+      put = (kind: Find, room: (typeof rooms)[number]) => {
+        const { x, z } = freeSpot(room, rng);
+        magazines.lay(new T.Vector3(x, 0, z), undefined, kind);
+      };
+    if (!tube.owned) {
+      if (wave < ARMS || magazines.count('shotgun')) return;
+      put('shotgun', others.sort((a, b) => off(a) - off(b))[0]!);
+      counted.say('There is a shotgun in one of the rooms', clock, 5);
+      return;
+    }
+    // What nobody has fetched yet counts too.
+    for (let i = Math.max(0, magazines.count('shells') - 1); i < boxes(wave); i++) {
+      const [room] = others.splice(Math.floor(rng() * others.length), 1);
+      if (room) put('shells', room);
+    }
   }
   function clearEffects() {
     for (const enemy of falling) enemy.dispose();
@@ -471,6 +528,10 @@ run(async () => {
     cooldown = marker = raised = 0;
     aiming = queued = false;
     gun.reset();
+    tube.reset();
+    weapon = wanted = 'pistol';
+    lowered = 0;
+    eager = false;
     hand.reset();
     counted.clear();
     without = 0;
@@ -565,8 +626,22 @@ run(async () => {
   halt.hidden = true;
   window.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && !e.repeat) pause();
-    if (e.code === 'KeyR' && !e.repeat && !e.metaKey && !e.ctrlKey && !e.altKey && !document.querySelector('dialog[open]')) reload();
+    if (e.repeat || e.metaKey || e.ctrlKey || e.altKey || document.querySelector('dialog[open]')) return;
+    if (e.code === 'KeyR') reload();
+    else if (e.code === 'Digit1') swap('pistol');
+    else if (e.code === 'Digit2') swap('shotgun');
+    else if (e.code === 'KeyQ') swap();
   });
+  // One turn of a wheel, or one long stroke on a trackpad, is one change.
+  let rolled = 0;
+  canvas.addEventListener(
+    'wheel',
+    ({ timeStamp }) => {
+      if (timeStamp - rolled > 260) swap();
+      rolled = timeStamp;
+    },
+    { passive: true },
+  );
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) pause();
   });
@@ -594,7 +669,7 @@ run(async () => {
   banner.setAttribute('role', 'status');
   banner.hidden = true;
   document.body.append(banner);
-  const counted = roundsCounter(document.body, reload);
+  const counted = roundsCounter(document.body, reload, () => swap());
   const showHealth = healthMeter(document.body);
   let touchX = 0,
     touchY = 0,
@@ -645,35 +720,77 @@ run(async () => {
     aiming = false,
     raised = 0,
     queued = false,
+    /** Fire as soon as the shell in the hand is in the tube. */
+    eager = false,
+    /** What is in the hands, what the player wants there, and how far it is lowered for the change: 0 to 1. */
+    weapon: Weapon = 'pistol',
+    wanted: Weapon = 'pistol',
+    lowered = 0,
     /** Half the gap of the reticle, in pixels. */
-    opening = 0,
+    opening = '',
     /** Seconds without a single round anywhere. */
     without = 0;
   const state = () => `Wave ${wave} · ${rules.title} · ${score} pts`;
   function shoot() {
-    if (!running || cooldown > 0 || gun.changing) return;
-    cooldown = 0.21;
+    if (!running || cooldown > 0 || wanted !== weapon || lowered > 0.3) return;
+    const long = weapon === 'shotgun';
+    if (long && tube.changing) {
+      eager = !!tube.loaded;
+      tube.fire();
+      return;
+    }
+    if (!long && gun.changing) return;
+    cooldown = long ? READY + 0.01 : 0.21;
     lastShot = clock;
-    queued = false;
+    queued = eager = false;
     audio.unlock();
-    if (!gun.fire()) {
+    if (!(long ? tube.fire() : gun.fire())) {
       // Nothing but a click. The hand knows what to do next.
+      cooldown = 0.21;
       audio.handle('empty');
-      reload();
+      if (armed().spare) reload();
+      else if (long ? gun.left : tube.left) swap();
       return;
     }
     view.shoot();
+    const sight = eye();
+    if (long) {
+      audio.blast();
+      blast(sight);
+      pitch = clamp(pitch + hand.shoot(stance.sights, rng(), reduced.matches, 1.9), -1.35, 1.35);
+      return;
+    }
     audio.shot();
-    const sight = eye(),
-      [left, up] = scatter(hand.spread(stance), rng(), rng());
+    const [left, up] = scatter(hand.spread(stance), rng(), rng());
     fire({ ...sight, angle: sight.angle + left / Math.cos(sight.pitch), pitch: sight.pitch + up });
     // The next shot goes where the kick has thrown the pistol, unless the player pulls it down.
     pitch = clamp(pitch + hand.shoot(stance.sights, rng(), reduced.matches), -1.35, 1.35);
   }
   function reload() {
-    if (!running || !gun.change()) return;
+    if (!running || wanted !== weapon || !armed().change()) return;
     queued = false;
     audio.unlock();
+  }
+  const armed = () => (weapon === 'shotgun' ? tube : gun);
+  /** Take the other weapon, or this one. */
+  function swap(to: Weapon = wanted === 'pistol' ? 'shotgun' : 'pistol') {
+    if (!running || !tube.owned || wanted === to) return;
+    wanted = to;
+    queued = eager = false;
+    audio.unlock();
+    audio.handle('pocket');
+  }
+  /** One weapon goes down and the other one comes up. */
+  function change(step: number) {
+    if (wanted === weapon) {
+      lowered = Math.max(0, lowered - step / 0.2);
+      return;
+    }
+    lowered = Math.min(1, lowered + step / 0.15);
+    if (lowered < 1) return;
+    armed().stop();
+    cooldown = 0;
+    weapon = wanted;
   }
   const heard: Record<Moment, () => void> = {
     out: () => audio.handle('out'),
@@ -685,13 +802,21 @@ run(async () => {
   /** Change the magazine, pick up what lies on the floor and never leave anybody without a way out. */
   function supply(step: number) {
     for (const moment of gun.step(step)) heard[moment]();
+    for (const moment of tube.step(step)) audio.pump(moment);
+    change(step);
+    if (eager && !tube.changing) shoot();
     const before = gun.spare;
-    if (magazines.collect(self, gun.take)) {
+    const shot = tube.spare;
+    for (const kind of magazines.collect(self, (one) => ({ magazine: gun.take, shells: tube.take, shotgun: tube.find })[one]())) {
       audio.handle('pocket');
-      // A pickup near the carry limit can add less than a full magazine.
-      counted.say(`+${gun.spare - before} to reserve`, clock);
+      if (kind === 'shotgun') {
+        swap('shotgun');
+        counted.say(matchMedia('(pointer: coarse)').matches ? 'Shotgun · Tap its name to change weapons' : 'Shotgun · 1 and 2 change weapons', clock, 4);
+      }
+      // A pickup near the carry limit can add less than there is in it.
+      else counted.say(kind === 'shells' ? `+${tube.spare - shot} shells` : `+${gun.spare - before} to reserve`, clock);
     }
-    without = gun.left || magazines.count ? 0 : without + step;
+    without = gun.left || tube.left || magazines.count('magazine') ? 0 : without + step;
     if (without < 1.2) return;
     without = 0;
     // In front of a doorway that is a few steps away, and far from the others.
@@ -709,7 +834,7 @@ run(async () => {
   instructions(
     matchMedia('(pointer: coarse)').matches
       ? 'Left drag to walk · Right drag to look · Tap to fire · Tap ammo to reload'
-      : 'WASD to walk · Mouse or arrow keys to look · Click or Space to fire · Right button to aim · R to reload · Shift for fast walk on or off · Esc to pause',
+      : 'WASD to walk · Mouse or arrow keys to look · Click or Space to fire · Right button to aim · R to reload · 1 and 2 to switch weapon · Shift for fast walk on or off · Esc to pause',
   );
   const composer = new EffectComposer(renderer);
   smoothEdges(composer);
@@ -755,7 +880,18 @@ run(async () => {
       const { first, behind: after } = turns(footprints, self);
       for (const e of enemies.values()) {
         const { position, rotation } = e.model,
-          { angle, stride } = pursue(position, self, e.speed, e.lane, seconds, after.get(position));
+          { x, z } = position,
+          thrown = 1 - Math.exp(-seconds * 8),
+          // Nobody walks on before the feet are under the body again.
+          footing = 1 - Math.min(1, 1.6 * Math.hypot(e.push.x, e.push.z)),
+          { angle, stride } = pursue(position, self, e.speed * footing, e.lane, seconds, after.get(position));
+        if (footing < 1) {
+          position.x += e.push.x * thrown;
+          position.z += e.push.z * thrown;
+          e.push.x *= 1 - thrown;
+          e.push.z *= 1 - thrown;
+          keepInside(position, { x, z });
+        }
         e.stride = stride;
         const left = angle - rotation.y;
         rotation.y += Math.atan2(Math.sin(left), Math.cos(left)) * (1 - Math.exp(-seconds * 8));
@@ -837,7 +973,7 @@ run(async () => {
       dust.tick(dt);
       if (step) supply(step);
       // The pistol leaves the eye for a new magazine and comes back after it.
-      const sighted = aiming && !gun.changing;
+      const sighted = aiming && !armed().changing && wanted === weapon;
       raised = clamp(raised + (sighted ? dt : -dt) / 0.17, 0, 1);
       const sights = raised * raised * (3 - 2 * raised);
       if (Math.abs(camera.fov - field(sights)) > 1e-4) {
@@ -845,7 +981,8 @@ run(async () => {
         camera.updateProjectionMatrix();
       }
       cross.toggleAttribute('data-sights', sighted);
-      cross.toggleAttribute('data-busy', gun.changing);
+      cross.toggleAttribute('data-busy', armed().changing || wanted !== weapon);
+      cross.toggleAttribute('data-shells', weapon === 'shotgun');
       const forward = moveForward + keys.ahead,
         lateral = moveSide + keys.side,
         pace = movementScale(lateral, forward, keys.fast && !aiming, sights),
@@ -868,7 +1005,7 @@ run(async () => {
       if (steps.landed) audio.footstep(steps.landed, steps.running);
       stance = { walking: steps.walking, running: steps.running, sights };
       hand.step(dt);
-      const { flash, kick } = view.update(dt, camera.aspect, clock, steps, reduced.matches, sights, gun, hurt);
+      const { flash, kick } = view.update(dt, camera.aspect, clock, steps, reduced.matches, sights, gun, hurt, weapon === 'shotgun' ? tube : undefined, lowered * lowered * (3 - 2 * lowered));
       // Every step lifts the eye and swings it over the foot that carries. Along the sights a player walks softly.
       const leap = reduced.matches ? 0 : steps.walking * (1 - 0.6 * sights),
         sway = leap * steps.swing * (0.016 + 0.014 * steps.running);
@@ -896,8 +1033,13 @@ run(async () => {
       }
       // The gap of the reticle is as wide as the shots scatter.
       const half = innerHeight / 2 / LENS / Math.tan((camera.fov * Math.PI) / 360),
-        gap = Math.round(Math.tan(hand.spread(stance)) * half * 2) / 2;
-      if (gap !== opening) cross.style.setProperty('--spread', `${(opening = gap)}px`);
+        pixels = (angle: number) => Math.round(Math.tan(angle) * half * 2) / 2,
+        [wide, high] = weapon === 'shotgun' ? cone(sights) : [hand.spread(stance), 0],
+        gap = `${pixels(wide)}px`;
+      if (gap !== opening) {
+        cross.style.setProperty('--spread', (opening = gap));
+        cross.style.setProperty('--rise', `${pixels(high)}px`);
+      }
       torch.position.copy(camera.position);
       torch.target.position
         .copy(camera.position)
@@ -929,7 +1071,7 @@ run(async () => {
       if (beginButton.textContent !== action) beginButton.textContent = action;
       if (cross.hidden !== !running) cross.hidden = halt.hidden = !running;
       if (manual.hidden !== !!wave) manual.hidden = !!wave;
-      counted.show(gun, running, clock);
+      counted.show(armed(), weapon, weapon === 'shotgun' ? TUBE : MAGAZINE, tube.owned, running, clock);
       showHealth(health.left, running);
       setReadout(running ? state() : '');
     },

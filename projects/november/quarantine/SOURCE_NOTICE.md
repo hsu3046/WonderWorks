@@ -2,7 +2,7 @@
 
 Reference by [BlendiByl on X](https://x.com/BlendiByl/status/2123000842848793034).
 
-The early body-camera film and the released web game informed the local corridor and waves. The author’s [source release](https://git.patch.gg/blendi/quarantine) at `cff0f6d97f61903ac59d8284161ab0faeef808e0` documents separately licensed Megascans, Mixamo and audio files. The local scene builds its own surfaces and movement. The pistol, its flash, the wall writing and bullet marks are generated in Three.js and Canvas. Web Audio plays the [sound effects](#sound-effects) after a player gesture. `foley.ts` computes the corridor echo, material impacts and fallback sounds while the recordings load. This version is single-player.
+The early body-camera film and the released web game informed the local corridor and waves. The author’s [source release](https://git.patch.gg/blendi/quarantine) at `cff0f6d97f61903ac59d8284161ab0faeef808e0` documents separately licensed Megascans, Mixamo and audio files. The local scene builds its own surfaces and movement. The pistol, the shotgun, their flash, the wall writing and bullet marks are generated in Three.js and Canvas. Web Audio plays the [sound effects](#sound-effects) after a player gesture. `foley.ts` computes the corridor echo, material impacts and fallback sounds while the recordings load. This version is single-player.
 
 ## The four infected (`people/*.glb`)
 

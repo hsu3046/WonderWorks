@@ -73,6 +73,11 @@ export function rounds() {
       empty = open;
       return true;
     },
+    /** Put it away in the middle of a change. What is not in it yet stays on the belt. */
+    stop() {
+      if (age >= IN) open = false;
+      age = -1;
+    },
     /** What happens to the pistol in the next `seconds`. */
     step(seconds: number): Moment[] {
       if (age < 0) return [];

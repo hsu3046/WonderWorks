@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
-// Magazines on the floor. A bright rim, a ring of light and a small sign over each one say where it
+// What can be picked up from the floor: magazines, boxes of shells and the shotgun. A bright rim, a ring of light and a small sign over each one say where it
 // lies, down the whole corridor and behind whoever stands in front of it.
 import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
@@ -9,26 +9,33 @@ import { stepAround } from './furniture.ts';
 import { keepPlayer } from './ward.ts';
 
 /** More than this many never lie around. The oldest makes room. */
-const PLACES = 8,
+const PLACES = 10,
   /** Seconds in the air. */
   FLIGHT = 0.5,
   /** From this near it is picked up. */
   REACH = 0.95;
 
+export type Find = 'magazine' | 'shells' | 'shotgun';
 interface Lying {
+  kind: Find;
   from: T.Vector3;
   to: T.Vector3;
   turn: number;
   age: number;
 }
 
+function painted(shape: T.BufferGeometry, color: number) {
+  const g = shape.index ? shape.toNonIndexed() : shape,
+    { r, g: green, b } = new T.Color(color);
+  g.setAttribute('color', new T.Float32BufferAttribute(Array.from({ length: g.getAttribute('position').count }, () => [r, green, b]).flat(), 3));
+  return g;
+}
+const piece = (color: number, w: number, h: number, d: number, x: number, y = 0, z = 0, turn = 0) =>
+  painted(new RoundedBoxGeometry(w, h, d, 2, Math.min(w, h, d) * 0.22).rotateY(turn).translate(x, y, z), color);
+const round = (color: number, radius: number, long: number, x: number, y: number, z: number) =>
+  painted(new T.CylinderGeometry(radius, radius, long, 12).rotateZ(Math.PI / 2).translate(x, y, z), color);
+
 function magazine() {
-  const piece = (color: number, w: number, h: number, d: number, x: number, y = 0, z = 0) => {
-    const g = new RoundedBoxGeometry(w, h, d, 2, Math.min(w, h, d) * 0.22).translate(x, y, z).toNonIndexed(),
-      { r, g: green, b } = new T.Color(color);
-    g.setAttribute('color', new T.Float32BufferAttribute(Array.from({ length: g.getAttribute('position').count }, () => [r, green, b]).flat(), 3));
-    return g;
-  };
   // It lies on its side, half as large again as a real one.
   const parts = [
     piece(0x4d5359, 0.17, 0.036, 0.062, 0),
@@ -37,6 +44,34 @@ function magazine() {
     ...[-0.045, -0.02, 0.005, 0.03].map((x) => piece(0xd08b34, 0.009, 0.038, 0.012, x)),
   ];
   return mergeGeometries(parts)!;
+}
+
+/** An open box with four shells in it and one beside it. */
+function shellBox() {
+  return mergeGeometries([
+    piece(0x8d1f17, 0.19, 0.07, 0.13, 0, 0.012),
+    piece(0xd9cdb4, 0.192, 0.022, 0.132, 0, 0.012),
+    ...[-0.06, -0.02, 0.02, 0.06].flatMap((x) => [
+      painted(new T.CylinderGeometry(0.015, 0.015, 0.05, 12).translate(x, 0.055, 0.02), 0xc02c20),
+      painted(new T.CylinderGeometry(0.016, 0.016, 0.014, 12).translate(x, 0.085, 0.02), 0xd8a04a),
+    ]),
+    round(0xc02c20, 0.016, 0.07, 0.04, -0.012, 0.13),
+    round(0xd8a04a, 0.0172, 0.018, 0.083, -0.012, 0.13),
+  ])!;
+}
+/** The shotgun on its side, as long as it is. */
+function longGun() {
+  return mergeGeometries([
+    piece(0x3f464d, 0.26, 0.052, 0.088, 0.02),
+    round(0x4a525a, 0.017, 0.48, -0.34, 0, -0.03),
+    round(0x23272b, 0.016, 0.42, -0.31, 0, 0.008),
+    piece(0x17191b, 0.2, 0.056, 0.056, -0.33, 0, 0.01),
+    piece(0x17191b, 0.23, 0.044, 0.056, 0.24, 0, 0.005),
+    piece(0x17191b, 0.05, 0.046, 0.14, 0.35, 0, 0.035),
+    piece(0x17191b, 0.075, 0.046, 0.19, 0.13, 0, 0.12, 0.26),
+    piece(0x17191b, 0.07, 0.046, 0.16, -0.31, 0, 0.11, 0.26),
+    ...[0, 1, 2, 3].map((i) => piece(0xb52a1f, 0.02, 0.026, 0.056, -0.05 + i * 0.034, 0.036, 0)),
+  ])!.translate(0.1, 0, 0);
 }
 
 /** The shape once more, a little larger and seen from inside: a rim that stays two pixels wide far away. */
@@ -51,8 +86,8 @@ function rim() {
   return material;
 }
 
-/** Three rounds in a drop that points down at the magazine. */
-function sign() {
+/** What it is, in a drop that points down at it. */
+function sign(kind: Find) {
   const map = tex(128, 128, (c) => {
     c.beginPath();
     c.arc(64, 50, 40, Math.PI * 0.8, Math.PI * 0.2);
@@ -62,9 +97,26 @@ function sign() {
     c.fillStyle = '#17120ad8';
     c.fill();
     c.lineWidth = 7;
-    c.strokeStyle = '#ffc46e';
+    c.strokeStyle = kind === 'magazine' ? '#ffc46e' : '#ff7a55';
     c.stroke();
-    c.fillStyle = '#ffdca4';
+    c.fillStyle = kind === 'magazine' ? '#ffdca4' : '#ffd0bd';
+    if (kind === 'shotgun') {
+      c.translate(64, 50);
+      c.rotate(-0.42);
+      c.fillRect(-34, -7, 54, 5);
+      c.fillRect(-24, 0, 20, 7);
+      c.fillRect(2, -8, 22, 12);
+      c.rotate(0.35);
+      c.fillRect(18, -4, 9, 20);
+      return;
+    }
+    if (kind === 'shells') {
+      for (const x of [51, 77]) {
+        c.fillRect(x - 8, 32, 16, 26);
+        c.fillRect(x - 10, 60, 20, 9);
+      }
+      return;
+    }
     for (const x of [46, 64, 82]) {
       c.beginPath();
       c.roundRect(x - 6, 30, 12, 38, [6, 6, 1, 1]);
@@ -110,18 +162,28 @@ export function supplies(scene: T.Scene) {
     new T.MeshBasicMaterial({ map, color: new T.Color(0xffb45c).multiplyScalar(power), transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide });
   const flat = (side: number) => new T.PlaneGeometry(side, side).rotateX(-Math.PI / 2),
     upright = new T.PlaneGeometry(0.34, 1.05).translate(0, 0.525, 0),
-    shape = magazine(),
-    things = new T.InstancedMesh(shape, metal, PLACES),
-    rims = new T.InstancedMesh(shape, rim(), PLACES),
+    edge = rim(),
+    copies = (kind: Find, shape: T.BufferGeometry): Record<'thing' | 'rim' | 'sign', T.InstancedMesh> => ({
+      thing: new T.InstancedMesh(shape, metal, PLACES),
+      rim: new T.InstancedMesh(shape, edge, PLACES),
+      sign: new T.InstancedMesh(new T.PlaneGeometry(1, 1), sign(kind), PLACES),
+    }),
+    kinds: Record<Find, ReturnType<typeof copies>> = {
+      magazine: copies('magazine', magazine()),
+      shells: copies('shells', shellBox()),
+      shotgun: copies('shotgun', longGun()),
+    },
     beams = new T.InstancedMesh(upright, light(shine, 1.7), PLACES),
     pools = new T.InstancedMesh(flat(0.8), light(spot, 1.5), PLACES),
     rings = new T.InstancedMesh(flat(1), light(ring, 1.8), PLACES),
-    signs = new T.InstancedMesh(new T.PlaneGeometry(1, 1), sign(), PLACES),
-    all = [things, rims, beams, pools, rings, signs];
+    shared = [beams, pools, rings],
+    all = [...shared, ...Object.values(kinds).flatMap((one) => Object.values(one))];
   // Over everything else in the corridor, but under the pistol, which has a scene of its own.
-  signs.renderOrder = 5;
+  for (const { sign: one } of Object.values(kinds)) {
+    one.renderOrder = 5;
+    one.layers.set(1);
+  }
   // Only the eye sees this layer. The wet floor mirrors the light and not the sign.
-  signs.layers.set(1);
   for (const one of all) {
     one.count = 0;
     one.frustumCulled = false;
@@ -140,42 +202,44 @@ export function supplies(scene: T.Scene) {
   }
 
   return {
-    get count() {
-      return lying.length;
-    },
+    /** How many of these lie around. */
+    count: (kind: Find) => lying.filter((one) => one.kind === kind).length,
     clear() {
       lying.length = 0;
     },
     /** Out of the pocket of somebody who falls at `x`, `z`, towards the player and never out of reach. */
-    drop(x: number, z: number, player: { x: number; z: number }) {
+    drop(x: number, z: number, player: { x: number; z: number }, kind: Find = 'magazine') {
       const far = Math.hypot(player.x - x, player.z - z) || 1,
         near = Math.min(0.8, far * 0.4),
         to = new T.Vector3(x + ((player.x - x) / far) * near, 0, z + ((player.z - z) / far) * near);
       keepPlayer(to);
-      this.lay(to, new T.Vector3(x, 0.95, z));
+      this.lay(to, new T.Vector3(x, 0.95, z), kind);
     },
     /** One that lies there from now on, or lands there. */
-    lay(to: T.Vector3, from = to) {
-      if (lying.length === PLACES) lying.shift();
+    lay(to: T.Vector3, from = to, kind: Find = 'magazine') {
+      if (lying.length === PLACES) lying.splice(Math.max(0, lying.findIndex((one) => one.kind === 'magazine')), 1);
       // Not under a bed, where nobody can get at it.
       stepAround(to, 0.12);
       to.y = 0.04;
-      lying.push({ from, to, turn: to.x * 7 + to.z * 3, age: from === to ? FLIGHT : 0 });
+      lying.push({ kind, from, to, turn: to.x * 7 + to.z * 3, age: from === to ? FLIGHT : 0 });
     },
     /** Pick up what is in reach as long as `take` has room for it. */
-    collect({ x, z }: { x: number; z: number }, take: () => boolean): number {
-      let found = 0;
+    collect({ x, z }: { x: number; z: number }, take: (kind: Find) => boolean): Find[] {
+      const found: Find[] = [];
       for (let i = lying.length - 1; i >= 0; i--) {
-        const { to, age } = lying[i]!;
-        if (age < FLIGHT || Math.hypot(to.x - x, to.z - z) > REACH || !take()) continue;
+        const { to, age, kind } = lying[i]!;
+        if (age < FLIGHT || Math.hypot(to.x - x, to.z - z) > REACH || !take(kind)) continue;
         lying.splice(i, 1);
-        found++;
+        found.push(kind);
       }
       return found;
     },
     /** Draw them, without any motion of the light if `calm`. Calls `landed` with the place of each one that has just reached the floor. */
     show(dt: number, time: number, camera: T.Camera, calm: boolean, landed: (at: T.Vector3) => void) {
+      const counts: Record<Find, number> = { magazine: 0, shells: 0, shotgun: 0 };
       lying.forEach((one, i) => {
+        const { thing, rim: outline, sign: over } = kinds[one.kind],
+          n = counts[one.kind]++;
         const before = one.age;
         one.age += dt;
         const way = Math.min(1, one.age / FLIGHT),
@@ -183,8 +247,8 @@ export function supplies(scene: T.Scene) {
         at.copy(one.from).lerp(one.to, way);
         at.y = one.from.y + (one.to.y - one.from.y) * way * way + height;
         angles.set((1 - way) * 5, one.turn + (1 - way) * 7, 0);
-        put(things, i, 1);
-        put(rims, i, 1);
+        put(thing, n, 1);
+        put(outline, n, 1);
         if (before < FLIGHT && way === 1) landed(one.to);
         // The light comes up once it lies still, and breathes.
         const up = Math.min(1, Math.max(0, one.age - FLIGHT) * 2.5),
@@ -203,12 +267,11 @@ export function supplies(scene: T.Scene) {
         const away = camera.position.distanceTo(at),
           tall = Math.min(0.85, Math.max(0.13, away * 0.046)) * up * T.MathUtils.smoothstep(away, 1.3, 2.4);
         at.y = 0.3 + tall * 0.5 + 0.025 * breath;
-        signs.setMatrixAt(i, place.compose(at, camera.quaternion, size.setScalar(Math.max(1e-4, tall))));
+        over.setMatrixAt(n, place.compose(at, camera.quaternion, size.setScalar(Math.max(1e-4, tall))));
       });
-      for (const mesh of all) {
-        mesh.count = lying.length;
-        mesh.instanceMatrix.needsUpdate = true;
-      }
+      for (const mesh of shared) mesh.count = lying.length;
+      for (const kind of Object.keys(kinds) as Find[]) for (const mesh of Object.values(kinds[kind])) mesh.count = counts[kind];
+      for (const mesh of all) mesh.instanceMatrix.needsUpdate = true;
       if (rings.instanceColor) rings.instanceColor.needsUpdate = true;
     },
   };

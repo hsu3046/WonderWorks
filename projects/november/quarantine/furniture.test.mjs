@@ -2,8 +2,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { inReach, pursue, separateCrowd, turns } from './crowd.ts';
-import { AROUND, blocks, footprint, pieces, shapes, stepAround } from './furniture.ts';
-import { doors, END, GATE, halfOf, hidden, keepInside, keepPlayer, placeOf, spaces, WALL, ways, WINDOW_SIDE } from './ward.ts';
+import { AROUND, blocks, footprint, freeSpot, pieces, shapes, stepAround } from './furniture.ts';
+import { doors, END, GATE, halfOf, hidden, keepInside, keepPlayer, placeOf, ROOM, rooms, spaces, WALL, ways, WINDOW_SIDE } from './ward.ts';
 
 const random = (seed) => () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
 const walk = { x0: WINDOW_SIDE.player, z: 22.3 };
@@ -130,4 +130,16 @@ test('a crowd reaches the player in any room without a jam in the doorway', () =
     times.push(seconds);
   }
   assert.ok(Math.max(...times) < 14, `${Math.max(...times).toFixed(1)} s in run ${times.indexOf(Math.max(...times))}`);
+});
+
+test('what lies in a room lies on the free floor, where the player can get at it', () => {
+  let seed = 5;
+  const rng = () => (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296;
+  for (const room of rooms)
+    for (let i = 0; i < 200; i++) {
+      const p = freeSpot(room, rng);
+      assert.ok(p.x > 3.6 && p.x < ROOM - 0.5 && p.z > room.z0 + 0.5 && p.z < room.z1 - 0.5, JSON.stringify(p));
+      assert.ok(!stepAround({ ...p }, 0.4), JSON.stringify(p));
+      assert.ok(!keepPlayer({ ...p }), JSON.stringify(p));
+    }
 });

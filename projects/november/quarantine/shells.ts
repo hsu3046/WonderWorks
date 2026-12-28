@@ -1,0 +1,150 @@
+// SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
+// The pump-action shotgun: what is in its tube and in the pocket, how the shells get there one by
+// one, how the shot spreads and what it does to a body at which distance.
+
+/** What the tube holds. */
+export const TUBE = 6,
+  /** What lies in one box. */
+  BOX = 4,
+  /** Nobody carries more than this besides. */
+  POCKET = 12;
+/** The wave that brings the shotgun. */
+export const ARMS = 3;
+/** How many boxes a later wave brings. The crowds grow, and so does what there is to find. */
+export const boxes = (wave: number) => (wave <= ARMS ? 0 : Math.min(4, 2 + Math.floor((wave - 1) / 6)));
+/** Seconds after a shot: the fore-end comes back, the empty case flies, a fresh shell goes in, and it is ready. */
+export const BACK = 0.27,
+  FORTH = 0.45,
+  READY = 0.78;
+/** Seconds until the hand is at the loading port, and for each shell from then on. */
+export const REACH = 0.3,
+  EACH = 0.5,
+  /** When a shell clicks in. */
+  CLICK = 0.34;
+
+export type Action = 'back' | 'forth' | 'insert';
+
+export type Shells = ReturnType<typeof shells>;
+export function shells() {
+  let owned = false,
+    loaded = 0,
+    spare = 0,
+    /** Seconds since the last shot. */
+    age = 9,
+    /** Seconds since the hand went for the first shell, or -1. */
+    filling = -1,
+    last = false;
+  return {
+    /** The player has found it. */
+    get owned() {
+      return owned;
+    },
+    get loaded() {
+      return loaded;
+    },
+    get spare() {
+      return spare;
+    },
+    get left() {
+      return loaded + spare;
+    },
+    get changing() {
+      return filling >= 0;
+    },
+    get age() {
+      return age;
+    },
+    get filling() {
+      return filling;
+    },
+    get ready() {
+      return age >= READY;
+    },
+    reset() {
+      owned = false;
+      loaded = spare = 0;
+      age = 9;
+      filling = -1;
+    },
+    /** Pick it up from the floor, full. */
+    find() {
+      if (owned) return false;
+      owned = true;
+      loaded = TUBE;
+      return true;
+    },
+    /** One shell leaves the barrel. That also ends the filling of the tube after the shell in the hand. */
+    fire(): boolean {
+      if (!loaded || age < READY) return false;
+      if (filling >= 0) {
+        last = true;
+        return false;
+      }
+      loaded--;
+      age = 0;
+      return true;
+    },
+    /** Begin to fill the tube, if that brings anything. */
+    change(): boolean {
+      if (filling >= 0 || !spare || loaded === TUBE || age < READY) return false;
+      filling = 0;
+      last = false;
+      return true;
+    },
+    /** Put it away in the middle of something. */
+    stop() {
+      filling = -1;
+      age = Math.max(age, READY);
+    },
+    /** What happens to it in the next `seconds`. */
+    step(seconds: number): Action[] {
+      const moments: Action[] = [],
+        before = age;
+      age += seconds;
+      if (before < BACK && age >= BACK) moments.push('back');
+      if (before < FORTH && age >= FORTH) moments.push('forth');
+      if (filling < 0) return moments;
+      const from = filling;
+      filling += seconds;
+      const turn = Math.max(0, Math.floor((filling - REACH) / EACH));
+      if (filling >= REACH + turn * EACH + CLICK && from < REACH + turn * EACH + CLICK && spare && loaded < TUBE) {
+        loaded++;
+        spare--;
+        moments.push('insert');
+        if (last || !spare || loaded === TUBE) last = true;
+      }
+      if (last && filling >= REACH + turn * EACH + CLICK + 0.14) filling = -1;
+      return moments;
+    },
+    /** Put a box from the floor into the pocket, if there is room for it. */
+    take(): boolean {
+      if (spare >= POCKET) return false;
+      spare = Math.min(POCKET, spare + BOX);
+      return true;
+    },
+  };
+}
+
+const DEGREE = Math.PI / 180;
+/** The pellets of one shell. They spread more to the sides than up and down, so that one shell stops a row. */
+export const PELLETS = 10;
+/** Half the width and half the height of the shot, in radians. Along the sights it is a little tighter. */
+export const cone = (sights: number): [wide: number, high: number] => [(10.5 - 3.5 * sights) * DEGREE, (3.2 - 1 * sights) * DEGREE];
+/** Where they go, in radians to the left and up. */
+export function pattern(rng: () => number, sights: number): [left: number, up: number][] {
+  const [wide, high] = cone(sights),
+    turn = rng() * 6.283;
+  return Array.from({ length: PELLETS }, (_, i) => {
+    // An even spiral with a little disorder: no shell has a hole in the middle.
+    const far = Math.sqrt((i + 0.35 + 0.4 * rng()) / PELLETS),
+      round = turn + i * 2.39996;
+    return [wide * far * Math.cos(round), high * far * Math.sin(round)];
+  });
+}
+/** What one pellet is worth, counted in pistol rounds, at this many metres. */
+export function harm(away: number, head: boolean): number {
+  const near = away < 5 ? 1 : Math.max(0.35, 1 - (away - 5) * 0.09);
+  return (head ? 1.4 : 0.62) * near;
+}
+/** How far it throws back somebody who is still standing, in metres. */
+export const shove = (worth: number) => Math.min(1.15, 0.3 * worth);

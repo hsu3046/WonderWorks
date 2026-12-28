@@ -527,6 +527,8 @@ export function infectedCrowd(scene: T.Scene, view: T.PerspectiveCamera, cast: P
       model,
       /** Shots in the body that are left. */
       hp: 2,
+      /** How far a heavy blow still throws it, in metres. */
+      push: { x: 0, z: 0 },
       /** Metres a second: the usual, and right now. */
       speed,
       stride: speed,
