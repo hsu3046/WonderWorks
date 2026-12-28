@@ -6,7 +6,7 @@ I believe anyone can use AI to create a masterpiece of their own. I share the co
 
 ## Explore the collection
 
-Search the 50 works by title, tag, technology or exhibition number. The language links are in the footer of the gallery and each guide. Open a work and use the top left to return to your place in the collection. Playback, sound, photos and settings are grouped at the top right where supported. Press **?** for [controls and shortcuts](docs/CONTROLS.md).
+Search the 51 works by title, tag, technology or exhibition number. The language links are in the footer of the gallery and each guide. Open a work and use the top left to return to your place in the collection. Playback, sound, photos and settings are grouped at the top right where supported. Press **?** for [controls and shortcuts](docs/CONTROLS.md).
 
 ## Make your first sketch
 
@@ -97,6 +97,7 @@ A beautiful animation often leaves you wondering how it works. Wonderworks turns
 | [Plush Parlor](projects/plush-parlor/README.md) | Line up a claw and lift a soft toy with two buttons | Three.js, Rapier, Web Audio |
 | [Galileo’s Drop](projects/pisa/README.md) | Drop four objects from the Leaning Tower of Pisa in air or vacuum | Three.js, GLSL, Web Audio |
 | [Reefbreak](projects/reefbreak/README.md) | Ride an Oʻahu barrel and learn nine aerial tricks | Three.js, GLSL, Web Audio |
+| [Parallax](projects/parallax/README.md) | Fly from Earth orbit to other planets and skim the terrain | Three.js, GLSL, WebGL 2 |
 
 ## 🚀 Try It Now
 

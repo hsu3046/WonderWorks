@@ -1,0 +1,38 @@
+// SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
+import assert from 'node:assert/strict';
+import {Vector3} from 'three';
+import {Hull,heating,impactEnergy} from '../src/hull.ts';
+import {atmosphericStep,airDensity,gravity,ballisticCoefficient} from '../src/entry.ts';
+import {earth} from '../src/solar.ts';
+
+const near=(a,b,tolerance=1e-7)=>assert(Math.abs(a-b)<tolerance,a+' vs '+b);
+const body={local:new Vector3(0,earth.r+45,0),up:new Vector3(0,1,0),height:45,b:earth};
+const horizontal=new Vector3(2,0,0),manual=horizontal.clone();
+atmosphericStep(horizontal,body,.5,true);
+near(horizontal.x,2/(1+airDensity(45)*500/ballisticCoefficient));
+near(horizontal.y,0);
+atmosphericStep(manual,body,.5,false);
+assert(manual.y<0&&manual.x<2);
+near(manual.y/manual.x,-gravity(earth.r+45,earth.gm)*.25);
+assert(gravity(earth.r,earth.gm)>gravity(earth.r+155,earth.gm));
+near(heating(60,8),8*heating(60,4));
+const hull=new Hull();
+hull.expose(60,6,20);
+const temp=hull.temperature,shield=hull.shield;
+assert(temp>20&&shield<100);
+hull.expose(60,9,0);
+near(hull.temperature,temp);near(hull.shield,shield);
+hull.expose(Infinity,0,1200);
+assert(hull.temperature>=20&&hull.temperature<21);near(hull.shield,shield);
+hull.shield=.01;
+hull.expose(60,6,10);
+assert(hull.integrity<100&&hull.shield===0);
+hull.expose(40,8,10);assert(hull.lost);
+hull.reset();
+const panel={kind:'panel',r:.0058};
+near(impactEnergy(panel,.06,1),4*impactEnergy(panel,.03,1));
+assert(impactEnergy(panel,.06,.1)<impactEnergy(panel,.06,1));
+hull.strike(panel,.06,.1);assert(hull.bumper<100&&hull.integrity===100);
+hull.strike(panel,.06,1);assert(hull.integrity<100&&!hull.lost);
+hull.strike(panel,10,1);assert(hull.lost);
+console.log('Gravity, drag, heating, cooling, shield depletion and sequential impacts OK');

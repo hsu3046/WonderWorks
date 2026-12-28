@@ -454,6 +454,24 @@ export const lessons: Record<string, Lesson> = {
     remix: "Follow the feather from the ground and plot both speeds beside the scene.",
     check: "In a vacuum the objects should arrive together. With air on, the feather should trail the ball. Rewinding should reproduce the same impact times.",
   },
+  'parallax': {
+    "question": "How can a map show a spacecraft and the Moon at once?",
+    "principle": "The map takes the direction from a flat projection but measures distance in three dimensions. A logarithmic scale gives low orbits more room while keeping distant moons in view.",
+    "build": "Draw Earth as a disc and place two points above it. Subtract the radius of Earth from each distance. Use Math.log1p on each altitude and scale the result to fit between the surface and the map rim.",
+    "refine": "Move the ship over a pole. Keep its full distance from Earth when the projected direction shrinks.",
+    "remix": "Switch to a wider chart on departure. Set the exit radius 30% beyond the entry radius to avoid flicker.",
+    "check": "Fly across a pole and back. The ship should stay outside Earth and the Moon should remain visible.",
+    "files": [
+        [
+            "src/planet-scale.ts",
+            "localProjection"
+        ],
+        [
+            "src/system-map.ts",
+            "systemMap"
+        ]
+    ]
+},
   'reefbreak': {
     files: [["src/swell.ts","sectionAt"],["src/current.ts","underBarrel"]],
     question: "How does a wave wrap over a moving surfer?",
