@@ -1,12 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 import {BufferGeometry, CanvasTexture, Color, DoubleSide, Float32BufferAttribute, Group, LatheGeometry, Mesh, MeshPhysicalMaterial, SRGBColorSpace, Vector2} from 'three';
 import {textured} from './glsl.ts';
+import type {Wall} from './pile.ts';
 
 export type ContainerID = 'waffle' | 'cake' | 'cocoa' | 'cup';
 export type Container = {
   id: ContainerID; name: string;
   /** Inner radius at the rim, height, and how deep the first swirl goes. */
   rim: number; height: number; well: number;
+  /** The inner wall that ice cream leans on. A cone is thick and uneven, and the paper of the cup is thin. */
+  wall: Wall;
   /** Where the wire ring holds it, below the rim, and the radius there. */
   grip: number; hold: number;
   /** Outer radius at a height from the bottom. */
@@ -20,10 +23,10 @@ const cone = (y: number, height: number, rim: number) => mix(.22, rim, clamp(y /
 const cake = (y: number) => y < 4.3 ? mix(1.72, 2.12, y / 4.3) : y < 4.9 ? mix(2.12, 2.72, (y - 4.3) / .6) : mix(2.72, 2.86, (y - 4.9) / 2.5);
 
 export const CONTAINERS: Record<ContainerID, Container> = {
-  waffle: {id: 'waffle', name: 'Waffle', rim: 2.75, height: 12.4, well: 1.3, grip: 2.7, hold: 2.25, outside: y => cone(y, 12.4, 2.86)},
-  cake: {id: 'cake', name: 'Wafer cup', rim: 2.6, height: 7.4, well: 1.3, grip: 2.75, hold: 2.3, outside: cake},
-  cocoa: {id: 'cocoa', name: 'Cocoa', rim: 2.7, height: 12, well: 1.3, grip: 2.7, hold: 2.2, outside: y => cone(y, 12, 2.82)},
-  cup: {id: 'cup', name: 'Paper cup', rim: 3.05, height: 5.4, well: 1.5, grip: .9, hold: 3.02, outside: y => mix(2.35, 3.2, clamp(y / 5.4))},
+  waffle: {id: 'waffle', name: 'Waffle', rim: 2.75, height: 12.4, well: 1.3, wall: {radius: 2.52, narrow: .213}, grip: 2.7, hold: 2.25, outside: y => cone(y, 12.4, 2.86)},
+  cake: {id: 'cake', name: 'Wafer cup', rim: 2.6, height: 7.4, well: 1.3, wall: {radius: 2.37, narrow: .056}, grip: 2.75, hold: 2.3, outside: cake},
+  cocoa: {id: 'cocoa', name: 'Cocoa', rim: 2.7, height: 12, well: 1.3, wall: {radius: 2.47, narrow: .217}, grip: 2.7, hold: 2.2, outside: y => cone(y, 12, 2.82)},
+  cup: {id: 'cup', name: 'Paper cup', rim: 3.05, height: 5.4, well: 1.5, wall: {radius: 3.08, narrow: .173}, grip: .9, hold: 3.02, outside: y => mix(2.35, 3.2, clamp(y / 5.4))},
 };
 
 /** Height of the empty container under the ice cream, by distance from its axis. */

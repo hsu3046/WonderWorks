@@ -11,6 +11,8 @@ export const STEP = .15, LIVE = 56, NUB = 14, MAX = 1200, STRIDE = 8;
 /** Radius of the strand as it leaves the nozzle. */
 export const THICK = 1.2;
 export const LAID_WIDE = 1.07, LAID_TALL = .82;
+/** Ridges around the strand, how deep the grooves are, and how sharp. The ice cream is soft, so they are round. */
+export const RIDGES = 8, GROOVE = .19, SHARP = .95;
 /** The flow with the lever barely open and all the way down. 1 is the usual pour. */
 export const TRICKLE = .35, GUSH = 1.4;
 /** The tip turns a little on every lap, so the two flavors take turns facing the front. */
@@ -29,6 +31,24 @@ export type Shape = {
 const clamp = (v: number, low = 0, high = 1) => Math.min(high, Math.max(low, v));
 const smooth = (a: number, b: number, v: number) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); };
 
+/** Inner radius of a container at the rim, and how much it narrows for each centimeter down. */
+export type Wall = {radius: number; narrow: number};
+/**
+ * Below the rim the ice cream spreads until it meets the wall. This is how much farther from the
+ * axis it ends up at a height, for a ring of radius `r` whose middle is `far` from the axis.
+ * The two versions must stay equal: one shapes the picture, the other what toppings land on.
+ */
+export const FILL = /* glsl */`
+float fill(vec2 wall,float far,float y,float r){
+  float grow=clamp((wall.x+wall.y*min(y,0.))/max(far+r*${LAID_WIDE.toFixed(3)},.6),1.,1.7);
+  return mix(1.,grow,(1.-smoothstep(-.15,.75,y))*smoothstep(.2,.9,r));
+}
+`;
+export function fill({radius, narrow}: Wall, far: number, y: number, r: number): number {
+  const grow = clamp((radius + narrow * Math.min(y, 0)) / Math.max(far + r * LAID_WIDE, .6), 1, 1.7);
+  return 1 + (grow - 1) * (1 - smooth(-.15, .75, y)) * smooth(.2, .9, r);
+}
+
 export class Pile {
   /** x, y, z, radius, heading, how far it has settled, turn of the tip, length along the strand. */
   readonly rings = new Float32Array(MAX * STRIDE);
@@ -40,6 +60,8 @@ export class Pile {
   used = 0;
   phase: Phase = 'idle';
   shape: Shape = {spread: 2.3, peak: 9};
+  /** No wall until there is a container. */
+  wall: Wall = {radius: 0, narrow: 0};
   /** Nozzle opening relative to the rim of the cone. */
   nozzle: Point = {x: 0, y: 4.6, z: 0};
   colors: [readonly number[], readonly number[]] = [[255, 246, 226, 0], [255, 246, 226, 0]];
@@ -63,6 +85,8 @@ export class Pile {
   private radius = 0;
   /** How fast `radius` is changing. It never jumps, or the strand would bend at a sharp angle. */
   private drift = 0;
+  /** How far the wall has pushed the lap away from the nozzle, back over the middle of the container. */
+  private readonly slide = {x: 0, z: 0};
   /** A weak flow comes out thin and a strong one swells. */
   private width = THICK;
   private heading = 0;
@@ -118,7 +142,7 @@ export class Pile {
     this.front = 0;
     this.time = 0;
     this.fed = 0;
-    this.radius = this.drift = 0;
+    this.radius = this.drift = this.slide.x = this.slide.z = 0;
     this.width = this.body;
     // A second pour starts a new strand. Two rings of no width hide the jump.
     this.travel += 2;
@@ -173,8 +197,9 @@ export class Pile {
     while (this.waiting.length > keep) {
       const n = this.waiting.shift()!, i = n * STRIDE, r = this.rings[i + 3];
       if (n % 3 || r < .12) continue;
-      this.field.add(this.rings[i], this.rings[i + 1], this.rings[i + 2], r * LAID_WIDE, r * LAID_TALL);
-      this.top = Math.max(this.top, this.rings[i + 1] + r * LAID_TALL);
+      const x = this.rings[i], y = this.rings[i + 1], z = this.rings[i + 2], wider = fill(this.wall, Math.hypot(x, z), y, r);
+      this.field.add(x * wider, y, z * wider, r * LAID_WIDE * wider, r * LAID_TALL);
+      this.top = Math.max(this.top, y + r * LAID_TALL);
     }
   }
   private paint(n: number): void {
@@ -292,14 +317,18 @@ export class Pile {
     const {landing, nozzle} = this;
     const closing = this.phase === 'close';
     this.flow += ((closing ? .78 : 1) * this.power - this.flow) * (1 - Math.exp(-dt * 7));
-    const {spread, peak} = this.shape, level = landing.y;
-    const open = spread * (.5 + .5 * smooth(0, .8, level)) * (1 - Math.pow(clamp(level / peak), 1.35));
+    const {spread, peak} = this.shape, {wall, slide} = this, level = landing.y;
+    // Inside the container the lap follows the wall, even when the visitor holds the cone to one side.
+    const inside = wall.radius ? 1 - smooth(0, 1, level) : 0, room = wall.radius + wall.narrow * Math.min(0, level) - this.width * LAID_WIDE;
+    const open = Math.max(spread * (.5 + .5 * smooth(0, .8, level)) * (1 - Math.pow(clamp(level / peak), 1.35)), room * inside);
+    slide.x += (-nozzle.x * inside - slide.x) * (1 - Math.exp(-dt * 7));
+    slide.z += (-nozzle.z * inside - slide.z) * (1 - Math.exp(-dt * 7));
     const aim = closing ? Math.min(this.radius, 1.05) : Math.max(TIGHT, open);
-    this.drift += ((aim - this.radius) * (closing ? 3.2 : 3.4) - this.drift) * (1 - Math.exp(-dt * 11));
+    this.drift += ((aim - this.radius) * (closing ? 3.2 : 3.4 + 2.6 * inside) - this.drift) * (1 - Math.exp(-dt * 11));
     this.radius = Math.max(.05, this.radius + this.drift * dt);
     const speed = this.flow * SPEED;
     this.turn += Math.min(speed / Math.max(.9, this.radius), 8.4) * dt;
-    const x = nozzle.x + Math.cos(this.turn) * this.radius, z = nozzle.z + Math.sin(this.turn) * this.radius;
+    const x = nozzle.x + slide.x + Math.cos(this.turn) * this.radius, z = nozzle.z + slide.z + Math.sin(this.turn) * this.radius;
     const rest = this.support(x, z) + this.width * LAID_TALL * .7;
     const y = landing.y + (rest - landing.y) * (1 - Math.exp(-dt * speed * .85));
     // The strand points the way it is being laid, including the visitor's own movement.
