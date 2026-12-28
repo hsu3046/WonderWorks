@@ -29,7 +29,7 @@ function icon(key:keyof typeof glyphs){
 }
 for(const key of ['help','full','labels','close','near','far','center'] as const)btn(key).innerHTML=icon(key);
 btn('show').innerHTML=icon('hide');
-for(const button of document.querySelectorAll<HTMLButtonElement>('button[title]'))button.setAttribute('aria-label',button.title);
+for(const button of document.querySelectorAll<HTMLButtonElement>('button[title]:not([aria-label])'))button.setAttribute('aria-label',button.title);
 const canvas=el<HTMLCanvasElement>('space'),panel=el<HTMLDialogElement>('panel'),nav=document.querySelector('nav')!;
 let timeout=0;
 function notice(message:string,duration=3500){
