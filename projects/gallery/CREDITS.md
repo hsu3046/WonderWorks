@@ -56,3 +56,4 @@ Titles link to source folders. Inspiration credits identify visual references. O
 | [Plush Parlor](../plush-parlor/) | Created by [AIB Inc.](https://www.aib.vote/) | [Notes](../plush-parlor/SOURCE_NOTICE.md) |
 | [Galileo’s Drop](../pisa/) | Created by [AIB Inc.](https://www.aib.vote/) | [Notes](../pisa/SOURCE_NOTICE.md) |
 | [Reefbreak](../reefbreak/) | Created by [AIB Inc.](https://www.aib.vote/) | [Notes](../reefbreak/SOURCE_NOTICE.md) |
+| [Parallax](../parallax/) | Created by [AIB Inc.](https://www.aib.vote/) | [Notes](../parallax/SOURCE_NOTICE.md) |

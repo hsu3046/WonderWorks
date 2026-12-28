@@ -40,6 +40,7 @@ const records=[
   ['Gacha Yokocho','gacha-yokocho/SOURCE_NOTICE.md'],
   ['Plush Parlor','plush-parlor/SOURCE_NOTICE.md'],
   ['Galileo’s Drop','pisa/SOURCE_NOTICE.md'],
+  ['Parallax','parallax/SOURCE_NOTICE.md'],
   ['Reefbreak','reefbreak/SOURCE_NOTICE.md'],
   ['Christmas Beneath the World Tree','world-tree/SOURCE_NOTICE.md'],
   ['The World’s Tallest Structures · third-party libraries','skyline/docs/THIRD_PARTY.txt'],

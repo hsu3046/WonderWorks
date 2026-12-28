@@ -55,6 +55,7 @@ const formats=new Map([
   ['gacha-yokocho.mp4',[30,60]],
   ['plush-parlor.mp4',[30,60]],
   ['pisa.mp4',[30,60]],
+  ['parallax.mp4',[30,30]],
   ['reefbreak.mp4',[30,60]],
   ['quarantine.mp4',[9,30]],
   ['shabon-hq.mp4',[3,60]],

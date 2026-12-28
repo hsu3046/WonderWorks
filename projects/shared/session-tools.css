@@ -219,3 +219,14 @@ body[data-ww-work=pisa] #instruments {--top:var(--ww-row)}
 body[data-ww-work=reefbreak] #interface :is(#lesson,#danger.barrel,#toast,#stunt) {
   top:max(calc(var(--ww-row) + 52px),17vh);
 }
+
+body[data-ww-work=parallax] :is(#bridge,#mapBox,#hud > header){top:var(--ww-row)}
+body[data-ww-work=parallax] .expanded #mapBox{top:calc(var(--ww-row) + 52px)}
+body[data-ww-work=parallax] :is(#insignia,#handbook,#help,#full){display:none}
+@media(max-width:700px){
+ body[data-ww-work=parallax] #telemetry{top:calc(var(--ww-row) + 96px)}
+}
+@media(max-height:565px) and (orientation:landscape){
+ body[data-ww-work=parallax] #scope{max-height:32vh;max-width:32vh}
+ body[data-ww-work=parallax] #telemetry{top:50%}
+}

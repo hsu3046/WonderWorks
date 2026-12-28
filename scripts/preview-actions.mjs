@@ -48,6 +48,14 @@ export async function direct(id,page,wait,now){
    await wait(420);
  }
  switch(id){
+ case 'parallax':
+   await ready();
+   at(0.5,press,'k');
+   move(10,570,380,80,20,2600);
+   at(18,press,'Home');
+   at(23,press,'h');
+   select(24,'nav button',6);
+   break;
  case 'bukchon-alley': {
    await page.waitForFunction(()=>document.body.dataset.ready!==undefined,{timeout:90000,polling:200});
    await hide('#bar,#ww-sound,#ww-signature,#ww-signature *');
