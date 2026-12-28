@@ -3,7 +3,7 @@ import * as T from 'three';
 import type {Web} from './vendor/web';
 
 export function walker(group:T.Group) {
-  return {group,node:0,path:[] as number[],part:0,speed:0};
+  return {group,node:0,path:[] as number[],part:0,speed:0,rest:0,patrolling:false,stalled:0};
 }
 type Walker=ReturnType<typeof walker>;
 const clearance=.285;
@@ -50,6 +50,11 @@ function route(web:Web,s:Walker,goal:number,occupied:T.Vector3[]) {
 }
 
 export function approach(web:Web,spiders:Walker[],goal:number) {
+  for(const s of spiders){
+    s.patrolling=false;
+    s.rest=1.3;
+    s.stalled=0;
+  }
   const target=new T.Vector3().fromArray(web.position,goal*3);
   const [lead,other]=[...spiders].sort((a,b)=>
     a.group.position.distanceToSquared(target)-b.group.position.distanceToSquared(target));
@@ -95,6 +100,37 @@ export function repair(web:Web,spiders:Walker[]){
   }
 }
 
+// Choose a nearby junction, reserving the other walker’s current route.
+export function patrol(web:Web,s:Walker,other:Walker,dt:number,random:()=>number) {
+  if(web.grabbed>=0)return;
+  if(s.path.length){
+    s.stalled=s.speed<.002 ? s.stalled+dt : 0;
+    if(s.stalled<1.4)return;
+  } else {
+    s.rest-=dt;
+    if(s.rest>0)return;
+  }
+  s.stalled=0;
+  s.rest=.45+random()*1.65;
+  const occupied=other.path.map(n=>new T.Vector3().fromArray(web.position,n*3));
+  occupied.push(other.group.position);
+  const angle=random()*Math.PI*2;
+  const reach=.32+random()*.48;
+  aim.set(Math.cos(angle)*reach,Math.sin(angle)*reach,0).add(s.group.position);
+  let goal=s.node,best=Infinity;
+  for(const index of web.spiral){
+    const edge=web.segments[index]!;
+    if(!edge.alive)continue;
+    point.fromArray(web.position,edge.a*3);
+    const radius=Math.hypot(point.x,point.y);
+    if(radius>web.radius*.82 || point.distanceToSquared(s.group.position)<.24**2)continue;
+    const d=point.distanceToSquared(aim);
+    if(d<best){goal=edge.a;best=d;}
+  }
+  s.patrolling=true;
+  route(web,s,goal,occupied);
+}
+
 // Aim along several short strands rather than chasing every vibrating junction.
 export function advance(web:Web,s:Walker,other:Walker,dt:number) {
   const pos=anchor(web,s,s.group.position);
@@ -110,7 +146,7 @@ export function advance(web:Web,s:Walker,other:Walker,dt:number) {
     const rate=T.MathUtils.clamp(turn*7,-3.6,3.6);
     s.group.rotation.z+=rate*dt;
   }
-  const pace=.36*(1-T.MathUtils.smoothstep(Math.abs(turn),.32,1.95));
+  const pace=(s.patrolling ? .19 : .36)*(1-T.MathUtils.smoothstep(Math.abs(turn),.32,1.95));
   s.speed=T.MathUtils.damp(s.speed,pace,10,dt);
   let remaining=s.speed*dt,travel=0;
   while(remaining>0 && s.path.length){

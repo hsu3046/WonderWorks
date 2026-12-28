@@ -138,7 +138,8 @@ if (document.fullscreenEnabled) {
   });
   document.addEventListener('fullscreenchange',update);
   update();
-  guide.querySelector('#ww-actions').prepend(toggle);
+  if (work === 'tension') document.querySelector('#ww-tools').prepend(toggle);
+  else guide.querySelector('#ww-actions').prepend(toggle);
 }
 
 mountActions(work,guide,language,spoken[language]);

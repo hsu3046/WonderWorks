@@ -62,7 +62,7 @@ const instructions: Record<string,string> = {
   ocean: 'Move to scatter the school. Tap for ripples.',
   pendulum: 'Drag or use the arrow keys to look. Walk with WASD. R restarts the tour.',
   aquarium: 'Tap a fish to follow it. Pinch or scroll to zoom.',
-  tension: 'Pluck a strand to attract the spiders. Pull harder to break it.',
+  tension: 'Pluck silk to call the spiders. Pull harder to break it. WASD moves, arrows turn, right drag pans and Home resets the view.',
   'golden-temple': 'Drag to orbit. Press 1–9 or 0 to switch views.',
   harbor: '', // Drift shows its instructions above the camera cards.
   skyglider: '', // The squirrel puts its own list of keys here.

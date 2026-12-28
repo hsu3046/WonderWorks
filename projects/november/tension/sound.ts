@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 // Silk is heard the way a spider feels it: every pluck, footstep and break travels along it.
-import { birds, crickets, drop, gusts } from '../../shared/runtime/nature.ts';
-import { chance, createSound, type Mixer, type Score } from '../../shared/runtime/sound.ts';
+import { drop, gusts } from '../../shared/runtime/nature.ts';
+import { chance, createSound, type Mixer, type Options, type Score } from '../../shared/runtime/sound.ts';
 import { studyHidden } from '../shared/reference.ts';
 import type { Look } from './vendor/versions.ts';
 
@@ -20,12 +20,11 @@ export interface Moment {
 }
 
 export function compose(mixer: Mixer): Score<Moment> {
-  const breeze = mixer.noise({ filter: 'bandpass', hz: 420, q: 0.5 }),
-    leaves = mixer.noise({ filter: 'highpass', hz: 2400 }),
+  const breeze = mixer.loop(new URL('./wind.mp3', import.meta.url).href, 20),
+    birds = mixer.loop(new URL('./birds.mp3', import.meta.url).href, 31),
+    insects = mixer.loop(new URL('./insects.mp3', import.meta.url).href, 21),
     rain = mixer.noise({ filter: 'bandpass', hz: 2700, q: 0.4 });
   const thread = mixer.drone({ wave: 'triangle', hz: 330, cutoff: 1500 });
-  const sing = birds(mixer),
-    chirp = crickets(mixer);
   const pluck = (hz: number, level: number, pan: number, delay = 0) => {
     mixer.strike({ wave: 'triangle', hz, to: hz * 0.985, length: 1.1, attack: 0.003, level, pan, delay, echo: 0.5 });
     mixer.strike({ hz: hz * 2.76, length: 0.3, attack: 0.002, level: level * 0.3, pan, delay, echo: 0.3 });
@@ -34,14 +33,12 @@ export function compose(mixer: Mixer): Score<Moment> {
 
   return (now, before, seconds) => {
     const gust = gusts(now.time) * (0.6 + now.wind);
-    breeze.level(0.08 + gust * 0.24, 0.5);
-    breeze.tone(340 + gust * 260, 0.6);
-    leaves.level(gust ** 2 * 0.07, 0.4);
+    const storm = now.air === 'rain', night = now.air === 'fireflies';
+    breeze.level(.17 + .25 * gust, .65);
+    birds.level(storm || night ? 0 : now.air === 'motes' ? .44 : .29, .8);
+    insects.level(storm ? .035 : night ? .35 : .13, .8);
     rain.level(now.air === 'rain' ? 0.2 : 0, 0.5);
     if (now.air === 'rain' && chance(5, seconds)) drop(mixer, 0.05, Math.random() * 1.6 - 0.8);
-    else if (now.air === 'fireflies') chirp(0.022, seconds);
-    else if (now.air !== 'rain') sing(0.05, seconds, now.air === 'motes' ? 0.3 : 0.16);
-
     // A held thread sings higher as it is drawn out.
     thread.level(now.held ? Math.min(1, now.pull * 2.4) * 0.09 : 0, 0.05);
     thread.tone(300 + now.pull * 620, 0.05);
@@ -72,5 +69,5 @@ export function compose(mixer: Mixer): Score<Moment> {
   };
 }
 
-export const createWebSound = (button: HTMLButtonElement) =>
-  createSound(button, compose, { room: 1.1, quiet: studyHidden });
+export const createWebSound = (button: HTMLButtonElement, connectMusic?: Options['connectMusic']) =>
+  createSound(button, compose, { room: 1.1, toggleFade: 1.15, connectMusic, defaultOn: true, quiet: studyHidden });
