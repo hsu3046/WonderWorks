@@ -583,3 +583,7 @@ header .brand{display:none}
 
 #orbitHint{margin-top:9px;font-size:12px;color:var(--ice);line-height:1.4}
 @media(max-width:700px),(max-height:565px){#orbitHint{font-size:10px;margin-top:6px}}
+
+#flightRecording{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:8px}
+#flightRecording video{width:min(100vw,115vh);max-height:76vh}
+#flightRecording p{color:var(--ice);font-size:12px;text-align:center}

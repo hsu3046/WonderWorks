@@ -568,4 +568,26 @@ function fail(error:unknown){
   el('loading').querySelector('button')!.onclick=()=>location.reload();
 }
 canvas.addEventListener('webglcontextlost',()=>fail('WebGL context lost'));
-start().catch(fail);
+// The gallery hosts the film. Standalone and offline builds have no media server.
+function showRecording(){
+  document.body.dataset.wwMode='recording';
+  const player=document.createElement('video');
+  player.controls=player.muted=player.playsInline=true;
+  player.poster='/media/previews/parallax.jpg';
+  const label=document.createElement('p');
+  const language=document.getElementById('ww-signature')?.lang;
+  label.textContent=language==='ja'?'録画プレビュー · 飛行には WebGL 2 が必要です':
+    language==='ko'?'녹화 미리보기 · 직접 비행하려면 WebGL 2가 필요합니다':'Recorded preview · Live flight requires WebGL 2';
+  player.onerror=()=>fail(new Error('Parallax recording unavailable'));
+  player.src='/media/previews/parallax.mp4';
+  const cinema=document.createElement('section');
+  cinema.id='flightRecording';
+  cinema.append(player,label);
+  canvas.replaceWith(cinema);
+  el('loading').hidden=true;
+}
+if(document.body.dataset.wwWork==='parallax'&&(
+  new URLSearchParams(location.search).get('renderer')==='recording'||
+  !canvas.getContext('webgl2',{antialias:true,alpha:false,powerPreference:'high-performance'})
+))showRecording();
+else start().catch(fail);

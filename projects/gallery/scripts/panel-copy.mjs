@@ -13,7 +13,7 @@ export const panelCopy = {
     ["Local", "근거리", "近距離"],
     ["Orbit", "궤도 관측", "軌道観測"],
     ["Stop flight", "항행 중단", "航行中止"],
-    ["Choose terrain", "지형 선택", "地形選択"],
+    ["Terrain", "지형 선택", "地形選択"],
     ["Low flight", "저공비행", "低空飛行"],
     ["Approach assist", "행성 접근 보조", "接近支援"],
     ["Track", "목표 보기", "追跡"],
