@@ -14,6 +14,8 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--teal);outline-o
 #tip{position:absolute;left:50%;bottom:calc(104px + env(safe-area-inset-bottom));transform:translateX(-50%);max-width:min(88vw,460px);padding:7px 16px 8px;border-radius:99px;background:rgba(47,33,29,.84);color:var(--cream);font-size:16px;text-align:center;text-wrap:balance;pointer-events:none;transition:opacity .3s}
 #tip:empty{opacity:0}
 #bar,#card{position:absolute;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:8px;border-radius:99px;background:var(--cream);box-shadow:0 1px 0 #fff inset,0 10px 30px rgba(70,40,25,.28),0 2px 6px rgba(70,40,25,.18)}
+/* Half the window is all that left:50% leaves, which folded the longer Korean and Japanese labels. */
+#bar,#card{width:max-content}
 #bar button,#card button{height:52px;border-radius:99px;font-weight:600;font-size:17px;white-space:nowrap}
 #again,#sound{width:52px;display:grid;place-items:center;transition:background .15s}
 #again:hover,#sound:hover,#back:hover{background:var(--soft)}
@@ -71,6 +73,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--teal);outline-o
 #lists [aria-pressed=true]{background:#ffdccf}
 #lists b{position:absolute;top:4px;right:4px;min-width:20px;height:20px;border-radius:10px;background:var(--coral);color:#fff;font:700 13px/20px inherit;font-family:inherit;text-align:center}
 #lists b:empty{display:none}
+[data-narrow] :is(#bar,#card){width:auto}
 [data-narrow] #bar{left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));transform:none;padding:0;background:none;box-shadow:none}
 [data-narrow] #pour{flex:1;min-width:0;padding:0 8px 2px}
 /* A lever for the other thumb. Down is more, as on the machine. */
@@ -85,6 +88,8 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--teal);outline-o
 [data-narrow] #ends{grid-column:1/-1}[data-narrow] #ends button{flex:1}[data-narrow] #back{background:var(--soft)}
 @media (max-height:520px){#tip{bottom:calc(76px + env(safe-area-inset-bottom))}#bar,#card{bottom:calc(8px + env(safe-area-inset-bottom))}#bar button,#card button{height:46px}#again,#sound{width:46px}}
 @media (max-width:1080px){#card{gap:12px;padding-left:18px}#words{width:160px}#melt{width:90px}}
+/* A small phone on its side. */
+@media (max-width:900px){main:not([data-narrow]) #card{gap:8px;padding-left:14px}main:not([data-narrow]) #words{width:84px}main:not([data-narrow]) #melt{width:56px}main:not([data-narrow]) #themes button{width:32px}main:not([data-narrow]) #ends button{padding-inline:9px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 
 /* The gallery's own title sits on pale tiles or paper. */
