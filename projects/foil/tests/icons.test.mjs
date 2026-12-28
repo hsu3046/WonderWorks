@@ -3,6 +3,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { controls } from '../../shared/control-labels.js';
+import { foils, modes, papers, shapes } from '../src/state.ts';
+import { weddingTemplates } from '../src/templates.ts';
 
 const page = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const main = readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8');
@@ -22,6 +24,9 @@ test('every button with an icon has Korean and Japanese words, which are looked 
   const words = [...page.matchAll(/<button[^>]*>(?:<span>)?<svg.*?<\/svg>(?:<\/span>)?([^<]+)<\/button>/g), ...page.matchAll(/<button[^>]*>([^<]+)<svg/g),
     ...main.matchAll(/label\('[\w-]+', '([^']*)'/g)].map(found => found[1].trim());
   assert.ok(words.includes('Open your card') && words.includes('Try another little design') && words.includes('Save a picture'));
+  words.push(...shapes, ...modes, ...[...foils, ...papers].map(({ name }) => name), ...weddingTemplates.flatMap(({ name, detail }) => [name, detail]));
+  const helpers = main.match(/const descriptions = \[(.*)\];/)[1];
+  words.push(...[...helpers.matchAll(/'([^']+)'/g)].map(found => found[1]));
   const translated = new Set(controls.map(([english]) => english));
   assert.deepEqual(words.filter(text => !translated.has(text)), []);
 });

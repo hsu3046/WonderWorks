@@ -363,7 +363,7 @@ async function open(): Promise<void> {
   };
 
   // One sentence at a time, only while it is still useful.
-  let told = 0, shaped = false, ate = 0;
+  let told = 0, shaped = false, ate = 0, said = '';
   function advice(dt: number): string {
     nag = Math.max(0, nag - dt); told = Math.max(0, told - dt);
     if (scene === 'poster') {
@@ -411,7 +411,8 @@ async function open(): Promise<void> {
 
     mark();
     const text = wipe.covered ? '' : advice(dt);
-    if (tip.textContent !== text) tip.textContent = text;
+    // The page may show it in another language, so compare with what was said, not with what is there.
+    if (said !== text) tip.textContent = said = text;
     const level = String(Math.round(shop.strength * 100));
     if (flow.value !== level) flow.value = level;
     flow.style.setProperty('--level', `${level}%`);
