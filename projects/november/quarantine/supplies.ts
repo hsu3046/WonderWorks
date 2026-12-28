@@ -6,7 +6,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { tex } from '../shared/studio';
 import { stepAround } from './furniture.ts';
-import { doors, DOOR } from './ward.ts';
+import { keepPlayer } from './ward.ts';
 
 /** More than this many never lie around. The oldest makes room. */
 const PLACES = 8,
@@ -148,15 +148,11 @@ export function supplies(scene: T.Scene) {
     },
     /** Out of the pocket of somebody who falls at `x`, `z`, towards the player and never out of reach. */
     drop(x: number, z: number, player: { x: number; z: number }) {
-      const inside = x > 2.2,
-        door = doors.reduce((best, one) => (Math.abs(one - z) < Math.abs(best - z) ? one : best)),
-        far = Math.hypot(player.x - x, player.z - z) || 1,
+      const far = Math.hypot(player.x - x, player.z - z) || 1,
         near = Math.min(0.8, far * 0.4),
-        limit = (v: number, most: number) => Math.min(most, Math.max(-most, v));
-      const to = inside
-        ? new T.Vector3(1.75, 0, door)
-        : new T.Vector3(limit(x + ((player.x - x) / far) * near, 1.85), 0, limit(z + ((player.z - z) / far) * near, 21.9));
-      this.lay(to, new T.Vector3(inside ? 2.6 : x, 0.95, inside ? door + limit(z - door, DOOR.half - 0.2) : z));
+        to = new T.Vector3(x + ((player.x - x) / far) * near, 0, z + ((player.z - z) / far) * near);
+      keepPlayer(to);
+      this.lay(to, new T.Vector3(x, 0.95, z));
     },
     /** One that lies there from now on, or lands there. */
     lay(to: T.Vector3, from = to) {

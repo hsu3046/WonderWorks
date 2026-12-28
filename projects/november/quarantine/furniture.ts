@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
-// What was left behind in the ward, where it stands, and how people get past it. In the corridor
-// every piece stands against a wall and counts as solid all the way back to it, so there is one
-// free side to walk round and no pocket to get stuck in.
-import { doors, END, HALL, ROOM, WALL, type Rect } from './ward.ts';
+// What was left behind in the ward, where it stands, and how people get past it. Every piece stands
+// against a wall and counts as solid all the way back to it, so there is one free side to walk round
+// and no pocket to get stuck in. In a room that is the wall at the back.
+import { END, HALL, placeOf, ROOM, spaces, WALL, type Rect } from './ward.ts';
 
 interface Spot {
   x: number;
@@ -11,7 +11,7 @@ interface Spot {
 type Box = readonly [x0: number, x1: number, z0: number, z1: number];
 /** `body` is what touches or overhangs the floor and `shade` the part of the floor that it darkens, in metres. */
 interface Shape {
-  model: Model;
+  model?: Model;
   body?: Box;
   shade?: Box;
   /** Column and row in the picture of the shades. */
@@ -28,10 +28,12 @@ export const shapes = {
   trolley: { model: 'trolley', tile: [3, 0], body: [-0.406, 0.343, -0.526, 0.389], shade: [-0.756, 0.693, -0.876, 0.739] },
   table: { model: 'table', tile: [0, 1], body: [-0.239, 0.222, -0.348, 0.225], shade: [-0.589, 0.572, -0.698, 0.575] },
   monitor: { model: 'monitor', tile: [1, 1], body: [-0.274, 0.3, -0.278, 0.249], shade: [-0.624, 0.65, -0.628, 0.599] },
-  curtain: { model: 'curtain', tile: [2, 1], shade: [-0.965, 0.966, -0.445, 0.431] },
+  curtain: { model: 'curtain', tile: [2, 1], body: [-0.94, 0.94, -0.12, 0.12], shade: [-0.965, 0.966, -0.445, 0.431] },
   bedOver: { model: 'bed', tile: [3, 1], over: ['x', 1.38, 0.408], body: [-1.181, 1.099, -0.054, 0.882], shade: [-1.531, 1.449, -0.404, 1.232] },
   chairOver: { model: 'chair', tile: [0, 2], over: ['x', Math.PI / 2, 0.303], body: [-0.46, 0.407, 0.001, 0.819], shade: [-0.81, 0.757, -0.349, 1.169] },
   poleOver: { model: 'pole', tile: [1, 2], over: ['z', 1.417, 0.34], body: [-1.782, 0.025, -0.284, 0.285], shade: [-2.132, 0.375, -0.634, 0.635] },
+  // Built with the walls and not a model.
+  locker: { body: [-0.25, 0.25, -0.26, 0.26] },
   // On the wall and on top of a trolley.
   arm: { model: 'arm' },
   shock: { model: 'shock' },
@@ -44,47 +46,62 @@ export interface Piece extends Spot {
   y?: number;
 }
 const RIGHT = Math.PI / 2;
-/** Where the rail of a curtain runs through a room. */
-export const CURTAIN = ROOM - 1.24;
-
 /** In the corridor, from the one end to the other. */
 const lined: Piece[] = [
   { kind: 'trolley', x: -1.94, z: -20.6, turn: 0.12 },
   { kind: 'chairOver', x: 1.5, z: -20.2, turn: RIGHT - 0.35 },
-  { kind: 'bed', x: 1.9, z: -15.97, turn: RIGHT + 0.045 },
-  { kind: 'chair', x: -1.8, z: -12.6, turn: 0.55 },
+  { kind: 'bed', x: -1.83, z: -16.3, turn: -RIGHT + 0.045 },
+  { kind: 'chair', x: 1.84, z: -15.7, turn: 2.6 },
   { kind: 'trolley', x: 2.0, z: -11.4, turn: Math.PI - 0.08 },
   { kind: 'pole', x: -1.98, z: -10.5, turn: 0.4 },
   { kind: 'monitor', x: -1.96, z: -4.5, turn: 0.35 },
   { kind: 'table', x: 2.12, z: -3.5, turn: Math.PI + 0.1 },
   { kind: 'bed', x: -1.83, z: 4.2, turn: -RIGHT - 0.05 },
   { kind: 'pole', x: -1.97, z: 6.05, turn: 1.2 },
-  { kind: 'poleOver', x: 2.02, z: 9.4, turn: -RIGHT + 0.06 },
+  { kind: 'poleOver', x: 2.02, z: 9.3, turn: -RIGHT + 0.06 },
   { kind: 'trolley', x: -1.94, z: 12.4, turn: -0.15 },
   { kind: 'chair', x: 1.86, z: 16.8, turn: 2.5 },
   { kind: 'table', x: 2.1, z: 21, turn: Math.PI - 0.2 },
 ];
 
-/** In the rooms and in the halls behind the gates, where only the others go. */
-const stored: Piece[] = [];
-doors.forEach((door, i) => {
-  // The first room is the end of the ward and has nothing in it but a locker.
-  if (!i) return;
-  // The locker is in one corner of the back wall, and the bed goes towards the other.
-  const side = i % 2 ? 1 : -1,
-    lean = (((i * 7) % 5) - 2) * 0.03;
-  stored.push(
-    i % 4 === 3
-      ? { kind: 'bedOver', x: ROOM - 0.12, z: door - side * 0.4, turn: -RIGHT + lean }
-      : { kind: 'bed', x: ROOM - 0.62, z: door - side * 0.45, turn: side * RIGHT + lean },
-  );
-  // Half drawn, on a rail between the bed and the door.
-  if (i % 3 === 0) stored.push({ kind: 'curtain', x: CURTAIN, z: door + side * 0.7, turn: RIGHT });
-  else stored.push({ kind: 'table', x: ROOM - 0.34, z: door + side * 1.02, turn: Math.PI + lean * 3 });
-  if (i % 3 === 1) stored.push({ kind: 'arm', x: ROOM - 0.02, z: door, y: 1.55, turn: 0 });
-  if (i % 4 === 1) stored.push({ kind: 'pole', x: ROOM - 1.28, z: door - side * 1.5, turn: i });
-  if (i % 4 === 2) stored.push({ kind: 'monitor', x: ROOM - 1.3, z: door - side * 1.5, turn: Math.PI + side * 0.4 });
-});
+/** What stands in the rooms, against the wall at the back. The doorways and the floor in front of them stay free. */
+const stored: Piece[] = [
+  // The small room at the end of the ward.
+  { kind: 'locker', x: ROOM - 0.3, z: -23.5, turn: 0.04 },
+  { kind: 'locker', x: ROOM - 0.32, z: -22.92, turn: -0.09 },
+  { kind: 'bedOver', x: ROOM - 0.12, z: -20.75, turn: -RIGHT + 0.05 },
+  // Two beds and what belongs to them.
+  { kind: 'table', x: ROOM - 0.34, z: -16.2, turn: Math.PI + 0.1 },
+  { kind: 'bed', x: ROOM - 1.24, z: -15.35, turn: 0.03 },
+  { kind: 'curtain', x: ROOM - 1.15, z: -14.7, turn: 0 },
+  { kind: 'arm', x: ROOM - 0.02, z: -13.92, y: 1.55, turn: 0 },
+  { kind: 'monitor', x: ROOM - 0.45, z: -13.2, turn: Math.PI + 0.35 },
+  { kind: 'bed', x: ROOM - 1.26, z: -12.3, turn: -0.05 },
+  { kind: 'pole', x: ROOM - 1.9, z: -11.55, turn: 0.8 },
+  // The room beside which the game begins.
+  { kind: 'bed', x: ROOM - 1.24, z: -7.6, turn: 0.04 },
+  { kind: 'table', x: ROOM - 0.34, z: -6.75, turn: Math.PI - 0.06 },
+  { kind: 'locker', x: ROOM - 0.3, z: -5.1, turn: 0.07 },
+  { kind: 'chairOver', x: ROOM - 0.9, z: -4.1, turn: 0.5 },
+  { kind: 'pole', x: ROOM - 0.5, z: -3.5, turn: 2 },
+  // The large ward with two doorways.
+  { kind: 'pole', x: ROOM - 0.45, z: 0.1, turn: 1.4 },
+  { kind: 'bed', x: ROOM - 1.24, z: 0.95, turn: -0.03 },
+  { kind: 'curtain', x: ROOM - 1.2, z: 1.62, turn: 0.02 },
+  { kind: 'bed', x: ROOM - 1.22, z: 3.45, turn: 0.05 },
+  { kind: 'table', x: ROOM - 0.34, z: 4.32, turn: Math.PI + 0.14 },
+  { kind: 'bed', x: ROOM - 1.25, z: 6.12, turn: -0.04 },
+  { kind: 'curtain', x: ROOM - 1.18, z: 6.78, turn: -0.02 },
+  { kind: 'arm', x: ROOM - 0.02, z: 6.12, y: 1.55, turn: 0 },
+  { kind: 'bed', x: ROOM - 1.28, z: 8.55, turn: 0.06 },
+  // The room for small operations.
+  { kind: 'locker', x: ROOM - 0.3, z: 12.42, turn: -0.03 },
+  { kind: 'trolley', x: ROOM - 0.5, z: 13.1, turn: Math.PI + 0.1 },
+  { kind: 'monitor', x: ROOM - 0.5, z: 14.95, turn: Math.PI - 0.3 },
+  { kind: 'bed', x: ROOM - 1.24, z: 15.8, turn: 0.02 },
+  { kind: 'arm', x: ROOM - 0.02, z: 15.8, y: 1.55, turn: 0 },
+  { kind: 'chair', x: ROOM - 0.75, z: 16.85, turn: 0.4 },
+];
 /** The back of a hall. The way through it ends in front of what stands there. */
 for (const end of [-1, 1]) {
   const back = end * (HALL.back - 0.55);
@@ -101,10 +118,11 @@ const on = (one: Piece, kind: string, y: number, x: number, z: number, turn: num
   y,
   turn: one.turn + turn,
 });
+const standing: Piece[] = [...lined, ...stored];
+export const lockers = standing.filter(({ kind }) => kind === 'locker');
 export const pieces: Piece[] = [
-  ...lined,
-  ...stored,
-  ...lined.filter(({ kind }) => kind === 'trolley').slice(1).map((one) => on(one, 'shock', 0.955, 0, 0, 0)),
+  ...standing.filter(({ kind }) => kind !== 'locker'),
+  ...standing.filter(({ kind }) => kind === 'trolley').slice(1).map((one) => on(one, 'shock', 0.955, 0, 0, 0)),
 ];
 
 /** The floor that a piece takes up, square to the walls. */
@@ -118,13 +136,20 @@ export function footprint({ kind, x, z, turn }: Piece): Rect {
 }
 /** Two pieces with less than this between them count as one. In a narrower gap nobody could reach the player. */
 const GAP = 0.9;
-/** Everything in the corridor that people have to walk round, back to its wall. */
-export const blocks: Rect[] = [];
-for (const piece of [...lined].sort((a, b) => footprint(a).z0 - footprint(b).z0)) {
-  const floor = footprint(piece),
+/** Something to walk round. It reaches back to its wall, on the `right` or on the left. */
+export interface Block extends Rect {
+  /** Which room it is in, or -1 for the corridor. */
+  place: number;
+  right: boolean;
+}
+/** Everything that people have to walk round. */
+export const blocks: Block[] = [];
+for (const piece of standing.filter(({ kind, z }) => shapes[kind]!.body && Math.abs(z) < END).sort((a, b) => footprint(a).z0 - footprint(b).z0)) {
+  const area = footprint(piece),
+    place = placeOf(piece),
     right = piece.x > 0,
-    one = right ? { ...floor, x1: WALL } : { ...floor, x0: -WALL - 0.1 },
-    before = blocks.filter(({ x1 }) => (x1 === WALL) === right).at(-1);
+    one = { ...area, place, right, ...(right ? { x1: place < 0 ? WALL : ROOM } : { x0: -WALL - 0.1 }) },
+    before = blocks.filter((other) => other.place === place && other.right === right).at(-1);
   if (!before || one.z0 - before.z1 > GAP) {
     blocks.push(one);
     continue;
@@ -133,22 +158,34 @@ for (const piece of [...lined].sort((a, b) => footprint(a).z0 - footprint(b).z0)
   if (right) before.x0 = Math.min(before.x0, one.x0);
   else before.x1 = Math.max(before.x1, one.x1);
 }
+// Neither is there a way between a piece and the side wall of its room that is too narrow for others.
+for (const one of blocks) {
+  const room = spaces[one.place];
+  if (!room) continue;
+  if (one.z0 - room.z0 < GAP) one.z0 = room.z0 - 1;
+  if (room.z1 - one.z1 < GAP) one.z1 = room.z1 + 1;
+}
 
 /** How near the middle of a body comes to a piece. The player keeps a little farther off than the others can go. */
 export const AROUND = { player: 0.34, others: 0.28 };
 
 /** Put somebody or something that is inside a piece back beside it. Says whether that was needed. */
 export function stepAround(p: Spot, margin: number): boolean {
+  // The halls behind the gates and the service corridor have nothing to do with it.
+  if (Math.abs(p.z) > END || p.x > ROOM) return false;
+  const here = placeOf(p),
+    room = spaces[here];
+  if (!room && p.x > WALL) return false;
   let moved = false;
-  for (const { x0, x1, z0, z1 } of blocks) {
-    const right = x1 === WALL,
-      // How deep it is in: from the free side, and from both ends.
-      side = right ? p.x - x0 + margin : x1 + margin - p.x,
+  for (const { x0, x1, z0, z1, place, right } of blocks) {
+    if (place !== here) continue;
+    // How deep it is in: from the free side, and from both ends.
+    const side = right ? p.x - x0 + margin : x1 + margin - p.x,
       near = p.z - z0 + margin,
-      far = z1 + margin - p.z,
-      least = Math.min(side, near, far);
-    // The rooms and the halls behind the walls have nothing to do with it.
-    if (least <= 0 || p.x > WALL || Math.abs(p.z) > END) continue;
+      far = z1 + margin - p.z;
+    if (Math.min(side, near, far) <= 0) continue;
+    // There is nothing to step to between a piece and the wall that it touches.
+    const least = Math.min(side, room && z0 < room.z0 ? Infinity : near, room && z1 > room.z1 ? Infinity : far);
     if (least === side) p.x += right ? -side : side;
     else if (least === near) p.z -= near;
     else p.z += far;
@@ -159,10 +196,11 @@ export function stepAround(p: Spot, margin: number): boolean {
 
 /** The way for somebody who wants to go by `dx`, `dz`: straight to the free corner of what is ahead, then along it. */
 export function detour(p: Spot, dx: number, dz: number, margin = AROUND.others): [dx: number, dz: number] {
-  const along = Math.sign(dz) || 1;
-  for (const { x0, x1, z0, z1 } of blocks) {
-    const right = x1 === WALL,
-      edge = right ? x0 - margin : x1 + margin,
+  const along = Math.sign(dz) || 1,
+    here = placeOf(p);
+  for (const { x0, x1, z0, z1, place, right } of blocks) {
+    if (place !== here) continue;
+    const edge = right ? x0 - margin : x1 + margin,
       gap = along > 0 ? z0 - margin - p.z : p.z - z1 - margin,
       past = along > 0 ? p.z >= z1 + margin : p.z <= z0 - margin;
     // Behind, too far ahead to matter, or the goal is nearer than the piece.

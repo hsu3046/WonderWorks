@@ -1,30 +1,36 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { inReach, pursue, separateCrowd } from './crowd.ts';
+import { inReach, pursue, separateCrowd, turns } from './crowd.ts';
 import { AROUND, blocks, footprint, pieces, shapes, stepAround } from './furniture.ts';
-import { DOOR, doors, END, GATE, hidden, WALL, WINDOW_SIDE } from './ward.ts';
+import { doors, END, GATE, halfOf, hidden, keepInside, keepPlayer, placeOf, spaces, WALL, ways, WINDOW_SIDE } from './ward.ts';
 
 const random = (seed) => () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
-const walk = { x0: WINDOW_SIDE.player, x1: 2.22, z: 22.3 };
-/** Where the player can be: what `main.ts` leaves of the corridor. */
+const walk = { x0: WINDOW_SIDE.player, z: 22.3 };
+const corridor = blocks.filter(({ place }) => place < 0);
+/** Where the player ends up who wants to stand there. */
 const stand = (x, z) => {
-  const p = { x: Math.min(walk.x1, Math.max(walk.x0, x)), z: Math.min(walk.z, Math.max(-walk.z, z)) };
-  stepAround(p, AROUND.player);
+  const p = { x, z };
+  for (let i = 0; i < 3; i++) {
+    keepPlayer(p);
+    stepAround(p, AROUND.player);
+  }
   return p;
 };
+const inside = (p, margin = 0) => blocks.some(({ x0, x1, z0, z1, place }) =>
+  place === placeOf(p) && Math.abs(p.z) < END && p.x > x0 - margin && p.x < x1 + margin && p.z > z0 - margin && p.z < z1 + margin);
 
 test('everything has a shape, and what stands in the corridor keeps to its own side', () => {
   for (const { kind } of pieces) assert.ok(shapes[kind], kind);
-  assert.ok(blocks.length > 9);
-  for (const { x0, x1 } of blocks) assert.ok((x1 === WALL && x0 > 0.9) || (x0 < -WALL && x1 < -0.9), `${x0} to ${x1}`);
+  assert.ok(corridor.length > 9 && blocks.length > corridor.length + 5);
+  for (const { x0, x1 } of corridor) assert.ok((x1 === WALL && x0 > 0.9) || (x0 < -WALL && x1 < -0.9), `${x0} to ${x1}`);
 });
 
 test('nothing stands in a doorway, in a gate or in the way of its wings', () => {
-  for (const { x1, z0, z1 } of blocks) {
+  for (const { x1, z0, z1 } of corridor) {
     assert.ok(Math.max(-z0, z1) < END - 1.2, `${z0} to ${z1} is too close to a gate`);
     if (x1 !== WALL) continue;
-    for (const door of doors) assert.ok(z1 + 0.05 < door - DOOR.half || z0 - 0.05 > door + DOOR.half, `${z0} to ${z1} is in the door at ${door}`);
+    for (const door of doors) assert.ok(z1 + 0.05 < door - halfOf(door) || z0 - 0.05 > door + halfOf(door), `${z0} to ${z1} is in the door at ${door}`);
   }
   assert.ok(GATE.half > 1);
 });
@@ -33,7 +39,7 @@ test('the player always gets past, with room for two people', () => {
   for (let z = -walk.z; z <= walk.z; z += 0.05) {
     let from = walk.x0,
       to = 2.13;
-    for (const { x0, x1, z0, z1 } of blocks)
+    for (const { x0, x1, z0, z1 } of corridor)
       if (z > z0 - AROUND.player && z < z1 + AROUND.player) {
         if (x1 === WALL) to = Math.min(to, x0 - AROUND.player);
         else from = Math.max(from, x1 + AROUND.player);
@@ -43,15 +49,27 @@ test('the player always gets past, with room for two people', () => {
 });
 
 test('stepping aside ends beside a piece and changes nothing anywhere else', () => {
-  for (let x = -2; x <= 2.4; x += 0.1)
-    for (let z = -22; z <= 22; z += 0.1) {
-      const p = { x, z },
+  for (let x = -2; x <= 7; x += 0.1)
+    for (let z = -22; z <= 20; z += 0.1) {
+      const p = { x, z };
+      keepPlayer(p);
+      const was = { ...p },
         moved = stepAround(p, 0.3);
-      if (!moved) assert.deepEqual(p, { x, z });
-      else assert.ok(!blocks.some(({ x0, x1, z0, z1 }) => p.x > x0 - 0.299 && p.x < x1 + 0.299 && p.z > z0 - 0.299 && p.z < z1 + 0.299), `${x}, ${z}`);
+      if (!moved) assert.deepEqual(p, was);
+      assert.ok(!inside(p, 0.299), `${x}, ${z}`);
     }
   // A room behind the wall is another place.
-  for (const { z0, z1 } of blocks) assert.equal(stepAround({ x: 3.4, z: (z0 + z1) / 2 }, 0.3), false);
+  for (const { z0, z1 } of corridor) assert.equal(stepAround({ x: 3.2, z: (z0 + z1) / 2 }, 0.3), false);
+});
+
+test('in every room the player gets from the doorway to the furniture', () => {
+  for (const [i, room] of spaces.entries()) {
+    if (room.way) continue;
+    const own = blocks.filter(({ place }) => place === i);
+    assert.ok(own.length, `nothing stands in room ${i}`);
+    // The floor in front of everything is as wide as two people.
+    for (const { x0 } of own) assert.ok(x0 - room.x0 > 1.9, `${x0}`);
+  }
 });
 
 test('whoever comes in from anywhere reaches the player anywhere without walking through a piece', () => {
@@ -62,9 +80,9 @@ test('whoever comes in from anywhere reaches the player anywhere without walking
     const near = blocks[Math.floor(rng() * blocks.length)],
       player =
         run % 3
-          ? stand(-2.3 + 4.6 * rng(), -22 + 44 * rng())
-          : stand(near.x1 === WALL ? 2.3 : -2.3, rng() < 0.5 ? near.z0 - 0.3 : near.z1 + 0.3),
-      from = rng() < 0.4 ? { end: rng() < 0.5 ? -1 : 1 } : { door: doors[Math.floor(rng() * doors.length)] },
+          ? stand(run % 2 ? -2.3 + 4.6 * rng() : 3 + 4.4 * rng(), -22 + 42 * rng())
+          : stand(near.place < 0 ? (near.right ? 2.3 : -2.3) : 6.6, rng() < 0.5 ? near.z0 - 0.35 : near.z1 + 0.35),
+      from = rng() < 0.4 ? { end: rng() < 0.5 ? -1 : 1 } : { door: ways[Math.floor(rng() * ways.length)] },
       p = { ...hidden(player, from, rng) },
       lane = -1.4 + 3.2 * rng(),
       far = Math.hypot(p.x - player.x, p.z - player.z),
@@ -73,16 +91,15 @@ test('whoever comes in from anywhere reaches the player anywhere without walking
     for (; seconds < 90 && !inReach(p, player); seconds += dt) {
       pursue(p, player, 1, lane, dt);
       separateCrowd([p], [player]);
-      if (p.x < WALL && Math.abs(p.z) < END)
-        assert.ok(!blocks.some(({ x0, x1, z0, z1 }) => p.x > x0 && p.x < x1 && p.z > z0 && p.z < z1), `inside a piece at ${p.x}, ${p.z}`);
+      assert.ok(!inside(p), `inside a piece at ${p.x}, ${p.z}`);
     }
-    if (seconds > 7 + far * 1.35) slow.push({ from, player, p, lane, far, seconds });
+    if (seconds > 12 + far * 1.35) slow.push({ from, player, p, lane, far, seconds });
   }
-  assert.deepEqual(slow, []);
+  assert.equal(slow.length, 0, JSON.stringify(slow.slice(0, 4)));
 });
 
 test('a crowd squeezes past the narrowest places', () => {
-  for (const { x0, x1, z0, z1 } of blocks) {
+  for (const { x0, x1, z0, z1 } of corridor) {
     const right = x1 === WALL,
       player = stand(right ? 1.9 : -1.9, z0 - 2.2),
       crowd = Array.from({ length: 6 }, (_, i) => ({ x: right ? 1.6 - (i % 2) * 1.2 : -1.3 + (i % 2) * 1.2, z: Math.min(22, z1 + 1.5 + Math.floor(i / 2) * 1.25) }));
@@ -95,12 +112,22 @@ test('a crowd squeezes past the narrowest places', () => {
   }
 });
 
-test('what stands in a room leaves the floor free on which people start and walk', () => {
-  for (const piece of pieces) {
-    if (piece.x < WALL || !shapes[piece.kind].body) continue;
-    const { x0, z0, z1 } = footprint(piece),
-      door = doors.reduce((best, one) => (Math.abs(one - piece.z) < Math.abs(best - piece.z) ? one : best));
-    if (Math.abs(piece.z) > END) continue;
-    assert.ok(x0 > 4.55 || z1 < door - 1 || z0 > door + 1, `${piece.kind} at ${piece.x.toFixed(2)}, ${piece.z.toFixed(2)}`);
+test('a crowd reaches the player in any room without a jam in the doorway', () => {
+  const rng = random(5),
+    times = [];
+  for (let run = 0; run < 260; run++) {
+    const i = run % spaces.length,
+      { doors: own, z0, z1 } = spaces[i],
+      player = stand(3.2 + 3.4 * rng(), z0 + 0.3 + rng() * (z1 - z0 - 0.6)),
+      crowd = Array.from({ length: 8 }, () => ({ x: -1.4 + 3 * rng(), z: Math.max(-22, own[0] - 4 + 8 * rng()), speed: 1 + 0.2 * rng(), lane: -1.4 + 3 * rng() }));
+    let seconds = 0;
+    for (let reached = false; !reached && seconds < 20; seconds += 1 / 30) {
+      const { first, behind } = turns(crowd, player);
+      for (const p of crowd) if (pursue(p, player, p.speed, p.lane, 1 / 30, behind.get(p)).attacking) reached = true;
+      separateCrowd(crowd, [player], first);
+      for (const p of crowd) assert.ok(!keepInside({ ...p }) && !inside(p), `run ${run} at ${p.x}, ${p.z}`);
+    }
+    times.push(seconds);
   }
+  assert.ok(Math.max(...times) < 14, `${Math.max(...times).toFixed(1)} s in run ${times.indexOf(Math.max(...times))}`);
 });

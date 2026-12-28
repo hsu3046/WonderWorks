@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 import { AROUND, detour, stepAround } from './furniture.ts';
-import { keepInside, visible, wayOut } from './ward.ts';
+import { doorwayOf, keepInside, placeOf, route, visible } from './ward.ts';
 
 export interface Position {
   x: number;
@@ -16,21 +16,57 @@ export function inReach(p: Position, player: Position, distance = Math.hypot(p.x
   return distance <= personalSpace + 0.12 && visible(player, p, 0);
 }
 
-/** Clear the doorway, fan out across the hall and close the last few metres on the player. */
-export function pursue(p: Position, player: Position, speed: number, lane: number, seconds: number) {
+/**
+ * Who goes through a doorway next, and who makes room for whom. It takes one at a time, so whoever is
+ * nearest to it goes first. Without this, two at its sides would hold each other up.
+ */
+export function turns(bodies: readonly Position[], player: Position) {
+  const at = new Map<number, Position>(),
+    behind = new Map<Position, Position>(),
+    near = (p: Position, door: number) => Math.hypot(p.x - 2.6, p.z - door);
+  const queue = bodies.flatMap((p) => {
+    const door = doorwayOf(p, player);
+    return door === undefined ? [] : [{ p, door }];
+  });
+  for (const { p, door } of queue) {
+    const other = at.get(door);
+    if (!other || near(p, door) < near(other, door)) at.set(door, p);
+  }
+  for (const { p, door } of queue) {
+    const one = at.get(door)!;
+    if (one !== p && near(p, door) < 1.9 && Math.hypot(p.x - one.x, p.z - one.z) < spacing + 0.25) behind.set(p, one);
+  }
+  return { first: new Set(at.values()), behind };
+}
+
+/** Find the way through the doorways, fan out across the corridor and close the last few metres on the player. */
+export function pursue(p: Position, player: Position, speed: number, lane: number, seconds: number, first?: Position) {
   const distance = Math.hypot(p.x - player.x, p.z - player.z),
-    way = wayOut(p),
-    ahead = player.z - p.z,
-    spread = Math.min(1, Math.max(0, (Math.abs(ahead) - 2) / 3)),
+    way = route(p, player),
+    // Through a doorway people walk straight. Everywhere else there is furniture on the way.
+    straight = way && !way.along,
+    goal = way ?? player,
+    ahead = goal.z - p.z,
+    spread = placeOf(p) < 0 ? Math.min(1, Math.max(0, (Math.abs(ahead) - 2) / 3)) : 0,
     // Steer towards a spot a few metres ahead so even distant figures clear one another.
-    [dx, dz] = way
-      ? [way.x - p.x, way.z - p.z]
-      : detour(p, (player.x - p.x) * (1 - spread) + (lane - p.x) * spread, Math.max(-3.2, Math.min(3.2, ahead))),
+    [dx, dz] = straight
+      ? [goal.x - p.x, ahead]
+      : detour(p, (goal.x - p.x) * (1 - spread) + (lane - p.x) * spread, spread ? Math.max(-3.2, Math.min(3.2, ahead)) : ahead),
     // Hurry through the doorway and over long distances.
-    stride = speed * (way ? 1.6 : 1 + 0.9 * Math.min(1, Math.max(0, (distance - 15) / 8))),
+    stride = speed * (straight ? 1.6 : 1 + 0.9 * Math.min(1, Math.max(0, (distance - 15) / 8))),
     attacking = inReach(p, player, distance);
+  if (first && !attacking) {
+    // Give way by half a step.
+    const x = p.x - first.x,
+      z = p.z - first.z,
+      step = (0.6 * speed * seconds) / (Math.hypot(x, z) || 1);
+    p.x += x * step;
+    p.z += z * step;
+    return { stride: 0.6 * speed, attacking, angle: Math.atan2(dx, dz) };
+  }
   if (distance > personalSpace + 0.02 || !attacking) {
-    const step = (seconds * stride) / (Math.hypot(dx, dz) || 1);
+    const far = Math.hypot(dx, dz) || 1,
+      step = Math.min(seconds * stride, far) / far;
     p.x += dx * step;
     p.z += dz * step;
   }
@@ -39,7 +75,8 @@ export function pursue(p: Position, player: Position, speed: number, lane: numbe
 
 // Project overlapping footprints apart on the floor of the ward. Recheck the
 // neighbours after each pass, as one correction can move a third actor.
-export function separateCrowd(bodies: Position[], obstacles: Position[], passes = 28) {
+export function separateCrowd(bodies: Position[], obstacles: Position[], first?: ReadonlySet<Position>, passes = 28) {
+  const before = bodies.map(({ x, z }) => ({ x, z }));
   for (let pass = 0; pass < passes; pass++) {
     let moved = false;
     for (let i = 0; i < bodies.length; i++) {
@@ -53,17 +90,18 @@ export function separateCrowd(bodies: Position[], obstacles: Position[], passes 
         const d = Math.sqrt(squared);
         // Identical spawn points have no direction. Use a stable, non-axial
         // fallback so a queue against a wall can fan out.
-        const half = (spacing - d) * 0.5;
-        const dx = half * (d ? x / d : Math.cos(j * 2.4));
-        const dz = half * (d ? z / d : Math.sin(j * 2.4));
-        a.x += dx;
-        a.z += dz;
-        b.x -= dx;
-        b.z -= dz;
+        const dx = (spacing - d) * (d ? x / d : Math.cos(j * 2.4));
+        const dz = (spacing - d) * (d ? z / d : Math.sin(j * 2.4));
+        // Nobody pushes back whoever is next at a doorway.
+        const part = first && first.has(a) !== first.has(b) ? (first.has(a) ? 0 : 1) : 0.5;
+        a.x += dx * part;
+        a.z += dz * part;
+        b.x -= dx * (1 - part);
+        b.z -= dz * (1 - part);
         moved = true;
       }
     }
-    for (const a of bodies) {
+    for (const [i, a] of bodies.entries()) {
       for (const obstacle of obstacles) {
         const x = a.x - obstacle.x,
           z = a.z - obstacle.z;
@@ -73,8 +111,10 @@ export function separateCrowd(bodies: Position[], obstacles: Position[], passes 
         a.z = obstacle.z + (d ? z / d : 1) * personalSpace;
         moved = true;
       }
-      if (keepInside(a)) moved = true;
+      if (keepInside(a, before[i])) moved = true;
       if (stepAround(a, AROUND.others)) moved = true;
+      before[i]!.x = a.x;
+      before[i]!.z = a.z;
     }
     if (!moved) break;
   }

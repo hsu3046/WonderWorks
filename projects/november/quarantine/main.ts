@@ -35,10 +35,11 @@ import { walkKeys } from '../../shared/runtime/walk-keys';
 import { follow, openMusic } from './music';
 import { surfaces } from './surfaces';
 import { assault, plan } from './waves';
-import { doors, sill, visible, wayOut, WINDOW_SIDE } from './ward.ts';
+import { doors, keepPlayer, route, sill, spaces, visible } from './ward.ts';
 import { fittings, loadFittings } from './fittings';
 import { AROUND, blocks as furnished, stepAround } from './furniture.ts';
-import { inReach, pursue, separateCrowd, type Position } from './crowd';
+import { inReach, pursue, separateCrowd, turns, type Position } from './crowd';
+import { swingDoors } from './flaps';
 import { loadCast } from './cast';
 import { infectedCrowd, settledBodies, type Infected } from './infected';
 import { gait, handling, scatter, type Stance } from './handling';
@@ -123,7 +124,9 @@ run(async () => {
   // Between two windows and in the corners at both ends the wall goes on.
   for (let j = -6; j <= 5; j++) box(scene, wall, -2.59, 2.05, j * 4.1 + 2.05, 0.17, 2.1, 0.66);
   for (const z of [-23.3, 23.3]) box(scene, wall, -2.59, 1.9, z, 0.17, 3.85, 1.52);
-  const panels = annex(scene, { wall, slab: concrete, tiles, metal, enamel });
+  const wired = new T.MeshStandardMaterial({ color: 0x1d2524, roughness: 0.22, metalness: 0 });
+  wired.userData.sound = 'glass';
+  const panels = annex(scene, { wall, slab: concrete, tiles, metal, enamel, wired });
   // Crumbs and flat flakes of what is missing from the walls: plaster, mortar and brick.
   const fallen = ['#8d877c', '#a39d90', '#6e6a63', '#5c443c', '#6b5046', '#7f8a80'];
   for (const [count, flat] of [
@@ -147,6 +150,25 @@ run(async () => {
       );
     }
     // Too small to be missed in the puddles: the mirror only sees layer 0.
+    rubble.layers.set(1);
+    scene.add(rubble);
+  }
+  // Less of it lies in the rooms, most of it along their walls.
+  {
+    const litter = random(4021),
+      rubble = new T.InstancedMesh(crumb(litter, 0.4), plaster, 210),
+      chip = new T.Object3D();
+    for (let i = 0; i < rubble.count; i++) {
+      const { x0, x1, z0, z1 } = spaces[i % spaces.length]!,
+        size = 0.02 + litter() ** 2.6 * 0.2,
+        edge = (from: number, to: number) => from + 0.08 + (to - from - 0.16) * (0.5 + (litter() < 0.5 ? -0.5 : 0.5) * litter() ** 0.4);
+      chip.position.set(edge(x0, x1), size * 0.2, edge(z0, z1));
+      chip.scale.set(size * (0.8 + 0.6 * litter()), size, size * (0.7 + litter() * 0.6));
+      chip.rotation.set((litter() - 0.5) * 0.3, litter() * 6.3, (litter() - 0.5) * 0.3);
+      chip.updateMatrix();
+      rubble.setMatrixAt(i, chip.matrix);
+      rubble.setColorAt(i, new T.Color(fallen[Math.floor(litter() * 5)]!).multiplyScalar(1.1 + litter() * 0.8));
+    }
     rubble.layers.set(1);
     scene.add(rubble);
   }
@@ -230,7 +252,9 @@ run(async () => {
   const view = firstPerson(hands),
     dust = debris(scene),
     furniture = fittings(scene, kit, cloud),
-    environment = surfaces(scene, dust.scatter, furniture.solids),
+    painted = finish('metal', { own: true }),
+    flaps = swingDoors(scene, { enamel: painted, metal: finish('metal', { own: true }), wired }),
+    environment = surfaces(scene, dust.scatter, [...furniture.solids, ...flaps.solids]),
     gun = rounds(),
     magazines = supplies(scene);
   for (const [mat, parts] of blocks) {
@@ -243,6 +267,7 @@ run(async () => {
     scene.add(batch);
   }
   blocks.clear();
+  painted.color.copy(enamel.color);
   const crowd = infectedCrowd(scene, camera, cast);
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const forwardVector = new T.Vector3(),
@@ -255,16 +280,22 @@ run(async () => {
     for (const arrival of rules.enter(seconds, self)) {
       const { x, z } = arrival,
         one = crowd.create(++counter, arrival),
-        goal = wayOut(arrival) ?? self;
+        goal = route(arrival, self) ?? self;
       one.hp = rules.hits;
       one.model.rotation.y = Math.atan2(goal.x - x, goal.z - z);
       enemies.set(counter, one);
     }
   }
+  /** Everybody who can push a swing door open. */
+  function* passing() {
+    for (const { model } of enemies.values()) yield model.position;
+    for (const { model } of falling) yield model.position;
+  }
+  const banged = ({ x, z }: Position) => audio.door(...heading(x - self.x, z - self.z));
   const bodies = settledBodies();
   const footprints: T.Vector3[] = [],
     obstacles: Position[] = [];
-  function spaceEnemies() {
+  function spaceEnemies(first: ReadonlySet<Position>) {
     footprints.length = obstacles.length = 0;
     for (const e of enemies.values()) footprints.push(e.model.position);
     // The next row gives way to a falling head until it is below knee height.
@@ -273,7 +304,7 @@ run(async () => {
       if (head.y > 0.43) obstacles.push(head);
     }
     obstacles.push(self);
-    separateCrowd(footprints, obstacles);
+    separateCrowd(footprints, obstacles, first);
   }
   /** The nurse has the lightest voice and the guard the deepest. */
   const voices = [1, 0.9, 1.24, 0.96],
@@ -283,10 +314,9 @@ run(async () => {
     for (const [id, { model }] of enemies) yield { id, away: Math.hypot(model.position.x - self.x, model.position.z - self.z) };
   }
   /** Where somebody is heard: how far away, and from the left (-1) to the right (1). */
-  function bearing({ model: { position } }: Infected): [away: number, side: number] {
-    const x = position.x - self.x,
-      z = position.z - self.z,
-      away = Math.hypot(x, z);
+  const bearing = ({ model: { position: at } }: Infected) => heading(at.x - self.x, at.z - self.z);
+  function heading(x: number, z: number): [away: number, side: number] {
+    const away = Math.hypot(x, z);
     return [away, (x * Math.cos(self.angle) - z * Math.sin(self.angle)) / Math.max(away, 0.5)];
   }
   /** Now and then somebody who stands lets out a groan. It stays where they are while the player turns. */
@@ -326,7 +356,9 @@ run(async () => {
     target.drop(at, way, head);
     if (rng() < luck(gun.left + magazines.count * MAGAZINE)) magazines.drop(x, z, self);
   }
-  let self: Pose = { x: 0, z: -7.4, angle: 0.045 },
+  /** Beside the door of the first room to search. */
+  const start: Pose = { x: 0, z: -5.6, angle: 0.045 };
+  let self: Pose = { ...start },
     pitch = 0,
     wave = 0,
     rules = assault(1, arrivals),
@@ -416,6 +448,7 @@ run(async () => {
     dust.clear();
     environment.clear();
     furniture.settle();
+    flaps.settle();
     magazines.clear();
   }
   function begin() {
@@ -431,7 +464,7 @@ run(async () => {
     audio.unlock();
     audio.reset();
     clearEffects();
-    self = { x: 0, z: -7.4, angle: 0.045 };
+    self = { ...start };
     pitch = 0;
     stickId = -1;
     moveSide = moveForward = side = ahead = 0;
@@ -717,15 +750,18 @@ run(async () => {
     let attackers = 0, nearest = Infinity, right = 0, behind = 0;
     if (running && seconds > 0) {
       letIn(seconds);
+      footprints.length = 0;
+      for (const e of enemies.values()) footprints.push(e.model.position);
+      const { first, behind: after } = turns(footprints, self);
       for (const e of enemies.values()) {
         const { position, rotation } = e.model,
-          { angle, stride } = pursue(position, self, e.speed, e.lane, seconds);
+          { angle, stride } = pursue(position, self, e.speed, e.lane, seconds, after.get(position));
         e.stride = stride;
         const left = angle - rotation.y;
         rotation.y += Math.atan2(Math.sin(left), Math.cos(left)) * (1 - Math.exp(-seconds * 8));
       }
       // Count contacts only after everyone has a place. A neighbour can push an attacker out of reach.
-      spaceEnemies();
+      spaceEnemies(first);
       murmur(seconds);
       for (const e of enemies.values()) {
         const p = e.model.position, x = p.x - self.x, z = p.z - self.z, distance = Math.hypot(x, z);
@@ -819,17 +855,11 @@ run(async () => {
       // Turning the view stops the repeat of a held Space, so the trigger goes on by itself.
       if (step && keys.trigger && clock - lastShot > 0.27) shoot();
       const oldX = self.x, oldZ = self.z;
-      self.x = clamp(
-        self.x + (s * Math.cos(self.angle) - f * Math.sin(self.angle)) * step,
-        WINDOW_SIDE.player,
-        2.22,
-      );
-      self.z = clamp(
-        self.z + (-s * Math.sin(self.angle) - f * Math.cos(self.angle)) * step,
-        -22.3,
-        22.3,
-      );
-      stepAround(self, AROUND.player);
+      const was = { x: oldX, z: oldZ };
+      self.x += (s * Math.cos(self.angle) - f * Math.sin(self.angle)) * step;
+      self.z += (-s * Math.sin(self.angle) - f * Math.cos(self.angle)) * step;
+      keepPlayer(self, was);
+      if (stepAround(self, AROUND.player)) keepPlayer(self, was);
       // Only the closing shot follows elapsed screen time, so the landing stays with its sound.
       advance(hurt.fall ? elapsed : dt);
       // Holding a movement key against a wall should not produce footsteps.
@@ -855,8 +885,9 @@ run(async () => {
       );
       if (hurt.fall) {
         const fall = hurt.fall, sin = Math.sin(self.angle), cos = Math.cos(self.angle);
-        camera.position.x = clamp(camera.position.x + fall.slide * cos + fall.retreat * sin, WINDOW_SIDE.player, 2.22);
-        camera.position.z = clamp(camera.position.z - fall.slide * sin + fall.retreat * cos, -22.3, 22.3);
+        camera.position.x += fall.slide * cos + fall.retreat * sin;
+        camera.position.z += fall.retreat * cos - fall.slide * sin;
+        keepPlayer(camera.position, self);
         stepAround(camera.position, 0.2);
         camera.position.y = T.MathUtils.lerp(camera.position.y, 0.17, fall.drop) + fall.bounce;
         camera.rotation.x = T.MathUtils.lerp(camera.rotation.x, -0.09, fall.settle) - fall.nod;
@@ -889,6 +920,7 @@ run(async () => {
       }
       crowd.show();
       furniture.show(dt, camera);
+      flaps.step(dt, passing(), banged);
       magazines.show(dt, clock, camera, reduced.matches, (at) => audio.handle('clatter', Math.hypot(at.x - self.x, at.z - self.z)));
       if (music) follow(music, { running, fighting: audio.fighting, health: health.percent });
       const hideStart = running || (hurt.fall !== null && !hurt.fall.over);

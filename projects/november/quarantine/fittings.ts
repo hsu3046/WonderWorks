@@ -114,8 +114,8 @@ function aged(cloud: T.Texture): T.MeshStandardMaterial {
         tint = mix(tint, vec3(.25, .235, .205) * (.65 + .6 * small.a), dust * .62);
         // No lamp casts a shadow here. The open part of the room is all the light that a corner gets.
         tint *= mix(.16, 1., open * open);
-        float beyond = max(smoothstep(2.62, 3.7, spot.x), smoothstep(23.98, 25., abs(spot.z)));
-        diffuseColor.rgb *= tint * (1. - .55 * beyond);
+        float beyond = max(.4 * smoothstep(2.62, 3.7, spot.x), .55 * smoothstep(23.98, 25., abs(spot.z)));
+        diffuseColor.rgb *= tint * (1. - beyond);
         rough = mix(mix(rough, .94, max(grime * .75, dust)), .93, rust);
         shine *= (1. - rust) * (1. - dust) * (1. - grime * .7);`,
       )
@@ -147,7 +147,8 @@ export function fittings(scene: T.Scene, { shapes: source, shade }: Kit, cloud: 
   cloth.userData.sound = 'plaster';
 
   const set = pieces.map((piece) => {
-    const { model, over } = shapes[piece.kind]!,
+    const { model: named, over } = shapes[piece.kind]!,
+      model = named!,
       home = new T.Matrix4().compose(
         new T.Vector3(piece.x, (piece.y ?? 0) + (over?.[2] ?? 0), piece.z),
         turn.setFromAxisAngle(upright, piece.turn),

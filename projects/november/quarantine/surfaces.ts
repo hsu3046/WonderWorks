@@ -112,6 +112,11 @@ export function surfaces(
     const { point, object, face } = hit;
     normal.copy(face.normal).applyNormalMatrix(matrix.getNormalMatrix(object.matrixWorld));
     const metal = object.material.metalness > 0.35;
+    // A mark would stay behind in the air when a door swings on.
+    if (object.userData.moves) {
+      burst(point, normal, metal);
+      return;
+    }
     stamp.position.copy(point).addScaledVector(normal, 0.001);
     stamp.quaternion.setFromUnitVectors(front, normal);
     stamp.rotateZ(cursor * 2.39996);

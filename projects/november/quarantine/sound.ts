@@ -268,6 +268,14 @@ export function mixingDesk(ctx: BaseAudioContext, takes: ReturnType<typeof foley
       speed: some(0.03),
     });
   }
+  /** A pair of swing doors is thrown open, `away` metres off: the blow of a body and the clatter of steel. */
+  function door(at: number, away: number, side: number) {
+    const near = 1 / (1 + away / 9),
+      common = { at: at + away / SOUND, pan: side * 0.85, wet: 0.2 + 0.4 * (1 - near), dull: 1100 + 8000 * near * near };
+    play(pick('fall'), { ...common, level: 0.95 * near, speed: 0.78 * some(0.06) });
+    play(pick('metal'), { ...common, at: common.at + 0.012, level: 0.36 * near, speed: 0.42 * some(0.08) });
+    play(pick('metal'), { ...common, at: common.at + 0.21 + 0.05 * Math.random(), level: 0.17 * near, speed: 0.5 * some(0.08) });
+  }
   /** A voice in the corridor. It carries further than the small sounds. */
   function voiced(away: number, side: number) {
     const near = 1 / (1 + away / 6);
@@ -322,7 +330,7 @@ export function mixingDesk(ctx: BaseAudioContext, takes: ReturnType<typeof foley
     volume.gain.linearRampToValueAtTime(0, end);
     source.stop(end);
   }
-  return { out, music, duck, use, actions, clear, shot, hit, fall, footstep, wound, handle, groan, cry };
+  return { out, music, duck, use, actions, clear, shot, hit, fall, door, footstep, wound, handle, groan, cry };
 }
 
 /**
@@ -408,6 +416,7 @@ export function soundscape(read: () => Situation) {
     shot: () => now((desk, at) => desk.shot(at, read().z, read().angle)),
     hit: (kind: Struck, away: number, head = false) => now((desk, at) => desk.hit(kind, at, away, head)),
     fall: (away: number) => now((desk, at) => desk.fall(at, away)),
+    door: (away: number, side: number) => now((desk, at) => desk.door(at, away, side)),
     footstep: (foot: number, running: number) => now((desk, at) => desk.footstep(at, foot, running)),
     wound: (side: number, fatal: boolean) => now((desk, at) => desk.wound(at, side, fatal)),
     handle: (kind: Handled, away?: number) => now((desk, at) => desk.handle(kind, at, away)),
