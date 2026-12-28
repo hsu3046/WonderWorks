@@ -3,6 +3,28 @@
 // relevant set into a work. The source language is also the exact match key.
 // [English, Korean, Japanese]
 export const panelCopy = {
+  handcraft: [
+    ['Settings','설정','設定'],
+    ['Fit a rig','리그 맞춤','リグ調整'],
+    ['Export clip','내보내기','書き出し'],
+    ['Fit a character rig','캐릭터 리그 맞춤','キャラクターのリグ調整'],
+    ['Export a motion','동작 내보내기','動きの書き出し'],
+    ['Browse motions','동작 목록','動きの一覧'],
+    ['Close motion library','동작 목록 닫기','一覧を閉じる'],
+    ['Search motions','동작 검색','動きを検索'],
+    ['Pair','양손','両手'],['Left','왼손','左手'],['Right','오른손','右手'],
+    ['Wrist motion','손목 동작','手首の動き'],['Object','소품','小道具'],
+    ['Camera','카메라','カメラ'],['Reset view','시점 초기화','視点を戻す'],
+    ['Drag to orbit. Pinch or scroll to zoom. Use Camera to change the view or R to reset it.',
+     '화면을 끌어 돌리고 두 손가락이나 스크롤로 확대하세요. 카메라에서 시점을 바꾸거나 R로 초기화할 수 있습니다.',
+     'ドラッグで回転し、ピンチかスクロールで拡大します。カメラで視点を変え、Rで元に戻せます。'],
+    ['Press Space to play or pause. Drag the timeline or choose an event to inspect a pose. Use the arrows beside the frame counter to step one frame at a time.',
+     '스페이스바로 재생하거나 멈춥니다. 시간 막대를 끌거나 동작의 한 순간을 선택하세요. 프레임 번호 옆 화살표로 한 프레임씩 이동합니다.',
+     'スペースキーで再生と停止を切り替えます。時間バーを動かすか、イベントを選んでください。コマ数の横の矢印で一コマずつ進めます。'],
+    ['Choose Left or Right to isolate one hand. Pair shows both hands when available.',
+     '왼손이나 오른손만 선택할 수 있습니다. 두 손을 함께 쓰는 동작에서는 양손을 선택하세요.',
+     '左手か右手だけを選べます。両手を使う動きでは「両手」も選べます。'],
+  ],
   parallax: [
     ["Flight guide", "비행 안내", "飛行ガイド"],
     ["Free flight", "자유 비행", "自由飛行"],

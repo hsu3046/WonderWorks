@@ -5,6 +5,7 @@ import {controls} from './control-labels.js';
 // Never translate the whole document. It can contain letters, user-supplied
 // URLs, a web page, archive material or a collection of album titles.
 const strips = {
+  handcraft:'#dialogTitle,#rigTools,#content,#mode,.views,.layers,#browse,#dismiss,#search,#close',
   parallax:'#panel,#bridge,#mapModes,#lock,#contacts,#hud > header,#telemetry,#routeHint',
   'gacha-yokocho':'#sheet','plush-parlor':'#guide',pisa:'#sheet',reefbreak:'#guideSheet,#pauseSheet,#landing,#results',
   'gyeongbokgung':'#palace-archive,#palace-reader footer,#palace-reader header,.plate-image',
@@ -23,7 +24,7 @@ const strips = {
 };
 const korean = new Set(['parallax','gacha-yokocho','plush-parlor','pisa','reefbreak','skyline','world-tree','marble-post','studio-8277']);
 // The ink studio's #brand is a maker's name. The skyline button names the work.
-const exclude = 'svg,script,style,kbd,textarea,[contenteditable],#ww-actions,#ww-description,#ww-content,.ww-variants,[data-ww-delegated],#sound,#pause:not(dialog),#ww-start-over,#card-name,#letterbox,#ink-name,body:not([data-ww-work=skyline]) #brand';
+const exclude = 'body[data-ww-work=handcraft] #loaded,svg,script,style,kbd,textarea,[contenteditable],#ww-actions,#ww-description,#ww-content,.ww-variants,[data-ww-delegated],#sound,#pause:not(dialog),#ww-start-over,#card-name,#letterbox,#ink-name,body:not([data-ww-work=skyline]) #brand';
 const fields = ['aria-label','title','placeholder'];
 
 export function localizePanel(work, guide, lang) {

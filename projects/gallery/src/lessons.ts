@@ -454,6 +454,24 @@ export const lessons: Record<string, Lesson> = {
     remix: "Follow the feather from the ground and plot both speeds beside the scene.",
     check: "In a vacuum the objects should arrive together. With air on, the feather should trail the ball. Rewinding should reproduce the same impact times.",
   },
+  'handcraft': {
+    "question": "How does the ball travel between two hands?",
+    "principle": "The ball follows the throwing hand up to release. During flight, the horizontal position changes steadily and gravity bends the path down toward the receiving palm.",
+    "build": "Draw two palms and a ball. Mark release and catch frames. Between them, interpolate the ball between the palms and add a vertical arc proportional to t × (1 − t), where t goes from zero to one.",
+    "refine": "Open the fingers just before release and close the other hand as the ball arrives.",
+    "remix": "Raise the receiving palm and change the arc without shifting either contact point.",
+    "check": "Step through both contacts. The ball should leave and land without jumping.",
+    "files": [
+        [
+            "preview/ball.js",
+            "ballMotion"
+        ],
+        [
+            "preview/player.js",
+            "newPlayer"
+        ]
+    ]
+},
   'parallax': {
     "question": "How can a map show a spacecraft and the Moon at once?",
     "principle": "The map takes the direction from a flat projection but measures distance in three dimensions. A logarithmic scale gives low orbits more room while keeping distant moons in view.",

@@ -15,13 +15,13 @@ const noPhoto=new Set(['dearly','motion-reel','crawler']);
 const player=new Set(['gyeongbokgung','harbor','koenji','golden-temple','canopy','afterglow','lightning',
   'abduction','last-train','watershed','ocean','kyoto','christmas','pendulum','foliage','cocoon','membrane',
   'crawler','chroma','origami','cassette','quarks-to-cosmos','moonlit-river','fog-mountain','bukchon-alley',
-  'marble-post','world-tree','skyline','gacha-yokocho','plush-parlor','reefbreak','parallax']);
+  'marble-post','world-tree','skyline','gacha-yokocho','plush-parlor','reefbreak','parallax','handcraft']);
 const manuals={
-  'gacha-yokocho':'#sheet','plush-parlor':'#guide',parallax:'#panel',pisa:'#sheet',reefbreak:'#guideSheet',
+  'gacha-yokocho':'#sheet','plush-parlor':'#guide',handcraft:'#dialog',parallax:'#panel',pisa:'#sheet',reefbreak:'#guideSheet',
   'world-tree':'#notes','studio-8277':'#manual','marble-post':'#guideSheet',
   'skyline':'#guide',chromatography:'#dialog',
 };
-const silent=new Set(['parallax','crawler','bloom','foil','prism','origami','cassette','studio-8277','motion-reel','chromatography','skyline']);
+const silent=new Set(['handcraft','parallax','crawler','bloom','foil','prism','origami','cassette','studio-8277','motion-reel','chromatography','skyline']);
 const browser=await puppeteer.launch({executablePath:findChrome(),args:['--enable-gpu','--mute-audio']});
 const issues=[];
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
