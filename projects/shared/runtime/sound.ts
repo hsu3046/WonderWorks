@@ -76,6 +76,10 @@ export interface Mixer {
 export type Score<S> = (now: S, before: S, seconds: number) => void;
 
 export interface Options {
+  /** Seconds for a manual sound toggle, independent of tab suspension. */
+  toggleFade?: number;
+  /** Connect a work-specific soundtrack to the same mute, limiter and pause clock. */
+  connectMusic?: (context: AudioContext, output: AudioNode) => void;
   volume?: number;
   /** Arm sound on load. Call unlock() from the work's first user gesture. */
   defaultOn?: boolean;
@@ -346,7 +350,7 @@ function createMixer(context: BaseAudioContext, output: AudioNode, room: number)
  * Connect a score to a work's sound button. Call `update` once a frame. The state is only
  * read while the sound is on, so a silent work does no extra work.
  */
-export function createSound<S>(button: HTMLButtonElement, compose: (mixer: Mixer) => Score<S>, {volume = .8, room = 0, quiet = () => document.hidden, onDemand = false, defaultOn = false}: Options = {}) {
+export function createSound<S>(button: HTMLButtonElement, compose: (mixer: Mixer) => Score<S>, {volume = .8, room = 0, quiet = () => document.hidden, onDemand = false, defaultOn = false, connectMusic, toggleFade = 0}: Options = {}) {
   let context: AudioContext | undefined, master: GainNode | undefined;
   let layers: ReturnType<typeof createMixer>['layers'] | undefined, score: Score<S> | undefined;
   let on = defaultOn, resting = false, before: S | undefined, peek: (() => S) | undefined, last = 0, seen = 0, sleep = 0, watch = 0;
@@ -356,7 +360,7 @@ export function createSound<S>(button: HTMLButtonElement, compose: (mixer: Mixer
     context = new AudioContext();
     master = context.createGain();
     // A release can be the very gesture that unlocks a pre-armed work.
-    master.gain.value = defaultOn ? volume : 0;
+    master.gain.value = defaultOn && !toggleFade ? volume : 0;
     // Two loud moments can land together. Hold them below clipping.
     const limiter = context.createDynamicsCompressor();
     limiter.threshold.value = -9;
@@ -368,6 +372,7 @@ export function createSound<S>(button: HTMLButtonElement, compose: (mixer: Mixer
     const desk = createMixer(context, master, room);
     layers = desk.layers;
     score = compose(desk.mixer);
+    connectMusic?.(context, master);
   }
   /**
    * The scene paused or plays again. A bell may still have seconds to ring, so fading the
@@ -382,6 +387,22 @@ export function createSound<S>(button: HTMLButtonElement, compose: (mixer: Mixer
     resting = value;
     apply().catch(fail);
   }
+  function fade(level:number, seconds:number, ease:number) {
+    if (!master || !context) return;
+    const gain=master.gain, time=context.currentTime;
+    if (!seconds) {
+      gain.setTargetAtTime(level,time,ease);
+      return;
+    }
+    // Catch a quick reversal at the current level, without a discontinuity.
+    const start=gain.value;
+    gain.cancelScheduledValues(time);
+    gain.setValueAtTime(start,time);
+    for(let i=1;i<=24;i++) {
+      const fraction=.5-.5*Math.cos(Math.PI*i/24);
+      gain.linearRampToValueAtTime(start+(level-start)*fraction,time+seconds*i/24);
+    }
+  }
   async function apply() {
     clearTimeout(sleep);
     clearInterval(watch);
@@ -393,7 +414,7 @@ export function createSound<S>(button: HTMLButtonElement, compose: (mixer: Mixer
       if (!on || resting || quiet()) return;
       // Or changed it twice: then an earlier call has come this far too, and its watch must not stay behind.
       clearInterval(watch);
-      master.gain.setTargetAtTime(volume, context.currentTime, .12);
+      fade(volume,toggleFade,.12);
       watch = window.setInterval(() => {
         // A paused scene may simply stop drawing, so nothing tells its sound to stop.
         if (performance.now() - seen <= STALL) return;
@@ -401,8 +422,10 @@ export function createSound<S>(button: HTMLButtonElement, compose: (mixer: Mixer
         else rest(true);
       }, STALL / 2);
     } else {
-      master.gain.setTargetAtTime(0, context.currentTime, .04);
-      sleep = window.setTimeout(() => void context?.suspend(), 250);
+      const duration=on ? 0 : toggleFade;
+      if (toggleFade && !duration) master.gain.cancelScheduledValues(context.currentTime);
+      fade(0,duration,.04);
+      sleep = window.setTimeout(() => void context?.suspend(), duration ? duration*1000+50 : 250);
     }
   }
   function fail(cause: unknown) {

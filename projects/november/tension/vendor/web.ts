@@ -36,7 +36,8 @@ export const ANCHORS: [number, number, number][] = [
 export const anchorPoint = (i: number): [number, number, number] => {
   const [deg, r, z] = ANCHORS[i];
   const a = (deg * Math.PI) / 180;
-  return [Math.cos(a) * r, Math.sin(a) * r, z];
+  const span = r * 1.48;
+  return [Math.cos(a) * span, Math.sin(a) * span, z];
 };
 
 export class Web {

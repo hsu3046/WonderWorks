@@ -63,7 +63,7 @@ const formats=new Map([
   ['skyglider.mp4',[12,30]],
   ['soft-serve.mp4',[30,30]],
   ['studio-8277.mp4',[12,30]],
-  ['tension.mp4',[15,30]],
+  ['tension.mp4',[15,60]],
   ['watershed.mp4',[12,30]],
   ['whiteout.mp4',[12,30]],
 ]);

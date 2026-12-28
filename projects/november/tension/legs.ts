@@ -5,8 +5,7 @@ import type { Web } from './vendor/web';
 
 type Contact={edge:number;part:number};
 const a=point(0,0,0),ab=a.clone(),offset=a.clone();
-const reachLimit=.2;
-function nearestSilk(web:Web,target:T.Vector3,body:T.Vector3,contact:Contact){
+function nearestSilk(web:Web,target:T.Vector3,body:T.Vector3,contact:Contact,reachLimit:number){
   let best=Infinity;
   contact.edge=-1;
   for(let i=0;i<web.segments.length;i++){
@@ -31,11 +30,12 @@ function poseLink(mesh:T.Mesh,start:T.Vector3,finish:T.Vector3){
 }
 
 export function createLegs(group:T.Group,chitin:T.Material,dark:boolean){
-  const joint=material(dark?'#ba8750':'#92643f',.48);
+  const scale=group.scale.x, reachLimit=.2*scale;
+  const joint=material(dark?'#583725':'#372319',.66);
   const origin=point(0,0,0);
   const legs=Array.from({length:8},(_,i)=>{
     const side=i<4?-1:1,j=i%4;
-    const y=.016-j*.008,reach=[.125,.062,-.038,-.123][j]!;
+    const y=.027-j*.008,reach=[.125,.062,-.038,-.123][j]!;
     const hip=point(side*.012,y,.019);
     const base=point(side*.029,y+reach*.13,.031);
     rod(group,chitin,hip,base,.0046,.004);
@@ -44,8 +44,8 @@ export function createLegs(group:T.Group,chitin:T.Material,dark:boolean){
       thigh:rod(group,chitin,origin,up,.004,.0033),
       shin:rod(group,chitin,origin,up,.0032,.002),
       toe:rod(group,chitin,origin,up,.002,.0008),
-      knee:oval(group,joint,0,0,0,.0044,.005,.0044),
-      ankle:oval(group,chitin,0,0,0,.0027,.003,.0027),
+      knee:oval(group,joint,0,0,0,.0036,.0039,.0036),
+      ankle:oval(group,joint,0,0,0,.0027,.003,.0027),
       contact:{edge:-1,part:0},foot:new T.Vector3(),liftFrom:new T.Vector3(),
       phase:1,bank:(j+Number(i>=4))%2,
     };
@@ -61,7 +61,7 @@ export function createLegs(group:T.Group,chitin:T.Material,dark:boolean){
     let lifted=false;
     for(const leg of legs){
       const {contact,foot,phase,base}=leg;
-      target.copy(leg.rest).applyQuaternion(turn).add(group.position);
+      target.copy(leg.rest).multiplyScalar(scale).applyQuaternion(turn).add(group.position);
       const current=web.segments[contact.edge];
       if(current)landing.fromArray(web.position,3*current.a).lerp(a.fromArray(web.position,3*current.b),contact.part);
       // A pulled strand can leave the leg's reach before it actually breaks.
@@ -69,7 +69,7 @@ export function createLegs(group:T.Group,chitin:T.Material,dark:boolean){
       // Alternate sets of four feet. A planted foot follows its segment, not the body.
       if(lost || (canLift && leg.bank===bank && phase===1 && foot.distanceToSquared(target)>.034**2)){
         target.addScaledVector(axis.set(0,1,0).applyQuaternion(turn),Math.min(.028,travel*5));
-        nearestSilk(web,target,group.position,contact);
+        nearestSilk(web,target,group.position,contact,reachLimit);
         const e=web.segments[contact.edge];
         if(e)landing.fromArray(web.position,3*e.a).lerp(a.fromArray(web.position,3*e.b),contact.part);
         else landing.copy(group.position);
@@ -83,7 +83,7 @@ export function createLegs(group:T.Group,chitin:T.Material,dark:boolean){
       leg.phase=Math.min(1,leg.phase+dt/.098);
       const lift=Math.sin(leg.phase*Math.PI);
       foot.copy(leg.liftFrom).lerp(landing,T.MathUtils.smoothstep(leg.phase,0,1));
-      local.subVectors(foot,group.position).clampLength(0,reachLimit).applyQuaternion(inverse);
+      local.subVectors(foot,group.position).clampLength(0,reachLimit).divideScalar(scale).applyQuaternion(inverse);
       local.z+=lift*.018;
       const knee=leg.knee.position,ankle=leg.ankle.position;
       ankle.copy(local).lerp(base,.15);

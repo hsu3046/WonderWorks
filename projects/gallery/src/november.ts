@@ -174,7 +174,7 @@ const entries: Study[] = [
     specs: [
       ['Physics', 'Original web solver · Breakable silk'],
       ['Weather', 'Dawn · Golden silk · Moonlit · Storm'],
-      ['Sound', 'Plucked silk, footsteps and weather · Muted by default'],
+      ['Sound', 'Four soundtracks, silk and forest sounds · Starts on first interaction'],
     ],
   },
 ];

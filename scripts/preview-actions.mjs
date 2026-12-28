@@ -266,12 +266,41 @@ export async function direct(id,page,wait,now){
      const t=i*10;move(t+.2,780,415,295,-150,1400);move(t+2.3,435,390,-275,180,1500);
      move(t+4,570,495,75,195,1000);select(t+6,'#controls button',1);select(t+9,'#controls button',2);
    }break;
- case 'tension':
-   for(let i=0;i<4;i++){
-     const t=i*7.5;select(t,'#controls button',i);move(t+.4,600,390,126,-80,860);
-     move(t+2,645,445,-275,143,850);move(t+4,455,335,341,-180,1100);
-   }break;
-
+ case 'tension': {
+   await page.waitForSelector('#controls .weather:nth-child(4)');
+   await page.waitForFunction(()=>!document.querySelector('#ww-loading'));
+   await click('#sound');
+   await press('Home');
+   // One 15-second camera move. Approach the dew and ease back into the opening view.
+   await page.evaluate(()=>{
+     const canvas=document.querySelector('#scene');
+     const wheel=deltaY=>canvas.dispatchEvent(new WheelEvent('wheel',{deltaY}));
+     wheel(165);
+     let previous=0;
+     window.startSilkShot=()=>{
+       const start=performance.now();
+       function frame(t){
+         const phase=Math.min(1,(t-start)/15000);
+         const zoom=-1180*Math.sin(phase*Math.PI)**2;
+         wheel(zoom-previous);
+         previous=zoom;
+         if(phase<1)requestAnimationFrame(frame);
+       }
+       requestAnimationFrame(frame);
+     };
+   });
+   await wait(160);
+   at(0,()=>page.evaluate(()=>window.startSilkShot()));
+   move(.65,600,388,96,-54,730);
+   select(3,'#controls .weather',1);
+   move(4.38,600,380,-130,88,810);
+   select(6.7,'#controls .weather',2);
+   move(8,600,365,162,72,900);
+   select(10.3,'#controls .weather',3);
+   move(11.7,600,380,-118,-58,680);
+   select(13.85,'#controls .weather',0);
+   break;
+ }
  case 'shabon':
    await ready();await hide('#menuBtn,#snd,#title,#hint');
    await page.mouse.click(600,400);await wait(8600);
