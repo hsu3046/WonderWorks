@@ -33,7 +33,7 @@ try{
   assert.equal(await page.$$eval('.preview-toggle:not([hidden])',buttons=>buttons.length),projects.length);
   // Names change, but a saved search in any site language must still find the same work.
   const renamed={
-    'gacha-yokocho':[], 'plush-parlor':[], pisa:[], reefbreak:[],
+    'gacha-yokocho':[], 'plush-parlor':[], pisa:[], reefbreak:[], parallax:[],
     'marble-post':['AIB POST','구슬 우체국','ビー玉郵便局'],
     chromatography:['Chromatography','크로마토그래피','クロマトグラフィー'],
     skyline:['Skyline','스카이라인','スカイライン'],

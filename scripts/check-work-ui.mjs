@@ -187,7 +187,7 @@ try{
           'studio-8277':'#studio-toolbar', 'quarks-to-cosmos':'#stage', 'soft-serve':'#stage,#bar,#card',
           'motion-reel':'#intro,#wall', 'marble-post':'#interface', 'skyline':'#hud',
           'chromatography':'#scene', 'world-tree':'#ui',
-          'gacha-yokocho':'#controls','plush-parlor':'#game',pisa:'#instruments',reefbreak:'#interface',
+          'gacha-yokocho':'#controls','plush-parlor':'#game',pisa:'#instruments',reefbreak:'#interface',parallax:'#cockpit,#hud,#show',
         };
         if(native[work] && node.closest(native[work]))continue;
         if(document.body.dataset.wwWork==='afterglow'&&node.closest('#start,footer.chrome'))continue;
