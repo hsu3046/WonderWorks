@@ -10,8 +10,8 @@ export const TUBE = 6,
   POCKET = 12;
 /** The wave that brings the shotgun. */
 export const ARMS = 3;
-/** How many boxes a later wave brings. The crowds grow, and so does what there is to find. */
-export const boxes = (wave: number) => (wave <= ARMS ? 0 : Math.min(4, 2 + Math.floor((wave - 1) / 6)));
+/** How likely somebody who falls leaves a box behind, for so many shells in the tube, the pocket and on the floor. */
+export const spill = (left: number) => Math.min(0.17, Math.max(0.04, 0.19 - left / 90));
 /** Seconds after a shot: the fore-end comes back, the empty case flies, a fresh shell goes in, and it is ready. */
 export const BACK = 0.27,
   FORTH = 0.45,
@@ -127,9 +127,12 @@ export function shells() {
 
 const DEGREE = Math.PI / 180;
 /** The pellets of one shell. They spread more to the sides than up and down, so that one shell stops a row. */
-export const PELLETS = 10;
-/** Half the width and half the height of the shot, in radians. Along the sights it is a little tighter. */
-export const cone = (sights: number): [wide: number, high: number] => [(10.5 - 3.5 * sights) * DEGREE, (3.2 - 1 * sights) * DEGREE];
+export const PELLETS = 13;
+/**
+ * Half the width and half the height of the shot, in radians. From the hip it takes in the two or three
+ * who walk next to each other. Along the sights it stays together for a single one farther off.
+ */
+export const cone = (sights: number): [wide: number, high: number] => [(13 - 9 * sights) * DEGREE, (3.4 - 0.8 * sights) * DEGREE];
 /** Where they go, in radians to the left and up. */
 export function pattern(rng: () => number, sights: number): [left: number, up: number][] {
   const [wide, high] = cone(sights),
@@ -143,8 +146,8 @@ export function pattern(rng: () => number, sights: number): [left: number, up: n
 }
 /** What one pellet is worth, counted in pistol rounds, at this many metres. */
 export function harm(away: number, head: boolean): number {
-  const near = away < 5 ? 1 : Math.max(0.35, 1 - (away - 5) * 0.09);
-  return (head ? 1.4 : 0.62) * near;
+  const near = away < 6 ? 1 : Math.max(0.25, 1 - (away - 6) * 0.09);
+  return (head ? 1.4 : 0.85) * near;
 }
 /** How far it throws back somebody who is still standing, in metres. */
 export const shove = (worth: number) => Math.min(1.15, 0.3 * worth);

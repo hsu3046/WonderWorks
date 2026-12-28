@@ -27,7 +27,7 @@ import { surface, wetFloor } from './ground';
 import { luck, MAGAZINE, rounds, type Moment } from './ammo.ts';
 import { annex } from './annex';
 import { healthMeter, roundsCounter, type Weapon } from './counter';
-import { SEGMENTS, vitals } from './vitals';
+import { AID, KIT, SEGMENTS, vitals } from './vitals';
 import { supplies, type Find } from './supplies';
 import { crumb, finishes } from './room';
 import { smoothEdges, warm } from '../../shared/runtime/quality';
@@ -35,10 +35,10 @@ import { walkKeys } from '../../shared/runtime/walk-keys';
 import { follow, openMusic } from './music';
 import { surfaces } from './surfaces';
 import { assault, plan } from './waves';
-import { ARMS, boxes, cone, harm, pattern, READY, shells, shove, TUBE } from './shells.ts';
+import { ARMS, BOX, cone, harm, pattern, READY, shells, shove, spill, TUBE } from './shells.ts';
 import { doors, keepInside, keepPlayer, placeOf, rooms, route, sill, spaces, visible } from './ward.ts';
 import { fittings, loadFittings } from './fittings';
-import { AROUND, blocks as furnished, freeSpot, stepAround } from './furniture.ts';
+import { AROUND, barrier, blocks as furnished, freeSpot, overturn, stepAround } from './furniture.ts';
 import { inReach, pursue, separateCrowd, turns, type Position } from './crowd';
 import { swingDoors } from './flaps';
 import { loadCast } from './cast';
@@ -250,6 +250,9 @@ run(async () => {
   camera.layers.enable(1);
   // The page keeps its loading note, and no start button, until everybody is here.
   const [cast, hands, kit] = await Promise.all([arriving, gripping, fitting, arrived]);
+  /** Where the game begins: beside the door of the first room to search. */
+  const start: Pose = { x: 0, z: -5.6, angle: 0.045 };
+  overturn(Math.random, start);
   const view = firstPerson(hands),
     dust = debris(scene),
     furniture = fittings(scene, kit, cloud),
@@ -358,9 +361,8 @@ run(async () => {
     // One bullet in the head lets a body collapse. A load of shot throws it back all the same.
     target.drop(at, way.multiplyScalar(power), head && power === 1);
     if (rng() < luck(gun.left + magazines.count('magazine') * MAGAZINE)) magazines.drop(x, z, self);
+    else if (tube.owned && rng() < spill(tube.left + magazines.count('shells') * BOX)) magazines.drop(x, z, self, 'shells');
   }
-  /** Beside the door of the first room to search. */
-  const start: Pose = { x: 0, z: -5.6, angle: 0.045 };
   let self: Pose = { ...start },
     pitch = 0,
     wave = 0,
@@ -477,7 +479,7 @@ run(async () => {
     letIn(0);
     stock();
   }
-  /** Something to look for in the rooms: first the shotgun, then the shells for it. */
+  /** The rooms are a way out of a crowd, and sometimes there is help in one: the shotgun, or a first-aid kit. */
   function stock() {
     const here = placeOf(self),
       others = rooms.filter((room) => spaces.indexOf(room) !== here),
@@ -486,17 +488,11 @@ run(async () => {
         const { x, z } = freeSpot(room, rng);
         magazines.lay(new T.Vector3(x, 0, z), undefined, kind);
       };
-    if (!tube.owned) {
-      if (wave < ARMS || magazines.count('shotgun')) return;
-      put('shotgun', others.sort((a, b) => off(a) - off(b))[0]!);
-      counted.say('There is a shotgun in one of the rooms', clock, 5);
-      return;
-    }
-    // What nobody has fetched yet counts too.
-    for (let i = Math.max(0, magazines.count('shells') - 1); i < boxes(wave); i++) {
-      const [room] = others.splice(Math.floor(rng() * others.length), 1);
-      if (room) put('shells', room);
-    }
+    // One that nobody has needed yet stays where it is, and no other one comes.
+    if (wave > 1 && !magazines.count('kit') && rng() < AID) put('kit', others[Math.floor(rng() * others.length)]!);
+    if (tube.owned || wave < ARMS || magazines.count('shotgun')) return;
+    put('shotgun', others.sort((a, b) => off(a) - off(b))[0]!);
+    counted.say('There is a shotgun in one of the rooms', clock, 5);
   }
   function clearEffects() {
     for (const enemy of falling) enemy.dispose();
@@ -505,6 +501,8 @@ run(async () => {
     dust.clear();
     environment.clear();
     furniture.settle();
+    overturn(Math.random, start);
+    furniture.move(barrier);
     flaps.settle();
     magazines.clear();
   }
@@ -807,13 +805,24 @@ run(async () => {
     if (eager && !tube.changing) shoot();
     const before = gun.spare;
     const shot = tube.spare;
-    for (const kind of magazines.collect(self, (one) => ({ magazine: gun.take, shells: tube.take, shotgun: tube.find })[one]())) {
+    const taking: Record<Find, () => boolean> = {
+      magazine: gun.take,
+      shells: tube.take,
+      shotgun: tube.find,
+      kit: () => {
+        if (health.heal()) return true;
+        counted.say('Health is full. The kit stays here', clock, 0.4);
+        return false;
+      },
+    };
+    for (const kind of magazines.collect(self, (one) => taking[one]())) {
       audio.handle('pocket');
       if (kind === 'shotgun') {
         swap('shotgun');
         counted.say(matchMedia('(pointer: coarse)').matches ? 'Shotgun · Tap its name to change weapons' : 'Shotgun · 1 and 2 change weapons', clock, 4);
       }
       // A pickup near the carry limit can add less than there is in it.
+      else if (kind === 'kit') counted.say(`+${KIT} health`, clock);
       else counted.say(kind === 'shells' ? `+${tube.spare - shot} shells` : `+${gun.spare - before} to reserve`, clock);
     }
     without = gun.left || tube.left || magazines.count('magazine') ? 0 : without + step;

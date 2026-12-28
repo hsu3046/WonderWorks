@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { gait, handling, scatter } from './handling.ts';
 import { PACE, SPRINT } from './aim.ts';
-import { GAME_OVER, LANDING, SEGMENTS, vitals } from './vitals.ts';
+import { GAME_OVER, KIT, LANDING, SEGMENTS, vitals } from './vitals.ts';
 
 const degrees = (radians) => (radians * 180) / Math.PI,
   rest = { walking: 0, running: 0, sights: 0 };
@@ -188,4 +188,22 @@ test('the picture goes fully dark before results even at low frame rates and wit
     assert.ok(black);
     assert.equal(vitals().effect(calm).fall, null);
   }
+});
+
+test('a first-aid kit helps whoever is hurt, and nobody else', () => {
+  const player = vitals(),
+    hurt = (count) => {
+      for (let i = 0; i < count; i++) for (let t = 0; t < 2; t += 0.1) if (player.step(0.1, 1)) break;
+    };
+  assert.ok(!player.heal(), 'it is not used up at full health');
+  hurt(1);
+  assert.equal(player.left, SEGMENTS - 1);
+  assert.ok(player.heal());
+  assert.equal(player.left, SEGMENTS, 'never more than full');
+  hurt(4);
+  assert.ok(player.effect(false).critical);
+  assert.ok(player.heal());
+  assert.deepEqual([player.left, player.effect(false).critical], [1 + KIT, 0]);
+  hurt(9);
+  assert.ok(player.left === 0 && !player.heal(), 'it is too late');
 });

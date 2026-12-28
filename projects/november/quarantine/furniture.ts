@@ -2,7 +2,7 @@
 // What was left behind in the ward, where it stands, and how people get past it. Every piece stands
 // against a wall and counts as solid all the way back to it, so there is one free side to walk round
 // and no pocket to get stuck in. In a room that is the wall at the back.
-import { END, HALL, placeOf, ROOM, spaces, WALL, type Rect } from './ward.ts';
+import { doors, END, HALL, halfOf, placeOf, ROOM, spaces, WALL, type Rect } from './ward.ts';
 
 interface Spot {
   x: number;
@@ -46,6 +46,8 @@ export interface Piece extends Spot {
   y?: number;
 }
 const RIGHT = Math.PI / 2;
+/** A bed that somebody has thrown on its side, half across the corridor. `overturn` finds a place for it. */
+export const barrier: Piece = { kind: 'bedOver', x: 1.3, z: 0.43, turn: 0 };
 /** In the corridor, from the one end to the other. */
 const lined: Piece[] = [
   { kind: 'trolley', x: -1.94, z: -20.6, turn: 0.12 },
@@ -121,6 +123,7 @@ const on = (one: Piece, kind: string, y: number, x: number, z: number, turn: num
 const standing: Piece[] = [...lined, ...stored];
 export const lockers = standing.filter(({ kind }) => kind === 'locker');
 export const pieces: Piece[] = [
+  barrier,
   ...standing.filter(({ kind }) => kind !== 'locker'),
   ...standing.filter(({ kind }) => kind === 'trolley').slice(1).map((one) => on(one, 'shock', 0.955, 0, 0, 0)),
 ];
@@ -141,6 +144,8 @@ export interface Block extends Rect {
   /** Which room it is in, or -1 for the corridor. */
   place: number;
   right: boolean;
+  /** Only if it can be somewhere else in the next game. */
+  piece?: Piece;
 }
 /** Everything that people have to walk round. */
 export const blocks: Block[] = [];
@@ -164,6 +169,42 @@ for (const one of blocks) {
   if (!room) continue;
   if (one.z0 - room.z0 < GAP) one.z0 = room.z0 - 1;
   if (room.z1 - one.z1 < GAP) one.z1 = room.z1 + 1;
+}
+
+/** How far the fallen bed stays from where the game begins, and from what stands on the other side. */
+const AWAY = 1.9,
+  ACROSS = 0.9,
+  /** Where the corridor is empty enough for it. */
+  EMPTY = [-13.4, -8, 0.4, 14.4];
+/**
+ * Throw the bed somewhere else in the middle part of the corridor, with one end against either wall.
+ * Two people can still pass it side by side, so a crowd has to close up there.
+ */
+export function overturn(rng: () => number, start: Spot): void {
+  const lying = blocks.findIndex((one) => one.piece === barrier);
+  if (lying >= 0) blocks.splice(lying, 1);
+  const between = (a: Rect, b: Rect) => Math.max(a.z0 - b.z1, b.z0 - a.z1);
+  let near = 0;
+  for (let i = 0; i < 600; i++) {
+    // Every stretch has the same chance, however little room there is.
+    if (i % 60 === 0) near = EMPTY[Math.floor(rng() * EMPTY.length)]!;
+    const right = rng() < 0.5,
+      turn = (rng() < 0.5 ? 0 : Math.PI) + 0.4 * (rng() - 0.5),
+      z = near + 3 * (rng() - 0.5),
+      { x0, x1 } = footprint({ kind: barrier.kind, x: 0, z, turn }),
+      x = right ? WALL - 0.08 - x1 : 0.14 - WALL - x0,
+      area = footprint({ kind: barrier.kind, x, z, turn });
+    if (
+      Math.max(area.z0 - start.z, start.z - area.z1) < AWAY ||
+      (right && doors.some((door) => area.z0 < door + halfOf(door) + 0.35 && area.z1 > door - halfOf(door) - 0.35)) ||
+      blocks.some((one) => one.place < 0 && between(area, one) < (one.right === right ? GAP + 0.1 : ACROSS))
+    )
+      continue;
+    Object.assign(barrier, { x, z, turn });
+    blocks.push({ ...area, place: -1, right, piece: barrier, ...(right ? { x1: WALL } : { x0: -WALL - 0.1 }) });
+    return;
+  }
+  throw new Error('There is no room for the bed in the corridor.');
 }
 
 /** How near the middle of a body comes to a piece. The player keeps a little farther off than the others can go. */

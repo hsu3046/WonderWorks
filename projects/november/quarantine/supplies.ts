@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
-// What can be picked up from the floor: magazines, boxes of shells and the shotgun. A bright rim, a ring of light and a small sign over each one say where it
+// What can be picked up from the floor: magazines, boxes of shells, first-aid kits and the shotgun. A bright rim, a ring of light and a small sign over each one say where it
 // lies, down the whole corridor and behind whoever stands in front of it.
 import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
@@ -15,7 +15,7 @@ const PLACES = 10,
   /** From this near it is picked up. */
   REACH = 0.95;
 
-export type Find = 'magazine' | 'shells' | 'shotgun';
+export type Find = 'magazine' | 'shells' | 'shotgun' | 'kit';
 interface Lying {
   kind: Find;
   from: T.Vector3;
@@ -59,6 +59,17 @@ function shellBox() {
     round(0xd8a04a, 0.0172, 0.018, 0.083, -0.012, 0.13),
   ])!;
 }
+/** A first-aid kit with the sign for it, a white cross on green. */
+function firstAid() {
+  return mergeGeometries([
+    piece(0xe9e7dd, 0.3, 0.1, 0.21, 0, 0.012),
+    piece(0x9aa19d, 0.304, 0.008, 0.214, 0, 0.022),
+    piece(0x2b2f2e, 0.1, 0.014, 0.018, 0, 0.012, 0.118),
+    piece(0x1f9d55, 0.13, 0.006, 0.13, 0, 0.063),
+    piece(0xffffff, 0.09, 0.006, 0.03, 0, 0.067),
+    piece(0xffffff, 0.03, 0.006, 0.09, 0, 0.067),
+  ])!;
+}
 /** The shotgun on its side, as long as it is. */
 function longGun() {
   return mergeGeometries([
@@ -97,9 +108,15 @@ function sign(kind: Find) {
     c.fillStyle = '#17120ad8';
     c.fill();
     c.lineWidth = 7;
-    c.strokeStyle = kind === 'magazine' ? '#ffc46e' : '#ff7a55';
+    const [line, inside] = { magazine: ['#ffc46e', '#ffdca4'], shells: ['#ff7a55', '#ffd0bd'], shotgun: ['#ff7a55', '#ffd0bd'], kit: ['#4fe08c', '#e9fff1'] }[kind] as [string, string];
+    c.strokeStyle = line;
     c.stroke();
-    c.fillStyle = kind === 'magazine' ? '#ffdca4' : '#ffd0bd';
+    c.fillStyle = inside;
+    if (kind === 'kit') {
+      c.fillRect(41, 42, 46, 16);
+      c.fillRect(56, 27, 16, 46);
+      return;
+    }
     if (kind === 'shotgun') {
       c.translate(64, 50);
       c.rotate(-0.42);
@@ -172,6 +189,7 @@ export function supplies(scene: T.Scene) {
       magazine: copies('magazine', magazine()),
       shells: copies('shells', shellBox()),
       shotgun: copies('shotgun', longGun()),
+      kit: copies('kit', firstAid()),
     },
     beams = new T.InstancedMesh(upright, light(shine, 1.7), PLACES),
     pools = new T.InstancedMesh(flat(0.8), light(spot, 1.5), PLACES),
@@ -194,9 +212,12 @@ export function supplies(scene: T.Scene) {
     turn = new T.Quaternion(),
     size = new T.Vector3(),
     angles = new T.Euler(),
-    fade = new T.Color();
-  // Before the first picture, so that its program is the one for coloured copies.
-  rings.setColorAt(0, fade);
+    fade = new T.Color(),
+    /** Turns the amber of the light into the green of first aid. */
+    green = new T.Color(0.12, 2.1, 2.6),
+    amber = new T.Color(1, 1, 1);
+  // Before the first picture, so that their programs are the ones for coloured copies.
+  for (const one of shared) one.setColorAt(0, fade);
   function put(mesh: T.InstancedMesh, i: number, scale: number) {
     mesh.setMatrixAt(i, place.compose(at, turn.setFromEuler(angles), size.setScalar(scale)));
   }
@@ -217,7 +238,8 @@ export function supplies(scene: T.Scene) {
     },
     /** One that lies there from now on, or lands there. */
     lay(to: T.Vector3, from = to, kind: Find = 'magazine') {
-      if (lying.length === PLACES) lying.splice(Math.max(0, lying.findIndex((one) => one.kind === 'magazine')), 1);
+      // Ammunition is what there is enough of.
+      if (lying.length === PLACES) lying.splice(Math.max(0, lying.findIndex((one) => one.kind === 'magazine' || one.kind === 'shells')), 1);
       // Not under a bed, where nobody can get at it.
       stepAround(to, 0.12);
       to.y = 0.04;
@@ -236,7 +258,7 @@ export function supplies(scene: T.Scene) {
     },
     /** Draw them, without any motion of the light if `calm`. Calls `landed` with the place of each one that has just reached the floor. */
     show(dt: number, time: number, camera: T.Camera, calm: boolean, landed: (at: T.Vector3) => void) {
-      const counts: Record<Find, number> = { magazine: 0, shells: 0, shotgun: 0 };
+      const counts: Record<Find, number> = { magazine: 0, shells: 0, shotgun: 0, kit: 0 };
       lying.forEach((one, i) => {
         const { thing, rim: outline, sign: over } = kinds[one.kind],
           n = counts[one.kind]++;
@@ -256,13 +278,16 @@ export function supplies(scene: T.Scene) {
           lit = Math.max(1e-4, up * (0.86 + 0.14 * breath));
         at.copy(one.to).setY(0.02);
         angles.set(0, Math.atan2(camera.position.x - at.x, camera.position.z - at.z), 0);
+        const hue = one.kind === 'kit' ? green : amber;
         put(beams, i, lit);
         put(pools, i, lit);
+        beams.setColorAt(i, hue);
+        pools.setColorAt(i, hue);
         // A ring runs outwards every second and a half and fades on its way.
         const run = (time / 1.5 + one.turn) % 1,
           wave = calm ? 0.4 : run < 0 ? run + 1 : run;
         put(rings, i, Math.max(1e-4, up * (0.25 + 0.85 * wave)));
-        rings.setColorAt(i, fade.setScalar((1 - wave) ** 1.5));
+        rings.setColorAt(i, fade.copy(hue).multiplyScalar((1 - wave) ** 1.5));
         // The sign keeps its size on the screen. Close by it would only be in the way.
         const away = camera.position.distanceTo(at),
           tall = Math.min(0.85, Math.max(0.13, away * 0.046)) * up * T.MathUtils.smoothstep(away, 1.3, 2.4);
@@ -272,7 +297,7 @@ export function supplies(scene: T.Scene) {
       for (const mesh of shared) mesh.count = lying.length;
       for (const kind of Object.keys(kinds) as Find[]) for (const mesh of Object.values(kinds[kind])) mesh.count = counts[kind];
       for (const mesh of all) mesh.instanceMatrix.needsUpdate = true;
-      if (rings.instanceColor) rings.instanceColor.needsUpdate = true;
+      for (const mesh of shared) mesh.instanceColor!.needsUpdate = true;
     },
   };
 }

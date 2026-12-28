@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { firstHit } from './aim.ts';
-import { ARMS, BOX, boxes, harm, pattern, PELLETS, POCKET, READY, shells, shove, TUBE } from './shells.ts';
+import { BOX, harm, pattern, PELLETS, POCKET, READY, shells, shove, spill, TUBE } from './shells.ts';
 
 const dice = (seed) => () => (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296;
 const pass = (gun, seconds, dt = 1 / 60) => {
@@ -68,30 +68,41 @@ test('nobody carries more than the pocket holds, and nothing is lost when it is 
   gun.reset();
   assert.ok(!gun.owned && gun.left === 0);
 });
-test('one shell drops a row at arm’s length, wounds across a room and does little far away', () => {
+/** How many of these people one shell brings down on average, for somebody who does not aim quite well. */
+const felled = (people, sights, runs = 400) => {
   const rng = dice(9),
-    eye = { x: 0, z: 0, angle: 0, pitch: -0.03, height: 1.44 },
-    /** Mean worth for each of three people side by side, this many metres ahead. */
-    row = (away) => {
-      const sum = [0, 0, 0];
-      for (let run = 0; run < 400; run++)
-        for (const [left, up] of pattern(rng, 0)) {
-          const hit = firstHit({ ...eye, angle: left, pitch: eye.pitch + up }, [-1, 0, 1].map((i) => [i + 1, { x: i * 0.95, z: -away, top: 1.78 }]), 24);
-          if (hit) sum[hit.id] += harm(away, false) / 400;
-        }
-      return sum;
-    };
-  const [side, middle] = row(2);
-  assert.ok(middle > 4, `${middle}`);
-  const five = row(4.5);
-  assert.ok(five[1] > 2 && five[0] > 0.6 && five[2] > 0.6, `${five}`);
-  const far = row(14);
-  assert.ok(far[1] < 1.2, `${far}`);
-  assert.ok(side >= 0 && shove(middle) > 0.9 && shove(9) < 1.2);
-  assert.equal(pattern(rng, 1).length, PELLETS);
+    off = (sights ? 0.6 : 1.8) * (Math.PI / 90);
+  let down = 0;
+  for (let run = 0; run < runs; run++) {
+    const worth = people.map(() => 0),
+      angle = (rng() - 0.5) * off,
+      pitch = -0.05 + (rng() - 0.5) * off;
+    for (const [left, up] of pattern(rng, sights)) {
+      const standing = people.map((p, i) => [i, { ...p, top: 1.78 }]).filter(([i, { hp }]) => worth[i] < hp),
+        hit = firstHit({ x: 0, z: 0, height: 1.44, angle: angle + left, pitch: pitch + up }, standing, 24);
+      if (hit) worth[hit.id] += harm(Math.hypot(people[hit.id].x, people[hit.id].z), false);
+    }
+    down += worth.filter((sum, i) => sum >= people[i].hp).length;
+  }
+  return down / runs;
+};
+test('one shell always stops a single one close by, and along the sights also one farther off', () => {
+  for (const hp of [2, 3])
+    for (const z of [-1.5, -3, -5, -6]) assert.ok(felled([{ x: 0, z, hp }], 0) > 0.98, `hip ${hp} at ${z}`);
+  for (const z of [-7, -10]) assert.ok(felled([{ x: 0, z, hp: 3 }], 1) > 0.98, `sights at ${z}`);
+  // The pistol still has the long shots for itself.
+  assert.ok(felled([{ x: 0, z: -14, hp: 2 }], 0) < 0.1);
+  assert.ok(felled([{ x: 0, z: -18, hp: 3 }], 1) < 0.1);
 });
-test('shells come after the shotgun, more of them for the larger crowds, and never without end', () => {
-  assert.equal(boxes(ARMS), 0);
-  assert.equal(boxes(ARMS + 1), 2);
-  for (let wave = ARMS + 1; wave < 60; wave++) assert.ok(boxes(wave + 1) >= boxes(wave) && boxes(wave) <= 4);
+test('it brings down more than two of a crowd as close together as they walk, but not all of them', () => {
+  for (const z of [-3, -4, -5]) {
+    const crowd = [[-0.59, 0], [0.59, 0], [-1.18, 1.02], [0, 1.02], [1.18, 1.02]].map(([x, back]) => ({ x, z: z - back, hp: 2 })),
+      down = felled(crowd, 0);
+    assert.ok(down > 2.3 && down < 4, `${down} at ${z}`);
+  }
+  assert.ok(shove(4) > 0.9 && shove(9) < 1.2);
+  assert.equal(pattern(dice(3), 1).length, PELLETS);
+});
+test('those who fall leave shells behind now and then, and seldom for somebody who has plenty', () => {
+  assert.ok(spill(0) <= 0.2 && spill(0) > spill(8) && spill(8) > spill(TUBE + POCKET) - 1e-9 && spill(99) > 0);
 });

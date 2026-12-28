@@ -7,7 +7,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import wardUrl from './fittings/ward.glb?url';
 import shadeUrl from './fittings/shade.webp?url';
-import { models, pieces, shapes, type Model } from './furniture.ts';
+import { models, pieces, shapes, type Model, type Piece } from './furniture.ts';
 import type { Sight } from './pose';
 
 /** The full shape is drawn up to this far away, and the plain one from a little farther on. */
@@ -146,15 +146,18 @@ export function fittings(scene: T.Scene, { shapes: source, shade }: Kit, cloud: 
   metal.userData.sound = 'metal';
   cloth.userData.sound = 'plaster';
 
+  function homeOf(piece: Piece, home: T.Matrix4) {
+    const { over } = shapes[piece.kind]!;
+    home.compose(
+      new T.Vector3(piece.x, (piece.y ?? 0) + (over?.[2] ?? 0), piece.z),
+      turn.setFromAxisAngle(upright, piece.turn),
+      new T.Vector3(1, 1, 1),
+    );
+    return over ? home.multiply(over[0] === 'x' ? matrix.makeRotationX(over[1]) : matrix.makeRotationZ(over[1])) : home;
+  }
   const set = pieces.map((piece) => {
-    const { model: named, over } = shapes[piece.kind]!,
-      model = named!,
-      home = new T.Matrix4().compose(
-        new T.Vector3(piece.x, (piece.y ?? 0) + (over?.[2] ?? 0), piece.z),
-        turn.setFromAxisAngle(upright, piece.turn),
-        new T.Vector3(1, 1, 1),
-      );
-    if (over) home.multiply(over[0] === 'x' ? matrix.makeRotationX(over[1]) : matrix.makeRotationZ(over[1]));
+    const model = shapes[piece.kind]!.model!,
+      home = homeOf(piece, new T.Matrix4());
     const id = things.addInstance(ids[model].far),
       solid = new T.Mesh(source[model].near, model === 'curtain' ? cloth : metal);
     things.setMatrixAt(id, home);
@@ -172,17 +175,25 @@ export function fittings(scene: T.Scene, { shapes: source, shade }: Kit, cloud: 
   const at: number[] = [],
     uv: number[] = [],
     index: number[] = [],
-    corner = new T.Vector3();
-  for (const { kind, x, z, turn: angle } of pieces) {
-    const { tile, shade: area } = shapes[kind]!;
-    if (!tile || !area) continue;
-    const [x0, x1, z0, z1] = area,
-      first = at.length / 3;
-    for (const [u, v] of [[0, 0], [1, 0], [1, 1], [0, 1]] as const) {
+    corner = new T.Vector3(),
+    corners = [[0, 0], [1, 0], [1, 1], [0, 1]] as const,
+    /** Where the shade of each piece begins. */
+    shaded = new Map<Piece, number>();
+  /** The four corners of its shade on the floor. */
+  function under({ kind, x, z, turn: angle }: Piece): number[] {
+    const [x0, x1, z0, z1] = shapes[kind]!.shade!;
+    return corners.flatMap(([u, v]) => {
       corner.set(u ? x1 : x0, 0, v ? z1 : z0).applyAxisAngle(upright, angle);
-      at.push(x + corner.x, 0.017, z + corner.z);
-      uv.push((tile[0] + u) / 4, 1 - (tile[1] + v) / 3);
-    }
+      return [x + corner.x, 0.017, z + corner.z];
+    });
+  }
+  for (const piece of pieces) {
+    const { tile, shade: area } = shapes[piece.kind]!;
+    if (!tile || !area) continue;
+    const first = at.length / 3;
+    shaded.set(piece, first);
+    at.push(...under(piece));
+    for (const [u, v] of corners) uv.push((tile[0] + u) / 4, 1 - (tile[1] + v) / 3);
     index.push(first, first + 2, first + 1, first, first + 3, first + 2);
   }
   const flat = new T.BufferGeometry();
@@ -229,6 +240,16 @@ export function fittings(scene: T.Scene, { shapes: source, shade }: Kit, cloud: 
           .multiply(one.home);
         things.setMatrixAt(one.id, move);
       }
+    },
+    /** Draw a piece where it is now. */
+    move(piece: Piece) {
+      const one = set.find((other) => other.piece === piece)!,
+        ground = flat.getAttribute('position') as T.BufferAttribute;
+      one.solid.matrixWorld.copy(homeOf(piece, one.home));
+      things.setMatrixAt(one.id, one.home);
+      ground.set(under(piece), shaded.get(piece)! * 3);
+      ground.needsUpdate = true;
+      flat.computeBoundingSphere();
     },
     /** Everything stands still again. */
     settle() {

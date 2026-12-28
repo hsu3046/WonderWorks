@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { inReach, pursue, separateCrowd, turns } from './crowd.ts';
-import { AROUND, blocks, footprint, freeSpot, pieces, shapes, stepAround } from './furniture.ts';
+import { AROUND, barrier, blocks, footprint, freeSpot, overturn, pieces, shapes, stepAround } from './furniture.ts';
 import { doors, END, GATE, halfOf, hidden, keepInside, keepPlayer, placeOf, ROOM, rooms, spaces, WALL, ways, WINDOW_SIDE } from './ward.ts';
 
 const random = (seed) => () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
@@ -142,4 +142,43 @@ test('what lies in a room lies on the free floor, where the player can get at it
       assert.ok(!stepAround({ ...p }, 0.4), JSON.stringify(p));
       assert.ok(!keepPlayer({ ...p }), JSON.stringify(p));
     }
+});
+
+test('the fallen bed lies somewhere else every time, and leaves the doorways and one way past it free', () => {
+  const start = { x: 0, z: -5.6 },
+    seen = { left: 0, right: 0, places: new Set() };
+  for (let seed = 1; seed <= 400; seed++) {
+    const count = blocks.filter(({ piece }) => !piece).length;
+    overturn(random(seed * 7919), start);
+    assert.equal(blocks.length, count + 1);
+    const { x0, x1, z0, z1, right } = blocks.find(({ piece }) => piece === barrier);
+    seen[right ? 'right' : 'left']++;
+    seen.places.add(Math.round(z0 / 2));
+    assert.ok(z0 > start.z + 1.8 || z1 < start.z - 1.8, `beside the player: ${z0}`);
+    if (right) for (const door of doors) assert.ok(z0 > door + halfOf(door) + 0.3 || z1 < door - halfOf(door) - 0.3, `in the doorway ${door}`);
+    // Two abreast for the crowd, and more than enough for the player.
+    const free = right ? x0 - AROUND.others - WINDOW_SIDE.walking : 2.13 - x1 - AROUND.others;
+    assert.ok(free > 1.05 && free < 2.4, `${free}`);
+    for (const other of corridor) if (other.right !== right) assert.ok(other.z0 > z1 + 0.85 || other.z1 < z0 - 0.85);
+  }
+  assert.ok(seen.left > 15 && seen.right > 15 && seen.places.size > 5, JSON.stringify([seen.left, seen.right, seen.places.size]));
+});
+test('a crowd gets past the bed to the player on the other side', () => {
+  for (let seed = 1; seed <= 40; seed++) {
+    const rng = random(seed * 104729);
+    overturn(rng, { x: 0, z: -5.6 });
+    const { z0, z1 } = blocks.find(({ piece }) => piece === barrier);
+    for (const side of [-1, 1]) {
+      const player = stand(-1.2 + 2.4 * rng(), side > 0 ? z1 + 0.4 + 2 * rng() : z0 - 0.4 - 2 * rng()),
+        crowd = Array.from({ length: 6 }, (_, i) => ({ x: -1.4 + 0.6 * i, z: (side > 0 ? z0 : z1) - side * (3 + 1.2 * (i % 3)) }));
+      let touched = false;
+      for (let t = 0; t < 14 && !touched; t += 1 / 20) {
+        const { first, behind } = turns(crowd, player);
+        for (const p of crowd) touched ||= pursue(p, player, 1.3, 0, 1 / 20, behind.get(p)).attacking;
+        separateCrowd(crowd, [player], first);
+        for (const p of crowd) assert.ok(!inside(p, AROUND.others - 0.05), JSON.stringify(p));
+      }
+      assert.ok(touched, `seed ${seed}, side ${side}, player ${JSON.stringify(player)}`);
+    }
+  }
 });
