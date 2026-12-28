@@ -10,14 +10,11 @@ import shadeUrl from './fittings/shade.webp?url';
 import { models, pieces, shapes, type Model, type Piece } from './furniture.ts';
 import type { Sight } from './pose';
 
-/** The full shape is drawn up to this far away, and the plain one from a little farther on. */
-const CLOSE = 7,
-  FAR = 7.8;
 /** How far a shot tilts something, in radians, and whether it hangs from the ceiling. */
 const loose: Partial<Record<string, number>> = { pole: 0.075, monitor: 0.03, chair: 0.03, table: 0.018, trolley: 0.014, shock: 0.05, curtain: 0.05, arm: 0.02 };
 const HUNG = 2.8;
 
-type Kit = { shapes: Record<Model, { near: T.BufferGeometry; far: T.BufferGeometry }>; shade: T.Texture };
+type Kit = { shapes: Record<Model, T.BufferGeometry>; shade: T.Texture };
 
 export async function loadFittings(): Promise<Kit> {
   const [{ scene }, shade] = await Promise.all([
@@ -51,7 +48,7 @@ export async function loadFittings(): Promise<Kit> {
     return out;
   };
   return {
-    shapes: Object.fromEntries(models.map((name) => [name, { near: shape(name + '-near'), far: shape(name + '-far') }])) as Kit['shapes'],
+    shapes: Object.fromEntries(models.map((name) => [name, shape(name)])) as Kit['shapes'],
     shade,
   };
 }
@@ -127,10 +124,12 @@ function aged(cloud: T.Texture): T.MeshStandardMaterial {
 }
 
 export function fittings(scene: T.Scene, { shapes: source, shade }: Kit, cloud: T.Texture) {
-  const drawn = Object.values(source).flatMap(({ near, far }) => [near, far]),
+  // One shape at any distance. A plainer one saves little before thin poles and panels go missing
+  // from it, and then they vanish and come back as the player walks.
+  const drawn = Object.values(source),
     total = (count: (g: T.BufferGeometry) => number) => drawn.reduce((sum, g) => sum + count(g), 0),
     things = new T.BatchedMesh(pieces.length, total((g) => g.getAttribute('position').count), total((g) => g.getIndex()!.count), aged(cloud)),
-    ids = Object.fromEntries(models.map((name) => [name, { near: things.addGeometry(source[name].near), far: things.addGeometry(source[name].far) }])) as Record<Model, { near: number; far: number }>;
+    ids = Object.fromEntries(models.map((name) => [name, things.addGeometry(source[name])])) as Record<Model, number>;
   // The mirror in the floor and the eye look at it from two sides, so the order has no use.
   things.sortObjects = false;
 
@@ -158,11 +157,11 @@ export function fittings(scene: T.Scene, { shapes: source, shade }: Kit, cloud: 
   const set = pieces.map((piece) => {
     const model = shapes[piece.kind]!.model!,
       home = homeOf(piece, new T.Matrix4());
-    const id = things.addInstance(ids[model].far),
-      solid = new T.Mesh(source[model].near, model === 'curtain' ? cloth : metal);
+    const id = things.addInstance(ids[model]),
+      solid = new T.Mesh(source[model], model === 'curtain' ? cloth : metal);
     things.setMatrixAt(id, home);
     solid.matrixWorld.copy(home);
-    return { piece, id, model, home, solid, near: false, swing: 0, speed: 0, way: new T.Vector3() };
+    return { piece, id, model, home, solid, swing: 0, speed: 0, way: new T.Vector3() };
   });
   set.forEach(({ solid }, i) => {
     solid.userData.piece = i;
@@ -217,12 +216,9 @@ export function fittings(scene: T.Scene, { shapes: source, shade }: Kit, cloud: 
       one.way.set(-Math.cos(from.angle), 0, Math.sin(from.angle));
       one.speed += most * 26;
     },
-    /** Draw the near ones in full and let what was hit come to rest. */
-    show(dt: number, camera: T.Camera) {
+    /** Let what was hit come to rest. */
+    show(dt: number) {
       for (const one of set) {
-        const away = Math.hypot(one.piece.x - camera.position.x, one.piece.z - camera.position.z),
-          near = away < (one.near ? FAR : CLOSE);
-        if (near !== one.near) things.setGeometryIdAt(one.id, ids[one.model][(one.near = near) ? 'near' : 'far']);
         if (!one.swing && !one.speed) continue;
         // A stiff spring with little to hold it back.
         for (let left = Math.min(dt, 0.05); left > 0; left -= 1 / 240) {

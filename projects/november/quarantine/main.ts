@@ -1070,7 +1070,7 @@ run(async () => {
         falling.delete(enemy);
       }
       crowd.show();
-      furniture.show(dt, camera);
+      furniture.show(dt);
       flaps.step(dt, passing(), banged);
       magazines.show(dt, clock, camera, reduced.matches, (at) => audio.handle('clatter', Math.hypot(at.x - self.x, at.z - self.z)));
       if (music) follow(music, { running, fighting: audio.fighting, health: health.percent });
