@@ -36,6 +36,12 @@ function changed(): void {
   window.clearTimeout(updateTimer);
   updateTimer = window.setTimeout(() => { try { renderer?.update(state, source); } catch (error) { errorMessage(error); } }, 65);
 }
+/** Set a button's words and its drawing from the icon sheet in index.html. */
+function label(id: string, text: string, name: string): void {
+  const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), use = document.createElementNS(icon.namespaceURI, 'use');
+  icon.setAttribute('class', 'icon'); icon.setAttribute('aria-hidden', 'true'); icon.setAttribute('focusable', 'false');
+  use.setAttribute('href', `#icon-${name}`); icon.append(use); element(id).replaceChildren(icon, text);
+}
 function choices<T extends 'shape' | 'mode'>(id: string, key: T, values: readonly string[]): void {
   const container = element(id);
   values.forEach((value, index) => {
@@ -48,6 +54,7 @@ function swatches(id: string, key: 'foil' | 'paper', values: readonly { name: st
   values.forEach((value, index) => {
     const button = document.createElement('button'); button.className = 'swatch'; button.dataset.value = String(index);
     button.style.setProperty('--swatch', value.gradient ?? value.colour); button.title = value.name; button.setAttribute('aria-label', value.name);
+    if (key === 'foil') button.append(document.createElement('span'));
     button.addEventListener('click', () => { settingRevisions[key]++; state[key] = index; sync(); changed(); }); container.append(button);
   });
 }
@@ -83,7 +90,11 @@ async function acceptPicture(original: File): Promise<void> {
   try {
     const next = await importImage(original); if (request !== generation) return;
     // Commit only the new image; edits made while decoding remain in the latest state.
-    const linkImage = shareImage(next); source = next; artworkRevision++; state.image = linkImage; delete state.template; picture = null; sync();
+    const linkImage = shareImage(next); source = next; artworkRevision++; state.image = linkImage; delete state.template; picture = null;
+    // The covers' foil would paint a dark suit as one flat shape. Unless it was changed, a photo gets a lighter touch.
+    const [cover] = weddingTemplates;
+    if (state.mode === cover.mode && state.amount === cover.amount) { state.mode = 0; state.amount = 16; }
+    sync();
     thumbnail(); changed(); message('Your picture is ready. Turn it toward the light.');
     void keepOriginal(original);
   } catch (error) { if (request === generation) errorMessage(error); }
@@ -117,7 +128,7 @@ for (const template of weddingTemplates) {
       if (settingRevisions.paper === before.paper) state.paper = template.paper;
       if (settingRevisions.amount === before.amount) state.amount = template.amount;
       if (settingRevisions.shape === before.shape) state.shape = 0;
-      if (settingRevisions.mode === before.mode) state.mode = 0;
+      if (settingRevisions.mode === before.mode) state.mode = template.mode;
       if (settingRevisions.border === before.border) state.border = false;
       thumbnail(); sync(); changed(); renderer?.setOpen(false);
       message(`${template.name} is ready. Your letter stays inside.`);
@@ -142,7 +153,8 @@ element<HTMLInputElement>('target-colour').addEventListener('input', event => { 
 element('surprise').addEventListener('click', () => {
   settingRevisions.foil++; settingRevisions.paper++; settingRevisions.mode++; settingRevisions.amount++;
   state.foil = Math.floor(Math.random() * foils.length); state.paper = Math.floor(Math.random() * 5);
-  state.mode = Math.floor(Math.random() * 2); state.amount = 25 + Math.floor(Math.random() * 40); sync(); changed();
+  // Enough foil to shine, while the picture and its words still show between it.
+  state.mode = Math.floor(Math.random() * 2); state.amount = (state.mode ? 42 : 12) + Math.floor(Math.random() * 20); sync(); changed();
 });
 function updateLetter(): void {
   draft.save(); state.letter = letter.value; state.sender = sender.value; element('letter-count').textContent = `${state.letter.length} / 600`;
@@ -180,7 +192,7 @@ shareButton.addEventListener('click', () => {
 });
 element('close-dialog').addEventListener('click', () => dialog.close());
 element('copy-link').addEventListener('click', async () => {
-  try { await navigator.clipboard.writeText(element<HTMLInputElement>('share-url').value); element('copy-link').textContent = 'Copied. Send a little joy. ✓'; }
+  try { await navigator.clipboard.writeText(element<HTMLInputElement>('share-url').value); label('copy-link', 'Copied. Send a little joy.', 'check'); }
   catch { element<HTMLInputElement>('share-url').select(); element('share-note').textContent = 'Copy was blocked. Select the link above and copy it manually.'; }
 });
 saveButton.addEventListener('click', async () => {
@@ -200,37 +212,41 @@ async function init(): Promise<void> {
   // Somebody else's card must not replace the one being made in this browser.
   if (received) draft.stop();
   const kept = received ? null : draft.load();
-  if (received || kept) {
-    const request = ++generation;
-    const beforeArtwork = artworkRevision;
-    try {
-      const restored = kept?.card ?? decodeCard(location.hash.slice(6));
-      // Apply settings synchronously, before image decoding lets the user edit them.
-      state = restored; picture = kept?.picture ?? null; sync();
-      if (kept) message('Welcome back. Your card is just as you left it.');
-      else {
-        document.body.classList.add('recipient');
-        message(restored.sender ? `A little card from ${restored.sender}. Tap to look inside.` : 'Someone made this for you. Tap to look inside.');
-      }
-      let next: HTMLCanvasElement;
-      const original = picture ? await draft.keptPicture(picture).catch(() => null) : null;
-      if (original) next = await importImage(new File([original], 'picture', { type: original.type }));
-      else if (restored.image) {
-        const image = await loadImage(restored.image); next = canvas(image.naturalWidth, image.naturalHeight); context(next).drawImage(image, 0, 0);
-      } else if (restored.template) {
-        const template = weddingTemplates.find(item => item.id === restored.template)!;
-        next = await templateArtwork(template.file);
-      } else next = sampleArtwork(restored.sample);
-      // Only a successful replacement supersedes restored artwork; failed requests keep it.
-      if (beforeArtwork === artworkRevision) source = next;
-    } catch (error) { if (request === generation) errorMessage(error); }
+  const request = ++generation, beforeArtwork = artworkRevision, blank = state;
+  // Both pictures are large, so they load side by side. A failure is reported where the photo is used.
+  const photo = loadImage(templateUrl('korean-wedding-portrait.webp')); photo.catch(() => undefined);
+  try {
+    const card = kept?.card ?? (received ? decodeCard(location.hash.slice(6)) : blank);
+    // Apply settings synchronously, before image decoding lets the user edit them.
+    state = card; picture = kept?.picture ?? null; sync();
+    if (kept) message('Welcome back. Your card is just as you left it.');
+    else if (received) {
+      document.body.classList.add('recipient');
+      message(card.sender ? `A little card from ${card.sender}. Tap to look inside.` : 'Someone made this for you. Tap to look inside.');
+    }
+    let next: HTMLCanvasElement;
+    const original = picture ? await draft.keptPicture(picture).catch(() => null) : null;
+    if (original) next = await importImage(new File([original], 'picture', { type: original.type }));
+    else if (card.image) {
+      const image = await loadImage(card.image); next = canvas(image.naturalWidth, image.naturalHeight); context(next).drawImage(image, 0, 0);
+    } else if (card.template) {
+      const template = weddingTemplates.find(item => item.id === card.template)!;
+      element<HTMLImageElement>('thumbnail').src = previewUrl(template.file);
+      next = await templateArtwork(template.file);
+    } else next = sampleArtwork(card.sample);
+    // Only a successful replacement supersedes restored artwork; failed requests keep it.
+    if (beforeArtwork === artworkRevision) source = next;
+  } catch (error) {
+    // A new card without its cover falls back to the drawn sample, and its settings must say so.
+    if (state === blank && beforeArtwork === artworkRevision) delete state.template;
+    if (request === generation) errorMessage(error);
   }
   sync(); thumbnail();
   try {
-    const weddingPhoto = await loadImage(templateUrl('korean-wedding-portrait.webp'));
+    const weddingPhoto = await photo;
     renderer = new CardRenderer(stage, next => {
       opened = next; stage.setAttribute('aria-pressed', String(next));
-      element('toggle-card').textContent = next ? 'Close your card ↙' : 'Open your card ↗';
+      if (next) label('toggle-card', 'Close your card', 'card-closed'); else label('toggle-card', 'Open your card', 'card-open');
       document.querySelector('.stage-footer p')!.textContent = `Drag to turn it around · Tap to ${next ? 'close' : 'open'}`;
     }, text => { message(text, true); saveButton.disabled = true; }, weddingPhoto);
     renderer.update(state, source); element('loading').hidden = true;

@@ -27,6 +27,8 @@ With reduced motion on, the camera stays still, the ice cream does not sway, sce
 
 The swirl is one strand. While the lever is down, the nozzle keeps adding rings of ice cream to it. [pile.ts](src/pile.ts) lets each ring fall, finds the height of what lies below and settles there, so the flow and the place of the cone become the shape. When you let go, the strand thins and winds up into the peak. When the weight ends up on one side, the whole cone leans.
 
+The ice cream is soft. Inside a cone or cup the first lap follows the wall and spreads until it touches, wherever you hold the container. Laps that rest on each other run together at the seam, and their undersides sag a little.
+
 Every ring is also written into a small distance field, a 3D grid that stores how far each point is from the surface. A jar held near the cone is drawn over the middle of the ice cream. Toppings roll down its slope and stick, sauce follows its grooves, and a bite subtracts a sphere from it.
 
 | File | Part |

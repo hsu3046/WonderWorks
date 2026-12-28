@@ -2,7 +2,7 @@
 import {BufferGeometry, Color, DynamicDrawUsage, Float32BufferAttribute, InstancedMesh, Matrix4, Mesh, MeshPhysicalMaterial, SphereGeometry, Vector3} from 'three';
 import {upright} from './deform.ts';
 import type {Point} from './field.ts';
-import {LAID_TALL, LAID_WIDE, MAX, STRIDE, type Pile} from './pile.ts';
+import {LAID_TALL, LAID_WIDE, MAX, STRIDE, fill, type Pile} from './pile.ts';
 import {SIDES, type Strand} from './strand.ts';
 
 type Run = {x: number; y: number; z: number; volume: number; width: number; color: readonly [number, number, number]; age: number; still: number};
@@ -64,14 +64,14 @@ export class Sauce {
 
   /** The same outline as the vertex shader, for rings that have landed. */
   private prepare(limit: number): void {
-    const {rings, count, field} = this.pile, {skin, hidden} = this, end = Math.min(count, this.ready + limit);
+    const {rings, count, field, wall} = this.pile, {skin, hidden} = this, end = Math.min(count, this.ready + limit);
     const star = this.strand.uniforms.uStar.value as {x: number; y: number; z: number};
     const T = new Vector3(), side = new Vector3(), N = new Vector3();
     for (let i = this.ready; i < end; i++) {
       const o = i * STRIDE, a = Math.max(0, i - 1) * STRIDE, b = Math.min(count - 1, i + 1) * STRIDE;
       T.set(rings[b] - rings[a], rings[b + 1] - rings[a + 1], rings[b + 2] - rings[a + 2]);
       if (T.lengthSq() < 1e-10) T.set(0, 1, 0); else T.normalize();
-      const heading = rings[o + 4], laid = rings[o + 5], roll = rings[o + 6], length = rings[o + 7], r0 = rings[o + 3];
+      const heading = rings[o + 4], laid = rings[o + 5], roll = rings[o + 6], length = rings[o + 7], r0 = rings[o + 3], far = Math.hypot(rings[o], rings[o + 2]);
       side.set(-Math.sin(heading), 0, Math.cos(heading));
       N.crossVectors(side, T);
       if (N.lengthSq() < 1e-8) N.set(-Math.cos(heading), 0, -Math.sin(heading)); else N.normalize();
@@ -80,7 +80,8 @@ export class Sauce {
         const m = (j + .5) / SIDES * Math.PI * 2, angle = m - heading - Math.PI / 2 + roll;
         const r = r0 * (1 - star.y * (1 - Math.pow(.5 + .5 * Math.cos(m * star.x), star.z))) * (1 + .022 * Math.sin(length * 3.1 + m * 2) + .016 * Math.sin(length * 6.7 - m * 3 + 1.3));
         const u = Math.cos(angle) * r * (1 + (LAID_WIDE - 1) * laid), v = Math.sin(angle) * r * (1 + (LAID_TALL - 1) * laid), k = (i * SIDES + j) * 3;
-        skin[k] = rings[o] + side.x * u + N.x * v; skin[k + 1] = rings[o + 1] + side.y * u + N.y * v; skin[k + 2] = rings[o + 2] + side.z * u + N.z * v;
+        const y = rings[o + 1] + side.y * u + N.y * v, wider = 1 + (fill(wall, far, y, r0) - 1) * laid;
+        skin[k] = (rings[o] + side.x * u + N.x * v) * wider; skin[k + 1] = y; skin[k + 2] = (rings[o + 2] + side.z * u + N.z * v) * wider;
         hidden[i * SIDES + j] = r0 < .02 || field.at(skin[k], skin[k + 1], skin[k + 2], field.ice) < -.55 ? 1 : 0;
       }
     }

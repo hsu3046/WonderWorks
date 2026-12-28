@@ -52,6 +52,10 @@ export function localizePanel(work, guide, lang) {
     if (suffix && translations.has(suffix[1])) return translations.get(suffix[1])+suffix[2];
     const step=token.match(/^(\d+ \/ \d+ · )(.+)$/);
     if (step && translations.has(step[2])) return step[1]+translations.get(step[2]);
+    if(work==='soft-serve'){
+      const keys=token.match(/^(.+): press 1 to (\d+)$/);
+      if(keys)return (translations.get(keys[1])??keys[1])+(to===1?': 1~'+keys[2]+' 키로 고르기':'：1〜'+keys[2]+'キーで選ぶ');
+    }
     if(work==='skyline'){
       const count=token.match(/^(\d+)곳 함께 보기$/);
       if(count)return to===2?count[1]+'か所を並べる':'Show '+count[1]+' together';

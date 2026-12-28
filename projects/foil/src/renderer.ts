@@ -1,9 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 import * as THREE from 'three';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { canvas, context } from './artwork';
+import { backMark, canvas, context, ontoPaper } from './artwork';
 import { foilMask, foils, papers } from './state';
 import type { CardState } from './state';
+import { flowersOf } from './templates';
+import { metalLight, panorama, rainbowLight, wave } from './studio';
+import { guide, hand, moved, rest, settled, swung, turned, turnRate, unwound } from './turn';
+import type { Motion, Pose } from './turn';
 
 export class CardRenderer {
   private renderer: THREE.WebGLRenderer;
@@ -16,24 +19,31 @@ export class CardRenderer {
   private ink: THREE.MeshStandardMaterial;
   private letter: THREE.MeshStandardMaterial;
   private back: THREE.MeshStandardMaterial;
-  private foil: THREE.MeshPhysicalMaterial;
+  private foil: THREE.MeshStandardMaterial;
   private portrait: THREE.MeshPhysicalMaterial;
   private photoMount = new THREE.MeshStandardMaterial({ color: '#fffaf0', roughness: .92 });
   private portraitAspect: number;
   private foldMaterial = new THREE.MeshBasicMaterial({ color: 0x6d634f, transparent: true, opacity: .09 });
   private paperNoise: THREE.CanvasTexture;
-  private environment: THREE.WebGLRenderTarget;
+  private foilWave: THREE.CanvasTexture;
+  private studio: THREE.WebGLRenderTarget;
+  private rainbow: THREE.WebGLRenderTarget;
   private observer: ResizeObserver;
   private width = 2.7;
   private height = 3.6;
   private opened = false;
   private opening = 0;
+  private openingSpeed = 0;
   private frame = 0;
   private lastTime = 0;
   private disposed = false;
-  private target = new THREE.Quaternion();
+  private motion: Motion = { pose: { yaw: 0, lean: 0 }, speed: { yaw: 0, lean: 0 } };
+  /** Where the card is being taken, and by what; null while it coasts. */
+  private goal: Pose | null = rest;
+  private pull = guide;
   private raycaster = new THREE.Raycaster();
-  private pointer: { id: number; x: number; y: number; startX: number; startY: number; moved: boolean; time: number } | null = null;
+  private pointer: { id: number; x: number; y: number; startX: number; startY: number; moved: boolean; time: number;
+    onCard: boolean; rate: number } | null = null;
   private gestures = new Set<number>();
   private abort = new AbortController();
   private shadow: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
@@ -43,17 +53,32 @@ export class CardRenderer {
     this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: false });
     this.renderer.setClearColor(0xffffff, 0);
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
-    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    // Neutral keeps paper and photo in their own colours; a film curve greys the paper.
+    this.renderer.toneMapping = THREE.NeutralToneMapping;
     this.renderer.toneMappingExposure = 1;
     this.host.append(this.renderer.domElement);
-    const pmrem = new THREE.PMREMGenerator(this.renderer), room = new RoomEnvironment();
-    this.environment = pmrem.fromScene(room, .025); this.scene.environment = this.environment.texture;
-    this.scene.environmentIntensity = .3;
-    room.dispose(); pmrem.dispose();
-    this.scene.environmentRotation.set(.15, .45, .2);
-    this.scene.add(new THREE.HemisphereLight(0xffffff, 0xd5cbb4, .75));
-    const key = new THREE.DirectionalLight(0xfff5df, 1.5); key.position.set(-3, 5, 6); this.scene.add(key);
-    const fill = new THREE.DirectionalLight(0xe4ebff, .3); fill.position.set(4, -1, 3); this.scene.add(fill);
+    const pmrem = new THREE.PMREMGenerator(this.renderer);
+    [this.studio, this.rainbow] = [metalLight, rainbowLight].map(light => {
+      const width = 256, height = 128, data = new Uint16Array(width * height * 4);
+      panorama(width, height, light, (index, colour) => {
+        for (let c = 0; c < 4; c++) data[index * 4 + c] = THREE.DataUtils.toHalfFloat(colour[c] ?? 1);
+      });
+      const map = new THREE.DataTexture(data, width, height, THREE.RGBAFormat, THREE.HalfFloatType, THREE.EquirectangularReflectionMapping,
+        THREE.RepeatWrapping, THREE.ClampToEdgeWrapping, THREE.LinearFilter, THREE.LinearFilter);
+      map.needsUpdate = true;
+      const target = pmrem.fromEquirectangular(map); map.dispose(); return target;
+    }) as [THREE.WebGLRenderTarget, THREE.WebGLRenderTarget];
+    pmrem.dispose();
+    this.scene.environment = this.studio.texture; this.scene.environmentIntensity = .3;
+    this.scene.add(new THREE.HemisphereLight(0xffffff, 0xf6f6f4, 2.3));
+    const key = new THREE.DirectionalLight(0xffffff, 1.3); key.position.set(-3, 5, 6); this.scene.add(key);
+    const fill = new THREE.DirectionalLight(0xe4ebff, .35); fill.position.set(4, -1, 3); this.scene.add(fill);
+    const swell = canvas(256, 256), sw = context(swell), relief = sw.createImageData(256, 256);
+    for (let i = 0; i < relief.data.length; i += 4) {
+      relief.data[i] = relief.data[i + 1] = relief.data[i + 2] = wave(i / 4 % 256, Math.floor(i / 1024), 256); relief.data[i + 3] = 255;
+    }
+    sw.putImageData(relief, 0, 0);
+    this.foilWave = new THREE.CanvasTexture(swell); this.foilWave.wrapS = this.foilWave.wrapT = THREE.RepeatWrapping;
     const noise = canvas(256, 256), nc = context(noise), pixels = nc.createImageData(256, 256);
     let seed = 173;
     for (let i = 0; i < pixels.data.length; i += 4) {
@@ -74,19 +99,20 @@ export class CardRenderer {
     // A smooth dielectric coating catches the studio lights like glossy photo paper.
     // Keep the photograph non-metallic and its underlying ink softly lit.
     this.portrait = new THREE.MeshPhysicalMaterial({
-      map: portraitTexture, metalness: 0, roughness: .55,
+      // The grey makes room for the gleam of the coating, so the print keeps its own tones.
+      map: portraitTexture, color: new THREE.Color().setScalar(.8), metalness: 0, roughness: .55,
       clearcoat: .65, clearcoatRoughness: .13,
-      envMap: this.environment.texture, envMapIntensity: .3,
+      envMap: this.studio.texture, envMapIntensity: .7,
       bumpMap: this.paperNoise, bumpScale: .0004,
     });
-    this.foil = new THREE.MeshPhysicalMaterial({ color: foils[0].colour, metalness: 1, roughness: .24, envMap: this.environment.texture,
-      envMapIntensity: 1.8, clearcoat: .35, clearcoatRoughness: .2, bumpMap: this.paperNoise, bumpScale: .007,
+    this.foil = new THREE.MeshStandardMaterial({ color: foils[0].colour, metalness: 1, roughness: .22, envMap: this.studio.texture,
+      bumpMap: this.foilWave, bumpScale: .2,
       transparent: true, alphaTest: .035, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
     const shade = canvas(256, 256), sc = context(shade), gradient = sc.createRadialGradient(128, 128, 12, 128, 128, 128);
     gradient.addColorStop(0, '#3e392650'); gradient.addColorStop(.55, '#3e392620'); gradient.addColorStop(1, '#3e392600');
     sc.fillStyle = gradient; sc.fillRect(0, 0, 256, 256);
     const shadeTexture = new THREE.CanvasTexture(shade);
-    this.shadow = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: shadeTexture, transparent: true, depthWrite: false, opacity: .43 }));
+    this.shadow = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: shadeTexture, transparent: true, depthWrite: false, opacity: .8 }));
     this.shadow.position.set(.06, -.2, -.35); this.scene.add(this.shadow);
     this.root.add(this.book); this.scene.add(this.root); this.reset();
     this.observer = new ResizeObserver(() => { this.cancel(); this.resize(); }); this.observer.observe(host);
@@ -124,19 +150,17 @@ export class CardRenderer {
     c.fillStyle = '#ffffff'; c.fillRect(0, 0, w, h);
     const scale = Math.max(w / source.width, h / source.height);
     c.imageSmoothingQuality='high';
-    c.drawImage(source, (w - source.width * scale) / 2, (h - source.height * scale) / 2, source.width * scale, source.height * scale);
+    const left = (w - source.width * scale) / 2, top = (h - source.height * scale) / 2, across = source.width * scale;
+    c.drawImage(source, left, top, across, source.height * scale);
     const pixels = c.getImageData(0, 0, w, h), mask = canvas(w, h), mc = context(mask), maskPixels = mc.createImageData(w, h);
     maskPixels.data.set(foilMask(pixels.data, w, h, state)); mc.putImageData(maskPixels, 0, 0);
     const paper = new THREE.Color(papers[state.paper]!.colour);
     const rgb = papers[state.paper]!.colour.match(/\w\w/g)!.map(v => parseInt(v, 16));
-    for (let i = 0; i < pixels.data.length; i += 4) {
-      const white = Math.max(0, (Math.min(pixels.data[i]!, pixels.data[i + 1]!, pixels.data[i + 2]!) / 255 - .7) / .3);
-      for (let channel = 0; channel < 3; channel++) pixels.data[i + channel] = pixels.data[i + channel]! * (1 - white) + rgb[channel]! * white;
-    }
+    ontoPaper(pixels.data, w, rgb, flowersOf(state.template).map(([x, y, radius]) => [left + x * across, top + y * across, radius * across] as const));
     c.putImageData(pixels, 0, 0);
     this.replaceMap(this.ink, 'map', art, true); this.replaceMap(this.foil, 'alphaMap', mask, false);
     this.stock.color.copy(paper); this.foil.color.set(foils[state.foil]!.colour);
-    this.foil.iridescence = state.foil === 5 ? 1 : 0; this.foil.iridescenceIOR = 1.45; this.foil.iridescenceThicknessRange = [180, 420]; this.foil.needsUpdate = true;
+    this.foil.envMap = (foils[state.foil]!.name === 'Holographic' ? this.rainbow : this.studio).texture;
     this.updateLetter(state);
     this.updateBack(state);
     // Changing foil, ink or paper does not invalidate an existing hinge.
@@ -168,28 +192,13 @@ export class CardRenderer {
   }
 
   private updateBack(state: CardState): void {
-    const surface = canvas(Math.round(1000 * this.width / this.height), 1000), c = context(surface);
-    c.fillStyle = papers[state.paper]!.colour; c.fillRect(0, 0, surface.width, surface.height);
-    const tint = state.paper === 5 ? '#c5b895' : '#8b896e';
-    c.save(); c.translate(surface.width / 2, 420); c.strokeStyle = tint; c.fillStyle = tint;
-    c.lineWidth = 1.6;
-    for (const side of [-1, 1]) {
-      c.save(); c.scale(side, 1);
-      c.beginPath(); c.moveTo(0, 52); c.bezierCurveTo(40, 18, 51, -22, 42, -69); c.stroke();
-      for (let i = 0; i < 5; i++) {
-        const y = 27 - i * 19, x = 21 + i * 5;
-        c.save(); c.translate(x, y); c.rotate(i % 2 ? -.55 : .7);
-        c.beginPath(); c.ellipse(0, -11, 4.5, 14, 0, 0, Math.PI * 2); c.globalAlpha = .65; c.fill(); c.restore();
-      }
-      c.restore();
-    }
-    c.beginPath(); c.arc(0, -13, 12, 0, Math.PI * 2); c.stroke();
-    c.beginPath(); c.arc(10, -13, 12, 0, Math.PI * 2); c.stroke();
-    c.restore(); c.textAlign = 'center'; c.fillStyle = tint;
-    c.font = 'italic 29px Georgia, serif'; c.fillText('With love, always.', surface.width / 2, 534);
-    c.globalAlpha = .65; c.font = '13px Georgia, serif';
-    c.fillText('A  L I T T L E  W O N D E R', surface.width / 2, 574);
-    c.font = '11px Georgia, serif'; c.fillText('AIB Inc. · www.aib.vote', surface.width / 2, 922);
+    // Fine lines and small type need more pixels than the letter does.
+    const width = 1000 * this.width / this.height, detail = 1.5;
+    const surface = canvas(Math.round(width * detail), 1000 * detail), c = context(surface);
+    c.fillStyle = papers[state.paper]!.colour; c.fillRect(0, 0, surface.width, surface.height); c.scale(detail, detail);
+    c.fillStyle = c.strokeStyle = state.paper === 5 ? '#c5b895' : '#8b896e';
+    backMark(c, width / 2, 432);
+    c.textAlign = 'center'; c.font = '11px Georgia, serif'; c.fillText('AIB Inc. · www.aib.vote', width / 2, 922);
     this.replaceMap(this.back, 'map', surface, true);
   }
 
@@ -230,7 +239,8 @@ export class CardRenderer {
     texture.anisotropy = this.renderer.capabilities.getMaxAnisotropy(); material[key] = texture; material.needsUpdate = true;
   }
   setOpen(opened: boolean): void { this.opened = opened; this.onToggle(opened); this.invalidate(); }
-  reset(): void { this.target.setFromEuler(new THREE.Euler(.035, -.12, -.022)); this.invalidate(); }
+  reset(): void { this.motion = { ...this.motion, pose: unwound(this.motion.pose, rest) }; this.guideTo(rest); }
+  private guideTo(goal: Pose): void { this.goal = goal; this.pull = guide; this.invalidate(); }
   private resize(): void {
     const { width, height } = this.host.getBoundingClientRect(); if (!width || !height || this.disposed) return;
     const canvas = this.renderer.domElement, ratio = Math.min(devicePixelRatio, 2);
@@ -243,9 +253,15 @@ export class CardRenderer {
   private draw = (time: number): void => {
     this.frame = 0; if (document.hidden || this.disposed) return;
     const dt = Math.min(.05, (time - (this.lastTime || time - 16)) / 1000); this.lastTime = time;
-    const factor = this.reduced.matches ? 1 : 1 - Math.exp(-dt * 10);
-    this.opening += ((this.opened ? 1 : 0) - this.opening) * factor;
-    this.root.quaternion.slerp(this.target, factor);
+    if (this.reduced.matches) {
+      this.opening = Number(this.opened); this.openingSpeed = 0;
+      this.motion = { pose: this.goal ?? this.motion.pose, speed: { yaw: 0, lean: 0 } };
+    } else {
+      const cover = swung({ open: this.opening, speed: this.openingSpeed }, Number(this.opened), dt);
+      this.opening = cover.open; this.openingSpeed = cover.speed;
+      this.motion = moved(this.motion, this.goal, this.pull, dt);
+    }
+    this.root.rotation.set(this.motion.pose.lean, this.motion.pose.yaw, 0);
     this.cover.rotation.y = -this.opening * Math.PI * .955;
     this.book.position.x = -this.width / 2 * (1 - this.opening);
     const visibleWidth = this.width * (1 + this.opening * .95);
@@ -256,43 +272,56 @@ export class CardRenderer {
     const shadowDepth = Math.hypot(this.width * 1.5, this.height / 2, .06) + .1;
     const shadowProjection = (distance + shadowDepth) / (distance + .35);
     this.shadow.position.set(.06 * shadowProjection, -.2 * shadowProjection, -shadowDepth);
-    this.shadow.scale.set(visibleWidth * 1.65 * shadowProjection, this.height * 1.5 * shadowProjection, 1);
+    // A card seen from the side blocks less light, so its shadow narrows with it.
+    const facing = Math.abs(Math.cos(this.motion.pose.yaw));
+    this.shadow.scale.set(visibleWidth * (.35 + 1.3 * facing) * shadowProjection, this.height * 1.5 * shadowProjection, 1);
     this.renderer.render(this.scene, this.camera);
-    if (Math.abs(this.opening - Number(this.opened)) > .0001 || this.root.quaternion.angleTo(this.target) > .0001) this.invalidate();
+    if (this.opening !== Number(this.opened) || !settled(this.motion, this.goal)) this.invalidate();
+    // The next move starts its own clock instead of counting the time spent at rest.
+    else this.lastTime = 0;
   };
+  /** Width of the card, or of the open spread, in CSS pixels when it faces you. */
+  private cardWidth(): number {
+    const visible = 2 * this.camera.position.z * Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
+    return this.width * (1 + this.opening * .95) * this.host.clientHeight / visible;
+  }
   private hit(event: PointerEvent): boolean {
     const rect = this.host.getBoundingClientRect();
     this.raycaster.setFromCamera(new THREE.Vector2((event.clientX - rect.left) / rect.width * 2 - 1, 1 - (event.clientY - rect.top) / rect.height * 2), this.camera);
     return this.raycaster.intersectObject(this.book, true).length > 0;
   }
   private down = (event: PointerEvent): void => {
-    if (event.button !== 0 || !this.hit(event)) return;
+    if (event.button !== 0) return;
     // Track only captured pointers: their release arrives even outside the stage.
     this.host.setPointerCapture(event.pointerId);
     this.gestures.add(event.pointerId);
     if (this.gestures.size > 1) { this.pointer = null; return; }
-    this.target.copy(this.root.quaternion);
-    this.pointer = { id: event.pointerId, x: event.clientX, y: event.clientY, startX: event.clientX, startY: event.clientY, moved: false, time: performance.now() };
+    // Catch the card where it is now, even while it is still turning.
+    this.goal = this.motion.pose; this.pull = hand; this.invalidate();
+    this.pointer = { id: event.pointerId, x: event.clientX, y: event.clientY, startX: event.clientX, startY: event.clientY, moved: false, time: performance.now(),
+      onCard: this.hit(event), rate: turnRate(this.cardWidth()) };
   };
   private move = (event: PointerEvent): void => {
     const p = this.pointer; if (!p || p.id !== event.pointerId) return;
     const totalX = event.clientX - p.startX, totalY = event.clientY - p.startY;
     if (!p.moved) {
-      if (Math.hypot(totalX, totalY) < 6) return;
+      const travel = Math.hypot(totalX, totalY);
+      if (travel < 6) return;
       if (event.pointerType === 'touch' && Math.abs(totalY) > Math.abs(totalX)) { this.pointer = null; return; }
-      p.moved = true;
+      // Leave out the 6 px it took to tell a drag from a tap, so the card sets off without a jump.
+      p.moved = true; p.x = p.startX + totalX * 6 / travel; p.y = p.startY + totalY * 6 / travel;
     }
-    const dx = event.clientX - p.x, dy = event.clientY - p.y, distance = Math.hypot(dx, dy);
-    if (distance) {
-      const axis = new THREE.Vector3(dy, dx, 0).normalize();
-      this.target.premultiply(new THREE.Quaternion().setFromAxisAngle(axis, distance * .006)).normalize(); this.invalidate();
-    }
+    const dx = event.clientX - p.x, dy = event.clientY - p.y;
+    if (!dx && !dy) return;
+    this.goal = turned(this.goal ?? this.motion.pose, dx * p.rate, dy * p.rate); this.invalidate();
     p.x = event.clientX; p.y = event.clientY;
   };
   private up = (event: PointerEvent): void => {
     const p = this.pointer; this.gestures.delete(event.pointerId);
     if (p?.id === event.pointerId) {
-      if (!p.moved && performance.now() - p.time < 500 && Math.hypot(event.clientX - p.startX, event.clientY - p.startY) < 6) this.setOpen(!this.opened);
+      // Let go, the card runs on at the speed it really has.
+      if (p.moved) { if (!this.reduced.matches) this.goal = null; this.invalidate(); }
+      else if (p.onCard && performance.now() - p.time < 500 && Math.hypot(event.clientX - p.startX, event.clientY - p.startY) < 6) this.setOpen(!this.opened);
       this.pointer = null;
     }
     if (this.host.hasPointerCapture(event.pointerId)) this.host.releasePointerCapture(event.pointerId);
@@ -304,7 +333,7 @@ export class CardRenderer {
     else if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)) {
       event.preventDefault(); const horizontal = event.key === 'ArrowLeft' || event.key === 'ArrowRight';
       const sign = event.key === 'ArrowLeft' || event.key === 'ArrowUp' ? -1 : 1;
-      this.target.premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(horizontal ? 0 : 1, horizontal ? 1 : 0, 0), .15 * sign)).normalize(); this.invalidate();
+      this.guideTo(turned(this.goal ?? this.motion.pose, horizontal ? .15 * sign : 0, horizontal ? 0 : .15 * sign));
     }
   };
   private visibility = (): void => { this.cancel(); if (document.hidden) { cancelAnimationFrame(this.frame); this.frame = 0; } else { this.lastTime = 0; this.invalidate(); } };
@@ -318,6 +347,6 @@ export class CardRenderer {
     this.disposed = true; this.abort.abort(); this.observer.disconnect(); cancelAnimationFrame(this.frame); this.cancel();
     this.scene.traverse(object => { if (object instanceof THREE.Mesh) object.geometry.dispose(); });
     for (const material of [this.stock, this.ink, this.letter, this.back, this.foil, this.portrait, this.photoMount]) { material.map?.dispose(); material.alphaMap?.dispose(); material.dispose(); }
-    this.shadow.material.map?.dispose(); this.shadow.material.dispose(); this.foldMaterial.dispose(); this.paperNoise.dispose(); this.environment.dispose(); this.renderer.dispose(); this.renderer.domElement.remove();
+    this.shadow.material.map?.dispose(); this.shadow.material.dispose(); this.foldMaterial.dispose(); this.paperNoise.dispose(); this.foilWave.dispose(); this.studio.dispose(); this.rainbow.dispose(); this.renderer.dispose(); this.renderer.domElement.remove();
   }
 }

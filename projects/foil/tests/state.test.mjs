@@ -3,13 +3,15 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { defaultState, validateDraft, validateState, encodeCard, decodeCard, foilMask } from '../src/state.ts';
 
+// A card with a picture of its own has no template.
+const { template: _, ...plain } = defaultState();
 test('shared card preserves Unicode, literal replacement tokens, settings and image', () => {
-  const state = { ...defaultState(), letter: '반짝이는 하루 🌸\n$& <script>hello</script>', sender: 'AIB', foil: 5, image: 'data:image/jpeg;base64,YWJj' };
+  const state = { ...plain, letter: '반짝이는 하루 🌸\n$& <script>hello</script>', sender: 'AIB', foil: 5, image: 'data:image/jpeg;base64,YWJj' };
   assert.deepEqual(decodeCard(encodeCard(state)), state);
 });
 test('untrusted link content rejects script images, oversized content and invalid indexes', () => {
   for (const value of [{ image: 'data:image/svg+xml,<script/>' }, { letter: 'x'.repeat(601) }, { foil: -1 }, { shape: 9 }, { amount: Infinity }, { sample: .5 }, { target: 'red' }, { border: 'true' }, { version: 2 }]) {
-    assert.throws(() => validateState({ ...defaultState(), ...value }));
+    assert.throws(() => validateState({ ...plain, ...value }));
   }
 });
 test('malformed and oversized links fail safely', () => {

@@ -175,7 +175,10 @@ body[data-ww-work=foil] #ww-guide .swatches {
 body[data-ww-work=foil] #ww-guide .swatches .swatch {
   width:min(100%,32px);height:auto;aspect-ratio:1;padding:0;min-width:0;box-sizing:border-box;
 }
-body[data-ww-work=foil] #ww-guide .foil-swatches .swatch::before {font-size:clamp(22px,6vw,31px);line-height:1}
+body[data-ww-work=foil] #ww-guide .foil-swatches .swatch span::before {--size:clamp(20px,6vw,26px);width:var(--size);height:var(--size)}
+/* Leave the heading's row to "Surprise me", and air below it where it wraps. */
+body[data-ww-work=foil] #ww-guide .section-title h2 {margin-right:0}
+body[data-ww-work=foil] #ww-guide #surprise {margin-bottom:9px}
 body[data-ww-work=foil] #ww-guide .swatches .swatch[aria-pressed=true]::after {display:none}
 body[data-ww-work=foil] #ww-guide .swatches .swatch[aria-pressed=true] {box-shadow:0 0 0 2px #f7f5ef,0 0 0 3px #4e5147}
 body[data-ww-work=chroma] #ww-guide.ww-wide .swatch {flex:0 1 34px;aspect-ratio:1;height:auto}

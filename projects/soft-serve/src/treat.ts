@@ -57,9 +57,9 @@ export class Treat {
     this.body = buildContainer(id);
     this.turn.add(this.body);
     this.pile.field.base = floorOf(this.container);
-    // Radius inside the wall at the rim, and how much it narrows for each centimeter down.
-    const {outside, height, rim} = this.container;
-    (this.strand.uniforms.uWall.value as Vector2).set(rim - .23, (outside(height) - outside(height - 2)) / 2);
+    const {wall} = this.container;
+    this.pile.wall = wall;
+    (this.strand.uniforms.uWall.value as Vector2).set(wall.radius, wall.narrow);
   }
 
   /** The ice cream glows from inside on the side that faces the light. */

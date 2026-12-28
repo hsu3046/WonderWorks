@@ -1,15 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
-import { isWeddingTemplateId } from './templates.ts';
+import { isWeddingTemplateId, weddingTemplates } from './templates.ts';
 import type { WeddingTemplateId } from './templates.ts';
 export const shapes = ['Original', 'Portrait', 'Square', 'Landscape'] as const;
 export const modes = ['Details', 'Shadows', 'A colour'] as const;
 export const foils = [
-  { name: 'Gold', colour: '#d8af5b', gradient: 'linear-gradient(135deg,#6f501e,#e9d398 32%,#fff8dc 42%,#ae8435 61%,#eed69a)' },
+  { name: 'Gold', colour: '#deab56', gradient: 'linear-gradient(135deg,#6f501e,#e9d398 32%,#fff8dc 42%,#ae8435 61%,#eed69a)' },
   { name: 'Silver', colour: '#d6dbe0', gradient: 'linear-gradient(135deg,#707982,#f8fbff 38%,#92999e 61%,#e5e7e9)' },
   { name: 'Rose gold', colour: '#e4ab9b', gradient: 'linear-gradient(135deg,#8c554f,#f9ddd0 38%,#b77c70 61%,#ebc4b4)' },
   { name: 'Copper', colour: '#c58958', gradient: 'linear-gradient(135deg,#703e28,#efbd91 38%,#98562e 61%,#ecc494)' },
   { name: 'Berry', colour: '#cc7c9b', gradient: 'linear-gradient(135deg,#704053,#f4c7dc 38%,#a65173 61%,#efb5d3)' },
-  { name: 'Holographic', colour: '#e8ede0', gradient: 'linear-gradient(135deg,#e8a1d6,#a9d6f4 27%,#c7e8b2 45%,#f8daa1 67%,#cfb0ed)' },
+  { name: 'Holographic', colour: '#eceef0', gradient: 'linear-gradient(135deg,#e8a1d6,#a9d6f4 27%,#c7e8b2 45%,#f8daa1 67%,#cfb0ed)' },
 ] as const;
 export const papers = [
   { name: 'Ivory', colour: '#f7f5e9' }, { name: 'Cream', colour: '#eae0c6' },
@@ -22,8 +22,10 @@ export interface CardState {
   sample: number; image: string | null;
   template?: WeddingTemplateId;
 }
+/** A new card starts as the first wedding template. */
 export function defaultState(): CardState {
-  return { version: 1, shape: 0, mode: 0, foil: 0, paper: 0, amount: 38, gloss: 65, border: false,
+  const { id: template, foil, paper, mode, amount } = weddingTemplates[0];
+  return { version: 1, template, shape: 0, mode, foil, paper, amount, gloss: 65, border: false,
     target: '#bb6f70', letter: 'A little reminder,\n\nthe world is lovelier\nwith you in it.', sender: '', sample: 0, image: null };
 }
 export function validateState(value: unknown): CardState {
