@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { inReach, pursue, separateCrowd, turns } from './crowd.ts';
-import { AROUND, barrier, blocks, footprint, freeSpot, overturn, pieces, shapes, stepAround } from './furniture.ts';
+import { AROUND, barrier, blocks, footprint, freeSpot, nookOf, overturn, pieces, shapes, stepAround } from './furniture.ts';
 import { doors, END, GATE, halfOf, hidden, keepInside, keepPlayer, placeOf, ROOM, rooms, spaces, WALL, ways, WINDOW_SIDE } from './ward.ts';
 
 const random = (seed) => () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
@@ -130,6 +130,39 @@ test('a crowd reaches the player in any room without a jam in the doorway', () =
     times.push(seconds);
   }
   assert.ok(Math.max(...times) < 14, `${Math.max(...times).toFixed(1)} s in run ${times.indexOf(Math.max(...times))}`);
+});
+
+test('nobody is safe between two beds', () => {
+  const rng = random(91);
+  let nooks = 0;
+  for (const [i, room] of spaces.entries()) {
+    const own = blocks.filter(({ place }) => place === i).sort((a, b) => a.z0 - b.z0);
+    for (const [k, { z1 }] of own.slice(0, -1).entries()) {
+      const z = (z1 + own[k + 1].z0) / 2;
+      if (own[k + 1].z0 - z1 > 1.6) continue;
+      nooks++;
+      assert.ok(nookOf(stand(6.8, z)), `${z}`);
+      for (let run = 0; run < 40; run++) {
+        const player = stand(5.8 + 1.4 * rng(), z + 0.3 * (rng() - 0.5));
+        let crowd = Array.from({ length: 2 + (run % 5) }, () => ({ x: -1.2 + 2.6 * rng(), z: room.doors[0] - 3 + 6 * rng(), speed: 1 + 0.4 * rng(), lane: -1.4 + 3 * rng(), held: 0 })),
+          idle = 0;
+        // Everybody who has got hold of the player for a moment is shot, and the next one has to come in.
+        for (let t = 0; t < 60 && crowd.length; t += 1 / 30) {
+          const { first, behind } = turns(crowd, player);
+          for (const p of crowd) pursue(p, player, p.speed, p.lane, 1 / 30, behind.get(p));
+          separateCrowd(crowd, [player], first);
+          for (const p of crowd) if (inReach(p, player)) p.held += 1 / 30;
+          const waiting = crowd.some((p) => Math.hypot(p.x - player.x, p.z - player.z) < 2.4) && !crowd.some((p) => inReach(p, player));
+          idle = waiting ? idle + 1 / 30 : 0;
+          assert.ok(idle < 5, `nobody comes in at ${player.x.toFixed(2)}, ${player.z.toFixed(2)}, run ${run}`);
+          crowd = crowd.filter(({ held }) => held < 0.5);
+        }
+        assert.equal(crowd.length, 0);
+      }
+    }
+  }
+  assert.ok(nooks > 3, `${nooks} narrow places`);
+  assert.equal(nookOf({ x: 0, z: -5.6 }), undefined);
 });
 
 test('what lies in a room lies on the free floor, where the player can get at it', () => {

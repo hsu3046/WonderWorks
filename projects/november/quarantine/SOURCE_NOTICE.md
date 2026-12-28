@@ -33,7 +33,7 @@ The bed, wheelchair, drip stand, emergency trolley, bedside table, patient monit
 
 `bed_hospital_standard_a01`, `wheelChair_c01`, `IV_pole_a03`, `trolley_emergency_a01`, `table_bedside_b01`, `monitor_patient_a01`, `light_surgical_ceiling_arm_b01`, `defibrillator_a01`, `screen_hospital_b01`.
 
-Changes by AIB Inc.: our own scripts merged the parts, took out all pictures and moving parts, repainted the things in plain colours, replaced two thin poles, cut one side out of the curtain, made the wheelchair larger, reduced everything to a close and a distant shape and worked out the shade in the corners and on the floor. `fittings.ts` adds dust, rust and stains in the browser. The adapted files stay under CC BY 4.0. NVIDIA and codepawl have not endorsed this work.
+Changes by AIB Inc.: our own scripts merged the parts, took out all pictures and moving parts, repainted the things in plain colours, replaced two thin poles, cut one side out of the curtain, made the wheelchair larger, reduced everything to a lighter shape and worked out the shade in the corners and on the floor. `fittings.ts` adds dust, rust and stains in the browser. The adapted files stay under CC BY 4.0. NVIDIA and codepawl have not endorsed this work.
 
 ## The surfaces of the building (`finishes/*.webp`)
 

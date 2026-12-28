@@ -20,7 +20,9 @@ export const BACK = 0.27,
 export const REACH = 0.3,
   EACH = 0.5,
   /** When a shell clicks in. */
-  CLICK = 0.34;
+  CLICK = 0.34,
+  /** The hand goes back to the fore-end after the last one. */
+  BACKHAND = 0.14;
 
 export type Action = 'back' | 'forth' | 'insert';
 
@@ -33,7 +35,12 @@ export function shells() {
     age = 9,
     /** Seconds since the hand went for the first shell, or -1. */
     filling = -1,
-    last = false;
+    /** When the next shell clicks in and, once that is known, when the hand is back. Both count like `filling`. */
+    next = 0,
+    ends = 0,
+    last = false,
+    /** It hangs on the shoulder. A pump that was cut short goes on when it is back in the hands. */
+    away = false;
   return {
     /** The player has found it. */
     get owned() {
@@ -60,11 +67,16 @@ export function shells() {
     get ready() {
       return age >= READY;
     },
+    /** Seconds until it can fire. */
+    get wait() {
+      return Math.max(0, READY - age);
+    },
     reset() {
       owned = false;
       loaded = spare = 0;
       age = 9;
       filling = -1;
+      away = false;
     },
     /** Pick it up from the floor, full. */
     find() {
@@ -78,6 +90,8 @@ export function shells() {
       if (!loaded || age < READY) return false;
       if (filling >= 0) {
         last = true;
+        // The hand has only just let go of a shell and has not reached for the next one.
+        if (!ends && next > REACH + CLICK && filling < next - EACH + BACKHAND) ends = next - EACH + BACKHAND;
         return false;
       }
       loaded--;
@@ -87,33 +101,39 @@ export function shells() {
     /** Begin to fill the tube, if that brings anything. */
     change(): boolean {
       if (filling >= 0 || !spare || loaded === TUBE || age < READY) return false;
-      filling = 0;
+      filling = ends = 0;
+      next = REACH + CLICK;
       last = false;
       return true;
     },
     /** Put it away in the middle of something. */
     stop() {
       filling = -1;
-      age = Math.max(age, READY);
+      away = true;
+    },
+    /** Take it in the hands again. */
+    draw() {
+      away = false;
     },
     /** What happens to it in the next `seconds`. */
     step(seconds: number): Action[] {
       const moments: Action[] = [],
         before = age;
+      if (away) return moments;
       age += seconds;
       if (before < BACK && age >= BACK) moments.push('back');
       if (before < FORTH && age >= FORTH) moments.push('forth');
       if (filling < 0) return moments;
-      const from = filling;
       filling += seconds;
-      const turn = Math.max(0, Math.floor((filling - REACH) / EACH));
-      if (filling >= REACH + turn * EACH + CLICK && from < REACH + turn * EACH + CLICK && spare && loaded < TUBE) {
+      // However long the picture takes, every shell counts once and the end is never missed.
+      while (!ends && filling >= next) {
         loaded++;
         spare--;
         moments.push('insert');
-        if (last || !spare || loaded === TUBE) last = true;
+        if (last || !spare || loaded === TUBE) ends = next + BACKHAND;
+        next += EACH;
       }
-      if (last && filling >= REACH + turn * EACH + CLICK + 0.14) filling = -1;
+      if (ends && filling >= ends) filling = -1;
       return moments;
     },
     /** Put a box from the floor into the pocket, if there is room for it. */

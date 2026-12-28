@@ -138,7 +138,9 @@ export function footprint({ kind, x, z, turn }: Piece): Rect {
   return { x0: Math.min(...xs), x1: Math.max(...xs), z0: Math.min(...zs), z1: Math.max(...zs) };
 }
 /** Two pieces with less than this between them count as one. In a narrower gap nobody could reach the player. */
-const GAP = 0.9;
+const GAP = 0.9,
+  /** Two people side by side need more than this. */
+  NARROW = 1.75;
 /** Something to walk round. It reaches back to its wall, on the `right` or on the left. */
 export interface Block extends Rect {
   /** Which room it is in, or -1 for the corridor. */
@@ -205,6 +207,23 @@ export function overturn(rng: () => number, start: Spot): void {
     return;
   }
   throw new Error('There is no room for the bed in the corridor.');
+}
+
+/** The mouth of the narrow space between two pieces, if somebody stands in one that lets in a single person at a time. */
+export function nookOf(p: Spot): Spot | undefined {
+  const place = placeOf(p);
+  for (const right of [true, false]) {
+    let before: Block | undefined, after: Block | undefined;
+    for (const one of blocks) {
+      if (one.place !== place || one.right !== right) continue;
+      if (one.z1 <= p.z && (!before || one.z1 > before.z1)) before = one;
+      if (one.z0 >= p.z && (!after || one.z0 < after.z0)) after = one;
+    }
+    if (!before || !after || after.z0 - before.z1 > NARROW) continue;
+    const x = right ? Math.max(before.x0, after.x0) : Math.min(before.x1, after.x1);
+    if (right ? p.x > x : p.x < x) return { x, z: (before.z1 + after.z0) / 2 };
+  }
+  return undefined;
 }
 
 /** How near the middle of a body comes to a piece. The player keeps a little farther off than the others can go. */

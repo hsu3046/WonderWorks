@@ -560,7 +560,7 @@ run(async () => {
   function pause() {
     if (!running || document.querySelector('dialog[open]')) return;
     keys.release();
-    aiming = queued = false;
+    aiming = queued = eager = false;
     stickId = -1;
     moveSide = moveForward = 0;
     hushAll();
@@ -606,10 +606,7 @@ run(async () => {
     press: (button) => {
       if (!running) return;
       if (button === 2) aiming = true;
-      if (button !== 0) return;
-      // A click that comes a moment too early still counts.
-      if (cooldown > 0) queued = cooldown < 0.14;
-      else shoot();
+      if (button === 0) pull();
     },
     release: (button) => {
       if (button === 2) aiming = false;
@@ -706,7 +703,7 @@ run(async () => {
       if (id === stickId) {
         stickId = -1;
         moveSide = moveForward = 0;
-      } else if (lookTravel < 6) shoot();
+      } else if (lookTravel < 6) pull();
     },
   });
   let moveSide = 0,
@@ -729,6 +726,12 @@ run(async () => {
     /** Seconds without a single round anywhere. */
     without = 0;
   const state = () => `Wave ${wave} · ${rules.title} · ${score} pts`;
+  /** A click or a tap that comes a moment too early still counts. */
+  function pull() {
+    if (!running) return;
+    if (cooldown > 0) queued = cooldown < 0.14;
+    else shoot();
+  }
   function shoot() {
     if (!running || cooldown > 0 || wanted !== weapon || lowered > 0.3) return;
     const long = weapon === 'shotgun';
@@ -737,7 +740,7 @@ run(async () => {
       tube.fire();
       return;
     }
-    if (!long && gun.changing) return;
+    if (long ? !tube.ready : gun.changing) return;
     cooldown = long ? READY + 0.01 : 0.21;
     lastShot = clock;
     queued = eager = false;
@@ -787,8 +790,10 @@ run(async () => {
     lowered = Math.min(1, lowered + step / 0.15);
     if (lowered < 1) return;
     armed().stop();
-    cooldown = 0;
     weapon = wanted;
+    if (weapon === 'shotgun') tube.draw();
+    // It still has to be pumped if that was cut short.
+    cooldown = weapon === 'shotgun' && !tube.ready ? tube.wait + 0.01 : 0;
   }
   const heard: Record<Moment, () => void> = {
     out: () => audio.handle('out'),
@@ -977,10 +982,12 @@ run(async () => {
         step = running ? dt : 0;
       optics.uniforms.clock!.value = clock;
       clock += dt;
-      if (cooldown > 0 && (cooldown = Math.max(0, cooldown - dt)) === 0 && queued) shoot();
       if (marker > 0 && (marker -= dt) <= 0) delete cross.dataset.hit;
       dust.tick(dt);
+      // First the weapon, then the shot that waits for it.
+      const waited = cooldown;
       if (step) supply(step);
+      if (cooldown > 0 && cooldown === waited && (cooldown = Math.max(0, cooldown - dt)) === 0 && queued) shoot();
       // The pistol leaves the eye for a new magazine and comes back after it.
       const sighted = aiming && !armed().changing && wanted === weapon;
       raised = clamp(raised + (sighted ? dt : -dt) / 0.17, 0, 1);
@@ -1080,7 +1087,7 @@ run(async () => {
       if (beginButton.textContent !== action) beginButton.textContent = action;
       if (cross.hidden !== !running) cross.hidden = halt.hidden = !running;
       if (manual.hidden !== !!wave) manual.hidden = !!wave;
-      counted.show(armed(), weapon, weapon === 'shotgun' ? TUBE : MAGAZINE, tube.owned, running, clock);
+      counted.show(armed(), weapon, weapon === 'shotgun' ? TUBE : MAGAZINE, tube.owned, (weapon === 'shotgun' ? gun : tube).left, running, clock);
       showHealth(health.left, running);
       setReadout(running ? state() : '');
     },

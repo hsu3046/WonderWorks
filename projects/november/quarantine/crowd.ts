@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
-import { AROUND, detour, stepAround } from './furniture.ts';
+import { AROUND, detour, nookOf, stepAround } from './furniture.ts';
 import { doorwayOf, keepInside, placeOf, route, visible } from './ward.ts';
 
 export interface Position {
@@ -18,25 +18,34 @@ export function inReach(p: Position, player: Position, distance = Math.hypot(p.x
 
 /**
  * Who goes through a doorway next, and who makes room for whom. It takes one at a time, so whoever is
- * nearest to it goes first. Without this, two at its sides would hold each other up.
+ * nearest to it goes first. Without this, two at its sides would hold each other up. The same goes for
+ * the space between two beds that the player has backed into.
  */
 export function turns(bodies: readonly Position[], player: Position) {
-  const at = new Map<number, Position>(),
+  type Waiting = { p: Position; door: number | 'nook'; away: number; close: boolean };
+  const at = new Map<Waiting['door'], Waiting>(),
     behind = new Map<Position, Position>(),
-    near = (p: Position, door: number) => Math.hypot(p.x - 2.6, p.z - door);
-  const queue = bodies.flatMap((p) => {
+    nook = nookOf(player),
+    here = placeOf(player);
+  const queue = bodies.flatMap((p): Waiting[] => {
     const door = doorwayOf(p, player);
-    return door === undefined ? [] : [{ p, door }];
+    if (door !== undefined) {
+      const away = Math.hypot(p.x - 2.6, p.z - door);
+      return [{ p, door, away, close: away < 1.9 }];
+    }
+    if (!nook || placeOf(p) !== here) return [];
+    // Whoever is in there already stays the first.
+    return [{ p, door: 'nook', away: Math.hypot(p.x - player.x, p.z - player.z), close: Math.hypot(p.x - nook.x, p.z - nook.z) < 1.9 }];
   });
-  for (const { p, door } of queue) {
-    const other = at.get(door);
-    if (!other || near(p, door) < near(other, door)) at.set(door, p);
+  for (const one of queue) {
+    const other = at.get(one.door);
+    if (!other || one.away < other.away) at.set(one.door, one);
   }
-  for (const { p, door } of queue) {
-    const one = at.get(door)!;
-    if (one !== p && near(p, door) < 1.9 && Math.hypot(p.x - one.x, p.z - one.z) < spacing + 0.25) behind.set(p, one);
+  for (const { p, door, close } of queue) {
+    const { p: one } = at.get(door)!;
+    if (one !== p && close && Math.hypot(p.x - one.x, p.z - one.z) < spacing + 0.25) behind.set(p, one);
   }
-  return { first: new Set(at.values()), behind };
+  return { first: new Set([...at.values()].map(({ p }) => p)), behind };
 }
 
 /** Find the way through the doorways, fan out across the corridor and close the last few metres on the player. */

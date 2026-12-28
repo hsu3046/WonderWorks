@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { firstHit } from './aim.ts';
-import { BOX, harm, pattern, PELLETS, POCKET, READY, shells, shove, spill, TUBE } from './shells.ts';
+import { BACK, BACKHAND, BOX, CLICK, EACH, FORTH, harm, pattern, PELLETS, POCKET, REACH, READY, shells, shove, spill, TUBE } from './shells.ts';
 
 const dice = (seed) => () => (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296;
 const pass = (gun, seconds, dt = 1 / 60) => {
@@ -50,6 +50,66 @@ test('shells go in one by one, and a pull on the trigger ends that after the one
     assert.equal(pass(gun, 0.8, dt).filter((one) => one === 'insert').length, 1);
     assert.ok(!gun.changing && gun.fire());
   }
+});
+test('filling the tube ends on time at any frame rate', () => {
+  const rng = dice(4);
+  for (const rate of [144, 60, 50, 48, 45, 40, 30, 24, 20, 15, 8])
+    for (let run = 0; run < 60; run++) {
+      // Pictures come late now and then, and nobody presses R in time with them.
+      const late = run % 3 ? 0 : 0.08,
+        frame = () => (rng() < late ? 2 : 1) / rate,
+        gun = shells(),
+        want = 1 + (run % TUBE);
+      gun.find();
+      for (let i = 0; i < want; i++) {
+        gun.fire();
+        pass(gun, 1);
+      }
+      gun.take();
+      gun.take();
+      gun.change();
+      const eager = run % 2 && want > 1 && want < TUBE,
+        most = REACH + (want - 1) * EACH + CLICK + BACKHAND;
+      let time = rng() / rate,
+        clicks = 0;
+      gun.step(time);
+      if (eager) assert.ok(!gun.fire());
+      for (; gun.changing && time < 9; ) {
+        const dt = frame();
+        time += dt;
+        clicks += gun.step(dt).filter((one) => one === 'insert').length;
+      }
+      assert.equal(clicks, eager ? 1 : want, `${rate} pictures a second, run ${run}`);
+      assert.ok(time < (eager ? REACH + CLICK + BACKHAND : most) + 2.1 / rate, `${time.toFixed(2)} s at ${rate}, run ${run}`);
+      assert.ok(gun.fire());
+    }
+});
+test('a pull right after a shell clicks in does not wait for another one', () => {
+  const gun = shells();
+  gun.find();
+  gun.fire();
+  pass(gun, 1);
+  gun.fire();
+  pass(gun, 1);
+  gun.take();
+  gun.change();
+  gun.step(REACH + CLICK + 0.02);
+  assert.ok(!gun.fire());
+  gun.step(BACKHAND);
+  assert.ok(!gun.changing && gun.loaded === TUBE - 1 && gun.fire());
+});
+test('changing weapons does not save the pump', () => {
+  const gun = shells();
+  gun.find();
+  gun.fire();
+  gun.step(0.1);
+  gun.stop();
+  assert.deepEqual(gun.step(3), []);
+  gun.draw();
+  assert.ok(!gun.ready && !gun.fire() && Math.abs(gun.wait - READY + 0.1) < 1e-9);
+  assert.deepEqual([gun.step(BACK), gun.step(FORTH - BACK)], [['back'], ['forth']]);
+  gun.step(gun.wait + 0.001);
+  assert.ok(gun.fire());
 });
 test('nobody carries more than the pocket holds, and nothing is lost when it is put away', () => {
   const gun = shells();

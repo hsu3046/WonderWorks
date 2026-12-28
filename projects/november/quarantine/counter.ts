@@ -86,7 +86,8 @@ export function roundsCounter(host: Element, change: () => void, swap: () => voi
     clear() {
       until = 0;
     },
-    show(gun: Load, weapon: Weapon, most: number, both: boolean, running: boolean, time: number) {
+    /** `left` is what the weapon that is not in the hands still has. */
+    show(gun: Load, weapon: Weapon, most: number, both: boolean, left: number, running: boolean, time: number) {
       const now = `${weapon} ${gun.loaded}/${gun.spare}`,
         long = weapon === 'shotgun';
       if (other.hidden === (running && both)) other.hidden = !(running && both);
@@ -106,7 +107,10 @@ export function roundsCounter(host: Element, change: () => void, swap: () => voi
       let text = '';
       if (running) {
         if (time < until) text = notice;
-        else if (!gun.left) text = long ? (touch ? 'Out of shells. Tap the weapon to change' : 'Out of shells. 1 for the pistol') : 'Out of rounds. Find a magazine';
+        else if (!gun.left) {
+          const next = !left ? 'Find a magazine' : touch ? 'Tap the weapon to change' : long ? '1 for the pistol' : '2 for the shotgun';
+          text = `Out of ${long ? 'shells' : 'rounds'}. ${next}`;
+        }
         else if (gun.changing) text = 'Reloading';
         else if (gun.spare && gun.loaded <= most * 0.3) text = how;
       }
