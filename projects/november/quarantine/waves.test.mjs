@@ -2,8 +2,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { assault, plan } from './waves.ts';
-import { CLOSE, doors, END, keepInside, visible } from './ward.ts';
-import { pursue, separateCrowd } from './crowd.ts';
+import { CLOSE, END, keepInside, ROOM, visible, ways } from './ward.ts';
+import { pursue, separateCrowd, turns } from './crowd.ts';
 import { wardrobe } from './wardrobe.ts';
 
 const changed = (wave, usual) => ['count', 'speed', 'hits', 'entries'].filter((key) => wave[key] !== usual[key]);
@@ -36,10 +36,10 @@ test('no wave overfills the corridor or outruns the player', () => {
     assert.ok(count <= 18 && speed <= 2.4 && hits <= 6);
   }
 });
-test('the first round keeps its head counts and hit points, with rooms in play from the start', () => {
+test('the first round keeps its head counts and hit points, with passages in play from the start', () => {
   assert.deepEqual([1, 2, 3, 4, 5, 6].map((wave) => plan(wave).count), [4, 7, 4, 4, 4, 8]);
   assert.deepEqual([1, 2, 3, 4, 5, 6].map((wave) => plan(wave).hits), [2, 2, 2, 2, 3, 2]);
-  assert.deepEqual([1, 2, 3, 4, 5, 6].map((wave) => plan(wave).entries), ['mixed', 'mixed', 'rooms', 'mixed', 'mixed', 'both']);
+  assert.deepEqual([1, 2, 3, 4, 5, 6].map((wave) => plan(wave).entries), ['mixed', 'mixed', 'ways', 'mixed', 'mixed', 'both']);
 });
 test('the screen says how many shots a body takes and what a new round brings', () => {
   for (const wave of [7, 13, 19, 25]) {
@@ -51,9 +51,9 @@ test('the screen says how many shots a body takes and what a new round brings', 
 });
 
 const dice = (seed) => () => (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296;
-const start = { x: 0, z: -7.4, angle: 0.045 };
+const start = { x: 0, z: -5.6, angle: 0.045 };
 const entrance = ({ z }) => Math.abs(z) > END ? Math.sign(z) * END :
-  doors.reduce((best, door) => Math.abs(z - door) < Math.abs(z - best) ? door : best);
+  ways.reduce((best, door) => Math.abs(z - door) < Math.abs(z - best) ? door : best);
 
 test('a rush starts together at separate doors, then waits on game time and checks the new player position', () => {
   for (const n of [1, 2, 3, 4, 5, 6, 12, 21, 30, 95]) {
@@ -70,14 +70,15 @@ test('a rush starts together at separate doors, then waits on game time and chec
         }
         assert.ok(group.length >= (i === 0 ? 2 : 1) && group.length <= 4);
         assert.equal(new Set(group.map(entrance)).size, group.length);
-        if (wave.entries === 'rooms') assert.ok(group.every((p) => Math.abs(p.z) < END));
+        if (wave.entries === 'ways') assert.ok(group.every((p) => Math.abs(p.z) < END));
         if (!i && wave.entries === 'both') {
           assert.ok(group.some((p) => p.z < -END) && group.some((p) => p.z > END));
           assert.ok(group.some((p) => Math.abs(p.z) < END));
         }
         for (const p of group) {
           assert.ok(!visible(eye, p) && !keepInside({ ...p }));
-          assert.ok(Math.abs(entrance(p) - eye.z) >= CLOSE && Math.hypot(p.x - eye.x, p.z - eye.z) >= CLOSE);
+          assert.ok(Math.hypot(p.x - eye.x, p.z - eye.z) >= CLOSE);
+          if (Math.abs(p.z) < END) assert.ok(p.x > ROOM && Math.abs(entrance(p) - eye.z) > 3);
           assert.ok(p.speed > 0 && p.speed <= 2.4);
         }
         total += group.length;
@@ -90,7 +91,7 @@ test('a rush starts together at separate doors, then waits on game time and chec
   }
 });
 
-test('the opening varies in size, room and timing while the same seed replays the same rush', () => {
+test('the opening varies in size, passage and timing while the same seed replays the same rush', () => {
   const run = (seed) => {
     const wave = assault(1, dice(seed)), group = wave.enter(0, start);
     assert.ok(group.some((p) => p.z < -END) && group.some((p) => Math.abs(p.z) < END));
@@ -103,7 +104,7 @@ test('the opening varies in size, room and timing while the same seed replays th
   const runs = Array.from({ length: 60 }, (_, n) => run(n));
   assert.deepEqual(run(7), runs[7]);
   assert.equal(new Set(runs.map(({ group }) => group.length)).size, 2);
-  assert.ok(new Set(runs.flatMap(({ group }) => group.map(entrance))).size >= 4);
+  assert.ok(new Set(runs.flatMap(({ group }) => group.map(entrance))).size >= 3);
   assert.ok(new Set(runs.map(({ frames }) => frames)).size > 10);
 });
 
@@ -113,12 +114,14 @@ test('the first wave comes into sight together and closes in from across the cor
     let firstContact = Infinity, spread = 0;
     for (let frame = 0; frame < 15 * 30; frame++) {
       bodies.push(...wave.enter(frame ? 1 / 30 : 0, start));
+      const { first, behind } = turns(bodies, start);
       for (const p of bodies) {
-        if (pursue(p, start, p.speed, p.lane, 1 / 30).attacking) firstContact = Math.min(firstContact, frame / 30);
+        if (pursue(p, start, p.speed, p.lane, 1 / 30, behind.get(p)).attacking) firstContact = Math.min(firstContact, frame / 30);
       }
-      separateCrowd(bodies, [start]);
+      separateCrowd(bodies, [start], first);
       const seen = bodies.filter((p) => visible(start, p));
-      if (frame === 60) assert.ok(seen.length >= 2);
+      // The swing doors are a few steps behind the corridor.
+      if (frame === 120) assert.ok(seen.length >= 2);
       if (frame < 150) spread = Math.max(spread, Math.max(...seen.map(p => p.x)) - Math.min(...seen.map(p => p.x)));
     }
     assert.ok(spread > 1 && firstContact > 4 && firstContact < 14, JSON.stringify({ seed, spread, firstContact }));

@@ -47,9 +47,9 @@ export function handling() {
       speed.fill(0);
       heat = 0;
     },
-    /** One shot. `chance` is from 0 to 1. Returns the radians that the aim does not come back by itself. */
-    shoot(sights: number, chance: number, calm = false): number {
-      const part = calm ? 0.35 : 1,
+    /** One shot, `power` times as strong as that of the pistol. `chance` is from 0 to 1. Returns the radians that the aim does not come back by itself. */
+    shoot(sights: number, chance: number, calm = false, power = 1): number {
+      const part = (calm ? 0.35 : 1) * power,
         push = between(RISE, sights) * DEGREE * RETURN * Math.E * part;
       speed[0]! += push;
       speed[1]! += push * (chance - 0.5) * 0.5;

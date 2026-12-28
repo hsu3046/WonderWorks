@@ -4,7 +4,8 @@ import { mix, smooth, tex } from '../shared/studio';
 import type { Skull } from './aim';
 import { boneCount, dress, rowTexels, type Person } from './cast';
 import { measure, partNames, ragdoll, type Ball, type Block, type Ragdoll, type Wall } from './ragdoll';
-import { END, HALL, ROOM, solid, WINDOW_SIDE } from './ward.ts';
+import { blocks as furniture } from './furniture.ts';
+import { BACK, END, HALL, solid, WINDOW_SIDE } from './ward.ts';
 import { wardrobe } from './wardrobe.ts';
 import type { Arrival } from './waves.ts';
 
@@ -448,12 +449,12 @@ export function infectedCrowd(scene: T.Scene, view: T.PerspectiveCamera, cast: P
       const { x: mx, z: mz } = model.position,
         size = model.scale.x,
         back = Math.abs(mz) > END ? HALL.back : HALL.back + 4;
-      for (const [x, z, d] of [[1, 0, Math.abs(mz) > END ? -HALL.side : WINDOW_SIDE.falling], [-1, 0, -ROOM], [0, 1, -back], [0, -1, -back]] as const)
+      for (const [x, z, d] of [[1, 0, Math.abs(mz) > END ? -HALL.side : WINDOW_SIDE.falling], [-1, 0, -BACK], [0, 1, -back], [0, -1, -back]] as const)
         walls.push({ n: home(new T.Vector3(x, 0, z)), d: (d - x * mx - z * mz) / size });
-      // The pieces of wall that a falling body can reach.
+      // The pieces of wall and the furniture that a falling body can reach.
       const u = home(new T.Vector3(1, 0, 0)),
         v = home(new T.Vector3(0, 0, 1)),
-        blocks: Block[] = solid
+        blocks: Block[] = [...solid, ...furniture]
           .filter(({ x0, x1, z0, z1 }) => mx > x0 - 2.8 && mx < x1 + 2.8 && mz > z0 - 2.8 && mz < z1 + 2.8)
           .map(({ x0, x1, z0, z1 }) => ({ u, v, u0: (x0 - mx) / size, u1: (x1 - mx) / size, v0: (z0 - mz) / size, v1: (z1 - mz) / size }));
       model.updateMatrixWorld(true);
@@ -526,6 +527,8 @@ export function infectedCrowd(scene: T.Scene, view: T.PerspectiveCamera, cast: P
       model,
       /** Shots in the body that are left. */
       hp: 2,
+      /** How far a heavy blow still throws it, in metres. */
+      push: { x: 0, z: 0 },
       /** Metres a second: the usual, and right now. */
       speed,
       stride: speed,

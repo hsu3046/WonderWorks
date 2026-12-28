@@ -1,0 +1,168 @@
+// SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { firstHit } from './aim.ts';
+import { BACK, BACKHAND, BOX, CLICK, EACH, FORTH, harm, pattern, PELLETS, POCKET, REACH, READY, shells, shove, spill, TUBE } from './shells.ts';
+
+const dice = (seed) => () => (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296;
+const pass = (gun, seconds, dt = 1 / 60) => {
+  const heard = [];
+  for (let t = 0; t < seconds; t += dt) heard.push(...gun.step(dt));
+  return heard;
+};
+
+test('it has to be found, comes full, and is pumped after every shot', () => {
+  const gun = shells();
+  assert.ok(!gun.owned && !gun.fire() && !gun.change());
+  assert.ok(gun.find() && !gun.find());
+  assert.deepEqual([gun.loaded, gun.spare], [TUBE, 0]);
+  assert.ok(gun.fire() && !gun.fire());
+  assert.deepEqual(pass(gun, READY), ['back', 'forth']);
+  assert.ok(gun.fire());
+  for (let i = 2; i < TUBE; i++) {
+    pass(gun, READY + 0.02);
+    assert.ok(gun.fire());
+  }
+  pass(gun, 1);
+  assert.ok(!gun.fire() && gun.left === 0);
+});
+test('shells go in one by one, and a pull on the trigger ends that after the one in the hand', () => {
+  for (const dt of [1 / 144, 1 / 60, 1 / 15]) {
+    const gun = shells();
+    gun.find();
+    for (let i = 0; i < TUBE; i++) {
+      gun.fire();
+      pass(gun, 1, dt);
+    }
+    gun.take();
+    gun.take();
+    assert.equal(gun.spare, 2 * BOX);
+    assert.ok(gun.change() && !gun.change());
+    assert.equal(pass(gun, 6, dt).filter((one) => one === 'insert').length, TUBE);
+    assert.deepEqual([gun.loaded, gun.spare, gun.changing], [TUBE, 2 * BOX - TUBE, false]);
+    gun.fire();
+    pass(gun, 1, dt);
+    gun.fire();
+    pass(gun, 1, dt);
+    gun.change();
+    pass(gun, 0.4, dt);
+    assert.ok(!gun.fire(), 'the hand is still at the port');
+    assert.equal(pass(gun, 0.8, dt).filter((one) => one === 'insert').length, 1);
+    assert.ok(!gun.changing && gun.fire());
+  }
+});
+test('filling the tube ends on time at any frame rate', () => {
+  const rng = dice(4);
+  for (const rate of [144, 60, 50, 48, 45, 40, 30, 24, 20, 15, 8])
+    for (let run = 0; run < 60; run++) {
+      // Pictures come late now and then, and nobody presses R in time with them.
+      const late = run % 3 ? 0 : 0.08,
+        frame = () => (rng() < late ? 2 : 1) / rate,
+        gun = shells(),
+        want = 1 + (run % TUBE);
+      gun.find();
+      for (let i = 0; i < want; i++) {
+        gun.fire();
+        pass(gun, 1);
+      }
+      gun.take();
+      gun.take();
+      gun.change();
+      const eager = run % 2 && want > 1 && want < TUBE,
+        most = REACH + (want - 1) * EACH + CLICK + BACKHAND;
+      let time = rng() / rate,
+        clicks = 0;
+      gun.step(time);
+      if (eager) assert.ok(!gun.fire());
+      for (; gun.changing && time < 9; ) {
+        const dt = frame();
+        time += dt;
+        clicks += gun.step(dt).filter((one) => one === 'insert').length;
+      }
+      assert.equal(clicks, eager ? 1 : want, `${rate} pictures a second, run ${run}`);
+      assert.ok(time < (eager ? REACH + CLICK + BACKHAND : most) + 2.1 / rate, `${time.toFixed(2)} s at ${rate}, run ${run}`);
+      assert.ok(gun.fire());
+    }
+});
+test('a pull right after a shell clicks in does not wait for another one', () => {
+  const gun = shells();
+  gun.find();
+  gun.fire();
+  pass(gun, 1);
+  gun.fire();
+  pass(gun, 1);
+  gun.take();
+  gun.change();
+  gun.step(REACH + CLICK + 0.02);
+  assert.ok(!gun.fire());
+  gun.step(BACKHAND);
+  assert.ok(!gun.changing && gun.loaded === TUBE - 1 && gun.fire());
+});
+test('changing weapons does not save the pump', () => {
+  const gun = shells();
+  gun.find();
+  gun.fire();
+  gun.step(0.1);
+  gun.stop();
+  assert.deepEqual(gun.step(3), []);
+  gun.draw();
+  assert.ok(!gun.ready && !gun.fire() && Math.abs(gun.wait - READY + 0.1) < 1e-9);
+  assert.deepEqual([gun.step(BACK), gun.step(FORTH - BACK)], [['back'], ['forth']]);
+  gun.step(gun.wait + 0.001);
+  assert.ok(gun.fire());
+});
+test('nobody carries more than the pocket holds, and nothing is lost when it is put away', () => {
+  const gun = shells();
+  gun.find();
+  let boxes = 0;
+  while (gun.take()) boxes++;
+  assert.equal(gun.spare, POCKET);
+  assert.equal(boxes, Math.ceil(POCKET / BOX));
+  gun.fire();
+  pass(gun, 1);
+  gun.change();
+  pass(gun, 0.35);
+  gun.stop();
+  assert.ok(!gun.changing && gun.ready);
+  assert.equal(gun.left, TUBE + POCKET - 1);
+  gun.reset();
+  assert.ok(!gun.owned && gun.left === 0);
+});
+/** How many of these people one shell brings down on average, for somebody who does not aim quite well. */
+const felled = (people, sights, runs = 400) => {
+  const rng = dice(9),
+    off = (sights ? 0.6 : 1.8) * (Math.PI / 90);
+  let down = 0;
+  for (let run = 0; run < runs; run++) {
+    const worth = people.map(() => 0),
+      angle = (rng() - 0.5) * off,
+      pitch = -0.05 + (rng() - 0.5) * off;
+    for (const [left, up] of pattern(rng, sights)) {
+      const standing = people.map((p, i) => [i, { ...p, top: 1.78 }]).filter(([i, { hp }]) => worth[i] < hp),
+        hit = firstHit({ x: 0, z: 0, height: 1.44, angle: angle + left, pitch: pitch + up }, standing, 24);
+      if (hit) worth[hit.id] += harm(Math.hypot(people[hit.id].x, people[hit.id].z), false);
+    }
+    down += worth.filter((sum, i) => sum >= people[i].hp).length;
+  }
+  return down / runs;
+};
+test('one shell always stops a single one close by, and along the sights also one farther off', () => {
+  for (const hp of [2, 3])
+    for (const z of [-1.5, -3, -5, -6]) assert.ok(felled([{ x: 0, z, hp }], 0) > 0.98, `hip ${hp} at ${z}`);
+  for (const z of [-7, -10]) assert.ok(felled([{ x: 0, z, hp: 3 }], 1) > 0.98, `sights at ${z}`);
+  // The pistol still has the long shots for itself.
+  assert.ok(felled([{ x: 0, z: -14, hp: 2 }], 0) < 0.1);
+  assert.ok(felled([{ x: 0, z: -18, hp: 3 }], 1) < 0.1);
+});
+test('it brings down more than two of a crowd as close together as they walk, but not all of them', () => {
+  for (const z of [-3, -4, -5]) {
+    const crowd = [[-0.59, 0], [0.59, 0], [-1.18, 1.02], [0, 1.02], [1.18, 1.02]].map(([x, back]) => ({ x, z: z - back, hp: 2 })),
+      down = felled(crowd, 0);
+    assert.ok(down > 2.3 && down < 4, `${down} at ${z}`);
+  }
+  assert.ok(shove(4) > 0.9 && shove(9) < 1.2);
+  assert.equal(pattern(dice(3), 1).length, PELLETS);
+});
+test('those who fall leave shells behind now and then, and seldom for somebody who has plenty', () => {
+  assert.ok(spill(0) <= 0.2 && spill(0) > spill(8) && spill(8) > spill(TUBE + POCKET) - 1e-9 && spill(99) > 0);
+});

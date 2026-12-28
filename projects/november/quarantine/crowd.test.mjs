@@ -17,14 +17,14 @@ function check(bodies, players, tolerance) {
 
 test('simultaneous spawns separate even at identical coordinates', () => {
   const bodies = Array.from({ length: 18 }, () => ({ x: 0, z: 19 }));
-  separateCrowd(bodies, [], 64);
+  separateCrowd(bodies, [], undefined, 64);
   check(bodies, [], 0.01);
 });
 
 test('a crowd in front of a doorway or a gate does not squeeze through the wall', () => {
   for (const [x, z] of [[2, 3], [2.8, 2.4], [0.9, 23.6], [0, 24.4]]) {
     const bodies = Array.from({ length: 12 }, (_, i) => ({ x: x + (i % 3) * 0.05, z: z + (i % 4) * 0.05 }));
-    separateCrowd(bodies, [], 64);
+    separateCrowd(bodies, [], undefined, 64);
     for (const p of bodies) assert.equal(keepInside({ ...p }), false, `${p.x} ${p.z}`);
   }
 });

@@ -128,6 +128,10 @@ body:not([data-ww-work]) {
 .reticle::after {
   transform: rotate(90deg);
 }
+/* The shot of the shotgun covers more to the sides than up and down. main.ts sets --rise. */
+.reticle[data-shells]:not([data-hit], [data-sights])::after {
+  inset: calc(50% - 1px) calc(var(--gap) - var(--rise, 0px));
+}
 .reticle[data-hit] {
   --gap: 5px;
   transform: rotate(45deg);
@@ -210,6 +214,17 @@ body:not([data-ww-work]) {
   mask-image: linear-gradient(black 32%, transparent 32% 38%, black 38% calc(100% - 3px), transparent 0 calc(100% - 2px), black 0);
   filter: drop-shadow(0 1px 2px #000a);
 }
+/* A shell is short and wide, with a brass foot. */
+#rounds[data-shells] strong::before {
+  width: 10px;
+  border-radius: 2px;
+  mask-image: linear-gradient(black 66%, transparent 66% 73%, black 73%);
+}
+#rounds[data-shells] b::before {
+  width: 5px;
+  border-radius: 1px;
+  mask-image: linear-gradient(black 64%, transparent 64% 74%, black 74%);
+}
 #rounds b::before {
   width: 4px;
   height: 15px;
@@ -230,6 +245,41 @@ body:not([data-ww-work]) {
 }
 #rounds[data-busy] strong {
   opacity: 0.7;
+}
+/* Both weapons, the one in the hands in white. A press changes them. */
+#swap {
+  position: fixed;
+  z-index: 6;
+  right: calc(max(16px, env(safe-area-inset-right)) + 58px);
+  bottom: calc(max(14px, env(safe-area-inset-bottom)) + 54px + 30px);
+  width: 152px;
+  display: flex;
+  justify-content: space-between;
+  padding: 0;
+  border: 0;
+  background: none;
+  backdrop-filter: none;
+  color: #fff;
+  font: 700 11px/1.4 var(--ww-type, system-ui, sans-serif);
+  text-transform: uppercase;
+  text-shadow: 0 1px 3px #000d, 0 0 16px #000c;
+  cursor: inherit;
+}
+#swap[hidden] {
+  display: none;
+}
+#swap span {
+  opacity: 0.55;
+}
+#swap span[data-on] {
+  opacity: 1;
+}
+#swap kbd {
+  margin-right: 5px;
+  padding: 0 4px;
+  border: 1px solid currentColor;
+  border-radius: 3px;
+  font: inherit;
 }
 /* What to do about them, under the reticle and out of the line of fire. */
 #prompt {
@@ -458,6 +508,16 @@ body:has(dialog[open]) #halt {
   }
   body > .keys {
     width: min(92vw, 300px);
+  }
+  #swap:not([hidden]) {
+    right: max(10px, env(safe-area-inset-right));
+    bottom: calc(max(12px, env(safe-area-inset-bottom)) + 64px + 60px + 30px);
+    min-height: 44px;
+    align-items: center;
+    padding: 0 12px;
+    border: 1px solid #ffffff38;
+    border-radius: 14px;
+    background: #0b0c0dc4;
   }
   #rounds:not([hidden]) {
     font-size: 10px;

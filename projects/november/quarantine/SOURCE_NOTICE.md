@@ -2,7 +2,7 @@
 
 Reference by [BlendiByl on X](https://x.com/BlendiByl/status/2123000842848793034).
 
-The early body-camera film and the released web game informed the local corridor and waves. The author’s [source release](https://git.patch.gg/blendi/quarantine) at `cff0f6d97f61903ac59d8284161ab0faeef808e0` documents separately licensed Megascans, Mixamo and audio files. The local scene builds its own surfaces and movement. The pistol, its flash, the wall writing and bullet marks are generated in Three.js and Canvas. Web Audio plays the [sound effects](#sound-effects) after a player gesture. `foley.ts` computes the corridor echo, material impacts and fallback sounds while the recordings load. This version is single-player.
+The early body-camera film and the released web game informed the local corridor and waves. The author’s [source release](https://git.patch.gg/blendi/quarantine) at `cff0f6d97f61903ac59d8284161ab0faeef808e0` documents separately licensed Megascans, Mixamo and audio files. The local scene builds its own surfaces and movement. The pistol, the shotgun, their flash, the wall writing and bullet marks are generated in Three.js and Canvas. Web Audio plays the [sound effects](#sound-effects) after a player gesture. `foley.ts` computes the corridor echo, material impacts and fallback sounds while the recordings load. This version is single-player.
 
 ## The four infected (`people/*.glb`)
 
@@ -26,6 +26,14 @@ The gloved right hand and its sleeve were made around the pistol of this scene i
 The gloved left hand, which pulls the slide after the last round, was made the same way in the same month: Seedream 5.5 drew it onto our own render of a plain bar that stands for the slide, Tripo HD v3.5 used the front, left and right views, and our own Blender scripts cut the bar out, took away a second thumb and a loose finger tip that the raw mesh had, bent the wrist, made the sleeve longer and reduced the hand to about 6,100 triangles.
 
 The generated output was used under the terms of the paid Higgsfield and Tripo plans. The finished files are © 2026 [AIB Inc.](https://www.aib.vote) and are published with this scene under GNU GPL v3, as far as rights exist in generated material.
+
+## The furniture (`fittings/ward.glb`, `fittings/shade.webp`)
+
+The bed, wheelchair, drip stand, emergency trolley, bedside table, patient monitor, examination lamp, defibrillator and curtain are adapted from the [SimReady assets](https://huggingface.co/datasets/nvidia/simready-assets) © NVIDIA Corporation, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The starting point was the lightest level of detail in the web version by codepawl, [SimReady GLB](https://huggingface.co/datasets/codepawl/simready-glb) at `c8164c030c555b1fac02f4c4eebecb28e028d4d4`, checked on 28 December 2026:
+
+`bed_hospital_standard_a01`, `wheelChair_c01`, `IV_pole_a03`, `trolley_emergency_a01`, `table_bedside_b01`, `monitor_patient_a01`, `light_surgical_ceiling_arm_b01`, `defibrillator_a01`, `screen_hospital_b01`.
+
+Changes by AIB Inc.: our own scripts merged the parts, took out all pictures and moving parts, repainted the things in plain colours, replaced two thin poles, cut one side out of the curtain, made the wheelchair larger, reduced everything to a lighter shape and worked out the shade in the corners and on the floor. `fittings.ts` adds dust, rust and stains in the browser. The adapted files stay under CC BY 4.0. NVIDIA and codepawl have not endorsed this work.
 
 ## The surfaces of the building (`finishes/*.webp`)
 

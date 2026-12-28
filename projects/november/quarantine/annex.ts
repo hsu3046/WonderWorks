@@ -1,73 +1,58 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
-// What lies around the corridor: a room behind every doorway, and a hall behind the wide gate
-// at each end. Nobody walks in there but those who come out.
+// What lies around the corridor: the rooms, the passages between them with a service corridor behind,
+// and a hall behind the wide gate at each end.
 import * as T from 'three';
-import { box, random, tex } from '../shared/studio';
-import { DOOR, doors, END, GATE, HALL, panels, ROOM, roomAt, solid } from './ward.ts';
+import { box, tex } from '../shared/studio';
+import { lockers, pieces } from './furniture.ts';
+import { BACK, BEHIND, DOOR, doors, END, FLAP, GATE, HALL, halfOf, panels, partitions, ROOM, rooms, spaces, ways } from './ward.ts';
 
 const CEILING = 3.8,
   /** The rooms are lower than the corridor. */
   LOW = 3.1;
 
 /** Builds it all and returns the pieces of the long wall between the doorways, from end to end. */
-export function annex(scene: T.Scene, { wall, slab, tiles, metal, enamel, cloth }: Record<'wall' | 'slab' | 'tiles' | 'metal' | 'enamel' | 'cloth', T.Material>): T.Mesh[] {
-  const rng = random(907);
+export function annex(scene: T.Scene, { wall, slab, tiles, metal, enamel, wired }: Record<'wall' | 'slab' | 'tiles' | 'metal' | 'enamel' | 'wired', T.Material>): T.Mesh[] {
   const middle = (a: number, b: number) => (a + b) / 2;
 
   // The long wall, what is above its doorways, and their steel frames.
   const long = panels.map(({ x0, x1, z0, z1 }) => box(scene, wall, middle(x0, x1), CEILING / 2 - 0.02, middle(z0, z1), x1 - x0, CEILING - 0.04, z1 - z0));
   for (const door of doors) {
-    box(scene, wall, 2.6, middle(DOOR.height, CEILING), door, 0.2, CEILING - DOOR.height, DOOR.half * 2);
-    for (const s of [-1, 1]) box(scene, metal, 2.6, DOOR.height / 2, door + s * (DOOR.half - 0.02), 0.27, DOOR.height, 0.06);
-    box(scene, metal, 2.6, DOOR.height - 0.03, door, 0.27, 0.07, DOOR.half * 2);
+    const half = halfOf(door);
+    box(scene, wall, 2.6, middle(DOOR.height, CEILING), door, 0.2, CEILING - DOOR.height, half * 2);
+    for (const s of [-1, 1]) box(scene, metal, 2.6, DOOR.height / 2, door + s * (half - 0.02), 0.27, DOOR.height, 0.06);
+    box(scene, metal, 2.6, DOOR.height - 0.03, door, 0.27, 0.07, half * 2);
   }
 
-  // The rooms. The first and the last wall belong to the ends of the corridor.
-  const first = roomAt(doors[0]!).z0 - 0.1,
-    last = roomAt(doors.at(-1)!).z1 + 0.14,
+  // One floor and one ceiling for the rooms, the passages and the service corridor.
+  const first = -END,
+    last = spaces.at(-1)!.z1 + 0.14,
     length = last - first,
-    centre = middle(first, last);
-  box(scene, tiles, 4.5, -0.13, centre, 3.6, 0.26, length);
-  box(scene, slab, 4.5, LOW + 0.05, centre, 3.6, 0.1, length);
-  box(scene, wall, ROOM + 0.08, LOW / 2, centre, 0.16, LOW, length);
-  for (const { x0, x1, z0, z1 } of solid.slice(panels.length, panels.length + doors.length))
-    box(scene, wall, middle(x0, x1), LOW / 2, middle(z0, z1), x1 - x0, LOW, z1 - z0);
-  // A dim pane high in the back wall, so that whoever stands in the room stands against some light.
+    centre = middle(first, last),
+    wide = BACK - BEHIND;
+  box(scene, tiles, middle(BEHIND, BACK), -0.13, centre, wide, 0.26, length);
+  box(scene, slab, middle(BEHIND, BACK), LOW + 0.05, centre, wide, 0.1, length);
+  box(scene, wall, BACK + 0.08, LOW / 2, centre, 0.16, LOW, length);
+  for (const z of [first - 0.07, last + 0.07]) box(scene, wall, middle(ROOM, BACK), LOW / 2, z, BACK - ROOM + 0.3, LOW, 0.14);
+  for (const { x0, x1, z0, z1 } of partitions) box(scene, wall, middle(x0, x1), LOW / 2, middle(z0, z1), x1 - x0, LOW, z1 - z0);
+  // Above and around the swing doors.
+  for (const door of ways) {
+    box(scene, wall, ROOM + 0.08, middle(FLAP.height, LOW), door, 0.16, LOW - FLAP.height, FLAP.half * 2);
+    for (const s of [-1, 1]) box(scene, metal, ROOM + 0.08, FLAP.height / 2, door + s * (FLAP.half + 0.02), 0.21, FLAP.height, 0.05);
+    box(scene, metal, ROOM + 0.08, FLAP.height + 0.02, door, 0.21, 0.06, FLAP.half * 2 + 0.08);
+    box(scene, metal, ROOM - 0.02, FLAP.height + 0.32, door, 0.04, 0.32, 1.12);
+  }
+  // Dim panes high in the back wall of the rooms, so that whoever stands there stands against some light.
   const pane = new T.MeshBasicMaterial({ color: new T.Color(0.3, 0.33, 0.31) });
   pane.userData.sound = 'glass';
-  doors.forEach((door, i) => {
-    if (i % 3 !== 1) {
+  for (const { doors: own } of rooms)
+    for (const door of own) {
       box(scene, pane, ROOM - 0.02, 2.12, door, 0.06, 0.72, 1.7);
       for (const s of [-1, 0, 1]) box(scene, metal, ROOM - 0.05, 2.12, door + s * 0.84, 0.08, 0.8, 0.05);
       for (const s of [-1, 1]) box(scene, metal, ROOM - 0.05, 2.12 + s * 0.38, door, 0.08, 0.05, 1.74);
     }
-    // A bed along the back wall, or what is left of one.
-    if (door < doors[0]! + 1) return;
-    const z = door + (rng() - 0.5) * 0.9,
-      turn = (rng() - 0.5) * 0.2,
-      bed = new T.Group();
-    const piece = (mat: T.Material, x: number, y: number, along: number, w: number, h: number, d: number) => box(bed, mat, x, y, along, w, h, d);
-    for (const s of [-1, 1]) {
-      piece(metal, s * 0.42, 0.46, 0, 0.04, 0.06, 1.95);
-      piece(metal, 0, s < 0 ? 0.86 : 0.7, s * 0.98, 0.86, 0.04, 0.04);
-      for (const x of [-0.42, 0.42]) piece(metal, x, s < 0 ? 0.44 : 0.36, s * 0.98, 0.045, s < 0 ? 0.88 : 0.72, 0.045);
-    }
-    if (i % 4 !== 2) piece(cloth, 0, 0.56, 0.02, 0.8, 0.14, 1.86);
-    else for (let k = -4; k <= 4; k++) piece(metal, 0, 0.47, k * 0.2, 0.82, 0.02, 0.03);
-    bed.position.set(ROOM - 0.62, 0, z);
-    bed.rotation.y = turn;
-    // One of them has been thrown over.
-    if (i % 4 === 3) {
-      bed.rotation.z = 1.38;
-      bed.position.set(ROOM - 0.75, 0.44, z);
-    }
-    bed.updateMatrixWorld(true);
-    // Everything that a bullet can meet is a child of the scene.
-    for (const part of [...bed.children]) scene.attach(part);
-    // A locker in the corner.
-    const side = i % 2 ? 1 : -1;
-    box(scene, metal, ROOM - 0.3, 0.92, middle(door, door + side * 3.3), 0.5, 1.84, 0.52).rotation.y = (rng() - 0.5) * 0.3;
-  });
+  // The rails of the curtains, and the lockers.
+  for (const { x, z } of pieces.filter(({ kind }) => kind === 'curtain')) box(scene, metal, x - 0.1, 2.82, z, 2.3, 0.03, 0.03);
+  for (const { x, z, turn } of lockers) box(scene, metal, x, 0.92, z, 0.5, 1.84, 0.52).rotation.y = turn;
 
   // The ends of the corridor: a wall with a wide gate, both of its wings pushed open.
   const sign = tex(512, 128, (c) => {
@@ -82,9 +67,7 @@ export function annex(scene: T.Scene, { wall, slab, tiles, metal, enamel, cloth 
   });
   const lit = new T.MeshBasicMaterial({ map: sign, color: new T.Color(1.5, 1.5, 1.5) }),
     daylight = new T.MeshBasicMaterial({ color: new T.Color(1.05, 1.08, 1.02) });
-  // Wired glass with the dark of the ward behind it.
-  const wired = new T.MeshStandardMaterial({ color: 0x1d2524, roughness: 0.22, metalness: 0 });
-  lit.userData.sound = daylight.userData.sound = wired.userData.sound = 'glass';
+  lit.userData.sound = daylight.userData.sound = 'glass';
   for (const end of [-1, 1]) {
     const face = end * (END + 0.1),
       back = end * HALL.back,
@@ -113,18 +96,18 @@ export function annex(scene: T.Scene, { wall, slab, tiles, metal, enamel, cloth 
       // Each wing leans against the side wall of the corridor.
       const wing = new T.Group();
       const piece = (mat: T.Material, x: number, y: number, z: number, w: number, h: number, d: number) => box(wing, mat, x, y, z, w, h, d);
-      const wide = GATE.half - 0.05,
+      const across = GATE.half - 0.05,
         high = GATE.height - 0.1;
-      piece(enamel, wide / 2, high / 2 + 0.02, 0, wide, high, 0.055);
+      piece(enamel, across / 2, high / 2 + 0.02, 0, across, high, 0.055);
       // Raised rails, a plate against kicks and a bar to push.
-      for (const y of [0.16, 1.02, high - 0.1]) piece(metal, wide / 2, y, 0, wide - 0.04, y < 0.2 ? 0.3 : 0.16, 0.08);
-      for (const x of [0.09, wide - 0.09]) piece(metal, x, high / 2, 0, 0.16, high - 0.06, 0.08);
-      for (const z of [-0.09, 0.09]) piece(metal, wide / 2, 1.02, z, wide - 0.3, 0.05, 0.04);
-      piece(wired, wide / 2, 1.95, 0, 0.5, 0.8, 0.066);
-      for (const x of [-0.27, 0.27]) piece(metal, wide / 2 + x, 1.95, 0, 0.05, 0.9, 0.085);
-      for (const y of [-0.43, 0.43]) piece(metal, wide / 2, 1.95 + y, 0, 0.58, 0.05, 0.085);
-      for (const x of [-0.12, 0, 0.12]) piece(metal, wide / 2 + x, 1.95, 0, 0.006, 0.8, 0.07);
-      for (const y of [-0.27, -0.135, 0, 0.135, 0.27]) piece(metal, wide / 2, 1.95 + y, 0, 0.5, 0.006, 0.07);
+      for (const y of [0.16, 1.02, high - 0.1]) piece(metal, across / 2, y, 0, across - 0.04, y < 0.2 ? 0.3 : 0.16, 0.08);
+      for (const x of [0.09, across - 0.09]) piece(metal, x, high / 2, 0, 0.16, high - 0.06, 0.08);
+      for (const z of [-0.09, 0.09]) piece(metal, across / 2, 1.02, z, across - 0.3, 0.05, 0.04);
+      piece(wired, across / 2, 1.95, 0, 0.5, 0.8, 0.066);
+      for (const x of [-0.27, 0.27]) piece(metal, across / 2 + x, 1.95, 0, 0.05, 0.9, 0.085);
+      for (const y of [-0.43, 0.43]) piece(metal, across / 2, 1.95 + y, 0, 0.58, 0.05, 0.085);
+      for (const x of [-0.12, 0, 0.12]) piece(metal, across / 2 + x, 1.95, 0, 0.006, 0.8, 0.07);
+      for (const y of [-0.27, -0.135, 0, 0.135, 0.27]) piece(metal, across / 2, 1.95 + y, 0, 0.5, 0.006, 0.07);
       wing.position.set(side * (GATE.half - 0.02), 0, end * (END - 0.03));
       const swing = 0.78 + (side * end > 0 ? 0.06 : -0.05);
       // From the hinge towards the player and outwards.

@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
-// The rounds on the screen, and the line under the reticle that says what to do about them.
-import { MAGAZINE, type Rounds } from './ammo.ts';
+// The rounds on the screen, which weapon they belong to, and the line under the reticle that says what to do about them.
 import { SEGMENTS } from './vitals.ts';
 
 /** Health stays beside the magazine even when the gallery hides its own controls. */
@@ -27,12 +26,35 @@ export function healthMeter(host: Element) {
   };
 }
 
-export function roundsCounter(host: Element, change: () => void) {
+/** What is in the weapon in the hands and in the pocket. */
+export interface Load {
+  readonly loaded: number;
+  readonly spare: number;
+  readonly left: number;
+  readonly changing: boolean;
+}
+export type Weapon = 'pistol' | 'shotgun';
+
+export function roundsCounter(host: Element, change: () => void, swap: () => void) {
   const touch = matchMedia('(pointer: coarse)').matches,
     button = document.createElement('button'),
     loaded = document.createElement('strong'),
     spare = document.createElement('b'),
-    line = document.createElement('p');
+    line = document.createElement('p'),
+    other = document.createElement('button'),
+    names = (['pistol', 'shotgun'] as const).map((weapon, i) => {
+      const name = document.createElement('span'),
+        key = document.createElement('kbd');
+      key.textContent = String(i + 1);
+      name.append(...(touch ? [] : [key]), weapon);
+      return name;
+    });
+  other.id = 'swap';
+  other.type = 'button';
+  other.hidden = true;
+  other.tabIndex = -1;
+  other.append(...names);
+  other.addEventListener('click', swap);
   button.id = 'rounds';
   button.type = 'button';
   button.hidden = true;
@@ -50,38 +72,47 @@ export function roundsCounter(host: Element, change: () => void) {
   line.id = 'prompt';
   line.setAttribute('role', 'status');
   line.hidden = true;
-  host.append(button, line);
+  host.append(other, button, line);
   let shown = '',
     said = '',
     notice = '',
     until = 0;
   return {
     /** Say this for a moment. */
-    say(text: string, time: number) {
+    say(text: string, time: number, seconds = 1.6) {
       notice = text;
-      until = time + 1.6;
+      until = time + seconds;
     },
     clear() {
       until = 0;
     },
-    show(gun: Rounds, running: boolean, time: number) {
-      const now = `${gun.loaded}/${gun.spare}`;
+    /** `left` is what the weapon that is not in the hands still has. */
+    show(gun: Load, weapon: Weapon, most: number, both: boolean, left: number, running: boolean, time: number) {
+      const now = `${weapon} ${gun.loaded}/${gun.spare}`,
+        long = weapon === 'shotgun';
+      if (other.hidden === (running && both)) other.hidden = !(running && both);
       if (now !== shown) {
         shown = now;
         loaded.textContent = String(gun.loaded);
         spare.textContent = String(gun.spare);
-        button.ariaLabel = `Reload. ${gun.loaded} of ${MAGAZINE} rounds loaded, ${gun.spare} in reserve`;
-        button.toggleAttribute('data-low', gun.loaded <= 5);
+        button.ariaLabel = `Reload. ${gun.loaded} of ${most} ${long ? 'shells' : 'rounds'} loaded, ${gun.spare} in reserve`;
+        button.toggleAttribute('data-low', gun.loaded <= most * 0.3);
+        button.toggleAttribute('data-shells', long);
+        names.forEach((name, i) => name.toggleAttribute('data-on', (i === 1) === long));
+        other.ariaLabel = `Change to the ${long ? 'pistol' : 'shotgun'}`;
       }
       button.toggleAttribute('data-busy', gun.changing);
       if (button.hidden === running) button.hidden = !running;
       const how = touch ? 'Tap ammo to reload' : 'R to reload';
       let text = '';
       if (running) {
-        if (!gun.left) text = 'Out of rounds. Find a magazine';
-        else if (time < until) text = notice;
+        if (time < until) text = notice;
+        else if (!gun.left) {
+          const next = !left ? 'Find a magazine' : touch ? 'Tap the weapon to change' : long ? '1 for the pistol' : '2 for the shotgun';
+          text = `Out of ${long ? 'shells' : 'rounds'}. ${next}`;
+        }
         else if (gun.changing) text = 'Reloading';
-        else if (gun.spare && gun.loaded <= MAGAZINE * 0.3) text = how;
+        else if (gun.spare && gun.loaded <= most * 0.3) text = how;
       }
       if (text === said) return;
       said = text;

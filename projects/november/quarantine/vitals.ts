@@ -1,6 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 /** Every blow costs one segment. All attackers share the time it takes to recover. */
-export const SEGMENTS = 5;
+export const SEGMENTS = 5,
+  /** What a first-aid kit gives back. */
+  KIT = 2,
+  /** How likely a wave brings one, if none is waiting in a room. */
+  AID = 0.4;
 
 /** Seconds after the last blow. The floor impact is shared with the sound mix. */
 export const LANDING = 0.54, GAME_OVER = 2;
@@ -58,6 +62,12 @@ export function vitals() {
       side = right;
       back = behind;
       age = 0;
+      return true;
+    },
+    /** Use a first-aid kit, if anything is missing. */
+    heal() {
+      if (!left || left === SEGMENTS) return false;
+      left = Math.min(SEGMENTS, left + KIT);
       return true;
     },
     /** Recoil away from the attacker, a shorter rebound, then settle exactly at the player's aim. */

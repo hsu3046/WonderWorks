@@ -207,7 +207,7 @@ const recipes: Record<Finish, { maps: Map[]; code: string; head?: string }> = {
       float tide = wide.a * .66 + mid.b * .34, stain = smoothstep(.56, .58, tide);
       tint *= mix(vec3(1.), vec3(.62, .55, .46), stain * .7) * (1. - .42 * stain * (1. - smoothstep(.585, .65, tide)));
       // Along both walls the ceiling is dark with damp.
-      float rim = smoothstep(1.55, 2.6, abs(spot.x) + (mid.a - .5) * 1.1) * step(3., spot.y);
+      float rim = smoothstep(1.55, 2.6, abs(spot.x) + (mid.a - .5) * 1.1) * step(3.3, spot.y);
       tint *= 1. - .6 * rim;
       rough = mix(rough, .55, stain * .4);`,
   },
@@ -237,7 +237,8 @@ const recipes: Record<Finish, { maps: Map[]; code: string; head?: string }> = {
       }
       rough = mix(rough, .95, lost);
       // Dirt trodden into the middle, and dust and grit drifted against the walls.
-      float side = smoothstep(1.35, 2.5, abs(spot.x) + (mid.r - .5) * 1.);
+      float off = spot.x > 2.6 ? 2.5 - min(min(spot.x - 2.7, abs(7.4 - spot.x)), 1.6) : abs(spot.x);
+      float side = smoothstep(1.35, 2.5, off + (mid.r - .5) * 1.);
       float dust = clamp(side * .9 + smoothstep(.5, .95, wide.b * .6 + small.g * .4) * .7, 0., 1.);
       float grit = texture2D(cloud, place * 7.3).r;
       tint = mix(tint, vec3(.2, .19, .17) * (.55 + .8 * grit), dust * .56);
@@ -303,6 +304,8 @@ export interface Tag {
   place: [along: number, up: number, width: number, height: number];
 }
 interface Options {
+  /** For things that move: the pattern goes with each copy instead of staying in the room. */
+  own?: boolean;
   /** Writing on the wall on the right-hand side. */
   tag?: Tag;
   /** For pipes: the way round and the length, in metres. */
@@ -338,13 +341,14 @@ export function finishes(renderer: T.WebGLRenderer, anisotropy: number) {
   );
 
   /** The pictures are looked up when the surface is first drawn, which is after `arrived`. */
-  function finish(kind: Finish, { tag, round }: Options = {}): T.MeshStandardMaterial {
+  function finish(kind: Finish, { tag, round, own }: Options = {}): T.MeshStandardMaterial {
     const { maps: used, code, head = '' } = recipes[kind],
       // Whoever asks the material whether it is metal gets an answer, although the shader decides.
       material = new T.MeshStandardMaterial({ metalness: kind === 'metal' ? 0.56 : 0 });
     material.userData.sound = sounds[kind];
     if (tag) material.defines = { ...material.defines, TAG: '' };
     if (round) material.defines = { ...material.defines, ROUND: '' };
+    if (own) material.defines = { ...material.defines, OWN: '' };
     // `floor` is also a function of the shading language.
     const label = (name: Map) => (name === 'floor' ? 'floor_' : name);
     material.onBeforeCompile = (shader) => {
@@ -379,13 +383,24 @@ export function finishes(renderer: T.WebGLRenderer, anisotropy: number) {
             over = mat3(modelMatrix) * vec3(0., 1., 0.);
             place = uv * unrolled;
           #else
-            faces = normalize(mat3(modelMatrix) * faces);
+            #ifdef OWN
+              faces = normalize(objectNormal);
+              vec3 at = position;
+            #else
+              faces = normalize(mat3(modelMatrix) * faces);
+              vec3 at = spot;
+            #endif
             vec3 most = abs(faces);
             if (most.x > max(most.y, most.z)) { across = vec3(0., 0., -sign(faces.x)); over = vec3(0., 1., 0.); }
             else if (most.z > most.y) { across = vec3(sign(faces.z), 0., 0.); over = vec3(0., 1., 0.); }
             else { across = vec3(1., 0., 0.); over = vec3(0., 0., -sign(faces.y)); }
             // The two sides of the corridor must not mirror each other.
-            place = vec2(dot(spot, across) + faces.x * ${cornerShift.toFixed(2)}, dot(spot, over));
+            place = vec2(dot(at, across) + faces.x * ${cornerShift.toFixed(2)}, dot(at, over));
+            #ifdef OWN
+              place += vec2(1.9, 3.1) * float(gl_InstanceID);
+              across = mat3(instanceMatrix) * across;
+              over = mat3(instanceMatrix) * over;
+            #endif
           #endif
           along = mat3(viewMatrix) * across;
           upward = mat3(viewMatrix) * over;`,
@@ -401,8 +416,8 @@ export function finishes(renderer: T.WebGLRenderer, anisotropy: number) {
           '#include <map_fragment>',
           `${code}
           // The lamps cast no shadows. Behind a doorway or a gate it has to be darker all the same.
-          float beyond = max(smoothstep(2.62, 3.7, spot.x), smoothstep(23.98, 25., abs(spot.z)));
-          diffuseColor.rgb *= max(tint, 0.) * (1. - .62 * beyond);`,
+          float beyond = max(.46 * smoothstep(2.62, 3.7, spot.x) + .42 * smoothstep(7.45, 8., spot.x), .62 * smoothstep(23.98, 25., abs(spot.z)));
+          diffuseColor.rgb *= max(tint, 0.) * (1. - beyond);`,
         )
         .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(rough, .08, 1.);')
         .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = metal;')
@@ -414,5 +429,5 @@ export function finishes(renderer: T.WebGLRenderer, anisotropy: number) {
     material.customProgramCacheKey = () => 'finish-' + kind;
     return material;
   }
-  return { finish, arrived };
+  return { finish, arrived, cloud: maps.cloud! };
 }
