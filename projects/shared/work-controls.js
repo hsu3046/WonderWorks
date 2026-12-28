@@ -163,6 +163,7 @@ const manuals={
   'gacha-yokocho':['#help','Using the machines','가챠 사용법','カプセルトイの遊び方'],
   'plush-parlor':['#settings','Claw and sound settings','집게 조작과 소리 설정','クレーン操作と音の設定'],
   pisa:['#guide','Experiment controls','낙하 실험 조작법','落下実験の操作'],
+  handcraft:['#help','Rig, export and controls','리그 설정과 내보내기 · 조작법','リグ設定・書き出し・操作方法'],
   parallax:['#handbook','Flight controls','비행 안내','飛行ガイド'],
   reefbreak:['#guide','Surfing and jump coach','서핑 조작과 점프 코치','サーフィンとジャンプコーチ'],
   'world-tree':['#guide','Forest controls','숲길 조작법','森の歩き方と操作'],
@@ -214,7 +215,7 @@ const compact = {
 const observed=new WeakSet();
 function bind(button) {
   if(['marble-post','world-tree','skyline','chromatography','motion-reel',
-    'gacha-yokocho','plush-parlor','pisa','reefbreak','parallax'].includes(work) &&
+    'gacha-yokocho','plush-parlor','pisa','reefbreak','parallax','handcraft'].includes(work) &&
     !button.closest('#ww-tools,#ww-actions'))return;
   // Studio navigation and zoom already supply their own icons and labels.
   if(work==='studio-8277' && button.closest('#studio-toolbar'))return;

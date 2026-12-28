@@ -48,6 +48,26 @@ export async function direct(id,page,wait,now){
    await wait(420);
  }
  switch(id){
+ case 'handcraft': {
+   await page.waitForSelector('body[data-ready=true]');
+   await page.addStyleTag({content:`
+     header,#library,.transport,#viewport > :not(canvas),#viewport::after {display:none!important}
+     #viewport{position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important}
+   `});
+   await wait(350);
+   // A non-looping take can stop on its last frame before the next cut.
+   const take=key=>page.evaluate(key=>{
+     document.querySelector('[data-key="'+key+'"]').click();
+     const time=document.querySelector('#time');
+     time.value='0';
+     time.dispatchEvent(new Event('input',{bubbles:true}));
+     document.querySelector('#play').click();
+   },key);
+   await take('Toss');
+   for(const [time,key] of [[2.48,'Stylus'],[6.29,'Case'],[10.15,'Line'],[13.36,'CarryBar'],
+     [17.76,'Loop'],[21.12,'Dial'],[24.78,'Catch'],[27.98,'Toss']])at(time,take,key);
+   break;
+ }
  case 'parallax':
    await ready();
    at(0.5,press,'k');

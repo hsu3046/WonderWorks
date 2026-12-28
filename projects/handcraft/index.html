@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#171a20">
+<link rel="icon" href="./art.svg">
+<title>Handcraft · Wonderworks</title>
+<link rel="stylesheet" href="./preview/theme.css">
+</head>
+<body>
+<a class="skip" href="#player">Skip to animation</a>
+<header>
+  <button
+    id="browse"
+    aria-controls="library"
+    aria-expanded="false"
+    class="icon"
+    title="Browse motions"
+    aria-label="Browse motions"
+    data-icon="list"
+  ></button>
+  <div class="brand"><img alt="" src="./art.svg" />Handcraft</div>
+  <span id="summary">64 actions</span>
+  <span class="space"></span>
+  <button class="icon" id="play" data-icon="play" aria-label="Play" title="Play or pause (Space)"></button>
+  <button class="icon" id="help" data-icon="settings" aria-label="Settings" title="Settings (?)" aria-haspopup="dialog"></button>
+</header>
+<main>
+  <div id="scrim" hidden></div>
+  <div role="complementary" id="library" aria-label="Motion browser">
+    <div class="drawer">
+      <strong>Motion library</strong
+      ><button id="dismiss" class="icon" aria-label="Close motion library" data-icon="close"></button>
+    </div>
+    <span id="count" class="sr" role="status"></span>
+    <div class="filter">
+      <label class="query"
+        ><i data-icon="search"></i
+        ><input
+          id="search"
+          type="search"
+          placeholder="Search motions"
+          aria-label="Search motions"
+          autocomplete="off"
+      /></label>
+      <button type="button" id="category" disabled></button>
+    </div>
+    <nav id="takes" aria-label="Motion library"></nav>
+  </div>
+  <section class="workspace" id="player" tabindex="-1" aria-labelledby="title">
+    <div id="viewport">
+      <canvas
+        id="stage"
+        tabindex="0"
+        role="img"
+        aria-labelledby="title"
+        aria-describedby="note description keys"
+      ></canvas>
+      <p class="sr" id="description"></p>
+      <p class="sr" id="keys">
+        Use the Camera controls to rotate, move or zoom. With this view focused use the arrow keys to rotate,
+        Shift and arrows to pan, plus or minus to zoom, and R to reset.
+      </p>
+      <div class="caption" aria-live="polite" aria-atomic="true">
+        <div id="family"></div>
+        <h2 id="title">Hook a ring</h2>
+        <p id="note"></p>
+      </div>
+      <div id="mode" role="group" aria-label="Hand" class="segments">
+        <button id="left">Left</button><button id="right">Right</button><button id="pair" hidden>Pair</button>
+      </div>
+      <div class="layers">
+        <button id="showProp" class="check">Object</button
+        ><button id="showWrist" class="check">Wrist motion</button
+        ><button id="custom" class="check" hidden>My rig</button>
+      </div>
+      <div class="views">
+        <button id="camera" aria-controls="adjust" aria-expanded="false">Camera</button>
+        <button id="reset" class="icon" title="Reset view" aria-label="Reset view" data-icon="reset"></button>
+      </div>
+      <div id="adjust" role="group" aria-label="Camera controls" hidden>
+        <div class="angles">
+          <button id="palm">Palm</button><button id="back">Back</button><button id="profile">Side</button>
+        </div>
+        <div id="move"></div>
+        <button id="finish">Done</button>
+      </div>
+      <div id="message" role="status" hidden></div>
+    </div>
+    <div class="transport">
+      <div id="timebar">
+        <div id="rail"><div id="elapsed"></div></div>
+        <div id="markers" role="group" aria-label="Motion events"></div>
+        <button id="events" type="button" hidden></button>
+        <input id="time" aria-label="Animation frame" type="range" min="0" max="200" step="1" value="0" />
+      </div>
+      <div class="tools">
+        <button
+          id="prev"
+          class="icon"
+          data-icon="prev"
+          title="Previous frame (left arrow)"
+          aria-label="Previous frame"
+        ></button>
+        <button
+          id="next"
+          class="icon"
+          data-icon="next"
+          title="Next frame (right arrow)"
+          aria-label="Next frame"
+        ></button>
+        <span id="stamp"></span>
+        <span id="source"></span>
+        <span class="space"></span>
+        <div class="segments speeds" role="group" aria-label="Playback speed">
+          <button data-rate=".25">0.25×</button><button data-rate=".5">0.5×</button
+          ><button data-rate="1">1×</button>
+        </div>
+        <button
+          id="repeat"
+          data-icon="repeat"
+          class="icon"
+          title="Replay automatically"
+          aria-label="Replay automatically"
+        ></button>
+      </div>
+    </div>
+  </section>
+</main>
+<dialog id="dialog" aria-labelledby="dialogTitle">
+  <div class="dialogHead">
+    <button id="full" hidden class="icon" title="Full screen" aria-label="Full screen" data-icon="full"></button>
+    <h2 id="dialogTitle"></h2>
+    <button class="icon" id="close" title="Close" data-icon="close" aria-label="Close"></button>
+  </div>
+  <div id="rigTools" hidden>
+  <button aria-label="Fit a rig" disabled id="fit" data-icon="rig" title="Fit a character rig">
+    <span>Fit a rig</span>
+  </button>
+  <button
+    id="export"
+    aria-label="Export clip"
+    disabled
+    data-icon="save"
+    class="accent"
+    title="Export animation"
+  >
+    <span>Export clip</span>
+  </button>
+  </div>
+  <div id="content"></div>
+</dialog>
+<noscript>Enable JavaScript to view Handcraft.</noscript><script type="module" src="./src/main.ts"></script></body></html>

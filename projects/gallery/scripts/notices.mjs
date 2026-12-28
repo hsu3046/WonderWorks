@@ -7,6 +7,7 @@ const root=fileURLToPath(new URL('../../../',import.meta.url));
 const repo='https://github.com/hsu3046/WonderWorks';
 const read=async path=>(await readFile(resolve(root,path),'utf8')).trim();
 const licenses=[
+  ['Handcraft · Kevin Ngo','projects/handcraft/public/Handcraft-LICENSE.txt'],
   ['Original Wonderworks code · GPL-3.0-only','LICENSE'],
   ['TreeGen Studio · ProcThreeTree v2.12.1 · SamG-Coder and contributors','projects/pond/public/TreeGen-LICENSE.txt'],
   ['Three.js','projects/fish/node_modules/three/LICENSE'],
@@ -40,6 +41,7 @@ const records=[
   ['Gacha Yokocho','gacha-yokocho/SOURCE_NOTICE.md'],
   ['Plush Parlor','plush-parlor/SOURCE_NOTICE.md'],
   ['Galileo’s Drop','pisa/SOURCE_NOTICE.md'],
+  ['Handcraft','handcraft/SOURCE_NOTICE.md'],
   ['Parallax','parallax/SOURCE_NOTICE.md'],
   ['Reefbreak','reefbreak/SOURCE_NOTICE.md'],
   ['Christmas Beneath the World Tree','world-tree/SOURCE_NOTICE.md'],

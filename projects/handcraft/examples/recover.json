@@ -1,0 +1,17 @@
+{
+  "name": "CatchAndRecover",
+  "side": "r",
+  "wrist": false,
+  "sequence": [
+    "TakeHold",
+    "BearWeight",
+    "Slip",
+    "Recover",
+    "LeaveHold"
+  ],
+  "sync": {
+    "part": 0,
+    "event": "Close",
+    "targetFrame": 108
+  }
+}
