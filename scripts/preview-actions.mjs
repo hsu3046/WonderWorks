@@ -48,6 +48,22 @@ export async function direct(id,page,wait,now){
    await wait(420);
  }
  switch(id){
+ case 'chameleon': {
+   await ready();
+   await hide('#hud,#hud *');
+   // Keep the head and moth together in frame during both strikes.
+   at(1.3,press,'h');
+   move(4,540,370,76,-21,2300);
+   at(7,()=>page.mouse.click(583,316));
+   select(10.3,'[data-biome="autumn"]');
+   move(13,530,305,-86,23,2200);
+   at(16,press,'h');
+   select(19.1,'[data-biome="conservatory"]');
+   move(21.5,590,363,63,18,2000);
+   select(24.1,'[data-biome="rainforest"]');
+   at(27,press,'r');
+   break;
+ }
  case 'handcraft': {
    await page.waitForSelector('body[data-ready=true]');
    await page.addStyleTag({content:`

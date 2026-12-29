@@ -17,11 +17,13 @@ tools.lang = lang;
 tools.setAttribute('role','group');
 tools.ariaLabel = label('Controls','작품 조작','作品の操作');
 const originals = {
+  chameleon:'#photo',
   'plush-parlor':'#photo', pisa:'#photo',
   chroma:'#snapshot', foliage:'#save', prism:'#save', foil:'#save', cassette:'#save',
   origami:'#capture', skyglider:'#capture', skyline:'#shot', chromatography:'#save',
 };
 const players = {
+  chameleon:'#pause',
   'gacha-yokocho':'#pause','plush-parlor':'#pause',reefbreak:'#pause',parallax:'#pause',handcraft:'#play',
   skyline:'#orbit', afterglow:'#toggle', 'marble-post':'#play', 'world-tree':'#pause', 'bukchon-alley':'#play',
   'quarks-to-cosmos':'#tour', origami:'#play', cassette:'#play',

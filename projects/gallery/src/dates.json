@@ -1,6 +1,6 @@
 {
-  "gallery": "2026-12-28",
-  "guides": "2026-12-28",
+  "gallery": "2026-12-29",
+  "guides": "2026-12-29",
   "works": {
     "gyeongbokgung": "2026-12-27",
     "golden-temple": "2026-12-27",
@@ -53,7 +53,8 @@
     "pisa": "2026-12-27",
     "reefbreak": "2026-12-27",
     "parallax": "2026-12-28",
-    "handcraft": "2026-12-28"
+    "handcraft": "2026-12-28",
+    "chameleon": "2026-12-29"
   },
   "films": {
     "/media/previews/gyeongbokgung.mp4": {
@@ -370,6 +371,12 @@
     },
     "/media/previews/handcraft.mp4": {
       "uploaded": "2026-12-28T11:52:17.091Z",
+      "seconds": 30,
+      "width": 1200,
+      "height": 800
+    },
+    "/media/previews/chameleon.mp4": {
+      "uploaded": "2026-12-29T01:46:49.741Z",
       "seconds": 30,
       "width": 1200,
       "height": 800

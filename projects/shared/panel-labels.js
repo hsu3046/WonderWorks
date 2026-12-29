@@ -5,6 +5,7 @@ import {controls} from './control-labels.js';
 // Never translate the whole document. It can contain letters, user-supplied
 // URLs, a web page, archive material or a collection of album titles.
 const strips = {
+  chameleon:'#chameleon-guide,#hud,#compass-hint',
   handcraft:'#dialogTitle,#rigTools,#content,#mode,.views,.layers,#browse,#dismiss,#search,#close',
   parallax:'#panel,#bridge,#mapModes,#lock,#contacts,#hud > header,#telemetry,#routeHint',
   'gacha-yokocho':'#sheet','plush-parlor':'#guide',pisa:'#sheet',reefbreak:'#guideSheet,#pauseSheet,#landing,#results',

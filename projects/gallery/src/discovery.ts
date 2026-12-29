@@ -55,6 +55,7 @@ const instructions: Record<string,string> = {
   'gacha-yokocho': "Explore with WASD or tap the floor. Press E at a machine and turn the dial clockwise.",
   'plush-parlor': "Hold →, then ↑. Release to drop the claw. Press C to check the side view.",
   'pisa': "Press Space to drop the objects. Press F to follow the feather or 4 to walk across the square.",
+  'chameleon': 'Brush the flank or click open air to release a moth. Right-drag or use WASD to pan. Use arrow keys to orbit.',
   'handcraft': "Drag to orbit. Press Space to pause and use the timeline to inspect contact.",
   'parallax': "Drag to look around, choose a target with N and press G to approach. Press X to stop.",
   'reefbreak': "Hold ↓ through the barrel. Release and jump with Space on the open face, then follow the trick prompt.",
