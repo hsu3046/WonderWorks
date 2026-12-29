@@ -49,7 +49,7 @@ export function skater(scene: T.Scene, figure: Figure) {
     body.quaternion.setFromEuler(euler.set(b.pitch, b.facing, b.bank, 'YXZ'));
     body.quaternion.multiply(turn.setFromAxisAngle(Y, b.spin));
     // Rest the wheels on the paint that is drawn, including cross-slope banking.
-    if (b.grounded && !b.grinding) {
+    if (b.grounded && !b.grinding && !b.runIn) {
       rise = -1;
       for (const w of board.contacts) {
         contact.copy(w).applyQuaternion(body.quaternion).add(body.position);

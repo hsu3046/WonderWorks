@@ -15,7 +15,9 @@ Z, X, C, V and B do the same as J, K, L, I and U for a right hand on the arrow k
 
 The original seaside park concept was inspired by @tobi / Shopify. The local game uses an original procedural skate park and skate physics, and an original skater whose movements are calculated in code. The gallery images and silent video are recordings of this game.
 
-The Sound button turns on the wheels, the rails, landings, splashes and the sea. The wheels, the trucks on a rail and the landings are recordings (see [Sound effects](#sound-effects)). `sound.ts` makes the rest in code, and those three too until the recordings have loaded.
+The Sound button turns on the board, the sea and the gulls. The mixer in `sound.ts` blends the [sound effects](#sound-effects) with procedural wind, surf, splashes and board sounds. Sound starts on the first riding key or the Sound button.
+
+Three two-way piers lead back to the original plaza. Ride straight from the start to jump through Sky Ring, weave through the three Tide Run gates, or grind a High Line rail for at least half a second. The striped tabletop by the sea can be jumped from either side. The geometry, signs, gulls and motion were created in code by AIB Inc.
 
 The skateboard, its deck graphic, and the finishes of the concrete, paint, steel and cloth are drawn in code (`board.ts`, `finish.ts`, `rail.ts`). They show no real brand.
 
@@ -56,6 +58,8 @@ Generate one very high definition 3:1 extra-wide landscape environment texture f
 `cheers.mp3` holds six short shouts: "Great!", "Nice!", "Perfect!", "Awesome!", "Amazing!" and "Let's go!". They were generated for this work with Seed Audio 1.5 via Higgsfield on a paid plan, with four of its preset voices. No voice was cloned for it. AIB Inc. trimmed them, set them to one loudness and added a faint echo. They are subject to the service terms too.
 
 ## Sound effects
+
+- AIB Inc. generated two original effects for this work using OpenAI Sound. `sounds/gull.m4a` and `sounds/gull-pair.m4a` are separate calls from one take. `sounds/pier.m4a` is an eight-second crossfade loop from the other, with small waves against pier pilings. The files were filtered, levelled and encoded in AAC for this work. No external field recordings were used for these three files.
 
 - `sounds/wheels.m4a` is cut from [Freesound 398883](https://freesound.org/s/398883/) by PHetish, released under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Checked on 26 December 2026. AIB Inc. made it repeat without a gap.
 - `sounds/grind.m4a` and `sounds/landing.m4a` were generated for this work with Mirelo SFX 2.0 via Higgsfield on a paid plan in December 2026. AIB Inc. cut and levelled them, and laid short pieces of the grind end over end so that it can repeat. They are separate recordings subject to the service terms. The code license does not extend to them. They are here to be played inside this work. Do not offer them as standalone files or use them to train AI models.

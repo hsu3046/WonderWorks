@@ -25,6 +25,7 @@ export const kicks = (r: Rider, input: Inputs) =>
   input.push &&
   !input.brake &&
   r.grounded &&
+  r.railPrep < 0.05 &&
   !r.grinding &&
   !r.manual &&
   !r.bail &&
@@ -125,7 +126,8 @@ export function stance() {
     balance = damp(balance, steady, dt, 9);
     const crouch = Math.min(
       0.36,
-      0.23 * compression +
+      0.13 * r.railPrep +
+        0.23 * compression +
         0.165 * tuck +
         0.072 * Math.abs(r.pitch) +
         0.04 * Math.abs(lean) +

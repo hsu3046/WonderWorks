@@ -90,6 +90,7 @@ export interface Hands {
 }
 
 export interface Award {
+  challenge?: boolean;
   id: number;
   name: string;
   points: number;
@@ -379,17 +380,18 @@ export function fall(b: Tricks) {
 }
 
 /** `across` is the angle between the line of travel and the rail. */
-export function stepOn(b: Tricks, input: Hands, across: number) {
-  const base = nearest(b.spin);
+export function stepOn(b: Tricks, input: Hands, across: number, slideAim?: number) {
+  const base = slideAim === undefined ? nearest(b.spin) : b.aim;
   const sideways = Math.abs(b.spin - base) > 0.62;
-  finish(b, false, 'clean');
+  // A rolling entry has no airborne trick to bank a second time.
+  if (slideAim === undefined) finish(b, false, 'clean');
   const way = Math.abs(input.steer) > 0.35 ? Math.sign(input.steer) : 0;
   b.ridden = 0;
   b.spinFrom = b.aim = base;
-  if (sideways || way || across > 0.55) {
+  if (slideAim !== undefined || sideways || way || across > 0.55) {
     b.grind = 'boardslide';
     // Without a key the chest opens towards the end of the rail.
-    b.aim += (half / 2) * (way || (sideways ? Math.sign(b.spin - base) : -b.lead));
+    b.aim = slideAim ?? base + (half / 2) * (way || (sideways ? Math.sign(b.spin - base) : -b.lead));
   } else b.grind = input.push ? 'nosegrind' : input.brake ? 'fiveO' : 'fifty';
 }
 function stepOff(b: Tricks) {

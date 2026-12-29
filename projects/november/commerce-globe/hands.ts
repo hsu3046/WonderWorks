@@ -21,7 +21,16 @@ const held = {
   manual: ['KeyU', 'KeyB'],
 } as const;
 
-export function keyboard(on: { flip: (key: number) => void; jump: () => void; pause: () => void }) {
+// Measured in real milliseconds so lesson slow motion cannot change the hold.
+export type JumpPress = { duration?: number };
+type Actions = { flip: (key: number) => void; jump: (press: JumpPress) => void };
+
+export function keyboard(on: Actions & { pause: () => void }) {
+  let space: { start: number; press: JumpPress } | undefined;
+  function releaseSpace(time: number) {
+    if (space) space.press.duration = time - space.start;
+    space = undefined;
+  }
   const down = new Set<string>();
   let arrows = false;
   const button = (e: KeyboardEvent) => e.target instanceof HTMLButtonElement;
@@ -34,17 +43,23 @@ export function keyboard(on: { flip: (key: number) => void; jump: () => void; pa
     down.add(code);
     if (e.repeat) return;
     if (code === 'KeyP' || code === 'Escape') on.pause();
-    else if (code === 'Space' && !button(e)) on.jump();
-    else if (flips[code]) on.flip(flips[code]);
+    else if (code === 'Space' && !button(e)) {
+      space = { start: e.timeStamp, press: {} };
+      on.jump(space.press);
+    } else if (flips[code]) on.flip(flips[code]);
   });
   window.addEventListener('keyup', (e) => {
     // macOS sends no keyup for a letter that was let go under Command.
+    if (e.code === 'Space' || e.key === 'Meta') releaseSpace(e.timeStamp);
     if (e.key === 'Meta') down.clear();
     down.delete(e.code);
   });
   const any = (codes: readonly string[]) => codes.some((c) => down.has(c));
   return {
-    clear: () => down.clear(),
+    clear: () => {
+      releaseSpace(performance.now());
+      down.clear();
+    },
     read: () => ({
       steer: Number(any(held.left)) - Number(any(held.right)),
       push: any(held.push),
@@ -79,15 +94,15 @@ export function swipe(dx: number, dy: number) {
  * The first finger on the ground steers. A finger that comes down in the air,
  * or next to one that steers, does the tricks. A tap of either jumps.
  */
-export function fingers(on: { flip: (key: number) => void; jump: () => void }) {
-  let steering: { id: number; x: number; y: number } | undefined;
+export function fingers(on: Actions) {
+  let steering: { id: number; x: number; y: number; start: number } | undefined;
   let steer = 0,
     grabbing: number | undefined;
-  const tricks = new Map<number, { x: number; y: number; done: boolean }>();
+  const tricks = new Map<number, { x: number; y: number; start: number; done: boolean }>();
   return {
-    start(id: number, x: number, y: number, trick: boolean) {
-      if (trick || steering) tricks.set(id, { x, y, done: false });
-      else steering = { id, x, y };
+    start(id: number, x: number, y: number, trick: boolean, start = performance.now()) {
+      if (trick || steering) tricks.set(id, { x, y, start, done: false });
+      else steering = { id, x, y, start };
     },
     move(id: number, x: number, y: number) {
       if (steering?.id === id) steer = Math.min(1, Math.max(-1, (steering.x - x) / 65));
@@ -100,9 +115,10 @@ export function fingers(on: { flip: (key: number) => void; jump: () => void }) {
       else on.flip(wanted);
     },
     /** `tap` is false for a mouse, which only steers. */
-    end(id: number, x: number, y: number, tap: boolean) {
+    end(id: number, x: number, y: number, tap: boolean, time = performance.now()) {
       const from = steering?.id === id ? steering : tricks.get(id);
-      if (tap && from && !tricks.get(id)?.done && Math.hypot(x - from.x, y - from.y) < 7) on.jump();
+      if (tap && from && !tricks.get(id)?.done && Math.hypot(x - from.x, y - from.y) < 7)
+        on.jump({ duration: time - from.start });
       if (steering?.id === id) {
         steering = undefined;
         steer = 0;

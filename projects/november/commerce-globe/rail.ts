@@ -2,24 +2,38 @@
 import * as T from 'three';
 import { box, mesh, point, rod } from '../shared/studio';
 import { pipe } from './finish';
-import { railTop } from './physics';
+import { railRadius as radius, type Rail } from './rails';
 
-const radius = 0.055,
-  reach = 2,
-  center = railTop - radius;
 let steel: { painted: T.Material; bolts: T.Material } | undefined;
 
-/** A welded pipe on two posts, bolted to the slab. */
-export function grindRail(scene: T.Scene, x: number, z: number) {
+/** Short welded spans follow the banking, with posts every few metres. */
+export function grindRail(scene: T.Scene, rail: Rail) {
   const { painted, bolts } = (steel ??= { painted: pipe('x', '#2c4687'), bolts: pipe('z') });
-  rod(scene, painted, point(x - reach, center, z), point(x + reach, center, z), radius, radius, 28);
-  for (const side of [-1, 1]) {
-    const at = x + side * reach;
-    // A closed end, and the bead of the weld under it.
-    mesh(scene, new T.SphereGeometry(radius, 24, 14).scale(0.45, 1, 1), painted, at, center, z);
-    const post = at - side * 0.02;
-    rod(scene, painted, point(post, 0.02, z), point(post, center, z), 0.042, 0.042, 20);
-    mesh(scene, new T.TorusGeometry(0.043, 0.007, 8, 24).rotateX(Math.PI / 2), painted, post, center - radius + 0.006, z);
+  const curved = rail.points.length > 2;
+  const top = (p: Rail['points'][number]) => point(p.x, p.y - radius, p.z);
+  for (const { start, end } of rail.segments) {
+    rod(scene, painted, top(start), top(end), radius, radius, curved ? 12 : 28);
+  }
+  const spans = Math.ceil(rail.segments.length / 10);
+  for (let i = 0; i <= spans; i++) {
+    const p = rail.points[Math.round((i * rail.segments.length) / spans)]!;
+    const { x: post, z, base } = p,
+      center = p.y - radius;
+    if (i === 0 || i === spans) mesh(scene, new T.SphereGeometry(radius, 16, 10), painted, post, center, z);
+    rod(scene, painted, point(post, base - 0.04, z), point(post, center, z), 0.042, 0.042, 16);
+    mesh(
+      scene,
+      new T.TorusGeometry(0.043, 0.007, 8, 24).rotateX(Math.PI / 2),
+      painted,
+      post,
+      center - radius + 0.006,
+      z,
+    );
+    if (curved) {
+      for (const dy of [0.15, 0.25])
+        rod(scene, bolts, point(post, center - dy, z), point(post, center - dy - 0.065, z), 0.05, 0.05, 12);
+      continue;
+    }
     mesh(scene, new T.TorusGeometry(0.043, 0.007, 8, 24).rotateX(Math.PI / 2), painted, post, 0.03, z);
     box(scene, painted, post, 0.02, z, 0.21, 0.016, 0.21);
     for (const dx of [-0.075, 0.075])

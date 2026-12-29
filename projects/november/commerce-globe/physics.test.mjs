@@ -16,7 +16,7 @@ import {
 import * as T from 'three';
 import { skidMarks, splashEffect } from './effects.ts';
 import { ankleHeight, stance, thighLength, shinLength } from './stance.ts';
-import { mount, soleHeight } from './footing.ts';
+import { deckBottom, mount, soleHeight } from './footing.ts';
 
 const coast = { steer: 0, push: false, brake: false };
 function simulate(b, seconds, hz = 60, controls = coast) {
@@ -84,6 +84,26 @@ test('railings still deflect the board and riding stays above the deck', () => {
     if (onDeck(b.x, b.z)) assert.ok(b.y >= parkHeight(b.x, b.z) - 1e-6);
   }
 });
+test('automatic rail hop loads the knees, pops the nose and settles the deck onto the bar', () => {
+  const b = level(2.5, 6.9, Math.PI / 2), place = mount(), move = stance();
+  const dt = 1 / 120;
+  let loaded = false, popped = false;
+  for (let i = 0; i < 120; i++) {
+    advance(b, coast, dt);
+    const { deck } = place(b, dt);
+    const pose = move(b, coast, deck, dt);
+    if (b.grounded && !b.grinding && pose.crouch > 0.09) loaded = true;
+    if (b.runIn && deck.quaternion.x < -0.16 && pose.tuck > 0.4) popped = true;
+    if (b.grinding) {
+      assert.ok(loaded && popped);
+      assert.ok(Math.abs(deck.position.y + deckBottom) < 0.005);
+      assert.equal(b.grind, 'boardslide');
+      return;
+    }
+  }
+  assert.fail('automatic hop did not land');
+});
+
 test('landing along the rail starts a grind and rolls off the end', () => {
   const b = level(7, 6.9, Math.PI / 2);
   Object.assign(b, { grounded: false, jumped: true, y: 1.03, vx: 4.5, vy: -2.5 });
@@ -92,6 +112,60 @@ test('landing along the rail starts a grind and rolls off the end', () => {
   assert.equal(b.grinding, true);
   simulate(b, 1);
   assert.ok(!b.grinding && b.grounded && b.x > 9.5);
+});
+
+test('nearby ollies ease onto the rail from both sides while wider jumps pass by', () => {
+  for (const offset of [-0.75, -0.52, 0.52, 0.75]) {
+    const b = level(1, 6.9 + offset, Math.PI / 2);
+    b.buffer = 0.14;
+    let caught = false;
+    for (let i = 0; i < 180; i++) {
+      const z = b.z;
+      advance(b, coast, 1 / 120);
+      assert.ok(Math.abs(b.z - z) < 0.04);
+      caught ||= b.grinding;
+    }
+    assert.equal(caught, Math.abs(offset) < 0.55);
+  }
+});
+
+test('tap ollies reach the near tip without snapping, while wider misses stay clear', () => {
+  for (const touch of [false, true]) for (const pace of [1, 0.35]) {
+    for (const offset of [-0.94, -0.74, 0, 0.74, 0.94]) {
+      const b = level(0.7, 6.9 + offset, Math.PI / 2);
+      const press = touch ? { duration: 40 } : {};
+      b.pendingJump = press;
+      b.buffer = 0.14;
+      for (let i = 0; i < 360; i++) {
+        if (!touch && i === 5) press.duration = 40;
+        const { x, z } = b;
+        advance(b, coast, 1 / 120, [], pace);
+        assert.ok(Math.hypot(b.x - x, b.z - z) < 0.08 * pace, 'continuous approach');
+        if (b.grounded) break;
+      }
+      assert.equal(b.pops, 1);
+      assert.ok(b.grounded);
+      assert.equal(b.grinding, Math.abs(offset) < 0.82);
+      if (b.grinding) {
+        assert.equal(b.y, railTop);
+        assert.equal(b.z, 6.9);
+        assert.equal(b.grind, 'fifty');
+        simulate(b, 1.5);
+        assert.ok(!b.grinding && b.grounded && b.score > 0);
+      }
+    }
+  }
+});
+
+test('catch an angled approach or the leading tip, but release the trailing tip', () => {
+  for (const [x, angle, expected] of [[7, 60, true], [7, 70, true], [7, 76, false], [7, 80, false], [5.25, 0, true], [9.7, 0, false]]) {
+    const heading = Math.PI / 2 + angle * Math.PI / 180;
+    const b = level(x, 6.9, heading);
+    Object.assign(b, { grounded: false, jumped: true, y: railTop + 0.01, vy: -3,
+      vx: 5 * Math.sin(heading), vz: 5 * Math.cos(heading) });
+    advance(b, coast, 1 / 120);
+    assert.equal(b.grinding, expected);
+  }
 });
 
 test('coasting up the first quarter-pipe turns continuously through the descent', () => {
