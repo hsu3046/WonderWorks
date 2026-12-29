@@ -1,0 +1,89 @@
+/* SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc. */
+:root {
+  --edge: clamp(14px, 1.9vw, 32px);
+  --ink: #f2fbff;
+  --accent: #a0e9ff;
+  color-scheme: dark;
+  color: var(--ink);
+  background: #01070e;
+  font: 14px/1.5 -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif;
+}
+* {box-sizing: border-box}
+[hidden] {display: none !important}
+body, h1, h2, p {margin: 0}
+body, #scene, canvas, #arrival, #recording {width: 100vw; height: 100vh; height: 100dvh; overflow: hidden}
+body {overscroll-behavior: none}
+#scene {touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none}
+#arrival {display: grid; place-items: center; background: linear-gradient(#00172996,#000919bd), url('/poster.jpg') center/cover}
+#arrival span {font-weight: 500; letter-spacing: .05em; font-size: 13px}
+canvas {display: block; cursor: grab}
+canvas:active {cursor: grabbing}
+:focus-visible {outline: 2px solid var(--accent); outline-offset: 3px}
+button, input {font: inherit; color: inherit; cursor: pointer; margin: 0; padding: 0; touch-action: manipulation; -webkit-tap-highlight-color: transparent}
+button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 90px;
+  border: 1px solid #d6efff3a;
+  background: #02101eab;
+  transition: background-color .2s, color .2s;
+}
+button {height: 44px; min-width: 44px}
+svg {height: 19px; width: 19px; fill: currentColor; pointer-events: none}
+#wide svg {fill: none; stroke: currentColor; stroke-width: 1.65; stroke-linecap: round; stroke-linejoin: round; width: 20px; height: 20px}
+#wide[aria-pressed=false] path:last-child, #wide[aria-pressed=true] path:first-child {display: none}
+#sound[aria-pressed=true] use:first-child, #sound[aria-pressed=false] use:last-child {display: none}
+#hud {position: fixed; inset: 0; pointer-events: none; transition: opacity .45s; user-select: none; -webkit-user-select: none}
+#hud .tools {pointer-events: auto}
+#hud.idle:not(:focus-within) {opacity: 0}
+#hud.idle:not(:focus-within) .tools {pointer-events: none}
+body:has(#hud.idle:not(:focus-within)) canvas:not(:active) {cursor: none}
+h1,.tools {position: absolute; top: max(env(safe-area-inset-top),clamp(12px,1.36vh,24px))}
+h1 {left: max(env(safe-area-inset-left),var(--edge)); text-shadow: 0 1px 9px #001129; line-height: 1.18; padding-left: 3px}
+h1 span {font-family: 'Hiragino Mincho ProN','Yu Mincho','Noto Serif JP',serif; font-weight: 500; font-size: 23px; letter-spacing: .17em}
+h1 small {display: block; margin-top: 5px; text-transform: uppercase; font-weight: 500; font-size: 9px; letter-spacing: .23em}
+.tools {display: flex; gap: 6px; right: max(env(safe-area-inset-right),var(--edge))}
+@media (hover:hover) {
+  button:hover {background-color: #16344ece}
+}
+button:active {transform: scale(.95)}
+dialog {width: min(402px, 92vw); padding: 0; color: var(--ink); background: #041223f5; border: 1px solid #d6efff2c; border-radius: 23px; box-shadow: 0 24px 86px #0008; scrollbar-width: thin; overscroll-behavior: contain}
+dialog::backdrop {background: #00071170}
+dialog section {padding: 14px 24px 22px}
+header {display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; margin: 0 -8px 24px}
+h2 {grid-column: 2; text-align: center; font-size: 17px}
+header button {background: none; border-color: transparent}
+label {display: flex; align-items: center; justify-content: space-between; font-weight: 550}
+output {color: var(--accent); font-variant-numeric: tabular-nums}
+input {accent-color: var(--accent)}
+#speed {width: 100%; min-height: 34px; margin: 0 0 14px}
+#crowd {width: 20px; height: 20px}
+dl {margin: 23px 0 20px; padding-top: 12px; border-top: 1px solid #dfedff26; font-size: 13px}
+dl div {display: flex; justify-content: space-between; gap: 6px; margin: 8px 0}
+dt {flex-shrink: 0}
+dd {margin: 0; text-align: right; color: #c2d4e8; word-break: keep-all}
+.credit,dialog small {font-size: 11px; color: #9cafc1; text-align: center; line-height: 1.65; display: block; word-break: keep-all}
+.credit {margin: 20px auto 6px}
+a {color: inherit; text-underline-offset: 3px}
+#notice, #recording div {position: fixed; left: 50%; transform: translateX(-50%); width: max-content; max-width: 94vw; padding: 9px 16px; border-radius: 14px; background: #001220eb; text-align: center; font-size: 13px; word-break: keep-all}
+#notice {bottom: max(5vh, env(safe-area-inset-bottom), var(--edge)); pointer-events: none}
+#notice:empty {display: none}
+#recording {position: fixed; inset: 0; background: #01070e}
+#recording video {width: 100%; height: 100%; object-fit: contain}
+#recording div {top: max(var(--edge),env(safe-area-inset-top))}
+#recording #sound {position: absolute; right: max(var(--edge),env(safe-area-inset-right)); top: max(var(--edge),env(safe-area-inset-top))}
+#recording div {max-width: calc(100vw - 134px)}
+#recording a {padding-left: 10px; white-space: nowrap}
+@media (max-width: 540px), (max-height: 444px) {
+  .tools {gap: 3px}
+  h1 {padding-top: 1px}
+  h1 span {font-size: 19px; letter-spacing: .12em}
+  h1 small {font-size: 8px; letter-spacing: .13em; width: 124px; line-height: 1.45; margin: 3px 0 0}
+  dl {font-size: 12px}
+}
+@media (max-width: 355px) {
+  h1 {padding-top: 9px}
+  h1 small {display: none}
+}
+@media (prefers-reduced-motion: reduce) { * {transition: none !important} }
