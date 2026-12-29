@@ -59,7 +59,7 @@ const formats=new Map([
   ['chameleon.mp4',[30,60]],
   ['parallax.mp4',[30,30]],
   ['reefbreak.mp4',[30,60]],
-  ['quarantine.mp4',[9,30]],
+  ['quarantine.mp4',[9,60]],
   ['shabon-hq.mp4',[3,60]],
   ['skyglider.mp4',[12,30]],
   ['soft-serve.mp4',[30,30]],
