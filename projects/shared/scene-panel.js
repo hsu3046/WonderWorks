@@ -46,7 +46,7 @@ export function soundControl(toggle){
 }
 
 function bindSound(work){
-  const selector={'gacha-yokocho':'#sound','plush-parlor':'#sound',pisa:'#sound',reefbreak:'#sound',
+  const selector={'gacha-yokocho':'#sound',chameleon:'#sound','plush-parlor':'#sound',pisa:'#sound',reefbreak:'#sound',
     'marble-post':'#sound','world-tree':'#sound','quarks-to-cosmos':'#sndBtn',afterglow:'#sound',lightning:'#sound','soft-serve':'#sound',dearly:'#sound',foliage:'#sound',pond:'#sound','moonlit-river':'#sound','fog-mountain':'#sound','bukchon-alley':'#sound',skyglider:'#sound',whiteout:'#sound','golden-temple':'#sound',
     'commerce-globe':'#sound',cocoon:'#sound','cd-collection':'#sound',membrane:'#sound',tension:'#sound',chroma:'#sound',citrus:'#sound',melon:'#sound',shabon:'[data-act=sound]',quarantine:'#sound'}[work];
   if(!selector)return;

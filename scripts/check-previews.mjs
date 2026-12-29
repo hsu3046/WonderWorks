@@ -56,6 +56,7 @@ const formats=new Map([
   ['plush-parlor.mp4',[30,60]],
   ['pisa.mp4',[30,60]],
   ['handcraft.mp4',[30,60]],
+  ['chameleon.mp4',[30,60]],
   ['parallax.mp4',[30,30]],
   ['reefbreak.mp4',[30,60]],
   ['quarantine.mp4',[9,30]],

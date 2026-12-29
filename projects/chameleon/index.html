@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#0d1914">
+  <meta name="description" content="A lifelike chameleon simulation and hidden-object study. Search four shifting habitats for a creature assimilating into bark, leaves, petals, and stone.">
+  <link rel="icon" href="data:,">
+  <title>Chameleon · Hide in Plain Sight</title>
+  <link rel="stylesheet" href="./src/style.css">
+</head>
+<body data-mode="observe">
+  <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true" style="position:absolute">
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M6 4.5 19.5 12 6 19.5Z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="3"/></symbol>
+    <symbol id="i-sound-on" viewBox="0 0 24 24"><path d="M4 9.5h4l5-4v13l-5-4H4zM16.5 8.5c2 1.8 2 5.2 0 7M19.5 5.8c3.6 3.5 3.6 8.9 0 12.4"/></symbol>
+    <symbol id="i-sound-off" viewBox="0 0 24 24"><path d="M4 9.5h4l5-4v13l-5-4H4zM16.5 9.5l5 5M21.5 9.5l-5 5"/></symbol>
+    <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8.5h3l1.6-2.5h6.8L17 8.5h3a2 2 0 0 1 2 2v7.5a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-7.5a2 2 0 0 1 2-2Z"/><circle cx="12" cy="14" r="3.4"/></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M18.5 5.5l-1.7 1.7M7.2 16.8l-1.7 1.7"/></symbol>
+    <symbol id="i-fullscreen" viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12S6.2 5.5 12 5.5 21.5 12 21.5 12 17.8 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="2.8"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.8 4.8"/></symbol>
+  </svg>
+
+  <main id="scene" aria-label="Interactive 3D chameleon camouflage simulation">
+    <canvas id="canvas" tabindex="0" aria-label="Left-drag or use arrows to orbit. Right-drag or use WASD to pan. Scroll to zoom. Tap the branch to walk, the body to change colour, the head to startle, or open air to feed."></canvas>
+    <div id="ripple-layer" aria-hidden="true"></div>
+    <div id="compass-hint" hidden aria-live="polite"></div>
+  </main>
+
+  <div id="loading" role="status" aria-live="polite">
+    <div class="loader-ring"></div>
+    <strong class="loader-title">CHAMELEON</strong>
+    <span id="load-text">Growing canopy and compiling chromatophore shader…</span>
+  </div>
+
+  <div id="hud" hidden>
+    <header class="topbar">
+      <div class="title-block">
+        <span class="eyebrow" id="biome-location">Masoala · Madagascar</span>
+        <h1>Chameleon <small id="biome-name">Rainforest Canopy</small></h1>
+      </div>
+
+      <div class="mode-switch" role="group" aria-label="Experience mode">
+        <button type="button" id="mode-seek" aria-pressed="false">
+          <svg class="icon"><use href="#i-search"/></svg>
+          <span>Hide &amp; Seek</span>
+        </button>
+        <button type="button" id="mode-observe" aria-pressed="true">
+          <svg class="icon"><use href="#i-eye"/></svg>
+          <span>Observe</span>
+        </button>
+      </div>
+
+      <nav class="tool-rail" aria-label="Scene tools">
+        <button type="button" id="pause" class="tool-btn" aria-label="Pause simulation" title="Pause (Space)" aria-pressed="false">
+          <svg class="icon icon-pause"><use href="#i-pause"/></svg>
+          <svg class="icon icon-play"><use href="#i-play"/></svg>
+        </button>
+        <button type="button" id="sound" class="tool-btn" aria-label="Toggle habitat audio and music" title="Sound (M)" aria-pressed="false">
+          <svg class="icon icon-off"><use href="#i-sound-off"/></svg>
+          <svg class="icon icon-on"><use href="#i-sound-on"/></svg>
+        </button>
+        <button type="button" id="photo" class="tool-btn" aria-label="Save photo" title="Save photo (P)">
+          <svg class="icon"><use href="#i-camera"/></svg>
+        </button>
+        <button type="button" id="guide-btn" class="tool-btn" aria-label="Settings and controls" title="Settings &amp; Guide (?)">
+          <svg class="icon"><use href="#i-settings"/></svg>
+        </button>
+      </nav>
+    </header>
+
+    <aside id="found-card" hidden aria-live="polite">
+      <div class="found-badge">SPOTTED</div>
+      <h2 id="found-title">Assimilated into Mossy Liana Bark</h2>
+      <div class="found-stats">
+        <div><span>Time</span><strong id="stat-time">0.0s</strong></div>
+        <div><span>Camouflage</span><strong id="stat-camo">94%</strong></div>
+        <div><span>Streak</span><strong id="stat-streak">1</strong></div>
+      </div>
+      <div class="found-actions">
+        <button type="button" id="next-perch" class="btn-primary">Hide Again</button>
+        <button type="button" id="next-biome" class="btn-ghost">Next Habitat</button>
+        <button type="button" id="inspect-found" class="btn-ghost">Observe Close</button>
+      </div>
+    </aside>
+
+    <div id="toast" role="status" aria-live="polite" hidden></div>
+
+    <footer class="bottom-dock">
+      <div class="seek-panel" id="seek-panel">
+        <div class="metrics">
+          <span class="pill"><b>Found</b> <em id="hud-found">0</em></span>
+          <span class="pill"><b>Clock</b> <em id="hud-clock">0:00</em></span>
+          <span class="pill"><b>Match</b> <em id="hud-camo">95%</em></span>
+        </div>
+      </div>
+
+      <div class="biome-bar" role="group" aria-label="Habitat environment">
+        <button type="button" data-biome="rainforest" aria-pressed="true">Rainforest</button>
+        <button type="button" data-biome="autumn" aria-pressed="false">Autumn</button>
+        <button type="button" data-biome="desert" aria-pressed="false">Red Desert</button>
+        <button type="button" data-biome="conservatory" aria-pressed="false">Conservatory</button>
+      </div>
+    </footer>
+  </div>
+
+  <dialog id="chameleon-guide" aria-labelledby="guide-heading">
+    <div class="guide-head">
+      <button type="button" id="fullscreen" class="tool-btn" aria-label="Toggle fullscreen" title="Fullscreen (F)">
+        <svg class="icon"><use href="#i-fullscreen"/></svg>
+      </button>
+      <h2 id="guide-heading">Chameleon · Guide &amp; Settings</h2>
+      <button type="button" id="guide-close" class="tool-btn" aria-label="Close guide" title="Close (Esc)">
+        <svg class="icon"><use href="#i-close"/></svg>
+      </button>
+    </div>
+
+    <div class="guide-body">
+      <section class="guide-section" id="observation-data">
+        <h3>Current observation</h3>
+        <div class="telemetry">
+          <span class="pill"><b>Camouflage</b> <em id="obs-camo">94%</em></span>
+          <span class="pill"><b>Surface</b> <em id="obs-surface">Mossy Liana Bark</em></span>
+          <span class="pill"><b>Eyes</b> <em id="obs-eyes">Independent</em></span>
+        </div>
+      </section>
+      <section class="guide-section">
+        <h3>Simulation Controls</h3>
+        <div class="control-row">
+          <span>Camouflage Difficulty</span>
+          <div class="seg-group" role="group" aria-label="Difficulty">
+            <button type="button" id="diff-natural" aria-pressed="true">Natural</button>
+            <button type="button" id="diff-master" aria-pressed="false">Master</button>
+          </div>
+        </div>
+        <label class="control-row">
+          <span>Time Speed (<strong id="speed-read">1.00×</strong>)</span>
+          <input type="range" id="speed-slider" min="0.25" max="2" step="0.05" value="1">
+        </label>
+        <label class="control-row">
+          <span>Music (<strong id="music-read">60%</strong>)</span>
+          <input type="range" id="music-slider" min="0" max="100" step="5" value="60">
+        </label>
+        <div class="control-row">
+          <span>Gentle Camera Drift</span>
+          <button type="button" id="drift-toggle" class="action-chip" aria-pressed="true">On</button>
+        </div>
+      </section>
+
+      <section class="guide-section">
+        <h3>How to Spot &amp; Observe</h3>
+        <ul>
+          <li><strong>Observe</strong> &nbsp;Rest the pointer on the branch to lead the chameleon along it. Brush its flank to watch the colours spread. A quick approach to the head makes it flare.</li>
+          <li><strong>Click or tap</strong> &nbsp;Touch the branch, body or head for the same reactions. Tap open air to release a moth.</li>
+          <li><strong>Hide &amp; Seek</strong> &nbsp;Look for a moving eye, the rise of a breath or a curled tail. Tap the animal when you find it. Press <kbd>H</kbd> to lure an insect closer.</li>
+          <li><strong>View</strong> &nbsp;Left-drag or use the arrow keys to orbit. Right-drag or use <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> to pan. Scroll or pinch to zoom. <kbd>Tab</kbd> switches modes, <kbd>Space</kbd> pauses and <kbd>R</kbd> resets the view.</li>
+          <li><strong>Sound</strong> &nbsp;<kbd>M</kbd> toggles the forest and “Beneath the Moving Leaf”. Set Music to 0% for the habitat on its own.</li>
+        </ul>
+      </section>
+    </div>
+  </dialog>
+
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

@@ -454,6 +454,24 @@ export const lessons: Record<string, Lesson> = {
     remix: "Follow the feather from the ground and plot both speeds beside the scene.",
     check: "In a vacuum the objects should arrive together. With air on, the feather should trail the ball. Rewinding should reproduce the same impact times.",
   },
+  'chameleon': {
+    "question": "How can a chameleon hide without disappearing completely?",
+    "principle": "The camera tests five points on the head and body. Branches and leaves can break up the outline while three visible points keep the animal easy enough to spot.",
+    "build": "Draw a chameleon on a curved branch. Choose a random point and facing direction along the curve. Project five points on its head and back into the camera view. Reject positions outside the frame. Cast a ray to each point and keep poses with at least three clear paths.",
+    "refine": "Prefer a pose with one or two points behind leaves. Avoid the last three hiding places and cut to a wide view before the next round.",
+    "remix": "Try a smaller chameleon among the autumn leaves. Match the skin colours to the nearest branch and let a moving eye give away the hiding place.",
+    "check": "Start ten rounds in portrait and landscape. The animal should remain within reach and the camera should never fly from its previous hiding place to the next.",
+    "files": [
+      [
+        "src/perches.ts",
+        "HidePlanner"
+      ],
+      [
+        "src/main.ts",
+        "startNewHide"
+      ]
+    ]
+  },
   'handcraft': {
     "question": "How does the ball travel between two hands?",
     "principle": "The ball follows the throwing hand up to release. During flight, the horizontal position changes steadily and gravity bends the path down toward the receiving palm.",

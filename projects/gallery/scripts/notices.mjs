@@ -42,6 +42,7 @@ const records=[
   ['Plush Parlor','plush-parlor/SOURCE_NOTICE.md'],
   ['Galileo’s Drop','pisa/SOURCE_NOTICE.md'],
   ['Handcraft','handcraft/SOURCE_NOTICE.md'],
+  ['Chameleon','chameleon/SOURCE_NOTICE.md'],
   ['Parallax','parallax/SOURCE_NOTICE.md'],
   ['Reefbreak','reefbreak/SOURCE_NOTICE.md'],
   ['Christmas Beneath the World Tree','world-tree/SOURCE_NOTICE.md'],
