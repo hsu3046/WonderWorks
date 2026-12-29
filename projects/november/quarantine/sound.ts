@@ -3,7 +3,7 @@ import { btn } from '../shared/studio';
 import { recording } from '../../shared/runtime/sound';
 import { studyHidden } from '../shared/reference';
 import { splitActions, splitPursuit, type Action, type Pursuit } from './actions';
-import { perspective, type Bearing } from './pursuit';
+import { houndMix, perspective, type Bearing } from './pursuit';
 import { LANDING } from './vitals';
 import { corridorEcho, foley, type Handled, type Sample, type Struck } from './foley';
 
@@ -154,6 +154,7 @@ export function mixingDesk(ctx: BaseAudioContext, takes: ReturnType<typeof foley
       source.stop(at + 0.035);
     }
     playing.clear();
+    growl = undefined;
     duck.gain.cancelScheduledValues(at);
     duck.gain.setTargetAtTime(1, at, 0.025);
   }
@@ -289,7 +290,8 @@ export function mixingDesk(ctx: BaseAudioContext, takes: ReturnType<typeof foley
     }
     duckMusic(at, 0.36, 0.36);
     const attack = dog ? 'snarl' : 'attack';
-    if (buffers[attack].length) play(pick(attack), { bus: injury, at, level: 0.52 * some(0.1), wet: 0.12, pan: side * 0.8, speed: some(0.055) });
+    // The first canine take is a short bark. Save the two low growls for pursuit.
+    if (buffers[attack].length) play(dog ? buffers.snarl[0]! : pick(attack), { bus: injury, at, level: 0.52 * some(0.1), wet: 0.12, pan: side * 0.8, speed: some(0.055) });
     if (buffers.hurt.length) play(pick('hurt'), { bus: injury, at: at + 0.085, level: 1.08 * some(0.08), wet: 0.05, speed: some(0.03) });
   }
   /** What the hands do, close to the ear, or a magazine that lands `away` metres off. */
@@ -320,18 +322,49 @@ export function mixingDesk(ctx: BaseAudioContext, takes: ReturnType<typeof foley
   }
   /** A soft shoe impact underneath the hard nail clicks gives the dog weight. */
   function tread(at: number, where: Bearing, pitch: number, dog: boolean) {
-    const mix = perspective(where, true),
+    const mix = dog ? houndMix(where, true) : perspective(where, true),
       name = dog && buffers.claw.length ? 'claw' : buffers.shuffle.length ? 'shuffle' : buffers.step.length ? 'step' : 'fall';
+    if (!mix.level) return;
     play(pick(name), {
-      ...mix, at: at + where.away / SOUND, level: mix.level * (name === 'fall' ? 0.23 : 0.64) * some(0.08),
+      ...mix, at: at + where.away / SOUND, level: mix.level * (name === 'fall' ? 0.23 : dog ? 0.91 : 0.64) * some(0.08),
       speed: (name === 'fall' ? 1.7 : name === 'step' ? 0.72 : pitch) * some(0.055),
     });
     if (name === 'claw' && buffers.step.length)
       play(pick('step'), { ...mix, at: at + where.away / SOUND, level: mix.level * 0.28, speed: 1.22 * some(0.06) });
   }
-  /** Breath, bark or groan. Follow the speaker even while the listener turns away. */
-  function groan(at: number, where: Bearing, pitch: number, dog: boolean, warn: boolean): Groan | undefined {
-    const name = dog ? 'snarl' : warn && buffers.rasp.length ? 'rasp' : 'groan';
+  // Only one hound can arrive in a wave. Its warning never waits for a free human voice.
+  let growl: ReturnType<typeof play> | undefined, nextGrowl = 0, take = 1;
+  function silenceHound(at: number) {
+    if (!growl) return;
+    growl.volume.gain.setTargetAtTime(0, at, 0.029);
+    growl.source.stop(at + 0.16);
+    growl = undefined;
+  }
+  function hunt(at: number, where: Bearing, landed: boolean, pitch: number) {
+    if (landed) tread(at, where, pitch, true);
+    const mix = houndMix(where);
+    if (mix.level === 0 || where.away <= 0.94) {
+      silenceHound(at);
+      return;
+    }
+    if (growl && at < nextGrowl && playing.has(growl.source)) {
+      growl.volume.gain.setTargetAtTime(mix.level, at, 0.035);
+      growl.filter!.frequency.setTargetAtTime(mix.dull, at, 0.035);
+      growl.side.pan.setTargetAtTime(mix.pan, at, 0.035);
+      growl.send.gain.setTargetAtTime(mix.wet, at, 0.035);
+      return;
+    }
+    const sound = buffers.snarl[take];
+    if (!sound) return;
+    const speed = pitch * some(0.055), start = at + where.away / SOUND;
+    if (!growl) duckMusic(at, 0.57, 0.86);
+    growl = play(sound, { ...mix, at: start, speed });
+    nextGrowl = start + sound.duration / speed;
+    take = take === 1 ? 2 : 1;
+  }
+  /** Follow the speaker even while the listener turns away. */
+  function groan(at: number, where: Bearing, pitch: number, warn: boolean): Groan | undefined {
+    const name = warn && buffers.rasp.length ? 'rasp' : 'groan';
     if (!buffers[name].length) return;
     const strength = (name === 'groan' ? loud.groan ?? 1 : 0.92) * some(0.06),
       mix = perspective(where),
@@ -382,7 +415,7 @@ export function mixingDesk(ctx: BaseAudioContext, takes: ReturnType<typeof foley
     volume.gain.linearRampToValueAtTime(0, end);
     source.stop(end);
   }
-  return { out, music, duck, use, actions, pursuit, tread, clear, shot, blast, pump, hit, fall, door, footstep, wound, handle, groan, cry };
+  return { out, music, duck, use, actions, pursuit, tread, hunt, silenceHound, clear, shot, blast, pump, hit, fall, door, footstep, wound, handle, groan, cry };
 }
 
 /**
@@ -477,10 +510,12 @@ export function soundscape(read: () => Situation) {
     footstep: (foot: number, running: number) => now((desk, at) => desk.footstep(at, foot, running)),
     wound: (side: number, fatal: boolean, dog: boolean) => now((desk, at) => desk.wound(at, side, fatal, dog)),
     handle: (kind: Handled, away?: number) => now((desk, at) => desk.handle(kind, at, away)),
-    tread: (where: Bearing, pitch: number, dog: boolean) => now((desk, at) => desk.tread(at, where, pitch, dog)),
-    groan: (where: Bearing, pitch: number, dog: boolean, warn: boolean) => {
+    tread: (where: Bearing, pitch: number) => now((desk, at) => desk.tread(at, where, pitch, false)),
+    hunt: (where: Bearing, landed: boolean, pitch: number) => now((desk, at) => desk.hunt(at, where, landed, pitch)),
+    silenceHound: () => now((desk, at) => desk.silenceHound(at)),
+    groan: (where: Bearing, pitch: number, warn: boolean) => {
       let voice: Groan | undefined;
-      now((desk, at) => (voice = desk.groan(at, where, pitch, dog, warn)));
+      now((desk, at) => (voice = desk.groan(at, where, pitch, warn)));
       return voice;
     },
     cry: (away: number, side: number, pitch: number) => now((desk, at) => desk.cry(at, away, side, pitch)),

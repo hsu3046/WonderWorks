@@ -110,6 +110,7 @@ export function dress(
         attribute vec2 cloth;
         attribute vec4 skinIndex, skinWeight;
         uniform highp sampler2D boneRows;
+        uniform int kind;
         varying vec3 restPoint, soil;
         flat varying vec4 dye;
         flat varying vec2 gaze;
@@ -133,8 +134,10 @@ export function dress(
         if (skinWeight.w > 0.) posed += joint(skinIndex.w) * skinWeight.w;
         vec4 wear = boneRow(${boneCount * 3}), look = boneRow(${boneCount * 3 + 1});
         dye = vec4(wear.rgb, look.w);
-        vec3 place = position * vec3(5.2, 4.1, 5.2) + look.z * 37.;
-        soil = vec3((blotch(place) * .65 + blotch(place * 3.1) * .35) * wear.a, cloth);
+        vec3 grain = kind == ${HOUND} ? vec3(48., 25., 39.) : vec3(5.2, 4.1, 5.2);
+        vec3 place = position * grain + look.z * 37.;
+        float flecks = blotch(place) * .65 + blotch(place * 3.1) * .35;
+        soil = vec3(kind == ${HOUND} ? flecks : flecks * wear.a, cloth);
         restPoint = position;
         gaze = look.xy;
         vec3 objectNormal = vec4(normal, 0.) * posed;`,
@@ -215,6 +218,7 @@ export function dress(
         }
         // Keep the baked shading of the new textures and the dark rubber
         // of the respirator, cuffs and boots. Dye only yellow protective fabric.
+        float blood = 0.;
         if (kind == ${HAZMAT}) {
           float yellow = smoothstep(.13, .54, (min(diffuseColor.r, diffuseColor.g) - diffuseColor.b) / max(.04, lightness));
           clothColor = mix(diffuseColor.rgb, lightness * dye.rgb, yellow);
@@ -222,6 +226,16 @@ export function dress(
           clothColor = diffuseColor.rgb * mix(vec3(.91, .97, 1.04), dye.rgb, coverage);
         } else if (kind == ${HOUND}) {
           clothColor = diffuseColor.rgb * mix(dye.rgb, vec3(1.), smoothstep(.23, .58, lightness));
+          // Stains follow the fur in bind space, including the moving lower jaw.
+          dirt = 0.;
+          vec3 p = restPoint;
+          float jaw = length((p.yz - vec2(.811, .684)) / vec2(.055, .104));
+          float bib = length((p.xy - vec2(-.029, .624)) / vec2(.058, .126));
+          float throat = max(bib, abs(p.z - .419) / .132);
+          float edge = min(jaw, throat) + 2.22 * (.52 - soil.x);
+          blood = (1. - smoothstep(.55, 1.07, edge)) * (1. - smoothstep(.27, .61, lightness));
+          vec3 stain = vec3(.107 + .38 * lightness, .003, .004) * (.59 + .76 * soil.x);
+          clothColor = mix(clothColor, stain, .79 * blood);
         }
         diffuseColor.rgb = clothColor * mix(vec3(1.), vec3(.42, .34, .26), dirt * (.3 + .6 * soil.y));
         float wetEye = 0.;
@@ -244,7 +258,20 @@ export function dress(
         '#include <roughnessmap_fragment>',
         `// Hair and the open mouth must not shine like skin.
         float pale = smoothstep(.015, .07, dot(diffuseColor.rgb, vec3(.3, .59, .11)));
-        float roughnessFactor = mix(mix(mix(.92, .56, pale), .9, soil.y), .16, wetEye);`,
+        float roughnessFactor = mix(mix(mix(.92, .56, pale), .9, soil.y), .16, wetEye);
+        roughnessFactor = mix(roughnessFactor, .48, blood);`,
+      )
+      .replace(
+        '#include <lights_fragment_end>',
+        `#include <lights_fragment_end>
+        // Cap the camera torch's near-field glare so the muzzle retains its texture.
+        #if NUM_SPOT_LIGHTS > 0
+          if (kind == ${HOUND}) {
+            float exposure = clamp(length(vViewPosition), .25, 1.);
+            reflectedLight.directDiffuse *= exposure;
+            reflectedLight.directSpecular *= exposure;
+          }
+        #endif`,
       )
       .replace(
         '#include <metalnessmap_fragment>',

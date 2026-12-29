@@ -178,6 +178,40 @@ test('the hound gallops down the corridor, takes off before stopping and bites a
   }
 });
 
+test('the pounce clears the camera, lands forepaws first and keeps the next bite grounded', async () => {
+  const { hound } = await import('./hound.ts');
+  const { vitals } = await import('./vitals.ts');
+  for (const fps of [24, 60, 120]) {
+    const dt = 1 / fps, eye = { x: 0, z: 0 }, player = vitals();
+    let joints, airborne = false, landed = false, hits = 0;
+    const dog = hound(4, { x: 0, z: -10, speed: 2, lane: 0 }, pose => { joints = pose; }, () => {});
+    const p = dog.model.position;
+    for (let frame = 0; frame < 4 * fps; frame++) {
+      const { stride } = pursue(p, eye, dog.speed, 0, dt, undefined, true);
+      const count = -p.z <= 0.94 ? 1 : 0;
+      const audible = dog.pose(dt, stride, -p.z, player.canWindUp(count));
+      const head = dog.skull();
+      // Leave space beyond the skull for the nose and the camera near plane.
+      if (head.y > 1.2) assert.ok(head.z < -0.32);
+      const front = Math.min(joints[6].position.y, joints[9].position.y);
+      const rear = Math.min(joints[12].position.y, joints[15].position.y);
+      if (head.y > 1.2 && rear > 0.14) airborne = true;
+      if (airborne && !landed) {
+        assert.ok(rear > 0.068);
+        if (front <= 0.068) {
+          assert.ok(audible);
+          landed = true;
+        } else assert.ok(!audible);
+      }
+      if (player.step(dt, count) && ++hits === 2) {
+        assert.equal(joints[12].position.y, 0.068);
+        assert.equal(joints[15].position.y, 0.068);
+      }
+    }
+    assert.ok(landed && hits === 2);
+  }
+});
+
 test('the hound walks in four beats, trots in diagonal pairs and settles when stopped', async () => {
   const { hound } = await import('./hound.ts');
   for (const fps of [24, 60, 120]) {

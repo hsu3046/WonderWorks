@@ -332,12 +332,12 @@ run(async () => {
     const { steps, warning } = listeners(walkers);
     for (const p of steps) {
       const e = enemies.get(p.id)!;
-      audio.tread(p, voices[e.kind]!, e.dog);
+      audio.tread(p, voices[e.kind]!);
     }
     nextWarning = Math.max(0, nextWarning - seconds);
     if (warning && !nextWarning) {
       const one = enemies.get(warning.id)!;
-      const voice = audio.groan(warning, voices[one.kind]!, one.dog, true);
+      const voice = audio.groan(warning, voices[one.kind]!, true);
       if (voice) {
         groans.get(warning.id)?.hush();
         groans.set(warning.id, voice);
@@ -349,11 +349,12 @@ run(async () => {
     const id = speak(seconds, walkers);
     if (id === undefined || groans.has(id)) return;
     const one = enemies.get(id)!,
-      voice = audio.groan(walkers.find(p => p.id === id)!, voices[one.kind]!, one.dog, false);
+      voice = audio.groan(walkers.find(p => p.id === id)!, voices[one.kind]!, false);
     if (voice) groans.set(id, voice);
   }
   function hushAll() {
     nextWarning = 0;
+    audio.silenceHound();
     for (const voice of groans.values()) voice.hush();
     groans.clear();
   }
@@ -370,7 +371,8 @@ run(async () => {
     enemies.delete(id);
     groans.get(id)?.hush();
     groans.delete(id);
-    if (!target.dog) audio.cry(...heading(target.model.position.x - self.x, target.model.position.z - self.z), voices[target.kind]!);
+    if (target.dog) audio.silenceHound();
+    else audio.cry(...heading(target.model.position.x - self.x, target.model.position.z - self.z), voices[target.kind]!);
     falling.add(target);
     // The line of fire where it passes the middle of the body.
     const level = Math.cos(from.pitch),
@@ -954,7 +956,10 @@ run(async () => {
       for (const [id, e] of enemies) {
         const p = e.model.position, x = p.x - self.x, z = p.z - self.z, distance = Math.hypot(x, z);
         const landed = e.pose(seconds, e.stride, distance, ready && e.dog && distance <= windUpDistance && visible(self, p, 0));
-        if (audio.on) walkers.push({ id, landed, ...locate(x, z, self.angle) });
+        if (!audio.on) continue;
+        const where = locate(x, z, self.angle);
+        if (e.dog) audio.hunt(where, landed, voices[e.kind]!);
+        else walkers.push({ id, landed, ...where });
       }
       murmur(seconds);
     } else if (hurt.fall && hurt.fall.fade < 1 && seconds > 0) {

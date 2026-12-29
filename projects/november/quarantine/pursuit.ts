@@ -28,6 +28,19 @@ export function perspective({ away, side, back }: Bearing, step = false) {
   };
 }
 
+/** A sprint can close six metres in a second. Let the nails cut through the room tone. */
+export function houndMix({ away, side, back }: Bearing, claws = false) {
+  const rear = Math.max(0, back),
+    near = 1 / (1 + (away / (claws ? 9 : 8)) ** 1.45),
+    fade = Math.min(1, Math.max(0, ((claws ? 28 : 32) - away) / 5));
+  return {
+    level: near * fade * (1 + 0.36 * rear),
+    dull: ((claws ? 3600 : 1200) + 9400 * near) * (1 - 0.24 * rear),
+    pan: 0.92 * side,
+    wet: 0.075 + 0.31 * (1 - near),
+  };
+}
+
 export interface Walker extends Bearing {
   id: number;
   landed: boolean;

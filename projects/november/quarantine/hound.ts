@@ -26,6 +26,21 @@ const legs = [0, 1, 2, 3].map((i) => ({
 const tau = Math.PI * 2;
 export const windUpDistance = 2.42;
 const clamp = T.MathUtils.clamp;
+const takeoff = -0.135, touchdown = 0.326;
+const duration = touchdown - takeoff;
+
+// Height and vertical velocity agree on both sides of launch and first paw contact.
+// On the ground the legs compress and release the weight of the trunk.
+function jumpHeight(age: number) {
+  const speed = 4.905 * duration;
+  if (age < takeoff) {
+    const t = Math.min(0.072, takeoff - age);
+    return -speed * t * (1 - t / 0.144);
+  }
+  if (age < touchdown) return 4.905 * (age - takeoff) * (touchdown - age);
+  const t = Math.min(0.082, age - touchdown);
+  return -speed * t * (1 - t / 0.164);
+}
 
 /** Solve each elbow or stifle
  * from the planted paw upwards, with a separate backward-pointing rear hock. */
@@ -111,41 +126,44 @@ export function hound(
     // Gather on the last stride. A stationary second bite has a shorter wind-up.
     if (ready && biteAge >= 0.85 && (distance <= 0.94 || (distance <= windUpDistance && forward > dt * 2))) {
       runningBite = distance > 0.94;
-      biteAge = runningBite ? -Math.min(0.34, (distance - 0.94) / 4.25) - dt : 0;
+      biteAge = runningBite ? -Math.min(0.38, (distance - 0.94) / 3.88) - dt : 0;
     }
     biteAge += dt;
-    const approach = runningBite ? 0.34 : 0,
-      pulse = (start: number, peak: number, end: number) =>
+    const pulse = (start: number, peak: number, end: number) =>
         smooth(biteAge, start, peak) * (1 - smooth(biteAge, peak, end)),
-      brace = pulse(-approach, 0.045 - approach * 0.83, 0.115 - approach * 0.7),
-      spring = pulse(0.042 - approach * 0.65, runningBite ? 0.103 : 0.166, 0.474),
-      tuck = pulse(-approach * 0.47, 0.043, 0.226),
-      snap = pulse(0.085, 0.208, 0.362),
-      absorb = pulse(0.36, 0.475, 0.68),
-      // Both hind paws leave the floor after the shoulders. Gravity controls the flight.
-      takeoff = runningBite ? -0.125 : 0.084,
-      duration = runningBite ? 0.442 : 0.3,
-      air = clamp((biteAge - takeoff) / duration, 0, 1),
-      flight = 4.905 * duration ** 2 * air * (1 - air),
-      run = motion * (1 - smooth(biteAge, -approach, 0.09) * (1 - smooth(biteAge, 0.38, 0.56))),
-      rise = (runningBite ? 0.268 : 0.35) * spring - 0.079 * brace - 0.079 * absorb,
+      brace = runningBite ? pulse(-0.38, -0.215, -0.089) : pulse(0, 0.052, 0.12),
+      spring = runningBite ? pulse(-0.213, 0.059, 0.355) : pulse(0.048, 0.18, 0.447),
+      tuck = runningBite ? pulse(-0.185, -0.006, 0.16) : pulse(0.044, 0.125, 0.244),
+      snap = pulse(0.085, 0.195, 0.347),
+      absorb = pulse(0.29, 0.391, 0.59),
+      lean = (id % 2 ? 1 : -1) * (spring + 0.44 * snap),
+      gather = smooth(biteAge, -0.38, -0.207),
+      recover = smooth(biteAge, 0.408, 0.605),
+      leap = runningBite ? gather * (1 - recover) : 0,
+      flight = runningBite ? leap * jumpHeight(biteAge) : 0,
+      run = motion * (1 - (runningBite ? leap : pulse(0, 0.1, 0.45))),
+      // Once in contact, rear up on the hind legs for the next bite.
+      rise = (runningBite ? 0.235 : 0.398) * spring - 0.062 * brace - 0.051 * absorb,
       arc = Math.sin(rise), back = 1 - Math.cos(rise),
-      drive = (runningBite ? 0.071 * snap - 0.084 * tuck : 0.042 * snap) - 0.055 * brace - 0.04 * recoil,
+      // The collision centre is under the chest. Keep the long muzzle outside the camera
+      // as the weight rocks back over the hindquarters, including on repeat bites.
+      braceBack = 0.143 * (1 - smooth(distance, 0.83, 1.48)),
+      drive = (runningBite ? 0.026 * snap - 0.072 * brace : 0.036 * snap) - braceBack - 0.04 * recoil,
       load = Math.cos(2 * cycle + 0.87 * gallop - 0.9) * run,
       sway = Math.sin(cycle - 0.75) * run * (1 - 0.65 * gallop),
       breath = Math.sin(4.1 * time + id),
       height = 0.674 + flight + 0.005 * breath + (0.009 + 0.013 * trot - 0.061 * gallop) * load
-        - 0.076 * brace - 0.062 * absorb - 0.043 * recoil,
+        - (runningBite ? 0 : 0.061 * brace + 0.045 * absorb - 0.048 * spring) - 0.043 * recoil,
       pitch = 0.016 + 0.033 * load * (1 - trot) + 0.105 * gallop * run * Math.sin(cycle + 0.28) - rise + 0.069 * recoil;
-    body.position.set(0.014 * sway, height + 0.445 * arc, drive - 0.445 * back);
+    body.position.set(0.014 * sway + 0.026 * lean, height + 0.445 * arc, drive - 0.445 * back);
     body.rotation.set(pitch, -0.037 * sway - 0.031 * turnRate, 0.03 * sway - 0.036 * turnRate);
     // Counter the shoulder motion with the neck. Keep the gaze forward as the dog tracks the player.
-    head.position.set(0, 0.126 + 0.066 * near - 0.033 * trot * run - 0.008 * load + 0.064 * spring,
-      0.453 - 0.057 * near + 0.032 * snap - 0.058 * recoil);
+    head.position.set(0, 0.126 + 0.066 * near - 0.033 * trot * run - 0.008 * load + 0.064 * spring + 0.045 * snap,
+      0.453 - 0.051 * near + 0.027 * snap - 0.058 * recoil);
     head.rotation.set(
-      0.16 - 0.51 * near + 0.021 * load + 0.25 * snap - 0.19 * recoil + 0.015 * breath,
-      0.026 * sway + 0.042 * turnRate + 0.024 * Math.sin(2.8 * time + id),
-      -0.029 * sway + 0.025 * Math.sin(time * 3.1),
+      0.16 - 0.51 * near + 0.021 * load + 0.19 * spring + 0.16 * snap - 0.19 * recoil + 0.015 * breath,
+      0.026 * sway + 0.042 * turnRate + 0.024 * Math.sin(2.8 * time + id) - 0.06 * lean,
+      -0.029 * sway + 0.025 * Math.sin(time * 3.1) - 0.105 * lean,
     );
     jaw.rotation.x = 0.047 + 0.024 * breath + 0.065 * near + 0.115 * pulse(0, 0.15, 0.222) - 0.107 * snap;
     tail.rotation.set(0.086 + 0.14 * trot * run + 0.46 * gallop * run + 0.047 * load + 0.22 * spring,
@@ -162,18 +180,19 @@ export function hound(
         lift = Math.sin(Math.PI * swing) ** 2 * run,
         reach = length * (0.5 * stance - turn + smooth(swing, 0, 1)),
         lead = side === (id % 2 ? 1 : -1),
-        jump = front ? pulse((lead ? 0.028 : 0.054) - approach * 0.63, 0.155, lead ? 0.403 : 0.442)
-          : pulse((lead ? 0.099 : 0.087) - approach * 0.45, 0.17, lead ? 0.414 : 0.386);
+        contact = (runningBite ? touchdown : 0.36) + (lead ? 0 : 0.038),
+        jump = front ? pulse((runningBite ? -0.237 : 0.04) + (lead ? 0 : 0.026), 0.138, contact) : 0;
       if (front && turn < foot.turn - 0.5 && travelled > 0 && jump < 0.05 && run > 0.3) landed = true;
+      if (front && biteAge >= contact && biteAge - dt < contact) landed = true;
       foot.turn = turn;
       // A planted paw keeps its room position. Fade from that exact spot into
       // the next swing, including when a turn or a sudden stop shortens a step.
-      const planted = dt > 0 && (turn < stance || motion < 0.02) && !jump;
+      const planted = dt > 0 && (turn < stance || motion < 0.02) && !jump && !leap;
       let x = foot.homeX + clamp(turnRate * foot.homeZ * 0.074, -0.059, 0.059) * motion,
-        z = foot.homeZ + run * progress * reach;
+        z = foot.homeZ - braceBack + run * progress * reach;
       if (foot.anchored) {
         const dx = foot.anchor.x - model.position.x, dz = foot.anchor.z - model.position.z,
-          release = Math.max(smooth(swing, 0, 0.26), smooth(jump, 0, 0.6)),
+          release = Math.max(smooth(swing, 0, 0.26), smooth(jump, 0, 0.6), leap),
           heldX = clamp(dx * cos - dz * sin, x - 0.068, x + 0.068),
           heldZ = foot.homeZ + clamp(dx * sin + dz * cos - foot.homeZ, -0.338, 0.338);
         x = T.MathUtils.lerp(heldX, x, release);
@@ -187,12 +206,24 @@ export function hound(
       // Lift early when a fast turn or acceleration reaches the end of the stride.
       const toeOff = smooth(foot.homeZ - z, 0.308, 0.338) * (1 - lift) * motion,
         curl = Math.sin(tau * swing) * lift,
-        pawZ = z + jump * (front ? (lead ? 0.249 : 0.15) - 0.16 * tuck : -0.212 + 0.38 * air) - 0.038 * curl,
+        // Plant the hind feet for the final push, trail behind the pelvis, then fold under it.
+        push = takeoff - (lead ? 0.022 : 0),
+        trail = biteAge < push ? clamp(distance - (lead ? 1.34 : 1.25), 0, 0.414)
+          : Math.max(-0.115, 3.5 * (push - biteAge)),
+        fold = smooth(biteAge, -0.048, 0.278),
+        rearZ = foot.homeZ - braceBack * fold + (trail - 0.17) * (1 - fold) + (lead ? 0.083 : 0.042) * pulse(0.072, 0.246, 0.379),
+        rearLift = pulse(push, 0.145, lead ? 0.45 : 0.395),
+        reachOut = pulse(runningBite ? -0.156 : 0.067, 0.174, contact),
+        pawZ = (front ? z + (lead ? 0.316 : 0.218) * reachOut - 0.104 * tuck
+          : T.MathUtils.lerp(z, rearZ, leap)) - 0.038 * curl,
+        airborne = runningBite && biteAge > takeoff && biteAge < touchdown ? flight : 0,
         pawY = 0.068 + 0.023 * toeOff + ((front ? 0.099 : 0.081) + 0.069 * gallop) * lift
-          + flight + jump * (front ? (lead ? 0.337 : 0.295) + 0.125 * tuck : 0.096);
+          + 0.356 * leap * (1 - gather) + airborne
+          + (front ? jump * (lead ? 0.307 : 0.259) + 0.106 * tuck : 0.186 * rearLift * leap);
       const paw = joints[joint + 2]!;
       paw.position.set(x, pawY, pawZ);
-      paw.rotation.x = 0.17 * toeOff + lift * (front ? 0.48 : 0.32) + 0.39 * curl + jump * (front ? 0.69 + 0.27 * tuck - 0.67 * snap : 0.38);
+      paw.rotation.x = 0.17 * toeOff + lift * (front ? 0.48 : 0.32) + 0.39 * curl
+        + (front ? 0.44 * jump + 0.54 * tuck - 0.55 * reachOut : 0.62 * rearLift * leap);
       // The rear ankle unfolds behind the hip at push-off and folds under on recovery.
       let endY = pawY, endZ = pawZ;
       if (!front) {
@@ -226,7 +257,7 @@ export function hound(
     if (dt) velocity.y = clamp((body.position.y - lastHeight) / dt, -3, 3);
     lastHeight = body.position.y;
     write(joints, 0);
-    return landed || (biteAge >= 0.403 && biteAge - dt < 0.403);
+    return landed;
   }
   function skull(): Skull {
     const p = spot.set(0, 0.068, 0.16).applyMatrix4(head.matrixWorld);
