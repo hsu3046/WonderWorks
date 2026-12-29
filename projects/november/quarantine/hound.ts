@@ -4,7 +4,7 @@ import { collapseHound, type Surroundings } from './hound-fall.ts';
 import { HOUND } from './wardrobe.ts';
 import type { Arrival } from './waves';
 import type { Rig } from './cast';
-import type { Skull } from './aim';
+import { headShape, type Skull } from './aim.ts';
 
 // The two long segments of each leg point down in the solver. The bind pose
 // already has bent elbows and rear hocks, so undo their resting angles first.
@@ -265,10 +265,8 @@ export function hound(
     write(joints, 0);
     return landed;
   }
-  function skull(): Skull {
-    const p = spot.set(0, 0.068, 0.16).applyMatrix4(head.matrixWorld);
-    return { x: p.x, y: p.y, z: p.z, r: 0.165 };
-  }
+  // The muzzle projects well beyond the braincase, especially in profile.
+  const skull = headShape(head, new T.Vector3(0, 0.055, 0.141), new T.Vector3(0.135, 0.157, 0.218));
   // Use the posed spine and leg joints so the hit area follows the leap.
   function targets(): Skull[] {
     const part = (joint: number, offset: number, r: number) => {

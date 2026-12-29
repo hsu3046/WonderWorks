@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { cover, dragGain, FIELD, field, firstHit, friction, movementScale, PACE, SPRINT, stride, ZOOM } from './aim.ts';
+import { Object3D, Vector3 } from 'three';
+import { bodyHits, headShape, takeHit, cover, dragGain, FIELD, field, firstHit, friction, movementScale, PACE, SPRINT, stride, ZOOM } from './aim.ts';
 
 const eye = { x: 0, z: 0, angle: 0, pitch: 0, height: 1.5 },
   at = (x, z, top = 1.75) => ({ x, z, top });
@@ -99,5 +100,32 @@ test('a biting hound raises its hit area into view and keeps a clear head shot',
       pitch: Math.atan2(point.y - eye.height, Math.hypot(point.x, point.z)) };
     assert.equal(cover(sight, [target]), 1);
     assert.equal(firstHit(sight, [[1, target]], 2)?.head, point === skull);
+  }
+});
+
+test('a posed head follows its jaw, crown, tilt and ground correction, without a second lift', () => {
+  const hips = new Object3D(), head = new Object3D();
+  hips.add(head);
+  hips.position.set(0, 0.08, -4);
+  head.position.set(0, 1.42, 0.3);
+  const skull = headShape(head, new Vector3(0, 0.1, 0), new Vector3(0.1, 0.15, 0.125));
+  const fire = (y, reach = 24) => firstHit({ ...eye, pitch: Math.atan2(y - eye.height, 3.7) },
+    [[1, { ...at(0, -4, 1.46), skull: skull() }]], reach);
+  assert.ok(Math.abs(skull().y - 1.6) < 1e-6);
+  assert.ok(fire(1.47).head && fire(1.74).head);
+  assert.equal(fire(1.78), undefined);
+  assert.equal(fire(1.6, 3.5), undefined);
+  assert.ok(fire(1.6, 3.65).head);
+  head.rotation.z = Math.PI / 2;
+  assert.equal(fire(1.74), undefined);
+  assert.ok(fire(1.5).head);
+});
+
+test('body hits depend on size and a headshot ends either encounter immediately', () => {
+  for (const [width, height, hp] of [[0.3, 1.7, 2], [0.37, 1.8, 3], [0.3, 1.88, 3]]) {
+    const target = { hp: bodyHits(width, height) };
+    assert.equal(target.hp, hp);
+    assert.ok(takeHit(target, true));
+    assert.equal(target.hp, 0);
   }
 });

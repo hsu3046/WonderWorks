@@ -6,7 +6,7 @@ import { CLOSE, END, keepInside, ROOM, visible, ways } from './ward.ts';
 import { pursue, separateCrowd, turns } from './crowd.ts';
 import { wardrobe, HOUND, DOCTOR } from './wardrobe.ts';
 
-const changed = (wave, usual) => ['count', 'speed', 'hits', 'entries'].filter((key) => wave[key] !== usual[key]);
+const changed = (wave, usual) => ['count', 'speed', 'bulk', 'entries'].filter((key) => wave[key] !== usual[key]);
 
 test('each wave of a round raises one thing, and the last one brings a crowd that hurries', () => {
   for (const round of [0, 1, 2, 3]) {
@@ -16,38 +16,38 @@ test('each wave of a round raises one thing, and the last one brings a crowd tha
     assert.deepEqual(changed(ambush, usual), ['entries']);
     if (round < 3) assert.deepEqual(changed(faster, usual), ['speed']);
     assert.ok(faster.speed > usual.speed * 1.4);
-    assert.deepEqual(changed(tougher, usual), ['hits']);
+    assert.deepEqual(changed(tougher, usual), ['bulk']);
     assert.deepEqual(changed(all, usual), ['count', 'speed', 'entries']);
   }
 });
 test('the first wave is the easiest and every round starts higher than the one before', () => {
   const first = plan(1);
-  assert.deepEqual([first.count, first.hits, first.entries], [4, 2, 'mixed']);
+  assert.deepEqual([first.count, first.bulk, first.entries], [4, 1, 'mixed']);
   for (let wave = 1; wave <= 40; wave++) {
     const now = plan(wave), later = plan(wave + 6);
     assert.equal(now.entries, later.entries);
-    for (const key of ['count', 'speed', 'hits']) assert.ok(later[key] >= now[key], `${key} of wave ${wave + 6}`);
-    assert.ok(now.count >= first.count && now.speed >= first.speed && now.hits >= first.hits);
+    for (const key of ['count', 'speed', 'bulk']) assert.ok(later[key] >= now[key], `${key} of wave ${wave + 6}`);
+    assert.ok(now.count >= first.count && now.speed >= first.speed);
   }
 });
 test('the walking crowd stays within the corridor and speed limits', () => {
   for (const wave of [17, 30, 95, 500]) {
-    const { count, speed, hits } = plan(wave);
-    assert.ok(count <= 18 && speed <= 2.4 && hits <= 6);
+    const { count, speed, bulk } = plan(wave);
+    assert.ok(count <= 18 && speed <= 2.4 && bulk <= 1.1);
   }
 });
-test('the first round keeps its head counts and hit points, with passages in play from the start', () => {
+test('the first round keeps its head counts and larger fifth wave, with passages in play from the start', () => {
   assert.deepEqual([1, 2, 3, 4, 5, 6].map((wave) => plan(wave).count), [4, 7, 4, 4, 4, 8]);
-  assert.deepEqual([1, 2, 3, 4, 5, 6].map((wave) => plan(wave).hits), [2, 2, 2, 2, 3, 2]);
+  assert.deepEqual([1, 2, 3, 4, 5, 6].map((wave) => plan(wave).bulk), [1, 1, 1, 1, 1.1, 1]);
   assert.deepEqual([1, 2, 3, 4, 5, 6].map((wave) => plan(wave).entries), ['mixed', 'mixed', 'ways', 'mixed', 'mixed', 'both']);
 });
 test('the screen says how many shots a body takes and what a new round brings', () => {
   for (const wave of [7, 13, 19, 25]) {
     const now = plan(wave), before = plan(wave - 6);
     assert.ok(now.count > before.count && now.speed > before.speed);
-    assert.equal(/tougher/.test(now.note), now.hits > before.hits);
+    assert.doesNotMatch(now.note, /tougher/);
   }
-  for (const wave of [5, 11, 17]) assert.match(plan(wave).note, new RegExp('^' + plan(wave).hits + ' shots'));
+  for (const wave of [5, 11, 17]) assert.match(plan(wave).note, /Body 2–3 hits · Head 1 hit/);
 });
 
 const dice = (seed) => () => (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296;

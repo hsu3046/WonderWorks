@@ -35,7 +35,7 @@ import { walkKeys } from '../../shared/runtime/walk-keys';
 import { follow, openMusic } from './music';
 import { surfaces } from './surfaces';
 import { assault, plan } from './waves';
-import { ARMS, BOX, cone, harm, pattern, READY, shells, shove, spill, TUBE } from './shells.ts';
+import { ARMS, BOX, cone, impulse, pattern, READY, shells, shove, spill, TUBE } from './shells.ts';
 import { doors, keepInside, keepPlayer, placeOf, rooms, route, sill, spaces, visible } from './ward.ts';
 import { fittings, loadFittings } from './fittings';
 import { AROUND, barrier, blocks as furnished, freeSpot, overturn, stepAround } from './furniture.ts';
@@ -52,7 +52,7 @@ import { chorus } from './chorus';
 import { soundscape, type Groan } from './sound';
 import type { Struck } from './foley';
 import './game.css';
-import { arrows, cover, dragGain, EYE, FIELD, field, firstHit, friction, MOUSE, movementScale, PACE, SPRINT, stride, type Target } from './aim';
+import { arrows, cover, dragGain, EYE, FIELD, field, firstHit, friction, MOUSE, movementScale, PACE, SPRINT, stride, takeHit, type Target } from './aim';
 import { holdMouse } from './mouse';
 import { legend, pauseWindow } from './pause';
 import type { Pose, Sight } from './pose';
@@ -288,7 +288,6 @@ run(async () => {
       const { x, z } = arrival,
         one = crowd.create(++counter, arrival),
         goal = route(arrival, self) ?? self;
-      one.hp = rules.hits;
       one.model.rotation.y = Math.atan2(goal.x - x, goal.z - z);
       enemies.set(counter, one);
     }
@@ -399,9 +398,9 @@ run(async () => {
     running = false;
   function* targets(): Generator<[number, Target]> {
     for (const [id, enemy] of enemies) {
-      const { model } = enemy, { x, z } = model.position;
+      const { model } = enemy, { x, z } = model.position, skull = enemy.skull();
       yield [id, {
-        x, z, top: enemy.dog ? 1.18 : 1.78 * model.scale.y, skull: enemy.skull(),
+        x, z, top: skull.y - 0.75 * skull.r, skull,
         canine: enemy.dog ? enemy.targets() : undefined,
       }];
     }
@@ -426,14 +425,18 @@ run(async () => {
     self.angle += left * part;
     pitch = clamp(pitch + up * part, -1.35, 1.35);
   }
-  function fire(p: Sight) {
-    const surface = environment.trace(p);
-    const best = firstHit(p, targets(), Math.min(24, (surface?.distance ?? Infinity) * Math.cos(p.pitch)));
+  function trace(p: Sight, all: Iterable<[number, Target]>) {
+    const surface = environment.trace(p),
+      best = firstHit(p, all, Math.min(24, (surface?.distance ?? Infinity) * Math.cos(p.pitch)));
+    return { surface, best };
+  }
+  function fire(sight: Sight, scattered: Sight) {
+    // An unobstructed head under the reticle must survive random pistol spread.
+    const all = [...targets()], centre = trace(sight, all);
+    const p = centre.best?.head ? sight : scattered;
+    const { best, surface } = p === sight ? centre : trace(p, all);
     if (best) {
-      const e = enemies.get(best.id)!;
-      // One shot in the head is always enough.
-      e.hp -= best.head ? e.hp : 1;
-      const down = e.hp <= 0;
+      const down = takeHit(enemies.get(best.id)!, best.head);
       impact(best.id, down, best.head, p);
       if (down) score += 100;
     } else if (surface) {
@@ -442,36 +445,41 @@ run(async () => {
       audio.hit(struck(surface), surface.distance);
     }
   }
-  /** One shell. A pellet stops in the first body that the pellets before it have not brought down. */
+  /** Damage is per pellet. Resolve feedback, knockback and points once per target. */
   function blast(p: Sight) {
     const all = [...targets()],
-      met = new Map<number, { worth: number; head: boolean }>();
+      met = new Map<number, { force: number; head: boolean; sight: Sight }>();
     let sounds = 2;
     for (const [left, up] of pattern(rng, stance.sights)) {
       const one = { ...p, angle: p.angle + left / Math.cos(p.pitch), pitch: p.pitch + up },
-        surface = environment.trace(one),
-        standing = all.filter(([id]) => (met.get(id)?.worth ?? 0) < enemies.get(id)!.hp),
-        best = firstHit(one, standing, Math.min(24, (surface?.distance ?? Infinity) * Math.cos(one.pitch)));
+        standing = all.filter(([id]) => enemies.get(id)!.hp > 0),
+        { surface, best } = trace(one, standing);
       if (best) {
-        const { x, z } = enemies.get(best.id)!.model.position,
-          { worth, head } = met.get(best.id) ?? { worth: 0, head: false };
-        met.set(best.id, { worth: worth + harm(Math.hypot(x - p.x, z - p.z), best.head), head: head || best.head });
+        const enemy = enemies.get(best.id)!,
+          { x, z } = enemy.model.position,
+          prev = met.get(best.id);
+        takeHit(enemy, best.head);
+        met.set(best.id, {
+          force: (prev?.force ?? 0) + impulse(Math.hypot(x - p.x, z - p.z), best.head),
+          head: best.head || !!prev?.head,
+          sight: !prev || (best.head && !prev.head) ? one : prev.sight,
+        });
       } else if (surface) {
         environment.show(surface);
         furniture.knock(surface, one);
         if (sounds-- > 0) audio.hit(struck(surface), surface.distance);
       }
     }
-    for (const [id, { worth, head }] of met) {
+    for (const [id, { force, head, sight }] of met) {
       const e = enemies.get(id)!,
         { x, z } = e.model.position,
         far = Math.hypot(x - p.x, z - p.z) || 1,
-        back = shove(worth) / far;
-      e.hp -= worth;
+        back = shove(force) / far,
+        down = e.hp === 0;
       e.push.x += (x - p.x) * back;
       e.push.z += (z - p.z) * back;
-      impact(id, e.hp <= 0, head, p, 1 + 0.12 * Math.min(6, worth));
-      if (e.hp <= 0) score += 100;
+      impact(id, down, head, sight, 1 + 0.12 * Math.min(6, force));
+      if (down) score += 100;
     }
   }
   /** What a bullet sounds like there. */
@@ -790,7 +798,7 @@ run(async () => {
     }
     audio.shot();
     const [left, up] = scatter(hand.spread(stance), rng(), rng());
-    fire({ ...sight, angle: sight.angle + left / Math.cos(sight.pitch), pitch: sight.pitch + up });
+    fire(sight, { ...sight, angle: sight.angle + left / Math.cos(sight.pitch), pitch: sight.pitch + up });
     // The next shot goes where the kick has thrown the pistol, unless the player pulls it down.
     pitch = clamp(pitch + hand.shoot(stance.sights, rng(), reduced.matches), -1.35, 1.35);
   }

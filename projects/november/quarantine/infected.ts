@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 import * as T from 'three';
 import { mix, smooth, tex } from '../shared/studio';
-import type { Skull } from './aim';
+import { bodyHits, headShape } from './aim';
 import { boneCount, dress, rowTexels, type Person } from './cast';
 import { measure, partNames, ragdoll, type Ball, type Block, type Ragdoll, type Wall } from './ragdoll';
 import { blocks as furniture } from './furniture.ts';
@@ -108,20 +108,27 @@ function skeleton({ rig, far: { geometry } }: Person) {
     };
   });
   // Every point of the skin goes with the bone that holds most of it, and a small bone with the next larger part.
+  const face = new T.Box3(), chest = new T.Box3(), vertex = new T.Vector3();
   const skin = partNames.map((): T.Vector3[] => []),
     { position, skinIndex, skinWeight } = geometry.attributes;
   for (let i = 0; i < position!.count; i++) {
     let most = 0;
     for (let k = 1; k < 4; k++) if (skinWeight!.getComponent(i, k) > skinWeight!.getComponent(i, most)) most = k;
     let bone = skinIndex!.getComponent(i, most);
-    const p = new T.Vector3().fromBufferAttribute(position!, i).applyMatrix4(inverse[bone]!);
+    vertex.fromBufferAttribute(position!, i);
+    const name = rig.bones[bone];
+    if (name === 'head' || name === 'jaw') face.expandByPoint(vertex);
+    if (name === 'chest' && vertex.y > 1.17 && vertex.y < 1.4) chest.expandByPoint(vertex);
+    const p = vertex.clone().applyMatrix4(inverse[bone]!);
     while (!partNames.includes(rig.bones[bone]!)) {
       p.add(offset[bone]!);
       bone = rig.bones.indexOf(rig.parent[rig.bones[bone]!]!);
     }
     skin[partNames.indexOf(rig.bones[bone]!)]!.push(p);
   }
-  return { inverse, offset, legs, build: measure(partNames.map((name) => offset[rig.bones.indexOf(name)]!), skin) };
+  const centre = face.getCenter(new T.Vector3()).sub(at('head')),
+    radii = face.getSize(new T.Vector3()).multiplyScalar(0.5).addScalar(0.012);
+  return { inverse, offset, legs, centre, radii, width: chest.max.x - chest.min.x, height: face.max.y, build: measure(partNames.map((name) => offset[rig.bones.indexOf(name)]!), skin) };
 }
 
 /** Collision planes in the local space of the body at the instant of impact. */
@@ -267,7 +274,7 @@ export function infectedCrowd(scene: T.Scene, view: T.PerspectiveCamera, cast: P
     rows[out + 6] = seed;
     rows[out + 7] = trim;
   }
-  function create(id: number, { x, z, speed, lane }: Arrival) {
+  function create(id: number, { x, z, speed, lane, bulk = 1 }: Arrival) {
     const { kind, outfit } = outfits.next();
     const figure: Figure = { kind, slot: claim(), close: false, x, z, yaw: 0, settle: 0 };
     figures.add(figure);
@@ -293,7 +300,7 @@ export function infectedCrowd(scene: T.Scene, view: T.PerspectiveCamera, cast: P
       chance = (n: number) => T.MathUtils.euclideanModulo(Math.sin(id * 12.9898 + n * 78.233) * 43758.5453, 1);
     const model = new T.Group();
     model.position.set(x, 0, z);
-    const build = way.build * (0.965 + 0.07 * chance(1));
+    const build = bulk * way.build * (0.965 + 0.07 * chance(1));
     model.scale.set(build, way.stature * (0.978 + 0.044 * chance(2)), build);
     const nodes = names.map((_, i) => {
       const node = new T.Object3D();
@@ -329,11 +336,7 @@ export function infectedCrowd(scene: T.Scene, view: T.PerspectiveCamera, cast: P
       worn = 0.84 + 0.32 * chance(3),
       wear = [red * worn, green * worn, blue * worn, 0.72 + 0.5 * chance(5)];
     const seed = chance(6);
-    // The middle of the head, seen from the joint below it.
-    const { head: joint, tail: crown } = rig,
-      middle = point(crown.head!).sub(point(joint.head!)).multiplyScalar(0.42);
-    let lift = 0,
-      reaction = 0,
+    let reaction = 0,
       time = id * 1.78,
       stride = time;
     // Keep the nurse's limp on the bare foot. Others can reach with either arm.
@@ -467,7 +470,7 @@ export function infectedCrowd(scene: T.Scene, view: T.PerspectiveCamera, cast: P
       for (const { foot, heel, ball } of limbs)
         for (const sole of [heel, ball])
           lowest = Math.min(lowest, spot.copy(sole).applyMatrix4(foot.matrixWorld).y);
-      lift = -lowest;
+      const lift = -lowest;
       hips.position.y += lift / model.scale.y;
       write(lift);
       // Dull eyes drift. Close by they find the viewer and tremble.
@@ -513,7 +516,6 @@ export function infectedCrowd(scene: T.Scene, view: T.PerspectiveCamera, cast: P
         2 * chance(8) - 1,
         blocks,
       );
-      lift = 0;
     }
     /** Fall on. Says whether the floor has just been hit hard and whether everything has come to rest. */
     function fall(dt: number) {
@@ -565,7 +567,7 @@ export function infectedCrowd(scene: T.Scene, view: T.PerspectiveCamera, cast: P
     return {
       model,
       /** Shots in the body that are left. */
-      hp: 2,
+      hp: bodyHits(frame.width * build, frame.height * model.scale.y),
       /** How far a heavy blow still throws it, in metres. */
       push: { x: 0, z: 0 },
       /** Metres a second: the usual, and right now. */
@@ -582,11 +584,8 @@ export function infectedCrowd(scene: T.Scene, view: T.PerspectiveCamera, cast: P
       kind,
       dog: false as const,
       impact: (out: T.Vector3) => chest.localToWorld(out.set(0, 1.3 - rig.head.chest![1], 0.15)),
-      /** Where the head is drawn. */
-      skull: (): Skull => {
-        const { x, y, z } = head.localToWorld(spot.copy(middle));
-        return { x, y: y + lift, z, r: 0.107 * model.scale.y };
-      },
+      // localToWorld already includes the adjustment made at the hips to plant the feet.
+      skull: headShape(head, frame.centre, frame.radii),
       /** Leave the body where it lies. The returned call takes it away. */
       settle: () => () => release(figure),
       dispose: () => release(figure),
