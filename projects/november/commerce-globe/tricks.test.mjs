@@ -468,7 +468,7 @@ function lessonJump(teacher, b, lessons, answer, reading = 0) {
   const from = b.pops, frame = 1 / 60;
   let real = 0, slow = 1, slowed = 0, held = () => coast, asked, answered = false;
   do {
-    const pace = teacher.watch(b, frame);
+    const pace = teacher.watch(b, frame, true);
     advance(b, { ...coast, ...held() }, frame, [], pace);
     if (!real) asked = teacher.ask(lessons, b.eta);
     if (!answered && real >= reading && asked && answer) {
@@ -482,7 +482,7 @@ function lessonJump(teacher, b, lessons, answer, reading = 0) {
   assert.equal(b.pops, from + 1, 'One jump at a time');
   // On the ground time goes back to normal.
   let pace;
-  for (let i = 0; i < 40; i++) pace = teacher.watch(b, frame);
+  for (let i = 0; i < 40; i++) pace = teacher.watch(b, frame, true);
   return { asked, real, slow, slowed, pace };
 }
 for (const reading of [0.2, 0.7, 1.25])
@@ -598,4 +598,59 @@ test('someone who falls sits on the slope, not in it', () => {
       assert.ok(above(s.hips) > 0.09, `Hips at ${above(s.hips)}`);
       for (const { foot, knee } of s.legs) assert.ok(above(foot) > 0.09 && above(knee) > 0.05, `Foot at ${above(foot)}, knee at ${above(knee)}`);
     }
+});
+
+test('the slow-motion switch restores full speed mid-lesson without losing the prompt', () => {
+  const teacher = coach(), b = level();
+  b.buffer = 0.14;
+  advance(b, coast, step);
+  const prompt = teacher.ask(course(languages.en, false, false, 1), b.eta);
+  assert.ok(teacher.watch(b, 0.1, true) < 0.6);
+  assert.equal(teacher.watch(b, step, false), 1);
+  assert.equal(teacher.asked(), prompt);
+  assert.ok(teacher.watch(b, 0.1, true) < 0.6);
+});
+
+test('free practice keeps optional slow motion without cycling through prompts', () => {
+  const teacher = coach(), b = level(), lessons = course(languages.en, false, false, 1);
+  b.buffer = 0.14;
+  advance(b, coast, step);
+  assert.equal(teacher.ask(undefined, b.eta), undefined);
+  assert.equal(teacher.watch(b, 0.1), 1);
+  assert.ok(teacher.watch(b, 0.1, true) < 0.6);
+  assert.equal(teacher.asked(), undefined);
+  assert.equal(teacher.ask(lessons, b.eta), lessons[0]);
+  teacher.dismiss();
+  assert.equal(teacher.asked(), undefined);
+  assert.ok(teacher.watch(b, 0.1, true) < 0.6);
+});
+
+test('short, medium and held ollies travel progressively farther with either clock', () => {
+  for (const touch of [false, true]) for (const slow of [false, true]) {
+    const distances = [40, 170, 300, 700].map((duration) => {
+      const teacher = coach(), b = level();
+      const action = {};
+      const jump = (press) => { b.buffer = 0.14; b.pendingJump = press; };
+      if (touch) {
+        const hand = fingers({ jump, flip() {} });
+        hand.start(1, 120, 230, false, 1000);
+        hand.end(1, 120, 230, true, 1000 + duration);
+      } else jump(action);
+      const start = b.x;
+      for (let i = 0; i < 500; i++) {
+        if (!touch && i * step * 1000 >= duration) action.duration = duration;
+        const pace = teacher.watch(b, step, slow);
+        if (!slow) assert.equal(pace, 1);
+        advance(b, coast, step, [], pace);
+        if (!i) teacher.ask(course(languages.en, touch, false, 1), b.eta);
+        if (b.grounded) break;
+      }
+      assert.ok(b.grounded && b.pops === 1 && !b.splash);
+      return b.x - start;
+    });
+    assert.ok(distances[1] > distances[0] + 0.3 && distances[2] > distances[1] + 0.3, distances.join(', '));
+    near(distances[0], 4.85, 0.2);
+    near(distances[2], 6.84, 0.12);
+    near(distances[2], distances[3], 0.001);
+  }
 });

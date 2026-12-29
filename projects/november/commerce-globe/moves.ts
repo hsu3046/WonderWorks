@@ -4,6 +4,11 @@ import { flips, grabs, grinds } from './tricks.ts';
 
 const english = {
   ride: 'Ride',
+  slow: 'Jump slow motion',
+  tutorial: 'Trick tutorial',
+  jumpRange: 'Tap Space or the screen for a short jump. Hold for 0.3 seconds to go farther.',
+  runs: 'Offshore runs',
+  offshore: 'Sky Ring launches you automatically on the red arrows. Land cleanly for 500 points. Weave through all three Tide Run gates for 600. Grind a High Line rail for half a second for 300 extra. Release the steering keys or lift your finger to follow a bend. The yellow bridges connect the three runs. Steer at a junction to leave the outer loop. Red wedges launch you straight ahead. Ride onto a mint GAP arrow clockwise for a 750-point transfer. Take the navy GRIND strip to jump onto a rail.',
   steer: 'Steer',
   push: 'Push',
   brake: 'Brake',
@@ -27,9 +32,10 @@ const english = {
   balanced: 'Hold on flat ground and keep the marker in the middle.',
   balance: 'Balance',
   grinds: 'Grinds',
-  ground: 'Land on a rail. The direction you hold picks the grind, and coming in at an angle makes a Boardslide.',
+  ground: 'Ride toward either end to hop into a Boardslide automatically. Hold a direction as you land to choose a grind.',
   straight: 'Straight on',
   score: 'Score',
+  sound: 'Sound',
   ask: 'Try this',
   done: 'Got it',
   hold: 'Hold',
@@ -41,6 +47,11 @@ const english = {
 export type Text = typeof english;
 const korean: Text = {
   ride: '이동',
+  slow: '점프 슬로 모션',
+  tutorial: '트릭 튜토리얼',
+  jumpRange: '스페이스바나 화면을 짧게 누르면 가까이, 0.3초 이상 누르면 멀리 뜁니다.',
+  runs: '해상 코스',
+  offshore: 'Sky Ring의 빨간 발판을 밟으면 자동으로 점프합니다. 링을 통과해 깔끔하게 착지하면 500점, Tide Run의 게이트 세 개를 차례로 지나면 총 600점입니다. High Line에서 0.5초 이상 그라인드하면 300점을 더 받습니다. 방향키나 손가락을 떼면 커브를 따라갑니다. 노란 다리가 세 코스를 잇습니다. 분기점에서 직접 방향을 틀면 순환로를 벗어납니다. 점프대의 빨간 중앙을 타면 앞으로 뜨고 남색 GRIND 표시를 타면 레일로 점프합니다. 시계 방향으로 달리다가 민트색 GAP 화살표를 타고 다른 길에 착지하면 750점을 받습니다.',
   steer: '방향',
   push: '밀기',
   brake: '멈추기',
@@ -64,9 +75,10 @@ const korean: Text = {
   balanced: '평지에서 키를 길게 누르고 표시가 가운데에 오도록 균형을 잡으세요.',
   balance: '균형',
   grinds: '그라인드',
-  ground: '난간 위에 내려앉습니다. 이때 누른 방향에 따라 그라인드가 달라지고, 비스듬히 들어가면 Boardslide가 됩니다.',
+  ground: '레일 끝을 향해 달리면 자동으로 살짝 뛰어올라 보드슬라이드를 합니다. 짧게 점프해 레일 근처에 착지하면 보드가 레일에 맞춰집니다. 착지할 때 누른 방향에 따라 그라인드가 달라집니다.',
   straight: '똑바로',
   score: '점수',
+  sound: '소리',
   ask: '따라 해 보세요',
   done: '성공',
   hold: '누르고 있기',
@@ -77,6 +89,11 @@ const korean: Text = {
 };
 const japanese: Text = {
   ride: '走る',
+  slow: 'ジャンプ時のスロー再生',
+  tutorial: 'トリックチュートリアル',
+  jumpRange: 'スペースキーか画面を短く押すと近くに、0.3秒以上押すと遠くに跳びます。',
+  runs: '海上コース',
+  offshore: 'Sky Ring の赤い踏み台で自動的にジャンプします。リングをくぐってきれいに着地すると500点。Tide Run のゲートを3つ順に通ると合計600点。High Line で0.5秒以上グラインドすると300点加算されます。方向キーや指を離すとカーブに沿って走ります。黄色い橋が3つのコースをつなぎます。分岐で曲がると周回コースを離れます。赤いジャンプ台では直進。時計回りに走り、ミント色のGAPの矢印から別のコースに着地すると750点。紺色のGRINDの帯からレールに飛び乗れます。',
   steer: '曲がる',
   push: 'こぐ',
   brake: '止まる',
@@ -100,9 +117,10 @@ const japanese: Text = {
   balanced: '平らな地面で押し続け、印が中央にとどまるようにバランスを取ります。',
   balance: 'バランス',
   grinds: 'グラインド',
-  ground: 'レールの上に着地します。そのとき押している方向でグラインドが変わり、斜めに入ると Boardslide になります。',
+  ground: 'レールの端に向かって走ると、自動で軽く跳んでボードスライドに入ります。短いジャンプでレールに飛び乗るときは、着地時の方向入力でグラインドを選べます。',
   straight: 'まっすぐ',
   score: 'スコア',
+  sound: 'サウンド',
   ask: 'やってみよう',
   done: '成功',
   hold: '押し続ける',
@@ -261,10 +279,41 @@ function table(className: string, groups: readonly Group[], heads: readonly stri
   return list;
 }
 
-function guide() {
+function settingSwitch(id: string, setting: string, initial: boolean) {
+  const toggle = element('input');
+  toggle.type = 'checkbox';
+  toggle.id = id;
+  toggle.setAttribute('role', 'switch');
+  const key = 'wonderworks.seaside-skate.' + setting;
+  toggle.checked = initial;
+  try {
+    const saved = localStorage.getItem(key);
+    if (saved === 'on' || saved === 'off') toggle.checked = saved === 'on';
+  } catch {
+    // Storage can be disabled in an embedded player.
+  }
+  toggle.addEventListener('keydown', (e) => {
+    if (e.code === 'Space') e.stopPropagation();
+  });
+  toggle.addEventListener('change', () => {
+    try {
+      localStorage.setItem(key, toggle.checked ? 'on' : 'off');
+    } catch {
+      // The live switch still works for this session.
+    }
+  });
+  return toggle;
+}
+
+function guide(slowMotion: HTMLInputElement, tutorial: HTMLInputElement) {
   const t = words();
   const moves = element(
     'div',
+    element('label', t.slow, slowMotion),
+    element('label', t.tutorial, tutorial),
+    element('p', t.jumpRange),
+    element('h3', t.runs),
+    element('p', t.offshore),
     table('typed', typed(t), ['WASD', '← ↑ ↓ →']),
     table('touched', touched(t), []),
     element('h3', t.score),
@@ -280,16 +329,20 @@ function guide() {
  * is the frame's own gear. The bare page gets one, and `reading` pauses the ride.
  */
 export function explain(host: HTMLElement, reading: (open: boolean) => void) {
+  const slowMotion = settingSwitch('jump-slow', 'slow-motion', false),
+    tutorial = settingSwitch('jump-tutorial', 'tutorial', true);
+  const settings = { slowMotion, tutorial };
+  const moves = guide(slowMotion, tutorial);
   const frame = document.querySelector('#ww-content');
   if (frame) {
-    frame.append(guide());
-    return;
+    frame.append(moves);
+    return settings;
   }
   const close = element('button', '×');
   close.type = 'button';
   close.className = 'close';
   close.ariaLabel = 'Close the controls';
-  const panel = element('dialog', close, guide());
+  const panel = element('dialog', close, moves);
   panel.id = 'help';
   panel.ariaLabel = 'Controls';
   panel.setAttribute('closedby', 'any');
@@ -316,4 +369,5 @@ export function explain(host: HTMLElement, reading: (open: boolean) => void) {
   });
   host.append(open);
   document.body.append(panel);
+  return settings;
 }

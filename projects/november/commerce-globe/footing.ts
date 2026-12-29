@@ -62,9 +62,15 @@ export function mount() {
     const settled = reset ? 1 : 1 - Math.exp(-20 * dt);
     nose += (tip - nose) * settled;
     edge += (side - edge) * settled;
-    lift += (height - lift) * settled;
+    // Settle the centre of the deck onto the steel as the quarter-turn finishes.
+    if (b.runIn) lift = -deckBottom * smooth((0.12 - b.eta) / 0.1);
+    else lift += (height - lift) * settled;
     // The tail snaps down and the nose jumps up before the front foot levels it.
-    const pop = b.jumped && !b.grounded ? 0.62 * smooth(b.air / 0.05) * (1 - smooth((b.air - 0.07) / 0.2)) : 0;
+    const pop = b.runIn
+      ? 0.38 * smooth(b.air / 0.045) * (1 - smooth((b.air - 0.05) / 0.12))
+      : b.jumped && !b.grounded
+        ? 0.62 * smooth(b.air / 0.05) * (1 - smooth((b.air - 0.07) / 0.2))
+        : 0;
     deck.quaternion.setFromEuler(euler.set(-lead * (nose + pop), 0, edge, 'XYZ'));
     pivot.set(0, wheelRadius, b.grab ? 0 : nose + pop >= 0 ? -lead * axleZ : lead * axleZ);
     deck.position.copy(pivot).sub(moved.copy(pivot).applyQuaternion(deck.quaternion));

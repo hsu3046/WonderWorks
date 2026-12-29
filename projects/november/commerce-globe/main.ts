@@ -8,7 +8,6 @@ import {
   canvas,
   daylight,
   drag,
-  instructions,
   mesh,
   point,
   rod,
@@ -18,16 +17,19 @@ import {
 import { WebGPURenderer } from 'three/webgpu';
 import { batchPark, pavement, rampMaterial } from './surfaces';
 import { pipe, weathered } from './finish';
+import { flock } from './gulls';
+import { buildPiers } from './piers';
 import { grindRail } from './rail';
 import { coastalBackdrop } from './coast';
 import { plantPalms } from './palms';
-import { skidMarks, splashEffect } from './effects';
+import { celebration, skidMarks, splashEffect } from './effects';
 import { skater } from './skater';
 import { loadFigure } from './figure';
 import { createSkateSound, hear } from './sound';
-import { fingers, keyboard } from './hands';
+import { fingers, keyboard, type JumpPress } from './hands';
 import { blackboard, coach, course } from './lesson';
 import { explain, words } from './moves';
+import { minimap } from './minimap';
 import { readout } from './readout';
 import { press } from './tricks';
 import './style.css';
@@ -51,7 +53,7 @@ import {
 run(async () => {
   // The controls can be read while the park is still loading.
   let reading = (_open: boolean) => {};
-  explain(controls, (open) => reading(open));
+  const { slowMotion, tutorial } = explain(controls, (open) => reading(open));
   // Use the same water shader on both WebGPU and WebGL2.
   const renderer = new WebGPURenderer({ canvas, antialias: true, forceWebGL: !navigator.gpu });
   await renderer.init();
@@ -66,7 +68,7 @@ run(async () => {
   sun.color.set('#fff4e1');
   sun.position.set(-22, 38, 18);
   sun.castShadow = true;
-  Object.assign(sun.shadow.camera, { left: -30, right: 30, bottom: -26, top: 26, near: 1, far: 100 });
+  Object.assign(sun.shadow.camera, { left: -55, right: 55, bottom: -54, top: 54, near: 1, far: 100 });
   sun.shadow.camera.updateProjectionMatrix();
   sun.shadow.mapSize.setScalar(canvas.clientWidth < 600 ? 1536 : 2048);
   sun.shadow.bias = -0.00038;
@@ -97,7 +99,8 @@ run(async () => {
     rod(scene, coping, point(side * 18, 2.89, -12), point(side * 18, 2.89, 11), 0.09, 0.09, 24);
   }
   const palms = plantPalms(scene);
-  for (const { x, z } of rails) grindRail(scene, x, z);
+  buildPiers(scene);
+  for (const rail of rails) grindRail(scene, rail);
   const launch = new T.PlaneGeometry(14, 8, 84, 48).rotateX(-Math.PI / 2);
   const verts = launch.attributes.position!;
   for (let i = 0; i < verts.count; i++)
@@ -218,8 +221,11 @@ run(async () => {
   skateShade.scale.set(1.8, 1, 1.25);
   batchPark(scene);
   const [updateCoast, figure] = await assets;
+  const glide = flock(scene);
+  let gull = { distance: Infinity, pan: 0 };
   const tracks = skidMarks(scene);
   const splash = splashEffect(scene);
+  const celebrate = celebration(scene);
   const pose = skater(scene, figure);
   const rider = spawn();
   const input = { steer: 0, brake: false, push: false, grab: false, manual: false };
@@ -259,8 +265,10 @@ run(async () => {
     camera.lookAt(rider.x + lead * dx, rider.y + 0.94 - 0.13 * lift, rider.z + lead * dz);
   }
   const act = {
-    jump: () => {
-      if (!paused) rider.buffer = 0.14;
+    jump: (press: JumpPress) => {
+      if (paused) return;
+      rider.buffer = 0.14;
+      rider.pendingJump = press;
     },
     flip: (key: number) => {
       if (!paused) press(rider, key);
@@ -273,9 +281,11 @@ run(async () => {
     keys.clear();
     touches.clear();
     rider.buffer = rider.chord = 0;
+    rider.pendingJump = undefined;
   }
   function pause(value: boolean) {
     paused = value;
+    document.getElementById('paused')!.hidden = !paused;
     release();
     canvas.focus({ preventScroll: true });
     invalidate();
@@ -291,31 +301,33 @@ run(async () => {
     end: (x, y, id) => touches.end(id, x, y, touch.matches),
   });
   // Give the arrow keys back to the skater after the speaker is pressed.
-  const speaker = btn('Sound', () => canvas.focus({ preventScroll: true }));
+  const speaker = btn('', () => canvas.focus({ preventScroll: true }));
   speaker.id = 'sound';
+  speaker.setAttribute('aria-label', words().sound);
+  speaker.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">
+    <path fill="currentColor" d="M2 9h4l6-5v16l-6-5H2z"/>
+    <g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+      <path class="waves" d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/>
+      <path class="mute" d="m16 9.5 5 5m0-5-5 5"/>
+    </g>
+  </svg>`;
   const sound = createSkateSound(speaker);
   const tell = readout();
   const teacher = coach(),
     board = blackboard();
+  tutorial.addEventListener('change', () => {
+    if (!tutorial.checked) {
+      teacher.dismiss();
+      board.update(false, teacher.learned, true, 0);
+    }
+  });
   let resume = true;
   reading = (open) => {
     if (open) resume = !paused;
     pause(open || !resume);
   };
-  const touchHint = 'Drag to steer · Tap to jump\nSwipe in the air for a trick, up to grab';
-  let learned = false;
-  /** Basic keys first. After the first caught flip, the ones to press together. */
-  function typedHint() {
-    const arrows = keys.arrows();
-    const [j, k, l, i, u] = arrows ? 'ZXCVB' : 'JKLIU';
-    const side = arrows ? '← →' : 'A D';
-    const first = learned
-      ? `${j}+${k} 360 Flip   ${k}+${l} Varial Heelflip   ${j}+${l} Hardflip   ${side} in the air Spin`
-      : arrows
-        ? '← → Steer   ↑ Push   ↓ Brake   Space Ollie'
-        : 'A D Steer   W Push   S Brake   Space Ollie';
-    return `${first}\n${j} Kickflip   ${k} Shove-it   ${l} Heelflip   ${i} Grab   ${u} Manual`;
-  }
+  const markPosition = minimap();
+  markPosition(rider);
   aimChase();
   /** Translate the shaders before the first frame, also of what is out of view, so that riding never stalls. */
   async function prepare() {
@@ -339,7 +351,7 @@ run(async () => {
     camera,
     (dt, seconds) => {
       if (!paused) {
-        const pace = teacher.watch(rider, dt);
+        const pace = teacher.watch(rider, dt, slowMotion.checked);
         const slowed = dt * pace;
         time += slowed;
         const typed = keys.read(),
@@ -352,9 +364,9 @@ run(async () => {
           { pops } = rider;
         const reset = advance(rider, input, seconds, palms, pace);
         if (leaping && rider.pops > pops && !rider.trick && !rider.chord) {
-          const lessons = course(words(), touch.matches, keys.arrows(), rider.lead);
+          const lessons = tutorial.checked ? course(words(), touch.matches, keys.arrows(), rider.lead) : undefined;
           const lesson = teacher.ask(lessons, rider.eta);
-          if (lesson) board.show(lesson, lessons.length, teacher.learned);
+          if (lesson && lessons) board.show(lesson, lessons.length, teacher.learned);
         }
         if (reset) {
           tracks.clear();
@@ -363,13 +375,15 @@ run(async () => {
         }
         aimChase(reset ? undefined : slowed);
         updateCoast(camera.position, reduced ? 0 : slowed, rider);
+        gull = glide(reduced ? 0 : slowed, camera.position, chaseYaw);
         const wheels = pose(rider, time, slowed, input);
-        const asking = !!teacher.asked();
+        const asking = !rider.grinding && !!teacher.asked();
         tell(rider, dt, asking);
-        board.update(asking, teacher.learned, rider.manual || rider.splash > 0, dt);
-        if (rider.catches) learned = true;
+        board.update(asking, teacher.learned, rider.grinding || rider.manual || rider.splash > 0, dt);
+        markPosition(rider);
         tracks.update(rider, wheels, input.brake, time);
         splash(rider);
+        if (!reduced) celebrate(rider, slowed);
         skateShade.visible = onDeck(rider.x, rider.z);
         const floor = parkHeight(rider.x, rider.z);
         const gap = Math.max(0, rider.y - floor);
@@ -382,8 +396,7 @@ run(async () => {
           'ZXY',
         );
       }
-      sound.update(!paused, () => hear(rider, input, time));
-      instructions(paused ? 'Resume to keep skating' : touch.matches ? touchHint : typedHint());
+      sound.update(!paused, () => hear(rider, input, time, gull));
     },
     6,
     () => !paused,

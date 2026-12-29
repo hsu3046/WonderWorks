@@ -95,14 +95,17 @@ export function plantPalms(scene: T.Scene) {
   const trunks: PalmTrunk[] = [];
   const roots: [number, number][] = [];
   for (let j = 0; j < 9; j++) roots.push([-22.5 + 5.46 * j + rand() * 1.6, 15.8 + rand() * 2.8]);
+  // Frame the two mouths of Tide Run without planting a trunk across either line.
+  for (const root of roots) if (Math.abs(Math.abs(root[0]) - 11) < 4)
+    root[0] = Math.sign(root[0]) * (Math.abs(root[0]) < 11 ? 6.35 : 15.45);
   roots.push(
     [20.8, -15.4],
     [22.9, -11.3],
-    [21.4, -2.2],
+    [20.8, -0.8],
     [23.1, 0.4],
     [21.5, 10.2],
-    [-21.7, 12.4],
-    [-22, -5.4],
+    [-21.7, 13.7],
+    [-22, -4.5],
   );
   // Grouped by material in batchPark. A bent taper with raised growth rings
   // meets an irregular crown, with older fronds hanging below new growth.

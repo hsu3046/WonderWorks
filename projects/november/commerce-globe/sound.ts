@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 // Urethane wheels on concrete, trucks on a rail, the sea around the deck and a speaker beside it.
 import { drop, gusts } from '../../shared/runtime/nature.ts';
-import { chance, createSound, near, type Mixer, type Part, type Score } from '../../shared/runtime/sound.ts';
+import { createSound, near, type Mixer, type Part, type Score } from '../../shared/runtime/sound.ts';
 import { studyHidden } from '../shared/reference.ts';
 import { halfDepth, halfWidth, parkHeight, wheelRadius, type Inputs, type Rider } from './physics.ts';
 import { cadence, kicks } from './stance.ts';
@@ -37,9 +37,11 @@ function rough(metres: number) {
   return value(at) + (value(at + 1) - value(at)) * t * t * (3 - 2 * t);
 }
 
-export function hear(rider: Rider, input: Inputs, time: number) {
+export function hear(rider: Rider, input: Inputs, time: number, gull = { distance: Infinity, pan: 0 }) {
   return {
     time,
+    gullDistance: gull.distance,
+    gullPan: gull.pan,
     pace: Math.hypot(rider.vx, rider.vz),
     turn: rider.turn,
     impact: rider.impact,
@@ -53,7 +55,7 @@ export function hear(rider: Rider, input: Inputs, time: number) {
     catches: rider.catches,
     grabbed: rider.reach === 1,
     down: rider.bail > 0,
-    jumped: rider.jumped,
+    jumped: rider.jumped || !!rider.runIn,
     swimming: rider.splash > 0,
     brake: input.brake,
     /** Metres rolled since the skater set off. */
@@ -62,7 +64,7 @@ export function hear(rider: Rider, input: Inputs, time: number) {
     /** Strokes a second, or 0 when the foot is on the deck. */
     push: kicks(rider, input) ? cadence(rider.speed) : 0,
     /** Changes with every trick that is landed well. An ollie alone is no trick. */
-    landed: rider.award?.mark === 'clean' && rider.award.combo ? rider.award.id : 0,
+    landed: rider.award?.mark === 'clean' && (rider.award.combo || rider.award.challenge) ? rider.award.id : 0,
     shore: Math.max(0, Math.min(halfWidth - Math.abs(rider.x), halfDepth - Math.abs(rider.z))),
   };
 }
@@ -85,6 +87,12 @@ export function compose(mixer: Mixer): Score<Moment> {
     scrub = mixer.noise({ filter: 'bandpass', hz: 1900, q: 1.3 });
   const steel = mixer.noise({ filter: 'bandpass', hz: 3100, q: 2.2 }),
     ring = mixer.drone({ wave: 'triangle', hz: 620, cutoff: 2600 });
+  const pier = mixer.loop(new URL('./sounds/pier.m4a', import.meta.url).href, 8);
+  const call = mixer.takes(
+    new URL('./sounds/gull.m4a', import.meta.url).href,
+    new URL('./sounds/gull-pair.m4a', import.meta.url).href,
+  );
+  let nextCall = 2.4;
   let stroke = 0,
     shout = -1,
     since = Infinity;
@@ -110,14 +118,22 @@ export function compose(mixer: Mixer): Score<Moment> {
     const swell = gusts(now.time * 0.9),
       breaking = gusts(now.time * 0.9 - 1.1) ** 2,
       close = 0.45 + near(now.shore, 7) * 0.55;
-    sea.level((0.1 + swell * 0.16) * close, 0.4);
-    wash.level(breaking * 0.2 * close, 0.4);
-    if (chance(0.07, seconds)) {
-      const pan = Math.random() * 1.6 - 0.8,
-        hz = 1350 + Math.random() * 350,
-        cries = 2 + Math.floor(Math.random() * 3);
-      for (let i = 0; i < cries; i++)
-        mixer.strike({ wave: 'triangle', hz, to: hz * 0.68, length: 0.3, attack: 0.05, level: 0.045, pan, delay: i * 0.36, echo: 0.5 });
+    const surf = pier.ready ? 0.58 : 1;
+    sea.level((0.1 + swell * 0.16) * close * surf, 0.4);
+    wash.level(breaking * 0.2 * close * surf, 0.4);
+    pier.level(now.swimming ? 0.17 : (0.08 + 0.24 * near(now.shore, 5)) * (0.85 + 0.15 * swell), 0.35);
+    pier.tone(now.swimming ? 450 : 2600 + close * 7500, 0.18);
+    // Leave room for a cheer, and let the nearest passing bird choose the stereo position.
+    nextCall -= seconds;
+    if (!now.swimming && nextCall <= 0 && since > 1.6 && now.gullDistance < 38) {
+      const pan = now.gullPan * 0.83;
+      const level = 0.12 + 0.2 * near(now.gullDistance, 18);
+      if (!call({ pan, level, echo: 0.13 })) {
+        const hz = 1350 + Math.random() * 350;
+        for (let i = 0; i < 2; i++)
+          mixer.strike({ wave: 'triangle', hz, to: hz * 0.68, length: 0.3, attack: 0.05, level: 0.029, pan, delay: i * 0.36, echo: 0.3 });
+      }
+      nextCall = 8 + Math.random() * 9;
     }
 
     const rolling = now.grounded && !now.grinding && !now.swimming && !now.down,

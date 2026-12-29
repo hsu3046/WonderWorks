@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 import * as T from 'three';
+import { funbox, funboxHeight, paintDepth } from './lines.ts';
+import { pathAt } from './connections.ts';
 import {
   bankHeight,
   launchHeight,
@@ -22,6 +24,10 @@ export function surfaceHeight(x: number, z: number) {
   if (Math.abs(x + 6) <= 4.65 && Math.abs(z - 8.6) <= 5.4) y = Math.max(y, bankHeight(x, z) + 0.035);
   const roller = rollerHeight(x, z);
   if (roller > 0) y = Math.max(y, roller + 0.025);
+  if (Math.abs(x - funbox.x) <= funbox.half && Math.abs(z - funbox.z) <= funbox.width)
+    y = funboxHeight(x, z) + 0.04;
+  const pier = pathAt(x, z);
+  if (pier) y = Math.max(y, pier.y + paintDepth(pier.line));
   return Math.max(y, parkHeight(x, z));
 }
 
@@ -238,5 +244,43 @@ export function splashEffect(scene: T.Scene) {
       drops.setMatrixAt(i, particle.matrix);
     }
     drops.instanceMatrix.needsUpdate = true;
+  };
+}
+
+// A pair of paper sprays just ahead of the board. Use one draw and the simulation clock.
+export function celebration(scene: T.Scene) {
+  const bits = new T.InstancedMesh(
+    new T.PlaneGeometry(0.075, 0.16),
+    new T.MeshBasicMaterial({ side: T.DoubleSide }),
+    86,
+  );
+  bits.visible = bits.frustumCulled = false;
+  const palette = [0xff5335, 0xffbc22, 0x17e7d8, 0xfffbea, 0x354bba].map(n => new T.Color(n));
+  for (let i = 0; i < bits.count; i++) bits.setColorAt(i, palette[i % palette.length]!);
+  scene.add(bits);
+  let seen = 0, age = 2, dx = 0, dz = 0;
+  const piece = new T.Object3D();
+  return (b: Rider, dt: number) => {
+    if (b.award?.challenge && b.award.id !== seen) {
+      seen = b.award.id;
+      age = 0;
+      dx = Math.sin(b.heading);
+      dz = Math.cos(b.heading);
+      const ahead = Math.min(6, 0.45 * b.speed);
+      bits.position.set(b.x + dx * ahead, b.y, b.z + dz * ahead);
+    }
+    age += dt;
+    bits.visible = age < 1.22 && !b.splash;
+    if (!bits.visible) return;
+    for (let i = 0; i < bits.count; i++) {
+      const side = (i % 2 ? 1 : -1) * (2.2 - age * (2.7 + 2.5 * Math.sin(i * 11)));
+      const forward = age * 3 * Math.sin(i * 3.4);
+      piece.position.set(side * dz + forward * dx, 0.5 + age * (6 + 3 * Math.cos(i * 13) - 5 * age), forward * dz - side * dx);
+      piece.rotation.set(age * 13 + i, i * 5 + age * 7, age * 8 + i);
+      piece.scale.setScalar(Math.min(1, (1.22 - age) * 4));
+      piece.updateMatrix();
+      bits.setMatrixAt(i, piece.matrix);
+    }
+    bits.instanceMatrix.needsUpdate = true;
   };
 }

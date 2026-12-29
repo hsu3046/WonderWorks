@@ -14,39 +14,57 @@
     0 2px 0 #ffffffde,
     0 0 10px #ffffffdd;
 }
-#hint {
-  background: #fffdf2e6;
-  color: #102447;
-  padding: 6px 11px;
-  width: fit-content;
-  font-weight: 650;
-  border-radius: 8px;
-  font-variant-numeric: tabular-nums;
-  white-space: pre-wrap;
+#chrome header {
+  flex-direction: column;
+  gap: 10px;
 }
-#chrome #hint {
-  text-shadow: none;
-  max-width: 100%;
-  text-align: left;
+#chrome footer {
+  justify-content: flex-end;
+}
+#minimap {
+  position: absolute;
+  top: max(20px, env(safe-area-inset-top));
+  right: max(24px, env(safe-area-inset-right));
+  width: clamp(140px, 15vw, 210px);
+  pointer-events: none;
+  background-color: #123659cd;
+  background-image:
+    linear-gradient(#b2f2ff14 1px, transparent 1px), linear-gradient(90deg, #b2f2ff14 1px, transparent 1px);
+  background-size: 16.6667% 21.2766%;
+  background-position: center;
+  border-radius: 19px;
+  border: 2px solid #fff9;
+  box-shadow: 0 3px 10px #0a26452b;
+}
+body[data-ww-work] #minimap {
+  top: var(--ww-row, 70px);
+  right: var(--ww-right, 16px);
+}
+body[data-ww-work] #tally {
+  margin-top: 54px;
+}
+#paused {
+  position: absolute;
+  top: 44%;
+  left: 50%;
+  translate: -50% -50%;
+  padding: 12px 18px;
+  font-weight: 900;
+  font-size: 24px;
+  background: #132a4de8;
+  border-radius: 50%;
 }
 #tally {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  margin: 0 0 0 auto;
-  padding: 6px 13px 7px;
-  border-radius: 9px;
-  background: #132a4de8;
-  color: #fff;
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 1.2;
+  margin: 0;
+  line-height: 1;
 }
 #score {
-  font-size: 18px;
-  font-weight: 800;
+  color: #142850;
+  font-size: clamp(20px, 1.8vw, 28px);
+  font-weight: 900;
   font-style: italic;
   font-variant-numeric: tabular-nums;
+  text-shadow: 0 1px 0 #fff, 0 0 5px #fff, 0 0 10px #fff;
 }
 #trick {
   position: absolute;
@@ -211,9 +229,8 @@
     --tell: 16px;
   }
   #lesson {
-    top: 68px;
-    right: max(16px, env(safe-area-inset-right));
-    left: auto;
+    left: max(16px, env(safe-area-inset-left));
+    top: 112px;
     translate: none;
   }
 }
@@ -293,10 +310,6 @@
   #chrome #controls {
     justify-content: flex-end;
   }
-  #chrome #hint {
-    white-space: pre-line;
-    font-size: 10px;
-  }
 }
 
 /* Every control, behind the gear. The gallery's settings panel holds the same list. */
@@ -308,6 +321,51 @@
     'Helvetica Neue',
     Arial,
     sans-serif;
+}
+#moves > label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 44px;
+  margin-bottom: 7px;
+  font-size: 15px;
+  font-weight: 650;
+  cursor: pointer;
+}
+#help #moves > label {
+  margin-right: 56px;
+}
+#moves input[role='switch'] {
+  appearance: none;
+  flex: none;
+  width: 42px;
+  height: 24px;
+  padding: 3px;
+  margin: 0;
+  border: 0;
+  border-radius: 12px;
+  background: #656a75;
+  cursor: pointer;
+}
+#moves input[role='switch']::before {
+  content: '';
+  display: block;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #fff;
+}
+#moves input[role='switch']:checked {
+  background: #aaf5cd;
+}
+#moves input[role='switch']:checked::before {
+  background: #132950;
+  transform: translateX(18px);
+}
+#moves input[role='switch']:focus-visible {
+  outline: 2px solid white;
+  outline-offset: 3px;
 }
 body #moves h3 {
   margin: 20px 0 6px;
@@ -405,10 +463,20 @@ body #moves p {
 }
 #chrome #gear {
   order: 1;
+}
+#chrome :is(#sound, #gear) {
   display: grid;
   place-content: center;
   width: 40px;
   padding: 0;
+}
+#sound svg {
+  width: 22px;
+  height: 22px;
+}
+#sound[aria-pressed='true'] .mute,
+#sound:not([aria-pressed='true']) .waves {
+  display: none;
 }
 #gear svg {
   width: 22px;
@@ -450,11 +518,29 @@ body #moves p {
   line-height: 1;
 }
 @media (pointer: coarse) {
-  #chrome #gear {
+  #chrome :is(#sound, #gear) {
     width: 50px;
   }
   #help .close {
     width: 44px;
     height: 44px;
+  }
+}
+
+@media (max-width: 650px), (max-height: 520px) {
+  #minimap {
+    width: clamp(105px, 29vw, 128px);
+    right: max(12px, env(safe-area-inset-right));
+    top: max(12px, env(safe-area-inset-top));
+    border-radius: 13px;
+    border-width: 1px;
+  }
+}
+@media (max-width: 650px) and (min-height: 521px) {
+  #chrome {
+    --tell: 122px;
+  }
+  body[data-ww-work] #chrome {
+    --tell: 178px;
   }
 }

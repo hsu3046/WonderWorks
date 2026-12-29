@@ -18,7 +18,7 @@ export function readout() {
   const write = (e: HTMLElement, value: string) => {
     if (e.textContent !== value) e.textContent = value;
   };
-  element('tally-name').textContent = words().score;
+  score.setAttribute('aria-label', words().score);
   let shown = 0,
     left = 0;
   /** While a lesson is `asking`, only its own card speaks. */
