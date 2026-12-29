@@ -10,7 +10,7 @@ Draw on the opening study, **Tide**, or choose **New sheet**. The first ink is E
 
 ### Ink tests
 
-Open **Ink tests** in the header, or find it under **Studies** or **Guide**. The viewer opens on **Writing on paper**. Its 27 plates cover comparisons, individual papers, colours and five earlier tests. The older comparisons retain their original labels. Select **Videos** for the six silent recordings. The play button on a plate also opens its film. Choose **Still** to return to the image.
+Open **Ink tests** beside **Handwriting** in the header. **New sheet** sits to the left of **Handwriting**. **Studies** holds **Studio guide** and **Field notes**. The viewer opens on **Writing on paper**. Its 27 plates cover comparisons, individual papers, colours and five earlier tests. The older comparisons retain their original labels. Select **Videos** for the six silent recordings. The play button on a plate also opens its film. Choose **Still** to return to the image.
 
 - Tap a detail, pinch, use the wheel or press **+** and **−** to zoom. Drag the enlarged image to inspect a stroke. Tap the percentage or press **0** to fit the image.
 - Swipe at normal size or use the page arrows to change plates. The keyboard arrows move across an enlarged image. At normal size the left and right keys change plates.
@@ -22,8 +22,8 @@ Open **Ink tests** in the header, or find it under **Studies** or **Guide**. The
 - The tip of the fountain pen or brush points to the start of the stroke. The brush hairs pick up the chosen ink colour and spread on contact. Both tools follow the selected width and zoom.
 - Select **Fountain pen**. Move the **Width** slider to change the tip and its response to pressure. The readout shows the closest grade and the nominal diameter in paper pixels. Select a mark for its preset width. You can keep moving between the marks.
 - Draw the same loop several times, slowing on the downstroke and lifting quickly. A nib delivers less water than a brush, so the centre stays closer in colour to the edge. A fine tip leaves a thin, continuous line. The broad tip responds to direction. Flex opens further under pressure. A stylus can also change the angle of contact through tilt.
-- The simulation keeps running as you draw or browse the ink library. Choose **Normal** to watch the fibres slowly take up ink and the edge deepen in colour. **Fast dry** is the starting setting for a new installation. Choose **Instant dry** to dry wet ink in place immediately. It stays selected and dries new strokes about an eighth of a second after you lift. Undo restores the previous speed and wet sheet after a manual finish. Each subsequent stroke and its automatic finish count as one edit.
-- On a small screen, tap the clock to choose a speed directly. The last speed and width are saved with the drawing when the browser permits it.
+- The simulation keeps running as you draw or browse the ink library. Choose **Slow** to watch the fibres slowly take up ink and the edge deepen in colour. **Fast** is the starting setting for a new installation. Choose **Instant** to dry wet ink in place immediately. It stays selected and dries new strokes about an eighth of a second after you lift. Undo restores the previous speed and wet sheet after a manual finish. Each subsequent stroke and its automatic finish count as one edit.
+- On a small screen, tap the drying icon to choose a speed directly. The last speed and width are saved with the drawing when the browser permits it.
 
 | Mark | EF | F | M | B | Flex |
 |---|---:|---:|---:|---:|---:|
@@ -52,7 +52,7 @@ Open **Ink tests** in the header, or find it under **Studies** or **Guide**. The
 | Arrow keys, Shift | Move on the focused sheet. Hold Shift for larger steps |
 | Enter and arrow keys | Draw with the keyboard |
 | F · Esc | Hide tools · Leave the current mode |
-| Wheel, −/+, Pan | Zoom or move the view |
+| Wheel, −/+, P | Zoom, then toggle pan with P or drag with the middle button |
 | ⌘/Ctrl + Z · Add Shift | Undo · Redo |
 | ⌘/Ctrl + S | Save PNG |
 
@@ -116,3 +116,9 @@ Earlier drawings with a separate nib and width retain the selected grade and use
 The studio interprets ink reviews for display. It cannot establish the chemical compatibility of real inks or their suitability for a pen.
 
 © 2026 [AIB Inc.](https://www.aib.vote) · GNU GPL v3
+
+## Handwriting
+
+Choose an ink or mix, then open **Handwriting**. Select a sample or type up to 64 characters across five lines. Adjust the size and tap the paper preview to position the text. **Write on new sheet** starts a clean page on the current stock. **Add to sheet** writes over the current front, except on the interactive ink chart. One Undo restores the previous page.
+
+The studio lazily loads local fonts, traces each glyph and feeds pressure-varying strokes to the fountain pen. Nanum Brush Script and Gowun Batang cover Korean, Yomogi covers Japanese including kanji, and Caveat provides an English handwriting style. Stroke order is estimated from the shapes. The preview shows placement before the wet simulation. Ink load, dilution, drying, paper and shimmer affect the final image. The draft stores the marks, so replay does not depend on the fonts.

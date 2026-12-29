@@ -82,7 +82,7 @@ await test(async page=>{
   assert.doesNotMatch(await page.$eval('#scene',el=>el.textContent),/[가-힣]/);
   assert.equal(await page.$('#pause'),null);
   assert.equal(await get(page,'#phase','data-phase'),'wet');
-  assert.equal(await read(page,'#mica-name'),'Gold · Auto');
+  assert.equal(await read(page,'#mica-name'),'Gold');
   const freshSheet=await fingerprint(page);
   await page.focus('#art');await page.keyboard.press('Space');await sleep(300);
   assert.notEqual(await fingerprint(page),freshSheet,'the reduced-motion sheet keeps drying after Space');
@@ -92,19 +92,19 @@ await test(async page=>{
   const initial=await fingerprint(page);
   await controls('#undo');
   assert.equal(await get(page,'#phase','data-phase'),'wet');
-  assert.equal(await read(page,'#speed [aria-pressed=true]'),'Fast dry','undo reopens the wet sheet at its previous rate');
+  assert.equal(await read(page,'#speed [aria-pressed=true]'),'Fast','undo reopens the wet sheet at its previous rate');
   await controls('#redo');
-  assert.equal(await read(page,'#speed [aria-pressed=true]'),'Instant dry');
+  assert.equal(await read(page,'#speed [aria-pressed=true]'),'Instant');
   assert.equal(await fingerprint(page),initial);
   const modes=await page.$$eval('#speed [data-speed]',els=>els.map(e=>e.textContent));
-  assert.deepEqual(modes,['Normal','Fast dry','Instant dry']);
+  assert.deepEqual(modes,['Slow','Fast','Instant']);
   for(const [index,rate] of [[0,1],[2,12],[1,5]]){
     await controls('[data-speed="'+rate+'"]');
     assert.equal(await read(page,'#speed [aria-pressed=true]'),modes[index]);
     assert.equal(await read(page,'#speed-step span'),modes[index]);
     assert.equal(await fingerprint(page),initial,'changing the clock cannot modify a dry sheet');
   }
-  await click('#help');await sleep(140);await page.keyboard.press('Escape');
+  await click('#studies');await click('#help');await sleep(140);await page.keyboard.press('Escape');
   await page.waitForSelector('#dialog:not([open])');
   assert.equal(await fingerprint(page),initial);
   await controls('#clear');
@@ -122,14 +122,14 @@ await test(async page=>{
   assert.ok(await toolAt(page,'brush',mx,my)>brushWidth);
   await page.mouse.down();await toolAt(page,'brush',mx,my,true);
   await page.mouse.up();await toolAt(page,'brush',mx,my);
-  await controls('#undo');await controls('#zoom');
+  await controls('#undo');await controls('#minus');
   assert.equal(await fingerprint(page),blank);
   await controls('#back');await page.mouse.move(mx,my);
   assert.equal(await page.$eval('#cursor',el=>el.hidden),true);
   await controls('#back-flag');
   console.log('OK · nib and brush contact, pressure, zoom, lift and reverse');
   for(const [ink,expected] of [['kon','Silver'],['neko','Blue'],['sunset','Gold'],['haha','Green']]){
-    await click('[data-ink='+ink+']');assert.equal(await read(page,'#mica-name'),expected+' · Auto');
+    await click('[data-ink='+ink+']');assert.equal(await read(page,'#mica-name'),expected);
     assert.equal(await get(page,'#shake','disabled'),null);
   }
   await click('[data-ink=kon]');await click('#mica');
@@ -138,12 +138,12 @@ await test(async page=>{
   await click('[data-metal=none]');await click('#apply-mica');
   assert.equal(await read(page,'#mica-name'),'None');assert.equal(await get(page,'#shake','disabled'),'');
   await click('#mica');await click('[data-metal=auto]');await click('#apply-mica');
-  assert.equal(await read(page,'#mica-name'),'Silver · Auto');
+  assert.equal(await read(page,'#mica-name'),'Silver');
   await click('#blend');await click('[data-part="1"]');await click('[data-id=sunset]');
   await set(page,'part0',1);await set(page,'part1',12);
-  const warm=await read(page,'#mica-name');assert.match(warm,/Auto/);
+  const warm=await read(page,'#mica-name');assert.doesNotMatch(warm,/Auto/);
   await set(page,'part0',12);await set(page,'part1',1);
-  const cool=await read(page,'#mica-name');assert.match(cool,/Auto/);
+  const cool=await read(page,'#mica-name');assert.doesNotMatch(cool,/Auto/);
   assert.notEqual(warm,cool,'new ratio changes the chosen foil');
   await click('#one');
   await click('#all');
@@ -200,7 +200,7 @@ await test(async page=>{
   await click('[data-ruling="2"]');assert.notEqual(await fingerprint(page),copier);
   await click('[data-ruling="0"]');assert.equal(await fingerprint(page),copier);
   await click('#plus');assert.notEqual(await fingerprint(page),copier);
-  await controls('#zoom');assert.equal(await fingerprint(page),copier);
+  await controls('#minus');assert.equal(await fingerprint(page),copier);
   await page.keyboard.press('f');await ready(page);
   assert.equal(await get(page,'#scene','class'),'focused');
   await page.keyboard.press('Escape');await ready(page);
@@ -289,7 +289,7 @@ await test(async page=>{
   await page.focus('#art');const start=await fingerprint(page);
   await page.keyboard.press('Space');await sleep(350);
   assert.notEqual(await fingerprint(page),start);
-  await click('#help');const under=await fingerprint(page);await sleep(320);
+  await click('#studies');await click('#help');const under=await fingerprint(page);await sleep(320);
   assert.notEqual(await fingerprint(page),under,'a visible sheet dries while a picker is open');
   await click('#dismiss');await finishSheet(page);
   assert.equal(await get(page,'#phase','data-phase'),'dry');
@@ -475,7 +475,7 @@ await test(async page=>{
       assert.ok(ts.flight>=ts.down&&ts.wet-ts.down>=300,'a flying drop still travels in real time');
       assert.ok(ts.dry-ts.wet>=145,'all the impact rings reach the sheet before drying');
     }
-    assert.equal(await read(page,'#speed [aria-pressed=true]'),'Instant dry');
+    assert.equal(await read(page,'#speed [aria-pressed=true]'),'Instant');
     const baked=await fingerprint(page);
     assert.notEqual(baked,clean);
     await controls('#undo');assert.equal(await fingerprint(page),clean,'the automatic finish is part of the stroke');
@@ -483,7 +483,7 @@ await test(async page=>{
     await controls('#undo');await page.evaluate(()=>{window.stages.length=0});
     timesByTool[tool]=Math.round(ms);
   }
-  console.log('OK · Instant dry after lift, elapsed milliseconds including drop flight',timesByTool);
+  console.log('OK · Instant after lift, elapsed milliseconds including drop flight',timesByTool);
 });
 
 await test(async page=>{
@@ -536,11 +536,21 @@ await test(async page=>{
   await finishSheet(page);const ink=await fingerprint(page);assert.notEqual(ink,blank);
   await tap('#undo');await tap('#undo');assert.equal(await fingerprint(page),blank);
   await tap('#redo');await tap('#redo');assert.equal(await fingerprint(page),ink);
+  await tap('#plus');await tap('#zoom');
+  assert.equal(await get(page,'#art','data-mode'),'pan');
+  const beforePan=await fingerprint(page);
+  await touch('touchStart',[point(.4,.5,0)]);
+  await touch('touchMove',[point(.7,.5,0)]);
+  await touch('touchEnd',[]);
+  assert.notEqual(await fingerprint(page),beforePan);
+  await tap('#minus');
+  assert.equal(await get(page,'#art','data-mode'),'paint');
+  assert.equal(await fingerprint(page),ink,'moving the sheet must not add ink');
   await tap('[data-tool=water]');await tap('#art');
   await tap('#speed-step');
   await tap('#dismiss');
   assert.equal(await get(page,'#phase','data-phase'),'wet','opening the menu does not finish a wash');
-  for(const [rate,label] of [[1,'Normal'],[5,'Fast dry'],[12,'Instant dry']]){
+  for(const [rate,label] of [[1,'Slow'],[5,'Fast'],[12,'Instant']]){
     await speed(page,rate);
     assert.equal(await read(page,'#speed-step span'),label);
     assert.equal(await get(page,'#phase','data-phase'),rate===12?'dry':'wet');
@@ -556,7 +566,7 @@ await test(async page=>{
   await tap('#blend');await tap('#methods');
   await tap('#studies');await tap('[data-plate=meeting]');await tap('[data-id=kon]');
   await finishSheet(page);const before=await fingerprint(page);
-  await tap('#help');await tap('#dismiss');
+  await tap('#studies');await tap('#help');await tap('#dismiss');
   assert.equal(await fingerprint(page),before);
   await tap('#stock');await tap('[data-stock="1"]');
   await tap('#back');await tap('#back-flag');
@@ -573,8 +583,12 @@ await test(async page=>{
   for(const [width,height] of [[320,568],[375,667],[390,844],[430,932],[661,890],[688,890],[768,1024],[844,390],[1024,768],[1031,720],[1280,720],[1440,900]]){
     await page.setViewport({width,height,isMobile:true,hasTouch:true,deviceScaleFactor:1});await ready(page);
     const failures=await page.evaluate(()=>{
-      const active=['#ink-tests','#help','#clear','#save','#art','#undo','#redo','#studies','#speed','#focus','#plus','#minus','[data-tool=nib]','[data-tool=water]'];
+      const active=['#clear','#lettering','#ink-tests','#save','#art','#undo','#redo','#studies','#speed','#focus','#plus','#minus','[data-tool=nib]','[data-tool=water]'];
       const errs=[];
+      const art=document.querySelector('#art').getBoundingClientRect();
+      const frame=document.querySelector('#page-frame').getBoundingClientRect();
+      if(art.width!==frame.width||art.height!==frame.height)errs.push(['paper size']);
+      if(document.querySelector('#pan')||!document.querySelector('button#zoom[aria-pressed]')||!document.querySelector('.board-top .tools')||document.querySelector('.tools span'))errs.push(['toolbar']);
       for(const sel of active){
         const el=document.querySelector(sel),r=el.getBoundingClientRect();
         if(r.width<12||r.left<-.5||r.top<-.5||r.right>innerWidth+.5||r.bottom>innerHeight+.5)errs.push([sel,r.left,r.top,r.width,r.height]);
@@ -609,7 +623,7 @@ await test(async page=>{
   await page.goto(url);await ready(page);await page.removeScriptToEvaluateOnNewDocument(init.identifier);
   assert.equal(await get(page,'#phase','data-phase'),'wet');
   assert.equal(await get(page,'[data-speed="1"]','aria-pressed'),'true');
-  assert.equal(await read(page,'#mica-name'),'Silver · Auto');
+  assert.equal(await read(page,'#mica-name'),'Silver');
   const first=await fingerprint(page);await sleep(350);
   assert.notEqual(await fingerprint(page),first,'previously stopped ink is active on load');
   await page.click('#art');await finishSheet(page);

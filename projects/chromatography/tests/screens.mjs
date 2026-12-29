@@ -33,7 +33,7 @@ await test(async page=>{
   await page.click('[data-trial="2"]');await page.click('#methods');await snap('Methods');
   await page.click('#trials');await page.click('#compare-trials');await snap('Lilacs');
   await start(1440,900,2,false);
-  await page.click('#clear');await page.waitForSelector('#scene:not([inert]) #clear:disabled');
+  await page.click('#clear');await page.waitForSelector('#scene:not([inert]) #art');
   await page.click('[data-ruling="2"]');await page.click('[data-ink=kon]');
   await page.click('[data-tool=brush]');
   const adjust=(id,n)=>page.$eval('#'+id,(el,value)=>{

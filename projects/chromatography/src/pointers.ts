@@ -9,37 +9,40 @@ const brass=`<linearGradient id="nib-gold">
   <stop offset=".59" stop-color="#b4762e"/><stop offset=".75" stop-color="#754014"/>
   <stop offset=".92" stop-color="#f0c372"/><stop offset="1" stop-color="#724319"/>
 </linearGradient>`;
-export const fountainPointer=`<svg class="nib-pointer" viewBox="0 -36 48 226" preserveAspectRatio="none" fill="none">
+export const fountainPointer=`<svg class="nib-pointer" viewBox="0 0 48 500" preserveAspectRatio="none" fill="none">
  <defs>
   ${brass}
   <linearGradient id="nib-resin">
-   <stop stop-color="#070f11"/><stop offset=".08" stop-color="#17312e"/><stop offset=".17" stop-color="#405954"/>
-   <stop offset=".23" stop-color="#78908a"/><stop offset=".28" stop-color="#2c4844"/>
-   <stop offset=".47" stop-color="#102d2a"/><stop offset=".76" stop-color="#071011"/>
-   <stop offset=".94" stop-color="#203531"/><stop offset="1" stop-color="#101a18"/>
+   <stop stop-color="#050608"/><stop offset=".09" stop-color="#272729"/>
+   <stop offset=".18" stop-color="#676465"/><stop offset=".23" stop-color="#17171a"/>
+   <stop offset=".32" stop-color="#92908b"/><stop offset=".38" stop-color="#343235"/>
+   <stop offset=".47" stop-color="#080708"/><stop offset=".82" stop-color="#141110"/>
+   <stop offset=".93" stop-color="#373634"/><stop offset="1" stop-color="#080808"/>
   </linearGradient>
-  <linearGradient id="nib-gloss" x2=".3" y2="1">
-   <stop stop-color="#fff6c4" stop-opacity="0"/><stop offset=".46" stop-color="#fff6d1" stop-opacity=".65"/>
-   <stop offset=".55" stop-color="#855020" stop-opacity=".25"/><stop offset=".88" stop-color="#deb876" stop-opacity="0"/>
+  <linearGradient id="nib-facet" x1="0" y1=".25" x2="1" y2=".46">
+   <stop stop-color="#736035"/><stop offset=".19" stop-color="#e6cb80"/>
+   <stop offset=".4" stop-color="#fffadb"/><stop offset=".54" stop-color="#caa15b"/>
+   <stop offset=".6" stop-color="#fffcdb"/><stop offset=".68" stop-color="#574024"/>
+   <stop offset=".92" stop-color="#211b11"/><stop offset="1" stop-color="#d9bc73"/>
   </linearGradient>
  </defs>
- <path d="M2 -28C2 -36 46 -36 46 -28V57L43 63C40 84 38 98 41 110L42 116Q24 122 6 116L7 110C10 97 8 84 5 63L2 57Z" fill="url(#nib-resin)" stroke="#091510" stroke-width="1.1"/>
- <path d="M2 -28Q24 -34 46 -28V-24Q24 -30 2 -24ZM2 50Q24 55 46 50V57Q24 63 2 57ZM5 62Q24 67 43 62V64Q24 69 5 64Z" fill="url(#nib-gold)"/>
- <path d="M7 -22V46M11 69Q14 88 13 99" stroke="#fff" stroke-width="1.2" opacity=".6"/>
- <path d="M8 115C15 138 10 152 24 180C38 152 33 138 40 115Z" fill="#181914"/>
- <path d="M8 115C8 126 5 140 3 145Q16 159 22.4 188L24 190 25.6 188Q32 159 45 145C43 140 40 126 40 115Z" fill="url(#nib-gold)" stroke="#684319" stroke-width="1.2"/>
- <path d="M9 119 4 145Q18 163 24 188Q30 163 44 145L39 119Z" fill="url(#nib-gloss)"/>
- <path d="M11 123Q10 136 7 144L16 155M37 123Q38 136 41 144L32 155M14 123Q24 126 34 123M16 142Q12 135 18 133L24 128 30 133Q36 135 32 142M17 137 24 143 31 137" stroke="#805321" stroke-width="1.2"/>
- <path d="M14 125Q13 136 10 143L16 150M20 138 24 132 28 138 24 141Z" stroke="#fff2b5" stroke-width="1.1"/>
- <path d="M24 151V188" stroke="#251f14" stroke-width="1.7"/>
- <path d="M25.3 152V181" stroke="#ffefba" stroke-width=".9"/>
- <circle cx="24" cy="149" r="3.8" fill="#171611" stroke="#f9d58d" stroke-width="1"/>
- <circle cx="24" cy="149" r="2.3" fill="var(--ink)"/>
- <path d="M5 107Q24 112 43 107L44 115Q24 123 4 115Z" fill="url(#nib-gold)" stroke="#543314" stroke-width="1"/>
- <path d="M5 110Q24 116 43 110M10 119Q24 123 38 119" stroke="#734216"/>
- <path d="M21 183 24 190 27 183 26 189 24 191 22 189Z" fill="var(--ink)"/>
- <ellipse cx="24" cy="189" rx="2.55" ry="2.6" fill="#252d2a"/>
- <path d="M22.8 189L24 187.4" stroke="white" stroke-width="1.4"/>
+ <!-- Posted cap, clip, barrel, threaded joint and tapered grip. -->
+ <path d="M5 191H43L42 355L40 377L37 443Q24 447 11 443L8 377L6 355Z" fill="url(#nib-resin)" stroke="#151312"/>
+ <path d="M1 208Q1 110 7 27C8 9 13 1 24 1S40 8 41 27Q47 111 47 208Q24 213 1 208Z" fill="url(#nib-resin)" stroke="#10100e"/>
+ <path d="M7 27Q24 23 41 27V32Q24 29 7 32ZM1 181Q24 184 47 181V184Q24 187 1 184ZM1 188Q24 191 47 188V197Q24 200 1 197ZM1 201Q24 204 47 201V204Q24 207 1 204Z" fill="url(#nib-gold)"/>
+ <path d="M14 28Q19 26 26 28L24 154C24 164 12 164 12 154Z" stroke="#503617" stroke-width="1.4" fill="url(#nib-gold)"/>
+ <path d="M16 31 14 153Q14 159 18 159M13 14Q17 4 24 4" stroke="#fffdf0" stroke-width="2"/>
+ <path d="M6 354H42V374H6Z" fill="url(#nib-resin)"/>
+ ${Array.from({length:6},(_,i)=>`<path d="M6 ${355+i*3}q18 2 36 0" stroke="#09090a" stroke-width="1.7"/>`).join('')}
+ <path d="M7 373Q24 376 41 373V377Q24 380 7 377ZM10 430Q24 433 38 430V436Q24 439 10 436Z" fill="url(#nib-gold)"/>
+ <!-- The off-axis slit and exposed feed show the roll of the pen. -->
+ <path d="M14 443H36L37 467L27 495L23 498Z" fill="#171819"/>
+ <path d="M12 443Q14 452 9 465Q17 476 23 499H25Q28 482 34 464L32 445Z" fill="url(#nib-facet)" stroke="#553f1e" stroke-width="1.1"/>
+ <path d="M14 447Q16 455 12 464L18 472M29 447 31 463 27 477M14 459Q18 455 23 461L18 464Z" stroke="#98753a"/>
+ <path d="M18 467Q20 480 24 499" stroke="#14120e" stroke-width="1.45"/>
+ <ellipse cx="18" cy="467" rx="2.2" ry="2.8" fill="#171510"/>
+ <path d="M24 472Q26 470 28 464M16 450L21 451" stroke="#fffce5" stroke-width="1.7"/>
+ <ellipse cx="24" cy="498" rx="2" ry="2" fill="var(--ink)"/>
 </svg>`;
 
 // Place individual hairs on a curved tuft. The tips bunch together above
@@ -96,6 +99,21 @@ export const brushPointer=`<svg class="brush-pointer" viewBox="0 -64 64 264" pre
  <path d="M17 83Q32 88 47 83M16 88Q32 93 48 88M15 117Q32 122 49 117" stroke="#fffbee" stroke-width=".95"/>
 </svg>`;
 
+// The bulb centre (16, 26.8) anchors the translucent pointer to the wet spot.
+export const waterPointer=`<svg class="water-pointer" viewBox="0 0 32 42" fill="none">
+ <defs>
+  <radialGradient id="water-body" cx=".34" cy=".37" r=".7">
+   <stop stop-color="#e4fafa"/><stop offset=".39" stop-color="#a6dcdf"/>
+   <stop offset=".78" stop-color="#579eab"/><stop offset="1" stop-color="#266478"/>
+  </radialGradient>
+ </defs>
+ <path d="M16 1.6C13 10 2.5 17.9 2.5 26.8a13.5 13.5 0 0 0 27 0C29.5 17.9 19 10 16 1.6Z"
+  fill="url(#water-body)" stroke="#204951" stroke-width="1.35" stroke-linejoin="round"/>
+ <path d="M7 26Q7.4 22 11.6 16.8" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+ <circle cx="7.8" cy="30.2" r="1.25" fill="#fff"/>
+ <path d="M13 37Q21 39 25.5 31" stroke="#adedea" stroke-width="1.7" stroke-linecap="round"/>
+</svg>`;
+
 // Diameter follows the physical drawing scale. Limit the visible handle so
 // that a large wash at 500% never covers the whole area being painted.
 export function shapePointer(node:HTMLElement,setup:Setup,pixels:number,pressure:number,down:boolean){
@@ -106,8 +124,8 @@ export function shapePointer(node:HTMLElement,setup:Setup,pixels:number,pressure
   if(tool!=='brush'&&tool!=='nib')return;
   const nib=tool==='nib',width=2*tip(setup)*pixels;
   const size=clamp(Math.sqrt(pixels),.72,1.55);
-  const breadth=nib?clamp(25*size+.8*width,17,55):clamp(13*size+.82*width,16,103);
-  const length=nib?clamp(139*size+width,94,216):clamp(145*size+.78*width,120,268);
+  const breadth=nib?1.15*clamp(20*size+.37*width,17,32):clamp(13*size+.82*width,16,103);
+  const length=nib?breadth*10.42:clamp(145*size+.78*width,120,268);
   node.style.setProperty('--breadth',breadth.toFixed(2)+'px');
   node.style.setProperty('--length',length.toFixed(2)+'px');
   node.style.setProperty('--pressure',String(down?clamp(pressure,.05,1):0));

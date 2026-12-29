@@ -4,8 +4,8 @@
 export const instantRate=12;
 export const instantTicks=4;
 export const drying=[
-  {rate:1,name:'Normal',hint:'Let the ink spread and dry slowly.'},
-  {rate:5,name:'Fast dry',hint:'Speed up the flow and the change in colour.'},
-  {rate:instantRate,name:'Instant dry',hint:'Dry the sheet immediately. New strokes dry just after you lift.'}
+  {rate:1,name:'Slow',glyph:'breeze',hint:'Let the ink spread and dry slowly.'},
+  {rate:5,name:'Fast',glyph:'wind',hint:'Speed up the flow and the change in colour.'},
+  {rate:instantRate,name:'Instant',glyph:'sun',hint:'Dry the sheet immediately. New strokes dry just after you lift.'}
 ] as const;
 export type DryingRate=typeof drying[number]['rate'];

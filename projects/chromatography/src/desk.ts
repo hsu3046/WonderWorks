@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only · © 2026 AIB Inc.
 import {quick,papers,inks,reviewURL,bottles,type Ink} from './catalog.ts';
+import {letterForm,letterDialog} from './letterDialog.ts';
+import type {Writing} from './lettering.ts';
 import {icon} from './icons.ts';
 import {clamp,tip,tools,nibs,nibNames,nibStop,penAt,penStep,legacyPenPosition,type Setup,type Tool} from './brush.ts';
-import {all,field,names,on,pressed,q,setRange,shortStudy,studies,swatch} from './layout.ts';
+import {all,field,names,on,pressed,q,setRange,studies,swatch} from './layout.ts';
 import {drying,type DryingRate} from './drying.ts';
 import {formula,powders,single,sum,tint,trials,type Powder,type Recipe} from './mix.ts';
 import {bottle,mixOf,range,record,validFill,validPage,type Fill,type Page} from './pad.ts';
@@ -56,6 +58,7 @@ export function validateDraft(raw:unknown):{settings:Settings;page:Page}{
   return {settings:settings as Settings,page:raw.page};
 }
 type Connect={
+  write:(result:Writing,fresh:boolean)=>void;
   now:()=>number; change:()=>void; tool:()=>void; stock:(index:number)=>void; sheet:(plate:Plate,second?:string)=>void;
   flip:()=>void; message:(str:string)=>void; visibility:()=>void; page:()=>Page; isBack:()=>boolean;
 };
@@ -97,6 +100,12 @@ export class Desk {
     this.use=use;this.state=state;
     this.dialog.onclose=()=>{if(!this.dialog.open)this.use.visibility()};
     this.dialog.onclick=e=>{if(e.target===this.dialog)this.close()};
+    on('clear',()=>this.use.sheet('blank'));
+    on('lettering',()=>{
+      this.show('Handwriting',letterForm(),'letter-dialog');
+      letterDialog(mixOf(this.state.fill),this.setup,this.use.page().plate!=='archive'&&!this.use.isBack(),
+        (result,fresh)=>{this.close();this.use.write(result,fresh)});
+    });
     on('one',()=>{if(this.blend)this.changeFill(bottle(this.state.solid))});
     on('blend',()=>{if(!this.blend)this.combine(this.state.blend)});
     on('methods',()=>this.use.sheet('methods'));
@@ -118,8 +127,6 @@ export class Desk {
     on('studies',()=>this.gallery());
     on('ink-tests',openInkTests);
     q('#ink-tests').setAttribute('aria-haspopup','dialog');
-    on('help',()=>this.guide());
-    on('source',()=>this.notes());
     for(const name of ['size','flow','dilute'] as const){
       const el=q<HTMLInputElement>('#'+name);
       el.oninput=()=>{
@@ -161,7 +168,6 @@ export class Desk {
     pressed(q('#back'),back);q('#back span').textContent=back?'Show front':'Show back';q('#back-flag').hidden=!back;
     const title=studies[page.plate][0];
     q('#plate').textContent=title;
-    q('#plate').dataset.short=shortStudy[page.plate];
     q('#studies').setAttribute('aria-label','Studies · '+title);
     const key=q('#key');
     key.dataset.chart=page.plate;
@@ -222,7 +228,7 @@ export class Desk {
     const metals=powders.filter((_,i)=>ink.mica[i]>.001);
     const powder=metals.map(p=>flakeName[p]).join(' + ');
     q('#mica').dataset.foil=metals[0]??'none';
-    q('#mica-name').textContent=(powder||'None')+(f.powder==='auto'?' · Auto':f.powder==='original'?' · Original':'');
+    q('#mica-name').textContent=(powder||'None')+(f.powder==='original'?' · Original':'');
     q<HTMLButtonElement>('#shake').disabled=!powder;
     if(!this.blend)return;
     const r=f.recipe,total=sum(r);
@@ -282,7 +288,7 @@ export class Desk {
   private close(){this.dialog.close();this.use.visibility();}
   private library(slot=-1,callback?:(id:string)=>void){
     const title=callback?'Choose a second ink':slot<0?'Ink library':slot===this.state.fill.recipe.length?'Add an ink':'Replace ink '+(slot+1);
-    this.show(title,`<div class="library-top"><label class="search">${icon('search')}<input id="find" type="search" placeholder="Ink or brand" aria-label="Search inks"></label><span id="count"></span></div>
+    this.show(`${title}<span id="count" aria-live="polite"></span>`,`<div class="library-top"><label class="search">${icon('search')}<input id="find" type="search" placeholder="Ink or brand" aria-label="Search inks"></label></div>
       <div id="filters">${bookFilters.map(f=>`<button>${f}</button>`).join('')}</div><div id="book"></div>`,'library');
     const input=q<HTMLInputElement>('#find'),book=q('#book');
     this.filter=0;
@@ -383,13 +389,21 @@ export class Desk {
     all('[data-stock]').forEach((el,i)=>el.onclick=()=>{this.close();this.use.stock(i)});
   }
   gallery(){
-    const icons=['plates','swatches','blend','paper','dot','spark','sheet'] as const;
-    this.show('Studies',`${this.testLink()}<div class="list examples">${plates.map((name,i)=>`<button data-plate="${name}">
+    const examples=plates.filter(name=>name!=='blank');
+    const icons=['plates','swatches','blend','paper','dot','spark'] as const;
+    const settings=document.getElementById('ww-open');
+    this.show('Studies',`<nav class="study-actions">
+      <button id="help">${icon('guide')}Studio guide</button>
+      <button id="source">${icon('info')}Field notes</button>
+      ${settings?'<button id="gallery-settings" aria-haspopup="dialog">Gallery settings</button>':''}
+    </nav><div class="list examples">${examples.map((name,i)=>`<button data-plate="${name}">
       ${icon(icons[i],22)}<span><b>${studies[name][0]}</b><small>${studies[name][1]}</small></span>${icon('right',15)}</button>`).join('')}</div>
       <p class="muted">Compare mixes uses the recipe in the Mix tab. Select a swatch on the ink chart to use it. Undo returns to your previous sheet.</p>`,'small-dialog');
-    on('browse-tests',openInkTests);
-    all('button[data-plate]',this.dialog).forEach((el,i)=>el.onclick=()=>{
-      const choice=plates[i];
+    if(settings)on('gallery-settings',()=>{this.close();settings.click()});
+    on('help',()=>this.guide());
+    on('source',()=>this.notes());
+    all('.examples button[data-plate]',this.dialog).forEach((el,i)=>el.onclick=()=>{
+      const choice=examples[i];
       if(choice==='meeting'){
         this.library(-1,id=>this.use.sheet('meeting',id));return;
       }
@@ -398,39 +412,41 @@ export class Desk {
     });
   }
   chooseSpeed(select:(rate:DryingRate)=>void){
-    // A cyclic switch could dry a wash on the way from Fast dry to Normal.
-    this.show('Drying speed',`<div class="list">${drying.map(({name,rate,hint})=>
+    // A cyclic switch could dry a wash on the way from Fast to Slow.
+    this.show('Drying speed',`<div class="list">${drying.map(({name,rate,hint,glyph})=>
       `<button data-rate="${rate}" aria-pressed="${rate===this.state.speed}">
-        <span><b>${name}</b><small>${hint}</small></span>${rate===this.state.speed?icon('check'):''}
+        ${icon(glyph,22)}<span><b>${name}</b><small>${hint}</small></span>${rate===this.state.speed?icon('check'):''}
       </button>`).join('')}</div>`,'small-dialog');
     all('[data-rate]',this.dialog).forEach((el,i)=>el.onclick=()=>{this.close();select(drying[i].rate)});
   }
-  private testLink(){
-    return `<button id="browse-tests" aria-haspopup="dialog">${icon('proofs',20)}<span>Ink tests<small>Writing on paper, drying and more</small></span>${icon('right',16)}</button>`;
+  private backToStudies(id:string){
+    const back=document.createElement('button');
+    back.innerHTML=icon('left');
+    back.setAttribute('aria-label','Studies');
+    back.onclick=()=>{this.gallery();q('#'+id).focus()};
+    q('.dialog-head',this.dialog).prepend(back);
   }
   guide(){
-    this.show('Studio guide',`${this.testLink()}<div class="guide-body">
+    this.show('Studio guide',`<div class="guide-body">
       <h3>Brush and water</h3><p>Paint the same line twice, first with Water at 0%, then at 70%. The wetter line stays glossy longer and wicks a little further into the fibres. Hold the brush still to let ink collect. Drag again to pull the pool along. A second pass adds liquid and takes longer to dry.</p>
       <h3>Fountain pen</h3><p>A nib delivers less water than a brush. Look for gentle shading at turns and a finer edge. Move Width from EF (extra fine) through F (fine), M (medium) and B (broad) to Flex. Tap a mark to jump to that width. Try a slow downstroke and a quick upstroke. Broad strokes respond to direction, while Flex opens under pressure. A compatible stylus also controls pressure and tilt.</p>
       <h3>Dropper</h3><p>Aim with the small ring and press once. The drop falls from the glass tip, then wets the paper. Hold and move to release more drops at regular intervals. With reduced motion enabled, each press places one drop straight on the sheet.</p>
       <h3>Mixing order</h3><p>Let two inks meet on a wet sheet or blend up to three in the Mix tab. Choose Compare mixes to see the same recipe premixed, layered while wet and layered after drying.</p>
       <h3>Shimmer and light</h3><p>Shimmer matches the ink automatically. Open Shimmer to pick a different colour or choose None. Watch individual flakes catch the light, even after the ink dries. Their positions stay fixed. Reduced motion keeps the reflections still.</p>
       <h3>Paper and ink</h3><p>Choose Show back, then switch from Tomoe River to Wow Office Works. A soft shadow means you can see the writing through the sheet. Sharper spots of colour mean ink has reached the reverse. Switch back to the front and compare Kon-peki with Kiwa-guro on the same fibres.</p>
-      <h3>Spreading and drying</h3><p>Normal lets the edge spread slowly before its colour deepens. Fast dry shortens both stages. Choose Instant dry to fix wet ink in place immediately. New strokes dry just after you lift. On small screens, tap the clock to choose a speed.</p>
+      <h3>Spreading and drying</h3><p>Slow lets the edge spread slowly before its colour deepens. Fast shortens both stages. Choose Instant to fix wet ink in place immediately. New strokes dry just after you lift. On small screens, tap the drying icon to choose a speed.</p>
       <p>The setting changes how ink moves on the paper. Your hand and falling drops keep their own pace. Ink keeps drying while you choose another colour.</p>
       <h3>Saving and shortcuts</h3><p>This browser keeps your last sheet when storage is available. Save PNG captures the full page without the tools.</p>
-      <p>Use 1–4 to select a tool, F to hide the tools and Esc to return. Press ⌘/Ctrl + Z to undo or add Shift to redo. Focus the paper and move with the arrow keys. Hold Enter as you move to draw.</p></div>
-      <div class="bar"><button id="notes">Field notes</button><button id="begin" class="primary">Start a new sheet</button></div>`,'small-dialog');
-    on('browse-tests',openInkTests);
-    on('notes',()=>this.notes());on('begin',()=>{this.close();this.use.sheet('blank')});
+      <p>Use 1–4 to select a tool, F to hide the tools and Esc to return. Press ⌘/Ctrl + Z to undo or add Shift to redo. Focus the paper and move with the arrow keys. Hold Enter as you move to draw.</p></div>`,'small-dialog');
+    this.backToStudies('help');
   }
   notes(){
-    this.show('Field notes',`${this.testLink()}<div class="guide-body"><h3>Ink and paper</h3>
+    this.show('Field notes',`<div class="guide-body"><h3>Ink and paper</h3>
       <p>Kelli McCown’s reviews at Mountain of Ink informed the ink and paper profiles. Select an ink name to find its individual review.</p>
       <div class="sources">${anchor('ink-properties','Flow and shading')}${anchor('dual-shaders','Colour separation')}${anchor('sheen-sheen-sheen','Sheen')}${anchor('shimmer-ink','Shimmer')}${anchor('ink-mixing','Mixing tests')}${anchor('copy-paper-conundrum','Copy papers')}</div>
       <h3>How the studio works</h3><p>Drawing on DrawME’s watercolour model, the studio follows water, two mobile dyes and colour bound to the paper. Each new layer absorbs more light. Lighting, paper colour and display settings can change how a swatch looks.</p>
       <p>Mixes estimate the colour on screen. They cannot predict chemical reactions, sediment or whether a real blend is safe for a pen.</p>
       <h3>Ink Flow Simulator</h3><p>© 2026 <a href="https://www.aib.vote" target="_blank" rel="noopener noreferrer">AIB Inc.</a> · GNU GPL v3</p></div>`,'small-dialog');
-    on('browse-tests',openInkTests);
+    this.backToStudies('source');
   }
 }

@@ -161,7 +161,11 @@ for(const project of projects)for(const variant of project.variants){
  const rows=panelCopy[variant.id];
  const dictionary=rows?`<script type="application/json" id="ww-panel-copy">${JSON.stringify(rows).replaceAll('<','\\u003c')}</script>`:'';
  const controls=`<div id="ww-tools" lang="en"><button type="button" id="ww-open" data-ww-icon="gear-six" aria-label="Settings" title="Settings (?)" aria-haspopup="dialog" aria-controls="ww-guide"></button></div>${renderGuide(project,variant)}${dictionary}<script type="module" src="/experiments/shared/work-controls.js"></script>`;
+ // The ink studio needs the compact gallery header before its paper is sized.
+ const sessionStyle=variant.id==='chromatography'
+   ? '<style>'+await readFile(path.join(shared,'session-tools.css'),'utf8')+'</style>'
+   : '<link rel="stylesheet" href="/experiments/shared/session-tools.css">';
  await writeFile(file,withLoader(markup,project,variant).replace('<body',()=>`<body data-ww-work="${variant.id}"`)
-   .replace('</head>','<link rel="stylesheet" href="/signature.css"><link rel="stylesheet" href="/experiments/shared/work-controls.css"><link rel="stylesheet" href="/experiments/shared/scene-panel.css"><link rel="stylesheet" href="/experiments/shared/session-tools.css"></head>')
+   .replace('</head>','<link rel="stylesheet" href="/signature.css"><link rel="stylesheet" href="/experiments/shared/work-controls.css"><link rel="stylesheet" href="/experiments/shared/scene-panel.css">'+sessionStyle+'</head>')
    .replace('</body>',()=>controls+'</body>'));
 }
