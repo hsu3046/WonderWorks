@@ -192,6 +192,7 @@ async function studio(){
     q('#leaf').style.inset=Math.max(0,(1-scale)*50)+'%';
     const bound=.5/zoom;
     cx=clamp(x,bound,1-bound);cy=clamp(y,bound,1-bound);
+    q<HTMLButtonElement>('#zoom').disabled=zoom===1;
     q('#zoom').textContent=Math.round(scale*100)+'%';
     root.classList.toggle('zoomed',zoom>1);
     q<HTMLButtonElement>('#minus').disabled=scale===minScale;
@@ -201,6 +202,7 @@ async function studio(){
   }
   function pickMode(next:Mode){
     endAll();mode=next;
+    q('#zoom').setAttribute('aria-pressed',String(mode==='pan'));
     canvas.dataset.mode=mode;root.dataset.mode=mode;
     cursor.hidden=true;
   }
@@ -435,6 +437,12 @@ async function studio(){
   on('speed-step',()=>desk.chooseSpeed(setSpeed));
   on('undo',()=>recall(false));on('redo',()=>recall(true));
   on('focus',expand);
+  function togglePan(){
+    if(zoom===1||busy)return;
+    pickMode(mode==='pan'?'paint':'pan');
+    if(mode==='pan')message('Drag to move the sheet.');
+  }
+  on('zoom',togglePan);
   on('minus',()=>setZoom(scale>1?Math.max(1,scale/1.4):scale-.25));
   on('plus',()=>setZoom(scale<1?Math.min(1,scale+.25):scale*1.4));
   on('save',async()=>{
@@ -463,8 +471,7 @@ async function studio(){
       return;
     }
     if(key==='p'&&zoom>1&&!e.repeat){
-      pickMode(mode==='pan'?'paint':'pan');
-      if(mode==='pan')message('Drag to move the sheet.');
+      togglePan();
       return;
     }
     if(key==='f'&&!e.repeat){expand();return;}

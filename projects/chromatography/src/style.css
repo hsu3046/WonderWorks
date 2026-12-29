@@ -183,6 +183,9 @@ body[data-ww-work=chromatography] #ww-tools .sheet-fullscreen svg{width:21px;hei
   #cursor .spread-hairs,#cursor .fine-hairs{transition:opacity 70ms}
   #cursor .brush-pointer,#cursor .nib-pointer{transition:transform 85ms ease-out}
 }
+#zoom:disabled{opacity:1}
+#zoom:enabled{text-decoration:underline;text-underline-offset:3px}
+#zoom[aria-pressed=true]{background:var(--pine);color:white}
 #zoom{display:grid;place-items:center;width:49px;font-size:12px;font-variant-numeric:tabular-nums}
 #scene[data-mode=paint] .tools button[aria-pressed=true]{background:#d9e6de;color:#124e48;box-shadow:0 0 0 1px #b8cdc1 inset}
 #scene.focused{grid-template-columns:1fr;grid-template-rows:1fr}
@@ -528,6 +531,7 @@ dt{color:#525952} dd{text-align:right;font-weight:600}
 }
 .study-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
 .study-actions button{min-height:43px;border-radius:7px;justify-content:flex-start;padding:0 10px;gap:8px;background:#eeeee7;font-weight:600;font-size:13px}
+.study-actions #gallery-settings{grid-column:1/-1;justify-content:center}
 .study-actions button svg{color:var(--pine)}
 .study-actions button:hover{background:#dce8e1}
 .dialog-head h2{flex:1}

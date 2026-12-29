@@ -453,6 +453,8 @@ export const panelCopy = {
     ["Warm-up time", "예열 시간", "予熱時間"],
   ],
   'chromatography': [
+    ["Gallery settings", "갤러리 설정", "ギャラリー設定"],
+    ["Pan sheet", "종이 이동", "用紙を移動"],
     ["Instant", "즉시", "即時"],
     ["Handwriting", "손글씨", "手書き"],
     ["Handwriting style", "글꼴 선택", "書体を選択"],

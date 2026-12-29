@@ -536,6 +536,16 @@ await test(async page=>{
   await finishSheet(page);const ink=await fingerprint(page);assert.notEqual(ink,blank);
   await tap('#undo');await tap('#undo');assert.equal(await fingerprint(page),blank);
   await tap('#redo');await tap('#redo');assert.equal(await fingerprint(page),ink);
+  await tap('#plus');await tap('#zoom');
+  assert.equal(await get(page,'#art','data-mode'),'pan');
+  const beforePan=await fingerprint(page);
+  await touch('touchStart',[point(.4,.5,0)]);
+  await touch('touchMove',[point(.7,.5,0)]);
+  await touch('touchEnd',[]);
+  assert.notEqual(await fingerprint(page),beforePan);
+  await tap('#minus');
+  assert.equal(await get(page,'#art','data-mode'),'paint');
+  assert.equal(await fingerprint(page),ink,'moving the sheet must not add ink');
   await tap('[data-tool=water]');await tap('#art');
   await tap('#speed-step');
   await tap('#dismiss');
@@ -578,7 +588,7 @@ await test(async page=>{
       const art=document.querySelector('#art').getBoundingClientRect();
       const frame=document.querySelector('#page-frame').getBoundingClientRect();
       if(art.width!==frame.width||art.height!==frame.height)errs.push(['paper size']);
-      if(document.querySelector('#pan,button#zoom')||!document.querySelector('.board-top .tools')||document.querySelector('.tools span'))errs.push(['toolbar']);
+      if(document.querySelector('#pan')||!document.querySelector('button#zoom[aria-pressed]')||!document.querySelector('.board-top .tools')||document.querySelector('.tools span'))errs.push(['toolbar']);
       for(const sel of active){
         const el=document.querySelector(sel),r=el.getBoundingClientRect();
         if(r.width<12||r.left<-.5||r.top<-.5||r.right>innerWidth+.5||r.bottom>innerHeight+.5)errs.push([sel,r.left,r.top,r.width,r.height]);

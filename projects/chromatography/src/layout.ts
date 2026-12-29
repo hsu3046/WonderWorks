@@ -57,7 +57,7 @@ export function layout(){
         <div class="cluster">
           ${button('undo','Undo (⌘ Z)','undo')}${button('redo','Redo (⇧ ⌘ Z)','redo')}
           <i class="divider"></i>
-          ${button('minus','Zoom out','minus')}<output id="zoom" aria-label="Zoom">100%</output>${button('plus','Zoom in','plus')}
+          ${button('minus','Zoom out','minus')}<button type="button" id="zoom" title="Pan sheet" aria-label="Pan sheet" aria-pressed="false" disabled>100%</button>${button('plus','Zoom in','plus')}
         </div>
       </div>
       <div class="tools" role="group" aria-label="Drawing tools">

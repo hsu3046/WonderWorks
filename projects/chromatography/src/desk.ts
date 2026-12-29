@@ -391,12 +391,15 @@ export class Desk {
   gallery(){
     const examples=plates.filter(name=>name!=='blank');
     const icons=['plates','swatches','blend','paper','dot','spark'] as const;
+    const settings=document.getElementById('ww-open');
     this.show('Studies',`<nav class="study-actions">
       <button id="help">${icon('guide')}Studio guide</button>
       <button id="source">${icon('info')}Field notes</button>
+      ${settings?'<button id="gallery-settings" aria-haspopup="dialog">Gallery settings</button>':''}
     </nav><div class="list examples">${examples.map((name,i)=>`<button data-plate="${name}">
       ${icon(icons[i],22)}<span><b>${studies[name][0]}</b><small>${studies[name][1]}</small></span>${icon('right',15)}</button>`).join('')}</div>
       <p class="muted">Compare mixes uses the recipe in the Mix tab. Select a swatch on the ink chart to use it. Undo returns to your previous sheet.</p>`,'small-dialog');
+    if(settings)on('gallery-settings',()=>{this.close();settings.click()});
     on('help',()=>this.guide());
     on('source',()=>this.notes());
     all('.examples button[data-plate]',this.dialog).forEach((el,i)=>el.onclick=()=>{

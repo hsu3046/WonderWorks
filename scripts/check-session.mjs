@@ -163,7 +163,10 @@ async function verify({id,path},idle=false){
       await page.keyboard.press('9');
       await page.waitForFunction(()=>document.querySelector('#caption strong').textContent==='AIBオフィス',{timeout:3000});
     }
-    if(id==='chromatography')await page.keyboard.press('?');
+    if(id==='chromatography'){
+      await page.click('#studies');
+      await page.click('#gallery-settings');
+    }
     else await page.click('#ww-open');
     await page.waitForSelector('#ww-guide[open]',{visible:true});
     await wait(180);
