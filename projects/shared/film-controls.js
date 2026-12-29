@@ -107,7 +107,7 @@ function mount(){
  }
  function changeSound(){if(pendingAudio)pendingAudio=false;else if(film)soundtrack.toggle();else audio.click();show();update()}
  function seek(t){
-   if(film){soundtrack.stop?.();film.currentTime=t}
+   if(film){film.dispatchEvent(new Event('ww-return'));soundtrack.stop?.();film.currentTime=t}
    else{track.value=String(t);track.dispatchEvent(new Event('input',{bubbles:true}))}
    update();
  }
@@ -165,7 +165,7 @@ function mount(){
  };
  window.addEventListener('keydown',event=>{
    if(event.altKey||event.ctrlKey||event.metaKey||find('dialog[open]'))return;
-   if(event.target===host && (event.code==='Enter'||event.code==='Space'||event.code.startsWith('Arrow'))){
+   if(event.target===host && (event.code==='Enter'||event.code==='Space'||(event.code.startsWith('Arrow') && (!film || event.composedPath()[0].matches('input'))))){
      event.stopImmediatePropagation();return;
    }
    if(event.target.closest('button,input,textarea,a'))return;
@@ -190,6 +190,7 @@ if(config||film){
 // while its independent Web Audio voice finishes a short fade.
 function palaceLoop(media){
  let context,buffer,voice,origin=0,enabled=true,native=!window.AudioContext;
+ const view=find('#palace-view');
  const url=media instanceof HTMLAudioElement ? media.src : new URL('Soundtrack.wav',media.src);
  const score=fetch(url).then(response=>{
    if(!response.ok)throw Error('Soundtrack unavailable');
@@ -215,6 +216,9 @@ function palaceLoop(media){
    if(!buffer||context.state!=='running'||media.seeking||media.readyState<3)return;
    const now=context.currentTime;
    if(voice){
+     // Expensive camera moves can delay the media clock. During exploration
+     // keep the live mix intact. Explicit seeks, mute and pause call stop().
+     if(view?.dataset.exploring)return;
      const drift=Math.abs((now-origin)%buffer.duration-media.currentTime);
      if(Math.min(drift,Math.abs(buffer.duration-drift))<.15)return;
      stop();
@@ -230,6 +234,7 @@ function palaceLoop(media){
    voice={source,gain:level.gain};
    origin=now-media.currentTime;
    source.start(now,media.currentTime%buffer.duration);
+   media.dispatchEvent(new CustomEvent('ww-palace-mix',{detail:{source,output:level,origin}}));
  }
  function unlock(){
    if(!enabled||native)return;

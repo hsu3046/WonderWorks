@@ -89,15 +89,23 @@ try{
         await page.mouse.move(195,350,{steps:5});
         await page.mouse.up();
         await page.waitForSelector('#palace-view[data-exploring]');
-        assert.ok(await page.$eval('#film',el=>el.paused));
-        const paused=await page.$eval('#film',el=>el.currentTime);
+        const exploringAt=await page.$eval('#film',el=>el.currentTime);
+        await page.waitForFunction(t=>!document.querySelector('#film').paused &&
+          document.querySelector('#film').currentTime>t+.1,{},exploringAt);
         await page.keyboard.press('r');
         assert.equal(await page.$('#palace-view[data-exploring]'),null);
         await page.mouse.wheel({deltaY:-120});
         await page.waitForSelector('#palace-view[data-exploring]');
+        assert.ok(await page.$eval('#film',el=>!el.paused));
+        await page.click('#ww-player >>> .toggle');
+        await page.waitForFunction(()=>document.querySelector('#film').paused);
+        const paused=await page.$eval('#film',el=>el.currentTime);
         await page.click('#ww-player >>> .toggle');
         await page.waitForFunction(t=>document.querySelector('#film').currentTime>t+.1,{},paused);
+        assert.ok(await page.$('#palace-view[data-exploring]'));
+        await page.click('#palace-return');
         assert.equal(await page.$('#palace-view[data-exploring]'),null);
+        assert.ok(await page.$eval('#film',el=>!el.paused));
       }
       assert.ok(await page.evaluate(()=>!document.getElementById('film').controls&&
         ['ww-title','ww-brand','ww-back'].every(key=>getComputedStyle(document.getElementById(key)).color==='rgb(255, 255, 255)')));

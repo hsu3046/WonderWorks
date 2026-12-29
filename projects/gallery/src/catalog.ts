@@ -103,9 +103,9 @@ const original:Project[]=[
   study({
     id:'gyeongbokgung', number:'34', title:'Gyeongbokgung in 1889', subtitle:'Inside the royal palace of late Joseon.',
     color:'#d6a58b',
-    description:'Tour Gyeongbokgung in real time, or pause to explore its courtyards and gardens. Bells, stone chimes and ritual singing accompany a day at the Joseon palace.',
+    description:'Explore the palace courtyards and gardens while the soundtrack continues. Bells, stone chimes and ritual singing accompany a day at the Joseon palace.',
     tech:['Three.js','Blender','3D reconstruction'],
-    specs:[['Tour','60 seconds · Ten chapters · Video fallback'],['Explore','Drag or arrow keys to look · WASD to move · Shift for fast walk on or off · Scroll or pinch to zoom'],['Controls','R to reset · Play to resume the tour'],['Palace archive','Choose a photograph or plan to read its history and play the scene']],
+    specs:[['Tour','60 seconds · Ten chapters · Video fallback'],['Explore','Drag or arrow keys to look · WASD or right-drag to fly · Q/E down/up · Shift toggles fast travel'],['Controls','Scroll or pinch to zoom · R to return to the tour'],['Palace archive','Choose a photograph or plan to read its history and play the scene']],
     attribution:{label:'Inspired by',name:'@sharifshameem',url:'https://x.com/sharifshameem'},
     license:'Code: GNU GPL v3 · AIB Inc. · Music: National Gugak Center · KOGL Type 1',
   }),

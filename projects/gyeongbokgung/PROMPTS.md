@@ -47,3 +47,9 @@ Create a photorealistic transparent cutout asset in a very wide 3:1 landscape fr
 Based on grove and granite.
 
 For a photo-realistic film of Seoul in 1889, make ONE ultra-wide detailed 3:1 full color landscape telephoto photograph with transparent sky like the first reference. This is a separate, much closer layer between the mountain in the second reference and the palace. It should be an uneven low ridge about 450 meters away, set in a lightly wooded valley in Korea in late autumn. Out to both edges a continuous dark band of a few hundred small asymmetrical Korean red pine trees mixed with many bare oaks, rust brown and dull golden leaves, with a few tiny clusters of very distant traditional Joseon houses with straw and grey curved tile roofs half-hidden among the trees. No visible ground at the bottom, just the woodland extending down to the very bottom edge to fill the photo without any margin. The upper 30-50% must be transparent cut out tightly along the crowns of the trees. No mountains or sky in this image. Slightly higher hillock to the right, a very low wide dip to the left. Warm, low, soft peach-colored sunset light coming from behind the trees at the far left, against cool dark shadowy pine trees. Distinct tree silhouettes, dense forest texture, detailed individual roofs far away small scale for 400m distance. No large buildings, water, modern structures, smoke, skyline, sun, text or borders. Nothing else.
+
+## Court portraits for the real-time gallery
+
+ImageGen brief for the colour atlas embedded in [portraits.glb](realtime/portraits.glb)
+
+Six fictional Korean men of Joseon, aged 32 to 65, in a three-column by two-row grid of square photographs. Show each full face straight on under very soft, even light. Keep both eyes open and the expression neutral. Hair is pulled back. Vary face shape, complexion, brows, moustaches and short beards. Leave pores, wrinkles and greying hair visible. Keep hats and clothing outside the crop.

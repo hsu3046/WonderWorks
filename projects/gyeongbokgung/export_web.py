@@ -98,13 +98,22 @@ with gzip.GzipFile(out / 'palace.bin', 'wb', compresslevel=6, mtime=0) as dest:
     dest.write(header)
     dest.write(blob)
 
+# Keep the master's box-projected materials independent of the painted UV atlases.
+detail = {
+    'rock_face_03_diff_2k.jpg': ('stone', 1024),
+    'wood_table_001_diff_2k.jpg': ('pine', 768),
+    'Woven yarns': ('weave', 512),
+}
 for image in bpy.data.images:
-    if not image.packed_file or not image.name.endswith(('.png', '.jpg')):
+    if not image.packed_file:
         continue
-    key = Path(image.name).stem
-    if key.startswith(('rock_face', 'wood_table')):
+    if image.name in detail:
+        key, width = detail[image.name]
+    elif image.name.endswith(('.png', '.jpg')):
+        key = Path(image.name).stem
+        width = min(image.size[0], 2048 if key in ('summit','grove','north','screen','village','granite','west') else 1280)
+    else:
         continue
-    width = min(image.size[0], 2048 if key in ('summit','grove','north','screen','village','granite','west') else 1280)
     with NamedTemporaryFile(suffix=Path(image.name).suffix) as source:
         source.write(image.packed_file.data)
         source.flush()

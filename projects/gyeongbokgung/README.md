@@ -4,11 +4,21 @@
 
 The Wonderworks gallery renders the palace in Three.js and WebGL 2. START begins a 60-second tour, synchronized to the original soundtrack. The ten archive plates open independently of playback. Play Scene moves the camera and score to the selected chapter.
 
-Drag or use the arrow keys to look around. Scroll, pinch or press +/− to zoom. The tour pauses when you take control. Use WASD to move within the current scene, Shift to turn the fast walk on or off, R to reset the view, and Play to resume the camera path. Each exterior shot limits the field of view to its mountain panorama, including the sky reflected in the pond. Zooming in gives you more room to pan. Each chapter has a limited travel radius. The sets are built for the ten viewpoints and have no collision system.
+Drag or use the arrow keys to look around. Fly with WASD or a right-button drag, descend with Q and ascend with E. Shift toggles fast travel. On touchscreens, drag with one finger to look and two to move. Scroll, pinch or press +/− to zoom. R or Return to tour rejoins the camera at the current playback time. Selecting a scene or seeking also restores the tour.
 
-With Web Audio, pausing freezes the view immediately and lets the score fade out over 0.55 seconds. Resuming fades the music back in from the paused position.
+Exploration holds the current lighting and camera across cuts and loops while the soundtrack, water and figures continue. All ten viewpoints share the full set with no travel radius. The camera can pass through walls but stays above ground level. The mountain backdrop wraps around the set using mirrored scenery beyond the original shots.
+
+Web Audio mixes sparrows, ripples, fabric and resonating wood according to camera position. Pause freezes the animation and fades all sound out over 0.55 seconds. Play resumes from that position without moving the free camera.
 
 The gallery uses the checked-in files in `realtime/`. It loads the MP4 only if WebGL 2, floating-point render targets or gzip decompression are unavailable, or if scene initialization fails. Append `?film=1` to test the recording. While it loads, the tour pictures the lit throne hall once so that the gold leaf and the clay floor mirror the room (`reflections.js`). Outdoors the gold mirrors a plain sky. The original offline viewer still works without a server.
+
+The real-time renderer uses three repeating WebP maps from the packed Blender scene. Rock Face 03 supplies the mineral grain of the court, walls and clay floor. Wood Table 001 supplies the grain under the paint. Woven yarns follows each official’s local coordinates so the robe, cap and badges move with the bow. Adjust repeat scale, contrast, relief and roughness in `realtime/surfaces.js`. The MP4 fallback uses its own offline materials.
+
+The six heads in `realtime/portraits.glb` share one colour atlas. They attach to the existing animated head pivots in `model.js`. Each mesh uses local palace coordinates in metres, with +Y forward and +Z up. The GLB is an independent gallery asset and survives a fresh export of the palace.
+
+At load time `realtime/regalia.js` fits a two-tiered samo to each portrait. Its dimensions use the temples and vertex 9 between the eyebrows. The upper robes, sleeves, hands and tablets use the shoulder pivot and the original belt and badge measurements from `figures.py`. Preserve the portrait vertex order, sash levels and body group names when replacing those assets. The gallery keeps the original embroidered badges, belt fittings, neck and lower robe animation.
+
+The first eight shots use low morning sun from the east-southeast. The gallery approximates light reflected from the courtyard with a warm fill light. The last two shots keep the evening lighting.
 
 To refresh the web assets after editing the master, run this command from the repository root with Blender 5.2 and cwebp on PATH.
 
@@ -71,7 +81,7 @@ done
 ffmpeg -framerate 60 -start_number 1143 -i "$OUT/card/f%04d.jpg" -an -vf "scale=1920:1080:in_range=pc:out_range=tv:in_color_matrix=bt601:out_color_matrix=bt709,format=yuv420p,eq=contrast=1.035:saturation=1.055,vignette=PI/6.7,crop=1620:1080,scale=1200:800:flags=lanczos,setparams=colorspace=bt709:color_primaries=bt709:color_trc=bt709" -c:v libx264 -preset slow -crf 20 -maxrate 5M -bufsize 8M -movflags +faststart "$OUT/gyeongbokgung.mp4"
 ```
 
-The grade is the one in finish.py. The film shows the offline render. The page that opens behind the card draws the palace in real time, with simpler materials.
+The grade is the one in finish.py. The film shows the offline render. The page that opens behind the card draws the palace in real time, with its own WebGL materials.
 
 ## Performance
 

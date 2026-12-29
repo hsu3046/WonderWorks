@@ -4,6 +4,8 @@ import {loadModel} from './model.js';
 import {finish} from './finish.js';
 import {reflections} from './reflections.js';
 import {explore} from './explore.js';
+import {ambience} from './ambience.js';
+import {surround} from './surround.js';
 
 // Match Blender's four render passes. Only the active panorama is visible.
 const skip = [[3],[10,11,12],[1,4,5,6,8,10,11,12],[0,1,3,4]];
@@ -14,31 +16,41 @@ const duration = 60;
 const fps = 24;
 
 function lighting(scene, small) {
-  const sun = new T.DirectionalLight(0xffe7cc,2.6);
+  const sun = new T.DirectionalLight(0xffd39a,5.65);
   sun.castShadow = true;
   sun.shadow.mapSize.setScalar(small ? 1024 : 2048);
   sun.shadow.normalBias = .034;
   sun.shadow.bias = -.00014;
   const sky = new T.HemisphereLight(0xd8e8ff,0xffe6cb,1.25);
   const lantern = new T.PointLight(0xffe7bf,0,30);
-  scene.add(sky,sun,sun.target,lantern);
+  // The model is Z-up. Warm light from the pavement reaches the shaded side
+  // of the robes and the undersides of the eaves.
+  const bounce = new T.DirectionalLight(0xffd9a9);
+  bounce.position.set(-.42,.76,-.46);
+  scene.add(sky,sun,sun.target,lantern,bounce);
   scene.background = new T.Color();
   scene.fog = new T.FogExp2(0xc3ced2,.00115);
-  return (chapter,part) => {
+  return (chapter,part,focus=null) => {
     const interior = part === 2, evening = chapter >= 8;
     // Small seams behind the interior beams open into the dark roof cavity.
     scene.background.setHex(interior ? 0x211812 : 0x9ab1c3);
-    const span = [94,59,44,35,24,17,56,66,85,108][chapter];
+    const span = focus ? 66 : [94,59,44,35,24,17,56,66,85,108][chapter];
     Object.assign(sun.shadow.camera, {left:-span,right:span,top:span,bottom:-span,near:1,far:450});
     sun.shadow.camera.updateProjectionMatrix();
-    sun.target.position.set(part === 3 ? -90 : 0,part === 3 ? 130 : chapter === 1 ? -40 : 0,0);
-    sun.position.copy(sun.target.position).add(evening ? new T.Vector3(-160,-31,39) : new T.Vector3(130,-90,110));
-    sun.intensity = evening ? 2.9 : 3.1;
-    sun.color.setHex(evening ? 0xffbc84 : 0xffedd7);
-    sky.intensity = interior ? 1.12 : evening ? .9 : 1.12;
-    scene.fog.color.setHex(evening ? 0xd5a581 : 0xc3ced2);
-    lantern.position.set(0,-2,chapter === 5 ? 13.4 : 9);
-    lantern.intensity = interior ? 59 : 0;
+    const courtY = [-48,-44,-34,-11][chapter] ?? 0;
+    sun.target.position.set(part === 3 ? -90 : 0,part === 3 ? 130 : courtY,0);
+    if (focus) sun.target.position.copy(focus);
+    sun.position.copy(sun.target.position).add(evening ? new T.Vector3(-160,-31,39) : new T.Vector3(165,-62,76));
+    sun.intensity = evening ? 2.9 : 5.65;
+    sun.color.setHex(evening ? 0xffbc84 : 0xffd39a);
+    sky.position.set(0,evening ? 1 : 0,evening ? 0 : 1);
+    sky.color.setHex(evening ? 0xd8e8ff : 0xd2e5ff);
+    sky.groundColor.setHex(evening ? 0xffe6cb : 0xffdbac);
+    sky.intensity = interior ? 1.03 : evening ? .9 : 1.28;
+    bounce.intensity = evening ? 0 : interior ? .49 : .72;
+    scene.fog.color.setHex(evening ? 0xd5a581 : 0xf6dcc0);
+    lantern.position.set(.65,-3.5,chapter === 5 ? 13.4 : 8.5);
+    lantern.intensity = interior ? 92 : 0;
   };
 }
 
@@ -49,15 +61,23 @@ export async function createTour(canvas, clock, gl) {
   const time = {value:0};
   const {objects,frames,materials} = await loadModel(scene,small,time);
   const light = lighting(scene,small);
+  const listen = ambience(clock);
+  const wrap = surround(objects);
+  const ground = new T.Mesh(new T.PlaneGeometry(6500,6500),
+    new T.MeshStandardMaterial({color:0x837656,roughness:1}));
+  ground.position.z=-1.65;
+  scene.add(ground);
   const render = finish(renderer,scene,camera,small);
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = T.PCFShadowMap;
   renderer.shadowMap.autoUpdate = false;
-  function stage(part, panoramas) {
+  function stage(part, panoramas, free=false) {
+    ground.visible=free;
+    wrap(panoramas);
     for (const obj of objects) {
       const group = obj.userData.group;
       obj.visible = group === 7 ? panoramas.includes(obj.name) :
-        !skip[part].includes(group) && (!obj.isReflector || part === 3);
+        free || !skip[part].includes(group) && (!obj.isReflector || part === 3);
     }
     renderer.shadowMap.needsUpdate = true;
   }
@@ -71,6 +91,8 @@ export async function createTour(canvas, clock, gl) {
   const blend = opening.getContext('2d');
   const cuts = palaceChapters.map(([seconds]) => fps*seconds);
   let chapter = -1, previous = -1, pending = 0, last = 0, quality = 1;
+  const focus = new T.Vector3();
+  let freeView = false, inside = false, lastShot = 0;
   let slow = 0, sampled = 0;
   function size() {
     const w = Math.max(1,innerWidth), h = Math.max(1,innerHeight);
@@ -86,29 +108,56 @@ export async function createTour(canvas, clock, gl) {
   function draw(seconds, dt, interactive = true) {
     const t = Math.max(0,Math.min(seconds,duration-1/fps));
     const frame = Math.floor(t*fps);
-    const shot = cuts.findLastIndex(cut => frame >= cut);
-    const part = shot === 0 ? 0 : shot < 4 ? 1 : shot < 6 ? 2 : 3;
-    const [transform,lens,panoramas] = frames[frame];
-    if (shot !== chapter) {
-      chapter = shot;
-      camera.near = nearByShot[shot];
-      light(chapter,part);
-      reflect(chapter);
-      stage(part,panoramas);
+    const free = interactive && manual.active;
+    // Hold the view and time of day across cuts. Water, officials and the
+    // soundtrack keep running on the real frame, including across the loop.
+    if (!free && interactive) lastShot=cuts.findLastIndex(cut=>frame>=cut);
+    const shot=interactive ? lastShot : 0;
+    const part=shot===0 ? 0 : shot<4 ? 1 : shot<6 ? 2 : 3;
+    const changed=shot!==chapter || free!==freeView;
+    if (changed) {
+      chapter=shot;
+      freeView=free;
+      camera.near=free ? .065 : nearByShot[shot];
+      stage(part,frames[cuts[shot]][2],free);
+      previous=-1;
     }
-    // Interpolate within shots only, never fly through a wall across a cut.
-    const next = frames[frame+1];
-    const mix = next && !cuts.includes(frame+1) ? t*fps-frame : 0;
-    matrix.fromArray(transform).decompose(camera.position,camera.quaternion,scale);
-    let focal = lens;
-    if (mix) {
-      matrix.fromArray(next[0]).decompose(pos,q,scale);
-      camera.position.lerp(pos,mix);
-      camera.quaternion.slerp(q,mix);
-      focal += (next[1]-focal)*mix;
+    let moving=false;
+    if (free) {
+      moving=manual.update(dt);
+      const {x,y,z}=camera.position;
+      const hall=Math.abs(x)<15 && Math.abs(y)<10.5 && z>3 && z<19;
+      if (changed || hall!==inside || camera.position.distanceToSquared(focus)>24*24) {
+        inside=hall;
+        focus.copy(camera.position);
+        light(shot,hall ? 2 : 1,focus);
+        reflect(hall ? 4 : shot>=8 ? shot : 1);
+        // Match the zenith of the cylindrical landscape shader.
+        if (shot>=8) scene.background.setRGB(.275,.31,.409);
+        else scene.background.setRGB(.224,.404,.647);
+        renderer.shadowMap.needsUpdate=true;
+      }
+    } else {
+      if (changed) {
+        light(shot,part);
+        reflect(shot);
+      }
+      // Interpolate within shots only, never fly through a wall across a cut.
+      const [transform,lens]=frames[frame];
+      const next=frames[frame+1];
+      const mix=next && !cuts.includes(frame+1) ? t*fps-frame : 0;
+      matrix.fromArray(transform).decompose(camera.position,camera.quaternion,scale);
+      let focal=lens;
+      if (mix) {
+        matrix.fromArray(next[0]).decompose(pos,q,scale);
+        camera.position.lerp(pos,mix);
+        camera.quaternion.slerp(q,mix);
+        focal+=(next[1]-focal)*mix;
+      }
+      camera.zoom=1;
+      camera.fov=T.MathUtils.radToDeg(2*Math.atan(10.125/focal*Math.min(1.45,Math.max(1,1.45/camera.aspect))));
     }
-    camera.fov = T.MathUtils.radToDeg(2*Math.atan(10.125/focal* Math.min(1.45,Math.max(1,1.45/camera.aspect))));
-    const moving = manual(camera,chapter,dt,interactive);
+    if (interactive) listen(camera.position);
     camera.updateProjectionMatrix();
     if (frame !== previous) {
       for (const obj of objects) {
@@ -147,7 +196,7 @@ export async function createTour(canvas, clock, gl) {
     }
     if (!clock.paused || moving) redraw();
   }
-  const manual = explore(canvas,clock,redraw);
+  const manual = explore(canvas,clock,camera,redraw);
   for (const event of ['play','pause','seeked','seeking']) clock.addEventListener(event,redraw);
   window.addEventListener('resize',size);
   document.addEventListener('visibilitychange',()=> {
