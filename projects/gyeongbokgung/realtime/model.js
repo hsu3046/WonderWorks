@@ -1,5 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only © 2026 AIB Inc.
 import * as T from 'three';
+import {samo, dress} from './regalia.js';
+import {detailSurface, portraitSurface} from './surfaces.js';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {Reflector} from 'three/addons/objects/Reflector.js';
 
 // export_web.py stores one copy per mesh with consecutive deltas per axis.
@@ -48,11 +51,13 @@ async function readModel() {
 async function textures() {
   const names = ['north','summit','west','granite','east','ridge','village','grove',
     'paint','screen','pigments','49596','49599'];
+  const detail = ['stone','pine','weave'];
   const loader = new T.TextureLoader();
   const maps = {};
-  await Promise.all(names.map(async name => {
+  await Promise.all(names.concat(detail).map(async name => {
     const map = await loader.loadAsync(new URL(name + '.webp', import.meta.url).href);
-    map.colorSpace = T.SRGBColorSpace;
+    if (detail.includes(name)) map.wrapS = map.wrapT = T.RepeatWrapping;
+    else map.colorSpace = T.SRGBColorSpace;
     map.anisotropy = 4;
     maps[name] = map;
   }));
@@ -79,6 +84,15 @@ function landscape(name, maps) {
   // A cylindrical projection. Keep sky above the crest and compress the horizontal
   // span of the summit detail to restore the native proportions of the granite.
   mat.onBeforeCompile = shader => {
+    // Morning haze gathers near the eastern horizon. Sample world direction
+    // so the glow remains fixed when the visitor pans or looks into the pond.
+    const morning = north || base === 'ridge';
+    if (morning) {
+      const varying = 'varying vec3 skyRay;\n';
+      shader.vertexShader = varying + shader.vertexShader.replace('#include <begin_vertex>',
+        '#include <begin_vertex>\nskyRay = (modelMatrix * vec4(position,1.)).xyz - cameraPosition;');
+      shader.fragmentShader = varying + shader.fragmentShader;
+    }
     shader.uniforms.detail = {value:maps[north ? 'summit' : 'granite']};
     shader.fragmentShader = 'uniform sampler2D detail;\n' + shader.fragmentShader.replace(
       '#include <map_fragment>', `
@@ -105,7 +119,14 @@ function landscape(name, maps) {
       vec3 air = ${base === 'east' || west ? 'vec3(.32,.217,.148)' : 'vec3(.22,.27,.32)'};
       vec3 zenith = ${base === 'east' || west ? 'vec3(.275,.31,.409)' : 'vec3(.224,.404,.647)'};
       ridge = mix(ridge, air, .06+.23*(1.-smoothstep(.22,.73,coord.y)));
-      diffuseColor.rgb = mix(ridge,zenith,smoothstep(.81,.995,coord.y));`);
+      diffuseColor.rgb = mix(ridge,zenith,smoothstep(.81,.995,coord.y));
+      ${morning ? `
+        vec3 ray = normalize(skyRay);
+        float east = smoothstep(-.35,1.,ray.x);
+        float low = 1. - smoothstep(.08,.68,abs(ray.z));
+        float warmth = low*(.055 + .32*east*east);
+        diffuseColor.rgb = mix(diffuseColor.rgb,vec3(.99,.62,.32),warmth);
+      ` : ''}`);
   };
   mat.customProgramCacheKey = () => base;
   return mat;
@@ -128,6 +149,7 @@ function surface(name, maps) {
     shader.vertexShader = shader.vertexShader.replace('#include <color_vertex>',
       '#include <color_vertex>\nvColor.rgb *= vColor.rgb;');
   };
+  detailSurface(mat, name, maps);
   return mat;
 }
 
@@ -160,10 +182,16 @@ function pond(g, small, time) {
 }
 
 export async function loadModel(scene, small, time) {
-  const [{model, buffer}, maps] = await Promise.all([readModel(), textures()]);
-  const materials = new Map(), meshes = new Map();
+  const [{model, buffer}, maps, portraits] = await Promise.all([
+    readModel(), textures(),
+    new GLTFLoader().loadAsync(new URL('portraits.glb', import.meta.url).href)
+  ]);
+  const heads = portraits.scene.children;
+  portraitSurface(heads[0].material);
+  const materials = new Map(), meshes = new Map(), hats = new Map();
   for (const [key, data] of Object.entries(model.meshes)) {
     const group = data[5].map(([name]) => {
+      if (key === 'Walls' && name === 'Granite · stippled') name = 'Boundary wall';
       if (!materials.has(name)) materials.set(name, surface(name, maps));
       return materials.get(name);
     });
@@ -180,6 +208,24 @@ export async function loadModel(scene, small, time) {
     obj.matrixWorldNeedsUpdate = true;
     obj.castShadow = obj.receiveShadow = group !== 7 && !obj.isReflector;
     obj.userData = {group,track:animations[track]};
+    // The portrait and fitted cap share the animated neck pivot.
+    if (name.startsWith('Head and samo ')) {
+      const cap = model.meshes[key][5].findIndex(([label]) => label.startsWith('Samo'));
+      obj.material = mats[cap];
+      const id = Number(name.split(' ').pop());
+      // Alternate the order across rows of four, including the four walkers.
+      const row = Math.floor(id / 4);
+      const face = heads[(2 + id * 5 + row % 2) % heads.length].clone();
+      face.castShadow = face.receiveShadow = true;
+      if (!hats.has(face.geometry)) hats.set(face.geometry, samo(face));
+      obj.geometry = hats.get(face.geometry);
+      obj.add(face);
+    } else if (name.startsWith('Shoulders and badge ')) {
+      const labels = model.meshes[key][5].map(([label]) => label);
+      const fitted = new T.Mesh(dress(g, labels, Number(name.split(' ').pop())), mats);
+      fitted.castShadow = fitted.receiveShadow = true;
+      obj.add(fitted);
+    }
     scene.add(obj);
     return obj;
   });
