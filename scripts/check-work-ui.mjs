@@ -70,6 +70,10 @@ try{
       },{timeout:3000});
       await page.mouse.move(0,0);
       await page.waitForFunction(()=>document.querySelector('#ww-signature').getBoundingClientRect().width===46,{timeout:3000});
+      // Leaving the logo over Harbor's canvas reveals its camera strip for 2.4s.
+      if(id==='harbor'){
+        await page.waitForFunction(()=>getComputedStyle(document.querySelector('#harbor-cameras')).opacity==='0',{timeout:4000});
+      }
     }
     if(id==='gyeongbokgung'){
       await page.waitForSelector('#ww-player >>> .start',{visible:true});
