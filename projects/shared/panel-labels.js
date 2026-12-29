@@ -53,6 +53,16 @@ export function localizePanel(work, guide, lang) {
     if (suffix && translations.has(suffix[1])) return translations.get(suffix[1])+suffix[2];
     const step=token.match(/^(\d+ \/ \d+ · )(.+)$/);
     if (step && translations.has(step[2])) return step[1]+translations.get(step[2]);
+    if(work==='reefbreak'){
+      const goal=token.match(/^(\d+)번 빠지면 종료 · 목표 ([\d,]+)점(?: · 최고 ([\d,]+)점)?$/);
+      if(goal){
+        const [,falls,points,best]=goal;
+        return to===2?falls+'回落ちると終了 · 目標 '+points+'点'+(best?' · 最高 '+best+'点':'')
+          :falls+' wipeouts · Goal '+points+(best?' · Best '+best:'');
+      }
+      const result=token.match(/^(.+ · )낙수 (\d+)회$/);
+      if(result)return result[1]+(to===2?'落水'+result[2]+'回':result[2]+' wipeouts');
+    }
     if(work==='soft-serve'){
       const keys=token.match(/^(.+): press 1 to (\d+)$/);
       if(keys)return (translations.get(keys[1])??keys[1])+(to===1?': 1~'+keys[2]+' 키로 고르기':'：1〜'+keys[2]+'キーで選ぶ');

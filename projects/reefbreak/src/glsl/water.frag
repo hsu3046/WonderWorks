@@ -2,6 +2,8 @@ uniform sampler2D spectrum;
 uniform sampler2D froth;
 uniform sampler2D bubbles;
 uniform vec4 washGrid;
+uniform vec4 yachtWake[2];
+uniform vec4 breachFoam[8];
 uniform vec3 rider;
 uniform float yaw;
 uniform float speed;
@@ -159,6 +161,38 @@ void main(){
   c=mix(c,vec3(.16,.69,.68)*mix(vec3(1.),vec3(1.,.591,.405),mood),.31*(1.-smoothstep(2.,10.,shore)));
   foam+=surf*(.77+lace*.71)+breaker*(.22+.59*web);
   #ifndef LIP
+    // Twin bow waves taper into a turbulent wake on the actual water.
+    if(world.x < -32.)for(int i=0;i<2;i++){
+      vec4 boat=yachtWake[i];
+      if(boat.x==0.)continue;
+      vec2 delta=vec2(world.x,along)-boat.xy;
+      float halfLength=i==0?4.5:9.635;
+      float aft=halfLength-dot(delta,boat.zw);
+      float crossTrack=abs(dot(delta,vec2(-boat.w,boat.z)));
+      float hull=gaussian(vec2((aft-halfLength)/halfLength,crossTrack*.37));
+      c*=1.-.58*hull;
+      float beam=i==0?1.52:2.52;
+      float spread=.12+beam*smoothstep(-.6,halfLength,aft)+.19*max(0.,aft-halfLength);
+      float stern=smoothstep(1.8,2.1,aft/halfLength);
+      c*=1.-.25*gaussian(vec2((aft-halfLength)/halfLength,(crossTrack+.6*chop)/beam));
+      float edge=abs(crossTrack-spread+.66*chop);
+      float keel=stern*(1.-smoothstep(.3,beam+.6,crossTrack));
+      foam+=smoothstep(0.,3.,aft)*(1.-smoothstep(2.*halfLength,4.5*halfLength,aft))*
+        (.25+.68*lace+.39*web)*(.78*keel+1.-smoothstep(.21,1.14,edge));
+    }
+    // Let the foam outlive the airborne spray at each water crossing.
+    if(abs(world.x)<55.&&abs(world.x)>3.)for(int i=0;i<8;i++){
+      vec4 splash=breachFoam[i];
+      if(splash.w<=0.)continue;
+      vec2 offset=(vec2(world.x,along)-splash.xy)/splash.w;
+      if(dot(offset,offset)>12.)continue;
+      float age=splash.z;
+      float r=length(offset+ripples*.5)+.16*chop;
+      float ring=exp(-pow2((r-.46-1.4*age)/.17));
+      float frothPatch=exp(-pow2(r/(.55+.77*age)));
+      foam+=(.61*ring+1.21*frothPatch)*(.29+.82*web+.71*torn+.36*thread)
+        *smoothstep(0.,.12,age)*(1.-smoothstep(.27,1.54,age));
+    }
     float plunge=smoothstep(.1,1.,wake.w*(.69+.61*fleck+.44*chop+.48*thread));
     foam+=plunge*(.24+.86*web+.65*lace+.22*chop+.44*torn);
     // Delayed, world-locked whitewater from actual returning spray.

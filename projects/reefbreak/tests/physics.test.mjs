@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {begin,duration,neutral,step,tick} from '../src/ride.ts'
+import {begin,neutral,step,tick} from '../src/ride.ts'
 import {breaks,ceiling,sectionAt,fold,surface} from '../src/swell.ts'
 import {check} from '../tools/collision.mjs'
 
@@ -34,16 +34,25 @@ test('Four sections join continuously and the lip can fold over the same x as th
   }
   assert.equal(heights.size,4)
 })
-test('Challenge lasts 7200 ticks, final score freezes, free surf continues past 60s',()=>{
-  const b=ride(begin(),duration-tick)
-  assert.equal(b.finished,false)
-  step(b,neutral())
-  assert.equal(b.time,60);assert.equal(b.finished,true)
+test('Challenge continues past a minute and the goal, ending only on the third fall',()=>{
+  const b=ride(begin(1),70,{tuck:true})
+  assert.ok(b.time>69.99&&b.score>b.spot.goal&&!b.finished)
+  assert.equal(b.falls,0)
+  for(let fall=1;fall<=3;fall++){
+    for(let n=0;n<8/tick&&b.falls<fall;n++)step(b,{...neutral(),steer:1})
+    assert.equal(b.falls,fall)
+    assert.equal(b.finished,fall===3)
+    if(!b.finished){
+      ride(b,1.7,{tuck:true})
+      assert.equal(b.wipe,0)
+      assert.equal(b.falls,fall)
+    }
+  }
   const result=structuredClone(b)
   ride(b,2,{air:true,steer:-1})
   assert.deepEqual(b,result)
-  const free=ride(begin(0,true),64)
-  assert.ok(free.time>63.99&&!free.finished)
+  const free=ride(begin(0,true),64,{steer:1})
+  assert.ok(free.time>63.99&&free.falls>3&&!free.finished)
 })
 test('A driven board planes faster than a coasting one',()=>{
   for(let i=0;i<4;i++){

@@ -6,7 +6,7 @@ import { endFever, feverState, updateFever } from './fever.ts'
 import { aerial, airMove, planAir, spinBy, updateMove } from './tricks.ts'
 
 export const tick = 1 / 120
-export const duration = 60
+export const fallLimit = 3
 export interface Input { steer: number; pump: boolean; tuck: boolean; air: boolean }
 export const neutral = (): Input => ({ steer: 0, pump: false, tuck: false, air: false })
 export const damp = (value: number, goal: number, rate: number, dt = tick) =>
@@ -59,6 +59,7 @@ function wipeout(b: Ride, reason: string) {
   b.cutback=b.carve=0
   b.wipe = 1.64
   b.falls++
+  b.finished = !b.free && b.falls >= fallLimit
   b.event = reason
   b.eventCount++
   b.eventClock = 1.52
@@ -289,8 +290,6 @@ export function step(b: Ride, input: Input, allowFever=true) {
   if (b.finished) return
   b.y+=b.plunge
   b.time += tick
-  b.finished = !b.free && b.time >= duration - 1e-8
-  if (b.finished) b.time = duration
   if(allowFever)updateFever(b,tick)
   b.carve=Math.max(0,b.carve-2.7*tick)
   b.eventClock = Math.max(0, b.eventClock - tick)

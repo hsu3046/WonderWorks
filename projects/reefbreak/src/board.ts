@@ -44,6 +44,63 @@ function decal() {
   return map
 }
 
+// The visitors reuse the shortboard's geometry, but own both faces and
+// the rails. Their contact shadows stay put while the player is airborne.
+export function visitorBoard(board:T.Mesh,bib:21|36){
+  const deck=board.clone()
+  const yellow=bib===21
+  const map=canvasMap(256,1024,c=>{
+    c.fillStyle=yellow?'#ffe115':'#b80888'
+    c.fillRect(0,0,256,1024)
+    if(yellow){
+      // Black and lemon checker bands at the nose and tail.
+      c.fillStyle='#101623'
+      for(const row of [3,4,5,12,13]){
+        for(let j=row%2;j<6;j+=2)c.fillRect(j*48-16,row*48,48,48)
+      }
+      c.fillRect(115,0,10,1024)
+      c.fillRect(130,0,4,1024)
+    }else{
+      // Two sweeping diagonal ribbons on the orchid board.
+      for(const y of [235,590]){
+        for(const [offset,color] of [[0,'#26105f'],[58,'#79fff0'],[80,'#14dcc3']] as const){
+          c.fillStyle=color
+          c.beginPath()
+          c.moveTo(0,y+offset)
+          c.lineTo(256,y-203+offset)
+          c.lineTo(256,y-71+offset)
+          c.lineTo(0,y+132+offset)
+          c.fill()
+        }
+      }
+    }
+    c.fillStyle=yellow?'#121928':'#33094c'
+    c.beginPath()
+    c.roundRect(32,691,192,284,34)
+    c.fill()
+    c.fillStyle=yellow?'#e9ff72':'#6affda'
+    for(let i=0;i<8;i++)c.fillRect(46,708+30*i,164,3)
+  })
+  map.colorSpace=T.SRGBColorSpace
+  const mat=new T.MeshStandardMaterial({map,roughness:.32})
+  mat.onBeforeCompile=shader=>{
+    shader.vertexShader='attribute float deckSide; varying float sideHeight;\n'+shader.vertexShader
+      .replace('#include <begin_vertex>','#include <begin_vertex>\nsideHeight=deckSide;')
+    shader.fragmentShader='varying float sideHeight;\n'+shader.fragmentShader
+      .replace('#include <color_fragment>',`
+        #include <color_fragment>
+        vec2 front=(vMapUv-vec2(.53,.603))*vec2(3.7,28.);
+        vec2 back=(vMapUv-vec2(.51,.323))*vec2(3.7,28.);
+        float contact=exp(-dot(front,front))+exp(-dot(back,back));
+        diffuseColor.rgb*=1.-.75*contact*smoothstep(.2,.8,sideHeight);
+        if(abs(sideHeight)<.2) diffuseColor.rgb*=.55;
+      `)
+  }
+  deck.material=mat
+  deck.name='board-'+bib
+  return deck
+}
+
 function shortboard(shadow:{value:number}){
   const vertex:number[]=[],tri:number[]=[],uv:number[]=[],colors:number[]=[],sides:number[]=[]
   const length=92, slice=40
@@ -169,5 +226,5 @@ export function board(scene:T.Scene, rider:ReturnType<typeof athlete>){
     position.needsUpdate=true
     strap.geometry.computeVertexNormals()
   }
-  return {player,update}
+  return {player,deck,update}
 }

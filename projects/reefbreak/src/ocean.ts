@@ -116,7 +116,13 @@ export function ocean(scene: T.Scene, shared: Shared, wash: Whitewater) {
   const occlusion=crestDepth(geometry,cols,rows,near+mid,under.uniforms.screenSize)
   const bubbles=new T.DataTexture(wash.bytes,across,along,T.RedFormat)
   bubbles.magFilter=bubbles.minFilter=T.LinearFilter
+  const wakes={
+    boats:[new T.Vector4(),new T.Vector4()],
+    // Takeoff and landing for three dolphins and one breaching whale.
+    splashes:Array.from({length:8},()=>new T.Vector4()),
+  }
   const uniforms = {
+    yachtWake:{value:wakes.boats}, breachFoam:{value:wakes.splashes},
     ...under.uniforms, ...shared, rider: {value: new T.Vector3()}, yaw: {value: 0}, air: {value: 0},
     bubbles:{value:bubbles},washGrid:{value:new T.Vector4(0,0,1/sizeX,1/sizeS)},
     tumble:{value:0},wetness:{value:1}, rails:{value:new T.Vector2()},
@@ -245,6 +251,10 @@ export function ocean(scene: T.Scene, shared: Shared, wash: Whitewater) {
         trail[k*4+2] = shore-x
         const sprayDist = (x-sprayX)/(.74+.137*w.height)
         trail[k*4+3] = (1-high)*churn/(1+sprayDist*sprayDist)
+        if(band<0&&x>11&&x<24){
+          const crest=smooth(1.46,.12,Math.abs(x-w.innerX-.23))
+          trail[k*4+3]+=crest*smooth(.65,1.5,w.innerHeight)*(.55+.36*w.run)
+        }
         // Above the wake use its spare channels to carry the actual turn
         // and entrained air into the two sides of the breaking sheet.
         if(band>30&&band<54){
@@ -269,5 +279,5 @@ export function ocean(scene: T.Scene, shared: Shared, wash: Whitewater) {
     }
     for (const attribute of Object.values(geometry.attributes)) attribute.needsUpdate = true
   }
-  return {update, sample, reset, geometry, cols, rows, under,occlusion}
+  return {update, sample, reset, geometry, cols, rows, under,occlusion,wakes}
 }

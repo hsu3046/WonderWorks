@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 import * as T from 'three'
 import { count, joints } from './joints.ts'
-import { headDetails, raceKit } from './kit.ts'
+import { headDetails, raceKit, type SkinMaps } from './kit.ts'
 import { clamp, mix, smooth } from './swell.ts'
 import type { Ride } from './ride.ts'
 
@@ -19,18 +19,26 @@ function offset(name: Joint, parent: Joint) {
   return rest[name].clone().sub(rest[parent])
 }
 
-export function athlete(data: ArrayBuffer) {
+function bodyGeometry(data: ArrayBuffer) {
   const positions = new Int16Array(data,0,3*count)
   const skinIds = new Uint8Array(data,6*count,4*count)
   const weights = new Uint8Array(data,10*count,4*count)
-  const tris = new Uint16Array(data,14*count)
+  const normals = new Int16Array(data,14*count,3*count)
+  const uv = new Uint16Array(data,20*count,2*count)
+  const tris = new Uint16Array(data,24*count)
   const geo = new T.BufferGeometry()
   geo.setAttribute('position', new T.BufferAttribute(Float32Array.from(positions,x=>x*.0001),3))
   geo.setAttribute('skinIndex', new T.Uint8BufferAttribute(skinIds,4))
   geo.setAttribute('skinWeight', new T.Uint8BufferAttribute(weights,4,true))
   geo.setIndex(new T.BufferAttribute(tris,1))
-  geo.computeVertexNormals()
-  const mesh = new T.SkinnedMesh(geo,raceKit())
+  geo.setAttribute('normal', new T.BufferAttribute(normals,3,true))
+  geo.setAttribute('uv', new T.BufferAttribute(uv,2,true))
+  return geo
+}
+
+export function athlete(source: ArrayBuffer | T.BufferGeometry, skin:SkinMaps, bib?:number) {
+  const geo=source instanceof T.BufferGeometry?source:bodyGeometry(source)
+  const mesh = new T.SkinnedMesh(geo,raceKit(skin,bib))
   mesh.frustumCulled = false
   const bones = Object.fromEntries(names.map(n => {
     const bone = new T.Bone()
@@ -40,7 +48,7 @@ export function athlete(data: ArrayBuffer) {
     return [n,bone]
   })) as Record<Joint,T.Bone>
   mesh.bind(new T.Skeleton(names.map(n=>bones[n])))
-  bones.head.add(headDetails())
+  bones.head.add(headDetails(bib===undefined?520:128))
   const cuff = new T.Mesh(new T.CylinderGeometry(.052,.046,.054,24),new T.MeshStandardMaterial({color:0x0b161b}))
   cuff.position.set(0,.052,0)
   bones.foot_l.add(cuff)

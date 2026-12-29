@@ -52,7 +52,7 @@
       <div><strong id="score">0</strong><b id="combo" hidden></b></div>
       <div class="gauge"><i id="goal"></i></div>
     </div>
-    <div class="during" id="timer"><svg class="icon"><use href="#i-clock"/></svg><span id="remaining">1:00</span></div>
+    <div class="during" id="timer"><svg class="icon"><use href="#i-clock"/></svg><span id="remaining">0:00</span><span id="lives" role="img"></span></div>
     <nav aria-label="게임 도구">
       <button id="pause" class="round" aria-label="일시정지" title="일시정지 (P)"><svg class="icon"><use href="#i-pause"/></svg></button>
       <button id="sound" class="round" aria-label="음악과 파도 소리" title="음악과 파도 소리 (M)"><svg class="icon off"><use href="#i-mute"/></svg><svg class="icon on"><use href="#i-volume"/></svg></button>
@@ -74,7 +74,7 @@
     </div>
     <div class="start-stack">
       <div id="modes" role="group" aria-label="게임 모드">
-        <button id="heat" aria-pressed="true">60초 챌린지</button>
+        <button id="heat" aria-pressed="true">챌린지</button>
         <button id="free" aria-pressed="false">자유 서핑</button>
       </div>
       <button id="start" class="primary">라이딩 시작 <kbd>SPACE</kbd><svg class="icon"><use href="#i-go"/></svg></button>
@@ -134,8 +134,9 @@
     <label class="coach-option"><input type="checkbox" id="coach" checked>
       <span><b>점프 코치</b>점프할 때 잠깐 느려지며 가능한 기술을 하나씩 알려줘요. 착지에 성공하면 다음 기술로 넘어갑니다.</span>
     </label>
-    <p id="feverGuide"><b>BIG WAVE</b> <span id="threshold"></span> 파도 사면에서 0.7초 버티면 <b>FEVER</b>가 시작돼요. 5초 동안 가속하고 기술 점수가 두 배가 됩니다. 넘어지면 종료돼요.</p>
+    <p id="feverGuide"><b>BIG WAVE</b> <span id="threshold"></span> 파도 사면에서 0.7초 버티면 <b>FEVER</b>가 시작돼요. 5초 동안 가속하고 기술 점수가 두 배가 됩니다. 넘어지면 피버가 끝나요.</p>
     <dl>
+      <dt>챌린지</dt><dd>시간 제한 없이 점수를 쌓아요. 물에 세 번 빠지면 끝나요. 자유 서핑은 몇 번이든 다시 일어날 수 있어요.</dd>
       <dt>턴</dt><dd><kbd>←</kbd> <kbd>→</kbd> 또는 좌우로 드래그. 왼쪽은 바다, 오른쪽은 해변이에요.</dd>
       <dt>기본 조작</dt><dd><kbd>↑</kbd> 가속 · <kbd>↓</kbd> 숙이기 · <kbd>SPACE</kbd> 점프<br>WASD와 화면 버튼도 쓸 수 있어요.</dd>
       <dt>백플립</dt><dd>점프하고 올라갈 때 점프를 한 번 더 눌러요. 좌우 턴을 섞으면 로데오 플립!</dd>

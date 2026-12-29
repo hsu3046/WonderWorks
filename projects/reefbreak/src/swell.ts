@@ -34,6 +34,8 @@ export interface Section {
   rack: number
   cross: number
   lift: number
+  innerX: number
+  innerHeight: number
   run: number
   set: number
   peakId: number
@@ -124,6 +126,10 @@ export function sectionAt(spot: Break, s: number, time: number): Section {
     bend,steep,
     throw:throwing,
     // Oblique deep-water gravity waves. Each band has its own phase speed.
+    // A second reef refracts the swell into a smaller, diagonal line.
+    // Its peaks travel separately from the outer barrels.
+    innerX:16.4+2.17*Math.sin(.096*s-.89*time+tide)+.83*ledge,
+    innerHeight:(1.18+.047*scale)*(.64+.31*Math.cos(.143*s-.81*time+wind)+.17*short),
     rack:-s*.055-1.167*time+tide,
     cross:s*.213-1.857*time+.374+wind,
     lift:(.253+.052*scale)*(1-.52*shape),
@@ -141,7 +147,10 @@ function underlying(w:Section,x:number) {
   const fade=smooth(30,12,x)
   const deep=w.lift*(Math.sin(p)-.112*Math.cos(2*p))+
     (.103+.46*w.run)*Math.sin(q)+w.swell
-  return fade*deep+w.chop+.012*Math.sin(x*.914+w.s*.558-w.time*2.94)
+  const inner=x>10&&x<25
+    ? w.innerHeight*smooth(10,13,x)*smooth(25,21,x)*Math.exp(-.155*(x-w.innerX)**2)
+    : 0
+  return inner+fade*deep+w.chop+.012*Math.sin(x*.914+w.s*.558-w.time*2.94)
     +.042*Math.sin(.473*x-.159*w.s-2.16*w.time)
 }
 export const join=.58

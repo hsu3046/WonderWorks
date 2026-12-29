@@ -28,6 +28,29 @@ try{
  assert.equal(await page.evaluate(()=>document.fonts.check('70px Brush')&&document.fonts.check('30px Racing')),true)
  const rendered=await page.evaluate(()=>[...document.querySelectorAll('canvas')].some(c=>c.getContext('webgl2')&&c.width>1800))
  assert.ok(rendered)
+ const marine=await page.evaluate(()=>{
+   const scene=sim.rider.player.parent
+   const loaded=['dolphin','humpback','orca','sailboat','yacht'].map(name=>
+     scene.children.filter(o=>{
+       if(o.name!==name)return false
+       let ok=false
+       o.traverse(m=>{
+         const mat=m.material
+         if(mat?.map?.image.width&&mat.normalMap?.image.width&&mat.roughnessMap?.image.width)ok=true
+       })
+       return ok
+     }).length)
+   const lengths=scene.children.filter(o=>['dolphin','humpback','orca'].includes(o.name))
+     .map(o=>Math.round((o.geometry.boundingBox.max.x-o.geometry.boundingBox.min.x)*o.scale.x*100))
+   const decks=[sim.rider.deck,scene.getObjectByName('board-21'),scene.getObjectByName('board-36')]
+   let texturedRiders=0
+   scene.traverse(o=>{
+     if(o.isSkinnedMesh && o.geometry.attributes.uv?.count===o.geometry.attributes.position.count &&
+       o.material.map?.image.width===2048 && o.material.normalMap?.image.width===2048)texturedRiders++
+   })
+   return {loaded,lengths,texturedRiders,designs:new Set(decks.map(o=>o.material.map)).size}
+ })
+ assert.deepEqual(marine,{loaded:[3,1,1,1,1],lengths:[300,280,240,1600,800],texturedRiders:3,designs:3})
  console.log('WebGL 2, local fonts loaded',await log())
  await page.screenshot({path:path('offline.png')})
  for(const spot of [0,1,2,3]){

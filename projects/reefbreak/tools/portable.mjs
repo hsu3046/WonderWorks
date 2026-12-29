@@ -7,7 +7,7 @@ const dest=resolve(process.argv[2]??'Reefbreak.html')
 const text=name=>readFileSync(name,'utf8')
 const mime={
   '.webp':'image/webp','.png':'image/png','.jpg':'image/jpeg','.ttf':'font/ttf',
-  '.m4a':'audio/mp4','.mp4':'video/mp4','.bin':'application/octet-stream',
+  '.m4a':'audio/mp4','.mp4':'video/mp4','.bin':'application/octet-stream','.glb':'model/gltf-binary',
 }
 function data(name) {
   const type=mime[extname(name)]
@@ -21,6 +21,7 @@ for(const file of readdirSync('public',{recursive:true,withFileTypes:true})){
   files[name]=data(name)
 }
 assert.ok(files['ride.mp4']&&files['athlete.bin']&&files['sounds/breaker.m4a']&&files['sounds/aloha.m4a'])
+assert.ok(files['skin.webp']&&files['skin-normal.webp'])
 let scripts=0,styles=0,fonts=0
 let html=text('dist/index.html')
 // The fallback video and poster also work with scripting disabled.

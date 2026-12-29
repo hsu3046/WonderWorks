@@ -20,10 +20,10 @@ export function inWater(spot,q,t){
 }
 export function check(spot,view,aspect=1.68,seed=0) {
  const camera=new T.PerspectiveCamera(55,aspect,.04,880)
- const l=lens(camera), b=begin(spot,false,seed)
+ const l=lens(camera), b=begin(spot,true,seed)
  let direction=1,frames=0,worst=0,cur=0,start=0,where='',hits=0,ground=0,body=0,mid=0,eye=0
  let occluded=[]
- while(!b.finished){
+ while(b.time<60-1e-8){
   for(let j=0;j<4;j++){
    if(b.u>.70)direction=-1
    if(b.u<.19)direction=1
