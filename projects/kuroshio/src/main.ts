@@ -34,6 +34,11 @@ function recording(cause?:unknown) {
   if(signal.aborted)return;
   if(cause)console.warn('Live view unavailable.',cause instanceof Error?cause.message:cause);
   controller.abort();
+  if(document.body.dataset.wwWork){
+    document.body.dataset.wwMode='recording';
+    speaker.style.removeProperty('display');
+    get('arrival')?.remove();
+  }
   host.hidden=true;
   const wrapper=get('recording');
   const film=wrapper.querySelector('video')!;

@@ -17,13 +17,13 @@ tools.lang = lang;
 tools.setAttribute('role','group');
 tools.ariaLabel = label('Controls','작품 조작','作品の操作');
 const originals = {
-  chameleon:'#photo',
+  chameleon:'#photo',kuroshio:'#photo',
   'plush-parlor':'#photo', pisa:'#photo',
   chroma:'#snapshot', foliage:'#save', prism:'#save', foil:'#save', cassette:'#save',
   origami:'#capture', skyglider:'#capture', skyline:'#shot', chromatography:'#save',
 };
 const players = {
-  'gacha-yokocho':'#pause','plush-parlor':'#pause',reefbreak:'#pause',parallax:'#pause',handcraft:'#play',
+  'gacha-yokocho':'#pause','plush-parlor':'#pause',parallax:'#pause',handcraft:'#play',
   skyline:'#orbit', afterglow:'#toggle', 'marble-post':'#play', 'world-tree':'#pause', 'bukchon-alley':'#play',
   'quarks-to-cosmos':'#tour', origami:'#play', cassette:'#play',
   harbor:'#pause', foliage:'#pause', ocean:'#pause', chroma:'#pause', crawler:'#pause',
@@ -39,6 +39,8 @@ function action(name, click) {
     if(event.detail)button.blur();
   });
   if (name==='play') tools.prepend(button);
+  // Reefbreak's camera becomes available after the first rendered frame.
+  else if (name==='camera' && work==='reefbreak') (tools.querySelector('#ww-fullscreen')||opener).before(button);
   else opener.before(button);
   return button;
 }
@@ -91,6 +93,11 @@ export function attachPlayer(toggle) {
   if (!document.getElementById('ww-play')) attachPlayback(toggle);
 }
 function mount(){
+  if (work==='reefbreak' && !document.getElementById('ww-view')) {
+    const view=action('view',()=>document.getElementById('view').click());
+    syncButton(view,'eye',label('Switch view (C)','시점 전환 (C)','視点切り替え (C)'));
+    tools.prepend(view);
+  }
   if (work==='lightning' && !document.getElementById('ww-play')) {
     const canvas=document.querySelector('#world[data-ww-paused]');
     if (canvas) {

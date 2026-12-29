@@ -84,7 +84,7 @@ body[data-ww-work] #ww-guide .ww-step:is(:hover,:focus-visible) {color:var(--ww-
 body[data-ww-work] #ww-guide .ww-step:focus-visible {outline:2px solid currentColor}
 body[data-ww-work] #ww-tools > button::before {width:21px;height:21px;margin:0}
 body[data-ww-work] #ww-tools > button:disabled {opacity:.43}
-body[data-ww-work] #ww-tools #ww-play {order:-2}
+body[data-ww-work] #ww-tools :is(#ww-play,#ww-view) {order:-2}
 body[data-ww-work] #ww-tools #ww-sound {order:-1}
 body[data-ww-work] #ww-tools #ww-open {order:2}
 body[data-ww-work] #ww-tools > button:focus-visible,
@@ -217,7 +217,7 @@ body[data-ww-work=plush-parlor] #game .header,
 body[data-ww-work=reefbreak] #interface > header {top:var(--ww-row)}
 body[data-ww-work=gacha-yokocho] #controls .tools,
 body[data-ww-work=plush-parlor] #game .header .tools,
-body[data-ww-work=reefbreak] #interface :is(#guide,#fullscreen) {display:none}
+body[data-ww-work=reefbreak] #interface > header nav {display:none}
 body[data-ww-work=pisa] #instruments {--top:var(--ww-row)}
 body[data-ww-work=reefbreak] #interface :is(#lesson,#danger.barrel,#toast,#stunt) {
   top:max(calc(var(--ww-row) + 52px),17vh);

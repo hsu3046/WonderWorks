@@ -28,6 +28,8 @@ export function firstGesture(button:HTMLButtonElement,signal:AbortSignal) {
     if(!e.isTrusted)return;
     if(e instanceof KeyboardEvent&&(e.metaKey||e.altKey||e.ctrlKey||e.repeat))return;
     gate.abort();
+    if(e.target instanceof Element && e.target.closest('#ww-sound') &&
+       (!(e instanceof KeyboardEvent)||[' ','Enter'].includes(e.key)))return;
     if(button.contains(e.target as Node)&&(!(e instanceof KeyboardEvent)||[' ','Enter'].includes(e.key)))return;
     if(e instanceof KeyboardEvent&&e.key.toLowerCase()==='m')return;
     if(button.getAttribute('aria-pressed')==='false')button.click();

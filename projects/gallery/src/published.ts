@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 import studio8277 from '../../studio-8277/work.ts';
+import kuroshio from '../../kuroshio/work.ts';
 import aquarium from '../../aquarium/work.ts';
 import quarksToCosmos from '../../quarks-to-cosmos/work.ts';
 import softServe from '../../soft-serve/work.ts';
@@ -31,7 +32,7 @@ type Entry = Pick<Work,'id'|'title'|'description'|'subtitle'|'color'|'year'|'lic
 
 // Import a reviewed project's work.ts here and append it to this ordered list.
 // Draft folders are never globbed by the browser, bundler or source exporter.
-const entries:Entry[]=[aquarium,studio8277,quarksToCosmos,softServe,moonlitRiver,fogMountain,bukchonAlley,motionReel,marblePost,chromatography,skyline,worldTree,gachaYokocho,plushParlor,pisa,reefbreak,parallax,handcraft,chameleon];
+const entries:Entry[]=[aquarium,studio8277,quarksToCosmos,softServe,moonlitRiver,fogMountain,bukchonAlley,motionReel,marblePost,chromatography,skyline,worldTree,gachaYokocho,plushParlor,pisa,reefbreak,parallax,handcraft,chameleon,kuroshio];
 
 export function published(offset:number):Work[]{
   // Numbers may be reserved by a work that has not opened yet.

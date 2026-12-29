@@ -80,6 +80,11 @@ export const touchHints: Partial<Record<string,Hint>> = {
   'gacha-yokocho':{"en":"Tap the floor to walk. Tap a machine, feed it coins and swipe around the dial.","ko":"바닥을 눌러 걷고 기계를 골라 동전을 넣으세요. 손잡이를 시계 방향으로 밀어 보세요.","ja":"床をタップして進み、台を選びます。硬貨を入れ、指でハンドルを時計回りになぞります。"},
   'plush-parlor':{"en":"Hold the right button, then the up button. Lift your finger to drop the claw. Drag for a side view.","ko":"오른쪽 버튼과 위쪽 버튼을 차례로 꾹 눌렀다 놓으세요. 옆으로 밀어 집게 위치를 확인하세요.","ja":"右、上の順にボタンを長押しして離します。横にスワイプして位置を確かめましょう。"},
   'pisa':{"en":"Tap release, then tap an object to follow it. Drag the time slider back to compare the landings.","ko":"동시에 놓기를 누른 뒤 물체를 눌러 추적하세요. 시간 막대를 뒤로 끌어 착지 순간을 비교하세요.","ja":"落下ボタンを押し、物体をタップして追跡します。時間バーを戻して着地を比べます。"},
+  'kuroshio': {
+    en: "Drag to look around and pinch to move closer to the glass. Tap a paused scene to resume.",
+    ko: "한 손가락으로 둘러보고 두 손가락을 벌려 수조에 다가가세요. 멈춘 화면을 탭하면 다시 움직입니다.",
+    ja: "ドラッグで見回し、2本の指を広げて水槽に近づきます。一時停止中はタップで再開します。",
+  },
   'chameleon': {
     "en": "Tap the branch to walk or open air to release a moth. Drag to orbit, slide two fingers to pan and pinch to zoom.",
     "ko": "가지를 누르면 걷고 빈 곳을 누르면 나방이 날아옵니다. 한 손가락으로 회전하고 두 손가락으로 이동하거나 확대하세요.",

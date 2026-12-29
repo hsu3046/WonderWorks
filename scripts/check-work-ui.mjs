@@ -238,6 +238,20 @@ try{
     if(errors.length)issues.push([id,width,errors]);
     if(id==='chromatography')await page.keyboard.press('?');
     else await page.click('#ww-open');
+    if(id==='reefbreak'){
+      const order=await page.$$eval('#ww-tools button',buttons=>buttons
+        .sort((a,b)=>a.getBoundingClientRect().left-b.getBoundingClientRect().left).map(b=>b.id));
+      const expected=['ww-view','ww-sound','ww-camera'];
+      if(await page.evaluate(()=>document.fullscreenEnabled))expected.push('ww-fullscreen');
+      assert.deepEqual(order,[...expected,'ww-open'],'Visual toolbar order at '+width);
+      await page.waitForSelector('#pauseSheet[open]',{visible:true,timeout:3000});
+      assert.equal(await page.$('#ww-guide[open]'),null);
+      assert.equal(await page.$$eval('#pauseSheet input[type=range]',els=>els.length),2);
+      assert.ok(await page.$eval('#pauseSheet',d=>d.scrollWidth<=d.clientWidth+2));
+      await page.click('#resume');
+      await page.waitForSelector('#pauseSheet[open]',{hidden:true});
+      continue;
+    }
     await page.waitForSelector('#ww-guide[open]',{timeout:1600});
     assert.ok(await page.evaluate(()=>document.querySelector('#ww-title').textContent.trim()&&document.querySelector('#ww-guide').scrollWidth<=document.querySelector('#ww-guide').clientWidth));
     assert.ok(await page.evaluate(()=>{

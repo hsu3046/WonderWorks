@@ -59,3 +59,4 @@ Titles link to source folders. Inspiration credits identify visual references. O
 | [Parallax](../parallax/) | Created by [AIB Inc.](https://www.aib.vote/) | [Notes](../parallax/SOURCE_NOTICE.md) |
 | [Handcraft](../handcraft/) | Created by [Kevin Ngo](https://github.com/kevintngo/handcraft) | [Notes](../handcraft/SOURCE_NOTICE.md) |
 | [Chameleon](../chameleon/) | Textures [Poly Haven](https://polyhaven.com/) | [Notes](../chameleon/SOURCE_NOTICE.md) |
+| [Kuroshio](../kuroshio/) | Selected models via [Nachat Aquarium (@nachat_dayo)](https://cda-social.github.io/aquarium/models-gallery.html) | [Notes](../kuroshio/SOURCE_NOTICE.md) |

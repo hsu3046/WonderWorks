@@ -32,7 +32,7 @@ export function controls(canvas:HTMLCanvasElement,nav:Navigation,play:Playback,a
   const sound=get<HTMLButtonElement>('sound');
   const wide=get<HTMLButtonElement>('wide');
   const speed=get<HTMLInputElement>('speed'), crowd=get<HTMLInputElement>('crowd');
-  const output=guide.querySelector('output')!;
+  const output=get('tank-options').querySelector('output')!;
   const points=new Map<number,{x:number;y:number}>();
   const opts={signal};
   let hide=0;
@@ -107,7 +107,11 @@ export function controls(canvas:HTMLCanvasElement,nav:Navigation,play:Playback,a
   get('photo').addEventListener('click',actions.photo,opts);
   get('settings-toggle').addEventListener('click',settings,opts);
   get('close').addEventListener('click',()=>guide.close(),opts);
-  guide.addEventListener('click',e=>{if(e.target===guide)guide.close()},opts);
+  if(document.body.dataset.wwWork){
+    guide.addEventListener('beforetoggle',e=>{
+      if(e.newState==='open'){nav.stop();points.clear();actions.refresh()}
+    },opts);
+  }else guide.addEventListener('click',e=>{if(e.target===guide)guide.close()},opts);
   guide.addEventListener('close',()=>{wake();actions.refresh()},opts);
   speed.addEventListener('input',()=>{play.speed=speed.valueAsNumber;output.value=play.speed+'×'},opts);
   crowd.addEventListener('change',()=>{play.crowd=crowd.checked;actions.refresh()},opts);

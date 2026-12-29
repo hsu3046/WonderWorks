@@ -51,10 +51,11 @@
     "gacha-yokocho": "2026-12-27",
     "plush-parlor": "2026-12-27",
     "pisa": "2026-12-27",
-    "reefbreak": "2026-12-27",
+    "reefbreak": "2026-12-29",
     "parallax": "2026-12-28",
     "handcraft": "2026-12-28",
-    "chameleon": "2026-12-29"
+    "chameleon": "2026-12-29",
+    "kuroshio": "2026-12-29"
   },
   "films": {
     "/media/previews/gyeongbokgung.mp4": {
@@ -377,6 +378,12 @@
     },
     "/media/previews/chameleon.mp4": {
       "uploaded": "2026-12-29T01:46:49.741Z",
+      "seconds": 30,
+      "width": 1200,
+      "height": 800
+    },
+    "/media/previews/kuroshio.mp4": {
+      "uploaded": "2026-12-29T13:43:57.796Z",
       "seconds": 30,
       "width": 1200,
       "height": 800
