@@ -8,10 +8,10 @@ import { overhang } from '../src/current.ts'
 export const tides=[0,1,3,13,35,40,66,151,902,1401,65537,86567,3940011,86302009,202556027,1817030522,3092017781,4294967295]
 const round=n=>+n.toFixed(2)
 export function run(seed,spot=1) {
-  const b=begin(spot,false,seed),controls={...neutral(),tuck:true}
+  const b=begin(spot,true,seed),controls={...neutral(),tuck:true}
   const peaks=new Set()
   let first=null,roof=0,deep=0,longest=0,curl=0,height=0,thrown=0,spits=0,sky=0
-  while(!b.finished) {
+  while(b.time<60-1e-8) {
     const count=b.eventCount
     step(b,controls)
     const w=b.wave

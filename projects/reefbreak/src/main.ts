@@ -10,6 +10,8 @@ import { airCoach } from './coach.ts'
 import { controls } from './controls.ts'
 import { display, el, interfaceFor, results, selection, showHeight } from './interface.ts'
 import { lens } from './lens.ts'
+import { marineModels } from './marine.ts'
+import { lineup } from './lineup.ts'
 import { ocean, radiance } from './ocean.ts'
 import { begin, step, tick, type Ride } from './ride.ts'
 import { breaks, clamp, defaultBeach } from './swell.ts'
@@ -67,22 +69,27 @@ async function startGame(){
   let b=begin(selected,true,seed)
   let frameId=0, last=0, acc=0
   const loader=new T.TextureLoader()
-  const [model, maps]=await Promise.all([
+  const [model, maps, marine]=await Promise.all([
     fetch(asset('athlete.bin')).then(r=>{if(!r.ok)throw Error('선수 모델을 불러올 수 없어요.');return r.arrayBuffer()}),
-    Promise.all(['slope.png','foam.webp','waikiki.webp','sunset.webp','oahu.webp','waimea.webp']
+    Promise.all(['slope.png','foam.webp','skin.webp','skin-normal.webp','waikiki.webp','sunset.webp','oahu.webp','waimea.webp']
       .map(name=>loader.loadAsync(asset(name)))),
+    marineModels(),
     Promise.all([document.fonts.load('64px Brush'),document.fonts.load('30px Racing')])
       .catch(()=>console.warn('서체를 열 수 없어 기본 서체로 표시합니다.')),
   ])
-  const [spectrum,froth,...coast]=maps
+  const [spectrum,froth,map,normalMap,...coast]=maps
+  const skin={map,normalMap}
+  map.colorSpace=T.SRGBColorSpace
+  map.anisotropy=normalMap.anisotropy=4
   for(const tex of [spectrum,froth]){tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.anisotropy=2}
   const light=radiance(scene,{coast,spectrum,froth})
   const wash=whitewater()
   const sea=ocean(scene,light.shared,wash)
   const shore=coastline(scene,light.shared)
   const spindrift=spray(scene,light.shared,wash,sea.occlusion.uniforms)
-  const surfer=athlete(model)
+  const surfer=athlete(model,skin)
   const rider=board(scene,surfer)
+  const offshore=lineup(scene,surfer.mesh.geometry,skin,rider.deck,marine(light.shared),sea.wakes,spindrift.material)
   sea.under.bind(rider.player)
   function hidden(){return stopped||document.hidden||!!document.querySelector('#ww-guide[open]')}
   const mix={...defaultMix}
@@ -179,6 +186,7 @@ async function startGame(){
     spindrift.update(b,renderer.domElement.height)
     sea.update(b)
     shore(b)
+    offshore(b)
     rider.update(b,view===2)
     sea.under.capture(renderer,camera)
     if(b.spot.curl>.7)sea.occlusion.capture(renderer,camera)

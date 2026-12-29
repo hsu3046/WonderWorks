@@ -2,7 +2,7 @@
 export default {
   id:'reefbreak', title:'Reefbreak', state:'published', standalone:true,
   aliases:['Hawaiʻi','Oʻahu','Pipeline','Waikīkī','Waimea Bay','Sunset Beach','서핑','하와이','파이프라인'],
-  subtitle:'Four breaks on Oʻahu. One minute to link your best ride.',
+  subtitle:'Four breaks on Oʻahu. Ride until your third wipeout.',
   description:'Duck into a sunset barrel and ride the big wave into Fever. Learn nine aerials on the open face. Link turns at Waikīkī, thread the tube at Pipeline or chase the biggest sets at Waimea Bay.',
   year:'2026', color:'#008399',
   tags:{

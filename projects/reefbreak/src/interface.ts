@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
-import { duration, type Ride } from './ride.ts'
+import { fallLimit, type Ride } from './ride.ts'
 import { breaks, clamp } from './swell.ts'
 import { bigWave, feverDuration } from './fever.ts'
 import { aerial, tapAction } from './tricks.ts'
@@ -35,7 +35,7 @@ export function selection(index:number,free:boolean) {
   btn('free').setAttribute('aria-pressed',String(free))
   Array.from(el('dots').children).forEach((b,i)=>b.setAttribute('aria-pressed',String(i===index)))
   const record=scoreOf(index)
-  write('objective',free?'시간 제한 없이 즐기세요':'목표 '+format(spot.goal)+'점'+(record?'  ·  최고 '+format(record)+'점':''))
+  write('objective',free?'몇 번 넘어져도 계속 탈 수 있어요':fallLimit+'번 빠지면 종료 · 목표 '+format(spot.goal)+'점'+(record?'  ·  최고 '+format(record)+'점':''))
 }
 
 // Rebuild the keycaps only on a new command. The shrinking time bar is
@@ -79,8 +79,21 @@ export function display(b:Ride,cue:Cue|undefined,scheme:Scheme) {
   write('combo','×'+b.combo.toFixed(2).replace(/0$/,''))
   el('combo').hidden=b.combo<=1
   gauge('goal',b.free?b.chain/3.6:b.score/b.spot.goal)
-  write('remaining',b.free?clock(b.time):clock(Math.ceil(duration-b.time)))
-  el('timer').classList.toggle('final',!b.free&&b.time>50)
+  const left=fallLimit-b.falls
+  el('timer').classList.toggle('challenge',!b.free)
+  write('remaining',clock(b.time))
+  if(!b.free){
+    const lives=el('lives')
+    if(lives.dataset.left!==String(left)){
+      lives.dataset.left=String(left)
+      lives.setAttribute('aria-label','남은 기회 '+left+'회')
+      lives.replaceChildren(...Array.from({length:fallLimit},(_,i)=>{
+        const heart=document.createElement('span')
+        heart.textContent=i<left?'♥':'♡'
+        return heart
+      }))
+    }
+  }
   write('speed',Math.round(b.speed*3.6).toString())
   gauge('pace',b.speed/(b.spot.pace*1.62))
   const f=b.fever,active=f.remaining>0
@@ -109,7 +122,7 @@ export function display(b:Ride,cue:Cue|undefined,scheme:Scheme) {
   el('stunt').hidden=b.eventClock<=0||!!cue||!!b.airtime
   if (b.eventClock>0) {
     write('move',b.event)
-    write('bonus',b.eventPoints?'+'+format(b.eventPoints):'')
+    write('bonus',b.eventPoints?'+'+format(b.eventPoints):b.wipe&&!b.free?'남은 기회 '+left+'회':'')
     el('stunt').style.opacity=String(clamp(b.eventClock*3.4))
   }
   const barrel=b.inside&&b.crouch<.38&&(!b.line||b.line.startsWith('↓'))
@@ -137,7 +150,7 @@ export function results(b:Ride, preview:boolean){
     try{localStorage.setItem(goalKey(b.index),String(score)); best=true}
     catch{failed=true}
   }
-  write('finishTitle',b.spot.name.toUpperCase()+'   /   60 SEC')
+  write('finishTitle',b.spot.name.toUpperCase()+'   /   '+clock(b.time)+'   ·   낙수 '+b.falls+'회')
   write('outcome',score>=b.spot.goal?'목표 달성!':'라이딩 종료')
   write('finalScore',format(score))
   write('record',failed?'이 브라우저에서는 기록을 저장할 수 없어요.':
@@ -153,7 +166,9 @@ export function results(b:Ride, preview:boolean){
     dt.textContent=label;dd.textContent=value
     row.append(dt,dd);stats.append(row)
   }
-  sheet('results').showModal()
+  const dialog=sheet('results')
+  dialog.showModal()
+  dialog.scrollTop=0
 }
 
 interface Commands {

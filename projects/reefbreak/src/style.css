@@ -78,7 +78,9 @@ body[data-phase=ride] header{align-items:flex-start}
 .gauge i,#danger i{display:block;width:100%;height:100%;background:var(--sun);transform-origin:left}
 #timer{position:absolute;gap:7px;left:50%;transform:translateX(-50%);font-size:31px;margin-top:4px}
 #timer svg{width:20px;height:20px}
-#timer.final{color:var(--sun)}
+#timer.challenge :is(svg,#remaining),#timer:not(.challenge) #lives{display:none}
+#lives{display:flex;gap:.15em;color:var(--sun);font:700 .88em/1 system-ui,sans-serif}
+#lives[data-left="1"]{color:#ff9478}
 #hud{position:absolute;inset:0}
 #speedometer{position:absolute;left:calc(var(--edge) + env(safe-area-inset-left));bottom:max(5.3vh,var(--safe));width:154px}
 #speedometer:before{content:"";position:absolute;inset:-65px -64px -50px -90px;background:radial-gradient(ellipse at 47% 56%,#001c3880 3%,#06152942 46%,transparent 71%);z-index:-1}
@@ -176,6 +178,15 @@ dd{margin:0}
 #stats dt{font-size:12px;color:#b8d4d7}
 #stats dd{font-size:17px;color:white;font-weight:750;letter-spacing:-.04em}
 #beaches{margin-top:7px;width:100%}
+@media(max-height:630px) and (min-width:550px){
+  #results[open]{display:grid;grid-template-columns:1fr 1.3fr;align-items:center;width:min(680px,95vw);padding:18px;column-gap:16px}
+  #stats{grid-area:1/2/7/3;margin:0;border:0;padding:0;gap:12px 5px}
+  #stats dd{font-size:15px}
+  #results h2{font-size:24px;margin:6px 0}
+  #finishTitle{font-size:10px;letter-spacing:.04em}
+  #finalScore{font-size:46px}
+  #results button{min-height:42px;height:42px;margin:0}
+}
 @media(hover:hover){
   .round:hover,.pairs button:hover,#beaches:hover{background:#072e40d6;color:var(--sun);border-color:var(--sun)}
   #dots button:hover:before{background:white}

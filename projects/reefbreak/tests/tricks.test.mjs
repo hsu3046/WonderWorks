@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {begin,neutral,step,duration,tick} from '../src/ride.ts'
+import {begin,neutral,step,tick} from '../src/ride.ts'
 import {bigWave,feverDuration,holdTime,updateFever} from '../src/fever.ts'
 import {tau} from '../src/swell.ts'
 import {PerspectiveCamera, Vector3} from 'three'
@@ -89,10 +89,10 @@ test('A wipeout or the finish cancels a boost. A new ride starts empty',()=>{
   assert.equal(b.falls,1)
   assert.equal(b.fever.remaining,0)
   assert.equal(b.fever.power,0)
-  const race=ride(begin(1,false,13),Math.round(duration/tick))
+  const race=ride(begin(1,false,13),20/tick,i=>({steer:i>168?1:0}))
   assert.ok(race.finished&&race.fever.count>0)
   assert.equal(race.fever.remaining,0)
-  assert.equal(race.time,60)
+  assert.equal(race.falls,3)
   const fresh=begin(1,false,13)
   assert.ok(!fresh.fever.count&&!fresh.fever.charge&&!fresh.styles.length&&!fresh.bestTrick)
 })

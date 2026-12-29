@@ -210,5 +210,5 @@ export function spray(scene:T.Scene, shared:Shared, wash:Whitewater,mask:CrestMa
     }
     for(const attr of [...Object.values(points.attributes),...Object.values(sheets.attributes)]) attr.needsUpdate=true
   }
-  return {update,reset}
+  return {update,reset,material:drops.material}
 }

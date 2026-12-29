@@ -2,8 +2,8 @@
 import {begin,step,neutral,tick} from '../src/ride.ts'
 for (let spot=0;spot<4;spot++) {
   for(const bot of ['idle','hold','casual','slalom','pro']){
-    const b=begin(spot);let dir=1, tube=0,peak=0,min=1
-    while (!b.finished) {
+    const b=begin(spot,true);let dir=1, tube=0,peak=0,min=1
+    while(b.time<60-1e-8) {
       if(b.u>.643)dir=-1
       if(b.u<.225)dir=1
       const i=neutral()

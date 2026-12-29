@@ -93,8 +93,10 @@ try{
  assert.equal((await meter()).state,'suspended')
  assert.equal(await prop('sound','aria-pressed'),'false')
  if(!process.env.QUICK){
-   await page.waitForSelector('#results[open]',{timeout:74000})
    await key.up('ArrowDown')
+   await key.down('ArrowRight')
+   await page.waitForSelector('#results[open]',{timeout:74000})
+   await key.up('ArrowRight')
    await page.screenshot({path:path('heat-final.png')})
    const high=Number((await label('finalScore')).replaceAll(',',''))
    const stats=await label('stats')
@@ -103,8 +105,8 @@ try{
    assert.match(stats,/최고 기술 점수/)
    const saved=await page.evaluate(()=>localStorage.getItem('wonderworks.reefbreak.heat.2'))
    console.log('results',high,stats.replaceAll('\n',' '),'local',saved)
-   assert.ok(high>1600);assert.equal(high,Number(saved))
-   assert.equal(await label('remaining'),'0:00')
+   assert.ok(high>0);assert.equal(high,Number(saved))
+   assert.equal(await prop('lives','data-left'),'0')
    await page.click('#beaches')
    assert.ok((await label('objective')).includes(high.toLocaleString('en-US')))
    await page.reload()
@@ -114,5 +116,5 @@ try{
    assert.equal((await label('score')).length<3,true)
  }
  assert.deepEqual(errors,[])
- console.log('PASS · audio, keyboard commands, dialogs, input and '+(process.env.QUICK?'restart':'full 60s heat, persistent best, reload'))
+ console.log('PASS · audio, keyboard commands, dialogs, input and '+(process.env.QUICK?'restart':'three wipeouts, persistent best, reload'))
 }finally{await run.close()}

@@ -76,12 +76,14 @@ export function lens(camera: T.PerspectiveCamera) {
     // Stay close enough to share the rider's opening on a high aerial.
     // A long lens arm can otherwise sit in the previous closing section.
     const shorten=wide&&b.index===1?smooth(.45,2.5,b.hop)*smooth(.14,.82,b.wave.shape):0
-    const boom = (wide ? 6.23-2.49*shorten : 3.74) + narrow*.84
+    // On open shoulders give the reef and the horizon more clearance.
+    const open=wide||pov?0:smooth(.55,.07,b.wave.curl)*smooth(1.5,.1,b.hop)
+    const boom = (wide ? 6.23-2.49*shorten : 3.74+.49*open) + narrow*.84
     const rail = (wide ? 5.14 : 1.19 - narrow * .84) + (opening ? .06 : 0)
     const drift = reduced ? 0 : .163 * Math.sin(a*.42)
     const peel = b.wave.curl
     const clearance = Math.max(1.19, .762 * b.wave.height - surf)
-    const up = wide?mix(3.34,Math.min(clearance,2.97),b.wave.shape):1.42
+    const up = wide?mix(3.34,Math.min(clearance,2.97),b.wave.shape):1.42+.61*open
     const shoulder = b.wave.base + .71 * b.wave.height
     let x = b.x + rail + drift - (wide?1.87:1.32)*Math.sin(b.yaw)
     let trailing=0
@@ -106,7 +108,7 @@ export function lens(camera: T.PerspectiveCamera) {
     }else x=mix(x,Math.min(x,Math.max(b.x+.1,shoulder)),smooth(.55,.84,peel)*smooth(.64,.44,b.u))
     dest.set(x, Math.max(.42, surf + up + b.hop*(wide?.37:.47)), -b.s+boom)
     const lead = wide?.7:1.25
-    aim.set(b.x + lead*.52*b.yaw + (opening ? .34 : .24), surf+ .93 + .74*b.hop, -b.s-lead)
+    aim.set(b.x + lead*.52*b.yaw + .32*open + (opening ? .34 : .24), surf+ .93 + .74*b.hop+.08*open, -b.s-lead)
     if(opening)aim.y-=narrow*.29
     if(pov){
       // Stabilise the horizon independently of board roll and aerial spin.

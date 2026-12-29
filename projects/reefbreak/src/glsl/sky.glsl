@@ -20,6 +20,9 @@ vec3 environment(vec3 ray) {
   vec3 air=mix(vec3(.70,.884,.98),vec3(.012,.374,.733),smoothstep(.0,.76,ray.y));
   air=mix(air,mix(vec3(.968,.494,.317),vec3(.204,.119,.296),smoothstep(.0,.77,ray.y)),mood);
   c=mix(air,c,blend*(1.-smoothstep(.98,1.39,v)));
+  // Blend below the horizon into the haze at the ocean mesh boundary.
+  vec3 haze=mix(vec3(.51,.777,.898),vec3(.88,.594,.456),mood);
+  c=mix(c,haze,smoothstep(0.,.005,-ray.y));
   float sd=max(dot(sun,ray),0.);
   vec3 glow=mix(vec3(1.,.952,.827),vec3(1.,.51,.19),mood);
   float glare=.135*pow(sd,9.)+.27*pow(sd,96.)+.67*pow(sd,600.)+2.75*pow(sd,4800.);

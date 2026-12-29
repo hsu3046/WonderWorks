@@ -109,3 +109,18 @@ test('A saved sea is independent of sample order, other rides, and cache evictio
   assert.notEqual(ride(spot.seed+1).wave.height,initial.wave.height)
   assert.deepEqual(ride(spot.seed),initial)
 })
+
+test('One tide offers both sustained walls and short peaks, with a second crest in each set',()=>{
+  for(const seed of [0,13,35,8383]){
+    const lengths=Array(8).fill(0),twins=[0,0]
+    for(let i=0;i<=9000;i++){
+      const {peakId,set,twin}=train(seed,i/1000)
+      if(peakId<1||peakId>8)continue
+      if(set>.7)lengths[peakId-1]++
+      const group=Math.floor((peakId-1)/4)
+      twins[group]=Math.max(twins[group],twin)
+    }
+    assert.ok(ratio(lengths)>1.4,JSON.stringify(lengths))
+    assert.ok(twins.every(t=>t>.7))
+  }
+})

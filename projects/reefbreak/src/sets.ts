@@ -29,10 +29,18 @@ function knot(seed:number,id:number,sunset:boolean){
     :[.54,.845,1.19][slot]+pick(2)*.296
   const kind=pick(3)
   const shoulder=id===0?kind<.193:slot!==2&&kind<.34
-  const split=kind>.72
+  // Shuffle a full set of four envelopes, independently of peak height.
+  // Keep the takeoff neutral, then alternate long walls, wedges, twin
+  // crests and asymmetric shoulders without consuming a random stream.
+  const block=Math.floor((id-1)/4)
+  const order=Math.floor(noise(seed,block,22)*8)
+  const profile=id===0?-1:((id-1)*(order<4?1:3)+order)&3
+  const echo=profile===2?.88+.1*pick(12):(kind>.72?.69:.03)+.22*pick(12)
   const tube=kind>.24&&kind<.54
   return {
     seed,id,sunset,at:id+(id===0?0:.298*(pick(1)-.5)),
+    span:profile===0?.82:profile===1?-.72:profile===2?-.32:0,
+    skew:profile===3?(pick(23)<.5?-.8:.8):0,
     mass,flat:.112+.14*pick(4),
     // A short wedge, long hollow shoulder, double peak or rolling wall.
     width:sunset?(outside?.798+.223*pick(5):1.15+.448*pick(5)):(shoulder?1.28:tube?.869:.798)+.284*pick(5),
@@ -42,7 +50,7 @@ function knot(seed:number,id:number,sunset:boolean){
     depth:outside?.862+.124*pick(9):(tube?.842:.93)+.181*pick(9),
     lip:.693+.598*pick(10),
     bias:(pick(11)-.5)*.47,
-    echo:((split?.69:.03)+.22*pick(12))*(outside?.69:1),
+    echo:echo*(outside?.69:1),
     double:(pick(13)>.5?1:-1)*(1.86+.41*pick(14)),
     steep:pick(15)*1.51-.71,
     breakAt:.59+.83*pick(16),
@@ -76,7 +84,12 @@ export function train(seed:number,travel:number,sunset=false){
   const twin=prev*echo(left)+blend*echo(right)
   const peak=Math.cos(phase)
   const body=.224*(1+peak)+.552*smooth(cap((peak+.85)/1.71))
-  const set=body+(1-body)*twin
+  // Modulate only the flanks. Both height and derivative still meet
+  // at the common crest and trough, even between unlike neighbours.
+  const spanBias=prev*left.span+blend*right.span
+  const skew=prev*left.skew+blend*right.skew
+  const envelope=body+(sunset?.72:1)*body*(1-body)*(spanBias+skew*Math.sin(phase))
+  const set=envelope+(1-envelope)*twin
   return {
     // Both shoulders of a peak share the same identity, including when
     // the train crosses the boundary between two interpolation spans.
