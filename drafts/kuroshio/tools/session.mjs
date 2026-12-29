@@ -204,6 +204,30 @@ try {
     assert.equal(await page.$eval('#sound',b=>b.getAttribute('aria-pressed')),'true');
   }
   pass('Settings, speaker, M and a canvas click each start music on a fresh visit');
+  // Hold a model request so M lands before the live controls are installed.
+  const hold=await page.evaluateOnNewDocument(()=>{
+    const fetchAsset=window.fetch;
+    const ready=new Promise(resolve=>{window.releaseModels=resolve});
+    window.fetch=async function(input,...args){
+      const url=input.url??String(input);
+      if(url.endsWith('.glb')||url.startsWith('blob:')){
+        window.waitingForModel=true;
+        await ready;
+      }
+      return fetchAsset.call(this,input,...args);
+    };
+  });
+  await visit();
+  await page.waitForFunction(()=>window.waitingForModel);
+  assert.equal(await page.$('#scene canvas'),null);
+  await key('m');
+  assert.equal(await page.$eval('#sound',b=>b.getAttribute('aria-pressed')),'true');
+  await page.evaluate(()=>window.releaseModels());
+  await page.removeScriptToEvaluateOnNewDocument(hold.identifier);
+  await waitCanvas();await audioStarted();
+  await key('m');await key('w');
+  assert.equal(await page.$eval('#sound',b=>b.getAttribute('aria-pressed')),'false');
+  pass('M starts audio during model loading and toggles exactly once after arrival');
   await page.setViewport({width:390,height:844,isMobile:true,hasTouch:true,deviceScaleFactor:2});
   await page.emulateMediaFeatures([{name:'prefers-reduced-motion',value:'reduce'}]);
   await visit();await waitCanvas();

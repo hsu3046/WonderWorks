@@ -15,11 +15,19 @@ const controller=new AbortController();
 const {signal}=controller;
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const still=query.has('t')||query.has('film');
+const interactive=!still||query.has('ui');
 const speaker=get<HTMLButtonElement>('sound');
 // Arm before loading the models so a gesture on the arrival screen also counts.
 const sound=createSound(speaker,compose,{volume:.8,toggleFade:.18});
 const audioLife=new AbortController();
-if(!still||query.has('ui'))firstGesture(speaker,audioLife.signal);
+if(interactive)firstGesture(speaker,audioLife.signal);
+// M must be available from arrival through live viewing and fallback playback.
+window.addEventListener('keydown',e=>{
+  if(e.key.toLowerCase()!=='m'||e.repeat||e.ctrlKey||e.altKey||e.metaKey||e.defaultPrevented)return;
+  if(guide.open||(!interactive&&get('recording').hidden))return;
+  e.preventDefault();
+  speaker.click();
+},{signal:audioLife.signal});
 window.addEventListener('pagehide',e=>{if(!e.persisted)audioLife.abort()});
 
 function recording(cause?:unknown) {
@@ -36,9 +44,6 @@ function recording(cause?:unknown) {
   const score=()=>sound.update(!film.paused&&!document.hidden,()=>({approach:0}));
   for(const key of ['playing','timeupdate','pause','ended'])film.addEventListener(key,score);
   speaker.addEventListener('click',score);
-  window.addEventListener('keydown',e=>{
-    if(!e.repeat&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&e.key.toLowerCase()==='m')speaker.click();
-  });
   if(cause instanceof Error&&!cause.message.includes('WebGL 2'))label.textContent='녹화 영상 · 실시간 장면을 불러올 수 없습니다.';
   film.addEventListener('error',()=>{label.textContent='녹화 영상을 불러올 수 없습니다. 연결을 확인해 주세요.'});
   wrapper.querySelector('a')!.href=location.href.split(/[?#]/)[0];
@@ -158,7 +163,7 @@ async function start(){
       nav.snap(eye);fade=opacity=inHall();draw();
     },{signal});
   }
-  if(!still||query.has('ui'))controls(canvas,nav,play,{refresh,reset:()=>{time=opening();fade=opacity=inHall()},photo},signal);
+  if(interactive)controls(canvas,nav,play,{refresh,reset:()=>{time=opening();fade=opacity=inHall()},photo},signal);
   tank.resize();
   draw();
   host.replaceChildren(canvas);

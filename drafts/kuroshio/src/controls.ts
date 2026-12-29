@@ -170,7 +170,6 @@ export function controls(canvas:HTMLCanvasElement,nav:Navigation,play:Playback,a
     if(nav.key(e.code,true)){e.preventDefault();moved();return}
     switch(key){
       case ' ': toggle();break;
-      case 'm': sound.click();break;
       case 'p': actions.photo();break;
       case '?': case '/': settings();break;
       case 'r': reset();break;
