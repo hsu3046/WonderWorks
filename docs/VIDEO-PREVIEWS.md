@@ -59,7 +59,7 @@ ffmpeg -i input.mp4 -an -c:v libx264 -preset fast -crf 22 -maxrate 2650k -bufsiz
 | `abduction` | 5.4 | 비 오는 주유소와 하늘의 빛 |
 | `last-train` | 5.4 | 문 밖으로 드러나는 침수된 승강장 |
 | `whiteout` | 5.4 | 설원에서 방향을 전환하는 추격 장면 |
-| `commerce-globe` | 5.4 | 공원을 돌며 플립을 하고 잔디 언덕 넘기 |
+| `commerce-globe` | 12 | Sky Ring 킥플립, 해상 다리의 노즈그라인드, Tide Run으로 건너가는 힐플립 |
 | `cocoon` | 5.4 | 고치를 회전하고 빛과 초점을 따라 이동 |
 | `cd-collection` | 5.4 | 네 가지 배열에서 케이스를 열고 회전 |
 | `pendulum` | 5.4 | 성당 안을 통과하며 진자와 색유리 관찰 |

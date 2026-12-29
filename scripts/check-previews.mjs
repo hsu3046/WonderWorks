@@ -23,7 +23,7 @@ const formats=new Map([
   ['chroma-hq.mp4',[12,30]],
   ['citrus-motion-hq.mp4',[3,60]],
   ['cocoon.mp4',[12,30]],
-  ['commerce-globe.mp4',[12,30]],
+  ['commerce-globe.mp4',[12,60]],
   ['crawler.mp4',[12,30]],
   ['dearly.mp4',[8,60]],
   ['foil.mp4',[12,60]],

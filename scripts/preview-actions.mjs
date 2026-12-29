@@ -238,15 +238,19 @@ export async function direct(id,page,wait,now){
      if(i%5===0)hold(i+.14,'Space',.9);
    }break;
  case 'commerce-globe':
-   await page.waitForFunction(()=>document.querySelector('#status').hidden);
-   await hide('#ww-sound,#ww-signature,#ww-signature *,#lesson,#hint,#balance');
-   // Short turns to the right keep the lap inside the park. Each jump brings another trick.
-   hold(.1,'w',1.2);
-   for(let s=.9;s<28;s+=1.2)hold(s,'d',.42);
-   for(let s=3;s<28;s+=3)hold(s,'w',.35);
-   for(const [i,key] of ['j','k','l','i','j','l'].entries()){
-     const s=2.6+i*4;at(s,press,'Space');hold(s+.2,key,key==='i'?.6:.08);
-   }break;
+   await page.waitForFunction(()=>document.body.dataset.state==='ready'&&!document.querySelector('#ww-loading'));
+   await hide('#chrome,#chrome *,#ww-sound,#ww-signature,#ww-signature *');
+   // Use the actual position to start just before Sky Ring, independent of shader warmup.
+   await page.keyboard.down('w');
+   await page.waitForFunction(()=>{
+     const pin=document.querySelector('#rider-pin');
+     return pin&&pin.transform.baseVal.getItem(0).matrix.e>=14.3;
+   },{timeout:12000});
+   at(.66,press,'j');           // Kickflip through the hoop.
+   hold(3.9,'a',.24);           // Take the outside strip of the split kicker.
+   hold(4.76,'i',.48);          // Grab, release and nosegrind along the bend.
+   at(8.35,press,'l');          // Heelflip on the gap into Tide Run.
+   break;
  case 'cocoon':
    await click('#controls button',1);
    await page.mouse.move(600,410);
