@@ -152,6 +152,34 @@ test('a rare hound replaces one arrival every three to five waves, including aft
   }
 });
 
+test('a sprint closes 20 metres in about two seconds without sliding planted paws', async () => {
+  const { hound } = await import('./hound.ts');
+  for (const fps of [24, 60, 120]) for (const speed of [1.1, 2.4]) {
+    const dt = 1 / fps, eye = { x: 0, z: 10 }, anchors = new Map();
+    let joints, contact, held = 0;
+    const dog = hound(3, { x: 0, z: -10, speed, lane: 0 }, pose => { joints = pose; }, () => {});
+    const p = dog.model.position;
+    for (let frame = 1; frame <= 3 * fps; frame++) {
+      const { stride } = pursue(p, eye, dog.speed, 0, dt, undefined, true);
+      const distance = eye.z - p.z;
+      dog.pose(dt, stride, distance);
+      if (frame === fps) assert.ok(distance <= 9.8 && distance >= 8.29);
+      if (distance <= 0.94) { contact = frame * dt; break; }
+      if (frame < 0.4 * fps || distance < 7) continue;
+      for (const k of [6, 9, 12, 15]) {
+        const { y, z } = joints[k].position;
+        if (y > 0.068) { anchors.delete(k); continue; }
+        if (anchors.has(k)) {
+          held++;
+          assert.ok(Math.abs(anchors.get(k) - p.z - z) < 0.001);
+        }
+        anchors.set(k, p.z + z);
+      }
+    }
+    assert.ok(held > 0 && contact >= 1.9 && contact <= 2.2);
+  }
+});
+
 test('the hound gallops down the corridor, takes off before stopping and bites at contact', async () => {
   const { hound } = await import('./hound.ts');
   const { vitals } = await import('./vitals.ts');
@@ -167,7 +195,7 @@ test('the hound gallops down the corridor, takes off before stopping and bites a
       const paws = [6, 9, 12, 15].map(k => joints[k].position.y);
       if (distance > 3 && Math.min(...paws) > 0.07) suspended = true;
       if (distance > 0.94 && Math.min(...paws) > 0.115 && dog.skull().y > 1.06) launch = true;
-      if (i === fps - 1) assert.ok(distance < 4.5 && distance > 4.3);
+      if (i === fps - 1) assert.ok(distance > 1.3 && distance < 1.5);
       assert.ok(distance >= 0.82 - 1e-6);
       if (player.step(1/fps, count)) {
         assert.ok(dog.skull().y > 1.25 && distance <= 0.94);

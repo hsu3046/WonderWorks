@@ -23,7 +23,7 @@ const legs = [0, 1, 2, 3].map((i) => ({
   hock: 14 + i,
 }));
 
-const tau = Math.PI * 2;
+const tau = Math.PI * 2, topSpeed = 11.7;
 export const windUpDistance = 2.42;
 const clamp = T.MathUtils.clamp;
 const takeoff = -0.135, touchdown = 0.326;
@@ -103,7 +103,7 @@ export function hound(
       speedNow = dt ? travelled / dt : 0,
       sin = Math.sin(angle), cos = Math.cos(angle);
     if (dt) {
-      spot.subVectors(model.position, before).divideScalar(dt).clampLength(0, 6.3);
+      spot.subVectors(model.position, before).divideScalar(dt).clampLength(0, topSpeed);
       velocity.lerp(spot, 1 - Math.exp(-dt * 22));
     }
     before.copy(model.position);
@@ -113,13 +113,19 @@ export function hound(
     pace += (speedNow - pace) * follow;
     progress += ((travelled ? forward / travelled : 0) - progress) * follow;
     motion += (smooth(speedNow, 0.025, 0.55) - motion) * (1 - Math.exp(-dt * 20));
+    // Finish the exponential fade once stopped so resting paws sit exactly on the floor.
+    if (!travelled && motion < 1e-6) motion = 0;
     turnRate += ((dt ? clamp(turnDelta / dt, -3, 3) : 0) - turnRate) * follow;
-    const length = 0.76 + 0.17 * Math.min(2.6, pace) + 0.12 * trot + gallop * (0.35 + 0.084 * pace),
+    // Sprint with a longer suspended phase. A hound already at speed on entry
+    // needs a full stride before the filtered pace catches up.
+    const strideLength = 0.76 + 0.17 * Math.min(2.6, pace) + 0.12 * trot + gallop * (0.35 + 0.084 * pace),
+      length = Math.max(strideLength, Math.max(pace, speedNow) / 3.6),
       step = Math.hypot(forward / length, pivot / 0.47);
     // A change in speed must not rewind the forelegs or skip a footfall.
     trot += clamp(smooth(pace, 1.38, 2.05) - trot, -1.6 * step, 1.6 * step);
     gallop += clamp(smooth(pace, 2.75, 4.5) - gallop, -1.15 * step, 1.15 * step);
-    const stance = 0.638 - 0.178 * trot - 0.174 * gallop;
+    // Limit planted travel to the span of a leg even as the stride lengthens.
+    const stance = Math.min(0.638 - 0.178 * trot - 0.174 * gallop, 0.64 / length);
     phase += step;
     const cycle = phase * tau,
       near = 1 - smooth(distance, 0.95, 2.1);
@@ -291,7 +297,7 @@ export function hound(
     kind: HOUND,
     dog: true as const,
     targets,
-    speed: Math.min(6.3, 4.9 + 0.6 * speed),
+    speed: Math.min(topSpeed, 9.1 + 1.1 * speed),
     stride: 0,
     lane,
     hp: 2,

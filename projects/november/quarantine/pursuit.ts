@@ -28,7 +28,7 @@ export function perspective({ away, side, back }: Bearing, step = false) {
   };
 }
 
-/** A sprint can close six metres in a second. Let the nails cut through the room tone. */
+/** A sprint can close over ten metres in a second. Let the nails cut through the room tone. */
 export function houndMix({ away, side, back }: Bearing, claws = false) {
   const rear = Math.max(0, back),
     near = 1 / (1 + (away / (claws ? 9 : 8)) ** 1.45),

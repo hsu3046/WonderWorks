@@ -64,7 +64,7 @@ export function pursue(p: Position, player: Position, speed: number, lane: numbe
     // The hound already sprints. Slow into the bend at a doorway and brake for the bite.
     // Bleed off forward speed over the last 76 cm, including the airborne part of the bite.
     brake = 4.26 * Math.sqrt(Math.max(0, distance - personalSpace) / 0.76),
-    stride = dog ? Math.min(speed, way ? 3.6 : Math.min(brake, 3.1 + 2 * Math.max(0, distance - 1)))
+    stride = dog ? Math.min(speed, way ? 4.8 : Math.min(brake, 3.1 + 2 * Math.max(0, distance - 1)))
       : speed * (straight ? 1.6 : 1 + 0.9 * Math.min(1, Math.max(0, (distance - 15) / 8))),
     attacking = inReach(p, player, distance);
   if (first && !attacking) {
