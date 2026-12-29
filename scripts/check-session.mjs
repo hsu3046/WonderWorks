@@ -15,7 +15,7 @@ const noPhoto=new Set(['dearly','motion-reel','crawler']);
 const player=new Set(['gyeongbokgung','harbor','koenji','golden-temple','canopy','afterglow','lightning',
   'abduction','last-train','watershed','ocean','kyoto','christmas','pendulum','foliage','cocoon','membrane',
   'crawler','chroma','origami','cassette','quarks-to-cosmos','moonlit-river','fog-mountain','bukchon-alley',
-  'marble-post','world-tree','skyline','gacha-yokocho','plush-parlor','reefbreak','parallax','handcraft']);
+  'marble-post','world-tree','skyline','gacha-yokocho','plush-parlor','parallax','handcraft']);
 const manuals={
   'gacha-yokocho':'#sheet','plush-parlor':'#guide',handcraft:'#dialog',chameleon:'#chameleon-guide',parallax:'#panel',pisa:'#sheet',reefbreak:'#guideSheet',
   'world-tree':'#notes','studio-8277':'#manual','marble-post':'#guideSheet',
@@ -92,8 +92,9 @@ async function verify({id,path},idle=false){
       return;
     }
     await take();
-    if(id==='chameleon'){
+    if(['chameleon','kuroshio','reefbreak'].includes(id)){
       const expected=['ww-sound','ww-camera'];
+      if(id==='reefbreak')expected.unshift('ww-view');
       if(await page.evaluate(()=>document.fullscreenEnabled))expected.push('ww-fullscreen');
       expected.push('ww-open');
       assert.deepEqual(await page.$$eval('#ww-tools button',buttons=>buttons.map(b=>b.id)),expected);
@@ -175,16 +176,17 @@ async function verify({id,path},idle=false){
       await page.click('#gallery-settings');
     }
     else await page.click('#ww-open');
-    await page.waitForSelector('#ww-guide[open]',{visible:true});
+    const settings=id==='reefbreak'?'#pauseSheet':'#ww-guide';
+    await page.waitForSelector(settings+'[open]',{visible:true});
     await wait(180);
-    assert.ok(await page.$eval('#ww-guide',g=>g.scrollWidth<=g.clientWidth+2),'Narrow settings overflow');
+    assert.ok(await page.$eval(settings,g=>g.scrollWidth<=g.clientWidth+2),'Narrow settings overflow');
     if(manuals[id]){
       const selector=manuals[id]+'[open]';
       if(id==='chromatography'){
         await page.keyboard.press('Escape');
         await page.click('#studies');
         await page.click('#help');
-      }else await page.click('#ww-manual');
+      }else await page.click(id==='reefbreak'?'#helpPaused':'#ww-manual');
       await page.waitForSelector(selector,{visible:true,timeout:4000});
       await wait(150);
       assert.equal(await page.$('#ww-guide[open]'),null);

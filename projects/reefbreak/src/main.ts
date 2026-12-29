@@ -91,7 +91,7 @@ async function startGame(){
   const rider=board(scene,surfer)
   const offshore=lineup(scene,surfer.mesh.geometry,skin,rider.deck,marine(light.shared),sea.wakes,spindrift.material)
   sea.under.bind(rider.player)
-  function hidden(){return stopped||document.hidden||!!document.querySelector('#ww-guide[open]')}
+  function hidden(){return stopped||document.hidden||!!document.querySelector('#pauseSheet[open]')}
   const mix={...defaultMix}
   const listen=()=>hear(b,wash,mix)
   const soundButton=el<HTMLButtonElement>('sound')
@@ -144,6 +144,8 @@ async function startGame(){
     suspend:sync,
   })
   const running=()=>playing&&!paused&&!ui.guide.open&&!b.finished&&!hidden()
+  // Resuming closes the modal after the pause flag changes.
+  el('pauseSheet').addEventListener('close',sync)
   const input=controls(canvas,running,ui.command)
   const coach=airCoach(), teaching=el<HTMLInputElement>('coach')
   teaching.onchange=()=>coach.reset()

@@ -23,6 +23,7 @@ if(document.referrer && history.length>1){
 const spoken = ['en','ko','ja'];
 const language = Math.max(0, spoken.indexOf(document.querySelector('#ww-signature').lang || document.documentElement.lang));
 const work = document.body.dataset.wwWork;
+const frameShortcut = ['chameleon','kuroshio','reefbreak'].includes(work);
 guide.querySelector('#ww-actions').lang=spoken[language];
 if(['citrus','melon'].includes(work)){
   const section=document.createElement('div');
@@ -68,9 +69,15 @@ for(const details of guide.querySelectorAll('details')){
     summary.after(label);
   }
 }
+// Reefbreak owns the pause sheet, its sound mixer and the nested surfing tutorial.
+if (work === 'reefbreak') opener.setAttribute('aria-controls','pauseSheet');
 function showGuide() {
   if (opener.hidden || document.getElementById('ww-loading') || document.body.dataset.wwMode === 'recording') return;
   if (document.querySelector('dialog[open]') || document.pointerLockElement) return;
+  if (work === 'reefbreak') {
+    document.getElementById('pause').click();
+    return;
+  }
   collectHints();
   guide.showModal();
   guide.scrollTop=0;
@@ -125,7 +132,7 @@ if (document.fullscreenEnabled) {
     const full = !!document.fullscreenElement;
     toggle.title = (full ? ['Exit fullscreen','전체 화면 종료','全画面を終了'] : ['Fullscreen','전체 화면','全画面'])[language];
     toggle.setAttribute('aria-label',toggle.title);
-    toggle.dataset.wwIcon = work === 'chameleon'
+    toggle.dataset.wwIcon = frameShortcut
       ? (full ? 'frame-in' : 'frame-out')
       : (full ? 'arrows-in' : 'arrows-out');
   };
@@ -147,7 +154,7 @@ if (document.fullscreenEnabled) {
 
 mountActions(work,guide,language,spoken[language]);
 mountTools();
-if (work === 'chameleon' && document.fullscreenEnabled) {
+if (frameShortcut && document.fullscreenEnabled) {
   // Place the existing toggle after the camera, in the same visual and keyboard order.
   opener.before(document.getElementById('ww-fullscreen'));
 }
@@ -192,7 +199,6 @@ const manuals={
   pisa:['#guide','Experiment controls','낙하 실험 조작법','落下実験の操作'],
   handcraft:['#help','Rig, export and controls','리그 설정과 내보내기 · 조작법','リグ設定・書き出し・操作方法'],
   parallax:['#handbook','Flight controls','비행 안내','飛行ガイド'],
-  reefbreak:['#guide','Surfing and jump coach','서핑 조작과 점프 코치','サーフィンとジャンプコーチ'],
   'world-tree':['#guide','Forest controls','숲길 조작법','森の歩き方と操作'],
   'marble-post':['#guide','Scenes and controls','장면과 조작법','場面と操作方法'],
   'studio-8277':['#help','Controls and saving files','조작 방법과 파일 저장','操作方法とファイルの保存'],
@@ -241,7 +247,7 @@ const compact = {
 const observed=new WeakSet();
 function bind(button) {
   if(['marble-post','world-tree','skyline','chromatography','motion-reel',
-    'gacha-yokocho','plush-parlor','pisa','reefbreak','parallax','handcraft','chameleon'].includes(work) &&
+    'gacha-yokocho','plush-parlor','pisa','reefbreak','parallax','handcraft','chameleon','kuroshio'].includes(work) &&
     !button.closest('#ww-tools,#ww-actions'))return;
   // Studio navigation and zoom already supply their own icons and labels.
   if(work==='studio-8277' && button.closest('#studio-toolbar'))return;

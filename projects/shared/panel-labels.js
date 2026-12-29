@@ -5,10 +5,11 @@ import {controls} from './control-labels.js';
 // Never translate the whole document. It can contain letters, user-supplied
 // URLs, a web page, archive material or a collection of album titles.
 const strips = {
+  kuroshio:'#scene,#recording,#notice',
   chameleon:'#chameleon-guide,#hud,#compass-hint',
   handcraft:'#dialogTitle,#rigTools,#content,#mode,.views,.layers,#browse,#dismiss,#search,#close',
   parallax:'#panel,#bridge,#mapModes,#lock,#contacts,#hud > header,#telemetry,#routeHint',
-  'gacha-yokocho':'#sheet','plush-parlor':'#guide',pisa:'#sheet',reefbreak:'#guideSheet,#pauseSheet,#landing,#results',
+  'gacha-yokocho':'#sheet','plush-parlor':'#guide',pisa:'#sheet',reefbreak:'#guideSheet,#pauseSheet,#landing,#results,#toast',
   'gyeongbokgung':'#palace-archive,#palace-reader footer,#palace-reader header,.plate-image',
   'marble-post':'#stage,#loading b,#interface header,#inspection,#holdView,#hint,#transport,#guideSheet',
   'motion-reel':'#intro,#transport',
@@ -23,7 +24,7 @@ const strips = {
   skyline:'#brand,#loader b,#sky-controls,#dock,#scene-picker,#zoom,#actions,#restore,#shelf,#guide,#recording,#featured',
   chromatography:'.top,.board-top,.tools,#desk,#speed,#flip,#zoom-controls,#back-flag,#zoom,#minus,#plus,#pan,#page-status,#dialog,#test-viewer,#retry,#focus,#film',
 };
-const korean = new Set(['parallax','gacha-yokocho','plush-parlor','pisa','reefbreak','skyline','world-tree','marble-post','studio-8277']);
+const korean = new Set(['kuroshio','parallax','gacha-yokocho','plush-parlor','pisa','reefbreak','skyline','world-tree','marble-post','studio-8277']);
 // The ink studio's #brand is a maker's name. The skyline button names the work.
 const exclude = 'body[data-ww-work=handcraft] #loaded,svg,script,style,kbd,textarea,[contenteditable],#ww-actions,#ww-description,#ww-content,.ww-variants,[data-ww-delegated],#sound,#pause:not(dialog),#ww-start-over,#card-name,#letterbox,#ink-name,body:not([data-ww-work=skyline]) #brand';
 const fields = ['aria-label','title','placeholder'];

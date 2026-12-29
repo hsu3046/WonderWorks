@@ -200,6 +200,13 @@ export function interfaceFor(actions: Commands) {
   }
   function togglePause() {
     if(guide.open||end.open)return
+    // The gallery gear is also available before a ride starts. Preserve reduced motion there.
+    if(!actions.playing() && document.body.dataset.wwWork==='reefbreak'){
+      if(pause.open)pause.close()
+      else pause.showModal()
+      actions.suspend()
+      return
+    }
     actions.pause()
     pauseUI()
   }
@@ -274,6 +281,7 @@ export function interfaceFor(actions: Commands) {
       return false
     }
     if(code==='KeyP'||code==='Escape'&&!pause.open){togglePause();return true}
+    if(pause.open&&!actions.playing())return false
     if(code==='KeyR'&&actions.playing()){run(false);return true}
     if(code==='KeyM'){btn('sound').click();return true}
     if(pause.open)return false

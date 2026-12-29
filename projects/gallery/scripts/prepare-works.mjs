@@ -105,7 +105,7 @@ const loads=JSON.parse(await readFile(new URL('../src/loads.json',import.meta.ur
 function withLoader(html,project,variant){
  const {id,image}=variant;
  const title=project.variants.length>1?project.title+' · '+variant.name:project.title;
- const native={handcraft:'message',skyline:'loader','world-tree':'load','quarks-to-cosmos':'load',canopy:'opening',
+ const native={kuroshio:'arrival',handcraft:'message',skyline:'loader','world-tree':'load','quarks-to-cosmos':'load',canopy:'opening',
    chroma:'loading',foliage:'status',afterglow:'status',crawler:'scene-loader',pendulum:'frame',
    'motion-reel':'',dearly:''}[id]??(html.includes('id="loading"')?'loading':html.includes('id="status"')?'status':null);
  if(native===null)throw Error('Set a first-frame signal for '+id);
@@ -157,6 +157,8 @@ for(const project of projects)for(const variant of project.variants){
    const boot=`<script type="module" src="/experiments/shared/renderer.js" data-advanced="${match?.[1]??'frame'}" data-movie="${variant.movie}" data-poster="${variant.image}"></script>`;
    entry=entry.replace('</body>',boot+'</body>');
  }
+ // Use the common settings dialog in the gallery. Keep the standalone controls for offline viewing.
+ if(variant.id==='kuroshio')entry=entry.replace('id="ww-guide"','id="tank-guide"');
  const markup=/rel=["']icon["']/i.test(entry)?entry:entry.replace('</head>','<link rel="icon" href="/mark.svg"></head>');
  const rows=panelCopy[variant.id];
  const dictionary=rows?`<script type="application/json" id="ww-panel-copy">${JSON.stringify(rows).replaceAll('<','\\u003c')}</script>`:'';

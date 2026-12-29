@@ -38,9 +38,9 @@ svg {height: 19px; width: 19px; fill: currentColor; pointer-events: none}
 #hud .tools {pointer-events: auto}
 #hud.idle:not(:focus-within) {opacity: 0}
 #hud.idle:not(:focus-within) .tools {pointer-events: none}
-body:has(#hud.idle:not(:focus-within)) canvas:not(:active) {cursor: none}
-h1,.tools {position: absolute; top: max(env(safe-area-inset-top),clamp(12px,1.36vh,24px))}
-h1 {left: max(env(safe-area-inset-left),var(--edge)); text-shadow: 0 1px 9px #001129; line-height: 1.18; padding-left: 3px}
+body:not([data-ww-work]):has(#hud.idle:not(:focus-within)) canvas:not(:active) {cursor: none}
+#hud h1,.tools {position: absolute; top: max(env(safe-area-inset-top),clamp(12px,1.36vh,24px))}
+#hud h1 {left: max(env(safe-area-inset-left),var(--edge)); text-shadow: 0 1px 9px #001129; line-height: 1.18; padding-left: 3px}
 h1 span {font-family: 'Hiragino Mincho ProN','Yu Mincho','Noto Serif JP',serif; font-weight: 500; font-size: 23px; letter-spacing: .17em}
 h1 small {display: block; margin-top: 5px; text-transform: uppercase; font-weight: 500; font-size: 9px; letter-spacing: .23em}
 .tools {display: flex; gap: 6px; right: max(env(safe-area-inset-right),var(--edge))}
@@ -48,11 +48,13 @@ h1 small {display: block; margin-top: 5px; text-transform: uppercase; font-weigh
   button:hover {background-color: #16344ece}
 }
 button:active {transform: scale(.95)}
-dialog {width: min(402px, 92vw); padding: 0; color: var(--ink); background: #041223f5; border: 1px solid #d6efff2c; border-radius: 23px; box-shadow: 0 24px 86px #0008; scrollbar-width: thin; overscroll-behavior: contain}
-dialog::backdrop {background: #00071170}
-dialog section {padding: 14px 24px 22px}
-header {display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; margin: 0 -8px 24px}
-h2 {grid-column: 2; text-align: center; font-size: 17px}
+body[data-ww-work=kuroshio] #hud {display:none}
+body[data-ww-work=kuroshio] #tank-options dl {font-size:13px;margin:8px 0}
+body:not([data-ww-work]) dialog {width: min(402px, 92vw); padding: 0; color: var(--ink); background: #041223f5; border: 1px solid #d6efff2c; border-radius: 23px; box-shadow: 0 24px 86px #0008; scrollbar-width: thin; overscroll-behavior: contain}
+body:not([data-ww-work]) dialog::backdrop {background: #00071170}
+body:not([data-ww-work]) dialog section {padding: 14px 24px 22px}
+body:not([data-ww-work]) header {display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; margin: 0 -8px 24px}
+body:not([data-ww-work]) h2 {grid-column: 2; text-align: center; font-size: 17px}
 header button {background: none; border-color: transparent}
 label {display: flex; align-items: center; justify-content: space-between; font-weight: 550}
 output {color: var(--accent); font-variant-numeric: tabular-nums}

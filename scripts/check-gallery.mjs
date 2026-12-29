@@ -34,6 +34,7 @@ try{
   // Names change, but a saved search in any site language must still find the same work.
   const renamed={
     'gacha-yokocho':[], 'plush-parlor':[], pisa:[], reefbreak:[], parallax:[], handcraft:[], chameleon:['숨바꼭질','かくれんぼ'],
+    kuroshio:['추라우미','Churaumi','美ら海'],
     'marble-post':['AIB POST','구슬 우체국','ビー玉郵便局'],
     chromatography:['Chromatography','크로마토그래피','クロマトグラフィー'],
     skyline:['Skyline','스카이라인','スカイライン'],

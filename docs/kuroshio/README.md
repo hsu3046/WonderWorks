@@ -6,7 +6,7 @@
 
 ## 관람하기
 
-[30초 미리보기](../../drafts/kuroshio/public/kuroshio.mp4) · [고래상어 모델 사진](whale-shark.jpg) · [작품 소스](../../drafts/kuroshio/)
+[30초 미리보기](../../projects/kuroshio/public/kuroshio.mp4) · [고래상어 모델 사진](whale-shark.jpg) · [작품 소스](../../projects/kuroshio/)
 
 제작 컴퓨터의 `local-assets/kuroshio`에는 오프라인 관람용 `Kuroshio.html`, 음악이 담긴 `Kuroshio-1080p60.mp4`, 관절이 포함된 `Kuroshio-whale-shark.glb`를 두었다. 원격 저장소에 포함되지 않는다. HTML은 파일 하나만 복사해도 작동한다. Chrome에서 직접 열어 오프라인으로 검증했다. 실시간 관람에는 WebGL 2가 필요하다. 사용할 수 없으면 상단에 ‘녹화 영상’이라고 표시하고 영상을 재생한다. 음악과 효과음은 영상이 반복되어도 이어진다.
 
@@ -31,7 +31,7 @@
 - [수족관 전시 사진](https://churaumi.okinawa/area/the-kuroshio/kuroshio/)과 [여러 위치에서 촬영한 관람 사진](https://commons.wikimedia.org/wiki/Category:Kuroshio_Sea_Tank)에서 창 위 어두운 구조물, 왼쪽 아쿠아룸, 난간과 관람객의 대비를 살폈다. 관람실 거리는 최대 14.9m로 잡았다. 눈높이는 유리 앞에서 1.57m, 뒤쪽 단 위에서 2.55m다. 관람석과 터널의 세부 치수, 두 번째 고래상어의 길이 약 6.91m는 사진에 맞춘 추정치다.
 - [수족관의 전시 영상](https://www.youtube.com/watch?v=zWFREsmkljk)에서 약 10~16초 사이 고래상어 머리가 이동한 거리를 화면 속 몸길이와 비교했다. 이를 바탕으로 초당 약 0.78m씩 이동하는 경로를 만들었다. 0.75배로 재생하면 실제 화면에서는 초당 약 0.58m를 움직인다. 영상 후반에는 다른 개체가 더 깊은 곳을 지나간다. 두 마리가 같은 평면에 겹치지 않도록 좌우 회전 반경과 높이를 달리했다.
 - [Masahiko Ohkubo의 매가오리 영상](https://commons.wikimedia.org/wiki/File:Spotted_eagle_rays_swimming_by.webm)에서 바닥 위를 지나는 가는 꼬리와 날갯짓을 관찰했다. [빨판상어 자료](https://churaumi.okinawa/sp/blog/koban/)와 [고래상어를 따라다니는 작은 물고기 자료](https://churaumi.okinawa/fishbook/00000521/)를 참고해 몸에 붙은 개체와 주둥이 주변을 헤엄치는 개체에 서로 다른 움직임을 줬다.
-- 사진과 영상은 조형과 움직임 연구에 사용했다. 작품의 화면과 배경음은 따로 제작했다. 외부 모델과 자료의 저작자 및 이용 조건은 [출처 기록](../../drafts/kuroshio/SOURCE_NOTICE.md)에 정리했다.
+- 사진과 영상은 조형과 움직임 연구에 사용했다. 작품의 화면과 배경음은 따로 제작했다. 외부 모델과 자료의 저작자 및 이용 조건은 [출처 기록](../../projects/kuroshio/SOURCE_NOTICE.md)에 정리했다.
 
 ## 모델과 움직임
 
@@ -71,26 +71,26 @@
 
 ## 로컬에서 다시 실행하기
 
-Node.js 24 환경에서 저장소 루트를 기준으로 실행한다. 새 체크아웃에서는 먼저 `npm run setup`으로 공용 도구를 준비하고 `npm ci --prefix drafts/kuroshio`로 작품의 의존성을 설치한다. 이 작업의 미리보기 주소는 [127.0.0.1 포트 4238](http://127.0.0.1:4238/)이다. `?renderer=recording`을 붙이면 대체 영상을 선택할 수 있다. `?t=0`은 조작 버튼을 숨긴 정지 화면, `?t=0&ui`는 조작 가능한 정지 화면이다.
+Node.js 24 환경에서 저장소 루트를 기준으로 실행한다. 새 체크아웃에서는 먼저 `npm run setup`으로 공용 도구를 준비한다. 이 작업의 미리보기 주소는 [127.0.0.1 포트 4238](http://127.0.0.1:4238/)이다. `?renderer=recording`을 붙이면 대체 영상을 선택할 수 있다. `?t=0`은 조작 버튼을 숨긴 정지 화면, `?t=0&ui`는 조작 가능한 정지 화면이다.
 
 ```sh
-npm run dev --prefix drafts/kuroshio -- --port 4238 --strictPort
+npm run dev --prefix projects/kuroshio -- --port 4238 --strictPort
 ```
 
 다른 터미널에서 수행할 수 있는 검사와 내보내기 명령은 아래와 같다. 브라우저 도구는 이 저장소에 설치된 Golden Temple의 Puppeteer와 로컬 Chrome을 이용한다. 단일 HTML은 빌드본을 내장한다. 3D 모델 내보내기는 별도 메모리 번들에서 실행한다.
 
 ```sh
-npm test --prefix drafts/kuroshio
-npm run portable --prefix drafts/kuroshio
-node drafts/kuroshio/tools/session.mjs --built --film
-node drafts/kuroshio/tools/session.mjs --portable --film
-node drafts/kuroshio/tools/clearance.mjs 705 --surface
-node drafts/kuroshio/tools/performance.mjs
-node drafts/kuroshio/tools/export-whale.mjs
+npm test --prefix projects/kuroshio
+npm run portable --prefix projects/kuroshio
+node projects/kuroshio/tools/session.mjs --built --film
+node projects/kuroshio/tools/session.mjs --portable --film
+node projects/kuroshio/tools/clearance.mjs 705 --surface
+node projects/kuroshio/tools/performance.mjs
+node projects/kuroshio/tools/export-whale.mjs
 ```
 
-`tools/film.mjs --study`는 4fps 구도 확인용이다. `node drafts/kuroshio/tools/film.mjs PATH.mp4`는 실행 중인 개발 서버에서 같은 장면을 프레임별로 캡처해 FFmpeg로 1080p60 무음 원본을 만든다. 감상용 영상은 음악 도입부와 물거품을 30초간 믹싱하고 마지막 2.3초 동안 소리를 줄였다. 음원 파일은 `node drafts/kuroshio/tools/audio.mjs "PATH/Calm Currents.m4a"`로 다시 만들 수 있다.
+`tools/film.mjs --study`는 4fps 구도 확인용이다. `node projects/kuroshio/tools/film.mjs PATH.mp4`는 실행 중인 개발 서버에서 같은 장면을 프레임별로 캡처해 FFmpeg로 1080p60 무음 원본을 만든다. 감상용 영상은 음악 도입부와 물거품을 30초간 믹싱하고 마지막 2.3초 동안 소리를 줄였다. 음원 파일은 `node projects/kuroshio/tools/audio.mjs "PATH/Calm Currents.m4a"`로 다시 만들 수 있다.
 
 저장소의 기존 의존성을 사용했다. Three.js 0.186.0, TypeScript 7.0.2, Vite 8.3.1로 검증했다. 템플릿의 잠금 파일에는 Vite 8.3.8이 지정되어 있다. 빌드 시 Three.js를 포함한 단일 모듈이 500kB를 넘는다는 안내가 나온다. 다른 초안과 공용 의존성을 쓸 때 최적화 파일이 바뀌며 `504 Outdated Optimize Dep`가 발생해 `vite.config.ts`에 전용 캐시 경로를 지정했다.
 
-© 2026 [AIB Inc.](https://www.aib.vote) · [GNU GPL v3](../../drafts/kuroshio/LICENSE)
+© 2026 [AIB Inc.](https://www.aib.vote) · [GNU GPL v3](../../projects/kuroshio/LICENSE)

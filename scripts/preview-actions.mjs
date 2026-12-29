@@ -48,6 +48,15 @@ export async function direct(id,page,wait,now){
    await wait(420);
  }
  switch(id){
+ case 'kuroshio': {
+   await page.waitForSelector('#scene canvas');
+   await hide('#hud,#notice');
+   at(6,press,'1');
+   at(13,press,'4');
+   at(21,press,'3');
+   at(27,press,'2');
+   break;
+ }
  case 'chameleon': {
    await ready();
    await hide('#hud,#hud *');

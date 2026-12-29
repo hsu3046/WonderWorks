@@ -454,6 +454,15 @@ export const lessons: Record<string, Lesson> = {
     remix: "Follow the feather from the ground and plot both speeds beside the scene.",
     check: "In a vacuum the objects should arrive together. With air on, the feather should trail the ball. Rewinding should reproduce the same impact times.",
   },
+  'kuroshio': {
+    question: "How does a whale shark follow a bend from nose to tail?",
+    principle: "Each section of the spine follows a point a little farther back on the same path. A sideways wave grows stronger towards the tail, while the head stays almost still.",
+    build: "Use Three.js to build a dark viewing gallery facing a blue aquarium window. Draw two closed CatmullRomCurve3 paths at different depths. Move a spotted whale shark along each loop using distance and getPointAt. Divide each body into 28 sections. Aim each section along its own stretch of the curve so the tail follows the turn.",
+    refine: "Pass a sine wave down the spine. Keep the head steady, delay each successive joint and increase the swing near the tail. Widen any corner where the tail touches the wall.",
+    remix: "Put a row of silhouettes in front of the glass. Let the viewer walk closer and fade the silhouettes as the camera passes them. Keep the fish swimming during the transition.",
+    check: "Follow the larger shark through a turn. The snout should turn first and the tail should clear the wall. At the loop seam, the spots should move continuously.",
+    files: [["src/tracks.ts", "Circuit"], ["src/whales.ts", "createWhales"]],
+  },
   'chameleon': {
     "question": "How can a chameleon hide without disappearing completely?",
     "principle": "The camera tests five points on the head and body. Branches and leaves can break up the outline while three visible points keep the animal easy enough to spot.",
