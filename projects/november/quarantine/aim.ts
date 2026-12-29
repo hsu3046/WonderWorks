@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 // Aiming: what a shot meets, how finely the view turns and how a walk starts and stops.
+import { Matrix3, Vector3, type Object3D } from 'three';
 import type { Aim } from '../../shared/runtime/walk-keys';
 import type { Sight } from './pose';
 
@@ -12,13 +13,40 @@ export interface Skull {
   y: number;
   z: number;
   r: number;
+  /** From room offsets to a unit ball, including the head's tilt and scale. */
+  local?: Matrix3;
 }
+
+/** Fit the head once in bind space and follow the exact joint used for skinning. */
+export function headShape(head: Object3D, centre: Vector3, radii: Vector3) {
+  const unit = new Matrix3().set(1 / radii.x, 0, 0, 0, 1 / radii.y, 0, 0, 0, 1 / radii.z);
+  const point = new Vector3();
+  return (): Skull => {
+    const { x, y, z } = head.localToWorld(point.copy(centre));
+    const local = new Matrix3().setFromMatrix4(head.matrixWorld).invert().premultiply(unit);
+    return { x, y, z, r: radii.y, local };
+  };
+}
+
+/** A bullet or pellet always removes one point. A head hit is lethal at any range. */
+export function takeHit(target: { hp: number }, head: boolean): boolean {
+  target.hp = head ? 0 : Math.max(0, target.hp - 1);
+  return target.hp === 0;
+}
+
+/** Broad torsos or exceptionally tall figures take one more body shot. */
+export function bodyHits(width: number, height: number): 2 | 3 {
+  return width >= 0.34 || height >= 1.86 ? 3 : 2;
+}
+
 export interface Target {
   x: number;
   z: number;
-  /** The height of the top of the head. */
+  /** Upper limit of the body below the head. */
   top: number;
   skull?: Skull;
+  /** A hound presents a long flank and lifts its chest and front legs when biting. */
+  canine?: readonly Skull[];
 }
 /** How far ahead of the eye a target is, how far to the side of the line of sight, and how high that line is there. */
 function along(sight: Sight, target: Target): [ahead: number, aside: number, height: number] {
@@ -31,15 +59,37 @@ function along(sight: Sight, target: Target): [ahead: number, aside: number, hei
     sight.height + ahead * Math.tan(sight.pitch),
   ];
 }
-/** Whether the line of sight passes through a head. */
-function through(sight: Sight, { x, y, z, r }: Skull): boolean {
-  const dx = x - sight.x,
-    dy = y - sight.height,
-    dz = z - sight.z,
-    level = Math.cos(sight.pitch),
-    way = level * (-Math.sin(sight.angle) * dx - Math.cos(sight.angle) * dz) + Math.sin(sight.pitch) * dy;
-  return way > 0 && dx * dx + dy * dy + dz * dz - way * way < r ** 2;
+const offset = new Vector3(), direction = new Vector3();
+/** Horizontal distance to the entry point, so a wall or a nearer body can stop the shot. */
+function entry(sight: Sight, { x, y, z, r, local }: Skull): number {
+  offset.set(x - sight.x, y - sight.height, z - sight.z);
+  direction.set(-Math.sin(sight.angle), Math.tan(sight.pitch), -Math.cos(sight.angle));
+  if (local) {
+    offset.applyMatrix3(local);
+    direction.applyMatrix3(local);
+    r = 1;
+  }
+  const a = direction.lengthSq(), b = offset.dot(direction),
+    discriminant = b * b - a * (offset.lengthSq() - r * r);
+  if (b <= 0 || discriminant < 0) return Infinity;
+  return Math.max(0, (b - Math.sqrt(discriminant)) / a);
 }
+/** A side-on hound presents a much wider target. Check the chest and haunches
+ * separately so a shot above the spine or underneath the belly can pass by. */
+function dogHit(sight: Sight, target: Target, reach: number) {
+  let hit: { ahead: number; head: boolean } | undefined;
+  function check(part: Skull, head: boolean) {
+    const ahead = entry(sight, part);
+    if (ahead < reach) {
+      hit = { ahead, head };
+      reach = ahead;
+    }
+  }
+  if (target.skull) check(target.skull, true);
+  for (const part of target.canine!) check(part, false);
+  return hit;
+}
+
 /** The nearest target that a shot meets within `reach` metres, and whether it meets the head. */
 export function firstHit<Id>(
   sight: Sight,
@@ -48,13 +98,21 @@ export function firstHit<Id>(
 ): { id: Id; head: boolean } | undefined {
   let best: { id: Id; head: boolean } | undefined;
   for (const [id, target] of targets) {
+    if (target.canine !== undefined) {
+      const hit = dogHit(sight, target, reach);
+      if (hit) {
+        best = { id, head: hit.head };
+        reach = hit.ahead;
+      }
+      continue;
+    }
     const [ahead, aside, height] = along(sight, target);
-    if (ahead <= 0 || ahead >= reach) continue;
-    // A bowed head reaches out of the upright space that stands for the body.
-    const head = !!target.skull && through(sight, target.skull);
-    // A floor or ceiling mark must not be intercepted by an actor at the same azimuth.
-    if (head || (height > 0 && height < target.top && aside < 0.39 + 0.016 * ahead)) {
-      best = { id, head };
+    const face = target.skull ? entry(sight, target.skull) : Infinity;
+    if (face < reach) {
+      best = { id, head: true };
+      reach = face;
+    } else if (ahead > 0 && ahead < reach && height > 0 && height < target.top && aside < 0.39 + 0.016 * ahead) {
+      best = { id, head: false };
       reach = ahead;
     }
   }
@@ -65,6 +123,11 @@ export function cover(sight: Sight, targets: Iterable<Target>, reach = 24): numb
   let most = 0;
   for (const target of targets) {
     const [ahead, aside, height] = along(sight, target);
+    if (target.canine !== undefined) {
+      if (dogHit(sight, target, reach)) most = 1;
+      continue;
+    }
+    if (target.skull && entry(sight, target.skull) < reach) return 1;
     if (ahead > 0.4 && ahead < reach && height > 0 && height < target.top) most = Math.max(most, 1 - aside / 0.36);
   }
   return most;

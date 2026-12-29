@@ -49,7 +49,7 @@ export function turns(bodies: readonly Position[], player: Position) {
 }
 
 /** Find the way through the doorways, fan out across the corridor and close the last few metres on the player. */
-export function pursue(p: Position, player: Position, speed: number, lane: number, seconds: number, first?: Position) {
+export function pursue(p: Position, player: Position, speed: number, lane: number, seconds: number, first?: Position, dog = false) {
   const distance = Math.hypot(p.x - player.x, p.z - player.z),
     way = route(p, player),
     // Through a doorway people walk straight. Everywhere else there is furniture on the way.
@@ -61,8 +61,11 @@ export function pursue(p: Position, player: Position, speed: number, lane: numbe
     [dx, dz] = straight
       ? [goal.x - p.x, ahead]
       : detour(p, (goal.x - p.x) * (1 - spread) + (lane - p.x) * spread, spread ? Math.max(-3.2, Math.min(3.2, ahead)) : ahead),
-    // Hurry through the doorway and over long distances.
-    stride = speed * (straight ? 1.6 : 1 + 0.9 * Math.min(1, Math.max(0, (distance - 15) / 8))),
+    // The hound already sprints. Slow into the bend at a doorway and brake for the bite.
+    // Bleed off forward speed over the last 76 cm, including the airborne part of the bite.
+    brake = 4.26 * Math.sqrt(Math.max(0, distance - personalSpace) / 0.76),
+    stride = dog ? Math.min(speed, way ? 4.8 : Math.min(brake, 3.1 + 2 * Math.max(0, distance - 1)))
+      : speed * (straight ? 1.6 : 1 + 0.9 * Math.min(1, Math.max(0, (distance - 15) / 8))),
     attacking = inReach(p, player, distance);
   if (first && !attacking) {
     // Give way by half a step.
@@ -75,7 +78,7 @@ export function pursue(p: Position, player: Position, speed: number, lane: numbe
   }
   if (distance > personalSpace + 0.02 || !attacking) {
     const far = Math.hypot(dx, dz) || 1,
-      step = Math.min(seconds * stride, far) / far;
+      step = Math.min(seconds * stride, far, dog && !way ? Math.max(0, distance - personalSpace) : Infinity) / far;
     p.x += dx * step;
     p.z += dz * step;
   }

@@ -9,6 +9,9 @@ export const SEGMENTS = 5,
 /** Seconds after the last blow. The floor impact is shared with the sound mix. */
 export const LANDING = 0.54, GAME_OVER = 2;
 
+const recovery = (attackers: number) => attackers > 1 ? 1 : 1.7;
+const contactTime = 0.2;
+
 function ease(t: number) {
   const u = Math.min(1, Math.max(0, t));
   return u * u * (3 - 2 * u);
@@ -51,13 +54,16 @@ export function vitals() {
     get percent() {
       return (100 * left) / SEGMENTS;
     },
+    /** Begin the bite early enough that the jaws close when damage is dealt. */
+    canWindUp(attackers: number) {
+      return left > 0 && age + contactTime >= recovery(attackers);
+    },
     /** A brush while slipping past a doorway doesn't count. Only the front row can land a blow. */
     step(seconds: number, attackers: number, right = 0, behind = 0) {
       if (seconds <= 0) return false;
       age += seconds;
       contact = attackers ? contact + seconds : 0;
-      const recovery = attackers > 1 ? 1 : 1.7;
-      if (!left || contact + 1e-9 < 0.2 || age + 1e-9 < recovery) return false;
+      if (!left || contact + 1e-9 < contactTime || age + 1e-9 < recovery(attackers)) return false;
       left--;
       side = right;
       back = behind;

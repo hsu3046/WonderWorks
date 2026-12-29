@@ -146,7 +146,7 @@ export function shells() {
 }
 
 const DEGREE = Math.PI / 180;
-/** The pellets of one shell. They spread more to the sides than up and down, so that one shell stops a row. */
+/** One shell can hit several targets side by side. */
 export const PELLETS = 13;
 /**
  * Half the width and half the height of the shot, in radians. From the hip it takes in the two or three
@@ -158,14 +158,15 @@ export function pattern(rng: () => number, sights: number): [left: number, up: n
   const [wide, high] = cone(sights),
     turn = rng() * 6.283;
   return Array.from({ length: PELLETS }, (_, i) => {
-    // An even spiral with a little disorder: no shell has a hole in the middle.
+    // One pellet goes exactly through the reticle. The others spiral out.
+    if (i === 0) return [0, 0];
     const far = Math.sqrt((i + 0.35 + 0.4 * rng()) / PELLETS),
       round = turn + i * 2.39996;
     return [wide * far * Math.cos(round), high * far * Math.sin(round)];
   });
 }
-/** What one pellet is worth, counted in pistol rounds, at this many metres. */
-export function harm(away: number, head: boolean): number {
+/** Pellet impact controls knockback independently of damage. */
+export function impulse(away: number, head: boolean): number {
   const near = away < 6 ? 1 : Math.max(0.25, 1 - (away - 6) * 0.09);
   return (head ? 1.4 : 0.85) * near;
 }

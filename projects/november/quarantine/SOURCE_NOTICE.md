@@ -4,7 +4,7 @@ Reference by [BlendiByl on X](https://x.com/BlendiByl/status/2123000842848793034
 
 The early body-camera film and the released web game informed the local corridor and waves. The author’s [source release](https://git.patch.gg/blendi/quarantine) at `cff0f6d97f61903ac59d8284161ab0faeef808e0` documents separately licensed Megascans, Mixamo and audio files. The local scene builds its own surfaces and movement. The pistol, the shotgun, their flash, the wall writing and bullet marks are generated in Three.js and Canvas. Web Audio plays the [sound effects](#sound-effects) after a player gesture. `foley.ts` computes the corridor echo, material impacts and fallback sounds while the recordings load. This version is single-player.
 
-## The four infected (`people/*.glb`)
+## The original four infected (`people/*.glb`)
 
 The patient, the guard, the nurse and the maintenance worker are original characters made for this scene in December 2026. They portray no real person, and their badges and patches carry no words or real insignia.
 
@@ -14,6 +14,14 @@ The patient, the guard, the nurse and the maintenance worker are original charac
 4. **Movement.** `infected.ts` computes every pose in the browser. There is no motion capture and no downloaded animation.
 
 The generated output was used under the terms of the paid Higgsfield plan. The finished files are © 2026 [AIB Inc.](https://www.aib.vote) and are published with this scene under GNU GPL v3, as far as rights exist in generated material.
+
+## The hound, doctor and isolation worker
+
+AIB Inc. designed these three original characters for Zombie Ward in December 2026. OpenAI ImageGen made the turnaround sheets from text descriptions of a large infected shepherd, a physician in a torn lab coat with a stethoscope, and an isolation worker wearing a hooded suit and respirator. Tripo Studio HD v3.5 generated the three meshes and detailed textures from multiple views through the official Tripo 3D MCP.
+
+Blender reduced each body to 22,500 triangles for close views and 4,500 for distant views and reflections. The game files include baked colour and normal maps, quantized geometry and weights for 18 joints. The two staff members use the ward's human gait and ragdoll solver. The hound has a separate skeleton. `hound.ts` computes walking, trotting, galloping and leaping, and tracks the head, body and legs for aiming. `hound-fall.ts` passes the last pose and velocity to the shared ragdoll solver with canine joint limits and contact shapes.
+
+The generated material is subject to the respective service terms. The local adaptation and movement code are © 2026 [AIB Inc.](https://www.aib.vote), GNU GPL v3, to the extent applicable.
 
 ## The hands on the pistol (`people/hand.glb`, `people/left.glb`)
 
@@ -49,6 +57,7 @@ It is a separate recording subject to the service terms. The code license does n
 
 ## Sound effects
 
+- `sounds/pursuit.m4a` contains 19 cues cut and levelled by AIB Inc. from four OpenAI Sound (AudioGen) effects generated from text on 29 December 2026. Eight shoe scuffs, six claw taps, two rattling breaths and three canine vocalisations share one mono file. The generated audio is subject to the service terms, separate from the code license.
 - `sounds/actions.m4a` contains 36 effects generated for this scene with OpenAI Sound (AudioGen) on 27 December 2026 from text prompts. AIB Inc. edited, levelled and packed eight takes of weapon handling, equipment, movement, impacts, attacks and nonverbal reactions. `actions.ts` separates the individual sounds at playback. The file contains no music or reference recordings. The generated audio is subject to the service terms, separate from the code license.
 - `sounds/shot.m4a` is cut from [Freesound 402789](https://freesound.org/s/402789/) by acidsnowflake and `sounds/groan-2.m4a` from [Freesound 196723](https://freesound.org/s/196723/) by PaulMorek, both released under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Checked on 26 December 2026.
 - `sounds/shell.m4a` and `sounds/glass.m4a` were generated for this work with Mirelo SFX 2.0, and `sounds/groan-1.m4a` with Seed Audio 1.5, via Higgsfield on a paid plan in December 2026, from written descriptions only. AIB Inc. cut and levelled them. They are separate recordings subject to the service terms. The code license does not extend to them. They are here to be played inside this work. Do not offer them as standalone files or use them to train AI models.

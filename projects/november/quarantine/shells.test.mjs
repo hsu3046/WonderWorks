@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { firstHit } from './aim.ts';
-import { BACK, BACKHAND, BOX, CLICK, EACH, FORTH, harm, pattern, PELLETS, POCKET, REACH, READY, shells, shove, spill, TUBE } from './shells.ts';
+import { firstHit, takeHit } from './aim.ts';
+import { BACK, BACKHAND, BOX, CLICK, EACH, FORTH, impulse, pattern, PELLETS, POCKET, REACH, READY, shells, shove, spill, TUBE } from './shells.ts';
 
 const dice = (seed) => () => (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296;
 const pass = (gun, seconds, dt = 1 / 60) => {
@@ -134,15 +134,15 @@ const felled = (people, sights, runs = 400) => {
     off = (sights ? 0.6 : 1.8) * (Math.PI / 90);
   let down = 0;
   for (let run = 0; run < runs; run++) {
-    const worth = people.map(() => 0),
+    const targets = people.map((p, i) => [i, { ...p, top: 1.78 }]),
       angle = (rng() - 0.5) * off,
       pitch = -0.05 + (rng() - 0.5) * off;
     for (const [left, up] of pattern(rng, sights)) {
-      const standing = people.map((p, i) => [i, { ...p, top: 1.78 }]).filter(([i, { hp }]) => worth[i] < hp),
+      const standing = targets.filter(([, target]) => target.hp > 0),
         hit = firstHit({ x: 0, z: 0, height: 1.44, angle: angle + left, pitch: pitch + up }, standing, 24);
-      if (hit) worth[hit.id] += harm(Math.hypot(people[hit.id].x, people[hit.id].z), false);
+      if (hit) takeHit(targets[hit.id][1], hit.head);
     }
-    down += worth.filter((sum, i) => sum >= people[i].hp).length;
+    down += targets.filter(([, target]) => !target.hp).length;
   }
   return down / runs;
 };
@@ -150,19 +150,41 @@ test('one shell always stops a single one close by, and along the sights also on
   for (const hp of [2, 3])
     for (const z of [-1.5, -3, -5, -6]) assert.ok(felled([{ x: 0, z, hp }], 0) > 0.98, `hip ${hp} at ${z}`);
   for (const z of [-7, -10]) assert.ok(felled([{ x: 0, z, hp: 3 }], 1) > 0.98, `sights at ${z}`);
-  // The pistol still has the long shots for itself.
-  assert.ok(felled([{ x: 0, z: -14, hp: 2 }], 0) < 0.1);
-  assert.ok(felled([{ x: 0, z: -18, hp: 3 }], 1) < 0.1);
+  // Distance weakens shove, but a pellet still does full damage.
+  assert.ok(impulse(18, false) < impulse(3, false));
+  assert.ok(felled([{ x: 0, z: -18, hp: 3 }], 1) > felled([{ x: 0, z: -18, hp: 3 }], 0));
 });
-test('it brings down more than two of a crowd as close together as they walk, but not all of them', () => {
+test('a shell stops more small than large bodies in the same crowd', () => {
   for (const z of [-3, -4, -5]) {
     const crowd = [[-0.59, 0], [0.59, 0], [-1.18, 1.02], [0, 1.02], [1.18, 1.02]].map(([x, back]) => ({ x, z: z - back, hp: 2 })),
       down = felled(crowd, 0);
-    assert.ok(down > 2.3 && down < 4, `${down} at ${z}`);
+    const large = felled(crowd.map(target => ({ ...target, hp: 3 })), 0);
+    assert.ok(down > large && large > 2.3, `${down} small, ${large} large at ${z}`);
+    assert.ok(large <= Math.floor(PELLETS / 3));
   }
   assert.ok(shove(4) > 0.9 && shove(9) < 1.2);
   assert.equal(pattern(dice(3), 1).length, PELLETS);
 });
 test('those who fall leave shells behind now and then, and seldom for somebody who has plenty', () => {
   assert.ok(spill(0) <= 0.2 && spill(0) > spill(8) && spill(8) > spill(TUBE + POCKET) - 1e-9 && spill(99) > 0);
+});
+
+test('each pellet removes a full point and a single pellet in the head is lethal', () => {
+  for (const sights of [0, 1]) {
+    const pellets = pattern(dice(6), sights);
+    assert.deepEqual(pellets[0], [0, 0]);
+    const head = { x: 0, y: 1.44, z: -20, r: 0.12 };
+    const target = { x: 0, z: -20, top: 1.3, hp: 3, skull: head };
+    const [angle, pitch] = pellets[0];
+    const hit = firstHit({ x: 0, z: 0, height: 1.44, angle, pitch }, [[1, target]], 24);
+    assert.equal(hit.head, true);
+    assert.ok(takeHit(target, hit.head));
+  }
+  for (const hp of [2, 3]) {
+    const zombie = { hp };
+    for (let i = 1; i <= hp; i++) {
+      assert.equal(takeHit(zombie, false), i === hp);
+      assert.equal(zombie.hp, hp - i);
+    }
+  }
 });

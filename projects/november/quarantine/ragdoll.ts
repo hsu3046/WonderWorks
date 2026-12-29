@@ -6,7 +6,7 @@
 import { Quaternion, Vector3 } from 'three';
 
 type Triple = readonly [x: number, y: number, z: number];
-interface Joint {
+export interface Joint {
   bone: string;
   /** The part it hangs on. */
   on: number;
@@ -17,6 +17,7 @@ interface Joint {
   /** Newton metres a radian with which living muscles keep a pose, and how much longer than a leg they do. */
   hold: number;
   lasts: number;
+  side?: number;
 }
 const joint = (bone: string, on: number, mass: number, middle: Triple, range: Triple, hold: number, lasts: number): Joint =>
   ({ bone, on, mass, middle, range, hold, lasts });
@@ -80,11 +81,11 @@ interface Shape {
 export type Build = Shape[];
 
 /** Weigh and measure the parts. `skin` lists the points of the surface that move with each of them, seen from its joint. */
-export function measure(anchors: Vector3[], skin: Vector3[][]): Build {
+export function measure(anchors: Vector3[], skin: Vector3[][], bones = joints): Build {
   const ways: Vector3[] = [];
   for (const x of [-1, 0, 1]) for (const y of [-1, 0, 1]) for (const z of [-1, 0, 1])
     if ([1, 3].includes(Math.abs(x) + Math.abs(y) + Math.abs(z))) ways.push(new Vector3(x, y, z).normalize());
-  return joints.map(({ mass }, i) => {
+  return bones.map(({ mass }, i) => {
     const low = new Vector3(Infinity, Infinity, Infinity),
       high = low.clone().negate();
     for (const p of skin[i]!) {
@@ -196,6 +197,15 @@ function touch(part: Part, r: Vector3, way: Vector3, depth: number) {
 const strangers: [number, number][] = [[6, 11], [7, 12], [8, 13], [7, 13], [8, 12], [7, 11], [6, 12],
   ...[5, 10].flatMap((arm) => [0, 1, 2, 6, 11].map((other): [number, number] => [arm, other])), [5, 10]];
 
+export interface Anatomy {
+  joints: Joint[];
+  strangers: [number, number][];
+  head: number;
+  chest: number;
+  heavy: number[];
+}
+const human: Anatomy = { joints, strangers, head: 3, chest: 2, heavy: [0, 1, 2, 3, 6, 11] };
+
 /**
  * Let a body fall. `turns` holds how each part is turned against the one before it, and `hips`
  * where the joint of the first one is, all seen by the body itself.
@@ -212,7 +222,9 @@ export function ragdoll(
   /** From -1 to 1: which leg gives way first, the right or the left. */
   uneven: number,
   blocks: Block[] = [],
+  anatomy: Anatomy = human,
 ) {
+  const { joints, strangers, head, chest } = anatomy;
   const starts = turns.map((q) => q.clone());
   const middles = joints.map(({ middle: [x, y, z] }, i) => exp(a1.set(x, y * mirrored(i), z * mirrored(i)), new Quaternion()));
   const parts: Part[] = [];
@@ -226,15 +238,15 @@ export function ragdoll(
   });
   // The bullet hits the nearest part.
   {
-    let hit = parts[3]!;
+    let hit = parts[head]!;
     if (!shot.head) for (const part of parts) if (part !== hit && part.x.distanceTo(shot.at) < hit.x.distanceTo(shot.at)) hit = part;
-    if (!shot.head && hit === parts[3]) hit = parts[2]!;
+    if (!shot.head && hit === parts[head]) hit = parts[chest]!;
     r1.copy(shot.at).sub(hit.x).clampLength(0, hit.reach * 0.7);
     hit.v.addScaledVector(shot.way, hit.light);
     hit.w.add(yieldTo(hit, a1.crossVectors(r1, shot.way)));
   }
   // The trunk and the thighs are heard when they hit the floor.
-  const heavy = [0, 1, 2, 3, 6, 11].map((i) => parts[i]!);
+  const heavy = anatomy.heavy.map((i) => parts[i]!);
   let age = 0,
     owed = 0,
     quiet = 0,
@@ -254,7 +266,8 @@ export function ragdoll(
       const b = parts[i]!,
         a = parts[joints[i]!.on]!,
         { range, hold, lasts } = joints[i]!,
-        last = i > 5 && i !== 9 && i !== 10 ? 1 - 0.7 * uneven * mirrored(i) : 1;
+        side = joints[i]!.side ?? (i > 5 && i !== 9 && i !== 10 ? mirrored(i) : 0),
+        last = 1 - 0.7 * uneven * side;
       // Muscles pull back to the last pose of the living, weaker with every moment.
       const strength = hold * Math.exp(-age / (fade * lasts * last)) + 0.35;
       q1.copy(a.q).conjugate().multiply(b.q);
