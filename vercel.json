@@ -6,8 +6,11 @@
   "outputDirectory": "projects/gallery/dist",
   "functions": {"api/crawl.mjs": {"maxDuration": 40}},
   "redirects": [
+    {"source":"/make/","destination":"/guides/","permanent":true},
     {"source":"/make/:path*","destination":"/guides/:path*","permanent":true},
+    {"source":"/ko/make/","destination":"/ko/guides/","permanent":true},
     {"source":"/ko/make/:path*","destination":"/ko/guides/:path*","permanent":true},
+    {"source":"/ja/make/","destination":"/ja/guides/","permanent":true},
     {"source":"/ja/make/:path*","destination":"/ja/guides/:path*","permanent":true}
   ],
   "headers": [

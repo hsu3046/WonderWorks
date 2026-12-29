@@ -247,8 +247,15 @@ assert.doesNotMatch(skill,/one self-contained index.html/);
 assert.equal(skillsZip,'https://github.com/hsu3046/wonderworks-skills/archive/refs/heads/main.zip');
 assert.ok(llms.includes(skillsRepo));
 const prompts=new Set();
+// Vercel's strict :path* matches /make and its files but misses the bare /make/ directory.
+const {redirects}=JSON.parse(await readFile(new URL('../vercel.json',import.meta.url),'utf8'));
 for(const language of languages){
  const folder=guidesPath(language),learn=await artifact('.'+folder+'index.html');
+ for(const suffix of ['',':path*']){
+  const source=homePath(language)+'make/'+suffix;
+  const redirect=redirects.find(rule=>rule.source===source);
+  assert.ok(redirect?.permanent&&redirect.destination===folder+suffix,'Missing permanent guide redirect for '+source);
+ }
  assert.ok(learn.includes(`href="${skillsZip}" download`),folder);
  assert.doesNotMatch(learn,/wonderworks-motion\/SKILL\.md/);
  const index=checkMetadata(learn,url(folder),'/media/og-wonderworks-v3.jpg').get('CollectionPage').mainEntity;
