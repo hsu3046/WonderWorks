@@ -19,6 +19,8 @@ export interface Target {
   /** The height of the top of the head. */
   top: number;
   skull?: Skull;
+  /** A hound presents a long flank and lifts its chest and front legs when biting. */
+  canine?: readonly Skull[];
 }
 /** How far ahead of the eye a target is, how far to the side of the line of sight, and how high that line is there. */
 function along(sight: Sight, target: Target): [ahead: number, aside: number, height: number] {
@@ -40,6 +42,22 @@ function through(sight: Sight, { x, y, z, r }: Skull): boolean {
     way = level * (-Math.sin(sight.angle) * dx - Math.cos(sight.angle) * dz) + Math.sin(sight.pitch) * dy;
   return way > 0 && dx * dx + dy * dy + dz * dz - way * way < r ** 2;
 }
+/** A side-on hound presents a much wider target. Check the chest and haunches
+ * separately so a shot above the spine or underneath the belly can pass by. */
+function dogHit(sight: Sight, target: Target, reach: number) {
+  let hit: { ahead: number; head: boolean } | undefined;
+  function check(part: Skull, head: boolean) {
+    const ahead = -Math.sin(sight.angle) * (part.x - sight.x) - Math.cos(sight.angle) * (part.z - sight.z);
+    if (ahead > 0 && ahead < reach && through(sight, part)) {
+      hit = { ahead, head };
+      reach = ahead;
+    }
+  }
+  if (target.skull) check(target.skull, true);
+  for (const part of target.canine!) check(part, false);
+  return hit;
+}
+
 /** The nearest target that a shot meets within `reach` metres, and whether it meets the head. */
 export function firstHit<Id>(
   sight: Sight,
@@ -48,6 +66,14 @@ export function firstHit<Id>(
 ): { id: Id; head: boolean } | undefined {
   let best: { id: Id; head: boolean } | undefined;
   for (const [id, target] of targets) {
+    if (target.canine !== undefined) {
+      const hit = dogHit(sight, target, reach);
+      if (hit) {
+        best = { id, head: hit.head };
+        reach = hit.ahead;
+      }
+      continue;
+    }
     const [ahead, aside, height] = along(sight, target);
     if (ahead <= 0 || ahead >= reach) continue;
     // A bowed head reaches out of the upright space that stands for the body.
@@ -65,6 +91,10 @@ export function cover(sight: Sight, targets: Iterable<Target>, reach = 24): numb
   let most = 0;
   for (const target of targets) {
     const [ahead, aside, height] = along(sight, target);
+    if (target.canine !== undefined) {
+      if (dogHit(sight, target, reach)) most = 1;
+      continue;
+    }
     if (ahead > 0.4 && ahead < reach && height > 0 && height < target.top) most = Math.max(most, 1 - aside / 0.36);
   }
   return most;

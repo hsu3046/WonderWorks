@@ -288,9 +288,9 @@ export function mixingDesk(ctx: BaseAudioContext, takes: ReturnType<typeof foley
       return;
     }
     duckMusic(at, 0.36, 0.36);
-    if (!buffers.hurt.length) return;
-    if (!dog) play(pick('attack'), { bus: injury, at, level: 0.52 * some(0.1), wet: 0.12, pan: side * 0.8, speed: some(0.055) });
-    play(pick('hurt'), { bus: injury, at: at + 0.085, level: 1.08 * some(0.08), wet: 0.05, speed: some(0.03) });
+    const attack = dog ? 'snarl' : 'attack';
+    if (buffers[attack].length) play(pick(attack), { bus: injury, at, level: 0.52 * some(0.1), wet: 0.12, pan: side * 0.8, speed: some(0.055) });
+    if (buffers.hurt.length) play(pick('hurt'), { bus: injury, at: at + 0.085, level: 1.08 * some(0.08), wet: 0.05, speed: some(0.03) });
   }
   /** What the hands do, close to the ear, or a magazine that lands `away` metres off. */
   function handle(kind: Handled, at: number, away = 0) {

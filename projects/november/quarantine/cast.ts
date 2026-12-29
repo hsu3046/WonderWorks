@@ -6,9 +6,12 @@ import guardUrl from './people/guard.glb?url';
 import nurseUrl from './people/nurse.glb?url';
 import patientUrl from './people/patient.glb?url';
 import workerUrl from './people/worker.glb?url';
-import { detail } from './wardrobe.ts';
+import doctorUrl from './people/doctor.glb?url';
+import hazmatUrl from './people/hazmat.glb?url';
+import houndUrl from './people/hound.glb?url';
+import { detail, HAZMAT, DOCTOR, HOUND } from './wardrobe.ts';
 
-// The four people of the ward. One file holds a close and a distant body, their
+// One file holds a close and a distant body, their
 // pictures and the joints. A row of a data texture poses each figure on the GPU,
 // so any number of people sharing a body still cost one draw call.
 type Joint = [x: number, y: number, z: number];
@@ -67,7 +70,7 @@ function unpack(source: T.BufferGeometry, { scale, bones }: Rig) {
 export async function loadCast(anisotropy: number): Promise<Person[]> {
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   return Promise.all(
-    [patientUrl, guardUrl, nurseUrl, workerUrl].map(async (url) => {
+    [patientUrl, guardUrl, nurseUrl, workerUrl, doctorUrl, hazmatUrl, houndUrl].map(async (url) => {
       const { scene } = await loader.loadAsync(url).catch((cause: unknown) => {
         throw new Error('The people of the ward could not be loaded. Please try again.', { cause });
       });
@@ -91,12 +94,14 @@ export function dress(
   rows: { value: T.DataTexture },
   rig: Rig,
   close: boolean,
+  kind: number,
 ) {
   const eyes = { value: new T.Vector4(...rig.eyes[0], ...rig.eyes[1]) };
   material.customProgramCacheKey = () => (close ? 'infected-near' : 'infected-far');
   material.onBeforeCompile = (shader) => {
     shader.uniforms.boneRows = rows;
     shader.uniforms.eyes = eyes;
+    shader.uniforms.kind = { value: kind };
     shader.vertexShader = shader.vertexShader
       .replace(
         '#include <common>',
@@ -140,6 +145,7 @@ export function dress(
         '#include <common>',
         `#include <common>
         uniform vec4 eyes;
+        uniform int kind;
         varying vec3 restPoint, soil;
         flat varying vec4 dye;
         flat varying vec2 gaze;
@@ -165,6 +171,21 @@ export function dress(
         vec3 clothColor = mix(skin, fabric, coverage);
         float aa = clamp(.52 * fwidth(restPoint.y), .001, .032);
         float worn = (1. - .42 * dirt) * (.54 + .46 * smoothstep(.005, .13, lightness));
+        if (kind == 2) {
+          // A bound neckline and welt pocket on the scrub top.
+          float front = smoothstep(.03, .066, restPoint.z) * (1. - sleeve) * soil.y;
+          float v = strip(restPoint.y - 1.366 - 1.19 * abs(restPoint.x), .008, aa)
+                  * (1. - smoothstep(.076, .103, abs(restPoint.x)));
+          vec2 welt = restPoint.xy - vec2(-.086, 1.258);
+          float seam = strip(welt.y, .003, aa) * strip(welt.x, .043, aa);
+          float pen = strip(welt.x + .023, .005, aa) * strip(welt.y - .015, .019, aa);
+          clothColor = mix(clothColor, vec3(.023, .07, .12) * worn, pen * front);
+          clothColor = mix(clothColor, vec3(.78, .84, .82) * worn, front * max(v, .48 * seam) * .74);
+        } else if (kind == 3) {
+          // Dark work trousers and a washed canvas overshirt.
+          float pants = (1. - sleeve) * (1. - smoothstep(.892, .927, restPoint.y));
+          clothColor = mix(clothColor, fabric * vec3(.46,.51,.58), pants * coverage);
+        }
         if (dye.w == ${detail.badge}.) {
           // Clipped staff pass with a coloured header, a small portrait and a worn metal clip.
           vec2 card = mat2(.998, -.067, .067, .998) * (restPoint.xy - vec2(.084, 1.3));
@@ -191,17 +212,22 @@ export function dress(
           vec3 ribbon = wrist ? vec3(.78, .74, .62) : vec3(.62, .083, .034);
           vec3 edge = wrist ? vec3(.045, .21, .24) : vec3(.87, .73, .49);
           clothColor = mix(clothColor, mix(ribbon, edge, strip(y, .008, aa)) * worn, band);
-        } else if (dye.w == ${detail.tape}.) {
-          // Faded reflective workwear on both upper arms and below the knees.
-          float arm = restPoint.y - .46 * abs(restPoint.x) - 1.155;
-          float tape = max(sleeve * strip(arm, .032, aa), strip(abs(restPoint.y - .365) - .043, .018, aa));
-          clothColor = mix(clothColor, vec3(.77, .76, .57) * worn, tape * soil.y);
+        }
+        // Keep the baked shading of the new textures and the dark rubber
+        // of the respirator, cuffs and boots. Dye only yellow protective fabric.
+        if (kind == ${HAZMAT}) {
+          float yellow = smoothstep(.13, .54, (min(diffuseColor.r, diffuseColor.g) - diffuseColor.b) / max(.04, lightness));
+          clothColor = mix(diffuseColor.rgb, lightness * dye.rgb, yellow);
+        } else if (kind == ${DOCTOR}) {
+          clothColor = diffuseColor.rgb * mix(vec3(.91, .97, 1.04), dye.rgb, coverage);
+        } else if (kind == ${HOUND}) {
+          clothColor = diffuseColor.rgb * mix(dye.rgb, vec3(1.), smoothstep(.23, .58, lightness));
         }
         diffuseColor.rgb = clothColor * mix(vec3(1.), vec3(.42, .34, .26), dirt * (.3 + .6 * soil.y));
         float wetEye = 0.;
         ${
           close
-            ? `if (restPoint.z > .05 && restPoint.y > 1.6) {
+            ? `if (kind < ${HAZMAT} && restPoint.z > .05 && restPoint.y > 1.6) {
           vec2 centre = restPoint.x < (eyes.x + eyes.z) * .5 ? eyes.xy : eyes.zw;
           float inside = 1. - smoothstep(.75, 1., length((restPoint.xy - centre) / vec2(.0165, .0105)));
           // Lids and lashes are dark; only the pale ball carries the clouded iris.

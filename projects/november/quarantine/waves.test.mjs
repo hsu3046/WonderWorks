@@ -4,7 +4,7 @@ import test from 'node:test';
 import { assault, plan } from './waves.ts';
 import { CLOSE, END, keepInside, ROOM, visible, ways } from './ward.ts';
 import { pursue, separateCrowd, turns } from './crowd.ts';
-import { wardrobe } from './wardrobe.ts';
+import { wardrobe, HOUND, DOCTOR } from './wardrobe.ts';
 
 const changed = (wave, usual) => ['count', 'speed', 'hits', 'entries'].filter((key) => wave[key] !== usual[key]);
 
@@ -128,13 +128,42 @@ test('the first wave comes into sight together and closes in from across the cor
   }
 });
 
-test('all four faces rotate through five outfits each and stay distinct within a rush', () => {
-  const cast = wardrobe(dice(27)), seen = Array.from({ length: 4 }, () => new Set());
+test('all seven silhouettes rotate through five outfits each and stay distinct within a rush', () => {
+  const cast = wardrobe(dice(27)), seen = Array.from({ length: 7 }, () => new Set());
   for (let wave = 1; wave <= 5; wave++) {
     cast.lineUp();
-    const group = Array.from({ length: 4 }, () => cast.next());
-    assert.equal(new Set(group.map((p) => p.kind)).size, 4);
+    const group = Array.from({ length: 7 }, () => cast.next());
+    assert.equal(new Set(group.map((p) => p.kind)).size, 7);
+    assert.ok(group.slice(0, 4).some(p => p.kind === HOUND));
+    assert.ok(group.slice(0, 4).some(p => p.kind === DOCTOR || p.kind === 2));
     for (const { kind, outfit } of group) seen[kind].add(outfit.slice(0, 3).join());
   }
   for (const colours of seen) assert.equal(colours.size, 5);
+});
+
+test('the hound plants opposite pairs by distance and lands only once when killed', async () => {
+  const { hound } = await import('./hound.ts');
+  const { Vector3 } = await import('three');
+  for (const fps of [24, 60, 120]) {
+    let joints, hits = 0, thuds = 0;
+    const dog = hound(5, { x: 0, z: -6, speed: 1, lane: 0 }, (pose) => { joints = pose; }, () => {});
+    for (let i = 0; i < fps * 4; i++) {
+      dog.model.position.z += 1 / fps;
+      if (dog.pose(1 / fps, 1, 4)) hits++;
+      assert.equal(joints.length, 18);
+      assert.ok(joints.every(j => j.matrixWorld.elements.every(Number.isFinite)));
+      for (const [fore, hind] of [[6, 15], [9, 12]]) {
+        assert.equal(joints[fore].position.y, joints[hind].position.y);
+        assert.ok(joints[fore].position.y >= 0.054);
+      }
+    }
+    assert.ok(hits === 8 || hits === 9);
+    for (let i = 0; i < fps * 2; i++) assert.equal(dog.pose(1 / fps, 1, 0.85), false);
+    const before = dog.skull();
+    dog.drop(new Vector3(), new Vector3(0, 0, -1), false);
+    for (let i = 0; i < fps; i++) if (dog.fall(1 / fps).thud) thuds++;
+    assert.equal(thuds, 1);
+    assert.ok(before.y > 0.9 && dog.skull().y < 0.42 && dog.skull().y > 0.1);
+    assert.ok(dog.fall(0).still);
+  }
 });

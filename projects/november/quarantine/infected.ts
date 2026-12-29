@@ -6,10 +6,11 @@ import { boneCount, dress, rowTexels, type Person } from './cast';
 import { measure, partNames, ragdoll, type Ball, type Block, type Ragdoll, type Wall } from './ragdoll';
 import { blocks as furniture } from './furniture.ts';
 import { BACK, END, HALL, solid, WINDOW_SIDE } from './ward.ts';
-import { wardrobe } from './wardrobe.ts';
+import { hound, houndBind } from './hound';
+import { HOUND, wardrobe } from './wardrobe.ts';
 import type { Arrival } from './waves.ts';
 
-// People in the order of the cast: patient, guard, nurse, worker. They share the
+// People in the order of the cast: patient, guard, nurse, worker, doctor and hazmat worker. They share the
 // tempo of the wave and differ in how they carry themselves through each step.
 interface Bearing {
   stature: number;
@@ -64,6 +65,12 @@ const bearings: Bearing[] = [
   },
 ];
 const sides = ['L', 'R'] as const;
+// A stooped physician drags a foot. The bulky suit rocks from side to side.
+bearings.push(
+  { ...bearings[0]!, stature: 1.038, bow: 0.185, hang: -0.12, limp: 0.66, tilt: 1.35, lead: 0.62, trail: -0.15, gap: 0.055 },
+  { ...bearings[1]!, stature: 1.04, build: 1.065, bow: 0.046, roll: 1.75, gap: 0.14, lead: 0.36, trail: 0.23, lift: 0.06 },
+);
+
 const down = new T.Vector3(0, -1, 0),
   vertical = new T.Vector3(0, 1, 0),
   sideways = new T.Vector3(1, 0, 0),
@@ -131,7 +138,8 @@ interface Figure {
 }
 
 export function infectedCrowd(scene: T.Scene, view: T.PerspectiveCamera, cast: Person[]) {
-  const frames = cast.map(skeleton),
+  const frames = cast.map((person, kind) => kind === HOUND ? undefined : skeleton(person)),
+    dogBind = houndBind(cast[HOUND]!.rig),
     outfits = wardrobe(Math.random);
   let capacity = 32,
     rows = new Float32Array(rowTexels * 4 * capacity),
@@ -145,10 +153,10 @@ export function infectedCrowd(scene: T.Scene, view: T.PerspectiveCamera, cast: P
   };
   const bones = { value: table() };
   // One mesh for each body and distance. The list of slots says whom to draw.
-  const batches = cast.map((person) => {
+  const batches = cast.map((person, kind) => {
     const make = (close: boolean) => {
       const { material, geometry: source } = close ? person.near : person.far;
-      dress(material, bones, person.rig, close);
+      dress(material, bones, person.rig, close, kind);
       const mesh = new T.Mesh<T.InstancedBufferGeometry, T.Material>(
         new T.InstancedBufferGeometry(),
         material,
@@ -221,11 +229,43 @@ export function infectedCrowd(scene: T.Scene, view: T.PerspectiveCamera, cast: P
   const posed = new T.Matrix4(),
     spot = new T.Vector3(),
     swivel = new T.Quaternion();
+  function writePose(slot: number, nodes: T.Object3D[], wear: readonly number[], seed: number, trim: number,
+    inverse: T.Matrix4[], raise = 0) {
+    let out = slot * rowTexels * 4;
+    bones.value.addUpdateRange(out, rowTexels * 4);
+    bones.value.needsUpdate = true;
+    for (let i = 0; i < boneCount; i++) {
+      const world = nodes[i]!.matrixWorld;
+      const e = posed.multiplyMatrices(world, inverse[i]!).elements;
+      for (let row = 0; row < 3; row++) {
+        rows[out++] = e[row]!;
+        rows[out++] = e[row + 4]!;
+        rows[out++] = e[row + 8]!;
+        rows[out++] = e[row + 12]! + (row === 1 ? raise : 0);
+      }
+    }
+    rows.set(wear, out);
+    rows[out + 6] = seed;
+    rows[out + 7] = trim;
+  }
   function create(id: number, { x, z, speed, lane }: Arrival) {
-    const { kind, outfit } = outfits.next(),
-      way = bearings[kind]!,
+    const { kind, outfit } = outfits.next();
+    const figure: Figure = { kind, slot: claim(), close: false, x, z, yaw: 0, settle: 0 };
+    figures.add(figure);
+    if (kind === HOUND) {
+      return hound(id, { x, z, speed, lane }, (joints, settle) => {
+        const root = joints[0]!.matrixWorld.elements;
+        figure.x = root[12]!;
+        figure.z = root[14]!;
+        figure.yaw = Math.atan2(root[8]!, root[10]!);
+        figure.settle = settle;
+        writePose(figure.slot, joints, outfit, id * 0.47, 0, dogBind);
+      }, () => release(figure));
+    }
+    const way = bearings[kind]!,
       frame = frames[kind]!,
-      { bones: names, parent } = cast[kind]!.rig;
+      rig = cast[kind]!.rig,
+      { bones: names, parent } = rig;
     const lean = Math.sin(id * 43.7),
       tempo = 1 + 0.12 * Math.sin(id * 5.1),
       chance = (n: number) => T.MathUtils.euclideanModulo(Math.sin(id * 12.9898 + n * 78.233) * 43758.5453, 1);
@@ -263,14 +303,12 @@ export function infectedCrowd(scene: T.Scene, view: T.PerspectiveCamera, cast: P
         foot: node('foot' + letter),
       };
     });
-    const figure: Figure = { kind, slot: claim(), close: false, x, z, yaw: 0, settle: 0 };
-    figures.add(figure);
     const [red, green, blue, trim] = outfit,
       worn = 0.84 + 0.32 * chance(3),
       wear = [red * worn, green * worn, blue * worn, 0.72 + 0.5 * chance(5)];
     const seed = chance(6);
     // The middle of the head, seen from the joint below it.
-    const { head: joint, tail: crown } = cast[kind]!.rig,
+    const { head: joint, tail: crown } = rig,
       middle = point(crown.head!).sub(point(joint.head!)).multiplyScalar(0.42);
     let lift = 0,
       reaction = 0,
@@ -423,21 +461,7 @@ export function infectedCrowd(scene: T.Scene, view: T.PerspectiveCamera, cast: P
     }
     /** Hand the bones to the GPU, all of them `raise` metres higher than their nodes. */
     function write(raise: number) {
-      let out = figure.slot * rowTexels * 4;
-      bones.value.addUpdateRange(out, rowTexels * 4);
-      bones.value.needsUpdate = true;
-      for (let i = 0; i < boneCount; i++) {
-        const e = posed.multiplyMatrices(nodes[i]!.matrixWorld, frame.inverse[i]!).elements;
-        for (let row = 0; row < 3; row++) {
-          rows[out++] = e[row]!;
-          rows[out++] = e[row + 4]!;
-          rows[out++] = e[row + 8]!;
-          rows[out++] = e[row + 12]! + (row === 1 ? raise : 0);
-        }
-      }
-      rows.set(wear, out);
-      rows[out + 6] = seed;
-      rows[out + 7] = trim;
+      writePose(figure.slot, nodes, wear, seed, trim, frame.inverse, raise);
     }
     /** Where the eyes look, sideways and up. */
     function look(x: number, y: number) {
@@ -544,10 +568,10 @@ export function infectedCrowd(scene: T.Scene, view: T.PerspectiveCamera, cast: P
       flinch: () => {
         reaction = 1;
       },
-      /** Which of the four people this is. */
+      /** Which outfit rack to use. */
       kind,
-      dog: false,
-      impact: (out: T.Vector3) => chest.localToWorld(out.set(0, 1.3 - cast[kind]!.rig.head.chest![1], 0.15)),
+      dog: false as const,
+      impact: (out: T.Vector3) => chest.localToWorld(out.set(0, 1.3 - rig.head.chest![1], 0.15)),
       /** Where the head is drawn. */
       skull: (): Skull => {
         const { x, y, z } = head.localToWorld(spot.copy(middle));
@@ -592,7 +616,7 @@ export function infectedCrowd(scene: T.Scene, view: T.PerspectiveCamera, cast: P
         placed.compose(
           seat.set(f.x, 0.019, f.z),
           turn.setFromAxisAngle(vertical, f.yaw),
-          size.set(1, 1, 1 + f.settle * 1.24),
+          size.set(1, 1, f.kind === HOUND ? 1.95 : 1 + f.settle * 1.24),
         );
         shadows.setMatrixAt(marks++, placed);
       }

@@ -312,8 +312,8 @@ run(async () => {
     obstacles.push(self);
     separateCrowd(footprints, obstacles, first);
   }
-  /** The nurse has the lightest voice and the guard the deepest. */
-  const voices = [1, 0.9, 1.24, 0.96],
+  /** From the patient to the hound, in wardrobe order. */
+  const voices = [1, 0.9, 1.24, 0.96, 1.08, 0.81, 0.92],
     groans = new Map<number, Groan>();
   let speak = chorus();
   const walkers: Walker[] = [];
@@ -395,8 +395,13 @@ run(async () => {
     wait = 0,
     running = false;
   function* targets(): Generator<[number, Target]> {
-    for (const [id, { model, skull }] of enemies)
-      yield [id, { x: model.position.x, z: model.position.z, top: 1.78 * model.scale.y, skull: skull() }];
+    for (const [id, enemy] of enemies) {
+      const { model } = enemy, { x, z } = model.position;
+      yield [id, {
+        x, z, top: enemy.dog ? 1.18 : 1.78 * model.scale.y, skull: enemy.skull(),
+        canine: enemy.dog ? enemy.targets() : undefined,
+      }];
+    }
   }
   function* figures(): Generator<Target> {
     for (const [, target] of targets()) if (visible(self, target)) yield target;

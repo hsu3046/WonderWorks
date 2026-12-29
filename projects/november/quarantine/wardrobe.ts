@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 // Each outfit is a tint of the original fabric in linear light. The two dark uniforms
 // need more light than the patient's gown and the nurse's scrubs.
-export const detail = { plain: 0, badge: 1, band: 2, tape: 3, wrist: 4 } as const;
+export const detail = { plain: 0, badge: 1, band: 2, wrist: 3 } as const;
 type Outfit = readonly [red: number, green: number, blue: number, trim: typeof detail[keyof typeof detail]];
+export const DOCTOR = 4, HAZMAT = 5, HOUND = 6;
 const outfits: readonly Outfit[][] = [
   // Patient: unbleached cotton, powder blue, faded rose, mint and ochre.
   [
@@ -14,19 +15,32 @@ const outfits: readonly Outfit[][] = [
     [0.82, 1.22, 2.42, detail.badge], [3.8, 2.9, 1.68, detail.band],
     [3.22, 0.63, 0.68, detail.badge], [1.62, 2.36, 1.16, detail.plain], [1.5, 2.18, 2.85, detail.band],
   ],
-  // Nurse: theatre green, periwinkle, plum, chalk and lake blue.
+  // Nurse: theatre green, periwinkle, lavender, chalk and lake blue.
   [
-    [0.45, 1.15, 0.93, detail.badge], [0.59, 0.76, 1.82, detail.plain],
-    [1.22, 0.44, 0.96, detail.badge], [1.65, 1.65, 1.64, detail.band], [0.22, 0.84, 1.46, detail.badge],
+    [0.41, 1.19, 1.05, detail.badge], [0.69, 0.97, 1.95, detail.badge],
+    [1.26, 0.78, 1.35, detail.badge], [1.78, 1.78, 1.7, detail.badge], [0.25, 0.97, 1.66, detail.badge],
   ],
-  // Maintenance: rust, denim, safety yellow, pine and canvas.
+  // Maintenance: washed twill, denim, khaki, pine and graphite.
   [
-    [3.25, 0.78, 0.28, detail.tape], [0.53, 1.23, 2.24, detail.badge],
-    [3.5, 2.02, 0.37, detail.tape], [0.52, 1.48, 1.19, detail.tape], [1.49, 1.08, 0.7, detail.plain],
+    [1.63, 1.08, 0.73, detail.plain], [0.64, 1.04, 1.56, detail.plain],
+    [1.57, 1.36, 0.9, detail.badge], [0.66, 1.19, 1.08, detail.plain], [0.81, 0.87, 0.96, detail.badge],
+  ],
+  // Pale cotton coats, then the isolation suits and dog coats.
+  [
+    [1.05, 1, 0.9, detail.plain], [0.81, 0.95, 1.12, detail.plain], [0.79, 1, 0.97, detail.plain],
+    [1.08, 0.89, 0.85, detail.plain], [0.86, 0.88, 0.94, detail.plain],
+  ],
+  [
+    [1.32, 0.82, 0.09, detail.plain], [1.56, 0.46, 0.08, detail.plain], [0.53, 1.12, 0.83, detail.plain],
+    [1.26, 1.26, 1.18, detail.plain], [0.3, 0.78, 1.27, detail.plain],
+  ],
+  [
+    [1.35, 0.74, 0.39, detail.plain], [0.46, 0.55, 0.59, detail.plain], [1.65, 1.49, 1.15, detail.plain],
+    [0.78, 0.45, 0.29, detail.plain], [0.92, 1.05, 1.13, detail.plain],
   ],
 ];
 
-/** Each group of up to four gets different faces. A returning face wears its next outfit, even on restart. */
+/** Each group of seven gets different silhouettes. A returning face wears its next outfit, even on restart. */
 export function wardrobe(rng: () => number) {
   function shuffle<T>(items: readonly T[]) {
     const result = [...items];
@@ -41,6 +55,13 @@ export function wardrobe(rng: () => number) {
   return {
     lineUp() {
       order = shuffle(order);
+      // Even the four-member opening wave includes a dog and a nurse or doctor.
+      // Keep the dog in the opening pair, but vary which way it comes in.
+      const dog = Math.floor(rng() * 2);
+      for (const [kind, slot] of [[HOUND, dog], [rng() < 0.5 ? DOCTOR : 2, 2 + Math.floor(rng() * 2)]] as const) {
+        const index = order.indexOf(kind);
+        [order[slot], order[index]] = [kind, order[slot]!];
+      }
     },
     next() {
       const kind = order.shift()!, rack = racks[kind]!, outfit = rack.shift()!;

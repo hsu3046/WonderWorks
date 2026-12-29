@@ -70,3 +70,34 @@ test('the sights bring everything nearer by the same factor in the whole picture
   assert.ok(Math.abs(size(field(1)) / size(FIELD) - ZOOM) < 1e-9);
   for (let raised = 0.1; raised <= 1; raised += 0.1) assert.ok(field(raised) < field(raised - 0.1), 'without a jump back');
 });
+
+test('a hound can be hit in the flank or head without an invisible human torso above it', () => {
+  const dog = { ...at(0, -4, 0.97), canine: [
+    { x: 0.24, y: 0.69, z: -4, r: 0.25 }, { x: -0.08, y: 0.69, z: -4, r: 0.205 },
+    { x: -0.41, y: 0.69, z: -4, r: 0.21 },
+  ], skull: { x: 0.48, y: 0.91, z: -4, r: 0.18 } };
+  const shot = (x, y, reach = 10) => firstHit({
+    ...eye, angle: Math.atan2(-x, 4), pitch: Math.atan2(y - eye.height, Math.hypot(x, 4)),
+  }, [[2, dog]], reach);
+  assert.equal(shot(0, 1.4), undefined);
+  assert.equal(shot(0, 0.65, 3), undefined);
+  assert.equal(shot(0.48, 0.91)?.head, true);
+  assert.equal(shot(-0.43, 0.7)?.head, false);
+  assert.equal(shot(0, 0.65)?.head, false);
+  assert.equal(shot(0, 0.05), undefined);
+});
+
+test('a biting hound raises its hit area into view and keeps a clear head shot', async () => {
+  const { hound } = await import('./hound.ts');
+  const dog = hound(7, { x: 0, z: -0.85, speed: 1.1, lane: 0 }, () => {}, () => {});
+  dog.pose(Math.PI / 13.6, 0, 0.85);
+  const skull = dog.skull(), canine = dog.targets();
+  const target = { ...at(0, -0.85, 1.18), skull, canine };
+  assert.ok(skull.y > 1.28 && canine[0].y > 0.95);
+  for (const point of [skull, canine[0]]) {
+    const sight = { ...eye, angle: Math.atan2(-point.x, -point.z),
+      pitch: Math.atan2(point.y - eye.height, Math.hypot(point.x, point.z)) };
+    assert.equal(cover(sight, [target]), 1);
+    assert.equal(firstHit(sight, [[1, target]], 2)?.head, point === skull);
+  }
+});
