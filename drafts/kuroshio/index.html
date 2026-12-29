@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#01070e">
+  <meta name="color-scheme" content="dark">
+  <title>黒潮の海 · Kuroshio — Okinawa Churaumi Aquarium</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./src/style.css">
+</head>
+<body>
+  <main id="scene" aria-label="오키나와 추라우미 수족관의 대수조를 바라보는 관람석">
+    <div id="arrival" role="status"><span>수조를 준비하고 있습니다</span></div>
+  </main>
+  <aside id="hud" hidden aria-label="관람 조작">
+    <h1><span lang="ja">黒潮の海</span><small lang="en">Okinawa Churaumi Aquarium</small></h1>
+    <div class="tools">
+      <button id="sound" aria-label="배경음악과 물거품 소리" title="배경음악과 물거품 소리 (M)" aria-pressed="false">
+        <svg aria-hidden="true"><use href="./controls.svg#speaker-slash"/><use href="./controls.svg#speaker-high"/></svg>
+      </button>
+      <button id="photo" aria-label="사진 저장" title="사진 저장 (P)"><svg aria-hidden="true"><use href="./controls.svg#camera"/></svg></button>
+      <button id="wide" aria-label="전체 화면" title="전체 화면" aria-pressed="false" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/>
+          <path d="M9 4v5H4m16 0h-5V4M4 15h5v5m6 0v-5h5"/>
+        </svg>
+      </button>
+      <button id="settings-toggle" aria-label="관람 설정" title="관람 설정 (?)" aria-haspopup="dialog" aria-controls="ww-guide">
+        <svg aria-hidden="true"><use href="./controls.svg#gear-six"/></svg>
+      </button>
+    </div>
+  </aside>
+  <dialog id="ww-guide" aria-labelledby="guide-title">
+    <section>
+      <header>
+        <h2 id="guide-title">관람 설정</h2>
+        <button id="close" aria-label="닫기" title="닫기 (Esc)" autofocus><svg aria-hidden="true"><use href="./controls.svg#x"/></svg></button>
+      </header>
+      <label for="speed">수영 속도 <output for="speed">0.75×</output></label>
+      <input id="speed" type="range" min=".25" max="1.5" step=".25" value=".75">
+      <label for="crowd">관람객 표시 <input id="crowd" type="checkbox" checked></label>
+      <dl>
+        <div><dt>이동</dt><dd>W 전진 · S 후진 · A 왼쪽 · D 오른쪽</dd></div>
+        <div><dt>둘러보기</dt><dd>드래그 · 방향키</dd></div>
+        <div><dt>거리 조절</dt><dd>휠 · 두 손가락 · ＋ －</dd></div>
+        <div><dt>관람 위치</dt><dd>왼쪽 1 · 정면 2 · 오른쪽 3 · 유리 앞 4</dd></div>
+        <div><dt>재생과 정지</dt><dd>스페이스 · 멈췄을 때 화면 탭으로 재개</dd></div>
+        <div><dt>소리와 사진</dt><dd>소리 M · 저장 P</dd></div>
+      </dl>
+      <p class="credit">추라우미 수족관의 옛 전시를 3D로 재현했습니다.</p>
+      <small>© 2026 AIB Inc. · <a href="https://www.aib.vote" target="_blank" rel="noopener noreferrer">www.aib.vote</a></small>
+    </section>
+  </dialog>
+  <div role="status" id="notice"></div>
+  <section id="recording" hidden aria-label="작품 녹화 영상">
+    <video muted playsinline loop controls preload="none" poster="./poster.jpg"></video>
+    <div><span>녹화 영상 · 실시간 관람에는 WebGL 2가 필요합니다.</span><a href="./">다시 시도</a></div>
+  </section>
+  <script type="module" src="./src/main.ts"></script>
+</body>
+</html>
