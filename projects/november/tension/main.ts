@@ -16,6 +16,7 @@ import {
   webgl,
 } from '../shared/studio';
 import { createSilk } from './silk';
+import { butterflies } from './butterflies';
 import { stormRain } from './rain';
 import { soundtrack } from './soundtrack';
 import { toolbar, weatherButton } from './controls';
@@ -45,6 +46,7 @@ run(async () => {
   );
   const forest = woodland(scene, panorama);
   const rain = stormRain(scene);
+  const flutter = butterflies(scene);
   const sun = new T.DirectionalLight();
   const skyLight = new T.HemisphereLight(0xffe9cf,0x483927,1.45);
   scene.add(sun,skyLight);
@@ -400,6 +402,7 @@ run(async () => {
     beadPosition = new T.Vector3();
   animate(renderer, scene, camera, (dt, seconds) => {
     elapsed += dt;
+    flutter(version, dt, reducedMotion.matches);
     rain(version === 'storm',dt,camera,reducedMotion.matches);
     web.wind = LOOKS[version].wind * (0.8 + 0.3 * Math.sin(elapsed * 0.78));
     if (!reducedMotion.matches) windTime.value += dt * (1 + web.wind * 2);
