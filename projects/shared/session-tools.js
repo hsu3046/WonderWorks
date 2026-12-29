@@ -23,7 +23,6 @@ const originals = {
   origami:'#capture', skyglider:'#capture', skyline:'#shot', chromatography:'#save',
 };
 const players = {
-  chameleon:'#pause',
   'gacha-yokocho':'#pause','plush-parlor':'#pause',reefbreak:'#pause',parallax:'#pause',handcraft:'#play',
   skyline:'#orbit', afterglow:'#toggle', 'marble-post':'#play', 'world-tree':'#pause', 'bukchon-alley':'#play',
   'quarks-to-cosmos':'#tour', origami:'#play', cassette:'#play',

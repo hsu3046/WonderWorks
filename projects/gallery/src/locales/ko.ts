@@ -4,15 +4,14 @@ import type {Locale} from '../locale.ts';
 export const page: Locale['page'] = {
   nav: '주요 메뉴',
   collection: '작품',
-  guides: '제작 가이드',
-  about: '소개',
-  credits: '출처',
+  guides: '프롬프트 & 스킬',
+  credit: '크레딧',
   language: '언어',
   note: '인터랙티브 아트 실험실',
   heroEyebrow: '모션 그래픽 워크숍',
   heroTitle: 'AI로 만드는 <br><em>인터랙티브 아트</em>',
   heroText: '작품을 직접 움직여 보고, 코드와 프롬프트로 나만의 장면을 만들어 보세요.',
-  heroLink: '작품 만드는 법 보기',
+  heroLink: '{guides} 살펴보기',
   sculpture: '유리와 크롬으로 만든 조형물입니다. 드래그하거나 방향키를 눌러 돌려 보세요. Home 키를 누르면 처음 각도로 돌아갑니다.',
   fallback: '바닷속에서 빛나는 물고기 떼',
   filter: '작품 찾기',
@@ -48,8 +47,8 @@ export const text: Locale['text'] = {
   download: '코드',
   downloadWork: 'GitHub에서 {title} 소스 코드 보기',
   source: 'GitHub에서 소스 코드 보기',
-  prompts: '프롬프트',
-  promptsWork: '{title} AI 프롬프트',
+  guide: '제작 가이드',
+  guideWork: '{title} 제작 가이드',
   variations: '{title} 버전 선택',
   webgpu: 'WebGPU 필요',
   moreCredits: '나머지 {count}개 작품의 출처 보기',
@@ -69,7 +68,7 @@ export const live: Locale['live'] = {
 };
 
 export const frame: Locale['frame'] = {
-  back: '작품 목록',
+  back: '작품 목록으로 돌아가기',
   previous: '이전',
   next: '다음',
   previousWork: '이전 작품 · {title}',
@@ -80,14 +79,11 @@ export const frame: Locale['frame'] = {
 };
 
 export const guide: Locale['guide'] = {
-  nav: '주요 메뉴',
-  all: '가이드 목록',
   title: 'AI로 시작하는 모션 그래픽 제작 가이드',
   intro: '시연 영상과 GitHub 소스 코드, AI에 건넬 프롬프트로 모션 그래픽의 원리를 익힐 수 있습니다. 마음에 드는 작품을 골라 움직임을 직접 만들어 보세요.',
   eyebrow: 'Wonderworks · 제작 가이드',
   heading: '이 장면은 어떻게<br><em>만들었을까?</em>',
   start: '처음이라면 <a href="{chroma}">GLSL로 리본 그리기</a>나 <a href="{shabon}">Three.js로 비눗방울 만들기</a>를 추천합니다. 첫 번째 프롬프트를 복사하면 코드와 시연 영상 링크도 함께 복사됩니다.',
-  browse: '가이드 {count}편 보기',
   getSkill: 'AI 스킬 살펴보기',
   downloadAll: '프롬프트 모두 받기',
   list: '작품별 가이드',
@@ -112,11 +108,11 @@ export const guide: Locale['guide'] = {
   copyFailed: '복사하지 못했습니다. 선택한 문장을 직접 복사해 주세요.',
   check: '결과 확인',
   skillEyebrow: '선택 사항 · 모든 작품에 사용 가능',
-  skillTitle: 'AI에 작업 순서도 알려 주세요',
-  skillWhat: 'AI에게 제작 절차를 알려 주는 파일입니다. 시연 영상과 코드를 대조하고 렌더러를 고르는 법부터 조작 기능을 구현하고 테스트하는 순서까지 담았습니다.',
-  skillHow: '채팅에 파일을 첨부하고 “첫 프롬프트에 이 스킬을 써 줘.”라고 요청하세요. 편집기가 스킬을 지원한다면 스킬 디렉터리에 <code>wonderworks-motion</code> 폴더를 만들고 그 안에 파일을 넣어도 됩니다. 파일은 영어로 작성했습니다.',
-  downloadSkill: 'SKILL.md 받기',
-  readSkill: '스킬 읽어 보기',
+  skillTitle: '인터랙티브 3D 제작을 위한 AI 스킬 {count}개',
+  skillWhat: '3D 장면을 만들고 캐릭터에 움직임과 소리를 더하는 법부터 웹에서 터치와 스크롤을 처리하고 성능을 개선하는 법까지 AI에게 알려 줍니다.',
+  skillHow: 'ZIP을 풀고 해당 폴더에서 터미널을 여세요. Node.js 22.18 이상에서 <code>node tools/link.mjs claude codex</code>를 실행한 뒤 새 세션을 시작하세요. 연결이 유지되도록 폴더는 그대로 두세요.',
+  downloadSkill: '전체 스킬 받기 (ZIP)',
+  readSkill: '설치 방법',
   original: '작품과 소스 코드',
   github: 'GitHub에서 {title} 보기',
   assets: '자료 출처와 이용 조건',
@@ -476,7 +472,7 @@ export const works: Locale['works'] = {
       ],
       [
         "소리",
-        "Beneath the Moving Leaf · 숲의 새소리와 잎 스치는 소리 · M으로 켜기"
+        "Beneath the Moving Leaf · 숲의 새소리와 잎 스치는 소리 · 첫 클릭이나 키 입력으로 시작 · M으로 음소거"
       ]
     ]
   },

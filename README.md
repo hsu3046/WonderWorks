@@ -10,7 +10,7 @@ Search the 53 works by title, tag, technology or exhibition number. The language
 
 ## Make your first sketch
 
-Open **Prompts** on a gallery card or browse [the beginner guides](https://wonderworks.aib.vote/make/), also in [Korean](https://wonderworks.aib.vote/ko/make/) and [Japanese](https://wonderworks.aib.vote/ja/make/). Paste prompt 01 into a coding assistant and add one sentence about your own idea. The prompt supplies the GitHub project, two source files and the video demo, with implementation details and a visual check. Prompts 02 and 03 refine or remix the result. If links are inaccessible, attach the source files and the MP4 or three frames. You can also attach the [shared motion skill](projects/gallery/public/make/wonderworks-motion/SKILL.md) or read [the lesson source](projects/gallery/src/lessons.ts).
+Open **Guide** on a gallery card or browse [the beginner guides](https://wonderworks.aib.vote/guides/), also in [Korean](https://wonderworks.aib.vote/ko/guides/) and [Japanese](https://wonderworks.aib.vote/ja/guides/). Paste prompt 01 into a coding assistant and add one sentence about your own idea. The prompt supplies the GitHub project, two source files and the video demo, with implementation details and a visual check. Prompts 02 and 03 refine or remix the result. If links are inaccessible, attach the source files and the MP4 or three frames. You can also install [Wonderworks Skills](https://github.com/hsu3046/wonderworks-skills) or read [the lesson source](projects/gallery/src/lessons.ts).
 
 ## Tagline-en
 

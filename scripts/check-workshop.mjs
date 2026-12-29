@@ -4,7 +4,7 @@ import {createRequire} from 'node:module';
 import {findChrome} from '../projects/golden-temple/tools/lib/chrome.mjs';
 import {exercise} from '../projects/gallery/src/workshop.ts';
 import {projects} from '../projects/gallery/src/catalog.ts';
-import {guidesPath,languages,locales} from '../projects/gallery/src/locale.ts';
+import {guidesPath,homePath,languages,locales,put} from '../projects/gallery/src/locale.ts';
 const require=createRequire(new URL('../projects/golden-temple/package.json',import.meta.url));
 const {default:puppeteer}=await import(require.resolve('puppeteer-core'));
 const browser=await puppeteer.launch({executablePath:findChrome(),args:['--enable-gpu','--mute-audio']});
@@ -13,7 +13,28 @@ const errors=[];
 try{
  const page=await browser.newPage();
  page.on('pageerror',e=>errors.push(e.message));
- for(const path of ['/make/wonderworks-motion/SKILL.md',...languages.map(language=>guidesPath(language)+'prompts.md'),'/experiments/licenses.txt']){
+ for(const language of languages){
+   const home=homePath(language),folder=guidesPath(language),words=locales[language].page;
+   assert.equal(folder,home+'guides/');
+   const expected=['collection','guides','credit'].map(key=>[words[key],key==='guides'?folder:home+'#'+key]);
+   const guideLinks=projects.map(p=>folder+p.id+'.html');
+   for(const path of [home,folder,home+'make/',home+'make/harbor.html?from=bookmark#prompts']){
+     await page.goto(origin+path,{waitUntil:'domcontentloaded'});
+     assert.equal(page.url(),origin+path.replace('/make/','/guides/'));
+     assert.deepEqual(await page.$$eval('.masthead nav a',links=>links.map(a=>[a.textContent,a.pathname+a.hash])),expected);
+     if(path===home){
+       const links=await page.$$eval('.project-card',cards=>cards.map(card=>[card.id,card.querySelector('.learn-link').pathname]));
+       assert.deepEqual(links,projects.map((p,i)=>['project-'+p.id,guideLinks[i]]),home+' card to guide mapping');
+       assert.ok(await page.$('#credit > #about + #credits'));
+       assert.deepEqual(await page.$eval('.hero-copy .learn-link',a=>[a.textContent.trim(),a.pathname]),[put(words.heroLink,words),folder]);
+     }else if(path===folder){
+       const links=await page.$$eval('#guides > a',cards=>cards.map(card=>card.pathname));
+       assert.deepEqual(links,guideLinks,folder+' must list every home work exactly once in exhibition order');
+       console.log(language,links.length,'home cards and guide links match');
+     }
+   }
+ }
+ for(const path of ['/guides/wonderworks-motion/SKILL.md',...languages.map(language=>guidesPath(language)+'prompts.md'),'/experiments/licenses.txt']){
    const response=await page.goto(origin+path);
    assert.equal(response.status(),200,path);
    assert.match(response.headers()['content-type'],/charset=utf-8/i);
@@ -39,7 +60,7 @@ try{
    await page.goto(origin+'/',{waitUntil:'domcontentloaded'});
    await page.waitForSelector('.project-actions .learn-link');
    assert.equal(await page.$$eval('.project-actions .learn-link',links=>links.length),projects.length);
-   assert.ok(await page.$('.masthead nav a[href="/make/"]'));
+   assert.ok(await page.$('.masthead nav a[href="/guides/"]'));
    assert.ok(await page.evaluate(()=>{
      const brand=document.querySelector('.masthead #ww-brand').getBoundingClientRect();
      const nav=document.querySelector('.masthead nav').getBoundingClientRect();
@@ -53,14 +74,14 @@ try{
    await checkWidth();
    assert.ok(await page.$eval('.project-actions',el=>[...el.children].every(a=>a.scrollWidth<=a.clientWidth+1)), 'Card actions at '+width);
    await capture('cards-'+width);
-   await page.goto(origin+'/make/');
+   await page.goto(origin+'/guides/');
    await checkWidth();
    assert.equal(await page.$$eval('#guides a',links=>links.length),projects.length);
-   assert.ok(await page.$('a.button[download][href="/make/prompts.md"] use[href="#icon-download-simple"]'));
-   assert.match(await page.$eval('a[href="#guides"]',el=>el.textContent),/^Browse \d+ guides$/);
+   assert.ok(await page.$('a.button[download][href="/guides/prompts.md"] use[href="#icon-download-simple"]'));
+   assert.deepEqual(await page.$$eval('.intro .actions a',links=>links.map(a=>a.getAttribute('href'))),['#skill','/guides/prompts.md']);
    await capture('index-'+width);
    for(const p of width===390?projects:projects.slice(0,1)){
-     await page.goto(origin+'/make/'+p.id+'.html');
+     await page.goto(origin+'/guides/'+p.id+'.html');
      await checkWidth();
      assert.equal(await page.$$eval('[data-copy]',buttons=>buttons.filter(b=>!b.hidden).length),3);
      assert.ok(await page.$$eval('[data-copy]',buttons=>buttons.every(b=>
@@ -100,7 +121,7 @@ try{
    }
  }
  await page.setJavaScriptEnabled(false);
- await page.goto(origin+'/make/harbor.html');
+ await page.goto(origin+'/guides/harbor.html');
  assert.equal(await page.$$eval('.prompt p',els=>els.length),3);
  assert.deepEqual(errors,[]);
  console.log('Workshop links, phone layouts, copy, selection fallback and static prompts passed.');
@@ -136,10 +157,10 @@ try{
    await page.click('[data-copy="step-0"]');
    await page.waitForFunction(failed=>document.querySelector('.status').textContent===failed,{},guide.copyFailed);
    await Promise.all([page.waitForNavigation(),page.click('.languages a[lang=en]')]);
-   assert.equal(new URL(page.url()).pathname,'/make/harbor.html');
+   assert.equal(new URL(page.url()).pathname,'/guides/harbor.html');
    await page.goto(folder+'origami.html');
    await Promise.all([page.waitForNavigation({waitUntil:'load'}),page.click('.lead a.button')]);
-   assert.equal(await page.$eval('#ww-back',a=>a.textContent),frame.back);
+   assert.equal(await page.$eval('#ww-back',a=>a.ariaLabel),frame.back);
   }finally{await other.close()}
  }));
  assert.deepEqual(errors,[]);

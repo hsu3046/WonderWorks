@@ -15,7 +15,7 @@ const noPhoto=new Set(['dearly','motion-reel','crawler']);
 const player=new Set(['gyeongbokgung','harbor','koenji','golden-temple','canopy','afterglow','lightning',
   'abduction','last-train','watershed','ocean','kyoto','christmas','pendulum','foliage','cocoon','membrane',
   'crawler','chroma','origami','cassette','quarks-to-cosmos','moonlit-river','fog-mountain','bukchon-alley',
-  'marble-post','world-tree','skyline','gacha-yokocho','plush-parlor','reefbreak','parallax','handcraft','chameleon']);
+  'marble-post','world-tree','skyline','gacha-yokocho','plush-parlor','reefbreak','parallax','handcraft']);
 const manuals={
   'gacha-yokocho':'#sheet','plush-parlor':'#guide',handcraft:'#dialog',chameleon:'#chameleon-guide',parallax:'#panel',pisa:'#sheet',reefbreak:'#guideSheet',
   'world-tree':'#notes','studio-8277':'#manual','marble-post':'#guideSheet',
@@ -92,6 +92,13 @@ async function verify({id,path},idle=false){
       return;
     }
     await take();
+    if(id==='chameleon'){
+      const expected=['ww-sound','ww-camera'];
+      if(await page.evaluate(()=>document.fullscreenEnabled))expected.push('ww-fullscreen');
+      expected.push('ww-open');
+      assert.deepEqual(await page.$$eval('#ww-tools button',buttons=>buttons.map(b=>b.id)),expected);
+      assert.equal(await page.$eval('#ww-sound',b=>b.ariaPressed),'true','First click enables the soundtrack');
+    }
     if(player.has(id)){
       const [play,pause]=id==='skyline'?['自動回転','回転を停止']:['再生','一時停止'];
       const toggle=async expected=>{

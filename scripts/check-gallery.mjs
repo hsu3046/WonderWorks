@@ -278,7 +278,7 @@ try{
   await Promise.all([page.waitForNavigation({waitUntil:'load'}),page.$eval('#project-origami .solid-button',a=>a.click())]);
   assert.ok((await page.title()).includes(work.title));
   assert.equal(await text('#ww-title'),work.title);
-  assert.equal(await text('#ww-back'),words.frame.back);
+  assert.equal(await page.$eval('#ww-back',a=>a.ariaLabel),words.frame.back);
   assert.equal(await page.$eval('#ww-open',b=>b.ariaLabel),words.frame.settings);
   await page.waitForSelector('#ww-guide>[lang]');
   // A screen reader picks its voice from the nearest lang attribute. The frame

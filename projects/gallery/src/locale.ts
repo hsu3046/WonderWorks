@@ -34,7 +34,7 @@ export const locales: Record<Language, Locale> = {en, ko, ja};
 export const languageNames: Record<Language, string> = {en: 'English', ko: '한국어', ja: '日本語'};
 export const openGraph: Record<Language, string> = {en: 'en_US', ko: 'ko_KR', ja: 'ja_JP'};
 export const homePath = (language: Language) => language === 'en' ? '/' : `/${language}/`;
-export const guidesPath = (language: Language) => homePath(language) + 'make/';
+export const guidesPath = (language: Language) => homePath(language) + 'guides/';
 
 export const put = (template: string, values: object) =>
   template.replace(/\{(\w+)\}/g, (whole, key: string) => String((values as Record<string, unknown>)[key] ?? whole));

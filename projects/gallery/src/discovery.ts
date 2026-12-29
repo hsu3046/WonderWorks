@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc. https://www.aib.vote
 import type { Work as Project, Variant } from './catalog.ts';
 import { projects as published, sourceURL } from './catalog.ts';
-import { exercise, guidePath, skillPath, workshopIndex, workshopPage } from './workshop.ts';
+import { exercise, guidePath, skillsRepo, workshopIndex, workshopPage } from './workshop.ts';
 import {flatten} from './tags.ts';
 import {touchHints} from './locales/touch.ts';
 import { escapeHTML as escape } from './render.ts';
@@ -111,7 +111,6 @@ function translateFrame(project: Project, variant: Variant) {
       home: homePath(language) + '#project-' + project.id,
       text: {
         '#ww-title': several ? work.title + ' · ' + work.variants[at]!.name : work.title,
-        '#ww-back': frame.back,
         '#ww-settings-title': frame.settings,
         '.ww-step[rel=prev]': frame.previous,
         '.ww-step[rel=next]': frame.next,
@@ -120,6 +119,7 @@ function translateFrame(project: Project, variant: Variant) {
       },
       // An accessible name, then a tooltip where there is one.
       label: {
+        '#ww-back': [frame.back],
         '#ww-travel': [frame.works],
         '.ww-step[rel=prev]': [put(frame.previousWork, before), before.title],
         '.ww-step[rel=next]': [put(frame.nextWork, after), after.title],
@@ -140,7 +140,7 @@ if(!lang && document.referrer) {
   if(from.origin===location.origin) {
     const first=from.pathname.split('/')[1];
     if(Object.hasOwn(all,first))lang=first;
-    else if(!first||first==='index.html'||first==='make')lang='en';
+    else if(!first||first==='index.html'||first==='guides'||first==='make')lang='en';
   }
 }
 if(!lang)try{lang=localStorage.getItem('ww-language')}catch{}
@@ -163,7 +163,7 @@ const each=(list,change)=>{for(const key in list)for(const node of document.quer
 each(words.text,(node,text)=>{node.textContent=text});
 document.title=words.text['#ww-title']+' | Wonderworks';
 each(words.label,(node,[label,title])=>{node.setAttribute('aria-label',label);if(title)node.title=title});
-for(const link of document.querySelectorAll('#ww-brand,#ww-back'))link.href=words.home;
+document.getElementById('ww-back').href=words.home;
 })(${JSON.stringify(words).replaceAll('<', '\\u003c')})</script>`;
 }
 
@@ -181,19 +181,18 @@ export function renderGuide(project: Project, variant: Variant) {
     project.variants.map(v=>v.path===variant.path ? `<span aria-current="page">${escape(v.name)}</span>` :
       `<a href="${escape(v.path)}">${escape(v.name)}</a>`).join('') + '</nav>' : '';
   return `<div id="ww-signature" lang="en">
-    <a id="ww-brand" href="/#project-${escape(project.id)}">WONDERWORKS</a>
+    <a id="ww-back" href="/#project-${escape(project.id)}" aria-label="${escape(locales.en.frame.back)}"><span id="ww-brand" aria-hidden="true"></span></a>
     <div id="ww-title" role="heading" aria-level="1">${escape(name)}</div>
-    <div id="ww-travel" role="navigation" aria-label="Works">
-      <a id="ww-back" data-ww-icon="house" href="/#project-${escape(project.id)}">Collection</a>
-      ${step('prev', previous)}
-      ${step('next', next)}
-    </div>
   </div>
   <dialog id="ww-guide" lang="en" closedby="any" aria-label="Settings" ${instruction ? 'aria-describedby="ww-description"' : ''}>
     <div id="ww-actions"><strong id="ww-settings-title">Settings</strong><button type="button" data-ww-close aria-label="Close settings"></button></div>
     ${variants}
     ${instruction ? `<p id="ww-description">${escape(instruction)}</p>` : ''}
     <div id="ww-content"></div>
+    <div id="ww-travel" role="navigation" aria-label="Works">
+      ${step('prev', previous)}
+      ${step('next', next)}
+    </div>
   </dialog>${translateFrame(project, variant)}`;
 }
 
@@ -452,8 +451,8 @@ ${entries.map(entry => {
     '', '## Make your own', '',
     `- [Beginner guides](${canonical(guidesPath('en'))}) – Build the effect with one prompt and two optional follow-ups`,
     `- [Korean guides](${canonical(guidesPath('ko'))}) and [Japanese guides](${canonical(guidesPath('ja'))}) – The same guides with prompts in Korean and Japanese`,
-    `- [Shared motion skill](${canonical(skillPath)}) – Teaching workflow for coding assistants`,
-    `- [All prompts](${canonical('/make/prompts.md')})`,
+    `- [Wonderworks Skills](${skillsRepo}) – Agent skills and installation instructions for 3D scenes and web interactions`,
+    `- [All prompts](${canonical(guidesPath('en')+'prompts.md')})`,
     ...projects.map(p=>`- [${p.title}](${canonical(guidePath(p))}) – ${exercise(p).question} ${p.tech.join(", ")}`),
     '', '## Experiences', '',
     ...pages.map(({ work }) =>

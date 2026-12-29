@@ -3,7 +3,7 @@
 2026-10-03 — AIB Inc.
 
 - Artwork and Launch links open their selected experience in the same tab. Back to Collection returns to the gallery.
-- Every work also links to the previous and next work in exhibition order. The last work leads back to the first. The links sit beside Back to Collection and stay available while a work loads. Browser Back returns through the works already visited.
+- Every work also links to the previous and next work in exhibition order. The last work leads back to the first. The links sit at the bottom of Settings. The top-left logo returns to the collection in one click or tap. Hover or focus it with the keyboard to reveal Back to Collection on its right. Browser Back returns through the works already visited.
 - Each main card includes its description, technology tags, concise specifications, Launch, Download and license. The GitHub repository and detailed attribution are in the inline Credits and licenses section.
 - Expand Fruit Jelly details to switch between Citrus and Watermelon. The selection updates the poster and both experience links. Each project shares one GitHub folder across its variants.
 - Visible cards loop muted recordings without overlay buttons. The grid plays 720 × 480 copies from `media/cards`; run `node projects/gallery/scripts/encode-cards.mjs` after adding or replacing a recording in `media/previews`. Browsers in data saver mode show posters until a visitor starts a clip. Hold a thumbnail or focus its link and press Space to pause or resume just that card. The gallery releases the video when a card leaves the viewport or the tab is hidden. Reduced motion uses manual playback.
@@ -13,9 +13,10 @@
 
 ## Layout and naming feedback
 
+- The shared header contains Collection, Prompts & Skills and Credit. The middle link opens `/guides/` in the current language. Previous `make` links redirect to the matching pages and downloads. Credit opens `#credit`, which includes both `#about` and `#credits` so existing bookmarks still work.
 - The filter bar immediately follows the hero. Collection links go directly to it. The responsive grid retains exhibition order when filters change.
 - The first ten credits appear by default. A native disclosure lists the remaining credits, including when JavaScript is unavailable. License notices stay visible.
-- Drag the sculpture to turn it freely. On touch screens, start horizontally to rotate on either axis. Vertical swipes scroll the page. Arrow keys turn the sculpture in 15° steps and Home resets the view. Reduced motion keeps manual rotation available.
+- Drag the sculpture to turn it freely. A fast flick spins it for up to about four seconds, even if you slow down just before letting go. Grab it again or hold it still for half a second before releasing to stop the spin. On touch screens, start horizontally to rotate on either axis. Vertical swipes scroll the page. Arrow keys turn the sculpture in 15° steps and Home resets the view. Reduced motion keeps manual rotation available and disables inertia.
 - All ten titles were reviewed against the actual experience. Webcrawler becomes Web Crawler in public copy; established titles, identifiers, routes and archive filenames are retained. See [title review](TITLES.md).
 
 ## Second annotated refinement

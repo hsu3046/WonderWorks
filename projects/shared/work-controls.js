@@ -125,7 +125,9 @@ if (document.fullscreenEnabled) {
     const full = !!document.fullscreenElement;
     toggle.title = (full ? ['Exit fullscreen','전체 화면 종료','全画面を終了'] : ['Fullscreen','전체 화면','全画面'])[language];
     toggle.setAttribute('aria-label',toggle.title);
-    toggle.dataset.wwIcon = full ? 'arrows-in' : 'arrows-out';
+    toggle.dataset.wwIcon = work === 'chameleon'
+      ? (full ? 'frame-in' : 'frame-out')
+      : (full ? 'arrows-in' : 'arrows-out');
   };
   toggle.addEventListener('click', async () => {
     try {
@@ -145,6 +147,10 @@ if (document.fullscreenEnabled) {
 
 mountActions(work,guide,language,spoken[language]);
 mountTools();
+if (work === 'chameleon' && document.fullscreenEnabled) {
+  // Place the existing toggle after the camera, in the same visual and keyboard order.
+  opener.before(document.getElementById('ww-fullscreen'));
+}
 if (work === 'chromatography') {
   // Keep the studio's focus mode available on devices without native fullscreen.
   const full = guide.querySelector('#ww-fullscreen');

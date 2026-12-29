@@ -9,7 +9,7 @@ Use the learner’s language. Take their idea as the design brief. Supply the te
 
 ## Connect the three inputs
 
-1. **Prompt.** Identify the subject, signature effect, user gesture and desired change. Preserve the effect when changing the setting. If given just a Wonderworks title, look up its guide at https://wonderworks.aib.vote/make/ and use its project-specific references.
+1. **Prompt.** Identify the subject, signature effect, user gesture and desired change. Preserve the effect when changing the setting. If given just a Wonderworks title, look up its guide at https://wonderworks.aib.vote/guides/ and use its project-specific references.
 2. **Video demo.** Inspect the opening, a key transition and the last frame. Record timestamps, subject size in the frame, lighting direction, foreground and background displacement, and what accelerates or settles. Check for cuts before inferring a camera move. Distinguish observed motion from inferred controls.
 3. **GitHub source.** Start at the supplied folder in https://github.com/hsu3046/WonderWorks. Read the named files and follow their imports to the entry point, renderer, animation clock and input handlers. Check the nearest package manifest and lockfile for compatible versions. Trace one visible change from input through state to pixels. Explain that chain in plain language with a file and symbol the learner can find.
 

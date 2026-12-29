@@ -126,6 +126,7 @@ export function createSculpture(canvas:HTMLCanvasElement){
   const dt=last?Math.min((now-last)/1000,.05):0;
   last=now;
   if(!reduced.matches){
+   controls.advance(dt);
    time+=dt;
    assembly.rotation.y=time*.095;
    assembly.rotation.z=Math.sin(time*.18)*.18;
@@ -143,7 +144,7 @@ export function createSculpture(canvas:HTMLCanvasElement){
   if(!reduced.matches)raf=requestAnimationFrame(draw);
  };
  const wake=()=>{if(!raf&&active&&visible&&!document.hidden){last=0;raf=requestAnimationFrame(draw);}};
- const controls=bindRotation(canvas,group,wake);
+ const controls=bindRotation(canvas,group,wake,reduced);
  const pause=()=>{
   controls.cancel();
   cancelAnimationFrame(raf);
@@ -184,41 +185,69 @@ export function createSculpture(canvas:HTMLCanvasElement){
 
 // The camera faces down -Z. Pre-multiply in screen space so each new drag
 // follows the pointer even after turning the sculpture upside down.
-function bindRotation(canvas:HTMLCanvasElement,group:THREE.Group,wake:()=>void){
+function bindRotation(canvas:HTMLCanvasElement,group:THREE.Group,wake:()=>void,reduced:MediaQueryList){
  const axis=new THREE.Vector3(),delta=new THREE.Quaternion();
+ // Screen-space angular velocity in radians per second.
+ const velocity=new THREE.Vector2(),sample=new THREE.Vector2();
  const controller=new AbortController();
  const {signal}=controller;
- let drag:{id:number;x:number;y:number;scale:number;pending:boolean}|undefined;
+ let drag:{id:number;x:number;y:number;scale:number;pending:boolean;lastMove:number}|undefined;
  function rotate(dx:number,dy:number,scale:number){
   const distance=Math.hypot(dx,dy);
   if(!distance)return;
   axis.set(dy,dx,0).normalize();
   group.quaternion.premultiply(delta.setFromAxisAngle(axis,distance*scale)).normalize();
-  wake();
  }
- function cancel(){
+ function advance(dt:number){
+  if(drag||!velocity.lengthSq()||dt<=0)return;
+  // Integrate exponential drag over the frame, independent of refresh rate.
+  const damping=1.05;
+  const decay=Math.exp(-damping*dt);
+  rotate(velocity.x,velocity.y,(1-decay)/damping);
+  velocity.multiplyScalar(decay);
+  if(velocity.length()<.16)velocity.set(0,0);
+ }
+ function release(){
   if(!drag)return;
   const {id}=drag;
   drag=undefined;
   canvas.classList.remove('dragging');
   if(canvas.hasPointerCapture(id))canvas.releasePointerCapture(id);
  }
- function finish(event:PointerEvent){
-  if(event.pointerId===drag?.id)cancel();
+ function cancel(){
+  velocity.set(0,0);
+  release();
  }
+ function finish(event:PointerEvent){
+  if(!drag||event.pointerId!==drag.id)return;
+  // A quick flick can end between move events. Include the actual endpoint
+  // before measuring the throw, even if there was no intervening pointermove.
+  if(event.type==='pointerup')move(event);
+  if(!drag||drag.pending||reduced.matches){cancel();return;}
+  // Lifting a finger or releasing a mouse often trails the actual swipe.
+  // Keep the throw through that gap, then brake if the user holds the object.
+  const idle=event.timeStamp-drag.lastMove;
+  velocity.clampLength(0,10).multiplyScalar(1-THREE.MathUtils.smoothstep(idle,180,450));
+  if(velocity.length()<.35)velocity.set(0,0);
+  release();
+ }
+ reduced.addEventListener('change',cancel,{signal});
  window.addEventListener('pointerdown',event=>{
   if(event.pointerType==='touch'&&!event.isPrimary)cancel();
  },{capture:true,signal});
  canvas.addEventListener('pointerdown',event=>{
-  if(!event.isPrimary||event.button!==0||drag)return;
+  if(!event.isPrimary||event.button!==0)return;
+  if(drag&&drag.id!==event.pointerId)return;
   const diameter=Math.max(260,Math.min(canvas.clientWidth,canvas.clientHeight)*.8);
-  drag={id:event.pointerId,x:event.clientX,y:event.clientY,scale:Math.PI/diameter,pending:event.pointerType==='touch'};
+  velocity.set(0,0);
+  drag={id:event.pointerId,x:event.clientX,y:event.clientY,scale:Math.PI/diameter,pending:event.pointerType==='touch',lastMove:event.timeStamp};
   canvas.setPointerCapture(event.pointerId);
   if(!drag.pending)canvas.classList.add('dragging');
  },{signal});
- canvas.addEventListener('pointermove',event=>{
+ function move(event:PointerEvent){
   if(!drag||drag.id!==event.pointerId)return;
   const dx=event.clientX-drag.x,dy=event.clientY-drag.y;
+  if(!dx&&!dy)return;
   // Let vertical swipes scroll the gallery. A horizontal start unlocks both axes.
   if(drag.pending){
    if(Math.hypot(dx,dy)<6)return;
@@ -226,13 +255,34 @@ function bindRotation(canvas:HTMLCanvasElement,group:THREE.Group,wake:()=>void){
    drag.pending=false;
    canvas.classList.add('dragging');
   }
+  // Limit speed only at release. Clipping each sample makes a small return
+  // movement at the end of a fast swipe erase the entire forward impulse.
+  const ms=Math.max(1,event.timeStamp-drag.lastMove);
+  sample.set(dx,dy).multiplyScalar(drag.scale*1000/ms);
+  if(ms>=450)velocity.set(0,0);
+  const easing=sample.lengthSq()<velocity.lengthSq()&&sample.dot(velocity)>=0;
+  velocity.lerp(sample,1-Math.exp(-ms/(easing?200:65)));
+  drag.lastMove=event.timeStamp;
   rotate(dx,dy,drag.scale);
+  wake();
   drag.x=event.clientX;
   drag.y=event.clientY;
+ }
+ // Only the canvas may start a drag. Keep tracking its mouse across the
+ // window if native capture is lost before the button is released.
+ window.addEventListener('pointermove',event=>{
+  if(!drag||drag.id!==event.pointerId)return;
+  // A release outside the window can leave only a hover on re-entry.
+  if(event.pointerType==='mouse'&&!(event.buttons&1))finish(event);
+  else move(event);
+ },{capture:true,signal});
+ window.addEventListener('pointerup',finish,{capture:true,signal});
+ window.addEventListener('pointercancel',event=>{
+  if(event.pointerId===drag?.id)cancel();
+ },{capture:true,signal});
+ canvas.addEventListener('lostpointercapture',event=>{
+  if(event.pointerId===drag?.id&&event.pointerType!=='mouse')cancel();
  },{signal});
- canvas.addEventListener('pointerup',finish,{signal});
- canvas.addEventListener('pointercancel',finish,{signal});
- canvas.addEventListener('lostpointercapture',finish,{signal});
  window.addEventListener('blur',cancel,{signal});
  canvas.addEventListener('keydown',event=>{
   if(event.ctrlKey||event.altKey||event.metaKey)return;
@@ -242,10 +292,12 @@ function bindRotation(canvas:HTMLCanvasElement,group:THREE.Group,wake:()=>void){
    case 'ArrowRight':rotate(1,0,step);break;
    case 'ArrowUp':rotate(0,-1,step);break;
    case 'ArrowDown':rotate(0,1,step);break;
-   case 'Home':group.quaternion.identity();wake();break;
+   case 'Home':group.quaternion.identity();break;
    default:return;
   }
+  cancel();
+  wake();
   event.preventDefault();
  },{signal});
- return {cancel,dispose:()=>controller.abort()};
+ return {advance,cancel,dispose:()=>controller.abort()};
 }

@@ -77,6 +77,7 @@ export interface HabitatInstance {
   readonly contacts: Vector3[];
   readonly branches: readonly BranchData[];
   readonly perches: readonly PerchSpot[];
+  readonly shuffleCover: () => void;
   readonly frameSubject: (eye: Vector3, center: Vector3, observe: boolean) => void;
   readonly update: (time: number, dt: number, windScale: number) => void;
   readonly dispose: () => void;
@@ -216,7 +217,7 @@ function buildTaperedBranchGeometry(
 }
 
 /** Construct the full 3D habitat for a biome using Blender-sculpted rocks, foliage, and blossoms. */
-export function buildHabitat(biome: BiomeConfig, textures: TextureBundle, flora: FloraKit): HabitatInstance {
+export function buildHabitat(biome: BiomeConfig, textures: TextureBundle, flora: FloraKit, random = Math.random): HabitatInstance {
   const root = new Group();
   const rng = seeded(
     biome.id === 'rainforest' ? 104729 : biome.id === 'autumn' ? 209713 : biome.id === 'desert' ? 314159 : 419431,
@@ -292,7 +293,11 @@ export function buildHabitat(biome: BiomeConfig, textures: TextureBundle, flora:
       .replace(
         '#include <begin_vertex>',
         `#include <begin_vertex>
-      woodPos=(modelMatrix*vec4(position,1.)).xyz;`,
+      vec4 woodPoint=vec4(position,1.);
+      #ifdef USE_INSTANCING
+        woodPoint=instanceMatrix*woodPoint;
+      #endif
+      woodPos=(modelMatrix*woodPoint).xyz;`,
       );
     shader.fragmentShader = shader.fragmentShader
       .replace(
@@ -405,23 +410,27 @@ export function buildHabitat(biome: BiomeConfig, textures: TextureBundle, flora:
   root.add(ground);
   disposables.push(terrain);
 
-  // Batch the undergrowth by species. No per-frame updates for the distant layer.
+  // Reuse the same geometry and material for each species.
+  const batch = (geo: BufferGeometry, mat: MeshStandardMaterial, count: number) => {
+    const group = new InstancedMesh(geo, mat, count);
+    group.receiveShadow = true;
+    root.add(group);
+    disposables.push(group);
+    return group;
+  };
   const scatter = (
     geo: BufferGeometry,
     mat: MeshStandardMaterial,
     n: number,
     place: (pose: Object3D, i: number) => void,
   ) => {
-    const group = new InstancedMesh(geo, mat, n),
+    const group = batch(geo, mat, n),
       pose = new Object3D();
     for (let i = 0; i < n; i++) {
       place(pose, i);
       pose.updateMatrix();
       group.setMatrixAt(i, pose.matrix);
     }
-    group.receiveShadow = true;
-    root.add(group);
-    disposables.push(group);
   };
   scatter(flora.rockA, rockMat, desert ? 107 : 48, (pose, i) => {
     const a = i * 2.4,
@@ -512,6 +521,13 @@ export function buildHabitat(biome: BiomeConfig, textures: TextureBundle, flora:
   function bough(points: Point[], start: number, end: number, surface: number) {
     const baseRadius = 0.047,
       tipRadius = 0.031;
+    // Vary the bends when entering a habitat, keeping trunk joints and the opening portrait fixed.
+    if (branches.length) {
+      for (const point of points.slice(1, -1)) {
+        point[1] += (random() - 0.5) * 0.48;
+        point[2] += (random() - 0.5) * 0.56;
+      }
+    }
     const curve = wood(points, baseRadius, tipRadius, 104, 24);
     const branch: BranchData = {
       id: branches.length,
@@ -720,6 +736,55 @@ export function buildHabitat(biome: BiomeConfig, textures: TextureBundle, flora:
 
   dressBoughs(root, branches, biome, rng, sways, disposables);
 
+  // Grow side shoots between the main boughs without moving the walking surface.
+  // Only the instance transforms change between rounds.
+  const shoot = new CatmullRomCurve3([
+    new Vector3(), new Vector3(0.35, 0.025, 0.06), new Vector3(0.67, 0.15, -0.04), new Vector3(1, 0.17, 0),
+  ]);
+  const twig = buildTaperedBranchGeometry(shoot, 0.024, 0.004, 16, 8, rng);
+  disposables.push(twig);
+  const slots = 3;
+  const count = branches.length * slots;
+  const stems = batch(twig, barkMat, count);
+  const fans = batch(desert ? flora.succulent : autumn ? flora.maple : flora.fern, leafMatA, count * 2);
+  const tips = batch(desert ? flora.succulent : autumn ? flora.maple : flora.monstera, leafMatB, count);
+  const cover = [stems, fans, tips];
+  for (const group of cover) {
+    group.visible = false;
+    group.castShadow = true;
+  }
+  function shuffleCover() {
+    const stem = new Object3D(), frond = new Object3D();
+    for (const branch of branches) {
+      const side = random() < 0.5 ? 0 : Math.PI;
+      for (let slot = 0; slot < slots; slot++) {
+        const i = branch.id * slots + slot;
+        const t = 0.12 + (slot + 0.1 + random() * 0.8) * 0.76 / slots;
+        branch.curve.getPointAt(t, stem.position);
+        const yaw = side + slot * Math.PI + (random() - 0.5) * 1.9;
+        const elevation = stem.position.y > 1 ? -0.95 + random() * 0.68 : 0.19 + random() * 0.74;
+        stem.rotation.set(0, yaw, elevation, 'YXZ');
+        stem.scale.setScalar(0.78 + random() * 0.66);
+        stem.updateMatrix();
+        stems.setMatrixAt(i, stem.matrix);
+        for (let j = 0; j < 3; j++) {
+          shoot.getPointAt(j === 2 ? 1 : 0.36 + j * 0.32 + random() * 0.12, frond.position);
+          frond.position.applyMatrix4(stem.matrix);
+          frond.rotation.set(random() * 0.95 - 0.35, yaw + j * 2.4, random() * 0.7 - 0.35, 'YXZ');
+          frond.scale.setScalar((0.44 + random() * 0.43) * (desert ? 0.72 : 1));
+          frond.updateMatrix();
+          if (j === 2) tips.setMatrixAt(i, frond.matrix);
+          else fans.setMatrixAt(i * 2 + j, frond.matrix);
+        }
+      }
+    }
+    for (const group of cover) {
+      group.instanceMatrix.needsUpdate = true;
+      // The planner raycasts these bounds before rendering the first frame.
+      group.computeBoundingSphere();
+    }
+  }
+
   // Use the extent of each complete frond. Close to the lens, a single
   // broad leaf can otherwise fill the picture as the visitor orbits.
   const foliage = sways.map(({object}) => {
@@ -731,6 +796,7 @@ export function buildHabitat(biome: BiomeConfig, textures: TextureBundle, flora:
   const sight = new Vector3(),
     relative = new Vector3();
   function frameSubject(eye: Vector3, center: Vector3, observe: boolean) {
+    for (const group of cover) group.visible = !observe;
     sight.subVectors(center, eye);
     const length = sight.length();
     sight.normalize();
@@ -812,6 +878,7 @@ export function buildHabitat(biome: BiomeConfig, textures: TextureBundle, flora:
 
   return {
     root,
+    shuffleCover,
     frameSubject,
     contacts,
     branches,
