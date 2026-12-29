@@ -936,11 +936,8 @@ run(async () => {
       }
       // Count contacts only after everyone has a place. A neighbour can push an attacker out of reach.
       spaceEnemies(first);
-      walkers.length = 0;
-      for (const [id, e] of enemies) {
+      for (const e of enemies.values()) {
         const p = e.model.position, x = p.x - self.x, z = p.z - self.z, distance = Math.hypot(x, z);
-        const landed = e.pose(seconds, e.stride, distance);
-        if (audio.on) walkers.push({ id, landed, ...locate(x, z, self.angle) });
         if (!inReach(p, self, distance)) continue;
         attackers++;
         if (distance < nearest) {
@@ -951,13 +948,20 @@ run(async () => {
           behind = (x * Math.sin(self.angle) + z * Math.cos(self.angle)) * scale;
         }
       }
+      walkers.length = 0;
+      const ready = health.canWindUp(attackers);
+      for (const [id, e] of enemies) {
+        const p = e.model.position, x = p.x - self.x, z = p.z - self.z, distance = Math.hypot(x, z);
+        const landed = e.pose(seconds, e.stride, distance, ready && e.dog && inReach(p, self, distance));
+        if (audio.on) walkers.push({ id, landed, ...locate(x, z, self.angle) });
+      }
       murmur(seconds);
     } else if (hurt.fall && hurt.fall.fade < 1 && seconds > 0) {
       // Let the last reach play out without moving the crowd or scoring more blows.
       for (const e of enemies.values()) {
         const p = e.model.position;
         e.stride *= Math.exp(-seconds * 8);
-        e.pose(Math.min(seconds, 0.065), e.stride, Math.hypot(p.x - self.x, p.z - self.z));
+        e.pose(Math.min(seconds, 0.065), e.stride, Math.hypot(p.x - self.x, p.z - self.z), false);
       }
     }
     if (health.step(seconds, attackers, right, behind)) audio.wound(right, health.left === 0, dog);

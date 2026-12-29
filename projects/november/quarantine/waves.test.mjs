@@ -141,29 +141,92 @@ test('all seven silhouettes rotate through five outfits each and stay distinct w
   for (const colours of seen) assert.equal(colours.size, 5);
 });
 
-test('the hound plants opposite pairs by distance and lands only once when killed', async () => {
+test('the hound walks in four beats, trots in diagonal pairs and settles when stopped', async () => {
   const { hound } = await import('./hound.ts');
+  for (const fps of [24, 60, 120]) {
+    let joints;
+    const dog = hound(5, { x: 0, z: -6, speed: 1, lane: 0 }, (pose) => { joints = pose; }, () => {});
+    const dt = 1 / fps, paws = [6, 9, 12, 15];
+    for (const speed of [1.1, 2.25]) {
+      const landings = [], last = new Map();
+      let steps = 0;
+      for (let i = 0; i < fps * 4; i++) {
+        dog.model.position.z += speed * dt;
+        const step = dog.pose(dt, speed, 4);
+        if (i < fps) continue;
+        if (step) steps++;
+        assert.ok(joints.every(j => j.matrixWorld.elements.every(Number.isFinite)));
+        for (const k of paws) {
+          const p = joints[k].position.clone().add(dog.model.position);
+          assert.ok(p.y >= 0.068);
+          const prev = last.get(k);
+          if (prev && p.y === 0.068) {
+            if (prev.y > p.y) landings.push(k);
+            else assert.ok(prev.distanceTo(p) < 0.001, 'a planted paw stays in place');
+          }
+          last.set(k, p);
+        }
+        if (speed > 2) {
+          for (const [front, hind] of [[6, 15], [9, 12]]) {
+            assert.equal(last.get(front).y > 0.068, last.get(hind).y > 0.068);
+          }
+        }
+      }
+      if (speed < 2) {
+        const order = [12, 6, 15, 9];
+        assert.ok(landings.length >= 12);
+        for (let i = 1; i < landings.length; i++)
+          assert.equal(landings[i], order[(order.indexOf(landings[i - 1]) + 1) % 4]);
+        assert.ok(steps >= 6 && steps <= 7);
+      } else assert.ok(steps >= 10 && steps <= 11);
+    }
+    for (let i = 0; i < fps; i++) assert.equal(dog.pose(dt, 0, 3), false);
+    for (const k of paws) assert.ok(Math.abs(joints[k].position.y - 0.068) < 0.0001);
+  }
+});
+
+test('the hound snaps with the blow, lands between bites and falls only once', async () => {
+  const { hound } = await import('./hound.ts');
+  const { vitals } = await import('./vitals.ts');
   const { Vector3 } = await import('three');
   for (const fps of [24, 60, 120]) {
     let joints, hits = 0, thuds = 0;
-    const dog = hound(5, { x: 0, z: -6, speed: 1, lane: 0 }, (pose) => { joints = pose; }, () => {});
-    for (let i = 0; i < fps * 4; i++) {
-      dog.model.position.z += 1 / fps;
-      if (dog.pose(1 / fps, 1, 4)) hits++;
-      assert.equal(joints.length, 18);
-      assert.ok(joints.every(j => j.matrixWorld.elements.every(Number.isFinite)));
-      for (const [fore, hind] of [[6, 15], [9, 12]]) {
-        assert.equal(joints[fore].position.y, joints[hind].position.y);
-        assert.ok(joints[fore].position.y >= 0.054);
+    const dog = hound(5, { x: 0, z: -0.85, speed: 1, lane: 0 }, (pose) => { joints = pose; }, () => {});
+    const player = vitals();
+    for (let i = 0; i < fps * 2; i++) {
+      dog.pose(1 / fps, 0, 0.85, player.canWindUp(1));
+      if (player.step(1 / fps, 1)) {
+        assert.ok(dog.skull().y > 1.27);
+        hits++;
       }
+      if (i > fps * 0.55 && i < fps * 1.6)
+        for (const k of [6, 9, 12, 15]) assert.equal(joints[k].position.y, 0.068);
     }
-    assert.ok(hits === 8 || hits === 9);
-    for (let i = 0; i < fps * 2; i++) assert.equal(dog.pose(1 / fps, 1, 0.85), false);
+    assert.equal(hits, 2);
     const before = dog.skull();
     dog.drop(new Vector3(), new Vector3(0, 0, -1), false);
     for (let i = 0; i < fps; i++) if (dog.fall(1 / fps).thud) thuds++;
     assert.equal(thuds, 1);
     assert.ok(before.y > 0.9 && dog.skull().y < 0.42 && dog.skull().y > 0.1);
     assert.ok(dog.fall(0).still);
+  }
+});
+
+test('turning in place steps around the spine, then holds all four paws still', async () => {
+  const { hound } = await import('./hound.ts');
+  let joints;
+  const dog = hound(3, { x: 0, z: 0, speed: 1, lane: 0 }, (pose) => { joints = pose; }, () => {});
+  const lifted = new Set(), paws = [6, 9, 12, 15];
+  for (let i = 0; i <= 90; i++) {
+    dog.model.rotation.y = i * Math.PI / 180;
+    dog.pose(1 / 60, 0, 3);
+    for (const k of paws) if (joints[k].position.y > 0.09) lifted.add(k);
+  }
+  assert.equal(lifted.size, 4);
+  for (let i = 0; i < 60; i++) dog.pose(1 / 60, 0, 3);
+  const stopped = paws.map(k => joints[k].position.clone());
+  for (let i = 0; i < 60; i++) {
+    assert.equal(dog.pose(1 / 60, 0, 3), false);
+    paws.forEach((k, index) => assert.ok(joints[k].position.distanceTo(stopped[index]) < 0.001));
   }
 });

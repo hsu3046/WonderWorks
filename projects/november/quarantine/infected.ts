@@ -135,6 +135,7 @@ interface Figure {
   settle: number;
   /** What others can fall on, once it has begun to fall. */
   balls?: Ball[];
+  paws?: T.Matrix4[];
 }
 
 export function infectedCrowd(scene: T.Scene, view: T.PerspectiveCamera, cast: Person[]) {
@@ -202,7 +203,7 @@ export function infectedCrowd(scene: T.Scene, view: T.PerspectiveCamera, cast: P
       }
     scene.remove(shadows);
     shadows.dispose();
-    shadows = new T.InstancedMesh(plane, shadowPicture, capacity);
+    shadows = new T.InstancedMesh(plane, shadowPicture, capacity * 5);
     shadows.instanceMatrix.setUsage(T.DynamicDrawUsage);
     shadows.frustumCulled = false;
     shadows.count = 0;
@@ -259,6 +260,9 @@ export function infectedCrowd(scene: T.Scene, view: T.PerspectiveCamera, cast: P
         figure.z = root[14]!;
         figure.yaw = Math.atan2(root[8]!, root[10]!);
         figure.settle = settle;
+        // Keep only the matrices while alive, so settled bodies release their skeleton.
+        if (settle) figure.paws = undefined;
+        else figure.paws ??= [6, 9, 12, 15].map(i => joints[i]!.matrixWorld);
         writePose(figure.slot, joints, outfit, id * 0.47, 0, dogBind);
       }, () => release(figure));
     }
@@ -619,6 +623,16 @@ export function infectedCrowd(scene: T.Scene, view: T.PerspectiveCamera, cast: P
           size.set(1, 1, f.kind === HOUND ? 1.95 : 1 + f.settle * 1.24),
         );
         shadows.setMatrixAt(marks++, placed);
+        if (f.paws && distance < 7) {
+          for (const paw of f.paws) {
+            seat.set(0, 0, 0.045).applyMatrix4(paw);
+            const contact = 1 - T.MathUtils.smoothstep(seat.y, 0.072, 0.151);
+            if (contact === 0) continue;
+            seat.y = 0.02;
+            placed.compose(seat, turn, size.set(0.17 * contact, 1, 0.32 * contact));
+            shadows.setMatrixAt(marks++, placed);
+          }
+        }
       }
     for (const { near, far } of batches) near.slots.needsUpdate = far.slots.needsUpdate = true;
     shadows.count = marks;
