@@ -19,7 +19,7 @@ The generated output was used under the terms of the paid Higgsfield plan. The f
 
 AIB Inc. designed these three original characters for Zombie Ward in December 2026. OpenAI ImageGen made the turnaround sheets from text descriptions of a large infected shepherd, a physician in a torn lab coat with a stethoscope, and an isolation worker wearing a hooded suit and respirator. Tripo Studio HD v3.5 generated the three meshes and detailed textures from multiple views through the official Tripo 3D MCP.
 
-Blender reduced each body to 22,500 triangles for close views and 4,500 for distant views and reflections. The game files include baked colour and normal maps, quantized geometry and weights for 18 joints. The two staff members use the ward's human gait and ragdoll solver. The hound has a separate skeleton. `hound.ts` computes its trot, lunge and fall and tracks the positions of the head, body and legs for aiming.
+Blender reduced each body to 22,500 triangles for close views and 4,500 for distant views and reflections. The game files include baked colour and normal maps, quantized geometry and weights for 18 joints. The two staff members use the ward's human gait and ragdoll solver. The hound has a separate skeleton. `hound.ts` computes walking, trotting, galloping and leaping, and tracks the head, body and legs for aiming. `hound-fall.ts` passes the last pose and velocity to the shared ragdoll solver with canine joint limits and contact shapes.
 
 The generated material is subject to the respective service terms. The local adaptation and movement code are © 2026 [AIB Inc.](https://www.aib.vote), GNU GPL v3, to the extent applicable.
 

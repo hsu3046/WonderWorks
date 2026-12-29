@@ -30,7 +30,7 @@ test('the first wave is the easiest and every round starts higher than the one b
     assert.ok(now.count >= first.count && now.speed >= first.speed && now.hits >= first.hits);
   }
 });
-test('no wave overfills the corridor or outruns the player', () => {
+test('the walking crowd stays within the corridor and speed limits', () => {
   for (const wave of [17, 30, 95, 500]) {
     const { count, speed, hits } = plan(wave);
     assert.ok(count <= 18 && speed <= 2.4 && hits <= 6);
@@ -128,17 +128,54 @@ test('the first wave comes into sight together and closes in from across the cor
   }
 });
 
-test('all seven silhouettes rotate through five outfits each and stay distinct within a rush', () => {
-  const cast = wardrobe(dice(27)), seen = Array.from({ length: 7 }, () => new Set());
-  for (let wave = 1; wave <= 5; wave++) {
-    cast.lineUp();
-    const group = Array.from({ length: 7 }, () => cast.next());
-    assert.equal(new Set(group.map((p) => p.kind)).size, 7);
-    assert.ok(group.slice(0, 4).some(p => p.kind === HOUND));
-    assert.ok(group.slice(0, 4).some(p => p.kind === DOCTOR || p.kind === 2));
-    for (const { kind, outfit } of group) seen[kind].add(outfit.slice(0, 3).join());
+test('a rare hound replaces one arrival every three to five waves, including after a restart', () => {
+  const cast = wardrobe(dice(27));
+  for (let game = 0; game < 25; game++) {
+    const seen = Array.from({ length: 7 }, () => new Set());
+    let last = 0;
+    for (let wave = 1; wave <= 40; wave++) {
+      const count = plan(wave).count;
+      cast.lineUp(wave, count);
+      const group = Array.from({ length: count }, () => cast.next());
+      const humans = group.filter(p => p.kind !== HOUND);
+      assert.equal(new Set(humans.slice(0, 6).map(p => p.kind)).size, Math.min(6, humans.length));
+      assert.ok(group.slice(0, 4).some(p => p.kind === DOCTOR || p.kind === 2));
+      if (humans.length < count) {
+        assert.equal(humans.length, count - 1);
+        assert.ok(last ? wave - last >= 3 && wave - last <= 5 : wave >= 2 && wave <= 4);
+        last = wave;
+      }
+      assert.ok(wave - last < 5);
+      for (const { kind, outfit } of group) seen[kind].add(outfit.slice(0, 3).join());
+    }
+    for (const colours of seen) assert.equal(colours.size, 5);
   }
-  for (const colours of seen) assert.equal(colours.size, 5);
+});
+
+test('the hound gallops down the corridor, takes off before stopping and bites at contact', async () => {
+  const { hound } = await import('./hound.ts');
+  const { vitals } = await import('./vitals.ts');
+  for (const fps of [24, 60, 120]) {
+    const eye = { x: 0, z: 0 }, player = vitals();
+    let joints, suspended = false, launch = false, hit = false;
+    const dog = hound(3, { x: 0, z: -10, speed: 1.1, lane: 0 }, j => { joints = j; }, () => {});
+    const p = dog.model.position;
+    for (let i = 0; i < fps * 3; i++) {
+      const { stride } = pursue(p, eye, dog.speed, 0, 1/fps, undefined, true);
+      const distance = -p.z, count = distance <= 0.94 ? 1 : 0;
+      dog.pose(1/fps, stride, distance, player.canWindUp(count));
+      const paws = [6, 9, 12, 15].map(k => joints[k].position.y);
+      if (distance > 3 && Math.min(...paws) > 0.07) suspended = true;
+      if (distance > 0.94 && Math.min(...paws) > 0.115 && dog.skull().y > 1.06) launch = true;
+      if (i === fps - 1) assert.ok(distance < 4.5 && distance > 4.3);
+      assert.ok(distance >= 0.82 - 1e-6);
+      if (player.step(1/fps, count)) {
+        assert.ok(dog.skull().y > 1.25 && distance <= 0.94);
+        hit = true;
+      }
+    }
+    assert.ok(suspended && launch && hit, JSON.stringify({ fps, suspended, launch, hit }));
+  }
 });
 
 test('the hound walks in four beats, trots in diagonal pairs and settles when stopped', async () => {
@@ -205,9 +242,13 @@ test('the hound snaps with the blow, lands between bites and falls only once', a
     assert.equal(hits, 2);
     const before = dog.skull();
     dog.drop(new Vector3(), new Vector3(0, 0, -1), false);
-    for (let i = 0; i < fps; i++) if (dog.fall(1 / fps).thud) thuds++;
+    for (let i = 0; i < fps * 3.5; i++) {
+      const step = dog.fall(1 / fps);
+      if (step.thud) thuds++;
+      if (step.still) break;
+    }
     assert.equal(thuds, 1);
-    assert.ok(before.y > 0.9 && dog.skull().y < 0.42 && dog.skull().y > 0.1);
+    assert.ok(before.y > 0.9 && dog.skull().y < 0.42 && dog.skull().y > 0.085);
     assert.ok(dog.fall(0).still);
   }
 });
@@ -228,5 +269,38 @@ test('turning in place steps around the spine, then holds all four paws still', 
   for (let i = 0; i < 60; i++) {
     assert.equal(dog.pose(1 / 60, 0, 3), false);
     paws.forEach((k, index) => assert.ok(joints[k].position.distanceTo(stopped[index]) < 0.001));
+  }
+});
+
+test('a lethal hit preserves the gallop or leap, then gravity settles the limbs and head', async () => {
+  const { hound } = await import('./hound.ts');
+  const { Vector3 } = await import('three');
+  const eye = { x: 0, z: 0 };
+  for (const fps of [24, 60, 120]) for (const airborne of [false, true]) {
+    let joints, thuds = 0, still = false;
+    const dog = hound(4, { x: 0, z: -10, speed: 1.15, lane: 0 }, pose => { joints = pose; }, () => {});
+    const p = dog.model.position, dt = 1 / fps;
+    for (let i = 0; i < fps * 3; i++) {
+      const { stride } = pursue(p, eye, dog.speed, 0, dt, undefined, true);
+      dog.pose(dt, stride, -p.z);
+      if (airborne ? dog.skull().y > 1.34 : p.z >= -5) break;
+    }
+    assert.equal(dog.skull().y > 1.3, airborne);
+    const at = new Vector3(0, 0.7, p.z), start = joints.map(j => j.matrixWorld.clone());
+    dog.drop(at, new Vector3(0.25, 0, -1), airborne);
+    dog.fall(0);
+    for (const [i, node] of joints.entries())
+      assert.ok(node.matrixWorld.elements.every((n, k) => Math.abs(n - start[i].elements[k]) < 1e-6));
+    let travelled = 0;
+    for (let i = 0; !still && i < fps * 3.5; i++) {
+      const result = dog.fall(dt);
+      still = result.still;
+      if (result.thud) thuds++;
+      travelled = Math.max(travelled, joints[0].position.z);
+      assert.ok(joints.every(j => j.matrixWorld.elements.every(Number.isFinite)));
+    }
+    if (!airborne) assert.ok(travelled > 0.35, 'a sprint carries through impact');
+    assert.ok(still && dog.skull().y < 0.36 && joints[0].position.y < 0.32);
+    assert.equal(thuds, 1);
   }
 });

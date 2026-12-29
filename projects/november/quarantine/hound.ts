@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 import * as T from 'three';
+import { collapseHound, type Surroundings } from './hound-fall.ts';
 import { HOUND } from './wardrobe.ts';
 import type { Arrival } from './waves';
 import type { Rig } from './cast';
@@ -22,8 +23,8 @@ const legs = [0, 1, 2, 3].map((i) => ({
   hock: 14 + i,
 }));
 
-const tau = Math.PI * 2,
-  axis = new T.Vector3(1, 0, 0);
+const tau = Math.PI * 2;
+export const windUpDistance = 2.42;
 const clamp = T.MathUtils.clamp;
 
 /** Solve each elbow or stifle
@@ -33,9 +34,9 @@ export function hound(
   { x, z, lane, speed }: Arrival,
   write: (joints: T.Object3D[], settle: number) => void,
   release: () => void,
+  surroundings?: Surroundings,
 ) {
   const model = new T.Group(),
-    torso = new T.Group(),
     body = new T.Object3D(),
     head = new T.Object3D(),
     jaw = new T.Object3D(),
@@ -43,14 +44,14 @@ export function hound(
     limbs = Array.from({ length: 14 }, () => new T.Object3D()),
     joints = [body, head, jaw, tail, ...limbs];
   model.position.set(x, 0, z);
-  model.add(torso);
-  torso.add(body, ...limbs);
+  model.add(body, ...limbs);
   body.add(head, tail);
   head.add(jaw);
   jaw.position.set(0, -0.023, 0.137);
   tail.position.set(0, 0.03, -0.55);
   const before = model.position.clone(),
     spot = new T.Vector3(),
+    velocity = new T.Vector3(),
     feet = legs.map(({ front, side }) => ({
       anchor: new T.Vector3(),
       homeX: side * (front ? 0.095 : 0.115),
@@ -62,15 +63,16 @@ export function hound(
     time = 0,
     pace = 0,
     trot = 0,
+    gallop = 0,
     motion = 0,
     progress = 0,
+    lastHeight = 0,
     yaw: number | undefined,
     turnRate = 0,
     biteAge = Infinity,
+    runningBite = false,
     recoil = 0,
-    elapsed = 0,
-    roll = 1,
-    kick = 0;
+    collapse: ReturnType<typeof collapseHound> | undefined;
   const smooth = T.MathUtils.smoothstep;
   function pose(dt: number, stride: number, distance: number, ready = true) {
     time += dt;
@@ -85,6 +87,10 @@ export function hound(
       travelled = Math.hypot(forward, pivot),
       speedNow = dt ? travelled / dt : 0,
       sin = Math.sin(angle), cos = Math.cos(angle);
+    if (dt) {
+      spot.subVectors(model.position, before).divideScalar(dt).clampLength(0, 6.3);
+      velocity.lerp(spot, 1 - Math.exp(-dt * 22));
+    }
     before.copy(model.position);
     yaw = dt ? angle : undefined;
     // Use distance for foot timing, filtered velocity for stride length and posture.
@@ -93,64 +99,78 @@ export function hound(
     progress += ((travelled ? forward / travelled : 0) - progress) * follow;
     motion += (smooth(speedNow, 0.025, 0.55) - motion) * (1 - Math.exp(-dt * 20));
     turnRate += ((dt ? clamp(turnDelta / dt, -3, 3) : 0) - turnRate) * follow;
-    const length = 0.76 + 0.17 * Math.min(2.6, pace) + 0.12 * trot,
+    const length = 0.76 + 0.17 * Math.min(2.6, pace) + 0.12 * trot + gallop * (0.35 + 0.084 * pace),
       step = Math.hypot(forward / length, pivot / 0.47);
     // A change in speed must not rewind the forelegs or skip a footfall.
     trot += clamp(smooth(pace, 1.38, 2.05) - trot, -1.6 * step, 1.6 * step);
-    const stance = 0.638 - 0.178 * trot;
+    gallop += clamp(smooth(pace, 2.75, 4.5) - gallop, -1.15 * step, 1.15 * step);
+    const stance = 0.638 - 0.178 * trot - 0.174 * gallop;
     phase += step;
     const cycle = phase * tau,
       near = 1 - smooth(distance, 0.95, 2.1);
-    // Brace, push off, snap, then land. A closed damage window leaves the paws down.
-    if (distance <= 0.94 && ready && biteAge >= 0.85) biteAge = 0;
+    // Gather on the last stride. A stationary second bite has a shorter wind-up.
+    if (ready && biteAge >= 0.85 && (distance <= 0.94 || (distance <= windUpDistance && forward > dt * 2))) {
+      runningBite = distance > 0.94;
+      biteAge = runningBite ? -Math.min(0.34, (distance - 0.94) / 4.25) - dt : 0;
+    }
     biteAge += dt;
-    const pulse = (start: number, peak: number, end: number) =>
+    const approach = runningBite ? 0.34 : 0,
+      pulse = (start: number, peak: number, end: number) =>
         smooth(biteAge, start, peak) * (1 - smooth(biteAge, peak, end)),
-      brace = pulse(0, 0.065, 0.145),
-      spring = pulse(0.06, 0.215, 0.48),
-      snap = pulse(0.155, 0.232, 0.375),
-      absorb = pulse(0.39, 0.49, 0.69),
-      rise = 0.438 * spring - 0.045 * brace - 0.043 * absorb,
+      brace = pulse(-approach, 0.045 - approach * 0.83, 0.115 - approach * 0.7),
+      spring = pulse(0.042 - approach * 0.65, runningBite ? 0.103 : 0.166, 0.474),
+      tuck = pulse(-approach * 0.47, 0.043, 0.226),
+      snap = pulse(0.085, 0.208, 0.362),
+      absorb = pulse(0.36, 0.475, 0.68),
+      // Both hind paws leave the floor after the shoulders. Gravity controls the flight.
+      takeoff = runningBite ? -0.125 : 0.084,
+      duration = runningBite ? 0.442 : 0.3,
+      air = clamp((biteAge - takeoff) / duration, 0, 1),
+      flight = 4.905 * duration ** 2 * air * (1 - air),
+      run = motion * (1 - smooth(biteAge, -approach, 0.09) * (1 - smooth(biteAge, 0.38, 0.56))),
+      rise = (runningBite ? 0.268 : 0.35) * spring - 0.079 * brace - 0.079 * absorb,
       arc = Math.sin(rise), back = 1 - Math.cos(rise),
-      drive = 0.108 * snap - 0.034 * brace - 0.04 * recoil,
-      load = Math.cos(2 * cycle - 0.9) * motion,
-      sway = Math.sin(cycle - 0.75) * motion,
+      drive = (runningBite ? 0.071 * snap - 0.084 * tuck : 0.042 * snap) - 0.055 * brace - 0.04 * recoil,
+      load = Math.cos(2 * cycle + 0.87 * gallop - 0.9) * run,
+      sway = Math.sin(cycle - 0.75) * run * (1 - 0.65 * gallop),
       breath = Math.sin(4.1 * time + id),
-      height = 0.674 + 0.014 * spring + 0.005 * breath + (0.009 + 0.013 * trot) * load
-        - 0.024 * brace - 0.027 * absorb - 0.043 * recoil,
-      pitch = 0.016 + 0.033 * load * (1 - trot) - rise + 0.069 * recoil;
+      height = 0.674 + flight + 0.005 * breath + (0.009 + 0.013 * trot - 0.061 * gallop) * load
+        - 0.076 * brace - 0.062 * absorb - 0.043 * recoil,
+      pitch = 0.016 + 0.033 * load * (1 - trot) + 0.105 * gallop * run * Math.sin(cycle + 0.28) - rise + 0.069 * recoil;
     body.position.set(0.014 * sway, height + 0.445 * arc, drive - 0.445 * back);
     body.rotation.set(pitch, -0.037 * sway - 0.031 * turnRate, 0.03 * sway - 0.036 * turnRate);
     // Counter the shoulder motion with the neck. Keep the gaze forward as the dog tracks the player.
-    head.position.set(0, 0.126 + 0.066 * near - 0.033 * trot * motion - 0.008 * load + 0.021 * spring,
-      0.453 - 0.057 * near + 0.054 * snap - 0.058 * recoil);
+    head.position.set(0, 0.126 + 0.066 * near - 0.033 * trot * run - 0.008 * load + 0.064 * spring,
+      0.453 - 0.057 * near + 0.032 * snap - 0.058 * recoil);
     head.rotation.set(
-      0.16 - 0.51 * near + 0.021 * load + 0.22 * snap - 0.19 * recoil + 0.015 * breath,
+      0.16 - 0.51 * near + 0.021 * load + 0.25 * snap - 0.19 * recoil + 0.015 * breath,
       0.026 * sway + 0.042 * turnRate + 0.024 * Math.sin(2.8 * time + id),
       -0.029 * sway + 0.025 * Math.sin(time * 3.1),
     );
     jaw.rotation.x = 0.047 + 0.024 * breath + 0.065 * near + 0.115 * pulse(0, 0.15, 0.222) - 0.107 * snap;
-    tail.rotation.set(0.086 + 0.14 * trot * motion + 0.047 * load + 0.22 * spring,
-      0.22 * motion * Math.sin(cycle - 1.6) - 0.14 * turnRate + 0.058 * Math.sin(time * 2.6), 0);
+    tail.rotation.set(0.086 + 0.14 * trot * run + 0.46 * gallop * run + 0.047 * load + 0.22 * spring,
+      0.22 * run * Math.sin(cycle - 1.6) - 0.14 * turnRate + 0.058 * Math.sin(time * 2.6), 0);
     body.updateMatrix();
     let landed = false;
     for (const [i, { front, joint, hock, side }] of legs.entries()) {
       const foot = feet[i]!;
       // Hind, fore on the same side, then the other side. In a trot the diagonal pairs meet.
-      const offset = (side > 0 ? 0.5 : 0) + (front ? 0.24 + 0.26 * trot : 0),
+      // At full speed stagger each pair, with a suspension phase after each push.
+      const offset = (side > 0 ? 0.5 - 0.395 * gallop : 0) + (front ? 0.24 + 0.26 * trot : 0),
         turn = T.MathUtils.euclideanModulo(phase - offset, 1),
         swing = clamp((turn - stance) / (1 - stance), 0, 1),
-        lift = Math.sin(Math.PI * swing) ** 2 * motion,
+        lift = Math.sin(Math.PI * swing) ** 2 * run,
         reach = length * (0.5 * stance - turn + smooth(swing, 0, 1)),
         lead = side === (id % 2 ? 1 : -1),
-        jump = front ? pulse(lead ? 0.048 : 0.08, 0.223, lead ? 0.442 : 0.477) : 0;
-      if (front && turn < foot.turn - 0.5 && travelled > 0 && jump < 0.05) landed = true;
+        jump = front ? pulse((lead ? 0.028 : 0.054) - approach * 0.63, 0.155, lead ? 0.403 : 0.442)
+          : pulse((lead ? 0.099 : 0.087) - approach * 0.45, 0.17, lead ? 0.414 : 0.386);
+      if (front && turn < foot.turn - 0.5 && travelled > 0 && jump < 0.05 && run > 0.3) landed = true;
       foot.turn = turn;
       // A planted paw keeps its room position. Fade from that exact spot into
       // the next swing, including when a turn or a sudden stop shortens a step.
       const planted = dt > 0 && (turn < stance || motion < 0.02) && !jump;
       let x = foot.homeX + clamp(turnRate * foot.homeZ * 0.074, -0.059, 0.059) * motion,
-        z = foot.homeZ + motion * progress * reach;
+        z = foot.homeZ + run * progress * reach;
       if (foot.anchored) {
         const dx = foot.anchor.x - model.position.x, dz = foot.anchor.z - model.position.z,
           release = Math.max(smooth(swing, 0, 0.26), smooth(jump, 0, 0.6)),
@@ -167,11 +187,12 @@ export function hound(
       // Lift early when a fast turn or acceleration reaches the end of the stride.
       const toeOff = smooth(foot.homeZ - z, 0.308, 0.338) * (1 - lift) * motion,
         curl = Math.sin(tau * swing) * lift,
-        pawZ = z + jump * (lead ? 0.255 : 0.162) - 0.038 * curl,
-        pawY = 0.068 + 0.023 * toeOff + (front ? 0.099 : 0.081) * lift + jump * (lead ? 0.362 : 0.321);
+        pawZ = z + jump * (front ? (lead ? 0.249 : 0.15) - 0.16 * tuck : -0.212 + 0.38 * air) - 0.038 * curl,
+        pawY = 0.068 + 0.023 * toeOff + ((front ? 0.099 : 0.081) + 0.069 * gallop) * lift
+          + flight + jump * (front ? (lead ? 0.337 : 0.295) + 0.125 * tuck : 0.096);
       const paw = joints[joint + 2]!;
       paw.position.set(x, pawY, pawZ);
-      paw.rotation.x = 0.17 * toeOff + lift * (front ? 0.48 : 0.32) + 0.39 * curl + jump * (0.41 - 0.49 * snap);
+      paw.rotation.x = 0.17 * toeOff + lift * (front ? 0.48 : 0.32) + 0.39 * curl + jump * (front ? 0.69 + 0.27 * tuck - 0.67 * snap : 0.38);
       // The rear ankle unfolds behind the hip at push-off and folds under on recovery.
       let endY = pawY, endZ = pawZ;
       if (!front) {
@@ -202,8 +223,10 @@ export function hound(
       lower.rotation.set(Math.atan2(knee.z - endZ, knee.y - endY), 0, Math.asin(clamp((x - knee.x) / b, -1, 1)));
     }
     model.updateMatrixWorld(true);
+    if (dt) velocity.y = clamp((body.position.y - lastHeight) / dt, -3, 3);
+    lastHeight = body.position.y;
     write(joints, 0);
-    return landed;
+    return landed || (biteAge >= 0.403 && biteAge - dt < 0.403);
   }
   function skull(): Skull {
     const p = spot.set(0, 0.068, 0.16).applyMatrix4(head.matrixWorld);
@@ -220,43 +243,16 @@ export function hound(
       part(5, 0, 0.105), part(8, 0, 0.105), part(11, 0, 0.125), part(14, 0, 0.125),
     ];
   }
-  function drop(_at: T.Vector3, flight: T.Vector3, through: boolean) {
-    roll = Math.sign(flight.x * Math.cos(model.rotation.y) - flight.z * Math.sin(model.rotation.y)) || 1;
-    kick = through ? 0.035 : 0.13 * flight.length();
+  function drop(at: T.Vector3, flight: T.Vector3, through: boolean) {
+    const lateral = flight.x * Math.cos(model.rotation.y) - flight.z * Math.sin(model.rotation.y);
+    const side = Math.abs(lateral) > 0.08 ? -Math.sign(lateral) : Math.sin(phase * tau + id) > 0 ? 1 : -1;
+    collapse = collapseHound(model, joints, velocity, at, flight, through, side, surroundings);
   }
   function fall(dt: number) {
-    const lastTime = elapsed;
-    elapsed += dt;
-    const t = clamp(elapsed / 0.35, 0, 1),
-      rest = 1 - Math.exp(-elapsed * 7);
-    torso.rotation.z = roll * ((Math.PI / 2) * T.MathUtils.smoothstep(t, 0, 1) + 0.056 * Math.sin(21 * elapsed) * rest * (1 - t));
-    // Roll around the chest, preserving clearance as the flank hits the floor.
-    torso.position.set(0.68 * Math.sin(torso.rotation.z), 0.69 - 0.527 * t * t - 0.69 * Math.cos(torso.rotation.z), -kick * rest);
-    jaw.rotation.x += (0.09 - jaw.rotation.x) * Math.min(1, dt * 10);
-    head.rotation.x += (0.21 - head.rotation.x) * Math.min(1, dt * 8);
-    // The supporting limbs buckle before the flank lands. Fold each lower leg
-    // about its own knee, so a mid-bite fall doesn't freeze both paws in the air.
-    const fold = smooth(elapsed, 0, 0.31) - smooth(lastTime, 0, 0.31);
-    tail.rotation.y += (roll * 0.12 - tail.rotation.y) * (1 - Math.exp(-dt * 6));
-    for (const { joint, side, front, hock } of legs) {
-      const pivot = joints[joint]!.position,
-        knee = joints[joint + 1]!,
-        under = side === -roll,
-        twist = (front ? 1 : -1) * (under ? 0.44 : 0.22) * fold,
-        flex = (front ? -1 : 1) * (under ? 0.64 : 0.42) * fold;
-      joints[joint]!.rotation.x += twist;
-      knee.position.sub(pivot).applyAxisAngle(axis, twist).add(pivot);
-      knee.rotation.x += twist + flex;
-      for (const i of front ? [joint + 2] : [joint + 2, hock]) {
-        const limb = joints[i]!;
-        limb.position.sub(pivot).applyAxisAngle(axis, twist).add(pivot);
-        limb.position.sub(knee.position).applyAxisAngle(axis, flex).add(knee.position);
-        limb.rotation.x += twist + flex;
-      }
-    }
+    const result = collapse!(dt);
     model.updateMatrixWorld(true);
-    write(joints, rest);
-    return { thud: lastTime < 0.35 && elapsed >= 0.35, still: elapsed >= 0.88 };
+    write(joints, clamp(1 - body.position.y, 0.01, 1));
+    return result;
   }
   pose(0, 0, 10);
   return {
@@ -264,8 +260,8 @@ export function hound(
     kind: HOUND,
     dog: true as const,
     targets,
-    speed,
-    stride: speed,
+    speed: Math.min(6.3, 4.9 + 0.6 * speed),
+    stride: 0,
     lane,
     hp: 2,
     push: { x: 0, z: 0 },

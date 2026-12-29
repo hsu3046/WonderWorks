@@ -39,6 +39,7 @@ import { ARMS, BOX, cone, harm, pattern, READY, shells, shove, spill, TUBE } fro
 import { doors, keepInside, keepPlayer, placeOf, rooms, route, sill, spaces, visible } from './ward.ts';
 import { fittings, loadFittings } from './fittings';
 import { AROUND, barrier, blocks as furnished, freeSpot, overturn, stepAround } from './furniture.ts';
+import { windUpDistance } from './hound';
 import { inReach, pursue, separateCrowd, turns, type Position } from './crowd';
 import { swingDoors } from './flaps';
 import { loadCast } from './cast';
@@ -499,7 +500,7 @@ run(async () => {
   }
   function freshWave() {
     rules = assault(++wave, arrivals);
-    crowd.lineUp();
+    crowd.lineUp(wave, rules.count);
     letIn(0);
     stock();
   }
@@ -922,7 +923,7 @@ run(async () => {
           thrown = 1 - Math.exp(-seconds * 8),
           // Nobody walks on before the feet are under the body again.
           footing = 1 - Math.min(1, 1.6 * Math.hypot(e.push.x, e.push.z)),
-          { angle, stride } = pursue(position, self, e.speed * footing, e.lane, seconds, after.get(position));
+          { angle, stride } = pursue(position, self, e.speed * footing, e.lane, seconds, after.get(position), e.dog);
         if (footing < 1) {
           position.x += e.push.x * thrown;
           position.z += e.push.z * thrown;
@@ -932,7 +933,7 @@ run(async () => {
         }
         e.stride = stride;
         const left = angle - rotation.y;
-        rotation.y += Math.atan2(Math.sin(left), Math.cos(left)) * (1 - Math.exp(-seconds * 8));
+        rotation.y += Math.atan2(Math.sin(left), Math.cos(left)) * (1 - Math.exp(-seconds * (e.dog ? 14 : 8)));
       }
       // Count contacts only after everyone has a place. A neighbour can push an attacker out of reach.
       spaceEnemies(first);
@@ -952,7 +953,7 @@ run(async () => {
       const ready = health.canWindUp(attackers);
       for (const [id, e] of enemies) {
         const p = e.model.position, x = p.x - self.x, z = p.z - self.z, distance = Math.hypot(x, z);
-        const landed = e.pose(seconds, e.stride, distance, ready && e.dog && inReach(p, self, distance));
+        const landed = e.pose(seconds, e.stride, distance, ready && e.dog && distance <= windUpDistance && visible(self, p, 0));
         if (audio.on) walkers.push({ id, landed, ...locate(x, z, self.angle) });
       }
       murmur(seconds);

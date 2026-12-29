@@ -124,6 +124,24 @@ function skeleton({ rig, far: { geometry } }: Person) {
   return { inverse, offset, legs, build: measure(partNames.map((name) => offset[rig.bones.indexOf(name)]!), skin) };
 }
 
+/** Collision planes in the local space of the body at the instant of impact. */
+function surroundings(model: T.Group) {
+  const home = (v: T.Vector3) => v.applyAxisAngle(vertical, -model.rotation.y),
+    walls: Wall[] = [{ n: vertical, d: 0 }];
+  const { x: mx, z: mz } = model.position,
+    size = model.scale.x,
+    back = Math.abs(mz) > END ? HALL.back : HALL.back + 4;
+  for (const [x, z, d] of [[1, 0, Math.abs(mz) > END ? -HALL.side : WINDOW_SIDE.falling], [-1, 0, -BACK], [0, 1, -back], [0, -1, -back]] as const)
+    walls.push({ n: home(new T.Vector3(x, 0, z)), d: (d - x * mx - z * mz) / size });
+  // The pieces of wall and the furniture that a falling body can reach.
+  const u = home(new T.Vector3(1, 0, 0)),
+    v = home(new T.Vector3(0, 0, 1)),
+    blocks: Block[] = [...solid, ...furniture]
+      .filter(({ x0, x1, z0, z1 }) => mx > x0 - 2.8 && mx < x1 + 2.8 && mz > z0 - 2.8 && mz < z1 + 2.8)
+      .map(({ x0, x1, z0, z1 }) => ({ u, v, u0: (x0 - mx) / size, u1: (x1 - mx) / size, v0: (z0 - mz) / size, v1: (z1 - mz) / size }));
+  return { walls, blocks };
+}
+
 interface Figure {
   kind: number;
   slot: number;
@@ -264,7 +282,7 @@ export function infectedCrowd(scene: T.Scene, view: T.PerspectiveCamera, cast: P
         if (settle) figure.paws = undefined;
         else figure.paws ??= [6, 9, 12, 15].map(i => joints[i]!.matrixWorld);
         writePose(figure.slot, joints, outfit, id * 0.47, 0, dogBind);
-      }, () => release(figure));
+      }, () => release(figure), surroundings);
     }
     const way = bearings[kind]!,
       frame = frames[kind]!,
@@ -477,19 +495,7 @@ export function infectedCrowd(scene: T.Scene, view: T.PerspectiveCamera, cast: P
     let doll: Ragdoll | undefined;
     /** Life leaves the body where a bullet meets it. Both vectors are those of the corridor. */
     function drop(at: T.Vector3, flight: T.Vector3, through: boolean) {
-      const home = (v: T.Vector3) => v.applyAxisAngle(vertical, -model.rotation.y),
-        walls: Wall[] = [{ n: vertical, d: 0 }];
-      const { x: mx, z: mz } = model.position,
-        size = model.scale.x,
-        back = Math.abs(mz) > END ? HALL.back : HALL.back + 4;
-      for (const [x, z, d] of [[1, 0, Math.abs(mz) > END ? -HALL.side : WINDOW_SIDE.falling], [-1, 0, -BACK], [0, 1, -back], [0, -1, -back]] as const)
-        walls.push({ n: home(new T.Vector3(x, 0, z)), d: (d - x * mx - z * mz) / size });
-      // The pieces of wall and the furniture that a falling body can reach.
-      const u = home(new T.Vector3(1, 0, 0)),
-        v = home(new T.Vector3(0, 0, 1)),
-        blocks: Block[] = [...solid, ...furniture]
-          .filter(({ x0, x1, z0, z1 }) => mx > x0 - 2.8 && mx < x1 + 2.8 && mz > z0 - 2.8 && mz < z1 + 2.8)
-          .map(({ x0, x1, z0, z1 }) => ({ u, v, u0: (x0 - mx) / size, u1: (x1 - mx) / size, v0: (z0 - mz) / size, v1: (z1 - mz) / size }));
+      const { walls, blocks } = surroundings(model);
       model.updateMatrixWorld(true);
       doll = ragdoll(
         frame.build,
@@ -499,7 +505,7 @@ export function infectedCrowd(scene: T.Scene, view: T.PerspectiveCamera, cast: P
         {
           at: model.worldToLocal(at.clone()),
           // More than a real bullet has: in films it throws people. Not everybody falls backwards.
-          way: home(flight.clone()).multiplyScalar(through ? 5 + 14 * chance(9) : 60),
+          way: flight.clone().applyAxisAngle(vertical, -model.rotation.y).multiplyScalar(through ? 5 + 14 * chance(9) : 60),
           head: through,
         },
         walls,

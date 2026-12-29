@@ -40,7 +40,7 @@ const outfits: readonly Outfit[][] = [
   ],
 ];
 
-/** Each group of seven gets different silhouettes. A returning face wears its next outfit, even on restart. */
+/** Rotate the six ward staff and patients independently of rare hound encounters. */
 export function wardrobe(rng: () => number) {
   function shuffle<T>(items: readonly T[]) {
     const result = [...items];
@@ -51,21 +51,28 @@ export function wardrobe(rng: () => number) {
     return result;
   }
   const racks = outfits.map(shuffle);
-  let order = racks.map((_, i) => i);
+  const people = racks.slice(0, HOUND).map((_, i) => i);
+  let order = [...people], nextHound = 0, dogSlot = -1, slot = 0;
   return {
-    lineUp() {
-      order = shuffle(order);
-      // Even the four-member opening wave includes a dog and a nurse or doctor.
-      // Keep the dog in the opening pair, but vary which way it comes in.
-      const dog = Math.floor(rng() * 2);
-      for (const [kind, slot] of [[HOUND, dog], [rng() < 0.5 ? DOCTOR : 2, 2 + Math.floor(rng() * 2)]] as const) {
-        const index = order.indexOf(kind);
-        [order[slot], order[index]] = [kind, order[slot]!];
+    lineUp(wave: number, count: number) {
+      order = shuffle(people);
+      slot = 0;
+      dogSlot = -1;
+      if (wave === 1) nextHound = 2 + Math.floor(rng() * 3);
+      if (wave === nextHound) {
+        // Replace a single arrival, never a whole queue of dogs in a large wave.
+        dogSlot = 1 + Math.floor(rng() * (count - 1));
+        nextHound = wave + 3 + Math.floor(rng() * 3);
       }
+      const medic = rng() < 0.5 ? DOCTOR : 2,
+        position = Math.floor(rng() * 3),
+        index = order.indexOf(medic);
+      [order[position], order[index]] = [medic, order[position]!];
     },
     next() {
-      const kind = order.shift()!, rack = racks[kind]!, outfit = rack.shift()!;
-      order.push(kind);
+      const kind = slot++ === dogSlot ? HOUND : order.shift()!,
+        rack = racks[kind]!, outfit = rack.shift()!;
+      if (kind !== HOUND) order.push(kind);
       rack.push(outfit);
       return { kind, outfit };
     },
