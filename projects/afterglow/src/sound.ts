@@ -17,6 +17,7 @@ export function soundtrack(failed:(error:unknown)=>void) {
   let loading:Promise<void>|undefined;
   let score:Layer|undefined,road:Layer|undefined;
   let enabled=true,playing=false,position=0,rate=1;
+  let motion:{gain:number;pitch:number}|undefined;
   let musicOffset:number|undefined;
 
   async function load(ctx:AudioContext,file:string):Promise<Layer>{
@@ -46,7 +47,7 @@ export function soundtrack(failed:(error:unknown)=>void) {
     node.loopEnd=duration;
     node.playbackRate.value=speed;
     volume.gain.value=0;
-    volume.gain.setTargetAtTime(1,at,.012);
+    volume.gain.setTargetAtTime(layer===road&&motion?motion.gain:1,at,.012);
     node.connect(volume).connect(ctx.destination);
     node.start(at,offset%duration);
     Object.assign(layer,{node,volume,offset,start:at,rate:speed});
@@ -62,6 +63,14 @@ export function soundtrack(failed:(error:unknown)=>void) {
     }
     if(context.state!=='running')return;
     if(!score.node||seek)start(context,score,now,musicOffset??position,1);
+    // The long drive has no film timecode. Vary a single continuous source,
+    // keeping needle changes and pedal taps out of the music transport.
+    if(motion){
+      if(!road.node)start(context,road,now,position,motion.pitch);
+      road.node?.playbackRate.setTargetAtTime(motion.pitch,now,.11);
+      road.volume?.gain.setTargetAtTime(motion.gain,now,.09);
+      return;
+    }
     const delta=Math.abs(clock(road,now)-position);
     if(!road.node||seek||road.rate!==rate||Math.min(delta,duration-delta)>.16){
       start(context,road,now,position,rate);
@@ -92,7 +101,8 @@ export function soundtrack(failed:(error:unknown)=>void) {
       if(active)void prepare(true);
       else refresh();
     },
-    sync(seconds:number,running:boolean,speed:number,seek=false){
+    sync(seconds:number,running:boolean,speed:number,seek=false,mix?:typeof motion){
+      motion=mix;
       position=seconds;playing=running;rate=speed;
       refresh(seek);
     },

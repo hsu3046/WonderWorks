@@ -15,6 +15,7 @@ struct Frame { cam:Camera, old:Camera, sun:vec4f, resolution:vec4f, energy:f32, 
 @group(0) @binding(10) var ridges:texture_2d<f32>;
 @group(0) @binding(11) var aggregate:texture_2d<f32>;
 @group(0) @binding(12) var tiled:sampler;
+const arc=select(3.2,6.2831853,lakeside);
 const skyLight=vec3f(.324,.429,.586);
 const mist=vec3f(.183,.194,.24);
 fn solarColour()->vec3f{
@@ -80,12 +81,18 @@ fn mountains(p:vec2f)->f32{
 @compute @workgroup_size(64)
 fn peaks(@builtin(global_invocation_id) gid:vec3u){
   let size=textureDimensions(mountainMap);
-  let a=((f32(gid.x)+.5)/f32(size.x)-.5)*3.2;
+  let a=((f32(gid.x)+.5)/f32(size.x)-.5)*arc;
   let d=vec2f(sin(a),cos(a));
   var y=0u;
   for(var i=0;i<1120;i++){
     let t=1.11+f32(i)*.00342;
-    let p=d*t;
+    var p=d*t;
+    if(lakeside){
+      // Wrap the alpine skyline around the basin, with different ridges on
+      // the return shore and a notch in the west for the setting sun.
+      p.y=abs(p.y);
+      if(d.y<0.){p.x+=.68*d.y;}
+    }
     let h=mountains(p);
     let top=min(size.y,u32(atan(h/t)*f32(size.y)/.4));
     if(top<=y){continue;}
@@ -97,14 +104,15 @@ fn peaks(@builtin(global_invocation_id) gid:vec3u){
   }
 }
 @fragment fn panorama(s:Screen)->@location(0) vec4f{
-  let a=(s.uv.x-.5)*3.2;
+  let a=(s.uv.x-.5)*arc;
   let e=s.uv.y*.8;
   let d=vec3f(sin(a)*cos(e),sin(e),cos(a)*cos(e));
   let radius=length(d-frame.sun.xyz);
   let haze=mix(vec3f(1.72,.623,.226),vec3f(.847,.361,.442),smoothstep(.03,.53,radius));
   var c=mix(haze,vec3f(.11,.227,.522),1.-exp(-e*5.5));
   let p=d.xz/(e+.025)*vec2f(1.25,2.6);
-  let wisps=fbm(vec2f(a*5.,e*32.)+fbm(p*.58,5)*1.5,7);
+  let skyAngle=select(a,asin(sin(a))+.44*min(d.z,0.),lakeside);
+  let wisps=fbm(vec2f(skyAngle*5.,e*32.)+fbm(p*.58,5)*1.5,7);
   let cirrus=fbm(p*.85+fbm(.71*p,5)*1.3,7)+.31*(wisps-.47);
   let cover=smoothstep(.409,.611,cirrus)*smoothstep(.026,.218,e);
   let cloud=mix(vec3f(2.51,1.03,.593),vec3f(.282,.197,.33),smoothstep(.436,.684,cirrus));
@@ -115,7 +123,7 @@ fn peaks(@builtin(global_invocation_id) gid:vec3u){
   let slope=textureSampleLevel(ridges,filtered,s.uv*vec2f(1,2),0);
   if(slope.a>.5&&e<.4){
     let h=slope.a*tan(e);
-    let folds=fbm(vec2f(117.*a,31.*e)+slope.a*8.,4);
+    let folds=fbm(vec2f(117.*skyAngle,31.*e)+slope.a*8.,4);
     let snow=smoothstep(.264,.401,h+.164*(slope.y-.57)+.104*(folds-.41));
     let l=saturate(dot(slope.xyz,frame.sun.xyz));
     let facet=vec3f(.086,.077,.11)*(.37+1.31*folds);
@@ -125,7 +133,7 @@ fn peaks(@builtin(global_invocation_id) gid:vec3u){
     c+=vec3f(.134,.091,.076)*exp(-sq((e-.069)*31.))*(.28+wisps);
   }
   for(var i=0;i<3;i++){
-    let angle=a+17.81*f32(i);
+    let angle=skyAngle+17.81*f32(i);
     let woods=fbm(vec2f(angle*78.,e*17.+24.),5);
     let hill=fbm(vec2f(angle*(4.+2.8*f32(i)),1.2),7);
     let tree=angle*(586.-104.*f32(i));
@@ -143,7 +151,7 @@ fn peaks(@builtin(global_invocation_id) gid:vec3u){
   return vec4f(c,1);
 }
 fn landscape(d:vec3f)->vec3f{
-  let uv=vec2f(.5+atan2(d.x,d.z)/3.2,asin(clamp(d.y,-1.,1.))/.8);
+  let uv=vec2f(.5+atan2(d.x,d.z)/arc,asin(clamp(d.y,-1.,1.))/.8);
   let colour=textureSampleLevel(environment,filtered,uv,0).rgb;
   return colour*(1.+(frame.energy-1.)*(.14+.42*pow(saturate(dot(d,frame.sun.xyz)),14.)));
 }
@@ -201,12 +209,16 @@ fn rotate(v:vec3f,r:vec2f)->vec3f{
 fn shadowUV(p:vec3f)->vec3f{
   let u=dot(p.xz,vec2f(.911,.4116));
   let z=dot(p.xz,vec2f(-.4116,.911));
+  if(lakeside){
+    return vec3f((u+810.)/1050.,(86.-p.y+frame.sun.w*(z+360.))/(129.+1160.*frame.sun.w),(820.-z)/1230.);
+  }
   return vec3f((u+70.)/540.,(66.-p.y+frame.sun.w*z)/(110.+930.*frame.sun.w),(990.-z)/1150.);
 }
 @vertex fn scene(v:Vertex)->Raster{
   // Use one weight across the entire tree, including the outermost tips.
   // This shares the CPU's longitudinal culling distance across the lap seam.
-  let farWeight=smoothstep(.5,1.,abs(v.root.z-frame.cam.eye.z)*v.angle.w);
+  let range=select(abs(v.root.z-frame.cam.eye.z),distance(v.root.xz,frame.cam.eye.xz),lakeside);
+  let farWeight=smoothstep(.5,1.,range*v.angle.w);
   let local=mix(v.p.xyz,v.farPoint,farWeight);
   let world=v.root.xyz+v.root.w*rotate(local,v.angle.xy);
   let p=world-frame.cam.eye.xyz;
@@ -229,6 +241,7 @@ fn cutout(v:Raster,dx:vec2f,dy:vec2f)->f32{
   if(v.kind==3u||v.kind==4u){_=cutout(v,dx,dy);}
 }
 fn onRoute(p:vec3f)->vec3f{
+  if(lakeside){return p;}
   return vec3f(p.xy,p.z-frame.lap*floor(p.z/frame.lap));
 }
 fn lit(p:vec3f,bias:f32)->f32{
@@ -247,11 +260,14 @@ fn lacquer(n:vec3f,d:vec3f,rough:f32)->vec3f{
   let n=normalize(v.normal);
   let d=normalize(v.world-frame.cam.eye.xyz);
   let dist=distance(v.world,frame.cam.eye.xyz);
-  let uv=select(v.uv,vec2f(v.uv.x,p.z),v.kind==1u);
+  let uv=select(v.uv,vec2f(v.uv.x,p.z),v.kind==1u&&!lakeside);
   let dx=dpdx(uv);
   let dy=dpdy(uv);
   let wx=dpdx(p);
   let wy=dpdy(p);
+  // Let the lake or the sky show through beyond the mist. Distant
+  // geometry must not project a flat section of panorama over the water.
+  if(lakeside&&v.kind!=10u&&dist>224.){discard;}
   let t=v.tint;
   let sun=frame.sun.xyz;
   var visibility=lit(p,.24);
@@ -327,6 +343,39 @@ fn lacquer(n:vec3f,d:vec3f,rough:f32)->vec3f{
     case 7u: {c=vec3f(.21,.226,.24)*t*(skyLight*.63+incident*(.14+ndl))+landscape(reflect(d,n))*.09+visibility*lacquer(n,d,.13);}
     case 8u: {c=mix(vec3f(.143,.046,.014),vec3f(.72,.329,.039),t*t)*(skyLight*.58+incident*.32);}
     case 9u: {c=vec3f(1.45,.54,.08);}
+    case 11u,12u,15u,16u,17u: {
+      let face=p.xz+vec2f(.173,.41)*p.y;
+      let patina=fbm(face*1.63,4);
+      let streaks=noise(face*vec2f(47.,4.));
+      let normal=select(n,-n,dot(n,d)>0.);
+      var base=vec3f(.366,.063,.027)*(.54+.79*patina+.14*streaks);
+      var spec=.26;
+      if(v.kind==12u){
+        let joint=smoothstep(.485,.5,abs(fract(p.y*.72)-.5));
+        base=vec3f(.36,.336,.284)*(.47+.83*patina+.24*streaks)*(1.-.23*joint);
+        spec=.04;
+      }
+      if(v.kind==15u){
+        base=vec3f(.058,.069,.087)*(.64+.57*patina+.11*sin(uv.x*210.));
+      }
+      if(v.kind>=16u){base=vec3f(.86,.77,.58)*(.76+.29*patina);}
+      c=base*t*(skyLight*(.52+.27*normal.y)+incident*(.081+.82*saturate(dot(normal,sun))));
+      c+=visibility*lacquer(normal,d,.32)*spec;
+      if(v.kind==17u){c+=base*sunlight()*.09;}
+    }
+    case 13u: {c=vec3f(4.8,2.07,.51)*t;}
+    case 14u: {
+      let chevron=abs((uv.x-.5)*t+.94*abs(uv.y-.5)-.17);
+      let border=min(min(uv.x,1.-uv.x),min(uv.y,1.-uv.y));
+      c=mix(vec3f(.012,.011,.016),vec3f(.97,.48,.032),smoothstep(.119,.133,chevron)*step(.04,border));
+      c*=skyLight*1.56+incident*.57;
+    }
+    case 18u: {
+      let field=fbm(p.xz*.19,5);
+      let straw=textureSampleGrad(aggregate,tiled,p.xz*.32,wx.xz*.32,wy.xz*.32).b;
+      let hay=mix(vec3f(.13,.148,.041),vec3f(.6,.386,.076),field);
+      c=mix(vec3f(.22,.121,.048),hay,t)*(.42+1.28*straw)*(skyLight*.61+incident*(.14+ndl));
+    }
     case 6u: {
       // Triplanar granite avoids stretched strata on vertical faces.
       let weights=n*n*n*n;
@@ -378,7 +427,7 @@ fn lacquer(n:vec3f,d:vec3f,rough:f32)->vec3f{
     let u=(f32(i)+jitter)/f32(steps);
     let t=end*u*u;
     let p=frame.cam.eye.xyz+d*t;
-    scatter+=lit(p,.15)*u*exp(-.022*t-.11*max(0.,p.y));
+    scatter+=lit(p,.15)*u*exp(-.022*t-.11*max(0.,p.y-select(0.,frame.cam.eye.y-1.38,lakeside)));
   }
   let forward=.091+.128/(.023+radius*radius);
   var fog=exp(-.006*min(dist,300.));
@@ -386,8 +435,34 @@ fn lacquer(n:vec3f,d:vec3f,rough:f32)->vec3f{
   if(pixel.a<0.){fog=exp(-.0036*min(dist,196.));}
   let veil=mix(mist,vec3f(.31,.204,.164),.58*exp(-radius*3.));
   var c=mix(veil,pixel.rgb,fog);
+  // March the reflected view ray against this frame's signed depth. Keep
+  // the environment reflection for sky, off-screen objects and misses.
+  if(lakeside&&pixel.a<0.&&dist<140.){
+    let water=d*dist;
+    let p=water+frame.cam.eye.xyz;
+    let ripple=noise(p.xz*vec2f(1.3,6.5)+sin(frame.cam.eye.w*.87))-.5;
+    let reflected=reflect(d,normalize(vec3f(.018*ripple,1,.052*ripple)));
+    for(var i=0;i<14;i++){
+      let step=(f32(i)+jitter)*.07143;
+      let point=water+reflected*(1.+step*step*106.);
+      let uv=project(frame.cam,point);
+      if(any(uv<=vec2f(0))||any(uv>=vec2f(1))){break;}
+      let hit=textureLoad(raw,vec2i(uv*frame.resolution.xy),0);
+      let gap=length(point)-hit.a;
+      if(gap>=0.&&gap<3.+step*15.&&hit.a>dist+.2){
+        let weight=.69*exp(-.008*hit.a)*(1.-smoothstep(92.,140.,dist));
+        c=mix(c,hit.rgb*vec3f(.68,.75,.83)+vec3f(.037,.062,.056),weight);
+        break;
+      }
+    }
+  }
   if(pixel.a>134.&&pixel.a<850.){
-    c=mix(c,mix(veil,landscape(d),.946),smoothstep(134.,213.,dist));
+    var horizon=landscape(d);
+    if(lakeside&&d.y<0.){
+      let reflection=landscape(vec3f(d.x,-d.y,d.z))*vec3f(.64,.71,.76)+vec3f(.046,.087,.083);
+      horizon=mix(horizon,mix(veil,reflection,.53),smoothstep(.0,.021,-d.y));
+    }
+    c=mix(c,mix(veil,horizon,.946),smoothstep(134.,213.,dist));
   }
   let shafts=select(1.,.73,pixel.a>850.);
   c+=vec3f(1,.517,.213)*forward*scatter*end*.012608*shafts*frame.energy/f32(steps);
@@ -575,6 +650,7 @@ fn film(value:vec3f)->vec3f{
     direct+=select(0.,1./12.,sunPixel.a>850.&&sunPixel.r>4.);
   }
   direct*=smoothstep(-.01,.015,sunAt.x)*frame.energy;
+  if(lakeside){direct*=1.-smoothstep(.986,1.01,sunAt.x);}
   let shine=vec3f(1.,.487,.161)*(.045*frame.energy+.955*direct);
   let refl=textureSampleLevel(history,filtered,vec2f(uv.x,.2),5).rgb;
   let glow=textureSampleLevel(history,filtered,uv,3).rgb+textureSampleLevel(history,filtered,uv,5).rgb;

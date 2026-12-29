@@ -148,10 +148,13 @@ export function camera(view: View, rear = false, ratio=aspect, ride=suspension(v
   const roll = .004*sin(4*cycle*t)+.001*sin(32*cycle*t)+ride.bank;
   const x = center(z)+1.22+(rear ? -.56 : 0);
   const y = ground(1.22,z)+1.38+.006*sin(38*cycle*t)+ride.heave;
+  return basis(x,y,z+(rear?.61:0),t,yaw,pitch,roll,rear,ratio);
+}
+export function basis(x:number,y:number,z:number,t:number,yaw:number,pitch:number,roll:number,rear:boolean,ratio:number){
   const lensY=clamp(.843/ratio,.843/aspect,.61);
   const flip = rear ? -1 : 1;
   return [
-    x,y-(rear?.22:0),z+(rear?.61:0),t,
+    x,y-(rear?.22:0),z,t,
     flip*(cos(yaw)*cos(roll)+sin(yaw)*sin(pitch)*sin(roll)), -flip*cos(pitch)*sin(roll),
     flip*(-sin(yaw)*cos(roll)+cos(yaw)*sin(pitch)*sin(roll)),0,
     cos(yaw)*sin(roll)-sin(yaw)*sin(pitch)*cos(roll),cos(pitch)*cos(roll),

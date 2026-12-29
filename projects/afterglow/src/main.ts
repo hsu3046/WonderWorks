@@ -1,5 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc. https://www.aib.vote
 import './style.css';
+import {advice, controls as driverControls, filmLabel, manual} from './controls';
+import {departure} from './live/lake';
+import {vehicle, roadMix} from './live/motor';
 import {duration, fps, frameAt, frameTime, lastFrame, timecode} from './time';
 import type {loadDrive} from './live/drive';
 import {soundtrack} from './sound';
@@ -16,13 +19,24 @@ const elapsed=document.querySelector<HTMLElement>('#elapsed')!;
 const status=document.querySelector<HTMLElement>('#status')!;
 const hint=document.querySelector<HTMLElement>('#hint')!;
 const query=new URLSearchParams(location.search);
+const film=query.has('film')||query.has('t');
+const distance=Number(query.get('at')??departure);
+const car=film?undefined:vehicle(Number.isFinite(distance)?distance:departure);
+player.classList.toggle('driving',!!car);
+const switcher=document.querySelector<HTMLAnchorElement>('#film')!;
+switcher.textContent=film?manual:filmLabel;
+const destination=new URL(location.href);
+for(const param of ['at','film','t','paused'])destination.searchParams.delete(param);
+if(!film)destination.searchParams.set('film','1');
+switcher.href=destination.href;
+let panel:ReturnType<typeof driverControls>|undefined;
 const controller=new AbortController();
 let drive:Awaited<ReturnType<typeof loadDrive>>|undefined;
 let position=Math.min(duration,Math.max(0,Number(query.get('t'))||0));
 let playing=false,loop=true,resumeAfterDrag=false;
 let multiplier=1,idleTimer=0,noticeTimer=0,hintTimer=0;
 let starting=false,playRequest=0;
-const startLabel='START';
+const startLabel=car?manual:'START';
 const startText=start.querySelector('span')!;
 startText.textContent=startLabel;
 const audio=soundtrack(error=>{
@@ -67,15 +81,16 @@ function reveal() {
 }
 function update(seconds:number,seek=false) {
   position=seconds;
-  audio.sync(position,playing,multiplier,seek);
+  audio.sync(position,playing,multiplier,seek,car?roadMix(car):undefined);
+  if(car){panel?.draw();return;}
   const frame=frameAt(seconds);
   if(!timeline.matches(':active'))timeline.valueAsNumber=frame;
   elapsed.textContent=timecode(seconds);
   timeline.setAttribute('aria-valuetext',elapsed.textContent+', frame '+(frame%fps+1));
 }
 function sync() {
-  audio.sync(position,playing,multiplier);
-  const label=playing?'Pause':position>=duration?'Replay':'Play';
+  audio.sync(position,playing,multiplier,false,car?roadMix(car):undefined);
+  const label=playing?'Pause':!car&&position>=duration?'Replay':'Play';
   toggle.title=label+' (Space)';toggle.setAttribute('aria-label',label);
   player.classList.toggle('playing',playing);
   reveal();
@@ -84,16 +99,18 @@ function pause() {
   playRequest++;
   starting=playing=false;
   startText.textContent=startLabel;
+  panel?.clear();
   drive?.pause();
   sync();
 }
 function enter(){
   player.classList.remove('intro');
   start.hidden=true;
+  panel?.enter();
   controls.hidden=false;
 }
 async function play() {
-  if(!drive||playing||starting||document.hidden)return;
+  if(!drive||playing||starting||document.hidden||guide?.open)return;
   // Resume from the click itself. Keep the scene still until the two tracks
   // are ready, and ignore a late resume after a pause or a hidden tab.
   const request=++playRequest;
@@ -106,10 +123,11 @@ async function play() {
   if(document.hidden)return;
   if(!start.hidden){
     enter();
+    if(car)hint.textContent=advice;
     hint.hidden=false;
     hintTimer=window.setTimeout(()=>{hint.hidden=true;},2800);
   }
-  if(position>=duration)seek(0);
+  if(!car&&position>=duration)seek(0);
   playing=true;
   drive.play();
   sync();
@@ -127,7 +145,8 @@ function unavailable(error:unknown) {
   controller.abort();
   drive=undefined;
   player.classList.remove('intro');
-  controls.hidden=start.hidden=sound.hidden=hint.hidden=true;
+  controls.hidden=start.hidden=sound.hidden=hint.hidden=switcher.hidden=true;
+  for(const node of player.querySelectorAll<HTMLElement>('#invitation,#dash'))node.hidden=true;
   if(document.querySelector('script[data-advanced]')){window.dispatchEvent(new Event('ww-renderer-failed'));return}
   message('Live driving requires WebGPU. Check hardware acceleration and reload the page.');
   console.warn('Afterglow live rendering unavailable',error);
@@ -138,9 +157,11 @@ async function prepare(){
     const {loadDrive}=await import('./live/drive');
     const scene=await loadDrive(canvas,controller.signal,unavailable,()=>{
       if(drive)update(drive.time);
-    },()=>{playing=false;sync();});
+    },()=>{playing=false;sync();},car);
     if(controller.signal.aborted)return;
     drive=scene;
+    switcher.hidden=false;
+    if(car)panel=driverControls(car,scene.input,()=>void play(),()=>playing,message);
     const sun=query.get('sun');
     if(sun?.trim()&&Number.isFinite(Number(sun))){
       drive.light(Number(sun));
@@ -225,12 +246,15 @@ document.addEventListener('fullscreenchange',()=>{
   reveal();
 });
 document.addEventListener('keydown',event=>{
-  if(event.altKey||event.metaKey||event.ctrlKey||!drive)return;
+  if(event.altKey||event.metaKey||event.ctrlKey||!drive||guide?.open)return;
+  if(panel?.keydown(event)){event.preventDefault();return;}
   reveal();
-  const key=event.key.toLowerCase();
-  if(event.code==='Space'&&!(event.target instanceof HTMLButtonElement))togglePlayback();
-  else if(key===',')step(-1);
-  else if(key==='.')step(1);
+  const key=event.code.startsWith('Key')?event.code.slice(3).toLowerCase():event.key.toLowerCase();
+  if(event.code==='Space'&&!(event.target instanceof HTMLButtonElement)){
+    if(!event.repeat)togglePlayback();
+  }
+  else if(!car&&key===',')step(-1);
+  else if(!car&&key==='.')step(1);
   else if(key==='f')void fullscreen();
   else if(key==='m')toggleSound();
   else if(key==='r')recenter();
@@ -241,11 +265,23 @@ document.addEventListener('keydown',event=>{
   }else return;
   event.preventDefault();
 });
+const guide=document.querySelector<HTMLDialogElement>('#ww-guide');
+if(guide){
+  let resumeAfterGuide=false;
+  new MutationObserver(()=>{
+    if(guide.open){resumeAfterGuide=playing;pause();}
+    else if(resumeAfterGuide){resumeAfterGuide=false;void play();}
+  }).observe(guide,{attributes:true,attributeFilter:['open']});
+}
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden){resumeAfterDrag=false;pause();}
 });
 matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change',event=>{
   if(event.matches)pause();
+});
+// A pointer click on a mode button should not capture the next Space.
+player.addEventListener('click',e=>{
+  if(e.detail&&e.target instanceof Element)e.target.closest('button')?.blur();
 });
 player.addEventListener('pointermove',reveal);
 player.addEventListener('focusin',reveal);

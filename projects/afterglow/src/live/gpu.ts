@@ -1,4 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
+import {circuit, gallery, interval, meadow, upland} from './lake';
+import {valley} from './scenery';
+import {chassis, dashboard, driverCamera} from './cockpit';
+import type {Vehicle} from './motor';
 import shader from './drive.wgsl?raw';
 import {forest, maskBytes, maskMipLevels, treeVisibility, vertexFloats, type Batch} from './forest';
 import {camera, canopyLight, halton, instruments, lap, renderSize,shadowAngle, speed, steering, suspension, type View} from './route';
@@ -31,7 +35,7 @@ function upload(device:GPUDevice, data:Float32Array|Uint32Array, usage:number) {
   buffer.unmap();
   return buffer;
 }
-function mesh(device:GPUDevice,{vertices,indices,instances,fine,far,casts,radius,tree}:Batch) {
+function mesh(device:GPUDevice,{vertices,indices,instances,fine,far,casts,radius,tree,stations,section}:Batch) {
   const vb=upload(device,vertices,GPUBufferUsage.VERTEX);
   const ib=upload(device,indices,GPUBufferUsage.INDEX);
   const transforms=upload(device,instances,GPUBufferUsage.VERTEX);
@@ -41,7 +45,7 @@ function mesh(device:GPUDevice,{vertices,indices,instances,fine,far,casts,radius
     let lo=0,hi=length;
     while(lo<hi){
       const mid=(lo+hi)>>>1;
-      if(instances[mid*8+2]<z)lo=mid+1;
+      if((stations?stations[mid]:instances[mid*8+2])<z)lo=mid+1;
       else hi=mid;
     }
     return lo;
@@ -49,24 +53,35 @@ function mesh(device:GPUDevice,{vertices,indices,instances,fine,far,casts,radius
   return (pass:GPURenderPassEncoder,z:number,back:boolean,visible?:ReturnType<typeof treeVisibility>)=>{
     // The light pass needs every caster, including trees behind the camera.
     if((!visible&&!casts)||(back&&fine))return;
-    let first=0,last=length;
-    if(visible&&Number.isFinite(far)){
-      first=firstAt(z-(back?Math.min(88,far):radius));
-      last=firstAt(z+(back?radius:far));
+    if(section&&visible){
+      const [start,end]=section;
+      const gap=Math.abs(z-(start+end)/2);
+      if(Math.min(gap,circuit-gap)>(end-start)/2+(back?136:330))return;
     }
-    if(first>=last)return;
+    const reach=stations?Math.max(radius,32):radius;
+    const low=z-(back?Math.min(stations?102:88,far):reach),high=z+(back?reach:far);
+    const finite=visible&&Number.isFinite(far);
+    const crosses=finite&&stations&&(low<0||high>circuit);
+    const from=finite?firstAt(low):0,to=finite?firstAt(high):length;
+    if(from>=to&&!crosses)return;
     pass.setVertexBuffer(0,vb);
     pass.setVertexBuffer(1,transforms);
     pass.setIndexBuffer(ib,'uint32');
-    if(tree&&visible){
-      // Submit contiguous runs directly from the static instance buffer.
-      for(let i=first;i<last;i++){
-        if(visible(tree,instances,i))continue;
-        if(i>first)pass.drawIndexed(count,i-first,0,0,first);
-        first=i+1;
+    function submit(first:number,last:number){
+      if(tree&&visible){
+        for(let i=first;i<last;i++){
+          if(visible(tree,instances,i))continue;
+          if(i>first)pass.drawIndexed(count,i-first,0,0,first);
+          first=i+1;
+        }
       }
+      if(first<last)pass.drawIndexed(count,last-first,0,0,first);
     }
-    if(first<last)pass.drawIndexed(count,last-first,0,0,first);
+    submit(from,to);
+    if(crosses){
+      if(low<0)submit(firstAt(low+circuit),length);
+      else submit(0,firstAt(high-circuit));
+    }
   };
 }
 
@@ -86,8 +101,8 @@ function fullscreen(encoder:GPUCommandEncoder,target:GPUTextureView,pipeline:GPU
   pass.setPipeline(pipeline);pass.setBindGroup(0,group);
   pass.draw(3);pass.end();
 }
-async function pipelines(device:GPUDevice,format:GPUTextureFormat){
-  const module=device.createShaderModule({code:shader});
+async function pipelines(device:GPUDevice,format:GPUTextureFormat,lakeside:boolean){
+  const module=device.createShaderModule({code:`const lakeside = ${lakeside};\n${shader}`});
   const errors=(await module.getCompilationInfo()).messages.filter(m=>m.type==='error');
   if(errors.length)throw Error(errors.map(e=>e.lineNum+' '+e.message).join('\n'));
   function pipeline(fragment:string,vertex='screen',z=false,pixel:GPUTextureFormat=colour){
@@ -108,14 +123,14 @@ async function pipelines(device:GPUDevice,format:GPUTextureFormat){
   return {terrain,panorama,shadow,scene,sky,resolve,optics,down,masks,geology,detailMip};
 }
 
-async function prepare(canvas:HTMLCanvasElement,device:GPUDevice,signal:AbortSignal) {
+async function prepare(canvas:HTMLCanvasElement,device:GPUDevice,signal:AbortSignal,car?:Vehicle) {
   const context=canvas.getContext('webgpu');
   if(!context||!('configure' in context))throw Error('WebGPU canvas unavailable');
   const display:GPUCanvasContext=context;
   const format=navigator.gpu.getPreferredCanvasFormat();
   context.configure({device,format,alphaMode:'opaque'});
   const [pipes,data]=await Promise.all([
-    pipelines(device,format),
+    pipelines(device,format,!!car),
     fetch(new URL('valley.bin',document.baseURI),{signal}).then(response=>{
       if(!response.ok)throw Error('Forest data HTTP '+response.status);
       return response.arrayBuffer();
@@ -124,7 +139,9 @@ async function prepare(canvas:HTMLCanvasElement,device:GPUDevice,signal:AbortSig
   if(data.byteLength<=maskBytes||(data.byteLength-maskBytes)%16)throw Error('Incomplete forest data');
   const trees=new Float32Array(data,maskBytes);
   const light=canopyLight(trees);
-  const drawList=forest(trees,compact).map(batch=>mesh(device,batch));
+  const drawList=forest(trees,compact,!!car).map(batch=>mesh(device,batch));
+  if(car)for(const batch of valley())drawList.push(mesh(device,batch));
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   const sampler=device.createSampler({minFilter:'linear',magFilter:'linear',mipmapFilter:'linear'});
   const pcf=device.createSampler({compare:'less-equal',minFilter:'linear',magFilter:'linear'});
   const texture=(width:number,height:number,fmt=colour,mipLevelCount=1,usage=sample|render,layers=1)=>
@@ -205,24 +222,26 @@ async function prepare(canvas:HTMLCanvasElement,device:GPUDevice,signal:AbortSig
     const jumped=Math.abs(sunAngle-view.sun)>1;
     // Rebase history across a lap. Preserve the shutter and temporal samples
     // at this boundary just like any two consecutive frames.
-    const wrapped=oldTime>view.time&&view.time+duration-oldTime<.15;
+    const wrapped=!car&&oldTime>view.time&&view.time+duration-oldTime<.15;
     if(reset||jumped||(!wrapped&&Math.abs(view.time-oldTime)>.15)){previous=undefined;sequence=0;}
     if(wrapped&&previous){previous[2]-=lap;previous[3]-=duration;}
     const theta=view.sun*Math.PI/180;
-    const ride=suspension(view.time);
+    const ride=car?chassis(car,reduced.matches):suspension(view.time);
+    const energy=car?1.08-.29*upland(car.s)+.11*meadow(car.s)-.33*interval(car.s,gallery-51,gallery+51,14):light(view.time);
     const params=[-.4116*Math.cos(theta),Math.sin(theta),.911*Math.cos(theta),Math.tan(cast*Math.PI/180),
-      width,height,previous?1:0,compact?10:18,light(view.time),steering(view.time),lap,duration,...instruments(view.time,ride)];
-    const current=camera(view,false,w/h,ride);
+      width,height,previous?1:0,compact?10:18,energy,car?car.steer*16.4:steering(view.time),
+      car?circuit:lap,duration,...(car?dashboard(car):instruments(view.time,ride))];
+    const current=car?driverCamera(car,view,false,w/h,ride):camera(view,false,w/h,ride);
     const j=sequence%8+1;
     current[18]=(halton(j,2)-.5)*2*current[16]/width;
     current[19]=(halton(j,3)-.5)*2*current[17]/height;
     current[7]=view.yaw*.39+ride.bank*.18;
     current[11]=-view.pitch*1.1+ride.pitch*.57-ride.heave*.082;
-    const back=camera(view,true,2,ride);
+    const back=car?driverCamera(car,view,true,2,ride):camera(view,true,2,ride);
     device.queue.writeBuffer(front.buffer,0,new Float32Array([...current,...(previous??current),...params]));
     device.queue.writeBuffer(mirror.buffer,0,new Float32Array([...back,...back,...params]));
     const encoder=device.createCommandEncoder();
-    const z=speed*view.time;
+    const z=car?car.s:speed*view.time;
     if(relight){
       fullscreen(encoder,environment,pipes.panorama,panoramaGroup);
       const pass=begin(encoder,undefined,atlas);
@@ -251,7 +270,7 @@ async function prepare(canvas:HTMLCanvasElement,device:GPUDevice,signal:AbortSig
   return {draw};
 }
 
-export async function createDrive(canvas:HTMLCanvasElement,signal:AbortSignal,onFailure:(reason:unknown)=>void) {
+export async function createDrive(canvas:HTMLCanvasElement,signal:AbortSignal,onFailure:(reason:unknown)=>void,car?:Vehicle) {
   const adapter=await navigator.gpu?.requestAdapter({powerPreference:'high-performance'});
   if(!adapter||adapter.info?.isFallbackAdapter)throw Error('No hardware WebGPU adapter');
   const device=await adapter.requestDevice();
@@ -265,7 +284,7 @@ export async function createDrive(canvas:HTMLCanvasElement,signal:AbortSignal,on
   });
   try {
     device.pushErrorScope('validation');
-    const drive=await prepare(canvas,device,signal);
+    const drive=await prepare(canvas,device,signal,car);
     const error=await device.popErrorScope();
     if(error)throw Error(error.message);
     signal.throwIfAborted();

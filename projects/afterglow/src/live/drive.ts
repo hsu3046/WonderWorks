@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
+import {advance, centreCar, neutral, type Vehicle} from './motor';
 import {duration} from '../time';
 import {createDrive} from './gpu';
 import {clamp,elevation,type View} from './route';
 
 export async function loadDrive(canvas:HTMLCanvasElement, signal:AbortSignal, fail:(reason:unknown)=>void,
-  tick:()=>void, ended:()=>void) {
-  const gpu=await createDrive(canvas,signal,fail);
+  tick:()=>void, ended:()=>void,car?:Vehicle) {
+  const gpu=await createDrive(canvas,signal,fail,car);
+  const input=neutral();
   const view:View={time:0,yaw:0,pitch:0,sun:elevation};
   let paused=true,active=false,request=0,last=0,scale=1,rate=1,repeat=true;
   let deadline=0;
@@ -29,7 +31,10 @@ export async function loadDrive(canvas:HTMLCanvasElement, signal:AbortSignal, fa
     last=now;
     if(!paused){
       const seconds=view.time+ms*.001*rate;
-      view.time=repeat?seconds%duration:Math.min(duration,seconds);
+      if(car){
+        advance(car,input,Math.min(.12,ms*.001));
+        view.time=car.clock;
+      }else view.time=repeat?seconds%duration:Math.min(duration,seconds);
       // Only adjust after a sustained load, not during first paint or a seek.
       if(ms>0&&ms<150&&!reset){
         measured+=ms;samples++;
@@ -41,7 +46,7 @@ export async function loadDrive(canvas:HTMLCanvasElement, signal:AbortSignal, fa
       }
     }
     try {
-      view.sun=fixedSun ?? elevation+4.1*Math.sin(2*Math.PI*view.time/duration);
+      view.sun=fixedSun ?? (car?7.6:elevation+4.1*Math.sin(2*Math.PI*view.time/duration));
       gpu.draw(view,scale,reset);
     } catch(error) {
       fail(error);
@@ -49,7 +54,7 @@ export async function loadDrive(canvas:HTMLCanvasElement, signal:AbortSignal, fa
     }
     reset=false;
     tick();
-    if(!paused&&view.time>=duration){paused=true;ended();}
+    if(!car&&!paused&&view.time>=duration){paused=true;ended();}
     // Converge the jitter sequence when the camera comes to rest, then sleep.
     if(!paused||--settle>0)schedule();
   }
@@ -66,6 +71,7 @@ export async function loadDrive(canvas:HTMLCanvasElement, signal:AbortSignal, fa
   },{signal});
   signal.addEventListener('abort',()=>{hide();observer.disconnect();},{once:true});
   return {
+    input,
     get time(){return view.time;},
     get angle(){return view.sun;},
     show(seconds:number,play:boolean,multiplier:number){
@@ -75,7 +81,7 @@ export async function loadDrive(canvas:HTMLCanvasElement, signal:AbortSignal, fa
     },
     hide,
     play(){
-      if(view.time>=duration){view.time=0;reset=true;}
+      if(!car&&view.time>=duration){view.time=0;reset=true;}
       paused=false;last=0;schedule();
     },
     pause(){paused=true;invalidate();},
@@ -88,6 +94,6 @@ export async function loadDrive(canvas:HTMLCanvasElement, signal:AbortSignal, fa
       view.pitch=clamp(view.pitch+y,-.105,.18);
       invalidate();
     },
-    reset(){view.yaw=view.pitch=0;fixedSun=undefined;reset=true;invalidate();},
+    reset(){if(car)centreCar(car);view.yaw=view.pitch=0;fixedSun=undefined;reset=true;invalidate();},
   };
 }
