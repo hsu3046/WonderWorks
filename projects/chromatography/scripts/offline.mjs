@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only · © 2026 AIB Inc.
 // Make the tested Vite output portable without requiring file:// module reads.
-import {readFile,writeFile} from 'node:fs/promises';
+import {readFile,writeFile,readdir} from 'node:fs/promises';
 import {join,resolve} from 'node:path';
 import assert from 'node:assert/strict';
 import {testSheets,clipFile} from '../src/testSheets.ts';
@@ -28,6 +28,11 @@ assert.ok(!/<(?:script|link) [^>]*(?:src|href)="\.\//.test(html));
 // chosen file becomes an image or video. The studio film is already inline.
 const files=new Set(['Test-strip.jpg',...testSheets.flatMap(s=>[s.file,clipFile(s)])]);
 const records=[];
+for(const name of await readdir(join(dist,'fonts'))){
+  const fontFile='fonts/'+name;
+  if(name.endsWith('.ttf'))records.push('<script type="text/plain" id="ink-file-'+name+'">'+await uri(fontFile,'font/ttf')+'</script>');
+  if(name.endsWith('.txt'))records.push('<script type="text/plain" id="'+name+'">'+await read(fontFile)+'</script>');
+}
 for(const name of files){
   if(!name||name==='preview.mp4')continue;
   const type=name.endsWith('.mp4')?'video/mp4':name.endsWith('.webp')?'image/webp':'image/jpeg';

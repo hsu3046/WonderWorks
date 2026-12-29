@@ -37,3 +37,14 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
+
+## Handwriting
+
+The stroke extraction and layout follow Han Seung Woo's *폰트로 손글씨를 쓰는 방법* (2026-12-29) and the supplied handwriting-kit. The browser traces characters locally. Stroke order is estimated.
+
+Each unmodified font remains under the SIL Open Font License 1.1, with its own copyright and license in public/fonts.
+
+- Nanum Brush Script Regular, NHN Corporation, supplied kit, OFL-NanumBrush.txt
+- Gowun Batang Regular, The Gowun Batang Project Authors, supplied kit, OFL-GowunBatang.txt
+- [Yomogi Regular](https://github.com/google/fonts/tree/main/ofl/yomogi), The Yomogi Project Authors, OFL-Yomogi.txt
+- [Caveat](https://github.com/google/fonts/tree/main/ofl/caveat), The Caveat Project Authors, OFL-Caveat.txt

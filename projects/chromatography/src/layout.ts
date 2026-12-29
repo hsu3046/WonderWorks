@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only · © 2026 AIB Inc.
 import {icon, pipette, symbol, toolIcon, type Icon} from './icons.ts';
 import {inks} from './catalog.ts';
-import {brushPointer,fountainPointer} from './pointers.ts';
+import {brushPointer,fountainPointer,waterPointer} from './pointers.ts';
 import {tools,nibs,nibNames, type Tool} from './brush.ts';
 import type {Plate} from './studies.ts';
 import {drying} from './drying.ts';
@@ -16,9 +16,6 @@ export const studies:Record<Plate,[name:string,desc:string]>={
   lilacs:['Three lilacs','Compare LAMY Dark Lilac with three recipes from Mountain of Ink.'],
   archive:['Ink chart','See all 42 inks side by side on the same paper.'],
   blank:['New sheet','Start with a blank sheet.']
-};
-export const shortStudy:Record<Plate,string>={
-  tide:'Tide',swab:'Swatch',meeting:'Wet inks',methods:'Mixes',lilacs:'Lilacs',archive:'Chart',blank:'Blank'
 };
 export const q=<E extends HTMLElement=HTMLElement>(selector:string,root:ParentNode=document)=>root.querySelector<E>(selector)!;
 export const all=<E extends HTMLElement=HTMLElement>(selector:string,root:ParentNode=document)=>Array.from(root.querySelectorAll<E>(selector));
@@ -46,24 +43,31 @@ export function layout(){
   <header class="top">
     <div class="brand">${symbol}<h1>Ink Flow Simulator</h1></div>
     <div class="head-actions">
-      ${button('ink-tests','Ink tests','proofs',true)}
-      ${button('help','Guide','guide',true)}<span class="divider"></span>
       ${button('clear','New sheet','sheet',true)}
+      ${button('lettering','Handwriting','letter',true)}
+      ${button('ink-tests','Ink tests','proofs',true)}
       ${button('save','Save PNG','save',true)}
+      ${button('focus','Hide tools (F)','focus')}
     </div>
   </header>
   <section class="board" aria-label="Drawing surface">
     <div class="board-top">
-      <div class="cluster">
+      <div class="instruments">
         <button id="studies" class="action" aria-haspopup="dialog">${icon('plates',17)}<span>Studies</span><b id="plate"></b>${icon('down',14)}</button>
-        <i class="divider"></i>
-        ${button('undo','Undo (⌘ Z)','undo')}${button('redo','Redo (⇧ ⌘ Z)','redo')}
+        <div class="cluster">
+          ${button('undo','Undo (⌘ Z)','undo')}${button('redo','Redo (⇧ ⌘ Z)','redo')}
+          <i class="divider"></i>
+          ${button('minus','Zoom out','minus')}<output id="zoom" aria-label="Zoom">100%</output>${button('plus','Zoom in','plus')}
+        </div>
+      </div>
+      <div class="tools" role="group" aria-label="Drawing tools">
+        ${tools.map((t,i)=>`<button data-tool="${t}" title="${names[t]} (${i+1})" aria-label="${names[t]}">${toolIcon(t)}</button>`).join('')}
       </div>
       <div class="cluster time">
         <span id="phase"><i></i><span>Wet</span></span>
         <div id="speed" role="group" aria-label="Drying speed">
-          ${drying.map(({rate,name,hint})=>`<button type="button" data-speed="${rate}" title="${hint}">${name}</button>`).join('')}
-          <button type="button" id="speed-step" aria-haspopup="dialog">${icon('clock',15)}<span></span>${icon('down',13)}</button>
+          ${drying.map(({rate,name,hint,glyph})=>`<button type="button" data-speed="${rate}" title="${hint}">${icon(glyph,17)}${name}</button>`).join('')}
+          <button type="button" id="speed-step" aria-haspopup="dialog"><i aria-hidden="true"></i><span></span>${icon('down',13)}</button>
         </div>
       </div>
     </div>
@@ -71,23 +75,11 @@ export function layout(){
       <div id="leaf">
         <canvas id="art" tabindex="0" aria-label="Paper. Press or drag to draw. Use the arrow keys to move and hold Enter to draw."></canvas>
         <div id="cursor" aria-hidden="true" hidden>
-          ${pipette}${fountainPointer}${brushPointer}
+          ${pipette}${fountainPointer}${brushPointer}${waterPointer}
         </div>
         <div id="page-status" hidden>Redrawing the sheet…</div>
         <button id="back-flag" hidden>Back of sheet · Return to front</button>
         <div id="key" hidden></div>
-      </div>
-    </div>
-    <div class="board-bottom">
-      <div class="cluster zoom">
-        ${button('minus','Zoom out','minus')}<button id="zoom" title="Reset zoom">100%</button>${button('plus','Zoom in','plus')}
-        ${button('pan','Pan','drag')}
-      </div>
-      <div class="tools" role="group" aria-label="Drawing tools">
-        ${tools.map((t,i)=>`<button data-tool="${t}" title="${names[t]} (${i+1})" aria-label="${names[t]}">${toolIcon(t)}<span>${names[t]}</span></button>`).join('')}
-      </div>
-      <div class="cluster look">
-        ${button('focus','Hide tools (F)','focus')}
       </div>
     </div>
   </section>
@@ -130,6 +122,5 @@ export function layout(){
       <button id="stock" aria-haspopup="dialog"><i></i><b></b><small></small>${icon('down',16)}</button>
       <div id="rulings" role="group" aria-label="Paper ruling">${['Plain','Dots','Grid','Ruled'].map((n,i)=>`<button data-ruling="${i}">${n}</button>`).join('')}</div>
     </section>
-    <div class="desk-foot"><button id="source">Field notes ${icon('right',12)}</button><span>© AIB Inc.</span></div>
   </aside>`;
 }

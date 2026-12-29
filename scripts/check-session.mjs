@@ -163,13 +163,18 @@ async function verify({id,path},idle=false){
       await page.keyboard.press('9');
       await page.waitForFunction(()=>document.querySelector('#caption strong').textContent==='AIBオフィス',{timeout:3000});
     }
-    await page.click('#ww-open');
+    if(id==='chromatography')await page.keyboard.press('?');
+    else await page.click('#ww-open');
     await page.waitForSelector('#ww-guide[open]',{visible:true});
     await wait(180);
     assert.ok(await page.$eval('#ww-guide',g=>g.scrollWidth<=g.clientWidth+2),'Narrow settings overflow');
     if(manuals[id]){
       const selector=manuals[id]+'[open]';
-      await page.click('#ww-manual');
+      if(id==='chromatography'){
+        await page.keyboard.press('Escape');
+        await page.click('#studies');
+        await page.click('#help');
+      }else await page.click('#ww-manual');
       await page.waitForSelector(selector,{visible:true,timeout:4000});
       await wait(150);
       assert.equal(await page.$('#ww-guide[open]'),null);

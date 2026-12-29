@@ -85,12 +85,14 @@ await test(async page=>{
   await page.keyboard.press('Escape');await closed(page);
   assert.equal(await page.evaluate(()=>document.activeElement.id),'ink-tests');
   assert.deepEqual(await snapshot(page),before,'gallery leaves the sheet, view and undo stack intact');
-  for(const opener of ['#studies','#help','#source']){
-    await page.click(opener);await page.click('#browse-tests');await photo(page);
-    await page.click('#test-close');await closed(page);
-    assert.equal(await page.evaluate(()=>document.activeElement.id),'browse-tests');
-    await page.click('#dismiss');
+  await page.click('#studies');
+  for(const opener of ['help','source']){
+    await page.click('#'+opener);
+    assert.equal(await page.$('#browse-tests,#notes,#begin,.study-actions'),null);
+    await page.click('.dialog-head button[aria-label="Studies"]');
+    assert.equal(await page.evaluate(()=>document.activeElement.id),opener);
   }
+  await page.click('#dismiss');
   await noNetwork(page);
   console.log('OK · 27 full-size images, 6 playable films, lazy loading, zoom, drag, focus return and intact reverse at 140%');
 });

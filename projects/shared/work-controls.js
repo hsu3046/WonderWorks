@@ -93,7 +93,8 @@ if(!('closedBy' in guide)){
 guide.querySelector('[data-ww-close]').addEventListener('click', () => guide.close());
 guide.addEventListener('close', () => {
   hidden();
-  const target=work==='commerce-globe'?document.querySelector('#scene'):opener;
+  const target=work==='commerce-globe'?document.querySelector('#scene'):
+    work==='chromatography'?document.querySelector('.sheet-fullscreen'):opener;
   if(!document.querySelector('dialog[open]'))target.focus({preventScroll:true});
 });
 // Preserve native button/link activation without also invoking scene shortcuts.
@@ -144,6 +145,24 @@ if (document.fullscreenEnabled) {
 
 mountActions(work,guide,language,spoken[language]);
 mountTools();
+if (work === 'chromatography') {
+  // Keep the studio's focus mode available on devices without native fullscreen.
+  const full = guide.querySelector('#ww-fullscreen');
+  const focus = full || document.createElement('button');
+  focus.classList.add('sheet-fullscreen');
+  if (!full) {
+    focus.type = 'button';
+    focus.title = focus.ariaLabel = ['Hide tools','도구 숨기기','ツールを隠す'][language];
+    focus.addEventListener('click', () => document.getElementById('focus')?.click());
+  }
+  opener.before(focus);
+  const syncFrame = () => {
+    const frame = document.querySelector('#focus svg');
+    if (frame) focus.replaceChildren(frame.cloneNode(true));
+  };
+  syncFrame();
+  document.addEventListener('fullscreenchange',syncFrame);
+}
 
 // These studios keep unfinished work in the browser. The button appears once there is some.
 if(['foil','bloom','prism','cassette','origami','dearly'].includes(work)){
@@ -171,7 +190,6 @@ const manuals={
   'marble-post':['#guide','Scenes and controls','장면과 조작법','場面と操作方法'],
   'studio-8277':['#help','Controls and saving files','조작 방법과 파일 저장','操作方法とファイルの保存'],
   'skyline':['#help','Controls and credits','사용법과 출처','使い方と出典'],
-  'chromatography':['#help','Studio guide','실험실 사용법','スタジオの使い方'],
 };
 const manual=manuals[work];
 if (manual && document.querySelector(manual[0])) {

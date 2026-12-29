@@ -27,7 +27,7 @@ try{
      if(id==='golden-temple')await page.waitForFunction(()=>window.__READY&&document.querySelector('#controls button'),{timeout:180000});
      if(['harbor','shabon','skyglider','ocean'].includes(id))await page.waitForFunction(()=>document.getElementById('loading')?.hidden||!!document.querySelector('[data-ww-mode=recording] video'),{timeout:60000});
      await page.waitForFunction(()=>document.body.dataset.wwMode==='recording' ||
-       (!document.getElementById('ww-loading') && document.querySelector('#ww-open')?.getClientRects().length),
+       (!document.getElementById('ww-loading') && document.querySelector(document.body.dataset.wwWork==='chromatography'?'.sheet-fullscreen':'#ww-open')?.getClientRects().length),
        {timeout:90000});
     }
     await new Promise(r=>setTimeout(r,width===390?330:780));
@@ -154,12 +154,13 @@ try{
       continue;
     }
     const errors=await page.evaluate(()=>{
-      const list=[],opener=document.querySelector('#ww-open'),r=opener.getBoundingClientRect();
+      const ink=document.body.dataset.wwWork==='chromatography';
+      const list=[],opener=document.querySelector(ink?'.sheet-fullscreen':'#ww-open'),r=opener.getBoundingClientRect();
       if(document.body.dataset.wwWork==='golden-temple'&&!document.querySelector('#controls [data-ww-icon]'))list.push('missing dynamic icon');
       if(document.documentElement.scrollWidth>innerWidth)list.push('horizontal overflow');
-      if(opener.dataset.wwIcon!=='gear-six')list.push('missing settings gear');
+      if(!ink&&opener.dataset.wwIcon!=='gear-six')list.push('missing settings gear');
       if(getComputedStyle(document.querySelector('#ww-brand')).fontSize!=='13px')list.push('brand size');
-      if(!getComputedStyle(opener,'::before').maskImage.includes('svg'))list.push('missing icon');
+      if(ink?!opener.querySelector('svg'):!getComputedStyle(opener,'::before').maskImage.includes('svg'))list.push('missing icon');
       if(document.querySelector('a[href*="x.com/"],a[href*="patch.gg"],.original-view'))list.push('outgoing original');
       if(!opener.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)))list.push('guide covered');
       const tools=document.getElementById('ww-tools'),nav=document.getElementById('ww-signature');
@@ -167,8 +168,8 @@ try{
       if(box.left<travel.right+2||box.right>innerWidth||Math.abs(box.top-travel.top)>1||r.top>50||innerWidth-r.right>24)list.push('toolbar placement');
       for(const button of tools.children){
         const b=button.getBoundingClientRect();
-        if(button.hidden)continue;
-        if(!button.ariaLabel || !getComputedStyle(button,'::before').maskImage.includes('svg'))list.push('unlabelled control '+button.id);
+        if(button.hidden||(ink&&button.id==='ww-open'&&!b.width))continue;
+        if(!button.ariaLabel || !(ink&&button===opener) && !getComputedStyle(button,'::before').maskImage.includes('svg'))list.push('unlabelled control '+button.id);
         if(b.width<40||b.height<44||!button.contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2)))list.push('unreachable '+button.id);
       }
       const work=document.body.dataset.wwWork;
@@ -204,7 +205,8 @@ try{
       return list;
     });
     if(errors.length)issues.push([id,width,errors]);
-    await page.click('#ww-open');
+    if(id==='chromatography')await page.keyboard.press('?');
+    else await page.click('#ww-open');
     await page.waitForSelector('#ww-guide[open]',{timeout:1600});
     assert.ok(await page.evaluate(()=>document.querySelector('#ww-title').textContent.trim()&&document.querySelector('#ww-guide').scrollWidth<=document.querySelector('#ww-guide').clientWidth));
     assert.ok(await page.evaluate(()=>{
@@ -289,7 +291,7 @@ try{
       if(box.left>2)await page.mouse.click(1,Math.round(height/2));
       else await page.keyboard.press('Escape');
     }
-    await page.waitForFunction(()=>!document.querySelector('#ww-guide').open&&document.activeElement.id===(document.body.dataset.wwWork==='commerce-globe'?'scene':'ww-open'),{timeout:1800});
+    await page.waitForFunction(()=>!document.querySelector('#ww-guide').open&&document.activeElement.matches(({ 'commerce-globe':'#scene',chromatography:'.sheet-fullscreen' })[document.body.dataset.wwWork]||'#ww-open'),{timeout:1800});
     if(id==='commerce-globe'){
       await page.keyboard.press('Space');
       assert.equal(await page.$eval('#ww-guide',el=>el.open),false);

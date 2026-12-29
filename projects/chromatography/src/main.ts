@@ -11,6 +11,7 @@ import {mixOf,opening,Pad,validPage,type Fill} from './pad.ts';
 import {layout,q,on,pressed,label} from './layout.ts';
 import {drying,instantRate,type DryingRate} from './drying.ts';
 import {icon} from './icons.ts';
+import type {Writing} from './lettering.ts';
 import {shapePointer} from './pointers.ts';
 import type {Plate} from './studies.ts';
 
@@ -51,7 +52,8 @@ async function studio(){
   const events=new AbortController(), options={signal:events.signal};
   let desk:Desk;
   let busy=true,away=false,dirty=true,disposed=false,raf=0,last=0,stepTime=0,frame=0;
-  let focus=false,back=false,zoom=1,cx=.5,cy=.5;
+  const minScale=.25,maxScale=5;
+  let focus=false,back=false,scale=1,zoom=1,cx=.5,cy=.5;
   let mode:Mode='paint',drag:{id:number;x:number;y:number;cx:number;cy:number}|null=null;
   let seed=72;
   let keyX=WIDTH/2,keyY=HEIGHT/2;
@@ -76,7 +78,6 @@ async function studio(){
   const history=()=>{
     q<HTMLButtonElement>('#undo').disabled=!pad.canUndo;
     q<HTMLButtonElement>('#redo').disabled=!pad.canRedo;
-    q<HTMLButtonElement>('#clear').disabled=pad.empty&&!drops.size;
   };
   function clock(){
     history();
@@ -85,6 +86,11 @@ async function studio(){
     q('span',el).textContent=drops.size&&!pad.wet?'Falling':pad.wet?'Wet':'Dry';
     const current=drying.findIndex(d=>d.rate===state.speed);
     for(const {rate} of drying)pressed(q('[data-speed="'+rate+'"]'),rate===state.speed);
+    const speedIcon=q('#speed-step i');
+    if(speedIcon.dataset.glyph!==drying[current].glyph){
+      speedIcon.dataset.glyph=drying[current].glyph;
+      speedIcon.innerHTML=icon(drying[current].glyph,18);
+    }
     q('#speed-step span').textContent=drying[current].name;
     label(q('#speed-step'),'Choose drying speed · '+drying[current].name);
   }
@@ -180,20 +186,21 @@ async function studio(){
     clock();refresh();
   }
   function setZoom(value:number,x=cx,y=cy){
-    zoom=clamp(value,1,5);
+    // Below 100% shrink the sheet itself so the margins never receive ink.
+    scale=clamp(value,minScale,maxScale);
+    zoom=Math.max(1,scale);
+    q('#leaf').style.inset=Math.max(0,(1-scale)*50)+'%';
     const bound=.5/zoom;
     cx=clamp(x,bound,1-bound);cy=clamp(y,bound,1-bound);
-    q('#zoom').textContent=Math.round(zoom*100)+'%';
+    q('#zoom').textContent=Math.round(scale*100)+'%';
     root.classList.toggle('zoomed',zoom>1);
-    q<HTMLButtonElement>('#minus').disabled=zoom===1;
-    q<HTMLButtonElement>('#plus').disabled=zoom===5;
-    q<HTMLButtonElement>('#pan').disabled=zoom===1;
+    q<HTMLButtonElement>('#minus').disabled=scale===minScale;
+    q<HTMLButtonElement>('#plus').disabled=scale===maxScale;
     if(zoom===1&&mode==='pan')pickMode('paint');
     refresh();
   }
   function pickMode(next:Mode){
     endAll();mode=next;
-    pressed(q('#pan'),mode==='pan');
     canvas.dataset.mode=mode;root.dataset.mode=mode;
     cursor.hidden=true;
   }
@@ -207,11 +214,9 @@ async function studio(){
     const box=q('#page-frame');
     const maxW=box.clientWidth,maxH=box.clientHeight;
     if(!maxW||!maxH)return;
-    const width=Math.min(maxW,maxH*4/3);
-    q('#leaf').style.width=width+'px';
-    const dpr=Math.min(2.7,Math.max(1.35,devicePixelRatio),Math.sqrt(3600000/(width*width*.75)));
-    const unit=Math.max(1,Math.round(width*dpr/4));
-    press.resize(unit*4,unit*3);
+    // Match the framebuffer to the visible paper, keeping the simulation and export independent.
+    const dpr=Math.min(2.7,Math.max(1.35,devicePixelRatio),Math.sqrt(3600000/(maxW*maxH)));
+    press.resize(Math.round(maxW*dpr),Math.round(maxH*dpr));
     refresh();
   }
   function expand(){
@@ -221,11 +226,11 @@ async function studio(){
     label(q('#focus'),focus?'Show tools (Esc)':'Hide tools (F)');
     canvas.focus({preventScroll:true});resize();
   }
-  function edit(fn:()=>Promise<void>){
+  function edit(fn:()=>Promise<void>,showProgress=true){
     if(busy)return;
     endAll();land();busy=true;sync();root.inert=true;
     const status=q('#page-status');
-    const show=window.setTimeout(()=>status.hidden=false,180);
+    const show=showProgress?window.setTimeout(()=>status.hidden=false,180):0;
     void fn().then(()=>{
       desk.paper();history();draft.save();
     }).catch(error=>{
@@ -365,27 +370,73 @@ async function studio(){
     end(e.pointerId);
   },options);
   for(const name of ['pointercancel','lostpointercapture'] as const)canvas.addEventListener(name,e=>end(e.pointerId),options);
-  canvas.addEventListener('wheel',e=>{
+  q('#page-frame').addEventListener('wheel',e=>{
     if(busy||e.ctrlKey||touches.size)return;
     e.preventDefault();
-    const r=canvas.getBoundingClientRect(),next=clamp(zoom*Math.exp(-e.deltaY*.0022),1,5);
+    const r=q('#page-frame').getBoundingClientRect();
+    const next=clamp(scale*Math.exp(-e.deltaY*.0022),minScale,maxScale);
     const dx=(e.clientX-r.left)/r.width-.5,dy=(e.clientY-r.top)/r.height-.5;
-    setZoom(next,cx+(back?-1:1)*dx*(1/zoom-1/next),cy+dy*(1/zoom-1/next));
-    if(!cursor.hidden)cursorAt({x:(cx+dx/zoom)*WIDTH,y:(cy+dy/zoom)*HEIGHT,p:.5,t:e.timeStamp},r.height);
+    const shift=1/zoom-1/Math.max(1,next);
+    setZoom(next,cx+(back?-1:1)*dx*shift,cy+dy*shift);
+    if(!cursor.hidden)cursorAt({x:(cx+dx/scale)*WIDTH,y:(cy+dy/scale)*HEIGHT,p:.5,t:e.timeStamp},canvas.clientHeight);
   },{signal:events.signal,passive:false});
+  function write({marks,times,duration}:Writing,fresh:boolean){
+    if(busy)return;
+    endAll();land();
+    const fill=desk.fill(now());
+    // Reserve room for the animation and its drying ticks before editing a draft.
+    const commands=fresh?[]:pad.page.commands;
+    if(!validPage({...pad.page,commands:[...commands,{marks,fill},{wait:Math.ceil(duration*HZ)+5,speed:state.speed}]})
+      ||commands.length>19500){
+      message('This sheet is full. Try a shorter message or a new sheet.');return;
+    }
+    back=false;pickMode('paint');setZoom(1);
+    edit(async()=>{
+      if(fresh)await pad.start('blank',fill,'yama');else checkpoint();
+      desk.paper();
+      const pen={...desk.setup,tool:'nib' as const,nib:2.5,size:48};
+      let index=0,elapsed=0,lastTime=performance.now(),ticks=0;
+      try{
+        while(index<marks.length){
+          const time=await new Promise<number>(resolve=>requestAnimationFrame(resolve));
+          if(disposed)return;
+          elapsed=reduced.matches?duration:Math.min(duration,elapsed+Math.min(100,time-lastTime)/1000);
+          lastTime=time;
+          const from=index;
+          while(index<marks.length&&(elapsed>=duration||times[index]<=elapsed))index++;
+          if(index>from)pad.put(fill,marks.slice(from,index));
+          if(index&&!reduced.matches){
+            let [x,y]=marks[index-1];
+            // Travel between strokes with the pen raised, leaving the paper untouched.
+            const lifting=index<marks.length&&times[index]-times[index-1]>.006;
+            if(lifting){
+              const progress=clamp((elapsed-times[index-1])/(times[index]-times[index-1]));
+              x+=(marks[index][0]-x)*progress;
+              y+=(marks[index][1]-y)*progress-10*Math.sin(Math.PI*progress);
+            }
+            cursor.style.left=x/WIDTH*100+'%';cursor.style.top=y/HEIGHT*100+'%';
+            cursor.style.removeProperty('width');
+            shapePointer(cursor,pen,canvas.clientHeight/HEIGHT,.5,!lifting);
+            cursor.hidden=reduced.matches;
+          }
+          if(!reduced.matches)while(ticks<Math.floor(elapsed*HZ)){
+            pad.move(state.speed,true);ticks++;
+          }
+          press.draw();clock();
+        }
+      }finally{cursor.hidden=true;cursor.classList.remove('writing')}
+    },false);
+  }
   desk=new Desk(state,{
-    now,tool:()=>{if(back)flip();pickMode('paint')},change:()=>refresh(true),isBack:()=>back,page:()=>pad.page,
+    now,write,tool:()=>{if(back)flip();pickMode('paint')},change:()=>refresh(true),isBack:()=>back,page:()=>pad.page,
     stock:i=>edit(()=>pad.stock(i)),message,flip,sheet,visibility:sync
   });
-  on('clear',()=>sheet('blank'));
   for(const {rate} of drying)q('[data-speed="'+rate+'"]').onclick=()=>setSpeed(rate);
   on('speed-step',()=>desk.chooseSpeed(setSpeed));
   on('undo',()=>recall(false));on('redo',()=>recall(true));
-  on('focus',expand);on('zoom',()=>setZoom(1));on('minus',()=>setZoom(zoom/1.4));on('plus',()=>setZoom(zoom*1.4));
-  on('pan',()=>{
-    pickMode(mode==='pan'?'paint':'pan');
-    if(mode==='pan')message('Drag to move the sheet.');
-  });
+  on('focus',expand);
+  on('minus',()=>setZoom(scale>1?Math.max(1,scale/1.4):scale-.25));
+  on('plus',()=>setZoom(scale<1?Math.min(1,scale+.25):scale*1.4));
   on('save',async()=>{
     if(busy)return;
     // Snapshot just the sheet. Exporting must not force a bead out of the air.
@@ -409,6 +460,11 @@ async function studio(){
     }
     if(key==='escape'){
       if(mode!=='paint')pickMode('paint');else if(focus)expand();else if(back)flip();else setZoom(1);
+      return;
+    }
+    if(key==='p'&&zoom>1&&!e.repeat){
+      pickMode(mode==='pan'?'paint':'pan');
+      if(mode==='pan')message('Drag to move the sheet.');
       return;
     }
     if(key==='f'&&!e.repeat){expand();return;}

@@ -1,12 +1,4 @@
 /* SPDX-License-Identifier: GPL-3.0-only · © 2026 AIB Inc. */
-#ink-tests{color:var(--pine)}
-#browse-tests{
-  width:100%;justify-content:flex-start;text-align:left;border-top:1px solid var(--line);
-  color:var(--pine);gap:12px;padding:13px 2px;font-weight:650;white-space:normal;
-}
-#browse-tests span{flex:1}
-#browse-tests small{display:block;font-weight:450;font-size:12px;color:var(--mute);margin-top:1px}
-#browse-tests+.list{margin-top:0}
 #recorded-tests{margin-right:1.4em}
 #test-viewer{
   --rail:clamp(245px,23vw,306px);
@@ -145,10 +137,6 @@
   .head-actions{gap:1px}
   .head-actions #save{width:35px;min-width:35px;padding:0}
   .head-actions #save span{display:none}
-  .head-actions #ink-tests{font-size:12px;gap:4px;padding:0 4px}
-}
-@media(max-width:369px),(max-width:595px) and (max-height:530px){
-  #ink-tests span{display:none}
 }
 @media(max-width:750px) and (min-width:661px){
   .head-actions{gap:2px}
