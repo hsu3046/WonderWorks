@@ -23,8 +23,7 @@ body[data-ww-mode=recording] #ww-tools {display:none}
 /* Leave recovery actions in settings available without a rendered frame. */
 body:is([data-ww-work=bloom],[data-ww-work=prism],[data-ww-work=foil],[data-ww-work=cassette],[data-ww-work=studio-8277]):has(#loading.error:not([hidden])) #ww-tools > :is(#ww-camera,#ww-play),
 body[data-ww-work=golden-temple]:has(#status.error) #ww-tools {display:none}
-body[data-ww-work] #ww-travel {display:contents}
-body[data-ww-work] #ww-signature :is(#ww-brand,#ww-back,.ww-step),
+body[data-ww-work] #ww-signature #ww-back,
 body[data-ww-work] #ww-tools > button {
   position:static; display:inline-flex; flex:none; align-items:center; justify-content:center;
   margin:0; padding:0; box-sizing:border-box; width:var(--ww-hit); height:44px; min-height:44px; min-width:0;
@@ -34,24 +33,55 @@ body[data-ww-work] #ww-tools > button {
   -webkit-backdrop-filter:none;backdrop-filter:none;
   transition:background-color .15s ease;
 }
-body[data-ww-work] #ww-signature #ww-brand,
-body[data-ww-work] #ww-signature .ww-step {
-  font-size:13px; text-indent:-1000px; letter-spacing:0;
-}
-body[data-ww-work] #ww-signature #ww-brand::before {flex:none;width:22px;height:22px}
 body[data-ww-work] #ww-signature #ww-back {
-  width:auto; padding:0 10px 0 3px; font:550 13px/1 var(--ww-type); border-radius:12px;
+  position:relative;inset:auto;overflow:visible;width:auto;border-radius:24px;
+  font:550 13px/1 var(--ww-type);letter-spacing:0;transition:background-color .36s ease;
 }
-body[data-ww-work] #ww-signature .ww-step::before {
-  content:''; width:18px; height:18px; flex:none;
-  mask:var(--ww-icon) center / contain no-repeat; background:currentColor;
+@media(hover:hover){
+  /* Enlarge the hit area without changing the visible circle or touch targets. */
+  body[data-ww-work] #ww-signature #ww-back::before {
+    content:'';position:absolute;inset:-8px -11px;border-radius:32px;
+  }
+  body[data-ww-work] #ww-signature #ww-back:hover {--ww-reveal:1}
 }
-body[data-ww-work] #ww-signature #ww-title {
-  order:1; display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
-  color:#fff; text-shadow:none; font:600 14px/1.35 var(--ww-type);
-  letter-spacing:-.015em; margin:0; padding:1px 8px 1px 16px; border-left:1px solid #ffffff42;
+body[data-ww-work] #ww-signature #ww-back:focus-visible {--ww-reveal:1}
+/* Slide the localized label behind the fixed mark, with a short grace period on exit. */
+body[data-ww-work] #ww-signature #ww-back::after {
+  --open:var(--ww-reveal,0);
+  --offset:calc(18px * (1 - var(--open)));
+  --slide:.48s cubic-bezier(.36,0,.24,1) calc(.06s * (1 - var(--open)));
+  content:attr(aria-label);display:block;overflow:hidden;pointer-events:none;
+  max-width:calc(10.5em * var(--open));padding-right:calc(16px * var(--open));
+  opacity:var(--open);transform:translateX(calc(-1 * var(--offset)));
+  clip-path:inset(-4px 0 -4px var(--offset));
+  transition:max-width var(--slide),padding-right var(--slide),transform var(--slide),
+    clip-path var(--slide),opacity .36s ease-in-out .06s;
 }
-body[data-ww-work] #ww-signature .ww-step {order:2}
+@media(max-width:380px){
+  body[data-ww-work] #ww-signature #ww-back::after {
+    width:calc(100vw - 250px);white-space:normal;font-size:12px;line-height:1.2;
+  }
+}
+body[data-ww-work] #ww-signature #ww-brand {
+  position:static;display:inline-flex;align-items:center;justify-content:center;
+  width:44px;height:44px;flex:none;pointer-events:none;color:white;font-size:13px;
+}
+body[data-ww-work] #ww-signature #ww-brand::before {width:22px;height:22px}
+body[data-ww-work] #ww-guide #ww-travel {
+  all:initial;display:flex;justify-content:space-between;gap:8px;
+  border-top:1px solid var(--ww-line);margin-top:16px;padding-top:8px;
+}
+body[data-ww-work] #ww-guide .ww-step {
+  all:initial;display:inline-flex;align-items:center;gap:6px;min-height:44px;
+  font:550 13px/1 var(--ww-type);color:var(--ww-ink);cursor:pointer;
+}
+#ww-guide .ww-step::before {
+  content:'';width:16px;height:16px;background:currentColor;
+  mask:var(--ww-icon) center / contain no-repeat;
+}
+#ww-guide .ww-step[rel=next]::before {order:1}
+body[data-ww-work] #ww-guide .ww-step:is(:hover,:focus-visible) {color:var(--ww-accent)}
+body[data-ww-work] #ww-guide .ww-step:focus-visible {outline:2px solid currentColor}
 body[data-ww-work] #ww-tools > button::before {width:21px;height:21px;margin:0}
 body[data-ww-work] #ww-tools > button:disabled {opacity:.43}
 body[data-ww-work] #ww-tools #ww-play {order:-2}
@@ -60,7 +90,7 @@ body[data-ww-work] #ww-tools #ww-open {order:2}
 body[data-ww-work] #ww-tools > button:focus-visible,
 body[data-ww-work] #ww-signature a:focus-visible {outline:2px solid var(--ww-accent);outline-offset:1px}
 @media(hover:hover){
-  body[data-ww-work] #ww-signature :is(#ww-brand,#ww-back,.ww-step):hover,
+  body[data-ww-work] #ww-signature #ww-back:hover,
   body[data-ww-work] #ww-tools > button:enabled:hover {background:#ffffff25;color:#fff}
 }
 body[data-ww-work] #ww-guide #ww-settings-title {
@@ -93,41 +123,14 @@ body[data-ww-work] .ww-film-note a {flex-shrink:0}
     --ww-right:max(10px,env(safe-area-inset-right));
   }
   body[data-ww-work] #ww-signature {max-width:none}
-  body[data-ww-work] #ww-signature #ww-title {
-    position:absolute; left:4px; top:53px; padding:0; border:0;
-    max-width:calc(100vw - var(--ww-left) - var(--ww-right) - 12px);
-    font:620 17px/1.4 var(--ww-type); text-shadow:0 1px 4px #0009,0 1px 12px #0009;
-    pointer-events:none;
-  }
-  body:is([data-ww-work=foil],[data-ww-work=origami],[data-ww-work=prism],[data-ww-work=bloom],
-    [data-ww-work=citrus],[data-ww-work=melon],[data-ww-work=cassette],[data-ww-work=dearly],
-    [data-ww-work=soft-serve]) #ww-signature #ww-title {color:#222621;text-shadow:0 1px 5px white}
-  body:is([data-ww-work=handcraft],[data-ww-work=chameleon],[data-ww-work=parallax],[data-ww-work=gacha-yokocho],[data-ww-work=plush-parlor],[data-ww-work=pisa],[data-ww-work=reefbreak],
-    [data-ww-work=skyline],[data-ww-work=world-tree],[data-ww-work=marble-post],
-    [data-ww-work=chromatography],[data-ww-work=studio-8277],[data-ww-work=quarks-to-cosmos]) #ww-signature #ww-title {
-    clip-path:inset(50%);width:1px;height:1px;
-  }
   body[data-ww-work] .ww-film-title {padding-top:90px;min-height:36px;justify-content:flex-start}
 }
 @media(max-width:435px){
   :root {--ww-hit:40px}
-  body[data-ww-work] #ww-signature #ww-back {font-size:12px;padding-inline:0 6px}
-}
-@media(max-width:374px){
-  body[data-ww-work] #ww-signature #ww-brand {display:none}
-  body[data-ww-work] #ww-signature #ww-back {padding:0 8px 0 12px}
-}
-@media(max-width:350px) {
-  body[data-ww-work] #ww-signature #ww-back {
-    text-indent:-1000px; width:var(--ww-hit); padding:0; border-radius:50%;
-  }
-  body[data-ww-work] #ww-signature #ww-back::before {
-    content:''; width:20px; height:20px; flex:none; background:currentColor;
-    mask:var(--ww-icon) center/contain no-repeat;
-  }
 }
 @media(prefers-reduced-motion:reduce){
-  body[data-ww-work] #ww-signature a {transition:none}
+  body[data-ww-work] #ww-signature #ww-back,
+  body[data-ww-work] #ww-signature #ww-back::after {transition:none}
 }
 
 /* Space for the works’ own controls. Keep native tool groups, shortcuts and panels. */

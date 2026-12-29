@@ -20,7 +20,7 @@ export default {
     ['Modes', 'Observe · Hide & Seek with randomized hiding places'],
     ['Habitats', 'Rainforest Canopy · Autumn Timber · Red Sandstone · Night Conservatory'],
     ['Camera', 'Left drag or arrows to orbit · Right drag or WASD to pan · Wheel or pinch to zoom · R to reset'],
-    ['Sound', 'Beneath the Moving Leaf · Stereo forest ambience and leaf foley · M to listen'],
+    ['Sound', 'Beneath the Moving Leaf · Stereo forest ambience and leaf foley · Click, tap or press a key to listen · M to mute'],
   ],
   attribution: {label: 'Textures', name: 'Poly Haven', url: 'https://polyhaven.com/'},
   license: 'GNU GPL v3 · © 2026 AIB Inc. · https://www.aib.vote',

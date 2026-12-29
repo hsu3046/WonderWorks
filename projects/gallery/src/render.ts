@@ -34,7 +34,18 @@ export function renderCards(projects:Project[],language:Language) {
  <div class="artwork" data-project="${p.id}"><img src="${p.image}" alt="${escapeHTML(p.title+' — '+p.subtitle)}" loading="lazy" width="1536" height="1024"><a class="artwork-open" href="${p.variants[0]!.path}" data-work="${p.id}" aria-keyshortcuts="Space" title="${escapeHTML(text.hold)}" aria-label="${about('launchWork',p)}">${escapeHTML(p.title)}</a>
  <button type="button" hidden class="preview-toggle" data-play="${about('playPreview',p)}" data-pause="${about('pausePreview',p)}" aria-label="${about('playPreview',p)}">${icon('play')}</button></div>
  <div class="project-heading"><div class="project-title-row"><h3>${escapeHTML(p.title)}</h3><span>${p.year}</span></div>${tags(p,language)}</div>
- <div class="project-meta"><div class="work-detail" id="detail-${p.id}">${p.variants.length>1?`<div class="variant-picker" aria-label="${about('variations',p)}">${p.variants.map((v,i)=>`<button data-variant="${v.id}" aria-pressed="${i===0}">${escapeHTML(v.name)}</button>`).join('')}</div>`:''}${p.requiresWebGPU?'<span class="format">'+escapeHTML(text.webgpu)+'</span>':''}<p class="subtitle">${escapeHTML(p.subtitle)}</p><p class="project-description">${escapeHTML(p.description)}</p>${detailTags(p,language)}<dl class="project-specs">${p.specs.map(([name,value])=>`<div><dt>${escapeHTML(name)}</dt><dd>${escapeHTML(value)}</dd></div>`).join('')}</dl><p class="license">${escapeHTML(p.license)}</p></div><div class="project-actions"><a class="solid-button" href="${p.variants[0]!.path}" data-work="${p.id}" aria-label="${about('launchWork',p)}">${escapeHTML(text.launch)} ${icon('rocket-launch')}</a><a class="outline-button" href="${sourceURL(p)}" target="_blank" rel="noopener noreferrer" title="${escapeHTML(text.source)}" aria-label="${about('downloadWork',p)}">${escapeHTML(text.download)} ${icon('link-simple')}</a><a class="learn-link" href="${guidesPath(language)}${p.id}.html" aria-label="${about('promptsWork',p)}">${escapeHTML(text.prompts)} ${icon('arrow-right')}</a></div></div></article>`).join('');
+ <div class="project-meta"><div class="work-detail" id="detail-${p.id}">${p.variants.length>1?`<div class="variant-picker" aria-label="${about('variations',p)}">${p.variants.map((v,i)=>`<button data-variant="${v.id}" aria-pressed="${i===0}">${escapeHTML(v.name)}</button>`).join('')}</div>`:''}${p.requiresWebGPU?'<span class="format">'+escapeHTML(text.webgpu)+'</span>':''}<p class="subtitle">${escapeHTML(p.subtitle)}</p><p class="project-description">${escapeHTML(p.description)}</p>${detailTags(p,language)}<dl class="project-specs">${p.specs.map(([name,value])=>`<div><dt>${escapeHTML(name)}</dt><dd>${escapeHTML(value)}</dd></div>`).join('')}</dl><p class="license">${escapeHTML(p.license)}</p></div><div class="project-actions"><a class="solid-button" href="${p.variants[0]!.path}" data-work="${p.id}" aria-label="${about('launchWork',p)}">${escapeHTML(text.launch)} ${icon('rocket-launch')}</a><a class="outline-button" href="${sourceURL(p)}" target="_blank" rel="noopener noreferrer" title="${escapeHTML(text.source)}" aria-label="${about('downloadWork',p)}">${escapeHTML(text.download)} ${icon('link-simple')}</a><a class="learn-link" href="${guidesPath(language)}${p.id}.html" aria-label="${about('guideWork',p)}">${escapeHTML(text.guide)} ${icon('arrow-right')}</a></div></div></article>`).join('');
+}
+
+/** Same-page anchors preserve the visitor's active collection filters. */
+export function masthead(language:Language, section:'home'|'guides') {
+ const {page}=locales[language];
+ const home=section==='home'?'':homePath(language);
+ const links=(['collection','guides','credit'] as const).map(key=>{
+  const href=key==='guides'?guidesPath(language):home+'#'+key;
+  return `<a href="${href}"${key===section?' aria-current="location"':''}>${escapeHTML(page[key])}</a>`;
+ });
+ return `<header class="masthead"><a id="ww-brand" href="${home||'#top'}">WONDERWORKS</a><nav aria-label="${escapeHTML(page.nav)}">${links.join('')}</nav><span class="header-note">${escapeHTML(page.note)}</span></header>`;
 }
 
 export function languageLinks(current:Language,path:(language:Language)=>string) {
@@ -46,7 +57,8 @@ export function languageLinks(current:Language,path:(language:Language)=>string)
 export function renderCollection(html:string,projects:Project[],language:Language) {
  const works=projects.map(project=>translate(project,language));
  const values:Record<string,string>={
-  ...locales[language].page, lang:language, languages:languageLinks(language,homePath), guidesPath:guidesPath(language),
+  ...locales[language].page, lang:language, masthead:masthead(language,"home"), languages:languageLinks(language,homePath), guidesPath:guidesPath(language),
+  heroLink:escapeHTML(put(locales[language].page.heroLink,locales[language].page)),
   words:JSON.stringify({...liveWords(language), titles:projects.map(p=>languages.map(l=>translate(p,l).title))}).replaceAll('<','\\u003c'),
  };
  return html.replace(/\{\{(\w+)\}\}/g,(_,name:string)=>{

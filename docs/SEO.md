@@ -9,7 +9,7 @@
 - 작품 화면에는 캔버스가 열리기 전부터 제목과 갤러리 복귀 링크가 있다. JavaScript가 꺼져 있으면 소개와 제작 가이드 링크를 표시한다.
 - [제작 가이드 목록](../projects/gallery/src/workshop.ts)은 초보자가 한 가지 효과부터 실습할 수 있게 안내한다. [작품별 원고](../projects/gallery/src/lessons.ts)에 질문, 기술 원리, 소스 경로와 식별자, 첫 구현 지시문, 선택 가능한 후속 작업 두 가지와 결과 확인법이 있다. 소스 경로는 세 언어가 영어 원고의 것을 함께 쓴다. 예제는 전체 작품을 그대로 만드는 과정을 기록한 제작 로그와 구분한다.
 - 각 가이드는 원작 체험, 코드, 출처와 관련 실습으로 이어진다. 텍스트와 링크는 JavaScript 없이도 읽을 수 있다. 복사 버튼은 권한이 없으면 해당 문장을 선택해 둔다.
-- 공통 스킬은 `/make/wonderworks-motion/SKILL.md`, 전체 프롬프트는 `/make/prompts.md`, 개별 실습은 `/make/{id}.md`로 제공한다. 한국어와 일본어는 `/ko/make/`, `/ja/make/` 아래에 같은 이름으로 있다. 스킬 파일은 영어 하나를 함께 쓴다.
+- 스킬은 [Wonderworks Skills](https://github.com/hsu3046/wonderworks-skills)의 main 브랜치 ZIP으로 제공한다. 전체 프롬프트는 `/guides/prompts.md`, 개별 실습은 `/guides/{id}.md`로 제공한다. 한국어와 일본어는 `/ko/guides/`, `/ja/guides/` 아래에 같은 이름으로 있다. 이전 `/make/`, `/ko/make/`, `/ja/make/` 주소는 파일명과 쿼리를 유지하며 해당 언어의 가이드로 이동한다.
 
 ## 검색과 공유
 

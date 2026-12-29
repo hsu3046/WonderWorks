@@ -11,8 +11,6 @@
 </head>
 <body data-mode="observe">
   <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true" style="position:absolute">
-    <symbol id="i-play" viewBox="0 0 24 24"><path d="M6 4.5 19.5 12 6 19.5Z" fill="currentColor" stroke="none"/></symbol>
-    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="3"/></symbol>
     <symbol id="i-sound-on" viewBox="0 0 24 24"><path d="M4 9.5h4l5-4v13l-5-4H4zM16.5 8.5c2 1.8 2 5.2 0 7M19.5 5.8c3.6 3.5 3.6 8.9 0 12.4"/></symbol>
     <symbol id="i-sound-off" viewBox="0 0 24 24"><path d="M4 9.5h4l5-4v13l-5-4H4zM16.5 9.5l5 5M21.5 9.5l-5 5"/></symbol>
     <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8.5h3l1.6-2.5h6.8L17 8.5h3a2 2 0 0 1 2 2v7.5a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-7.5a2 2 0 0 1 2-2Z"/><circle cx="12" cy="14" r="3.4"/></symbol>
@@ -21,6 +19,8 @@
     <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
     <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12S6.2 5.5 12 5.5 21.5 12 21.5 12 17.8 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="2.8"/></symbol>
     <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.8 4.8"/></symbol>
+    <symbol id="i-repeat" viewBox="0 0 24 24"><path d="M3 4v6h6M3.5 10a9 9 0 1 1 1 7"/></symbol>
+    <symbol id="i-next" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></symbol>
   </svg>
 
   <main id="scene" aria-label="Interactive 3D chameleon camouflage simulation">
@@ -54,16 +54,15 @@
       </div>
 
       <nav class="tool-rail" aria-label="Scene tools">
-        <button type="button" id="pause" class="tool-btn" aria-label="Pause simulation" title="Pause (Space)" aria-pressed="false">
-          <svg class="icon icon-pause"><use href="#i-pause"/></svg>
-          <svg class="icon icon-play"><use href="#i-play"/></svg>
-        </button>
         <button type="button" id="sound" class="tool-btn" aria-label="Toggle habitat audio and music" title="Sound (M)" aria-pressed="false">
           <svg class="icon icon-off"><use href="#i-sound-off"/></svg>
           <svg class="icon icon-on"><use href="#i-sound-on"/></svg>
         </button>
         <button type="button" id="photo" class="tool-btn" aria-label="Save photo" title="Save photo (P)">
           <svg class="icon"><use href="#i-camera"/></svg>
+        </button>
+        <button type="button" id="fullscreen" class="tool-btn" aria-label="Toggle fullscreen" title="Fullscreen (F)">
+          <svg class="icon"><use href="#i-fullscreen"/></svg>
         </button>
         <button type="button" id="guide-btn" class="tool-btn" aria-label="Settings and controls" title="Settings &amp; Guide (?)">
           <svg class="icon"><use href="#i-settings"/></svg>
@@ -80,23 +79,24 @@
         <div><span>Streak</span><strong id="stat-streak">1</strong></div>
       </div>
       <div class="found-actions">
-        <button type="button" id="next-perch" class="btn-primary">Hide Again</button>
-        <button type="button" id="next-biome" class="btn-ghost">Next Habitat</button>
-        <button type="button" id="inspect-found" class="btn-ghost">Observe Close</button>
+        <button type="button" id="next-perch" class="btn-primary">
+          <svg class="icon" aria-hidden="true"><use href="#i-repeat"/></svg>
+          <span>Play Again</span>
+        </button>
+        <button type="button" id="inspect-found" class="btn-ghost">
+          <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+          <span>Observe Close</span>
+        </button>
+        <button type="button" id="next-biome" class="btn-ghost">
+          <svg class="icon" aria-hidden="true"><use href="#i-next"/></svg>
+          <span>Next Habitat</span>
+        </button>
       </div>
     </aside>
 
     <div id="toast" role="status" aria-live="polite" hidden></div>
 
     <footer class="bottom-dock">
-      <div class="seek-panel" id="seek-panel">
-        <div class="metrics">
-          <span class="pill"><b>Found</b> <em id="hud-found">0</em></span>
-          <span class="pill"><b>Clock</b> <em id="hud-clock">0:00</em></span>
-          <span class="pill"><b>Match</b> <em id="hud-camo">95%</em></span>
-        </div>
-      </div>
-
       <div class="biome-bar" role="group" aria-label="Habitat environment">
         <button type="button" data-biome="rainforest" aria-pressed="true">Rainforest</button>
         <button type="button" data-biome="autumn" aria-pressed="false">Autumn</button>
@@ -108,9 +108,6 @@
 
   <dialog id="chameleon-guide" aria-labelledby="guide-heading">
     <div class="guide-head">
-      <button type="button" id="fullscreen" class="tool-btn" aria-label="Toggle fullscreen" title="Fullscreen (F)">
-        <svg class="icon"><use href="#i-fullscreen"/></svg>
-      </button>
       <h2 id="guide-heading">Chameleon · Guide &amp; Settings</h2>
       <button type="button" id="guide-close" class="tool-btn" aria-label="Close guide" title="Close (Esc)">
         <svg class="icon"><use href="#i-close"/></svg>
@@ -155,8 +152,8 @@
           <li><strong>Observe</strong> &nbsp;Rest the pointer on the branch to lead the chameleon along it. Brush its flank to watch the colours spread. A quick approach to the head makes it flare.</li>
           <li><strong>Click or tap</strong> &nbsp;Touch the branch, body or head for the same reactions. Tap open air to release a moth.</li>
           <li><strong>Hide &amp; Seek</strong> &nbsp;Look for a moving eye, the rise of a breath or a curled tail. Tap the animal when you find it. Press <kbd>H</kbd> to lure an insect closer.</li>
-          <li><strong>View</strong> &nbsp;Left-drag or use the arrow keys to orbit. Right-drag or use <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> to pan. Scroll or pinch to zoom. <kbd>Tab</kbd> switches modes, <kbd>Space</kbd> pauses and <kbd>R</kbd> resets the view.</li>
-          <li><strong>Sound</strong> &nbsp;<kbd>M</kbd> toggles the forest and “Beneath the Moving Leaf”. Set Music to 0% for the habitat on its own.</li>
+          <li><strong>View</strong> &nbsp;Left-drag or use the arrow keys to orbit. Right-drag or use <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> to pan. Scroll or pinch to zoom. <kbd>Tab</kbd> switches modes and <kbd>R</kbd> resets the view.</li>
+          <li><strong>Sound</strong> &nbsp;Click, tap or press a key to start the music. <kbd>M</kbd> toggles the forest and “Beneath the Moving Leaf”. Set Music to 0% for the habitat on its own.</li>
         </ul>
       </section>
     </div>

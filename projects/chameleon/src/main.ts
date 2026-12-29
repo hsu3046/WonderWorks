@@ -55,13 +55,6 @@ function byId<T extends HTMLElement>(id: string): T {
   return el as T;
 }
 
-function formatClock(seconds: number): string {
-  const whole = Math.max(0, Math.floor(seconds));
-  const mins = Math.floor(whole / 60);
-  const secs = whole % 60;
-  return `${mins}:${secs.toString().padStart(2, '0')}`;
-}
-
 async function boot(): Promise<void> {
   const canvas = byId<HTMLCanvasElement>('canvas');
   const loadingEl = byId<HTMLElement>('loading');
@@ -75,7 +68,6 @@ async function boot(): Promise<void> {
   const biomeNameEl = byId<HTMLElement>('biome-name');
   const modeSeekBtn = byId<HTMLButtonElement>('mode-seek');
   const modeObserveBtn = byId<HTMLButtonElement>('mode-observe');
-  const pauseBtn = byId<HTMLButtonElement>('pause');
   const soundBtn = byId<HTMLButtonElement>('sound');
   const photoBtn = byId<HTMLButtonElement>('photo');
   const guideBtn = byId<HTMLButtonElement>('guide-btn');
@@ -84,11 +76,7 @@ async function boot(): Promise<void> {
   const guideCloseBtn = byId<HTMLButtonElement>('guide-close');
   const fullscreenBtn = byId<HTMLButtonElement>('fullscreen');
 
-  const seekPanel = byId<HTMLElement>('seek-panel');
   const observationData = byId<HTMLElement>('observation-data');
-  const hudFoundEl = byId<HTMLElement>('hud-found');
-  const hudClockEl = byId<HTMLElement>('hud-clock');
-  const hudCamoEl = byId<HTMLElement>('hud-camo');
 
   const obsCamoEl = byId<HTMLElement>('obs-camo');
   const obsSurfaceEl = byId<HTMLElement>('obs-surface');
@@ -150,6 +138,24 @@ async function boot(): Promise<void> {
     loadingEl.classList.add('error');
     loadText.textContent = 'WebGL 2 is unavailable in this browser. Real-time chameleon camouflage requires WebGL 2.';
     return;
+  }
+
+  // Listen before the models load. The first gesture starts sound once, so a later mute sticks.
+  const sound = createSound<SoundState>(soundBtn, compose, {room: 0.75, volume: 0.85});
+  const firstInput = new AbortController();
+  soundBtn.addEventListener('click', () => firstInput.abort(), {once: true});
+  function startSound(event: Event): void {
+    if (!event.isTrusted || document.hidden) return;
+    // Touch activation is granted on release. The sound control handles its own toggle.
+    if (event instanceof PointerEvent && event.type === 'pointerdown' && event.pointerType !== 'mouse') return;
+    const speaker = event.target instanceof Element && event.target.closest('#sound, #ww-sound');
+    if (event instanceof KeyboardEvent) {
+      if (event.repeat || event.code === 'KeyM' || (speaker && ['Enter', 'Space'].includes(event.code))) return;
+    } else if (speaker) return;
+    soundBtn.click();
+  }
+  for (const type of ['pointerdown', 'pointerup', 'click', 'keydown']) {
+    window.addEventListener(type, startSound, {capture: true, signal: firstInput.signal});
   }
 
   const renderer = new WebGLRenderer({canvas, context: gl, antialias: false});
@@ -247,8 +253,6 @@ async function boot(): Promise<void> {
   // 3. Simulation State & Camera Orbit
   const motionQuery = matchMedia('(prefers-reduced-motion: reduce)');
   let reducedMotion = motionQuery.matches;
-  let manualPaused = false;
-  let invalidate = true;
   let wideYaw = 0.14;
   let widePitch = 0.08;
   let mode: Mode = 'observe';
@@ -370,10 +374,8 @@ async function boot(): Promise<void> {
     document.body.dataset.mode = next;
     modeSeekBtn.setAttribute('aria-pressed', String(next === 'seek'));
     modeObserveBtn.setAttribute('aria-pressed', String(next === 'observe'));
-    seekPanel.hidden = next !== 'seek';
     observationData.hidden = next !== 'observe';
     cancelObservation();
-    invalidate = true;
     foundCard.hidden = true;
     compassHint.hidden = true;
 
@@ -393,7 +395,8 @@ async function boot(): Promise<void> {
     roundSeconds = hintLevel = mealTimer = 0;
     nextAutoLure = 22 + Math.random() * 14;
     insects.clearLures();
-    chameleon.setHidden(true);
+    chameleon.setHidden(true, foundTotal);
+    habitat.shuffleCover();
     wideYaw = Math.random() * 0.84 - 0.42;
     widePitch = 0.035 + Math.random() * 0.125;
     frameWideView();
@@ -407,7 +410,6 @@ async function boot(): Promise<void> {
     habitat.update(simTime, 0, reducedMotion ? 0.35 : 1);
     const perch = hides.next(habitat, BIOMES[currentBiomeId], camera, chameleon.scale);
     chameleon.placeOnPerch(perch, true);
-    invalidate = true;
   }
 
   function switchBiome(nextId: BiomeId, instantCamo: boolean): void {
@@ -423,7 +425,6 @@ async function boot(): Promise<void> {
     applyBiomeLighting(nextId);
     insects.applyBiome(BIOMES[nextId]);
 
-    invalidate = true;
     if (mode === 'observe') {
       chameleon.placeOnPerch(habitat.perches[0]!, instantCamo);
       camoWaveCounter++;
@@ -433,12 +434,8 @@ async function boot(): Promise<void> {
     }
   }
 
-  // 4. Web Audio via Wonderworks shared sound runtime
-  const sound = createSound<SoundState>(soundBtn, compose, {room: 0.75, volume: 0.85, quiet: isSuspended});
-
   // 5. Sizing & First-Frame Warmup
   function resize(): void {
-    invalidate = true;
     cancelObservation();
     const w = Math.max(1, window.innerWidth);
     const h = Math.max(1, window.innerHeight);
@@ -559,7 +556,7 @@ async function boot(): Promise<void> {
     raycaster.setFromCamera(ndc, camera);
 
     if (mode === 'observe') {
-      if (!manualPaused) observation.tap(raycaster, touch);
+      observation.tap(raycaster, touch);
       return;
     }
 
@@ -580,12 +577,12 @@ async function boot(): Promise<void> {
     }
 
     if (spotted) {
+      // Record this round before the reveal changes scale and camouflage.
+      const tel = chameleon.getTelemetry();
       foundThisRound = true;
       chameleon.setHidden(false);
-      invalidate = true;
       foundTotal++;
       streak++;
-      const tel = chameleon.getTelemetry();
       chameleon.triggerStartle(1);
       spawnRipple(clientX, clientY, true);
       frameChameleonClose();
@@ -594,7 +591,6 @@ async function boot(): Promise<void> {
       statTime.textContent = `${roundSeconds.toFixed(1)}s`;
       statCamo.textContent = `${tel.camouflagePct}%`;
       statStreak.textContent = String(streak);
-      hudFoundEl.textContent = String(foundTotal);
       compassHint.hidden = true;
       foundCard.hidden = false;
     } else {
@@ -640,7 +636,7 @@ async function boot(): Promise<void> {
   canvas.addEventListener('pointermove', (e) => {
     const prev = activePointers.get(e.pointerId);
     if (!prev) {
-      if (e.pointerType === 'touch' || e.buttons || mode !== 'observe' || manualPaused || activePointers.size) return;
+      if (e.pointerType === 'touch' || e.buttons || mode !== 'observe' || activePointers.size) return;
       const rect = canvas.getBoundingClientRect();
       const pointer = new Vector2(
         ((e.clientX - rect.left) * 2) / rect.width - 1,
@@ -711,20 +707,6 @@ async function boot(): Promise<void> {
   );
 
   // 7. UI Button Bindings
-  function syncPauseUi(): void {
-    cancelObservation();
-    pauseBtn.setAttribute('aria-pressed', String(manualPaused));
-    pauseBtn.setAttribute('aria-label', manualPaused ? 'Resume simulation' : 'Pause simulation');
-    pauseBtn.title = manualPaused ? 'Play (Space)' : 'Pause (Space)';
-  }
-
-  pauseBtn.addEventListener('click', () => {
-    manualPaused = !manualPaused;
-    syncPauseUi();
-    pauseBtn.blur();
-  });
-
-  // Unfocus sound button after pointer click so Space controls pause rather than toggling audio
   soundBtn.addEventListener('pointerup', () => soundBtn.blur());
 
   modeSeekBtn.addEventListener('click', () => setMode('seek'));
@@ -773,7 +755,7 @@ async function boot(): Promise<void> {
     }
   });
 
-  // Guide modal (manual pause MUST survive opening & closing the guide!)
+  // Guide modal
   function openGuide(): void {
     if (!guideDialog.open) {
       endNavigation();
@@ -814,14 +796,12 @@ async function boot(): Promise<void> {
 
   diffNaturalBtn.addEventListener('click', () => {
     chameleon.setDifficulty(false);
-    invalidate = true;
     diffNaturalBtn.setAttribute('aria-pressed', 'true');
     diffMasterBtn.setAttribute('aria-pressed', 'false');
     showToast('Difficulty: Natural');
   });
   diffMasterBtn.addEventListener('click', () => {
     chameleon.setDifficulty(true);
-    invalidate = true;
     diffNaturalBtn.setAttribute('aria-pressed', 'false');
     diffMasterBtn.setAttribute('aria-pressed', 'true');
     showToast('Difficulty: Master Camouflage');
@@ -864,15 +844,10 @@ async function boot(): Promise<void> {
       cancelObservation();
       pan.hold();
     }
-    if (e.code === 'Space' && e.target instanceof HTMLButtonElement) return;
-    if (e.code === 'Space' && !e.repeat) {
-      e.preventDefault();
-      manualPaused = !manualPaused;
-      syncPauseUi();
-    } else if (e.code === 'KeyM') {
-      soundBtn.click();
+    if (e.code === 'KeyM') {
+      if (!e.repeat) soundBtn.click();
     } else if (e.code === 'KeyH') {
-      if (mode === 'observe' && !manualPaused) offerPrey(new Vector3(0.045, 0.309, 0.705));
+      if (mode === 'observe') offerPrey(new Vector3(0.045, 0.309, 0.705));
       else triggerHint();
     } else if (e.code === 'KeyR') {
       cancelObservation();
@@ -880,7 +855,7 @@ async function boot(): Promise<void> {
       if (mode === 'observe' || foundThisRound) frameChameleonClose();
       else frameWideView();
     } else if (e.code === 'KeyF' && document.fullscreenEnabled) {
-      fullscreenBtn.click();
+      if (!e.repeat) (document.getElementById('ww-fullscreen') ?? fullscreenBtn).click();
     } else if (e.code === 'KeyP') {
       photoBtn.click();
     } else if (e.code === 'Tab' && !e.shiftKey && (e.target === canvas || e.target === document.body)) {
@@ -914,7 +889,7 @@ async function boot(): Promise<void> {
 
   window.addEventListener('resize', resize);
 
-  // 8. Main Animation Loop (respects manual pause, document hidden, and open guide dialog)
+  // 8. Keep the habitat moving in both modes, including behind settings.
   let lastFrameMs = 0;
   let rafId = 0;
   let hudTick = 0;
@@ -922,13 +897,9 @@ async function boot(): Promise<void> {
   const chamHeadPos = new Vector3();
   const chamCenterPos = new Vector3();
 
-  function isSuspended(): boolean {
-    return document.hidden || guideDialog.open || !!galleryGuide?.open;
-  }
-
   function frame(nowMs: number): void {
     rafId = requestAnimationFrame(frame);
-    if (isSuspended()) {
+    if (document.hidden) {
       lastFrameMs = 0;
       sound.update(false, readSoundState);
       return;
@@ -937,57 +908,52 @@ async function boot(): Promise<void> {
     const rawDt = lastFrameMs ? Math.min(0.05, (nowMs - lastFrameMs) / 1000) : 0.016;
     lastFrameMs = nowMs;
     pan.update(rawDt, camera, orbit.distance);
-    const running = !manualPaused;
-    const dt = running ? rawDt * speedScale : 0;
-
-    if (running) {
-      simTime += dt;
-      if (mode === 'seek' && !foundThisRound) {
-        roundSeconds += rawDt;
-        // Periodically coax an insect close enough to create organic Seek clues
-        nextAutoLure -= dt;
-        if (nextAutoLure <= 0) {
-          nextAutoLure = 13 + Math.random() * 8;
-          chameleon.getHeadWorldPosition(chamHeadPos);
-          const fwd = new Vector3(0, 0, 1).applyQuaternion(chameleon.root.quaternion);
-          insects.lureTo(
-            chamHeadPos
-              .clone()
-              .addScaledVector(fwd, 0.78)
-              .add(new Vector3(0, 0.14, 0)),
-            5.5,
-          );
-        }
+    const dt = rawDt * speedScale;
+    const reading = guideDialog.open || galleryGuide?.open;
+    simTime += dt;
+    if (mode === 'seek' && !foundThisRound) {
+      if (!reading) roundSeconds += rawDt;
+      // Periodically coax an insect close enough to create organic Seek clues
+      nextAutoLure -= dt;
+      if (nextAutoLure <= 0) {
+        nextAutoLure = 13 + Math.random() * 8;
+        chameleon.getHeadWorldPosition(chamHeadPos);
+        const fwd = new Vector3(0, 0, 1).applyQuaternion(chameleon.root.quaternion);
+        insects.lureTo(
+          chamHeadPos
+            .clone()
+            .addScaledVector(fwd, 0.78)
+            .add(new Vector3(0, 0.14, 0)),
+          5.5,
+        );
       }
-
-      const attention = mode === 'observe' ? observation.update(rawDt) : null;
-      if (autoDrift && activePointers.size === 0 && !reducedMotion && !attention && !pan.manual) {
-        orbit.targetYaw += dt * (mode === 'observe' ? 0.027 * Math.cos(simTime * 0.19) : 0.032);
-      }
-
-      habitat.update(simTime, dt, reducedMotion ? 0.35 : 1);
-
-      chameleon.getHeadWorldPosition(chamHeadPos);
-      mealTimer = Math.max(0, mealTimer - dt);
-      forward.set(0, 0, 1).applyQuaternion(chameleon.root.quaternion);
-      const insectScan = insects.update(simTime, dt, chamHeadPos, reducedMotion, forward);
-
-      // Focus eyes on nearby insect and launch ballistic tongue when within strike range!
-      const focusTarget = insectScan.distance < 0.81 && (insectScan.lured || simTime > 5) ? insectScan.nearest : null;
-      if (
-        insectScan.nearest &&
-        insectScan.catchNearest &&
-        insectScan.distance < 0.65 &&
-        (insectScan.lured || simTime > 5) &&
-        insectScan.distance > 0.28
-      ) {
-        if (chameleon.strikeAt(insectScan.nearest, insectScan.catchNearest)) mealTimer = Math.min(mealTimer, 1.65);
-      }
-
-      chameleon.update(simTime, dt, focusTarget ?? attention, camera.position, reducedMotion);
-    } else if (invalidate) {
-      chameleon.update(simTime, 0, null, camera.position, reducedMotion);
     }
+
+    const attention = mode === 'observe' ? observation.update(rawDt) : null;
+    if (!reading && autoDrift && activePointers.size === 0 && !reducedMotion && !attention && !pan.manual) {
+      orbit.targetYaw += dt * (mode === 'observe' ? 0.027 * Math.cos(simTime * 0.19) : 0.032);
+    }
+
+    habitat.update(simTime, dt, reducedMotion ? 0.35 : 1);
+
+    chameleon.getHeadWorldPosition(chamHeadPos);
+    mealTimer = Math.max(0, mealTimer - dt);
+    forward.set(0, 0, 1).applyQuaternion(chameleon.root.quaternion);
+    const insectScan = insects.update(simTime, dt, chamHeadPos, reducedMotion, forward);
+
+    // Focus eyes on nearby insect and launch ballistic tongue when within strike range!
+    const focusTarget = insectScan.distance < 0.81 && (insectScan.lured || simTime > 5) ? insectScan.nearest : null;
+    if (
+      insectScan.nearest &&
+      insectScan.catchNearest &&
+      insectScan.distance < 0.65 &&
+      (insectScan.lured || simTime > 5) &&
+      insectScan.distance > 0.28
+    ) {
+      if (chameleon.strikeAt(insectScan.nearest, insectScan.catchNearest)) mealTimer = Math.min(mealTimer, 1.65);
+    }
+
+    chameleon.update(simTime, dt, focusTarget ?? attention, camera.position, reducedMotion);
     if (mode === 'observe' || foundThisRound) {
       orbit.targetFocus.copy(portraitFocus(chamCenterPos, orbit.targetDistance));
     } else {
@@ -995,19 +961,12 @@ async function boot(): Promise<void> {
     }
     orbit.targetFocus.add(pan.offset);
 
-    // Smooth camera interpolation works even while paused so the user can inspect frozen poses!
-    const moving =
-      Math.abs(orbit.yaw - orbit.targetYaw) +
-        Math.abs(orbit.pitch - orbit.targetPitch) +
-        Math.abs(orbit.distance - orbit.targetDistance) +
-        orbit.focus.distanceTo(orbit.targetFocus) >
-      0.00001;
     const camEase = 1 - Math.exp(-rawDt * 8.5);
     orbit.yaw = MathUtils.lerp(orbit.yaw, orbit.targetYaw, camEase);
     orbit.pitch = MathUtils.lerp(orbit.pitch, orbit.targetPitch, camEase);
     orbit.distance = MathUtils.lerp(orbit.distance, orbit.targetDistance, camEase);
     orbit.focus.lerp(orbit.targetFocus, camEase);
-    if (running || moving || invalidate) applyCameraTransform();
+    applyCameraTransform();
 
     // Update subtle timers & HUD text at ~6 Hz to avoid unnecessary DOM thrash
     if (toastTimer > 0) {
@@ -1023,16 +982,13 @@ async function boot(): Promise<void> {
     if (hudTick >= 0.16) {
       hudTick = 0;
       const tel = chameleon.getTelemetry();
-      hudClockEl.textContent = formatClock(roundSeconds);
-      hudCamoEl.textContent = `${tel.camouflagePct}%`;
       obsCamoEl.textContent = `${tel.camouflagePct}%`;
       obsSurfaceEl.textContent = tel.surfaceLabel;
       obsEyesEl.textContent = tel.eyeMode === 'binocular' ? 'Binocular Lock' : 'Independent';
     }
 
-    sound.update(running, readSoundState);
-    if (running || moving || invalidate) composer.render();
-    invalidate = false;
+    sound.update(true, readSoundState);
+    composer.render();
   }
 
   function readSoundState(): SoundState {

@@ -56,6 +56,11 @@ body {
   cursor: pointer;
 }
 
+/* Aim with the lens centre, keeping the drag cursors below. */
+body[data-mode="seek"] #canvas:not(:active):not([data-pan]) {
+  cursor: url("./search-cursor.svg") 12 12, zoom-in;
+}
+
 #canvas[data-pan] { cursor: move; }
 
 #canvas:active:not([data-pan]) {
@@ -228,7 +233,8 @@ body {
 
 .mode-switch {
   pointer-events: auto;
-  display: inline-flex;
+  display: inline-grid;
+  grid-template-columns: repeat(2, 1fr);
   padding: 4px;
   gap: 4px;
   border-radius: 999px;
@@ -241,6 +247,7 @@ body {
   display: inline-flex;
   white-space: nowrap;
   align-items: center;
+  justify-content: center;
   gap: 6px;
   height: 36px;
   padding: 0 15px;
@@ -305,8 +312,6 @@ button:focus-visible {
   stroke-linejoin: round;
 }
 
-#pause[aria-pressed="false"] .icon-play,
-#pause[aria-pressed="true"] .icon-pause,
 #sound[aria-pressed="false"] .icon-on,
 #sound[aria-pressed="true"] .icon-off {
   display: none;
@@ -316,8 +321,9 @@ button:focus-visible {
 #found-card {
   pointer-events: auto;
   align-self: center;
-  width: min(390px, calc(100vw - 32px));
-  padding: 18px 20px;
+  width: min(510px, calc(100vw - 24px));
+  padding: 26px clamp(12px, 4vw, 24px);
+  container-type: inline-size;
   border-radius: 18px;
   background: rgba(11, 22, 17, 0.84);
   border: 1px solid rgba(155, 225, 141, 0.38);
@@ -351,9 +357,10 @@ button:focus-visible {
 }
 
 #found-card h2 {
-  margin: 10px 0 12px;
+  margin: 14px 0 18px;
   font-family: var(--font-serif);
-  font-size: 19px;
+  font-size: clamp(12px, 4.55cqi, 19px);
+  line-height: 1.25;
   font-weight: 600;
 }
 
@@ -361,11 +368,11 @@ button:focus-visible {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 8px;
-  margin-bottom: 14px;
+  margin-bottom: 20px;
 }
 
 .found-stats div {
-  padding: 8px 6px;
+  padding: 10px 6px;
   border-radius: 10px;
   background: rgba(255, 255, 255, 0.05);
 }
@@ -384,20 +391,48 @@ button:focus-visible {
 }
 
 .found-actions {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
   gap: 8px;
-  justify-content: center;
-  flex-wrap: wrap;
 }
 
-.btn-primary,
-.btn-ghost {
-  height: 38px;
-  padding: 0 14px;
+.found-actions button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 6px;
   border-radius: 999px;
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
+}
+
+.found-actions .icon { width: 17px; height: 17px; flex: none; }
+
+@container (max-width: 398px) {
+  .found-actions button { flex-direction: column; gap: 4px; font-size: 12px; border-radius: 14px; }
+  .found-actions, .found-stats { gap: 5px; }
+  .found-stats span { letter-spacing: .04em; }
+}
+
+@container (max-width: 310px) {
+  .found-actions button { font-size: 11px; padding-inline: 2px; }
+  .found-stats div { padding-inline: 2px; }
+  .found-stats span { font-size: 9px; }
+}
+
+@media (max-height: 450px) {
+  #found-card { padding-block: 10px; }
+  #found-card h2 { margin: 5px 0 8px; }
+  .found-stats { margin-bottom: 8px; }
+  .found-stats div { padding-block: 4px; }
+}
+
+@media (max-height: 350px) and (min-width: 490px) {
+  .found-stats div { display: flex; align-items: center; justify-content: center; gap: 6px; }
+  .found-stats span { letter-spacing: .04em; }
 }
 
 .btn-primary {
@@ -415,7 +450,7 @@ button:focus-visible {
 /* Toast */
 #toast {
   position: fixed;
-  bottom: 126px;
+  bottom: max(70px, calc(env(safe-area-inset-bottom) + 56px));
   left: 50%;
   transform: translateX(-50%);
   padding: 8px 15px;
@@ -429,8 +464,6 @@ button:focus-visible {
   z-index: 8;
 }
 
-body[data-mode="observe"] #toast { bottom: max(70px, calc(env(safe-area-inset-bottom) + 56px)); }
-
 /* Bottom dock */
 .bottom-dock > * { pointer-events: auto; }
 .bottom-dock {
@@ -441,21 +474,6 @@ body[data-mode="observe"] #toast { bottom: max(70px, calc(env(safe-area-inset-bo
   gap: 8px;
 }
 
-.seek-panel {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 8px 12px;
-  padding: 8px 12px;
-  border-radius: 16px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  backdrop-filter: blur(14px);
-  max-width: 100%;
-}
-
-.metrics,
 .telemetry {
   display: flex;
   align-items: center;
@@ -569,6 +587,7 @@ dialog#chameleon-guide::backdrop {
 }
 
 .guide-head h2 {
+  grid-column: 2;
   margin: 0;
   text-align: center;
   font-family: var(--font-serif);
@@ -679,10 +698,6 @@ kbd {
   .tool-rail {
     gap: 6px;
   }
-
-  #toast {
-    bottom: 148px;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -701,7 +716,7 @@ kbd {
 }
 
 @media (max-width: 680px) {
-  #toast { bottom: max(120px, calc(env(safe-area-inset-bottom) + 108px)); width: max-content; }
+  #toast { width: max-content; }
   #compass-hint { top: max(143px, calc(env(safe-area-inset-top) + 129px)); }
   .biome-bar { max-width: 100%; }
   .biome-bar button { padding-inline: clamp(4px, 2.25vw, 11px); }
@@ -711,6 +726,7 @@ kbd {
 
 @media (max-width: 370px) {
   #hud { padding-inline: 8px; }
+  .mode-switch button { padding-inline: 10px; }
   .title-block .eyebrow, .pill b { display: none; }
   .biome-bar button { font-size: 11px; }
   .tool-rail { gap: 3px; }
@@ -718,7 +734,7 @@ kbd {
 
 @media (max-height: 550px) and (orientation: landscape) {
   #hud { padding-block: 6px; }
-  .title-block h1 small, .title-block .eyebrow, .seek-panel, #toast { display: none; }
+  .title-block h1 small, .title-block .eyebrow, #toast { display: none; }
   .action-chip { font-size: 11px; padding-inline: 7px; }
   .bottom-dock { gap: 3px; }
 }
@@ -736,7 +752,8 @@ kbd {
 }
 
 /* The gallery supplies the title and toolbar. Keep habitat and mode controls on the scene. */
-body[data-ww-work=chameleon] .topbar { display: flex; justify-content: center; }
+/* The shared tools sit outside this header, so neither side needs a reserved slot. */
+body[data-ww-work=chameleon] #hud .topbar { display: flex; justify-content: center; padding-right: 0; }
 body[data-ww-work=chameleon] :is(.title-block,.tool-rail) { display: none; }
 body[data-ww-work=chameleon] #hud { padding-top: var(--ww-top); }
 @media (max-width: 920px) {

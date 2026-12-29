@@ -4,7 +4,7 @@ import {basename,relative,resolve,sep} from 'node:path';
 import assert from 'node:assert/strict';
 import {fishSpecies} from '../projects/pond/src/fish-species.ts';
 import {notices} from '../projects/gallery/scripts/notices.mjs';
-import {exercise,guidePath,skillPath} from '../projects/gallery/src/workshop.ts';
+import {exercise,guidePath,skillsRepo,skillsZip} from '../projects/gallery/src/workshop.ts';
 import {escapeHTML} from '../projects/gallery/src/render.ts';
 import {projects,sourceFolder,sourceURL} from '../projects/gallery/src/catalog.ts';
 import {touchHints} from '../projects/gallery/src/locales/touch.ts';
@@ -240,16 +240,22 @@ for (const p of projects) for (const v of p.variants) {
   if (!untranslated([p], language).length) assert.equal('#ww-description' in text, page.includes('id="ww-description"'), `${v.path} ${language} hint`);
  }
 }
-const skill=await artifact('.'+skillPath);
+// Existing bookmarks still resolve, but the workshop offers the complete archive.
+const skill=await artifact('./guides/wonderworks-motion/SKILL.md');
 assert.match(skill,/^---\nname: wonderworks-motion\ndescription:/);
 assert.doesNotMatch(skill,/one self-contained index.html/);
+assert.equal(skillsZip,'https://github.com/hsu3046/wonderworks-skills/archive/refs/heads/main.zip');
+assert.ok(llms.includes(skillsRepo));
 const prompts=new Set();
 for(const language of languages){
  const folder=guidesPath(language),learn=await artifact('.'+folder+'index.html');
+ assert.ok(learn.includes(`href="${skillsZip}" download`),folder);
+ assert.doesNotMatch(learn,/wonderworks-motion\/SKILL\.md/);
  const index=checkMetadata(learn,url(folder),'/media/og-wonderworks-v3.jpg').get('CollectionPage').mainEntity;
  assert.equal(index.numberOfItems,projects.length);
  checkAlternates(learn,guidesPath);
  const bundle=await artifact('.'+folder+'prompts.md');
+ assert.equal(bundle,projects.map(p=>exercise(p,language).text).join('\n---\n\n'),folder+' prompt bundle is stale or out of order');
  for(const p of projects){
   const path=guidePath(p,language),page=await artifact('.'+path);
   const {question,answer,text,steps,stack,sources,movie,demo}=exercise(p,language);
@@ -292,12 +298,11 @@ for(const language of languages){
   }
   assert.equal(data.get('WebPage').mainEntity['@id'],lesson['@id']);
   assert.ok(learn.includes('href="'+path+'"'),path);
-  assert.ok(bundle.includes(text),path);
   if(language==='en')assert.ok(llms.includes(url(path)),path);
   assert.equal(await artifact('.'+folder+p.id+'.md'),text);
   // A brace here is a placeholder that nothing filled.
   assert.doesNotMatch(text,/[{}]|undefined/,path);
-  for(const href of [skillPath,sourceURL(p),...p.variants.map(v=>v.path)])assert.ok(page.includes('href="'+href+'"'),href);
+  for(const href of [skillsZip,sourceURL(p),...p.variants.map(v=>v.path)])assert.ok(page.includes('href="'+href+'"'),href);
   assert.equal((page.match(/data-copy="/g)||[]).length,3);
   for(const {prompt} of steps){assert.ok(page.includes(escapeHTML(prompt)),path);prompts.add(prompt);}
  }
@@ -333,6 +338,11 @@ for(const path of ['/', ...projects.flatMap(p=>p.variants.map(v=>v.path))]){
  assert.ok(document.includes('/signature.css'),path);
  if(path!=='/'){
    assert.equal(document.match(/id="ww-back"/g)?.length,1,path);
+   const signature=document.split('id="ww-signature"')[1].split('<dialog')[0];
+   assert.equal(signature.match(/<a /g)?.length,1,path);
+   assert.match(signature,/<a id="ww-back"[^>]* aria-label="Back to Collection"><span id="ww-brand"[^>]*><\/span><\/a>/,path);
+   const settings=document.split('id="ww-guide"')[1].split('</dialog>')[0];
+   assert.equal(settings.match(/class="ww-step"/g)?.length,2,path);
    // Previous and Next follow the gallery and join its two ends.
    const at=projects.findIndex(p=>p.variants.some(v=>v.path===path)),count=projects.length;
    assert.deepEqual(Array.from(document.matchAll(/<a class="ww-step" rel="(prev|next)" href="([^"]+)"/g),m=>[m[1],m[2]]),

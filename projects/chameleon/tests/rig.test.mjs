@@ -138,3 +138,29 @@ test('a moth leaves the swarm during capture, then returns after the cooldown', 
   assert.equal(swarm.root.children[0].visible, true);
   swarm.dispose();
 });
+
+test('successive finds strengthen camouflage and reduce search size without shrinking Observe', () => {
+  const {rig, spots, update} = setup();
+  for (const master of [false, true]) {
+    rig.setDifficulty(master);
+    let previousScale = Infinity;
+    for (const finds of [0, 1, 2, 3, 4, 5, 6, 7, 8, 15, 1000]) {
+      rig.setHidden(true, finds);
+      rig.placeOnPerch(spots[finds % 2], true);
+      update();
+      const target = master ? 99 : Math.min(99, 92 + finds);
+      assert.equal(rig.getTelemetry().camouflagePct, target);
+      assert.ok(rig.scale < previousScale);
+      assert.ok(rig.scale >= (master ? 0.37 : 0.43));
+      previousScale = rig.scale;
+      rig.setHidden(true, finds);
+      assert.equal(rig.scale, previousScale, 'changing habitat does not count as a find');
+      rig.setDifficulty(!master);
+      rig.setDifficulty(master);
+      assert.equal(rig.getTelemetry().camouflagePct, target);
+      rig.setHidden(false);
+      assert.equal(rig.scale, 0.89);
+    }
+  }
+  rig.dispose();
+});

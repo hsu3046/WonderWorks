@@ -54,7 +54,7 @@ docs/
 - `prepare-works.mjs`: gallery/public/experiments에 독립 실행 복사본을 생성. preview 쿼리에서만 UI를 숨기고 준비 메시지 전송; 젤리는 주기적 nudge, fish는 가까운 프리뷰 시점 적용.
 - 화면 안의 조형물과 미리보기 영상은 각각 독립적으로 재생된다. 실제 3D 작품은 개별 페이지에서 실행한다.
 - 갤러리 작품 링크는 별도 설명창 없이 해당 독립 페이지로 직접 이동한다. 조작/기술 정보·GitHub 소스·프롬프트·라이선스는 메인 카드에, 전체 출처는 메인 Credits 섹션에 표시한다. 반응형·키보드 탐색·reduced-motion을 유지한다.
-- `public/make`에 공통 스킬과 스타일을 두고, `src/workshop.ts`에서 작품별 가이드와 Markdown을 생성한다.
+- `public/guides`에 공통 스킬과 스타일을 두고, `src/workshop.ts`에서 작품별 가이드와 Markdown을 생성한다.
 - 포트: Shabon 4173 / Fish 4174 / Gallery 4175. 각 기존 서버와 원본은 유지.
 
 ### 미리보기

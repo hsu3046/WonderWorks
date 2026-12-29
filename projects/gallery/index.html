@@ -2,7 +2,7 @@
 <html lang="{{lang}}"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#111215"><link rel="icon" type="image/svg+xml" href="/mark.svg"><!-- Load layout before the module graph so the first paint is already styled. --><style>html,body{margin:0;background:#111215;color:#f2f0ea}</style><link rel="stylesheet" href="/src/style.css"><link rel="stylesheet" href="/src/explorer.css"><link rel="stylesheet" href="/signature.css"></head>
 <body>
 <!-- phosphor-icons --><!-- Copy lives in src/locales. src/render.ts fills the names in double braces for each language. -->
-<header class="masthead"><a id="ww-brand" href="#top">WONDERWORKS</a><nav aria-label="{{nav}}"><a href="#collection">{{collection}}</a><a href="{{guidesPath}}">{{guides}}</a><a href="#about">{{about}}</a><a href="#credits">{{credits}}</a></nav><span class="header-note">{{note}}</span></header>
+{{masthead}}
 <main id="top">
 <section class="hero" aria-labelledby="hero-title">
 <div class="hero-copy"><p class="eyebrow"><span class="tiny-line"></span> {{heroEyebrow}}</p><h1 id="hero-title">{{heroTitle}}</h1><p class="hero-description">{{heroText}}<br><a class="learn-link" href="{{guidesPath}}">{{heroLink}} <svg class="icon" aria-hidden="true"><use href="#icon-arrow-right"></use></svg></a></p></div>
@@ -23,6 +23,7 @@
 </section>
 <p id="no-results" role="status" hidden>{{empty}} <button data-clear>{{showAll}}</button></p>
 <div id="projects" class="project-grid"></div></section>
+<div id="credit">
 <section class="lab-note" id="about"><img class="lab-symbol" src="/mark.svg" width="76" height="76" alt="" aria-hidden="true"><div><p class="eyebrow">{{aboutEyebrow}}</p><h2>{{aboutTitle}}</h2></div><div class="lab-copy"><p>{{about1}}</p>
 <p>{{about2}}</p>
 <p>{{about3}}</p>
@@ -34,6 +35,7 @@
 <p>{{ownCode}}</p>
 <p><a class="credit-link" href="/experiments/licenses.txt">{{notices}}</a></p></div>
 </section>
+</div>
 </main>
 <footer><a class="brand" href="#top"><span class="brand-wordmark">wonderworks<span class="brand-period">.</span></span></a><span>{{closing}}</span>{{languages}}<span><a class="credit-link" href="https://www.aib.vote" target="_blank" rel="noopener noreferrer">© 2026 AIB Inc.</a></span></footer>
 <script type="application/json" id="words">{{words}}</script>

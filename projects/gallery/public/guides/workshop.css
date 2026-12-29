@@ -1,18 +1,13 @@
 /* SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc. */
 :root{color-scheme:dark;--accent:#ff9465;--line:#ffffff26;--paper:#f5f3ef;background:#111215;color:var(--paper);font:16px/1.65 "Avenir Next","Helvetica Neue",sans-serif}
 *{box-sizing:border-box}
-body{width:min(1110px,90%);margin:auto}
-header,footer,.prompt>div,nav,.actions{display:flex;align-items:center;gap:12px 24px;flex-wrap:wrap}
-header,footer,.prompt>div{justify-content:space-between}
-header{min-height:80px;border-bottom:1px solid var(--line)}
-header #ww-brand{position:static}
-nav,footer,.actions{font-size:14px}
-header>nav:first-of-type{margin-left:auto}
-
-
-
+body{margin:0}
+main,footer{width:min(1110px,90%);margin:auto}
+footer,.prompt>div,.next,.actions{display:flex;align-items:center;gap:12px 24px;flex-wrap:wrap}
+footer,.prompt>div{justify-content:space-between}
+.next,footer,.actions{font-size:14px}
 footer{padding:30px 0 44px}
-header a,footer a,.guides a{color:inherit}
+footer a,.guides a{color:inherit}
 a,button,span,.kicker,em{color:var(--accent)}
 a{text-decoration:none}
 a:hover,button:hover{color:#fff2e9}
@@ -84,8 +79,6 @@ h3 span{font-size:14px;letter-spacing:.04em;margin-right:10px}
  .films{max-width:580px}
 }
 @media(max-width:540px){
- header{padding:10px 0;gap:4px}
- header nav{gap:12px;font-size:12px}
  .guides{grid-template-columns:1fr;gap:36px}
  .intro p:not(.kicker),.lead p:not(.kicker){font-size:16px}
  .actions{gap:14px}
@@ -113,7 +106,6 @@ html:lang(ja){font-family:"Avenir Next","Hiragino Sans","Noto Sans JP","Yu Gothi
 :is(:lang(ko),:lang(ja)) .intro h1{font-size:clamp(40px,5.2vw,72px);line-height:1.2}
 :is(:lang(ko),:lang(ja)) .kicker{letter-spacing:.04em}
 @media(max-width:700px){
- header{padding:12px 0;row-gap:6px}
  footer{column-gap:10px;font-size:12px}
  footer .languages{order:-1;justify-content:center;flex-basis:100%;border-bottom:1px solid var(--line);padding-bottom:12px}
 }

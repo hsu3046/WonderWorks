@@ -94,13 +94,15 @@ export class HidePlanner {
       const visible = this.visibility(pose, camera, scale);
       if (visible < 3) continue;
       const distanceToLast = this.previous[0]?.distanceTo(pose.position) ?? 3;
-      const score = (visible === 5 ? 0.35 : 0.86) + random() * 0.23 + 0.09 * Math.min(distanceToLast, 3);
+      // Prefer a glimpse through leaves, but keep at least three body samples in sight.
+      const cover = visible === 3 ? 1 : visible === 4 ? 0.7 : 0.35;
+      const score = cover + random() * 0.23 + 0.09 * Math.min(distanceToLast, 3);
       if (score > bestScore) {
         bestScore = score;
         best = pose;
         exposed = visible;
       }
-      if (bestScore > 1.06 || (best && attempt > 9)) break;
+      if (bestScore > 1.2 || (best && attempt > 9)) break;
     }
     // After an unlucky run of samples, select the clearest established
     // perch in the current view rather than assuming the first is visible.

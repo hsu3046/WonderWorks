@@ -4,7 +4,7 @@ import {readFileSync,writeFileSync,existsSync,mkdirSync} from 'node:fs';
 import {dirname,resolve} from 'node:path';
 import {projects} from './src/catalog.ts';
 import {renderCollection} from './src/render.ts';
-import {homePath,languages,type Language} from './src/locale.ts';
+import {guidesPath,homePath,languages,type Language} from './src/locale.ts';
 import {renderIconSprite,icon} from './src/icons.ts';
 import {discovery,siteOrigin} from './src/discovery.ts';
 import {crawlerApi} from '../crawler/server/plugin.mjs';
@@ -17,6 +17,22 @@ const textEncoding: Connect.NextHandleFunction = (req,res,next)=>{
  next();
 };
 
+// Match the production redirects in dev and preview, including old downloads.
+const guideRedirects: Connect.NextHandleFunction = (req,res,next)=>{
+ const url=req.url||'';
+ const path=url.split('?')[0]!;
+ for(const language of languages){
+  const old=homePath(language)+'make';
+  const guides=guidesPath(language);
+  if(path===old||path.startsWith(old+'/')||path===guides.slice(0,-1)){
+   const tail=path.startsWith(old+'/')?path.slice(old.length+1):'';
+   res.writeHead(308,{Location:guides+tail+url.slice(path.length)});
+   return res.end();
+  }
+ }
+ next();
+};
+
 const origin=siteOrigin(process.env.PUBLIC_SITE_URL ||
  'https://wonderworks.aib.vote');
 const site=discovery(projects,origin);
@@ -24,13 +40,15 @@ const collection=(template:string,language:Language)=>site.gallery(renderCollect
 export default defineConfig({optimizeDeps:{entries:['index.html']},plugins:[crawlerApi(),{
  name:'wonderworks-static-seo',
  configurePreviewServer(server){
+  server.middlewares.use(guideRedirects);
   server.middlewares.use(textEncoding);
  },
  configureServer(server){
+  server.middlewares.use(guideRedirects);
   server.middlewares.use(textEncoding);
   server.middlewares.use((req,res,next)=>{
    const path=req.url?.split('?')[0] || '';
-   const content=site.workshop.get(path.endsWith('/make/')?path+'index.html':path);
+   const content=site.workshop.get(path.endsWith('/')?path+'index.html':path);
    if(!content)return next();
    res.setHeader('Content-Type',(path.endsWith('.md')?'text/markdown':'text/html')+'; charset=utf-8');
    res.end(content);

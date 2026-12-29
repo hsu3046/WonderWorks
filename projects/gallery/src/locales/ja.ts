@@ -4,15 +4,14 @@ import type {Locale} from '../locale.ts';
 export const page: Locale['page'] = {
   nav: 'メインメニュー',
   collection: '作品',
-  guides: '作り方',
-  about: 'このサイト',
-  credits: 'クレジット',
+  guides: 'プロンプト＆スキル',
+  credit: 'クレジット',
   language: '言語',
   note: 'ウェブアートの実験室',
   heroEyebrow: 'モーショングラフィックス入門',
   heroTitle: 'AIでつくる<br><em>インタラクティブ<br>アート</em>',
   heroText: '作品を動かしてみたら、コードとプロンプトを使って自分だけのシーンをつくってみませんか。',
-  heroLink: '作品の作り方を見る',
+  heroLink: '{guides}を見る',
   sculpture: 'ガラスとクロムのオブジェです。ドラッグか矢印キーで回転し、Homeキーで元の向きに戻せます。',
   fallback: '海の中で光る魚の群れ',
   filter: '作品を絞り込む',
@@ -48,8 +47,8 @@ export const text: Locale['text'] = {
   download: 'コード',
   downloadWork: 'GitHubで「{title}」のソースコードを見る',
   source: 'GitHubでソースコードを見る',
-  prompts: 'プロンプト',
-  promptsWork: '「{title}」のAIプロンプト',
+  guide: '作り方',
+  guideWork: '「{title}」の作り方',
   variations: '「{title}」のバリエーション',
   webgpu: 'WebGPUが必要',
   moreCredits: '残り{count}点のクレジットを見る',
@@ -69,7 +68,7 @@ export const live: Locale['live'] = {
 };
 
 export const frame: Locale['frame'] = {
-  back: '作品一覧',
+  back: '作品一覧に戻る',
   previous: '前へ',
   next: '次へ',
   previousWork: '前の作品「{title}」',
@@ -80,15 +79,12 @@ export const frame: Locale['frame'] = {
 };
 
 export const guide: Locale['guide'] = {
-  nav: 'メインメニュー',
-  all: 'ガイド一覧',
   title: 'AIではじめるモーショングラフィックス制作ガイド',
   intro: '気になる作品のデモ動画を見ながら、GitHubで動きを生み出すコードをたどってみましょう。各ガイドには、AIと一緒に同じ手法を試し、自分の作品に応用するためのプロンプトを用意しています。',
   eyebrow: 'Wonderworks · 制作ガイド',
   heading: 'このシーン、どうやって<br><em>つくったの？</em>',
   start: '初めてなら、<a href="{chroma}">GLSLでリボンを描く</a>か、<a href="{shabon}">Three.jsでシャボン玉をつくる</a>のがおすすめです。最初のプロンプトをコピーすると、コードとデモ動画のリンクも一緒にコピーできます。',
-  browse: '{count}本のガイドを見る',
-  getSkill: 'AI用スキルについて',
+  getSkill: 'AIスキルを見る',
   downloadAll: 'すべてのプロンプトをダウンロード',
   list: '作品別ガイド',
   tryIt: 'プロンプトを見る',
@@ -112,11 +108,11 @@ export const guide: Locale['guide'] = {
   copyFailed: 'コピーできませんでした。選択した文章を手動でコピーしてください。',
   check: '仕上がりの確認',
   skillEyebrow: 'オプション · 全作品共通',
-  skillTitle: 'AIに制作の手順も伝えましょう',
-  skillWhat: 'AIに制作の手順を伝えるファイルです。デモ動画とコードの見比べ方、レンダラーの選び方、操作機能の実装から動作確認までをまとめています。',
-  skillHow: 'ファイルをチャットに添付し、「最初のプロンプトにこのスキルを使ってください」と伝えます。スキルに対応したエディターなら、スキルの保存先に<code>wonderworks-motion</code>フォルダを作成し、その中にファイルを置いても使えます。ファイルは英語です。',
-  downloadSkill: 'SKILL.mdをダウンロード',
-  readSkill: 'スキルを読む',
+  skillTitle: 'インタラクティブな3D制作に使えるAIスキル{count}種',
+  skillWhat: '3Dシーンの作成やキャラクターの動き、音の演出から、ウェブ上のタッチ操作やスクロール、表示速度の改善まで、制作の手順をAIに伝えます。',
+  skillHow: 'ZIPを展開し、そのフォルダーでターミナルを開きます。Node.js 22.18以上で <code>node tools/link.mjs claude codex</code> を実行し、新しいセッションを始めてください。リンクを維持するため、フォルダーは移動しないでください。',
+  downloadSkill: '全スキルをダウンロード (ZIP)',
+  readSkill: 'インストール方法（英語）',
   original: '作品とソースコード',
   github: 'GitHubで「{title}」を見る',
   assets: '素材の出典と利用条件',
@@ -476,7 +472,7 @@ export const works: Locale['works'] = {
       ],
       [
         "音",
-        "Beneath the Moving Leaf・鳥の声と葉擦れ・Mでオン"
+        "Beneath the Moving Leaf・鳥の声と葉擦れ・最初のクリック、タップ、キー入力で再生・Mでミュート"
       ]
     ]
   },

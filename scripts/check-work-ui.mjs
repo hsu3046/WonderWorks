@@ -52,6 +52,25 @@ try{
       const r=link.getBoundingClientRect();
       return r.right>innerWidth||document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)!==link;
     }).map(link=>link.textContent)),[],'Every link in the signature can be reached');
+    const logoOnly=()=>page.$eval('#ww-back',link=>
+      link.parentElement.getBoundingClientRect().width===46 && !link.textContent.trim() &&
+      !!link.ariaLabel && !link.title && getComputedStyle(link.querySelector('#ww-brand'),'::before').maskImage.includes('mark.svg'));
+    assert.ok(await logoOnly(),'Only the logo is visible');
+    if(width===1200){
+      // Approach from just outside the visible circle.
+      const mark=await page.$eval('#ww-brand',el=>{
+        const r=el.getBoundingClientRect();
+        return {x:r.right+7,y:r.top+r.height/2};
+      });
+      await page.mouse.move(mark.x,mark.y);
+      await page.waitForFunction(()=>{
+        const link=document.querySelector('#ww-back'),label=getComputedStyle(link,'::after');
+        return label.opacity==='1' && label.content.includes(link.ariaLabel) &&
+          link.getBoundingClientRect().width>100 && link.getBoundingClientRect().height===44;
+      },{timeout:3000});
+      await page.mouse.move(0,0);
+      await page.waitForFunction(()=>document.querySelector('#ww-signature').getBoundingClientRect().width===46,{timeout:3000});
+    }
     if(id==='gyeongbokgung'){
       await page.waitForSelector('#ww-player >>> .start',{visible:true});
       assert.equal(await page.$eval('#stage',el=>el.dataset.renderer),'webgl');

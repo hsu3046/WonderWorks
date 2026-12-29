@@ -89,6 +89,8 @@ export class ChameleonRig {
   private transitionDuration = 5.5;
   private excitement = 0;
   private matchStrength = 1;
+  private targetMatch = 0.92;
+  private previousFinds = 0;
   private difficultyMaster = false;
   private hidden = false;
 
@@ -359,8 +361,9 @@ export class ChameleonRig {
     return this.modelRoot.scale.x;
   }
 
-  public setHidden(hidden: boolean): void {
+  public setHidden(hidden: boolean, previousFinds = 0): void {
     this.hidden = hidden;
+    this.previousFinds = hidden ? previousFinds : 0;
     this.setDifficulty(this.difficultyMaster);
   }
 
@@ -370,8 +373,17 @@ export class ChameleonRig {
 
   public setDifficulty(master: boolean): void {
     this.difficultyMaster = master;
-    const s = this.hidden ? (master ? 0.49 : 0.61) : 0.89;
-    this.skin.uniforms.uConceal.value = this.hidden ? (master ? 1 : 0.83) : 0;
+    // Each find makes the next silhouette smaller, with diminishing changes near the size floor.
+    const progress = 1 - 0.85 ** this.previousFinds;
+    const searchScale = master ? MathUtils.lerp(0.49, 0.37, progress) : MathUtils.lerp(0.61, 0.43, progress);
+    const s = this.hidden ? searchScale : 0.89;
+    this.targetMatch = master ? 0.99 : Math.min(99, 92 + this.previousFinds) / 100;
+    if (this.hidden) {
+      // Start the next search at the new strength on its first frame.
+      this.matchStrength = this.targetMatch;
+      this.skin.uniforms.uMatchStrength.value = this.targetMatch;
+    }
+    this.skin.uniforms.uConceal.value = this.hidden ? (master ? 1 : MathUtils.lerp(0.83, 1, progress)) : 0;
     this.modelRoot.scale.setScalar(s);
     this.modelRoot.position.copy(this.skin.uniforms.uBindOffset.value).multiplyScalar(-s);
     this.syncRootToBranch(this.currentT);
@@ -493,8 +505,7 @@ export class ChameleonRig {
     if (this.excitement > 0) {
       this.excitement = Math.max(0, this.excitement - dt * 0.24);
     }
-    const targetMatch = this.difficultyMaster ? 0.99 : 0.92;
-    this.matchStrength = MathUtils.lerp(this.matchStrength, targetMatch, Math.min(1, dt * 1.8));
+    this.matchStrength = MathUtils.lerp(this.matchStrength, this.targetMatch, Math.min(1, dt * 1.8));
     const breathWave = Math.sin(time * 1.85 + 0.35 * Math.sin(time * 0.73));
     this.skin.setProgress(this.transitionProgress, this.excitement, this.matchStrength, time, breathWave * 0.5 + 0.5);
 
