@@ -71,7 +71,22 @@ Use `python3 master.py "$OUT" --blender "/path/to/blender"` to specify the execu
 
 ## Preview film
 
-The gallery card shows 00:19–00:49 at 60 fps, drawn from the same scene. `--60` renders the animation between its keys, and lets each shot carry on by itself until the next cut. Set OUT as above. It took about 30 minutes on an M1 Pro.
+The gallery preview covers 00:19–00:49 of the WebGL tour. It contains five shots at 1200×800, 60 fps, with no sound or controls. The current recording uses colour and depth captures reprojected along the tour camera path between samples. The poster uses the opening frame.
+
+To record every frame directly, serve the [built gallery](../../docs/SETUP.md) on port 4175. From the repository root, run the following commands with OUT set to a temporary directory. The card encoder also refreshes the 720×480 grid copy and its source fingerprint.
+
+```sh
+node scripts/record-previews.mjs 4175 "$OUT" gyeongbokgung --seconds 30 --fps 60
+preview=projects/gallery/public/media/previews/gyeongbokgung
+cp "$OUT/gyeongbokgung.mp4" "$preview.mp4"
+ffmpeg -y -i "$preview.mp4" -frames:v 1 -q:v 2 "$preview.jpg"
+node projects/gallery/scripts/encode-cards.mjs
+npm run check:previews
+```
+
+### Offline Blender preview
+
+The original Blender preview shows the same interval. `--60` renders the animation between its keys, and lets each shot carry on by itself until the next cut. Set OUT as above. It took about 30 minutes on an M1 Pro.
 
 ```sh
 for part in "457 600 9" "601 888 11" "889 1176 8"; do
@@ -81,7 +96,7 @@ done
 ffmpeg -framerate 60 -start_number 1143 -i "$OUT/card/f%04d.jpg" -an -vf "scale=1920:1080:in_range=pc:out_range=tv:in_color_matrix=bt601:out_color_matrix=bt709,format=yuv420p,eq=contrast=1.035:saturation=1.055,vignette=PI/6.7,crop=1620:1080,scale=1200:800:flags=lanczos,setparams=colorspace=bt709:color_primaries=bt709:color_trc=bt709" -c:v libx264 -preset slow -crf 20 -maxrate 5M -bufsize 8M -movflags +faststart "$OUT/gyeongbokgung.mp4"
 ```
 
-The grade is the one in finish.py. The film shows the offline render. The page that opens behind the card draws the palace in real time, with its own WebGL materials.
+This command uses the grade in finish.py and produces the offline render. Use the WebGL recording above for the gallery.
 
 ## Performance
 
