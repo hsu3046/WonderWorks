@@ -46,6 +46,7 @@ import { infectedCrowd, settledBodies, type Infected } from './infected';
 import { gait, handling, scatter, type Stance } from './handling';
 import { firstPerson, loadHands } from './view';
 import { debris } from './feedback';
+import { listeners, locate, type Walker } from './pursuit';
 import { chorus } from './chorus';
 import { soundscape, type Groan } from './sound';
 import type { Struck } from './foley';
@@ -315,25 +316,43 @@ run(async () => {
   const voices = [1, 0.9, 1.24, 0.96],
     groans = new Map<number, Groan>();
   let speak = chorus();
-  function* standing() {
-    for (const [id, { model }] of enemies) yield { id, away: Math.hypot(model.position.x - self.x, model.position.z - self.z) };
-  }
-  /** Where somebody is heard: how far away, and from the left (-1) to the right (1). */
-  const bearing = ({ model: { position: at } }: Infected) => heading(at.x - self.x, at.z - self.z);
+  const walkers: Walker[] = [];
+  let nextWarning = 0;
   function heading(x: number, z: number): [away: number, side: number] {
-    const away = Math.hypot(x, z);
-    return [away, (x * Math.cos(self.angle) - z * Math.sin(self.angle)) / Math.max(away, 0.5)];
+    const { away, side } = locate(x, z, self.angle);
+    return [away, side];
   }
-  /** Now and then somebody who stands lets out a groan. It stays where they are while the player turns. */
   function murmur(seconds: number) {
-    for (const [id, voice] of groans) if (!voice.place(...bearing(enemies.get(id)!))) groans.delete(id);
-    const id = speak(seconds, standing());
-    if (id === undefined) return;
+    if (!audio.on) return;
+    for (const p of walkers) {
+      const voice = groans.get(p.id);
+      if (voice && !voice.place(p)) groans.delete(p.id);
+    }
+    const { steps, warning } = listeners(walkers);
+    for (const p of steps) {
+      const e = enemies.get(p.id)!;
+      audio.tread(p, voices[e.kind]!, e.dog);
+    }
+    nextWarning = Math.max(0, nextWarning - seconds);
+    if (warning && !nextWarning) {
+      const one = enemies.get(warning.id)!;
+      const voice = audio.groan(warning, voices[one.kind]!, one.dog, true);
+      if (voice) {
+        groans.get(warning.id)?.hush();
+        groans.set(warning.id, voice);
+        nextWarning = 2.6;
+        return;
+      }
+    }
+    if (groans.size >= 2) return;
+    const id = speak(seconds, walkers);
+    if (id === undefined || groans.has(id)) return;
     const one = enemies.get(id)!,
-      voice = audio.groan(...bearing(one), voices[one.kind]!);
+      voice = audio.groan(walkers.find(p => p.id === id)!, voices[one.kind]!, one.dog, false);
     if (voice) groans.set(id, voice);
   }
   function hushAll() {
+    nextWarning = 0;
     for (const voice of groans.values()) voice.hush();
     groans.clear();
   }
@@ -350,7 +369,7 @@ run(async () => {
     enemies.delete(id);
     groans.get(id)?.hush();
     groans.delete(id);
-    audio.cry(...bearing(target), voices[target.kind]!);
+    if (!target.dog) audio.cry(...heading(target.model.position.x - self.x, target.model.position.z - self.z), voices[target.kind]!);
     falling.add(target);
     // The line of fire where it passes the middle of the body.
     const level = Math.cos(from.pitch),
@@ -886,7 +905,7 @@ run(async () => {
   });
   composer.addPass(optics);
   function advance(seconds: number) {
-    let attackers = 0, nearest = Infinity, right = 0, behind = 0;
+    let attackers = 0, nearest = Infinity, right = 0, behind = 0, dog = false;
     if (running && seconds > 0) {
       letIn(seconds);
       footprints.length = 0;
@@ -912,19 +931,22 @@ run(async () => {
       }
       // Count contacts only after everyone has a place. A neighbour can push an attacker out of reach.
       spaceEnemies(first);
-      murmur(seconds);
-      for (const e of enemies.values()) {
+      walkers.length = 0;
+      for (const [id, e] of enemies) {
         const p = e.model.position, x = p.x - self.x, z = p.z - self.z, distance = Math.hypot(x, z);
-        e.pose(seconds, e.stride, distance);
+        const landed = e.pose(seconds, e.stride, distance);
+        if (audio.on) walkers.push({ id, landed, ...locate(x, z, self.angle) });
         if (!inReach(p, self, distance)) continue;
         attackers++;
         if (distance < nearest) {
           nearest = distance;
+          dog = e.dog;
           const scale = 1 / Math.max(0.5, distance);
           right = (x * Math.cos(self.angle) - z * Math.sin(self.angle)) * scale;
           behind = (x * Math.sin(self.angle) + z * Math.cos(self.angle)) * scale;
         }
       }
+      murmur(seconds);
     } else if (hurt.fall && hurt.fall.fade < 1 && seconds > 0) {
       // Let the last reach play out without moving the crowd or scoring more blows.
       for (const e of enemies.values()) {
@@ -933,7 +955,7 @@ run(async () => {
         e.pose(Math.min(seconds, 0.065), e.stride, Math.hypot(p.x - self.x, p.z - self.z));
       }
     }
-    if (health.step(seconds, attackers, right, behind)) audio.wound(right, health.left === 0);
+    if (health.step(seconds, attackers, right, behind)) audio.wound(right, health.left === 0, dog);
     hurt = health.effect(reduced.matches);
     optics.uniforms.wound!.value.set(hurt.pulse, hurt.critical, hurt.side, hurt.back);
     optics.uniforms.fade!.value = hurt.fall?.fade ?? 0;

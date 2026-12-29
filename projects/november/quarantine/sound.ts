@@ -2,7 +2,8 @@
 import { btn } from '../shared/studio';
 import { recording } from '../../shared/runtime/sound';
 import { studyHidden } from '../shared/reference';
-import { splitActions, type Action } from './actions';
+import { splitActions, splitPursuit, type Action, type Pursuit } from './actions';
+import { perspective, type Bearing } from './pursuit';
 import { LANDING } from './vitals';
 import { corridorEcho, foley, type Handled, type Sample, type Struck } from './foley';
 
@@ -19,14 +20,14 @@ export interface Situation {
 /** One groan while it is heard. */
 export interface Groan {
   /** Where it comes from now: metres away, and from -1 on the left to 1 on the right. False once it is over. */
-  place(away: number, side: number): boolean;
+  place(where: Bearing): boolean;
   /** End it early. */
   hush(): void;
 }
 
 /** Real sounds, and how loud each is played. The first three take the place of the ones that `foley.ts` makes. */
 type Recorded = 'shot' | 'shell' | 'glass' | 'groan';
-type Cue = Sample | 'groan' | Action;
+type Cue = Sample | 'groan' | Action | Pursuit;
 export const recordings: Record<Recorded, { files: string[]; level: number }> = {
   shot: { files: [new URL('./sounds/shot.m4a', import.meta.url).href], level: 1.25 },
   shell: { files: [new URL('./sounds/shell.m4a', import.meta.url).href], level: 2.2 },
@@ -106,7 +107,7 @@ export function mixingDesk(ctx: BaseAudioContext, takes: ReturnType<typeof foley
       return buffer;
     });
   const buffers: Record<Cue, AudioBuffer[]> = {
-    ...originals, groan: [], step: [], hurt: [], attack: [], expire: [], death: [], cycle: [], blow: [], snap: [],
+    ...originals, groan: [], shuffle: [], claw: [], rasp: [], snarl: [], step: [], hurt: [], attack: [], expire: [], death: [], cycle: [], blow: [], snap: [],
   };
   /** From now on these recordings are heard instead. */
   function use(name: Recorded, recorded: AudioBuffer[], level: number) {
@@ -117,6 +118,9 @@ export function mixingDesk(ctx: BaseAudioContext, takes: ReturnType<typeof foley
     // Install the whole set at once. A bad download leaves the original foley intact.
     Object.assign(buffers, splitActions(ctx, reel));
     Object.assign(loud, { out: 1.5, in: 2, pull: 1.35, slide: 2, empty: 1.12, clatter: 1.75, pocket: 1.1 });
+  }
+  function pursuit(reel: AudioBuffer) {
+    Object.assign(buffers, splitPursuit(ctx, reel));
   }
   const last: Partial<Record<Cue, number>> = {};
   /** Any take but the one that played last. */
@@ -180,7 +184,7 @@ export function mixingDesk(ctx: BaseAudioContext, takes: ReturnType<typeof foley
       send.disconnect();
     };
     source.start(at, from);
-    return { source, volume, side, filter };
+    return { source, volume, side, filter, send };
   }
   const some = (spread: number) => 1 + (Math.random() * 2 - 1) * spread;
   function duckMusic(at: number, level: number, hold: number, recover = 0.24) {
@@ -275,7 +279,7 @@ export function mixingDesk(ctx: BaseAudioContext, takes: ReturnType<typeof foley
     });
   }
   /** The attacker has a bearing. The player's own breath stays in the centre. */
-  function wound(at: number, side: number, fatal: boolean) {
+  function wound(at: number, side: number, fatal: boolean, dog: boolean) {
     hit('body', at, 0, false, injury);
     if (fatal) {
       duckMusic(at, 0.1, 2.1, 0.65);
@@ -285,7 +289,7 @@ export function mixingDesk(ctx: BaseAudioContext, takes: ReturnType<typeof foley
     }
     duckMusic(at, 0.36, 0.36);
     if (!buffers.hurt.length) return;
-    play(pick('attack'), { bus: injury, at, level: 0.52 * some(0.1), wet: 0.12, pan: side * 0.8, speed: some(0.055) });
+    if (!dog) play(pick('attack'), { bus: injury, at, level: 0.52 * some(0.1), wet: 0.12, pan: side * 0.8, speed: some(0.055) });
     play(pick('hurt'), { bus: injury, at: at + 0.085, level: 1.08 * some(0.08), wet: 0.05, speed: some(0.03) });
   }
   /** What the hands do, close to the ear, or a magazine that lands `away` metres off. */
@@ -314,20 +318,35 @@ export function mixingDesk(ctx: BaseAudioContext, takes: ReturnType<typeof foley
     const near = 1 / (1 + away / 6);
     return { level: near * (loud.groan ?? 1), dull: 900 + 11000 * near * near, pan: side * 0.85, wet: 0.1 + 0.35 * (1 - near) };
   }
-  /** Somebody groans. A high `pitch` makes a lighter person. Nothing is heard before it has loaded. */
-  function groan(at: number, away: number, side: number, pitch: number): Groan | undefined {
-    if (!buffers.groan.length) return;
-    const voice = play(pick('groan'), { at: at + away / SOUND, speed: pitch * some(0.03), ...voiced(away, side) });
+  /** A soft shoe impact underneath the hard nail clicks gives the dog weight. */
+  function tread(at: number, where: Bearing, pitch: number, dog: boolean) {
+    const mix = perspective(where, true),
+      name = dog && buffers.claw.length ? 'claw' : buffers.shuffle.length ? 'shuffle' : buffers.step.length ? 'step' : 'fall';
+    play(pick(name), {
+      ...mix, at: at + where.away / SOUND, level: mix.level * (name === 'fall' ? 0.23 : 0.64) * some(0.08),
+      speed: (name === 'fall' ? 1.7 : name === 'step' ? 0.72 : pitch) * some(0.055),
+    });
+    if (name === 'claw' && buffers.step.length)
+      play(pick('step'), { ...mix, at: at + where.away / SOUND, level: mix.level * 0.28, speed: 1.22 * some(0.06) });
+  }
+  /** Breath, bark or groan. Follow the speaker even while the listener turns away. */
+  function groan(at: number, where: Bearing, pitch: number, dog: boolean, warn: boolean): Groan | undefined {
+    const name = dog ? 'snarl' : warn && buffers.rasp.length ? 'rasp' : 'groan';
+    if (!buffers[name].length) return;
+    const strength = (name === 'groan' ? loud.groan ?? 1 : 0.92) * some(0.06),
+      mix = perspective(where),
+      voice = play(pick(name), { ...mix, level: mix.level * strength, at: at + where.away / SOUND, speed: pitch * some(0.04) });
+    if (warn) duckMusic(at, 0.43, 0.65, 0.36);
     let over = false;
     voice.source.addEventListener('ended', () => (over = true));
     return {
-      place(away, side) {
-        if (over) return false;
-        const { level, dull, pan } = voiced(away, side),
-          now = ctx.currentTime;
-        voice.volume.gain.setTargetAtTime(level, now, 0.04);
+      place(position) {
+        if (over || !playing.has(voice.source)) return false;
+        const { level, dull, pan, wet } = perspective(position), now = ctx.currentTime;
+        voice.volume.gain.setTargetAtTime(level * strength, now, 0.04);
         voice.filter?.frequency.setTargetAtTime(dull, now, 0.04);
         voice.side.pan.setTargetAtTime(pan, now, 0.04);
+        voice.send.gain.setTargetAtTime(wet, now, 0.04);
         return true;
       },
       hush() {
@@ -363,7 +382,7 @@ export function mixingDesk(ctx: BaseAudioContext, takes: ReturnType<typeof foley
     volume.gain.linearRampToValueAtTime(0, end);
     source.stop(end);
   }
-  return { out, music, duck, use, actions, clear, shot, blast, pump, hit, fall, door, footstep, wound, handle, groan, cry };
+  return { out, music, duck, use, actions, pursuit, tread, clear, shot, blast, pump, hit, fall, door, footstep, wound, handle, groan, cry };
 }
 
 /**
@@ -401,6 +420,9 @@ export function soundscape(read: () => Situation) {
   }
   /** Until they are here, and if they never come, the sounds made in code go on. */
   function load(ctx: AudioContext, desk: ReturnType<typeof mixingDesk>) {
+    void recording(ctx, new URL('./sounds/pursuit.m4a', import.meta.url).href)
+      .then(desk.pursuit)
+      .catch((cause: unknown) => console.warn('Using fallback footsteps.', cause));
     void recording(ctx, new URL('./sounds/actions.m4a', import.meta.url).href)
       .then(desk.actions)
       .catch((cause: unknown) => console.warn('Using the original action sounds.', cause));
@@ -453,11 +475,12 @@ export function soundscape(read: () => Situation) {
     fall: (away: number) => now((desk, at) => desk.fall(at, away)),
     door: (away: number, side: number) => now((desk, at) => desk.door(at, away, side)),
     footstep: (foot: number, running: number) => now((desk, at) => desk.footstep(at, foot, running)),
-    wound: (side: number, fatal: boolean) => now((desk, at) => desk.wound(at, side, fatal)),
+    wound: (side: number, fatal: boolean, dog: boolean) => now((desk, at) => desk.wound(at, side, fatal, dog)),
     handle: (kind: Handled, away?: number) => now((desk, at) => desk.handle(kind, at, away)),
-    groan: (away: number, side: number, pitch: number) => {
+    tread: (where: Bearing, pitch: number, dog: boolean) => now((desk, at) => desk.tread(at, where, pitch, dog)),
+    groan: (where: Bearing, pitch: number, dog: boolean, warn: boolean) => {
       let voice: Groan | undefined;
-      now((desk, at) => (voice = desk.groan(at, away, side, pitch)));
+      now((desk, at) => (voice = desk.groan(at, where, pitch, dog, warn)));
       return voice;
     },
     cry: (away: number, side: number, pitch: number) => now((desk, at) => desk.cry(at, away, side, pitch)),

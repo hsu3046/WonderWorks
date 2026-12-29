@@ -35,3 +35,26 @@ test('an empty corridor and one beyond earshot stay silent', () => {
   assert.equal(listen([], 30).length, 0);
   assert.equal(listen([{ id: 1, away: 40 }], 30).length, 0);
 });
+
+import { locate, perspective, listeners } from './pursuit.ts';
+
+test('a turn swaps ears and removes rear emphasis, including in mono', () => {
+  const back = locate(2, 4, 0), front = locate(2, 4, Math.PI);
+  assert.ok(back.side > 0 && front.side < 0);
+  assert.ok(perspective(back).level > perspective(front).level);
+  for (const step of [true, false]) {
+    const [close, mid, far] = [1, 5, 12].map(z => perspective(locate(0, z, 0), step));
+    assert.ok(close.level > mid.level && mid.level > far.level);
+    assert.ok(close.wet < mid.wet && mid.wet < far.wet);
+    assert.ok(close.dull > mid.dull && mid.dull > far.dull);
+  }
+});
+
+test('a crowd in front cannot drown the nearest threat behind', () => {
+  const crowd = [-1, -2, -3, 5, 6, 20].map((z, id) => ({ ...locate(0, z, 0), id, landed: true }));
+  const { steps, warning } = listeners(crowd);
+  assert.deepEqual(steps.map(p => p.id), [0, 1, 3]);
+  assert.equal(warning.id, 3);
+  assert.deepEqual(listeners(crowd.slice(5)), { steps: [], warning: undefined });
+  assert.equal(listeners(crowd.map(p => ({ ...p, landed: false }))).steps.length, 0);
+});

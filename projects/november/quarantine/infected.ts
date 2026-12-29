@@ -286,7 +286,11 @@ export function infectedCrowd(scene: T.Scene, view: T.PerspectiveCamera, cast: P
         near = 1 - smooth(1.5, 4.5, distance);
       time += dt;
       const rate = tempo * (4.4 + speed * 1.9);
+      const previous = stride;
       stride += dt * rate;
+      // The turn of each sole wraps at +/- pi/2. Ignore steps in place or during knockback.
+      const plantedNow = Math.floor(previous / Math.PI + 0.5) !== Math.floor(stride / Math.PI + 0.5)
+        && speed > 0.1 && model.position.distanceToSquared(before) > (dt * 0.12) ** 2;
       const gait = Math.sin(stride),
         sway = Math.cos(stride);
       const stagger = reaction * reaction * (1 - 0.89 * reaction ** 19);
@@ -415,6 +419,7 @@ export function infectedCrowd(scene: T.Scene, view: T.PerspectiveCamera, cast: P
       figure.x = model.position.x;
       figure.z = model.position.z;
       figure.yaw = model.rotation.y;
+      return plantedNow;
     }
     /** Hand the bones to the GPU, all of them `raise` metres higher than their nodes. */
     function write(raise: number) {
@@ -541,6 +546,7 @@ export function infectedCrowd(scene: T.Scene, view: T.PerspectiveCamera, cast: P
       },
       /** Which of the four people this is. */
       kind,
+      dog: false,
       impact: (out: T.Vector3) => chest.localToWorld(out.set(0, 1.3 - cast[kind]!.rig.head.chest![1], 0.15)),
       /** Where the head is drawn. */
       skull: (): Skull => {

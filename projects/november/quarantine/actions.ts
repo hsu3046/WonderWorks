@@ -25,12 +25,21 @@ const cues: Record<Action, [slotMs: number, takes: number]> = {
 
 /** Cut at the device's sample rate. Independent buffers keep a slowed-down take inside its slot. */
 export function splitActions(ctx: BaseAudioContext, reel: AudioBuffer) {
+  return split(ctx, reel, cues);
+}
+
+export type Pursuit = 'shuffle' | 'claw' | 'rasp' | 'snarl';
+export function splitPursuit(ctx: BaseAudioContext, reel: AudioBuffer) {
+  return split<Pursuit>(ctx, reel, { shuffle: [550, 8], claw: [250, 6], rasp: [1650, 2], snarl: [1150, 3] });
+}
+
+function split<K extends string>(ctx: BaseAudioContext, reel: AudioBuffer, slots: Record<K, [number, number]>) {
   const rate = reel.sampleRate,
     pcm = reel.getChannelData(0),
-    sounds = {} as Record<Action, AudioBuffer[]>;
+    sounds = {} as Record<K, AudioBuffer[]>;
   let ms = 0;
-  for (const name of Object.keys(cues) as Action[]) {
-    const [length, count] = cues[name];
+  for (const name of Object.keys(slots) as K[]) {
+    const [length, count] = slots[name];
     sounds[name] = Array.from({ length: count }, () => {
       const from = Math.round(((ms + 36) * rate) / 1000);
       ms += length;
