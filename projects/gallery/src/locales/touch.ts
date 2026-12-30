@@ -33,9 +33,9 @@ export const touchHints: Partial<Record<string,Hint>> = {
   },
   watershed:drift, kyoto:drift, canopy:film, 'last-train':film, abduction:film, pendulum:drift,
   afterglow:{
-    en:'Drag to look around. Tap the speaker at the top to turn sound on or off.',
-    ko:'화면을 밀어 주위를 둘러보세요. 위쪽 스피커 버튼으로 소리를 켜거나 끌 수 있습니다.',
-    ja:'画面をなぞって見回せます。上のスピーカーボタンで音をオン・オフできます。',
+    en:'Steer on the left and use the pedals on the right. Tap the map icon to see your position.',
+    ko:'왼쪽 버튼으로 핸들을 돌리고 오른쪽 페달로 속도를 조절하세요. 지도 아이콘을 누르면 현재 위치가 보입니다.',
+    ja:'左のボタンでハンドルを操作し、右のペダルで速度を調節します。地図アイコンをタップすると現在地がわかります。',
   },
   quarantine:{
     en:'Drag on the left to walk and on the right to aim. Tap to fire. Tap the round count to reload.',

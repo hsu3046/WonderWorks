@@ -24,7 +24,7 @@ const originals = {
 };
 const players = {
   'gacha-yokocho':'#pause','plush-parlor':'#pause',parallax:'#pause',handcraft:'#play',
-  skyline:'#orbit', afterglow:'#toggle', 'marble-post':'#play', 'world-tree':'#pause', 'bukchon-alley':'#play',
+  skyline:'#orbit', 'marble-post':'#play', 'world-tree':'#pause', 'bukchon-alley':'#play',
   'quarks-to-cosmos':'#tour', origami:'#play', cassette:'#play',
   harbor:'#pause', foliage:'#pause', ocean:'#pause', chroma:'#pause', crawler:'#pause',
   'moonlit-river':'#pause', 'fog-mountain':'#pause',
@@ -75,7 +75,7 @@ function attachPlayback(source) {
   };
   // A continuous transport (step, play, step) remains usable as a unit.
   // Suppress only the standalone button that this tool replaces.
-  if (!['marble-post','bukchon-alley','afterglow','quarks-to-cosmos','cassette','origami'].includes(work)) {
+  if (!['marble-post','bukchon-alley','quarks-to-cosmos','cassette','origami'].includes(work)) {
     source.dataset.wwDelegated='pause';
   }
   const button=action('play',()=> {

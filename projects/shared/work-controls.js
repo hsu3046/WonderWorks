@@ -23,7 +23,7 @@ if(document.referrer && history.length>1){
 const spoken = ['en','ko','ja'];
 const language = Math.max(0, spoken.indexOf(document.querySelector('#ww-signature').lang || document.documentElement.lang));
 const work = document.body.dataset.wwWork;
-const frameShortcut = ['chameleon','kuroshio','reefbreak'].includes(work);
+const frameShortcut = ['afterglow','chameleon','kuroshio','reefbreak'].includes(work);
 guide.querySelector('#ww-actions').lang=spoken[language];
 if(['citrus','melon'].includes(work)){
   const section=document.createElement('div');
@@ -153,6 +153,14 @@ if (document.fullscreenEnabled) {
 }
 
 mountActions(work,guide,language,spoken[language]);
+if (work==='afterglow') {
+  // Keep the authored map button and its live position in the shared toolbar.
+  const map=document.getElementById('map');
+  if(map){
+    opener.before(map);
+    map.addEventListener('click',event=>{if(event.detail)map.blur()});
+  }
+}
 mountTools();
 if (frameShortcut && document.fullscreenEnabled) {
   // Place the existing toggle after the camera, in the same visual and keyboard order.

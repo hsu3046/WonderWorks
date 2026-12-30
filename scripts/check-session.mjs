@@ -12,7 +12,7 @@ const [port='4175',...ids]=process.argv.slice(2);
 const queue=projects.flatMap(p=>p.variants).filter(v=>!ids.length||ids.includes(v.id));
 assert.ok(queue.length,'No matching works');
 const noPhoto=new Set(['dearly','motion-reel','crawler']);
-const player=new Set(['gyeongbokgung','harbor','koenji','golden-temple','canopy','afterglow','lightning',
+const player=new Set(['gyeongbokgung','harbor','koenji','golden-temple','canopy','lightning',
   'abduction','last-train','watershed','ocean','kyoto','christmas','pendulum','foliage','cocoon','membrane',
   'crawler','chroma','origami','cassette','quarks-to-cosmos','moonlit-river','fog-mountain','bukchon-alley',
   'marble-post','world-tree','skyline','gacha-yokocho','plush-parlor','parallax','handcraft']);
@@ -99,6 +99,22 @@ async function verify({id,path},idle=false){
       expected.push('ww-open');
       assert.deepEqual(await page.$$eval('#ww-tools button',buttons=>buttons.map(b=>b.id)),expected);
       assert.equal(await page.$eval('#ww-sound',b=>b.ariaPressed),'true','First click enables the soundtrack');
+    }
+    if(id==='afterglow'){
+      assert.equal(await label('#map'),'ルートマップ');
+      await page.click('#map');
+      await page.waitForSelector('#route',{visible:true,timeout:3000});
+      await page.keyboard.press('g');
+      assert.equal(await page.$eval('#route',r=>r.hidden),true);
+      await page.keyboard.down('Space');
+      await page.waitForFunction(()=>Number(document.querySelector('#speed strong').textContent)>0,{timeout:6000});
+      await page.keyboard.up('Space');
+      await page.keyboard.press('p');
+      assert.ok(await page.$('main:not(.playing)'));
+      await page.click('#cruise');
+      await page.waitForSelector('main.playing #cruise[aria-pressed=true]',{timeout:3000});
+      await page.keyboard.press('ArrowRight');
+      assert.equal(await page.$eval('#cruise',b=>b.ariaPressed),'false');
     }
     if(player.has(id)){
       const [play,pause]=id==='skyline'?['自動回転','回転を停止']:['再生','一時停止'];
