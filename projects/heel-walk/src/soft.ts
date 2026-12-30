@@ -23,8 +23,6 @@ export const tail = {root: new Vector3(0, 1.437, -.09), way: new Vector3(0, .05,
 export interface Soft {rate: number; frames: number; data: Float32Array}
 
 const STEP = 1 / 240, KEEP = 3, SETTLE = 2;
-/** Seconds after the last step in which cloth and hair still swing out. */
-export const HOLD = 1.4;
 
 /** A thick line on a bone, in the modelled pose. */
 interface Shape {bone: number; other: number; a: Vector3; b: Vector3; ra: number; rb: number}
@@ -151,7 +149,7 @@ export function* simulate(walk: Walk, rig: Rig): Generator<number, Soft> {
   for (const side of [0, 1]) { const p = (START.ear + side) * 3; rig.carry(head, lobes[side]!, x, p); x[p + 1] = x[p + 1]! - hang; }
   was.set(x); next.set(x);
 
-  const frames = Math.round(((walk.frames - 1) * STEP + HOLD) / STEP / KEEP) + 1, data = new Float32Array(frames * COUNT * 3), before = Math.round(SETTLE / STEP), steps = before + (frames - 1) * KEEP + 1;
+  const frames = Math.round((walk.frames - 1) / KEEP) + 1, data = new Float32Array(frames * COUNT * 3), before = Math.round(SETTLE / STEP), steps = before + (frames - 1) * KEEP + 1;
   const g = -9.81 * STEP * STEP, reach = drop * 1.012 * Math.hypot(1, .16), normal = new Float64Array(3);
   for (let n = 0; n < steps; n++) {
     const t = Math.max(0, n - before) * STEP;

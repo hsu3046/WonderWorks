@@ -6,8 +6,16 @@ import {read, readExtra, type Joint, type Walk} from './gait.ts';
 import {ankle, rest} from './rest.ts';
 
 const sides = ['L', 'R'] as const;
+/**
+ * A hand at rest, in degrees: how far each finger bends at the knuckle and at its middle joint, and how far it moves
+ * sideways to its neighbours. The little finger bends most. `late` is by how many seconds it trails the hand.
+ */
+const digits = [
+  {name: 'thumb', bend: 9, tip: 16, side: 20, late: 0}, {name: 'index', bend: 15, tip: 23, side: 6, late: .012}, {name: 'middle', bend: 21, tip: 28, side: 1.5, late: .03},
+  {name: 'ring', bend: 26, tip: 32, side: .5, late: .046}, {name: 'little', bend: 30, tip: 35, side: -3.5, late: .062},
+] as const;
 export const BONES = ['hips', 'spine', 'chest', 'neck', 'head', ...sides.flatMap(s =>
-  ['shoulder', 'upperArm', 'lowerArm', 'hand', 'fingers', 'tips', 'thigh', 'shin', 'foot', 'toe'].map(n => n + s).concat(`lowerArm${s}Half`, `shin${s}Half`))] as const;
+  ['shoulder', 'upperArm', 'lowerArm', 'hand', ...digits.flatMap(({name}) => [name, `${name}Tip`]), 'thigh', 'shin', 'foot', 'toe'].map(n => n + s).concat(`lowerArm${s}Half`, `shin${s}Half`))] as const;
 export const boneIndex = new Map(BONES.map((name, i) => [name as string, i]));
 
 const down = new Vector3(0, -1, 0);
@@ -17,10 +25,17 @@ const limb = sides.map(s => {
   const wrist = rest(`hand${s}`), along = rest(`handEnd${s}`).sub(wrist).normalize();
   // The palm looks at the floor in the modelled pose. Fingers close towards it.
   const palm = down.clone().addScaledVector(along, -down.dot(along)).normalize();
+  // Across the hand from the thumb to the little finger.
+  const across = rest(`little${s}`).sub(rest(`index${s}`)); across.addScaledVector(along, -across.dot(along)).addScaledVector(palm, -across.dot(palm)).normalize();
   return {
     upperArm: settle(rest(`upperArm${s}`), rest(`lowerArm${s}`)), lowerArm: settle(rest(`lowerArm${s}`), wrist), hand: settle(wrist, rest(`handEnd${s}`)),
     thigh: settle(rest(`thigh${s}`), rest(`shin${s}`)), shin: settle(rest(`shin${s}`), ankle(s)),
-    fingers: rest(`fingers${s}`).sub(wrist), tips: rest(`tips${s}`).sub(rest(`fingers${s}`)), close: along.clone().cross(palm).normalize(),
+    digits: digits.map(({name}, i) => {
+      const knuckle = rest(name + s), middle = rest(`${name}Tip${s}`), end = rest(`${name}End${s}`), towards = middle.clone().sub(knuckle).normalize(), last = end.sub(middle).normalize();
+      // The thumb moves across the palm, the fingers straight into it.
+      const into = i ? palm : palm.clone().addScaledVector(across, .5).normalize();
+      return {knuckle: knuckle.clone().sub(wrist), middle: middle.sub(knuckle), bend: towards.clone().cross(into).normalize(), tip: last.cross(into).normalize(), side: towards.cross(across).normalize()};
+    }),
   };
 });
 const pivots = BONES.map(name => {
@@ -28,6 +43,7 @@ const pivots = BONES.map(name => {
   // The collar bone turns about the shoulder joint, and nothing of the model is left below the hem.
   return rest(base.replace('shoulder', 'upperArm').replace(/foot|toe/, 'shin'));
 });
+const degrees = (axis: Vector3, angle: number): Quaternion => new Quaternion().setFromAxisAngle(axis, angle * Math.PI / 180);
 const lean = new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), -9 * Math.PI / 180);
 
 export class Rig {
@@ -53,16 +69,18 @@ export class Rig {
     this.joint(walk, 'neck', t); this.put('neck', p, q.multiply(lean));
     this.joint(walk, 'head', t); this.put('head', p, q);
     sides.forEach((s, side) => {
-      const set = limb[side]!, curl = readExtra(walk, `curl${s}`, t);
+      const set = limb[side]!;
       this.joint(walk, `upperArm${s}`, t); const upper = this.put(`upperArm${s}`, p, q.multiply(set.upperArm));
       this.put(`shoulder${s}`, p, new Quaternion().slerpQuaternions(chest, upper, .35));
       this.joint(walk, `forearm${s}`, t); const lower = this.put(`lowerArm${s}`, p, q.multiply(set.lowerArm));
       this.put(`lowerArm${s}Half`, p, new Quaternion().slerpQuaternions(upper, lower, .5));
       this.joint(walk, `hand${s}`, t); const hand = this.put(`hand${s}`, p, q.multiply(set.hand));
-      const knuckle = set.fingers.clone().applyQuaternion(hand).add(p);
-      const fingers = this.put(`fingers${s}`, knuckle, new Quaternion().setFromAxisAngle(set.close, .26 * curl).premultiply(hand));
-      const middle = set.tips.clone().applyQuaternion(fingers).add(knuckle);
-      this.put(`tips${s}`, middle, new Quaternion().setFromAxisAngle(set.close, .34 * curl).premultiply(fingers));
+      digits.forEach(({name, bend, tip, side: aside, late}, i) => {
+        const d = set.digits[i]!, curl = readExtra(walk, `curl${s}`, Math.max(0, t - late));
+        const knuckle = d.knuckle.clone().applyQuaternion(hand).add(p);
+        const first = this.put(name + s, knuckle, hand.clone().multiply(degrees(d.side, aside * (.6 + .4 * curl))).multiply(degrees(d.bend, bend * curl)));
+        this.put(`${name}Tip${s}`, d.middle.clone().applyQuaternion(first).add(knuckle), first.clone().multiply(degrees(d.tip, tip * curl)));
+      });
       this.joint(walk, `thigh${s}`, t); const thigh = this.put(`thigh${s}`, p, q.multiply(set.thigh));
       this.joint(walk, `shin${s}`, t); const shin = this.put(`shin${s}`, p, q.multiply(set.shin));
       this.put(`foot${s}`, p, shin); this.put(`toe${s}`, p, shin);

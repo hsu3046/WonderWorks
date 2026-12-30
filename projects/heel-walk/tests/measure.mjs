@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 // Read a solved walk back from its joints, as the page does, and measure what an eye would object to.
-import {Quaternion, Vector3} from 'three';
+import {Euler, Quaternion, Vector3} from 'three';
 import {read, readExtra} from '../src/gait.ts';
 import {build} from '../src/rest.ts';
 import {shoe} from '../src/shoe.ts';
@@ -87,11 +87,29 @@ export function measure(walk) {
     }
   }
   m.bob = 1000 * (top - low); m.travel = joint(walk, 'pelvis', end).p.z - joint(walk, 'pelvis', 0).p.z;
-  m.rest = 1000 * Math.max(...['pelvis', 'handL', 'handR', 'head'].map(n => joint(walk, n, end).p.distanceTo(joint(walk, n, end - .1).p) / .1));
+  // She stops, but she still breathes: the hips stand still, the hands and the head may move a few millimetres a second.
+  const speed = names => 1000 * Math.max(...names.map(n => joint(walk, n, end).p.distanceTo(joint(walk, n, end - .1).p) / .1));
+  m.rest = speed(['pelvis', 'thighL', 'footL', 'footR']); m.restAbove = speed(['handL', 'handR', 'head']);
+  return m;
+}
+/** How much the upper body gives way between the second landing and the last but one, and how smoothly. Degrees, mm, m/s². */
+export function measureAbove(walk) {
+  const from = walk.plan.landings[1].t, to = walk.plan.landings.at(-2).t, dt = 1 / 120, times = Array.from({length: Math.round((to - from) / dt)}, (_, i) => from + i * dt);
+  const range = f => { const all = times.map(f); return Math.max(...all) - Math.min(...all); };
+  const against = (name, parent, t) => new Euler().setFromQuaternion(joint(walk, parent, t).q.invert().multiply(joint(walk, name, t).q), 'YXZ');
+  const deg = 180 / Math.PI, m = {hand: 0};
+  m.shoulder = 1000 * range(t => { const chest = joint(walk, 'chest', t); return joint(walk, 'upperArmL', t).p.sub(chest.p).applyQuaternion(chest.q.invert()).z; });
+  m.elbow = deg * range(t => against('forearmL', 'upperArmL', t).x); m.twist = deg * range(t => against('handL', 'upperArmL', t).y);
+  m.chest = deg * range(t => against('chest', 'pelvis', t).y); m.head = deg * range(t => new Euler().setFromQuaternion(joint(walk, 'head', t).q, 'YXZ').y);
+  m.fingers = range(t => readExtra(walk, 'curlL', t));
+  for (const name of ['handL', 'handR']) for (const t of times) {
+    const [a, b, c] = [t - dt, t, t + dt].map(t => joint(walk, name, t).p); m.hand = Math.max(m.hand, a.add(c).addScaledVector(b, -2).length() / dt ** 2);
+  }
   return m;
 }
 if (process.argv[1] === import.meta.filename) {
   const {early, solve, tuned} = await import('../src/gait.ts');
   const show = m => Object.fromEntries(Object.entries(m).map(([k, v]) => [k, +v.toFixed(3)]));
+  console.table({full: show(measureAbove(solve(tuned('full')))), early: show(measureAbove(solve(early('full'))))});
   console.table({two: show(measure(solve(tuned('two')))), full: show(measure(solve(tuned('full')))), early: show(measure(solve(early('full'))))});
 }

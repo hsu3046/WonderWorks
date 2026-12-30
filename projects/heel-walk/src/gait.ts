@@ -5,9 +5,11 @@ import {Quaternion, Vector3} from 'three';
 import {makePlan, out, type Plan, type PlanOptions, type Side} from './plan.ts';
 import {build} from './rest.ts';
 import {shoe} from './shoe.ts';
-import {balance, blur, clamp, delay, keyed, lowest, mix, quintic, ramp, smooth, type Curve} from './signal.ts';
+import {balance, blur, clamp, delay, follow, keyed, lowest, mix, quintic, ramp, smooth, type Curve} from './signal.ts';
 
 export const RATE = 240;
+/** Seconds after the walk in which she stands and breathes while the cloth and the hair swing out. */
+export const HOLD = 1.4;
 const rad = Math.PI / 180;
 
 export const JOINTS = ['pelvis', 'waist', 'chest', 'neck', 'head',
@@ -37,10 +39,27 @@ export interface Style {
   /** How much of the rise and fall of the hips is taken out. */
   level: number;
   sway: number; hipYaw: number; hipDrop: number; chestYaw: number; chestDrop: number; lean: number;
-  arm: {forward: number; back: number; bias: number; away: number; elbow: number; bend: number; late: number};
-  /** Seconds by which the hand trails the forearm. */
-  handDelay: number;
+  arm: {forward: number; back: number; bias: number; away: number; elbow: number; bend: number};
+  /** How far the fingers are closed: 1 is a hand at rest. */
   curl: number;
+  give: Give | null;
+}
+/** How much everything above the hips gives way to the steps. Without it the upper body is carried along like luggage. */
+export interface Give {
+  /** Degrees by which the chest nods when a step takes the weight. The head answers a little later. */
+  nod: number;
+  /** Degrees by which the eyes wander from straight ahead. */
+  look: number;
+  /** Metres by which the shoulder joint goes forward and back with its arm. */
+  shoulder: number;
+  /** Degrees by which the forearm turns the palm backwards as it swings forward. */
+  twist: number;
+  /** Degrees by which the wrist and share by which the fingers give way when the arm turns back. */
+  wrist: number; fingers: number;
+  /** Metres by which a breath lifts the shoulders. */
+  breath: number;
+  /** Share by which one swing of the arms differs from the next. */
+  uneven: number;
 }
 
 const step = .957;
@@ -51,9 +70,9 @@ export const tuned = (walk: 'two' | 'full'): Style => ({
   },
   strike: 11, push: 43, roll: .19, lift: .058, around: .036, arrive: 2,
   pendulum: .28, extension: .9965, swing: .9965, level: .12,
-  sway: .026, hipYaw: 7, hipDrop: 5, chestYaw: 5, chestDrop: 2.6, lean: -1.5,
-  arm: {forward: 15, back: 21, bias: -3, away: 13, elbow: 13, bend: 11, late: .05},
-  handDelay: .073, curl: 1.5,
+  sway: .026, hipYaw: 7, hipDrop: 5, chestYaw: 7.5, chestDrop: 4, lean: -1.5,
+  arm: {forward: 14, back: 21, bias: -3, away: 12.5, elbow: 11, bend: 22},
+  curl: 1, give: {nod: 1.5, look: 2.6, shoulder: .012, twist: 22, wrist: 34, fingers: .55, breath: .0035, uneven: .1},
 });
 /** The walk one gets first: quicker, further, nothing slips, and it still looks pulled from behind. */
 export const early = (walk: 'two' | 'full'): Style => {
@@ -66,8 +85,8 @@ export const early = (walk: 'two' | 'full'): Style => {
     strike: 1.5, push: 14, roll: .05, lift: .05, around: 0, arrive: 0,
     pendulum: 0, extension: .985, swing: .9988, level: .85,
     sway: .004, hipYaw: 1, hipDrop: .5, chestYaw: 0, chestDrop: 0, lean: 2,
-    arm: {forward: 17, back: 17, bias: 2, away: 17, elbow: 24, bend: 0, late: 0},
-    handDelay: 0, curl: 2.3,
+    arm: {forward: 17, back: 17, bias: 2, away: 17, elbow: 24, bend: 0},
+    curl: .5, give: null,
   };
 };
 
@@ -159,7 +178,7 @@ function hanging(from: Vector3, to: Vector3, front: Vector3): Quaternion {
 }
 
 export function solve(style: Style): Walk {
-  const plan = makePlan(style.plan), frames = Math.round(plan.duration * RATE) + 1;
+  const plan = makePlan(style.plan), frames = Math.round((plan.duration + HOLD) * RATE) + 1, {give} = style;
   const curve = (f: (t: number, i: number) => number): Curve => Float64Array.from({length: frames}, (_, i) => f(i / RATE, i));
   const sec = (s: number): number => s * RATE;
   const motions = [footMotion(plan, 0, style), footMotion(plan, 1, style)] as const;
@@ -209,8 +228,10 @@ export function solve(style: Style): Walk {
   const carried = curve((_, i) => load[i]! * 2 - 1), weight = blur(carried, sec(.11));
   const later = (c: Curve, s: number): Curve => delay(c, sec(s));
   const hipWeight = later(weight, .04), swayed = later(blur(carried, sec(.17)), .03), hipApart = later(apart, .01);
-  const chestApart = blur(later(apart, .07), sec(.03)), chestWeight = blur(later(weight, .1), sec(.05));
-  const headApart = blur(later(apart, .12), sec(.08)), headWeight = blur(later(weight, .16), sec(.08));
+  /** Muscles are springs, not rods. In the early walk there are none. */
+  const spring = (c: Curve, hz: number, damping: number): Curve => follow(c, 1 / RATE, give ? hz : 0, damping);
+  const chestApart = spring(later(apart, .03), 2.1, .55), chestWeight = spring(later(weight, .06), 1.9, .55);
+  const headApart = spring(chestApart, 1.8, .6), headWeight = spring(chestWeight, 1.8, .6);
 
   const pelvisTurn = (i: number): Quaternion => pose(-style.hipYaw * rad * hipApart[i]!, 3 * rad, -style.hipDrop * rad * hipWeight[i]!);
   const pelvisX = curve((_, i) => bodyX[i]! - style.sway * swayed[i]!);
@@ -229,12 +250,21 @@ export function solve(style: Style): Walk {
   const floor = blur(lowest(safe, Math.round(sec(.5))), sec(.2));
   const pelvisY = curve((t, i) => mix(safe[i]!, Math.min(safe[i]!, floor[i]!), style.level * (1 - settled(t))));
 
-  // 5. Arms swing against the legs. Positive is forward.
-  const armLate = style.arm.late;
-  const swingOf = (side: Side): Curve => blur(later(apart, armLate).map(v => -out(side) * v), sec(.04));
+  // 5. What the steps do to the upper body. `jolt` is 1 while the hips are low, as a leg takes the weight.
+  const mean = blur(pelvisY, sec(.3)), jolt = spring(blur(curve((_, i) => (mean[i]! - pelvisY[i]!) / .012), sec(.03)), 2.6, .45), nodded = spring(jolt, 2.4, .5);
+  const awake = (t: number): number => ramp(t, .1, 1), asleep = (t: number): number => 1 - ramp(t, plan.duration + HOLD - .6, plan.duration + HOLD);
+  const breath = curve(t => Math.sin(2 * Math.PI * .29 * (t - .1)) * awake(t) * asleep(t));
+  const wander = (a: number, b: number, c: number): Curve => curve(t => (.62 * Math.sin(2 * Math.PI * a * t + c) + .38 * Math.sin(2 * Math.PI * b * t + 2 * c)) * awake(t) * asleep(t));
+  const [glance, tilt, chin] = [wander(.17, .31, .6), wander(.13, .27, 2.1), wander(.19, .37, 4)];
+
+  // 6. Arms swing against the legs. Positive is forward. No two swings are quite alike.
+  const swingOf = (side: Side): Curve => {
+    const pace = blur(curve(t => { const n = plan.landings.filter(l => l.t <= t).length; return 1 + (give?.uneven ?? 0) * Math.sin(n * 2.4 + side * 1.7); }), sec(.16));
+    return spring(blur(apart.map((v, i) => -out(side) * v * pace[i]!), sec(.04)), 1.75, .42);
+  };
   const swings = [swingOf(0), swingOf(1)] as const;
-  const elbows = swings.map(s => later(s, armLate * .9)) as [Curve, Curve];
-  const wrists = swings.map(s => later(s, armLate * .9 + style.handDelay)) as [Curve, Curve];
+  // Down the arm every part hangs from the one above it and arrives later.
+  const elbows = swings.map(s => spring(s, 2.2, .42)) as [Curve, Curve], wrists = elbows.map(s => spring(s, 2.5, .36)) as [Curve, Curve], tips = wrists.map(s => spring(s, 2.9, .4)) as [Curve, Curve];
 
   const joints = new Float64Array(frames * JOINTS.length * 7);
   const extras = Object.fromEntries(EXTRAS.map(name => [name, new Float64Array(frames)])) as Record<Extra, Curve>;
@@ -258,7 +288,7 @@ export function solve(style: Style): Walk {
     }
 
     // The waist leans back over the feet by about what the hips moved out, so the chest stays in the middle.
-    const chestQ = pose(style.chestYaw * rad * chestApart[i]!, style.lean * rad, style.chestDrop * rad * chestWeight[i]!);
+    const chestQ = pose(style.chestYaw * rad * chestApart[i]!, (style.lean + (give ? give.nod * jolt[i]! - 90 * give.breath * breath[i]! : 0)) * rad, style.chestDrop * rad * chestWeight[i]!);
     const waist = new Vector3(0, build.waist, 0).applyQuaternion(pelvisQ).add(pelvis);
     const back = (bodyX[i]! - style.sway * .25 * chestWeight[i]! - waist.x) / (build.ribs + build.waist);
     const waistQ = pose(mix(-style.hipYaw * hipApart[i]!, style.chestYaw * chestApart[i]!, .5) * rad, (style.lean * .5 + .5) * rad, -clamp(back, -.3, .3));
@@ -266,30 +296,35 @@ export function solve(style: Style): Walk {
     put('waist', waist, waistQ); put('chest', chest, chestQ);
 
     // The head decides for itself where it looks. The neck takes what is left over.
-    const headQ = pose(.12 * style.chestYaw * rad * headApart[i]!, 1.5 * rad, .35 * style.chestDrop * rad * headWeight[i]!);
+    const look = give?.look ?? 0;
+    const headQ = pose((.26 * style.chestYaw * headApart[i]! + look * glance[i]!) * rad, (1.5 + .75 * (give?.nod ?? 0) * nodded[i]! + .4 * look * chin[i]!) * rad, (.45 * style.chestDrop * headWeight[i]! + .6 * look * tilt[i]!) * rad);
     const neck = new Vector3(0, build.neck, build.nape).applyQuaternion(chestQ).add(chest);
     const neckQ = chestQ.clone().slerp(headQ, .5).multiply(turn(X, 9 * rad));
     put('neck', neck, neckQ);
     put('head', new Vector3(0, build.head, 0).applyQuaternion(neckQ).add(neck), headQ);
 
     for (const side of [0, 1] as const) {
-      const tag = side === 0 ? 'L' : 'R', o = out(side), s = swings[side][i]!, {arm} = style;
-      const flex = (arm.bias + (s > 0 ? arm.forward : arm.back) * s) * rad;
+      const tag = side === 0 ? 'L' : 'R', o = out(side), s = swings[side][i]!, e = elbows[side][i]!, w = wrists[side][i]!, {arm} = style;
+      const flex = (arm.bias + mix(arm.back, arm.forward, smooth(s * .8 + .5)) * s) * rad;
       // Beside the hips the arm makes room. In front it may come in, behind it stays out a little.
       const beside = Math.exp(-((flex / (11 * rad)) ** 2));
-      const away = (arm.away + 2.5 * beside - (style.pendulum ? 4.5 : 0) * smooth(s)) * rad;
-      const hang = turn(Y, style.chestYaw * rad * chestApart[i]! * .6);
-      const shoulder = new Vector3(o * build.shoulder.x, build.shoulder.y, build.shoulder.z).applyQuaternion(chestQ).add(chest);
-      const inward = -o * (3 + 9 * smooth(elbows[side][i]! * .8 + .2)) * rad;
+      const away = (arm.away + (give ? 4 : 2.5) * beside - (give ? 3 : 0) * smooth(s)) * rad;
+      const hang = turn(Y, style.chestYaw * rad * chestApart[i]! * .7);
+      // The whole shoulder goes with the arm, sinks a little with each step and rises with each breath.
+      const loose = give ? new Vector3(-o * .3 * give.shoulder * s, .35 * give.shoulder * s * s - .2 * give.shoulder * nodded[i]! + give.breath * breath[i]!, give.shoulder * s) : new Vector3();
+      const shoulder = new Vector3(o * build.shoulder.x, build.shoulder.y, build.shoulder.z).add(loose).applyQuaternion(chestQ).add(chest);
+      const inward = -o * (3 + 9 * smooth(e * .8 + .2)) * rad;
       const upperQ = hang.clone().multiply(turn(Z, o * away)).multiply(turn(X, -flex)).multiply(turn(Y, inward));
       const elbow = new Vector3(0, -build.upperArm, 0).applyQuaternion(upperQ).add(shoulder);
-      const bend = (arm.elbow + arm.bend * (elbows[side][i]! * .5 + .5) ** 1.5) * rad;
-      const foreQ = upperQ.clone().multiply(turn(X, -bend));
+      const bend = (arm.elbow + arm.bend * clamp(e * .5 + .5, 0, 1.3) ** 1.6) * rad;
+      // The palm looks at the thigh behind the body and turns back in front of it: half of that in the sleeve, half in the wrist.
+      const palm = -o * (give?.twist ?? 0) * smooth(w * .55 + .45) * rad;
+      const foreQ = upperQ.clone().multiply(turn(X, -bend)).multiply(turn(Y, palm * .45));
       const wrist = new Vector3(0, -build.forearm, 0).applyQuaternion(foreQ).add(elbow);
-      const drag = swings[side][i]! - wrists[side][i]!;
-      const handQ = foreQ.clone().multiply(turn(Y, o * 2 * rad)).multiply(pose(0, (style.handDelay ? 6 : 0) * rad + drag * 30 * rad, o * 3 * rad));
+      const drag = e - w, trail = w - tips[side][i]!;
+      const handQ = foreQ.clone().multiply(turn(Y, o * 2 * rad + palm * .55)).multiply(give ? pose(0, (5 + give.wrist * drag) * rad, o * (2 + .3 * give.wrist * trail) * rad) : pose(0, 0, o * 3 * rad));
       put(`upperArm${tag}`, shoulder, upperQ); put(`forearm${tag}`, elbow, foreQ); put(`hand${tag}`, wrist, handQ);
-      extras[`curl${tag}`][i] = style.curl * (1 + (style.handDelay ? drag * .9 : 0));
+      extras[`curl${tag}`][i] = style.curl * (give ? 1 + give.fingers * (trail - .25 * w) : 1);
     }
     extras.load[i] = load[i]!; extras.supportX[i] = supportX[i]!; extras.supportZ[i] = supportZ[i]!;
     extras.followX[i] = followX[i]!; extras.followZ[i] = followZ[i]!;

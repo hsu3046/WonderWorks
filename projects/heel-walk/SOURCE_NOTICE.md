@@ -22,7 +22,7 @@ work.
 
 ## The body
 
-`public/walker.glb` (468,272 bytes, 29,840 triangles, 29 bones) is an original
+`public/walker.glb` (474,508 bytes, 29,840 triangles, 45 bones) is an original
 character made for this work with generative tools on paid accounts of AIB Inc.
 She is not based on a photograph or a real person and shows no brand.
 

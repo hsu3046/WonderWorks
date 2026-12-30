@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {early, solve, tuned} from '../src/gait.ts';
+import {early, HOLD, solve, tuned} from '../src/gait.ts';
 import {Rig} from '../src/rig.ts';
-import {coat, COUNT, HOLD, simulate, START} from '../src/soft.ts';
+import {coat, COUNT, simulate, START} from '../src/soft.ts';
 
 const work = walk => { const it = simulate(walk, new Rig()); let step; do step = it.next(); while (!step.done); return step.value; };
 for (const [name, walk] of [['tuned', solve(tuned('full'))], ['early', solve(early('full'))]]) test(`cloth and hair, ${name}`, () => {

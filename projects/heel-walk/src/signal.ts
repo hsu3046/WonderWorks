@@ -32,6 +32,16 @@ export function delay(curve: Curve, samples: number): Curve {
   });
 }
 
+/**
+ * A weight on a spring that a curve pulls along: it sets off late, swings a little too far and comes to rest.
+ * `hz` is how fast it would swing alone, `damping` how soon it stops (1 never swings over). Without `hz` it is stiff.
+ */
+export function follow(goal: Curve, step: number, hz: number, damping: number): Curve {
+  if (!hz) return goal.slice();
+  const w = 2 * Math.PI * hz; let x = goal[0]!, v = 0;
+  return goal.map(to => { v += (w * w * (to - x) - 2 * damping * w * v) * step; x += v * step; return x; });
+}
+
 /** The lowest value within `reach` samples on either side. */
 export function lowest(curve: Curve, reach: number): Curve {
   return curve.map((_, i) => {

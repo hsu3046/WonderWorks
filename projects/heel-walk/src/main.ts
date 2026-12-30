@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 import {MathUtils, PCFShadowMap, PerspectiveCamera, Vector3, WebGLRenderer, ACESFilmicToneMapping} from 'three';
 import {warm} from '../runtime/quality';
-import {early, readExtra, solve, tuned, type Walk} from './gait.ts';
+import {early, HOLD, readExtra, solve, tuned, type Walk} from './gait.ts';
 import {inGallery, showRecording, wanted} from './recording.ts';
 import {Rig} from './rig.ts';
 import {makeSet, Trace} from './set.ts';
-import {HOLD, simulate, type Soft} from './soft.ts';
+import {simulate, type Soft} from './soft.ts';
 import {Walker} from './walker.ts';
 import './style.css';
 
