@@ -23,7 +23,7 @@ const originals = {
   origami:'#capture', skyglider:'#capture', skyline:'#shot', chromatography:'#save',
 };
 const players = {
-  'gacha-yokocho':'#pause','plush-parlor':'#pause',parallax:'#pause',handcraft:'#play',
+  'gacha-yokocho':'#pause','plush-parlor':'#pause',parallax:'#pause',handcraft:'#play','good-dog':'#pause',
   skyline:'#orbit', 'marble-post':'#play', 'world-tree':'#pause', 'bukchon-alley':'#play',
   'quarks-to-cosmos':'#tour', origami:'#play', cassette:'#play',
   harbor:'#pause', foliage:'#pause', ocean:'#pause', chroma:'#pause', crawler:'#pause',

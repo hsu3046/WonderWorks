@@ -4,6 +4,7 @@ import {label,transport} from './session-tools.js';
 import {bindMusic} from './music.js';
 const layouts={
   kuroshio:['#tank-options'],
+  'good-dog':['#settings'],
   lightning:['.instruments','.actions'],
   harbor:['#settings'],
   pond:['nav[aria-label="Camera viewpoints"]','#settings'],

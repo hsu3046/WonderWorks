@@ -43,6 +43,7 @@ const records=[
   ['Galileo’s Drop','pisa/SOURCE_NOTICE.md'],
   ['Handcraft','handcraft/SOURCE_NOTICE.md'],
   ['Chameleon','chameleon/SOURCE_NOTICE.md'],
+  ['Good Dog','good-dog/SOURCE_NOTICE.md'],
   ['Kuroshio','kuroshio/SOURCE_NOTICE.md'],
   ['Parallax','parallax/SOURCE_NOTICE.md'],
   ['Reefbreak','reefbreak/SOURCE_NOTICE.md'],

@@ -57,6 +57,35 @@ export async function direct(id,page,wait,now){
    at(27,press,'2');
    break;
  }
+ case 'good-dog': {
+   await page.waitForFunction(()=>document.getElementById('load').hidden,{timeout:90000});
+   await hide('#ui,#ui *,body>[role=status]');
+   // The wheel moves the camera by a share of its distance, so equal steps look even.
+   const zoom=(s,amount,length)=>at(s,async()=>{
+     const t=now();
+     for(let sent=0;sent<1;){
+       const f=Math.min(1,(now()-t)/length),share=f*f*(3-2*f);
+       await page.mouse.wheel({deltaY:amount*(share-sent)});
+       sent=share;
+       await wait(18);
+     }
+   });
+   // It runs into the pond and puts up the sparrows, swims across the picture and comes back towards the camera.
+   zoom(0,-150,2200);
+   at(.05,press,'Shift');hold(.1,'w',2.9);
+   move(2.8,500,420,110,-35,3400);hold(3,'d',3.2);
+   hold(6.3,'s',3.8);move(6.4,600,400,-60,10,2600);
+   zoom(8.7,-230,2000);
+   // On land it shakes the water off, runs through the grass and lies down with the sun behind it.
+   zoom(13.4,240,1500);
+   hold(14.2,'s',3.2);hold(14.2,'d',2.5);move(14.3,560,400,50,-10,3400);
+   at(17.5,press,'Shift');
+   zoom(17.7,-380,2600);
+   at(18.6,press,'Space');
+   move(19.4,680,400,-210,20,4600);
+   move(24.4,470,420,180,-25,4800);zoom(25,200,4000);
+   break;
+ }
  case 'chameleon': {
    await ready();
    await hide('#hud,#hud *');

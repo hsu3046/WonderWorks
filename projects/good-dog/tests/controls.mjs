@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
-// Plays the draft with real keys, mouse and touch and checks what happened.
+// Plays the work with real keys, mouse and touch and checks what happened.
 import { homedir } from 'node:os';
 const { openPage, sleep } = await import(homedir() + '/.claude/skills/wonder-3d-web-studio/scripts/lib/browser.mjs');
 const url = process.env.URL_BASE ?? 'http://127.0.0.1:5291/', touch = process.argv[2] === 'touch'; let bad = 0;
@@ -35,5 +35,5 @@ await click('#pause'); await sleep(200); a = await look(); await sleep(500); b =
 await click('#more'); await sleep(300); b = await look(); ok('panel opens', b.open); await page.evaluate(() => { for (const [id, v] of [['sun', '45'], ['wind', '150']]) { const i = document.getElementById(id); i.value = v; i.dispatchEvent(new Event('input', { bubbles: true })); } }); await sleep(400); b = await look(); ok('sun and wind follow the sliders', b.sun > .69 && b.wind === 1.5, `${b.sun.toFixed(2)} ${b.wind}`);
 if (process.env.SHOT) (await import('node:fs')).writeFileSync(process.env.SHOT, Buffer.from((await page.send('Page.captureScreenshot', { format: 'jpeg', quality: 90 })).data, 'base64'));
 await page.key('Escape'); await sleep(400); b = await look(); ok('the pause outlives the panel', !b.open && b.pause === 'true'); await click('#pause'); await sleep(400); a = await look(); await sleep(300); b = await look(); ok('play goes on', b.time > a.time);
-await click('#more'); await sleep(200); a = await look(); await sleep(300); b = await look(); ok('the open panel holds the picture', a.time === b.time); await page.evaluate(() => document.getElementById('panel').close()); await sleep(300); b = await look(); ok('and lets go', b.time > a.time && b.pause === 'false');
+await click('#more'); await sleep(200); a = await look(); await sleep(300); b = await look(); ok('the meadow goes on behind the open panel', b.time > a.time); await page.evaluate(() => document.getElementById('panel').close()); await sleep(300); b = await look(); ok('and after it closes', !b.open && b.pause === 'false');
 ok('no messages in the console', !page.problems.length, page.problems.slice(0, 4).join(' | ')); console.log(bad ? `${bad} failed` : 'all passed'); page.close(); process.exit(bad ? 1 : 0);
