@@ -133,6 +133,10 @@ body[data-ww-work] .ww-film-note a {flex-shrink:0}
   body[data-ww-work] #ww-signature #ww-back::after {transition:none}
 }
 
+body[data-ww-work=afterglow] #route {top:var(--ww-row);right:var(--ww-right)}
+body[data-ww-work=afterglow] #ww-tools #map[aria-expanded=true] {color:#ffca80}
+body[data-ww-work=afterglow] #ww-tools #map svg {width:21px;height:21px}
+
 /* Space for the works’ own controls. Keep native tool groups, shortcuts and panels. */
 body[data-ww-work=world-tree] #tools {top:var(--ww-row);right:var(--ww-right)}
 body[data-ww-work=skyline] #hud header {top:var(--ww-row);right:var(--ww-right);left:auto}

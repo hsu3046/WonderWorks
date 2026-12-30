@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
+import {circuit, covered, groundAt, meadow, onBridge, roadAt, upland, outlook, bridge, marina, interval, maxOffset} from './lake.ts';
 import {center, ground, lap, nativeCenter} from './route.ts';
 
-type V = [number,number,number];
+export type V = [number,number,number];
 const up: V = [0,1,0];
 const add = (a:V,b:V):V => [a[0]+b[0],a[1]+b[1],a[2]+b[2]];
 const mul = (a:V,k:number):V => [a[0]*k,a[1]*k,a[2]*k];
@@ -11,10 +12,10 @@ const cross = (a:V,b:V):V => [a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-
 const dir = (a:number):V => [Math.cos(a),0,Math.sin(a)];
 const point = (x:number,z:number):V => [center(z)+x,ground(x,z),z];
 const tau = Math.PI*2;
-const earth=0, asphalt=1, bark=2, pine=3, leaf=4, grass=5, stone=6, steel=7, litter=8, amber=9, lake=10;
+export const earth=0, asphalt=1, bark=2, pine=3, leaf=4, grass=5, stone=6, steel=7, litter=8, amber=9, lake=10;
 export const vertexFloats=13;
 
-class Mesh {
+export class Mesh {
   vertices: number[] = [];
   indices: number[] = [];
   readonly fine:boolean;
@@ -24,7 +25,8 @@ class Mesh {
   }
   quad(a:V,b:V,c:V,d:V,kind:number,tint=1,u=0,v=0,s=1,t=1,normals?:V[],far?:V[]) {
     const i=this.vertices.length/vertexFloats;
-    const n=norm(cross(sub(d,a),sub(b,a)));
+    const normal=cross(sub(d,a),sub(b,a));
+    const n=norm(normal[0]||normal[1]||normal[2]?normal:cross(sub(d,b),sub(c,b)));
     this.vertex(a,normals?.[0]??n,kind,tint,u,v,far?.[0]);
     this.vertex(b,normals?.[1]??n,kind,tint,s,v,far?.[1]);
     this.vertex(c,normals?.[2]??n,kind,tint,s,t,far?.[2]);
@@ -51,6 +53,8 @@ export type Batch = {
   vertices: Float32Array; indices: Uint32Array; instances: Float32Array;
   fine: boolean; far: number; radius: number; casts: boolean;
   tree?: TreeBounds;
+  stations?:Float32Array;
+  section?:readonly [number,number];
 };
 type TreeBounds={reach:number;height:number};
 
@@ -87,7 +91,7 @@ export const maskBytes=512*512*2;
 // Down to 8×8. At 2×2 the averaged needles fall entirely below the alpha test.
 export const maskMipLevels=7;
 
-export function forest(trees:Float32Array,compact=false) {
+export function forest(trees:Float32Array,compact=false,lakeside=false) {
   let seed=171;
   const random=(a=0,b=1) => {
     seed=(Math.imul(seed,1664525)+1013904223)>>>0;
@@ -100,7 +104,7 @@ export function forest(trees:Float32Array,compact=false) {
   function batch(mesh:Mesh,items:number[][],far:number,{casts=true,radius=0,transitionEnd=0,tree=false}={}) {
     // Ghost copies at both ends let the main and rear views see across
     // the same boundary. Preserve the same rotations, species and sizes.
-    if(Number.isFinite(far)){
+    if(!lakeside&&Number.isFinite(far)){
       const copies:number[][]=[];
       for(const item of items){
         const z=item[2];
@@ -111,49 +115,82 @@ export function forest(trees:Float32Array,compact=false) {
       }
       items=copies;
     }
-    items.sort((a,b)=>a[2]-b[2]);
+    if(!items.length)return;
+    let stations:Float32Array|undefined;
+    if(lakeside){
+      // Keep distance along the road separate from the 3D position. This
+      // lets both cameras cross the northbound seam with one set of trees.
+      items.sort((a,b)=>a[8]-b[8]);
+      stations=Float32Array.from(items,item=>item[8]);
+      items=items.map(item=>item.slice(0,8));
+    }else items.sort((a,b)=>a[2]-b[2]);
     const instances=new Float32Array(items.flat());
     // Carry the same taper distance into the loop copies.
     if(transitionEnd)for(let i=7;i<instances.length;i+=8)instances[i]=1/transitionEnd;
     const vertices=new Float32Array(mesh.vertices);
     batches.push({vertices,indices:new Uint32Array(mesh.indices),instances,
-      fine:mesh.fine,far,radius,casts,tree:tree?treeBounds(vertices):undefined});
+      fine:mesh.fine,far,radius,stations,casts:casts&&(!lakeside||!mesh.fine),tree:tree?treeBounds(vertices):undefined});
   }
 
-  const water=new Mesh();
-  water.quad([-1300,-3,-1000],[65,-3,-1000],[65,-3,2100],[-1300,-3,2100],lake);
-  batch(water,identity,Infinity,{casts:false});
-  const road=new Mesh();
-  const widths=[0,3.85,4.2,4.6,5,5.5,6,6.5,7.25,8,9,10,11,12,14,16,19,22,26,32,42,54,66];
-  for(let z=-120;z<900;z+=.75){
-    for(const side of [-1,1]) for(let i=1;i<widths.length;i++){
-      const x=side*widths[i-1],y=side*widths[i];
-      const a=point(x,z),b=point(y,z),c=point(y,z+.75),d=point(x,z+.75);
-      const n=mul(norm(cross(sub(d,a),sub(b,a))),side);
-      road.quad(a,b,c,d,i===1?asphalt:earth,1,x,z,y,z+.75,[n,n,n,n]);
-    }
-  }
-  for(const [start,end] of [[-72,-12],[32,101],[262,366],[423,508],[552,lap-12],[lap+32,lap+101],[lap+262,900]]){
-    for(let z=start;z<end;z++){
-      const a=point(-4.37,z),b=point(-4.37,z+1);
-      if(z%4===0){
-        road.tube(add(a,[0,-.18,0]),add(a,[0,.74,0]),.089,.089,6,.53,steel);
-        road.quad(add(a,[0,.55,0]),add(a,[.115,.55,0]),add(a,[.115,.63,0]),add(a,[0,.63,0]),amber);
-      }
-      const edge=(j:number):V=>[.103+.039*Math.cos(j*Math.PI/2),.49+.286*j/8,0];
-      for(let j=0;j<8;j++){
-        const u=edge(j),v=edge(j+1);
-        road.quad(add(a,u),add(a,v),add(b,v),add(b,u),steel);
+  if(!lakeside){
+    const water=new Mesh();
+    water.quad([-1300,-3,-1000],[65,-3,-1000],[65,-3,2100],[-1300,-3,2100],lake);
+    batch(water,identity,Infinity,{casts:false});
+    const road=new Mesh();
+    const widths=[0,3.85,4.2,4.6,5,5.5,6,6.5,7.25,8,9,10,11,12,14,16,19,22,26,32,42,54,66];
+    for(let z=-120;z<900;z+=.75){
+      for(const side of [-1,1]) for(let i=1;i<widths.length;i++){
+        const x=side*widths[i-1],y=side*widths[i];
+        const a=point(x,z),b=point(y,z),c=point(y,z+.75),d=point(x,z+.75);
+        const n=mul(norm(cross(sub(d,a),sub(b,a))),side);
+        road.quad(a,b,c,d,i===1?asphalt:earth,1,x,z,y,z+.75,[n,n,n,n]);
       }
     }
+    for(const [start,end] of [[-72,-12],[32,101],[262,366],[423,508],[552,lap-12],[lap+32,lap+101],[lap+262,900]]){
+      for(let z=start;z<end;z++){
+        const a=point(-4.37,z),b=point(-4.37,z+1);
+        if(z%4===0){
+          road.tube(add(a,[0,-.18,0]),add(a,[0,.74,0]),.089,.089,6,.53,steel);
+          road.quad(add(a,[0,.55,0]),add(a,[.115,.55,0]),add(a,[.115,.63,0]),add(a,[0,.63,0]),amber);
+        }
+        const edge=(j:number):V=>[.103+.039*Math.cos(j*Math.PI/2),.49+.286*j/8,0];
+        for(let j=0;j<8;j++){
+          const u=edge(j),v=edge(j+1);
+          road.quad(add(a,u),add(a,v),add(b,v),add(b,u),steel);
+        }
+      }
+    }
+    batch(road,identity,Infinity);
   }
-  batch(road,identity,Infinity);
 
   // Keep one trunk and the outer sprays of every branch at all distances.
   // Fine twigs taper to their centre lines before their batch is culled.
   const transition=detailDistance(compact);
   const groups=Array.from({length:12},()=>[] as number[][]);
-  for(let i=0;i<trees.length;i+=4){
+  if(lakeside){
+    for(let s=0;s<circuit;s+=.72){
+      const p=roadAt(s);
+      const field=meadow(s),ridge=upland(s),open=outlook(s);
+      const grove=interval(s,410,675)+interval(s,2700,2890);
+      const shore=interval(s,22,66,18)+interval(s,390,440)+interval(s,525,649)+
+        interval(s,1280,1430)+interval(s,2220,2320)+interval(s,2680,2860);
+      for(const side of [-1,1]){
+        if(Math.abs(s-bridge)<76||covered(s)&&side<0)continue;
+        const density=side>0?1-.84*field:Math.max(shore,ridge);
+        for(let j=0;j<(side>0||ridge>.3?2:1);j++){
+          if(random()>density*(.54+.2*Math.sin(p.x*.12+p.z*.16)))continue;
+          const extent=side>0?39:ridge>0?27:9.2;
+          const x=side*random(5.85+(covered(s)?2:field*10),Math.min(extent,maxOffset(p,side)));
+          const root=groundAt(p,x,s);
+          if(root[1]<-2.65||side<0&&(open>.44||Math.abs(s-marina)<66))continue;
+          const gold=random()<.18+.68*grove+.32*field;
+          const height=random(8,21)*(gold?.82:1);
+          groups[(gold?6:0)+Math.floor(random(0,6))].push(
+            [...instance(add(root,[0,-.4,0]),height,random(.76,1.23)),s]);
+        }
+      }
+    }
+  }else for(let i=0;i<trees.length;i+=4){
     const height=trees[i+3], deciduous=height<0;
     const z=trees[i+2],offset=trees[i]-nativeCenter(z);
     groups[(deciduous?6:0)+Math.floor(random(0,6))].push(
@@ -216,7 +253,28 @@ export function forest(trees:Float32Array,compact=false) {
 
   const boulders=Array.from({length:6},()=>[] as number[][]);
   const tufts:number[][]=[],bushes:number[][]=[],fall:number[][]=[];
-  for(let z=-110;z<850;z++){
+  if(lakeside){
+    for(let s=0;s<circuit;s+=.87){
+      if(onBridge(s)||covered(s))continue;
+      const p=roadAt(s),field=meadow(s);
+      for(const side of [-1,1]){
+        const plant=(x:number,size:number,tint:number,base=0)=>{
+          const pos=groundAt(p,side*x,s);
+          return [...instance(add(pos,[0,base,0]),size,tint),s];
+        };
+        for(let i=0;i<2;i++){
+          const r=side>0&&!i?random(.52,2.31)*(1-.92*field):random(.055,.54);
+          boulders[Math.floor(random(0,6))].push(plant(random(4.32+r*1.69,side>0?12:9),r,random(.46,1.29),-r*.15));
+        }
+        for(let i=0;i<10;i++){
+          const x=random(4.03,9+field*7);
+          tufts.push(plant(x,random(.26,.62)*Math.min(1,x-3.7),random(.38,1.2),-.065));
+        }
+        bushes.push(plant(random(4.95,10),random(.31,1.29),random(.24,.9)));
+        fall.push(plant(random(3.45,3.9),1,1));
+      }
+    }
+  }else for(let z=-110;z<850;z++){
     for(const side of [-1,1]){
       for(let i=0;i<3;i++){
         const r=side>0&&i===0?random(.52,2.31):random(.055,.54);
@@ -279,7 +337,7 @@ export function forest(trees:Float32Array,compact=false) {
     }
   }
   batch(blades,tufts,39,{casts:false});
-  batch(bush,bushes,87,{transitionEnd:87});
+  batch(bush,bushes,87,{transitionEnd:87,casts:!lakeside});
   batch(leaves,fall,32,{casts:false});
   return batches;
 }

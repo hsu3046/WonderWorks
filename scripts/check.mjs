@@ -11,7 +11,7 @@ const suites=[
  ['skyline assets','npm','run','verify:assets','--prefix','projects/skyline'],
  ...['pond','lightning','skyglider'].map(name=>node(name,tests(`${name}/tests`,'.test.ts'))),
  node('harbor',['projects/harbor/tests/environment.test.mjs']),
- node('afterglow',['time','live'].map(name=>`projects/afterglow/tests/${name}.test.mjs`)),
+ node('afterglow',tests('afterglow/tests')),
  node('november',['koenji/walk','abduction/flight','last-train/timing','whiteout/physics','cd-collection/framing','cd-collection/catalog',
   'cocoon/suspension','shared/scores','commerce-globe/physics','commerce-globe/tricks','commerce-globe/lines','commerce-globe/coast','quarantine/crowd','quarantine/aim','quarantine/foley','quarantine/chorus','quarantine/handling','quarantine/music','quarantine/waves','quarantine/ragdoll','quarantine/ward','quarantine/furniture','quarantine/ammo','quarantine/shells','quarantine/pause','pendulum/resolution'].map(name=>`projects/november/${name}.test.mjs`)),
  ...['shared','chroma','foliage','crawler'].map(name=>node(name,tests(`${name}/tests`))),

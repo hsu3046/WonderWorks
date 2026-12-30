@@ -39,7 +39,7 @@ const instructions: Record<string,string> = {
   'last-train': 'Drag to look around. Press R to face forward. Drag the playhead to seek.',
   'abduction': 'Drag to look around the station. Press R to face forward or drag the playhead to seek.',
   'christmas': 'Press Play to open the book. Use the caption controls to choose a language or hide subtitles.',
-  'afterglow': 'Drag to look around. Press R to face forward, Space to pause or M to mute.',
+  'afterglow': 'Hold Space to accelerate. Steer with ← and →, brake with ↓ and press G for the map.',
   'quarantine': 'Move with WASD. Use the mouse to aim, left-click to fire and press R to reload. Esc releases the pointer.',
   'shabon': 'Touch the screen to blow bubbles. Drag to look around.',
   'whiteout': 'Steer with the arrow keys or by dragging. Hold a turn to drift, then release to accelerate.',

@@ -1,30 +1,28 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc. https://www.aib.vote
 import './style.css';
-import {duration, fps, frameAt, frameTime, lastFrame, timecode} from './time';
+import {advice, controls as driverControls, manual} from './controls';
+import {departure} from './live/lake';
+import {vehicle, roadMix} from './live/motor';
 import type {loadDrive} from './live/drive';
 import {soundtrack} from './sound';
 
 const player=document.querySelector('main')!;
 const canvas=document.querySelector('canvas')!;
-const controls=document.querySelector('footer')!;
 const button=(id:string)=>document.querySelector<HTMLButtonElement>('#'+id)!;
-const start=button('start'),toggle=button('toggle');
-const screenButton=button('screen'),rate=button('rate');
-const sound=button('sound'),repeat=button('repeat');
-const timeline=document.querySelector<HTMLInputElement>('#timeline')!;
-const elapsed=document.querySelector<HTMLElement>('#elapsed')!;
+const start=button('start'),sound=button('sound'),screenButton=button('screen');
 const status=document.querySelector<HTMLElement>('#status')!;
 const hint=document.querySelector<HTMLElement>('#hint')!;
 const query=new URLSearchParams(location.search);
+const distance=Number(query.get('at')??departure);
+const car=vehicle(Number.isFinite(distance)?distance:departure);
+let panel:ReturnType<typeof driverControls>|undefined;
 const controller=new AbortController();
 let drive:Awaited<ReturnType<typeof loadDrive>>|undefined;
-let position=Math.min(duration,Math.max(0,Number(query.get('t'))||0));
-let playing=false,loop=true,resumeAfterDrag=false;
-let multiplier=1,idleTimer=0,noticeTimer=0,hintTimer=0;
+let playing=false;
+let idleTimer=0,noticeTimer=0,hintTimer=0;
 let starting=false,playRequest=0;
-const startLabel='START';
 const startText=start.querySelector('span')!;
-startText.textContent=startLabel;
+startText.textContent=manual;
 const audio=soundtrack(error=>{
   if(controller.signal.aborted)return;
   console.warn('Afterglow soundtrack unavailable',error);
@@ -36,7 +34,6 @@ function showSound(){
   sound.setAttribute('aria-pressed',String(on));
   sound.setAttribute('aria-label',on?'Mute sound':'Enable sound');
   sound.title=sound.getAttribute('aria-label')+' (M)';
-  sound.querySelector('span')!.textContent=on?'Sound on':'Sound off';
   reveal();
 }
 function toggleSound(){
@@ -44,13 +41,6 @@ function toggleSound(){
   showSound();
 }
 sound.addEventListener('click',toggleSound);
-repeat.addEventListener('click',()=>{
-  loop=!loop;
-  repeat.setAttribute('aria-pressed',String(loop));
-  drive?.loop(loop);
-  reveal();
-});
-
 function message(text='',timeout=0) {
   clearTimeout(noticeTimer);
   status.toggleAttribute('data-ww-loading',text==='Preparing the forest…');
@@ -65,35 +55,30 @@ function reveal() {
     if(playing&&!player.querySelector(':focus-visible, input:active'))player.classList.add('idle');
   },2800);
 }
-function update(seconds:number,seek=false) {
-  position=seconds;
-  audio.sync(position,playing,multiplier,seek);
-  const frame=frameAt(seconds);
-  if(!timeline.matches(':active'))timeline.valueAsNumber=frame;
-  elapsed.textContent=timecode(seconds);
-  timeline.setAttribute('aria-valuetext',elapsed.textContent+', frame '+(frame%fps+1));
+function update() {
+  audio.sync(car.clock,playing,roadMix(car));
+  panel?.draw();
 }
 function sync() {
-  audio.sync(position,playing,multiplier);
-  const label=playing?'Pause':position>=duration?'Replay':'Play';
-  toggle.title=label+' (Space)';toggle.setAttribute('aria-label',label);
+  update();
   player.classList.toggle('playing',playing);
   reveal();
 }
 function pause() {
   playRequest++;
   starting=playing=false;
-  startText.textContent=startLabel;
+  startText.textContent=manual;
+  panel?.clear();
   drive?.pause();
   sync();
 }
 function enter(){
   player.classList.remove('intro');
   start.hidden=true;
-  controls.hidden=false;
+  panel?.enter();
 }
 async function play() {
-  if(!drive||playing||starting||document.hidden)return;
+  if(!drive||playing||starting||document.hidden||guide?.open)return;
   // Resume from the click itself. Keep the scene still until the two tracks
   // are ready, and ignore a late resume after a pause or a hidden tab.
   const request=++playRequest;
@@ -102,23 +87,16 @@ async function play() {
   await audio.unlock();
   if(request!==playRequest||!drive)return;
   starting=false;
-  startText.textContent=startLabel;
+  startText.textContent=manual;
   if(document.hidden)return;
   if(!start.hidden){
     enter();
+    hint.textContent=advice;
     hint.hidden=false;
     hintTimer=window.setTimeout(()=>{hint.hidden=true;},2800);
   }
-  if(position>=duration)seek(0);
   playing=true;
   drive.play();
-  sync();
-}
-function seek(seconds:number) {
-  if(!drive)return;
-  enter();
-  update(Math.min(duration,Math.max(0,seconds)),true);
-  drive.seek(position);
   sync();
 }
 function unavailable(error:unknown) {
@@ -127,7 +105,8 @@ function unavailable(error:unknown) {
   controller.abort();
   drive=undefined;
   player.classList.remove('intro');
-  controls.hidden=start.hidden=sound.hidden=hint.hidden=true;
+  start.hidden=sound.hidden=screenButton.hidden=hint.hidden=true;
+  for(const node of player.querySelectorAll<HTMLElement>('#directions,#dash,#map,#route'))node.hidden=true;
   if(document.querySelector('script[data-advanced]')){window.dispatchEvent(new Event('ww-renderer-failed'));return}
   message('Live driving requires WebGPU. Check hardware acceleration and reload the page.');
   console.warn('Afterglow live rendering unavailable',error);
@@ -136,16 +115,15 @@ async function prepare(){
   message('Preparing the forest…');
   try{
     const {loadDrive}=await import('./live/drive');
-    const scene=await loadDrive(canvas,controller.signal,unavailable,()=>{
-      if(drive)update(drive.time);
-    },()=>{playing=false;sync();});
+    const scene=await loadDrive(canvas,controller.signal,unavailable,update,car);
     if(controller.signal.aborted)return;
     drive=scene;
+    panel=driverControls(car,scene.input,()=>void play(),()=>playing);
     const sun=query.get('sun');
     if(sun?.trim()&&Number.isFinite(Number(sun))){
       drive.light(Number(sun));
     }
-    drive.show(position,false,multiplier);
+    drive.show();
     player.dataset.mode='live';
     screenButton.hidden=!document.fullscreenEnabled;
     if(query.has('paused'))enter();
@@ -153,41 +131,16 @@ async function prepare(){
       player.classList.add('intro');
       start.hidden=false;
     }
-    message();update(position);sync();
+    message();sync();
     audio.preload();
   }catch(error){unavailable(error);}
 }
 
-function step(count:number){
-  pause();
-  seek(frameTime(frameAt(position)+count));
-}
 function togglePlayback(){
   if(playing||starting){pause();return;}
   void play();
 }
-timeline.max=String(lastFrame);
-timeline.addEventListener('pointerdown',()=>{resumeAfterDrag=playing;pause();});
-function endDrag(){
-  if(resumeAfterDrag)void play();
-  resumeAfterDrag=false;
-}
-window.addEventListener('pointerup',endDrag);
-window.addEventListener('pointercancel',endDrag);
-timeline.addEventListener('input',()=>seek(frameTime(timeline.valueAsNumber)));
 start.addEventListener('click',()=>void play());
-toggle.addEventListener('click',togglePlayback);
-button('previous').addEventListener('click',()=>step(-1));
-button('next').addEventListener('click',()=>step(1));
-rate.addEventListener('click',()=>{
-  const rates=[1,1.5,2,.5,.25];
-  multiplier=rates[(rates.indexOf(multiplier)+1)%rates.length]!;
-  drive?.speed(multiplier);
-  sync();
-  rate.textContent=multiplier+'×';
-  rate.setAttribute('aria-label','Playback speed '+rate.textContent);
-  reveal();
-});
 function recenter(){drive?.reset();}
 
 let drag:{id:number;x:number;y:number;travel:number;revealOnly:boolean}|undefined;
@@ -225,27 +178,36 @@ document.addEventListener('fullscreenchange',()=>{
   reveal();
 });
 document.addEventListener('keydown',event=>{
-  if(event.altKey||event.metaKey||event.ctrlKey||!drive)return;
+  if(event.altKey||event.metaKey||event.ctrlKey||!drive||guide?.open)return;
+  if(panel?.keydown(event)){event.preventDefault();return;}
   reveal();
-  const key=event.key.toLowerCase();
-  if(event.code==='Space'&&!(event.target instanceof HTMLButtonElement))togglePlayback();
-  else if(key===',')step(-1);
-  else if(key==='.')step(1);
+  const key=event.code.startsWith('Key')?event.code.slice(3).toLowerCase():event.key.toLowerCase();
+  if(key==='p'){
+    if(!event.repeat)togglePlayback();
+  }
   else if(key==='f')void fullscreen();
   else if(key==='m')toggleSound();
   else if(key==='r')recenter();
-  else if(['w','a','s','d'].includes(key)){
-    drive?.look(key==='a'?-.04:key==='d'?.04:0,key==='w'?.025:key==='s'?-.025:0);
-  }else if(!(event.target instanceof HTMLInputElement)&&['arrowleft','arrowright'].includes(key)){
-    seek(position+(key==='arrowright'?5:-5));
-  }else return;
+  else return;
   event.preventDefault();
 });
+const guide=document.querySelector<HTMLDialogElement>('#ww-guide');
+if(guide){
+  let resumeAfterGuide=false;
+  new MutationObserver(()=>{
+    if(guide.open){resumeAfterGuide=playing;pause();}
+    else if(resumeAfterGuide){resumeAfterGuide=false;void play();}
+  }).observe(guide,{attributes:true,attributeFilter:['open']});
+}
 document.addEventListener('visibilitychange',()=>{
-  if(document.hidden){resumeAfterDrag=false;pause();}
+  if(document.hidden)pause();
 });
 matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change',event=>{
   if(event.matches)pause();
+});
+// A pointer click on a mode button should not capture later keyboard actions.
+player.addEventListener('click',e=>{
+  if(e.detail&&e.target instanceof Element)e.target.closest('button')?.blur();
 });
 player.addEventListener('pointermove',reveal);
 player.addEventListener('focusin',reveal);

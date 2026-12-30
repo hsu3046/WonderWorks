@@ -87,7 +87,7 @@ body[data-ww-work] #ww-guide #ww-actions button[hidden],
 body[data-ww-work] #ww-guide .ww-scene:not(:has(> :not([data-ww-delegated],[hidden]))),
 body[data-ww-work=chroma] #ww-guide #reset,
 body[data-ww-work=crawler] #ww-guide .discovered,
-body[data-ww-work=afterglow] :is(#repeat,#rate),
+body[data-ww-work=afterglow] header.chrome,
 body[data-ww-work=origami] #about,
 body[data-ww-work=dearly] #desk-note,
 body[data-ww-work=kyoto] #stats {display:none!important}

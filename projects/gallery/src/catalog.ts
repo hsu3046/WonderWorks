@@ -33,11 +33,11 @@ const original:Project[]=[
  },
  ...novemberStudies,
  {
-  id:'afterglow', number:'28', title:'Before the Last Light Fades', subtitle:'Forty seconds before dusk.',
+  id:'afterglow', number:'28', title:'Before the Last Light Fades', subtitle:'A sunset drive around the lake.',
   year:'2026', color:'#ffc58e', image:'/media/previews/afterglow.jpg',
-  description:'Start a lakeside drive with a piano score and the sound of the road. Watch shadows stretch through the pines as the sun moves over the lake.',
+  description:'Follow the lake past a lighthouse, a red arch bridge and wooded bends. Steer at your own pace or let the car follow the road as the piano plays.',
   tech:['WebGPU','WGSL','Web Audio','Volumetric lighting'],
-  specs:[['Drive','40-second loop · WebGPU required'],['Controls','Click to start · Drag to look around · R to reset'],['Playback','Scrub · Space to pause · M to mute']],
+  specs:[['Drive','3.07 km circuit · WebGPU required'],['Controls','Space or ↑ to accelerate · ↓ to brake · ← → to steer'],['View','Drag to look around · G for map · R to reset · P to pause']],
   attribution:{label:'Inspired by',name:'Dominik Kundel (@dkundel)',url:'https://x.com/dkundel'},
   license:'Code: GNU GPL v3 · AIB Inc.',
   variants:[{id:'afterglow',name:'Before the Last Light Fades',image:'/media/previews/afterglow.jpg',movie:'/media/previews/afterglow.mp4',path:'/experiments/afterglow/index.html',preview:'/experiments/afterglow/index.html'}]

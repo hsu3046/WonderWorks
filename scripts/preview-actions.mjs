@@ -210,7 +210,7 @@ export async function direct(id,page,wait,now){
  }
  case 'afterglow':
    await page.waitForSelector('#start',{visible:true,timeout:60000});
-   await page.click('#start');await hide('header,nav,#sound,footer,#hint');break;
+   await press('c');await hide('header,nav,#dash,#hint,#ww-tools,#ww-signature');break;
  case 'koenji':
    await page.waitForSelector('#scene');await page.mouse.click(600,400);await hide('#chrome');break;
  case 'watershed':

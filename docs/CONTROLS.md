@@ -33,7 +33,7 @@
 - Koi Pond, Moonlit River, Mountain Fog, Snowbound Pursuit, When the Maples Burn, Silk Lanterns, The Listening Shelf, Cell Under Pressure, Chroma in Motion, Fruit Jelly, Dusk in a Bukchon Alley의 효과음은 코드로 만들고 처음에는 꺼져 있다. 날씨, 속도, 당기는 정도 같은 화면 상태에 따라 바뀌며, 일시정지하거나 탭을 숨기면 멈춘다. The Listening Shelf와 Fruit Jelly는 만질 때만 소리가 난다.
 - Silk and Spiders는 WASD로 이동하고 방향키로 시선을 회전한다. 오른쪽 버튼을 누르고 끌면 화면과 평행하게 이동한다. 빈 곳을 끌면 회전하고 휠로 거리를 바꾼다. Home으로 정면에 돌아온다. 실을 당기면 거미가 다가오고 세게 당기면 끊어진다. 첫 조작부터 날씨별 음악과 바람, 새, 풀벌레 소리가 들린다. 날씨를 바꾸면 새 곡이 준비된 뒤 2.4초 동안 두 곡이 교차한다. 폭풍에서는 화면 전체에 비가 내린다. 오른쪽 위 스피커 옆에 전체 화면 버튼이 있다. 스피커 버튼으로 전체 소리를 끄고 켠다.
 - Flying Squirrel, Seaside Skate, Zombie Ward에는 음악이 있다. 브라우저가 허용하는 첫 키나 클릭에서 소리가 켜지고, 소리 버튼을 누른 뒤에는 그 선택을 따른다.
-- Koi Pond와 Moonlit River, Mountain Fog는 두 열로 시점을 고른다. Moonlit River는 물이나 바위를 끌면 만지고, 그 밖의 곳을 끌면 둘러본다. Mountain Fog는 안개를 끌면 가르고, 산과 하늘을 끌면 둘러본다. 두 작품은 설정을 여는 동안에도 계속 흘러 바뀐 바람과 빛을 바로 볼 수 있다. Through the Seasons는 날짜·시간·카메라 이동이 자동이며, 사용자의 동작 줄이기 환경 설정을 존중한다. Afterglow의 빛은 재생 시간에 따라 달라진다.
+- Koi Pond와 Moonlit River, Mountain Fog는 두 열로 시점을 고른다. Moonlit River는 물이나 바위를 끌면 만지고, 그 밖의 곳을 끌면 둘러본다. Mountain Fog는 안개를 끌면 가르고, 산과 하늘을 끌면 둘러본다. 두 작품은 설정을 여는 동안에도 계속 흘러 바뀐 바람과 빛을 바로 볼 수 있다. Through the Seasons는 날짜·시간·카메라 이동이 자동이며, 사용자의 동작 줄이기 환경 설정을 존중한다. Afterglow는 Space로 가속하고 방향키로 조향과 제동을 한다. G는 지도, C는 자동 주행, P는 일시 정지다.
 
 ## 로딩과 사진
 

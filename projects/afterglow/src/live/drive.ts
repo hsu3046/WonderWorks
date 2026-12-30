@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
-import {duration} from '../time';
+import {advance, centreCar, neutral, type Vehicle} from './motor';
 import {createDrive} from './gpu';
-import {clamp,elevation,type View} from './route';
+import {clamp,type View} from './route';
 
 export async function loadDrive(canvas:HTMLCanvasElement, signal:AbortSignal, fail:(reason:unknown)=>void,
-  tick:()=>void, ended:()=>void) {
-  const gpu=await createDrive(canvas,signal,fail);
-  const view:View={time:0,yaw:0,pitch:0,sun:elevation};
-  let paused=true,active=false,request=0,last=0,scale=1,rate=1,repeat=true;
+  tick:()=>void,car:Vehicle) {
+  const gpu=await createDrive(canvas,signal,fail,car);
+  const input=neutral();
+  const view:View={time:0,yaw:0,pitch:0,sun:7.6};
+  let paused=true,active=false,request=0,last=0,scale=1;
   let deadline=0;
   let fixedSun:number|undefined;
   let reset=true,settle=0,measured=0,samples=0;
@@ -28,9 +29,9 @@ export async function loadDrive(canvas:HTMLCanvasElement, signal:AbortSignal, fa
     const ms=last===0?0:now-last;
     last=now;
     if(!paused){
-      const seconds=view.time+ms*.001*rate;
-      view.time=repeat?seconds%duration:Math.min(duration,seconds);
-      // Only adjust after a sustained load, not during first paint or a seek.
+      advance(car,input,Math.min(.12,ms*.001));
+      view.time=car.clock;
+      // Only adjust resolution after sustained load.
       if(ms>0&&ms<150&&!reset){
         measured+=ms;samples++;
         if(samples>=48){
@@ -41,7 +42,7 @@ export async function loadDrive(canvas:HTMLCanvasElement, signal:AbortSignal, fa
       }
     }
     try {
-      view.sun=fixedSun ?? elevation+4.1*Math.sin(2*Math.PI*view.time/duration);
+      view.sun=fixedSun ?? 7.6;
       gpu.draw(view,scale,reset);
     } catch(error) {
       fail(error);
@@ -49,7 +50,6 @@ export async function loadDrive(canvas:HTMLCanvasElement, signal:AbortSignal, fa
     }
     reset=false;
     tick();
-    if(!paused&&view.time>=duration){paused=true;ended();}
     // Converge the jitter sequence when the camera comes to rest, then sleep.
     if(!paused||--settle>0)schedule();
   }
@@ -66,28 +66,16 @@ export async function loadDrive(canvas:HTMLCanvasElement, signal:AbortSignal, fa
   },{signal});
   signal.addEventListener('abort',()=>{hide();observer.disconnect();},{once:true});
   return {
-    get time(){return view.time;},
-    get angle(){return view.sun;},
-    show(seconds:number,play:boolean,multiplier:number){
-      active=true;paused=!play;last=0;reset=true;
-      view.time=seconds;rate=multiplier;
-      invalidate();
-    },
-    hide,
-    play(){
-      if(view.time>=duration){view.time=0;reset=true;}
-      paused=false;last=0;schedule();
-    },
+    input,
+    show(){active=true;invalidate();},
+    play(){paused=false;last=0;schedule();},
     pause(){paused=true;invalidate();},
-    seek(seconds:number){view.time=clamp(seconds,0,duration);reset=true;last=0;invalidate();},
-    speed(value:number){rate=value;},
-    loop(value:boolean){repeat=value;},
     light(value:number){fixedSun=clamp(value,2,15);invalidate();},
     look(x:number,y:number){
       view.yaw=clamp(view.yaw+x,-.58,.58);
       view.pitch=clamp(view.pitch+y,-.105,.18);
       invalidate();
     },
-    reset(){view.yaw=view.pitch=0;fixedSun=undefined;reset=true;invalidate();},
+    reset(){centreCar(car);view.yaw=view.pitch=0;fixedSun=undefined;reset=true;invalidate();},
   };
 }
