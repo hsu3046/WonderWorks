@@ -4,7 +4,7 @@ import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {noiseGlsl, patch} from './glsl';
-import {fbm, noise} from './layout';
+import {fbm, noise} from './place';
 
 export type Place = {x?: number; y?: number; z?: number; rx?: number; ry?: number; rz?: number; s?: number | [number, number, number]};
 export function matrix({x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, s = 1}: Place) {

@@ -3,8 +3,8 @@ export default {
   "id": "small-hours",
   "title": "Small Hours",
   "state": "draft",
-  "subtitle": "A drive across the kitchen at night",
-  "description": "A wind-up tin car sets off across a kitchen counter while the house sleeps. Its tyres press ruts into spilled flour, wade through a coffee puddle that mirrors the moon, and climb a folded tea towel. Each sugar star on the way gives one bar of its tune back to the music box by the window.",
+  "subtitle": "A drive through a sleeping house",
+  "description": "A wind-up tin car sets off while the house sleeps. In the kitchen its tyres press ruts into spilled flour, wade through a coffee puddle that mirrors the moon, and climb a folded tea towel. In the living room the rug is a meadow that parts around it, and a sleeping cat lifts its tail to let it pass. Each sugar star gives one bar of the tune back to the music box, or lights one string of bulbs on the tree above a toy railway.",
   "year": "2026",
   "color": "#ffc65a",
   "tags": {
@@ -16,8 +16,9 @@ export default {
   "specs": [
     ["Drive", "WASD to drive · Space for full spring · C to let it drive itself"],
     ["View", "Drag or use arrow keys to look around · P saves a photo"],
-    ["Ground", "Ruts pressed into flour · Coffee waves computed as shallow water"],
-    ["Sound", "Clockwork, tyres and a twelve-bar waltz, all made in code"]
+    ["Rooms", "Kitchen and living room, from the first screen or the door button"],
+    ["Ground", "Ruts pressed into flour · Coffee waves computed as shallow water · A rug of single yarns that bend and stay bent"],
+    ["Sound", "Clockwork, tyres and a twelve-bar tune for each room, all made in code"]
   ],
   "attribution": "Three.js (MIT) · Driving and ground techniques adapted from inch-away © 2026 EKKOLearnAI (MIT) · Wood textures by Rob Tuytel and Dimitrios Savva, Poly Haven (CC0)",
   "license": "GNU GPL v3 · © 2026 AIB Inc. · https://www.aib.vote"

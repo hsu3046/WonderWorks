@@ -3,7 +3,7 @@
 import * as T from 'three';
 import {Kit, drawing, extrude, finish, lathe, matrix, tube} from './kit';
 import {AXLE, RADIUS, TRACK, type Ride} from './drive';
-import {clamp} from './layout';
+import {clamp} from './place';
 
 const TAU = Math.PI * 2;
 // Along the body: half its width, its belly and its back.

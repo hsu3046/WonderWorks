@@ -2,8 +2,8 @@
 // Everything loose that flies: puffs of flour, crumbs of it, coffee and glitter.
 import * as T from 'three';
 import {TRACK, type Ride} from './drive';
-import {coffee, clamp, flour} from './layout';
-import {lampAt} from './room';
+import {clamp} from './place';
+import type {Loose} from './stage';
 
 const PUFFS = 220, BITS = 240;
 interface Bit { life: number; p: T.Vector3; v: T.Vector3; size: number; kind: 'flour' | 'coffee' | 'gold' }
@@ -20,7 +20,7 @@ export class Spray {
   private readonly bits: Bit[] = Array.from({length: BITS}, () => ({life: 0, p: new T.Vector3(), v: new T.Vector3(), size: 0, kind: 'flour'}));
   private puff = 0; private bit = 0; private owed = 0; private owedBits = 0;
 
-  constructor(private readonly splash: (x: number, z: number, power: number) => void, private readonly stain: (x: number, z: number, r: number) => void) {
+  constructor(public loose: Loose) {
     const g = new T.InstancedBufferGeometry(), plane = new T.PlaneGeometry(2, 2);
     g.index = plane.index; g.setAttribute('position', plane.getAttribute('position'));
     g.setAttribute('center', new T.InstancedBufferAttribute(this.center, 4).setUsage(T.DynamicDrawUsage));
@@ -63,8 +63,11 @@ export class Spray {
   glitter(x: number, y: number, z: number, n = 18) {
     for (let i = 0; i < n; i++) { const a = Math.random() * 6.3, s = 6 + Math.random() * 14; this.throw('gold', x, y, z, Math.cos(a) * s, 10 + Math.random() * 18, Math.sin(a) * s, .035 + Math.random() * .055, .4 + Math.random() * .5); }
   }
+  /** Nothing follows the car into the next room. */
+  settle() { for (const d of this.drift) d.age = 9; for (const b of this.bits) b.life = 0; }
   update(r: Ride, dt: number) {
     const c = Math.cos(r.yaw), s = Math.sin(r.yaw), speed = Math.abs(r.speed), way = Math.sign(r.speed);
+    const {loose} = this;
     let soft = 0, wet = 0;
     for (const w of r.wheels) { if (w.matter === 'flour') soft += clamp(w.depth * 1.2, 0, 1) / 4; if (w.matter === 'coffee') wet += w.depth / 4; }
     // Out of the wheels: more with speed, sliding and in bends.
@@ -89,7 +92,7 @@ export class Spray {
           (liquid ? (.045 + .12 * Math.random() ** 2.4) : .03 + .06 * Math.random() ** 2), 1.6);
       }
     }
-    for (const e of r.events) if (e.kind === 'land') for (let i = 0; i < 16; i++) { const a = Math.random() * 6.3; if (flour(e.x, e.z) > .1) this.blow(e.x + Math.cos(a) * TRACK, r.y + .2, e.z + Math.sin(a) * TRACK, Math.cos(a) * 9, 2, Math.sin(a) * 9, .9, .2 * e.power, 1.4); }
+    for (const e of r.events) if (e.kind === 'land') for (let i = 0; i < 16; i++) { const a = Math.random() * 6.3; if (loose.dust(e.x, e.z) > .1) this.blow(e.x + Math.cos(a) * TRACK, r.y + .2, e.z + Math.sin(a) * TRACK, Math.cos(a) * 9, 2, Math.sin(a) * 9, .9, .2 * e.power, 1.4); }
 
     let n = 0;
     const {center, look} = this;
@@ -100,10 +103,9 @@ export class Spray {
       const t = d.age / d.life;
       d.v.multiplyScalar(Math.exp(-dt * 2.6)); d.v.y -= dt * .9;
       center[k] += d.v.x * dt; center[k + 1] = Math.max(.1, center[k + 1]! + d.v.y * dt); center[k + 2] += d.v.z * dt;
-      const x = center[k]! - lampAt.x, z = center[k + 2]! - lampAt.z, far = Math.hypot(x, lampAt.y, z);
       look[k] = d.size * (.7 + 2.6 * Math.sqrt(t));
       look[k + 1] = d.power * Math.min(1, t * 9) * (1 - t) ** 1.5;
-      look[k + 2] = .10 + .95 * (lampAt.y / far) ** 2.4;
+      look[k + 2] = .10 + .95 * loose.light(center[k]!, center[k + 2]!) ** 2.4;
       look[k + 3] = d.age;
       n = i + 1;
     }
@@ -116,10 +118,10 @@ export class Spray {
       b.v.y -= (b.kind === 'gold' ? 34 : 150) * dt;
       if (b.kind === 'gold') b.v.multiplyScalar(Math.exp(-dt * 1.6));
       b.p.addScaledVector(b.v, dt);
-      const floor = b.kind === 'coffee' && coffee(b.p.x, b.p.z) > .2 ? .33 : flour(b.p.x, b.p.z);
+      const floor = b.kind === 'coffee' && loose.pool(b.p.x, b.p.z) > .2 ? .33 : loose.dust(b.p.x, b.p.z);
       if (b.p.y < floor + b.size * .4 && b.v.y < 0) {
         if (b.kind === 'coffee') {
-          if (floor > .3 && coffee(b.p.x, b.p.z) > .2) this.splash(b.p.x, b.p.z, 1.6 * b.size / .1); else this.stain(b.p.x, b.p.z, b.size * 3.2);
+          if (floor > .3 && loose.pool(b.p.x, b.p.z) > .2) loose.splash(b.p.x, b.p.z, 1.6 * b.size / .1); else loose.stain(b.p.x, b.p.z, b.size * 3.2);
           b.life = 0;
         } else if (b.kind === 'flour') b.life = 0;
         else { b.p.y = floor + b.size * .4; b.v.y *= -.35; b.v.x *= .6; b.v.z *= .6; }

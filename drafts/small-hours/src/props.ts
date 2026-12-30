@@ -2,7 +2,7 @@
 // What somebody left out on the counter late in the evening. Places come from layout.ts.
 import * as T from 'three';
 import {Kit, box, cookie, drawing, extrude, finish, lathe, matrix, tube, warp, type Place} from './kit';
-import {board, clamp, cubes, cuts, dice, dough, doughEdge, fbm, gate, house, music, noise, pin, ramp, spoon, starEdge, stars, towel, towelFold} from './layout';
+import {board, clamp, cubes, cuts, dice, dough, doughEdge, fbm, gate, house, music, noise, pin, ramp, spoon, starEdge, stars, towel, towelFold, type Point} from './layout';
 import {contact, contactGlsl, noiseGlsl, patch} from './glsl';
 import walnutUrl from './assets/walnut.webp';
 
@@ -136,7 +136,7 @@ export function buildProps(loader: T.TextureLoader): Props {
   const musicBox = buildMusicBox(kit, group, wood, tin, loader);
   group.add(cloth());
   kit.build(group);
-  const candies = buildStars(group);
+  const candies = buildStars(group, stars);
   return {group, stars: candies, box: musicBox, clear: [jarGlass]};
 }
 
@@ -445,7 +445,6 @@ function cloth() {
   return mesh;
 }
 
-/** Star candies of boiled sugar, lit from within. */
 /** Lumps that rolled down from the heap. */
 export function lumps(top: (x: number, z: number) => number, random: () => number) {
   const count = 380, g = warp(new T.IcosahedronGeometry(1, 2), .22, 1.3), m = new T.Matrix4(), color = new T.Color();
@@ -462,14 +461,15 @@ export function lumps(top: (x: number, z: number) => number, random: () => numbe
   return mesh;
 }
 
-function buildStars(group: T.Group) {
+/** Star candies of boiled sugar, lit from within. */
+export function buildStars(group: T.Object3D, places: readonly Point[], height: (x: number, z: number) => number = () => 0) {
   const g = starShape(1.05, .72, .28).center();
   const m = new T.MeshPhysicalMaterial({color: 0xffc65a, emissive: 0xff9a26, emissiveIntensity: 1.7, roughness: .16, clearcoat: 1, clearcoatRoughness: .1});
-  return stars.map(([x, z]) => {
+  return places.map(([x, z]) => {
     const star = new T.Group(), mesh = new T.Mesh(g, m);
     mesh.castShadow = true;
     star.add(mesh);
-    star.position.set(x, 0, z);
+    star.position.set(x, height(x, z), z);
     group.add(star);
     return star;
   });

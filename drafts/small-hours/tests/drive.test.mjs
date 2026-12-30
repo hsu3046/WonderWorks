@@ -2,8 +2,9 @@
 // node --test tests/drive.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {departure, step, guide} from '../src/drive.ts';
-import {HALF_X, HALF_Z, dice, flour, coffee, cloth, solids, outline, stars, start, ground} from '../src/layout.ts';
+import {departure, step} from '../src/drive.ts';
+import {dice, flour, coffee, cloth, outline, kitchen, ground} from '../src/layout.ts';
+import {living, pile, laneAt, deep, wedge} from '../src/living.ts';
 
 const DT = 1 / 120;
 const run = (ride, seconds, input) => {
@@ -15,9 +16,10 @@ const run = (ride, seconds, input) => {
   return log;
 };
 const idle = {gas: false, back: false, turn: 0, boost: false};
+const rooms = [[kitchen, 40, 8], [living, 74, 8]];
 
-test('by itself the car finds all twelve stars and reaches the music box', () => {
-  const ride = departure();
+for (const [place] of rooms) test('by itself the car finds all twelve stars and reaches its goal: ' + place.name, () => {
+  const ride = departure(place);
   ride.auto = true;
   let time = 0, stuck = 0, longest = 0;
   while (!ride.arrived && time < 150) {
@@ -28,19 +30,19 @@ test('by itself the car finds all twelve stars and reaches the music box', () =>
     time += DT;
   }
   const missing = ride.found.map((f, i) => f ? '' : i + 1).filter(Boolean);
-  console.log('auto drive', time.toFixed(1), 's, missing', missing, 'longest stop', longest.toFixed(2), 'end', ride.x.toFixed(1), ride.z.toFixed(1), 'mark', ride.mark);
+  console.log(place.name, 'auto drive', time.toFixed(1), 's, missing', missing, 'longest stop', longest.toFixed(2), 'end', ride.x.toFixed(1), ride.z.toFixed(1), 'mark', ride.mark);
   assert.ok(ride.arrived);
   assert.deepEqual(missing, []);
   assert.ok(longest < .5);
 });
 
-test('holding the pedal never strands the car, wherever it starts and points', () => {
+for (const [place, wide, high] of rooms) test('holding the pedal never strands the car, wherever it starts and points: ' + place.name, () => {
   const random = dice(7);
   let worst = 0, tries = 0;
   for (let n = 0; n < 160; n++) {
-    const ride = departure();
-    do { ride.x = (random() * 2 - 1) * 140; ride.z = (random() * 2 - 1) * 40; }
-    while (solids.some(s => outline(s, ride.x, ride.z, {}).d < 3.4));
+    const ride = departure(place);
+    do { ride.x = (random() * 2 - 1) * 140; ride.z = (random() * 2 - 1) * wide; }
+    while (place.solids.some(s => outline(s, ride.x, ride.z, {}).d < 3.4));
     ride.yaw = random() * 7;
     const turn = [0, 0, 1, -1][n % 4];
     let still = 0;
@@ -51,17 +53,17 @@ test('holding the pedal never strands the car, wherever it starts and points', (
       if (i < 60) continue;
       still = Math.hypot(ride.x - x, ride.z - z) < .012 ? still + DT : 0;
       worst = Math.max(worst, still);
-      assert.ok(Math.abs(ride.x) < HALF_X && Math.abs(ride.z) < HALF_Z, 'on the counter');
-      assert.ok(Number.isFinite(ride.y) && ride.y >= 0 && ride.y < 8);
+      assert.ok(Math.abs(ride.x) < place.halfX && Math.abs(ride.z) < place.halfZ, 'in the room');
+      assert.ok(Number.isFinite(ride.y) && ride.y >= 0 && ride.y < high);
     }
     tries++;
   }
-  console.log('longest standstill in', tries, 'blind drives:', worst.toFixed(2), 's');
+  console.log(place.name, 'longest standstill in', tries, 'blind drives:', worst.toFixed(2), 's');
   assert.ok(worst < 1.2);
 });
 
-test('it stops, reverses and straightens its wheels', () => {
-  const ride = departure();
+for (const [place] of rooms) test('it stops, reverses and straightens its wheels: ' + place.name, () => {
+  const ride = departure(place);
   run(ride, 2, {...idle, gas: true, turn: 1});
   assert.ok(ride.speed > 15 && ride.steer > .5);
   run(ride, 3, idle);
@@ -86,11 +88,40 @@ test('the board is climbed by its ramp and left with a hop', () => {
   assert.ok(landed);
 });
 
-test('stars and the start stand clear of everything', () => {
-  for (const [x, z] of [...stars, [start.x, start.z]]) for (const s of solids) {
-    if (s.kind === 'ramp' || s.matter === 'board') continue;
+for (const boost of [false, true]) test('the wedge on the rug throws the car over the meadow' + (boost ? ', and further with the spring let go' : ''), () => {
+  const ride = departure(living);
+  Object.assign(ride, {x: 0, z: wedge.z, yaw: 0});
+  let top = 0, from = 0, far = 0, aside = 0, landed = false;
+  for (let i = 0; i < 4 * 120 && ride.x < 60; i++) {
+    const flew = ride.airborne;
+    step(ride, {...idle, gas: true, boost: boost && i === 60}, DT);
+    top = Math.max(top, ride.y); aside = Math.max(aside, Math.abs(ride.z - wedge.z));
+    if (ride.airborne && !flew) from = ride.x;
+    if (ride.airborne) far = Math.max(far, ride.x - from);
+    landed ||= ride.events.some(e => e.kind === 'land');
+    ride.events.length = 0;
+  }
+  console.log('hop', boost ? 'with spring' : 'plain', 'top', top.toFixed(2), 'length', far.toFixed(1));
+  // At full speed the ramp once counted as a wall and pushed the car aside.
+  assert.ok(aside < .1, 'pushed aside by ' + aside);
+  assert.ok(top > 2, 'top ' + top); assert.ok(far > (boost ? 3 : 1.5), 'flew ' + far); assert.ok(landed);
+});
+
+for (const [{name, stars, start, goal, solids}] of rooms) test('stars, start and goal stand clear of everything: ' + name, () => {
+  for (const [x, z] of [...stars, [start.x, start.z], [goal.x, goal.z]]) for (const s of solids) {
+    if (s.kind === 'ramp' || s.matter === 'board' || s.top < .6) continue;
     assert.ok(outline(s, x, z, {}).d > 2, `${x},${z} beside ${s.matter} ${s.x},${s.z}`);
   }
+});
+
+test('the meadow is shorn where the road runs and slows the car where it is deep', () => {
+  const heights = living.road.filter(([x, z]) => Math.abs(x + 2) < 80 && Math.abs(z - 6) < 50).map(([x, z]) => pile(x, z)).sort((a, b) => a - b);
+  assert.ok(heights[Math.floor(heights.length / 2)] < .8, 'median pile on the road ' + heights[Math.floor(heights.length / 2)]);
+  assert.equal(laneAt(-90, -40), 0);
+  assert.equal(pile(-130, 0), 0);
+  assert.ok(deep(-60, -35) > .5);
+  const speed = (x, z) => { const ride = departure(living); Object.assign(ride, {x, z, yaw: 0}); run(ride, 1.6, {...idle, gas: true}); return ride.speed; };
+  assert.ok(speed(-128, 9) > speed(-70, -36) + 1);
 });
 
 test('the surfaces lie where the picture shows them', () => {
@@ -102,4 +133,3 @@ test('the surfaces lie where the picture shows them', () => {
   assert.equal(ground(95, -26, 5, {}).matter, 'board');
   assert.equal(ground(95, -26, .5, {}).y, 0);
 });
-void guide;

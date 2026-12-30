@@ -1,20 +1,18 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 import * as T from 'three';
 import {warm} from '../runtime/quality';
-import {bakeSurface, buildCounter} from './counter';
 import {departure, step, type Input, type Ride} from './drive';
-import {clamp, dice, flour, goal, mix, music as box, route, smooth, spill, stars as places, trace} from './layout';
+import {clamp, mix, smooth} from './place';
 import {contact} from './glsl';
-import {Tracks} from './tracks';
-import {Pool} from './pool';
 import {Car} from './car';
-import {buildProps, lumps} from './props';
-import {buildRoom, lampAt, surroundings} from './room';
+import {buildKitchen} from './kitchen';
+import {buildLiving} from './lounge';
 import {Lens} from './lens';
 import {Spray} from './spray';
+import {polish, type Stage} from './stage';
 import {View} from './view';
-import {BEAT, LENGTH, listen, music, playBar, pluck, type Heard} from './sound';
-import {preferred, words, type Language} from './words';
+import {carol, chime, lengthOf, listen, music, playBar, pluck, type Heard} from './sound';
+import {preferred, rooms, words, type Language, type RoomName} from './words';
 import './style.css';
 
 const DT = 1 / 120;
@@ -23,22 +21,32 @@ const main = $('main'), canvas = $<HTMLCanvasElement>('#scene'), startButton = $
 const touch = matchMedia('(hover: none) and (pointer: coarse)').matches, phone = touch && Math.min(innerWidth, innerHeight) < 620;
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 type State = 'loading' | 'ready' | 'drive';
+const builders: Record<RoomName, (renderer: T.WebGLRenderer, loader: T.TextureLoader, phone: boolean) => Stage> = {kitchen: buildKitchen, living: buildLiving};
+const asked = new URLSearchParams(location.search).get('room');
+let place: RoomName = rooms.find(name => name === asked) ?? 'kitchen';
 
 let language: Language = preferred();
-const say = () => words[language];
+const say = () => words[language], here = () => say().rooms[place];
 function translate() {
-  const w = say(), html = document.documentElement;
+  const w = say(), h = here(), html = document.documentElement;
   html.lang = language; document.title = `${w.title} · Wonderworks`;
-  $('#name').textContent = w.name; $('h1').textContent = w.title; $('#line').textContent = w.line; $('#touch-line').textContent = w.touch;
-  $('#start span').textContent = main.dataset.state === 'loading' ? w.loading : w.start;
+  $('#name').textContent = h.name; $('h1').textContent = w.title; $('#line').textContent = h.line; $('#touch-line').textContent = w.touch;
+  $('#start span').textContent = main.dataset.state === 'loading' ? h.loading : w.start;
   $('#keys').replaceChildren(...w.keys.map(([key, what]) => { const row = document.createElement('div'), a = document.createElement('dt'), b = document.createElement('dd'); a.textContent = key; b.textContent = what; row.append(a, b); return row; }));
   const label = (q: string, text: string) => { const e = $(q); e.setAttribute('aria-label', text); e.title = text; };
-  label('#photo', w.photo); label('#help', w.help); label('#language', w.language); label('#gas', w.gas); label('#back', w.back); label('#spring', w.boost); label('#stick', w.steer);
-  canvas.setAttribute('aria-label', `${w.title}. ${w.guide}. ${w.keys.map(k => k.join(' ')).join(', ')}`);
+  label('#photo', w.photo); label('#door', w.choose); label('#help', w.help); label('#language', w.language); label('#gas', w.gas); label('#back', w.back); label('#spring', w.boost); label('#stick', w.steer);
+  canvas.setAttribute('aria-label', `${w.title}. ${h.guide}. ${w.keys.map(k => k.join(' ')).join(', ')}`);
   $('#language').textContent = {ko: 'EN', en: '日本', ja: '한국'}[language];
-  $('#stay').textContent = w.view; $('#again').textContent = w.again; $('#paused').textContent = w.resume;
+  $('#stay').textContent = w.view; $('#again').textContent = w.again; $('#resume').textContent = w.resume; $('#next').textContent = w.rooms[following()].go; $('#hall').textContent = h.loading;
+  document.querySelectorAll('.rooms').forEach(e => {
+    e.setAttribute('aria-label', w.choose);
+    e.querySelectorAll('button').forEach(b => { const name = b.dataset.room as RoomName; b.textContent = w.rooms[name].room; b.setAttribute('aria-pressed', String(name === place)); });
+  });
+  if (!$('#end').hidden) verdict();
   labels();
 }
+/** The room after this one. From the last one leads a way back to the first. */
+const following = () => rooms[(rooms.indexOf(place) + 1) % rooms.length]!;
 function labels() {
   const w = say(), on = ride.auto;
   $('#auto span').textContent = on ? w.manual : w.auto;
@@ -54,48 +62,48 @@ function message(text: string, seconds = 3.2) {
 
 // The scene ------------------------------------------------------------------------------
 let ride: Ride = departure(), past = {x: ride.x, y: ride.y, z: ride.z, yaw: ride.yaw};
-$('#stars').replaceChildren(...places.map(() => document.createElement('li')));
+$('#stars').replaceChildren(...ride.found.map(() => document.createElement('li')));
 
+const manager = new T.LoadingManager(), loader = new T.TextureLoader(manager), stages = new Map<RoomName, Stage>();
 function build() {
   const renderer = new T.WebGLRenderer({canvas, antialias: false, powerPreference: 'high-performance', stencil: false});
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = T.PCFShadowMap;
   renderer.toneMapping = T.NoToneMapping;
-  const manager = new T.LoadingManager(), loader = new T.TextureLoader(manager);
-  const loaded = new Promise<void>((done, fail) => { manager.onLoad = done; manager.onError = url => fail(new Error('Could not load ' + url)); });
-  const scene = new T.Scene(), view = new View(), lens = new Lens(renderer, phone);
-  scene.background = new T.Color(0x070504);
-  scene.environment = surroundings(renderer);
-  scene.environmentIntensity = .50;
-  const surface = bakeSurface();
-  const tracks = new Tracks(renderer, Math.min(renderer.capabilities.maxTextureSize, phone ? 2048 : 4096));
-  const room = buildRoom(phone ? 1536 : 3072), props = buildProps(loader), car = new Car();
-  const counter = buildCounter(surface, tracks.target.texture, loader, phone ? .32 : .19);
-  const pool = new Pool(renderer, surface, tracks.target.texture, phone ? .34 : .5);
-  const spray = new Spray((x, z, power) => pool.ring(x, z, power), (x, z, r) => tracks.spot(x, z, r));
-  const env = scene.environment;
-  for (const o of [room.group, props.group, car.group]) o.traverse(part => {
-    if (!(part instanceof T.Mesh)) return;
-    const m = part.material as T.MeshStandardMaterial;
-    // Metal shows nothing but its surroundings, so it needs them brighter than the rest.
-    if (m.isMeshStandardMaterial && m.metalness > .7) { m.envMap = env; m.envMapIntensity = 1.55; }
-  });
-  scene.add(lumps(flour, dice(23)), room.group, props.group, counter, pool.mesh, car.group, car.scarf.mesh, spray.group);
+  const stage = raise(renderer, place);
+  const car = new Car(), spray = new Spray(stage.loose), view = new View(stage), lens = new Lens(renderer, phone);
+  return {renderer, stage, view, lens, car, spray};
+}
+/** Build a room the first time it is entered, and keep it. */
+function raise(renderer: T.WebGLRenderer, name: RoomName) {
+  let stage = stages.get(name);
+  if (!stage) stages.set(name, stage = builders[name](renderer, loader, phone));
+  return stage;
+}
+const settledDown = async () => { while (true) { const total = pending; if (!total) return; await new Promise(done => setTimeout(done, 20)); } };
+let pending = 0, broken: Error | undefined;
+manager.onStart = manager.onProgress = (_url, done, all) => { pending = all - done; };
+manager.onLoad = () => { pending = 0; };
+manager.onError = url => { broken = new Error('Could not load ' + url); };
 
-  // The lamp lights the whole counter, but its shadows are only drawn sharply where one looks.
-  const shadow = room.lamp.shadow, aim = new T.Object3D(), base = Object.getPrototypeOf(Object.getPrototypeOf(shadow)) as T.LightShadow;
-  shadow.updateMatrices = light => {
-    aim.updateMatrixWorld();
-    const eye = shadow.camera as T.PerspectiveCamera, distance = lampAt.distanceTo(aim.position);
-    eye.fov = 2 * Math.atan(50 / distance) * 180 / Math.PI; eye.aspect = 1; eye.near = Math.max(8, distance - 95); eye.far = distance + 120;
-    eye.updateProjectionMatrix();
-    base.updateMatrices.call(shadow, Object.assign(Object.create(light) as T.SpotLight, {target: aim}));
-  };
-  return {renderer, scene, view, lens, tracks, room, props, car, pool, spray, aim, loaded, counter};
+/** Bring the car, the camera and everything loose into a room, and draw it once out of sight. */
+async function furnish(name: RoomName) {
+  const {renderer, car, spray, view, lens} = world, stage = raise(renderer, name);
+  await settledDown();
+  if (broken) throw broken;
+  place = name; world.stage = view.stage = stage; spray.loose = stage.loose; spray.settle();
+  polish(car.group, stage.scene.environment!);
+  stage.scene.add(car.group, car.scarf.mesh, spray.group);
+  reset();
+  view.update(ride, 0, false, main.clientWidth / main.clientHeight, calm, home, false);
+  car.pose(ride, 0, 0, 1); spray.update(ride, 0); stage.move(ride, time, 0, -1);
+  stage.paint();
+  await warm(renderer, stage.scene, view.camera, lens.scene);
+  stage.rehearse();
 }
 
 let world: ReturnType<typeof build>;
-let state: State = 'loading', time = 0, share = 1, home = 1, tuneAt = -1, lid = 0, played = 0, paused = false, ended = false;
+let state: State = 'loading', time = 0, share = 1, home = 1, tuneAt = -1, played = 0, paused = false, ended = false, crossing = false;
 const size = new T.Vector2();
 function resize() {
   const {renderer, lens} = world, w = main.clientWidth, h = main.clientHeight;
@@ -126,29 +134,45 @@ function hands(dt: number) {
 function toggleAuto() {
   if (state !== 'drive') return;
   if (ride.auto) { takeOver(); return; }
+  const {goal, road} = ride.place;
   if (Math.hypot(ride.x - goal.x, ride.z - goal.z) < 12 || ride.arrived) restart(false);
   ride.auto = true;
   // Join the road where it is nearest.
-  const line = trace(route); let best = Infinity;
-  line.forEach(([x, z], i) => { const d = (x - ride.x) ** 2 + (z - ride.z) ** 2; if (d < best) { best = d; ride.mark = i; } });
+  let best = Infinity;
+  road.forEach(([x, z], i) => { const d = (x - ride.x) ** 2 + (z - ride.z) ** 2; if (d < best) { best = d; ride.mark = i; } });
   labels(); message(touch ? say().liftTouch : say().lift, 3.4);
 }
-function restart(tell = true) {
-  ride = departure(); past = {x: ride.x, y: ride.y, z: ride.z, yaw: ride.yaw};
-  world.tracks.wipe(); world.view.reset(); tuneAt = -1; ended = false; $('#end').hidden = true;
+function reset() {
+  ride = departure(world.stage.place); past = {x: ride.x, y: ride.y, z: ride.z, yaw: ride.yaw};
+  world.stage.wipe(); world.view.reset(); tuneAt = -1; ended = false; $('#end').hidden = true;
   document.querySelectorAll('#stars li').forEach(e => e.classList.remove('got'));
-  for (const s of world.props.stars) s.visible = true;
-  labels(); if (tell) message(say().guide, 4);
+  for (const s of world.stage.stars) s.visible = true;
+}
+function restart(tell = true) { reset(); labels(); if (tell) message(here().guide, 4); }
+/** Go through a door: dark first, then the other room. */
+async function enter(name: RoomName) {
+  if (crossing || state === 'loading') return;
+  setPaused(false);
+  if (name === place) { if (state === 'drive') restart(); return; }
+  crossing = true;
+  const before = state, veil = $('#hall');
+  veil.textContent = say().rooms[name].loading; veil.classList.add('on');
+  startButton.disabled = true;
+  await new Promise(done => setTimeout(done, calm ? 60 : 480));
+  try { await furnish(name); } catch (error) { fail(error); return; }
+  state = before; startButton.disabled = false; crossing = false; fadeIn = 0; owed = 0; last = performance.now();
+  translate(); veil.classList.remove('on');
+  if (state === 'drive') { message(here().guide, 5); canvas.focus({preventScroll: true}); }
 }
 let sound: ReturnType<typeof listen>;
 function begin() {
-  if (state !== 'ready') return;
+  if (state !== 'ready' || crossing) return;
   state = 'drive'; main.dataset.state = state; canvas.focus({preventScroll: true});
   sound.unlock();
   ride.events.push({kind: 'boost', power: .6, x: ride.x, z: ride.z});
-  message(say().guide, 5);
+  message(here().guide, 5);
 }
-function setPaused(value: boolean) { if (state !== 'drive') return; paused = value; $('#paused').hidden = !value; if (value) keys.clear(); }
+function setPaused(value: boolean) { if (state !== 'drive' || crossing) return; paused = value; $('#paused').hidden = !value; if (value) { keys.clear(); $('#resume').focus({preventScroll: true}); } else canvas.focus({preventScroll: true}); }
 function photo() {
   if (state !== 'drive') return;
   picture(0);
@@ -165,7 +189,7 @@ function listenToHands() {
     if (e.code.startsWith('Arrow') || e.code === 'Space' && !button) e.preventDefault();
     if (state === 'ready') { if ((e.code === 'Enter' || e.code === 'Space') && !button) begin(); return; }
     if (state !== 'drive') return;
-    if (paused && (e.code === 'Escape' || e.code === 'Enter' || e.code === 'Space')) { setPaused(false); return; }
+    if (paused) { if (e.code === 'Escape' || !button && (e.code === 'Enter' || e.code === 'Space')) setPaused(false); return; }
     if (driving.has(e.code)) { takeOver(); if (button) (e.target as HTMLElement).blur(); if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) boostWanted = true; } }
     keys.add(e.code);
     if (e.repeat) return;
@@ -198,23 +222,23 @@ function listenToHands() {
   $('#help').addEventListener('click', () => message(touch ? say().touch : say().keys.map(k => k.join(' ')).join('  ·  '), 6));
   $('#language').addEventListener('click', () => { language = ({ko: 'en', en: 'ja', ja: 'ko'} as const)[language]; try { localStorage.setItem('ww-language', language); } catch { /* Only this visit, then. */ } translate(); });
   $('#again').addEventListener('click', () => restart()); $('#stay').addEventListener('click', () => { $('#end').hidden = true; });
-  $('#paused').addEventListener('click', () => setPaused(false));
+  $('#resume').addEventListener('click', () => setPaused(false)); $('#door').addEventListener('click', () => setPaused(true));
+  $('#paused').addEventListener('click', e => { if (e.target === e.currentTarget) setPaused(false); });
+  $('#next').addEventListener('click', () => void enter(following()));
+  document.querySelectorAll<HTMLButtonElement>('.rooms button').forEach(b => b.addEventListener('click', () => void enter(b.dataset.room as RoomName)));
   addEventListener('resize', resize);
 }
 
 // Every frame ------------------------------------------------------------------------------
-const shown: Ride = {...ride}, heard: Heard = {speed: 0, boost: 0, air: false, steer: 0, pan: 0, wood: 1, flour: 0, coffee: 0, cloth: 0, board: 0, distance: 0, events: [], tune: 0};
+const shown: Ride = {...ride}, heard: Heard = {speed: 0, boost: 0, air: false, steer: 0, pan: 0, wood: 1, flour: 0, coffee: 0, cloth: 0, board: 0, pile: 0, tall: 0, distance: 0, events: [], tune: carol, fire: 0, fireSide: 0, cat: 0, catSide: 0, train: 0, trainSide: 0};
 let owed = 0;
 function picture(dt: number) {
-  const {scene, view, lens, pool, props, tracks, spray, aim} = world;
-  tracks.paint();
-  const sight = view.camera.getWorldDirection(forward);
-  aim.position.set(ride.x + sight.x * 26, 0, clamp(ride.z + sight.z * 26, -42, 42));
-  pool.reflect(scene, view.camera, [world.counter, spray.group, props.clear[0]!], size);
+  const {stage, view, lens, spray} = world;
+  stage.paint();
+  stage.draw(ride, {camera: view.camera, sight: view.camera.getWorldDirection(forward), size, hidden: [spray.group]});
   // Pull focus gently, as a hand would.
   focus += (view.focus - focus) * (dt ? 1 - Math.exp(-dt * 7) : 1);
-  const near = smooth(0, 1, clamp(1 - (ride.x + 145) / 90, 0, 1));
-  lens.render(scene, view.camera, focus, .030 * mix(1, 1.25, home), time, fadeIn, mix(1.0, 1.55, near) * mix(1, 1.12, smooth(70, 140, ride.x)));
+  lens.render(stage.scene, view.camera, focus, .030 * view.iris * mix(1, 1.25, home), time, fadeIn, stage.exposure(ride));
 }
 const forward = new T.Vector3();
 let focus = 14, fadeIn = 0;
@@ -222,7 +246,7 @@ let focus = 14, fadeIn = 0;
 function frame(now: number) {
   requestAnimationFrame(frame);
   const raw = Math.min(.1, (now - last) / 1000); last = now;
-  if (paused || document.hidden) { sound.update(false, () => heard); return; }
+  if (paused || crossing || document.hidden) { sound.update(false, () => heard); return; }
   adapt(raw);
   const dt = Math.min(raw, .05);
   advance(dt);
@@ -231,7 +255,7 @@ function frame(now: number) {
 let last = performance.now();
 /** Move everything on by `dt` seconds. Tests call it too. */
 function advance(dt: number) {
-  const {view, tracks, room, props, car, pool, spray} = world;
+  const {view, stage, car, spray} = world;
   time += dt;
   fadeIn = Math.min(1, fadeIn + dt * 1.1);
   const held = hands(dt);
@@ -240,54 +264,64 @@ function advance(dt: number) {
   while (owed >= DT) {
     past.x = ride.x; past.y = ride.y; past.z = ride.z; past.yaw = ride.yaw;
     step(ride, input, DT); input.boost = false; owed -= DT;
-    tracks.follow(ride);
+    stage.follow(ride);
   }
   const k = owed / DT;
   Object.assign(shown, ride, {x: mix(past.x, ride.x, k), y: mix(past.y, ride.y, k), z: mix(past.z, ride.z, k), yaw: mix(past.yaw, ride.yaw, k)});
   home += ((state === 'drive' ? 0 : 1) - home) * (1 - Math.exp(-dt * 2.4)); if (home < .002) home = 0;
-  const far = Math.hypot(shown.x - lampAt.x, lampAt.y, shown.z - lampAt.z), dark = clamp(1.25 - 1.25 * (lampAt.y / far) ** 2.1, .10, 1);
-  car.pose(shown, time, dt, dark);
+  car.pose(shown, time, dt, stage.dark(shown.x, shown.z));
   contact.car.value = [shown.x, shown.z, Math.cos(shown.yaw), Math.sin(shown.yaw)]; contact.carY.value = shown.y;
   spray.update(shown, dt);
-  pool.flow(shown, dt);
-  room.snow(time);
+  stage.move(shown, time, dt, tuneAt);
   for (const e of ride.events) answer(e);
-  props.stars.forEach((s, i) => { if (!s.visible) return; s.children[0]!.position.y = 2.25 + .22 * Math.sin(time * 1.7 + i); s.children[0]!.rotation.y = time * 1.1 + i; });
-  // The music box wakes when the car comes home.
-  lid += ((tuneAt >= 0 ? 1 : .30) - lid) * (1 - Math.exp(-dt * 1.6));
-  props.box.lid.rotation.z = -lid * 1.72; props.box.glow.intensity = 7 + 70 * (tuneAt >= 0 ? Math.min(1, tuneAt * .8) : 0);
-  if (tuneAt >= 0) { tuneAt += dt; tune(); if (tuneAt < LENGTH + 1) { props.box.drum.rotation.z -= dt * 6.283 / LENGTH; props.box.dancer.rotation.y += dt * 1.5; } }
-  view.update(shown, dt, held, main.clientWidth / main.clientHeight, calm, smooth(0, 1, home), tuneAt >= 0 ? box : undefined);
+  stage.stars.forEach((s, i) => { if (!s.visible) return; s.children[0]!.position.y = 2.25 + .22 * Math.sin(time * 1.7 + i); s.children[0]!.rotation.y = time * 1.1 + i; });
+  if (tuneAt >= 0) { tuneAt += dt; tune(); }
+  view.update(shown, dt, held, main.clientWidth / main.clientHeight, calm, smooth(0, 1, home), tuneAt >= 0);
   listenIn();
 }
 function tune() {
-  if (played >= 12) { if (!ended && tuneAt > LENGTH + .8) finish(); return; }
-  const bar = Math.floor(tuneAt / (BEAT * 3));
-  while (played <= bar && played < 12) {
-    if (music.mixer) { if (ride.found[played]) playBar(music.mixer, played, 1.3); else for (let i = 0; i < 3; i++) pluck(music.mixer, -36, .05, i * BEAT); }
+  const {tune: song} = world.stage, bar = song.count * song.beat;
+  if (played >= 12) { if (!ended && tuneAt > lengthOf(song) + .8) finish(); return; }
+  while (played <= tuneAt / bar && played < 12) {
+    // A bar whose star was left behind is only counted.
+    if (music.mixer) { if (ride.found[played]) playBar(music.mixer, song, played, 1.3); else for (let i = 0; i < song.count; i++) (song.voice === 'bell' ? chime : pluck)(music.mixer, song.voice === 'bell' ? 24 : -36, .05, i * song.beat); }
     played++;
   }
 }
-function finish() {
-  ended = true; const n = ride.found.filter(Boolean).length, w = say();
-  $('#end h2').textContent = n === 12 ? w.all : w.done; $('#end p').textContent = n === 12 ? w.stars(12) : w.some(n); $('#end').hidden = false;
+function verdict() {
+  const n = ride.found.filter(Boolean).length, w = say(), h = here();
+  $('#end h2').textContent = n === 12 ? h.all : h.done; $('#end p').textContent = n === 12 ? w.stars(12) : h.some(n);
 }
+function finish() { ended = true; verdict(); $('#end').hidden = false; }
 function answer(e: Ride['events'][number]) {
-  const {view, props, spray} = world;
+  const {view, stage, spray} = world;
   if (e.kind === 'star') {
-    props.stars[e.index!]!.visible = false; spray.glitter(e.x, 2.6, e.z);
+    const star = stage.stars[e.index!]!; star.visible = false; spray.glitter(e.x, star.position.y + 2.6, e.z);
     document.querySelectorAll('#stars li')[e.index!]?.classList.add('got');
   }
   if (e.kind === 'bump') view.shake(e.power * .8);
   if (e.kind === 'land') view.shake(e.power * .6);
-  if (e.kind === 'arrive') { tuneAt = 0; played = 0; spray.glitter(goal.x + 5, 6, goal.z, 60); message(say().done, 4); labels(); }
+  if (e.kind === 'arrive') { tuneAt = 0; played = 0; spray.glitter(mix(e.x, stage.show.x, .4), 6, mix(e.z, stage.show.z, .4), 60); message(here().done, 4); labels(); }
 }
 function listenIn() {
-  const share = {wood: 0, flour: 0, coffee: 0, cloth: 0, board: 0};
-  for (const w of ride.wheels) { const m = w.matter; share[m === 'flour' || m === 'coffee' || m === 'cloth' || m === 'board' ? m : m === 'dough' ? 'cloth' : m === 'biscuit' ? 'board' : 'wood'] += .25; }
-  Object.assign(heard, share, {speed: state === 'drive' ? Math.abs(ride.speed) : 0, boost: ride.boost, air: ride.airborne, steer: ride.steer, distance: ride.distance, events: ride.events.slice(), pan: 0});
+  const {stage, view} = world, ground = {wood: 0, flour: 0, coffee: 0, cloth: 0, board: 0, pile: 0, tall: 0};
+  for (const w of ride.wheels) {
+    const m = w.matter;
+    ground[m === 'flour' || m === 'coffee' || m === 'cloth' || m === 'board' || m === 'pile' ? m : m === 'dough' ? 'cloth' : m === 'biscuit' ? 'board' : 'wood'] += .25;
+    if (m === 'pile') ground.tall += w.depth / 4;
+  }
+  // On which side of the picture something is heard, and how near.
+  const {camera} = view, right = aside.setFromMatrixColumn(camera.matrixWorld, 0);
+  const from = (at: {x: number; z: number; reach: number} | undefined) => {
+    if (!at) return [0, 0] as const;
+    const x = at.x - ride.x, z = at.z - ride.z, d = Math.hypot(x, z);
+    return [1 / (1 + (d / at.reach) ** 2), clamp((x * right.x + z * right.z) / Math.max(12, d), -1, 1)] as const;
+  };
+  const [fire, fireSide] = from(stage.voices?.fire), [cat, catSide] = from(stage.voices?.cat), [train, trainSide] = from(tuneAt >= 0 ? stage.voices?.train : undefined);
+  Object.assign(heard, ground, {speed: state === 'drive' ? Math.abs(ride.speed) : 0, boost: ride.boost, air: ride.airborne, steer: ride.steer, distance: ride.distance, events: ride.events.slice(), pan: 0, tune: stage.tune, fire, fireSide, cat, catSide, train, trainSide});
   sound.update(!paused, () => ({...heard}));
 }
+const aside = new T.Vector3();
 
 /** Fewer pixels before a stutter. Down quickly, up slowly. */
 let sum = 0, frames = 0, good = 0;
@@ -305,25 +339,19 @@ async function run() {
   sound = listen($<HTMLButtonElement>('#sound'));
   $('#sound').addEventListener('click', () => setTimeout(labels));
   resize();
-  await world.loaded;
-  world.view.update(ride, 0, false, main.clientWidth / main.clientHeight, calm, 1);
-  world.car.pose(ride, 0, 0, 1);
-  world.tracks.paint();
-  await warm(world.renderer, world.scene, world.view.camera, world.lens.scene);
-  // Draw one rut and one wave out of sight, so that the first real ones do not wait for the driver.
-  const scout = departure();
-  for (let i = 0; i < 40; i++) { step(scout, {gas: true, back: false, turn: 0, boost: false}, DT); world.tracks.follow(scout); }
-  world.tracks.paint(); world.tracks.wipe();
-  world.pool.ring(spill.x, spill.z, 0); world.pool.flow(ride, 1 / 60);
+  await furnish(place);
   listenToHands();
   state = 'ready'; main.dataset.state = state; startButton.disabled = false; translate();
   last = performance.now(); requestAnimationFrame(frame);
   if (import.meta.env.DEV || new URLSearchParams(location.search).has('test')) Object.assign(window, {hours: {
-    get ride() { return ride; }, get state() { return state; }, get share() { return share; }, world, begin, restart, toggleAuto, input, keys,
+    get ride() { return ride; }, get state() { return state; }, get share() { return share; }, get place() { return place; }, get crossing() { return crossing; }, world, begin, restart, enter, toggleAuto, input, keys,
     /** Run on without waiting for the clock, then draw. */
-    skip(seconds: number) { for (let i = 0; i < seconds * 60; i++) { advance(1 / 60); world.tracks.paint(); } picture(1 / 60); },
+    skip(seconds: number) { for (let i = 0; i < seconds * 60; i++) { advance(1 / 60); world.stage.paint(); } focus = world.view.focus; picture(1 / 60); },
     look(yaw: number, pitch: number) { world.view.yaw = yaw; world.view.pitch = pitch; },
     hold(value: boolean) { paused = value; },
+    /** Set the car down somewhere. */
+    put(x: number, z: number, yaw: number) { Object.assign(ride, {x, z, yaw, speed: 0, mark: 0}); past = {x, y: ride.y, z, yaw}; world.view.reset(); },
   }});
 }
-run().catch(error => { console.error(error); main.dataset.state = 'failed'; $('#start').hidden = true; $('#line').textContent = say().failed; $('h1').textContent = say().title; });
+function fail(error: unknown) { console.error(error); state = 'loading'; main.dataset.state = 'failed'; $('#start').hidden = true; $('#hall').classList.remove('on'); $('#line').textContent = say().failed; $('h1').textContent = say().title; }
+run().catch(fail);

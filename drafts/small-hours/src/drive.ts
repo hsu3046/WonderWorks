@@ -4,7 +4,7 @@
 // Inch Away's shared/motion.ts, MIT, © 2026 EKKOLearnAI. See SOURCE_NOTICE.md.
 // Where that car stops and asks to be reversed, this one turns aside and rolls on, as tin toys
 // with a non-fall gear did when they came to the edge of a table.
-import {HALF_X, HALF_Z, STEP, clamp, coffee, flour, goal, ground, outline, route, solids, start, stars, topAt, trace, type Footing, type Matter, type Near} from './layout.ts';
+import {STEP, clamp, kitchen, outline, topAt, type Footing, type Matter, type Near, type Place} from './layout.ts';
 
 export const AXLE = 1.7, TRACK = 1.16, RADIUS = .64;
 const WHEELBASE = AXLE * 2, LOCK = .56;
@@ -15,6 +15,8 @@ export interface Input { gas: boolean; back: boolean; turn: number; boost: boole
 export interface Wheel { x: number; z: number; y: number; matter: Matter; depth: number }
 export interface Event { kind: 'star' | 'bump' | 'land' | 'boost' | 'arrive'; power: number; matter?: Matter; index?: number; x: number; z: number }
 export interface Ride {
+  /** The room it drives in. */
+  place: Place;
   x: number; z: number; y: number; yaw: number;
   speed: number; steer: number; fall: number; pitch: number; roll: number;
   /** Travelled by the wheels, for their spin and for the key. */
@@ -33,10 +35,10 @@ export interface Ride {
 }
 
 const wheel = (): Wheel => ({x: 0, z: 0, y: 0, matter: 'wood', depth: 0});
-export function departure(): Ride {
+export function departure(place: Place = kitchen): Ride {
   const ride: Ride = {
-    ...start, y: 0, speed: 0, steer: 0, fall: 0, pitch: 0, roll: 0, distance: 0, boost: 0, rest: 0, sore: 0, side: 1, held: 0,
-    braking: false, airborne: false, found: stars.map(() => false), arrived: false,
+    place, ...place.start, y: 0, speed: 0, steer: 0, fall: 0, pitch: 0, roll: 0, distance: 0, boost: 0, rest: 0, sore: 0, side: 1, held: 0,
+    braking: false, airborne: false, found: place.stars.map(() => false), arrived: false,
     wheels: [wheel(), wheel(), wheel(), wheel()], auto: false, mark: 0, events: [],
   };
   stand(ride, 1);
@@ -55,9 +57,11 @@ function stand(r: Ride, ease: number) {
     const u = i < 2 ? AXLE : -AXLE, v = i % 2 ? TRACK : -TRACK;
     w.x = r.x + u * c - v * s;
     w.z = r.z + u * s + v * c;
-    ground(w.x, w.z, r.y + STEP, foot);
+    // A wheel climbs from where it stands. The body follows a slope a little late, and at full speed
+    // it was so late that the ramp under the front wheels counted as a wall.
+    r.place.ground(w.x, w.z, (r.airborne ? r.y : Math.max(r.y, w.y)) + STEP, foot);
     w.y = foot.y; w.matter = foot.matter;
-    w.depth = foot.matter === 'flour' ? flour(w.x, w.z) : foot.matter === 'coffee' ? coffee(w.x, w.z) : 0;
+    w.depth = r.place.depth(foot.matter, w.x, w.z);
     mean += foot.y / 4;
   });
   const [a, b, d, e] = r.wheels;
@@ -74,22 +78,24 @@ const discs = [1.5, 0, -1.5], GIRTH = 1.42;
 
 /** Lead the car out of anything it touches, and along it. */
 function slide(r: Ride, dt: number, pushing: number) {
+  const {solids, halfX, halfZ, walls} = r.place, [a, b, c, d] = r.wheels;
   for (const at of discs) {
+    const axle = at > 0 ? (a.y + b.y) / 2 : at < 0 ? (c.y + d.y) / 2 : 0, up = (r.airborne ? r.y : Math.max(r.y, axle)) + STEP;
     const x = r.x + at * Math.cos(r.yaw), z = r.z + at * Math.sin(r.yaw);
     for (const s of solids) {
       const span = (s.r ?? s.hw! + s.hd!) + GIRTH;
       if (Math.abs(x - s.x) > span || Math.abs(z - s.z) > span) continue;
       outline(s, x, z, near);
       if (near.d >= GIRTH) continue;
-      if (topAt(s, x, near.d) <= r.y + STEP) continue;
+      if (topAt(s, x, near.d) <= up) continue;
       // Beside a ramp only its flanks are walls. Its low end is the way up.
       if (s.kind === 'ramp' && Math.abs(near.nx) > .5) continue;
       deflect(r, near.nx, near.nz, GIRTH - near.d, at, dt, pushing, s.matter);
     }
-    if (x > HALF_X - GIRTH) deflect(r, -1, 0, x - HALF_X + GIRTH, at, dt, pushing, 'wood');
-    if (x < GIRTH - HALF_X) deflect(r, 1, 0, GIRTH - HALF_X - x, at, dt, pushing, 'wood');
-    if (z > HALF_Z - GIRTH) deflect(r, 0, -1, z - HALF_Z + GIRTH, at, dt, pushing, 'wood');
-    if (z < GIRTH - HALF_Z) deflect(r, 0, 1, GIRTH - HALF_Z - z, at, dt, pushing, 'clay');
+    if (x > halfX - GIRTH) deflect(r, -1, 0, x - halfX + GIRTH, at, dt, pushing, walls[0]);
+    if (x < GIRTH - halfX) deflect(r, 1, 0, GIRTH - halfX - x, at, dt, pushing, walls[1]);
+    if (z > halfZ - GIRTH) deflect(r, 0, -1, z - halfZ + GIRTH, at, dt, pushing, walls[2]);
+    if (z < GIRTH - halfZ) deflect(r, 0, 1, GIRTH - halfZ - z, at, dt, pushing, walls[3]);
   }
 }
 function deflect(r: Ride, nx: number, nz: number, depth: number, at: number, dt: number, pushing: number, matter: Matter) {
@@ -117,9 +123,9 @@ function deflect(r: Ride, nx: number, nz: number, depth: number, at: number, dt:
   r.yaw += side * dt * (pushing ? 3.1 : 1.1) * Math.min(1, into * 1.5);
 }
 
-const road = trace(route);
 /** Steer along the road, and lift off before a bend. */
 export function guide(r: Ride, out: Input) {
+  const {road} = r.place;
   let best = Infinity, mark = r.mark;
   for (let i = Math.max(0, r.mark - 4); i < Math.min(road.length, r.mark + 26); i++) {
     const p = road[i]!, d = (p[0] - r.x) ** 2 + (p[1] - r.z) ** 2;
@@ -155,13 +161,14 @@ export function step(r: Ride, given: Readonly<Input>, dt: number) {
   }
   r.boost = Math.max(0, r.boost - dt);
 
-  let wet = 0, soft = 0, woolly = 0;
+  let wet = 0, soft = 0, woolly = 0, tall = 0;
   for (const w of r.wheels) {
     if (w.matter === 'coffee') wet += w.depth / 4;
     if (w.matter === 'flour') soft += clamp(w.depth, 0, 1) / 4;
     if (w.matter === 'cloth') woolly += .25;
+    if (w.matter === 'pile') tall += w.depth / 4;
   }
-  const drag = 1 - .30 * wet - .20 * soft - .10 * woolly;
+  const drag = 1 - .30 * wet - .20 * soft - .10 * woolly - .16 * tall;
   const push = input.gas === input.back ? 0 : input.gas ? 1 : -1;
   const goalSpeed = r.boost > 0 && push >= 0 ? SPRINT * drag : push > 0 ? CRUISE * drag : push < 0 ? -BACK * drag : 0;
   const stopping = goalSpeed * r.speed < 0;
@@ -205,6 +212,7 @@ export function step(r: Ride, given: Readonly<Input>, dt: number) {
     }
   } else r.y += (floor - r.y) * (1 - Math.exp(-dt * 26));
 
+  const {stars, goal} = r.place;
   stars.forEach(([x, z], index) => {
     if (r.found[index] || Math.hypot(x - r.x, z - r.z) > 3.2) return;
     r.found[index] = true;

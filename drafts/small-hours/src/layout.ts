@@ -1,67 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
-// The kitchen counter as numbers. The rules, the picture and the shadows all read this file,
-// so a wheel never floats above what it stands on. One unit is one centimetre.
-// x runs along the counter, z points from the wall towards the room, y is up.
-
-export const HALF_X = 150, HALF_Z = 46;
-/** A wheel climbs anything lower than this. Taller things are walls. */
-export const STEP = .52;
-
-export type Matter = 'wood' | 'flour' | 'coffee' | 'cloth' | 'board' | 'metal' | 'dough' | 'glass' | 'biscuit' | 'clay' | 'paper';
-export interface Solid {
-  kind: 'disc' | 'box' | 'ramp';
-  x: number; z: number;
-  top: number;
-  matter: Matter;
-  /** Radius of a disc. */
-  r?: number;
-  /** Half sizes of a box, along its own axes, and how far it is turned. */
-  hw?: number; hd?: number; yaw?: number; round?: number;
-  /** A spoon or a rim is rounded, so a wheel rolls over it instead of up a step. */
-  dome?: boolean;
-  /** Too tall for the car but nothing to shade the counter with, such as the side of an arch. */
-  bare?: boolean;
-}
+// The kitchen counter as numbers.
+// x runs along the counter and z points from the wall towards the room.
+import {clamp, climb, fbm, mix, noise, smooth, trace, type Footing, type Matter, type Place, type Point, type Solid} from './place.ts';
+export * from './place.ts';
 
 const TAU = Math.PI * 2;
-export const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
-export const smooth = (a: number, b: number, v: number) => {
-  const t = clamp((v - a) / (b - a), 0, 1);
-  return t * t * (3 - 2 * t);
-};
-export const mix = (a: number, b: number, t: number) => a + (b - a) * t;
-
-/** The same dice for everyone: a counter that looks alike on every visit can be tested. */
-export function dice(seed: number) {
-  let s = seed >>> 0;
-  return () => {
-    s = (s + 0x6d2b79f5) >>> 0;
-    let t = Math.imul(s ^ (s >>> 15), 1 | s);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-function hash(x: number, y: number) {
-  let h = Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263);
-  h = Math.imul(h ^ (h >>> 13), 1274126177);
-  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
-}
-export function noise(x: number, y: number) {
-  const i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j;
-  const a = u * u * (3 - 2 * u), b = v * v * (3 - 2 * v);
-  return mix(mix(hash(i, j), hash(i + 1, j), a), mix(hash(i, j + 1), hash(i + 1, j + 1), a), b);
-}
-export function fbm(x: number, y: number, octaves = 4) {
-  let sum = 0, gain = .5, total = 0;
-  for (let i = 0; i < octaves; i++) {
-    sum += gain * noise(x, y);
-    total += gain;
-    x = x * 2.03 + 17.1; y = y * 1.97 - 9.4;
-    gain *= .5;
-  }
-  return sum / total;
-}
-
+export const HALF_X = 150, HALF_Z = 46;
 // Flour -------------------------------------------------------------------
 
 /** The heap in front of the fallen sack. */
@@ -182,39 +126,6 @@ export const solids: Solid[] = [
   box(117, 37, 9.5, 5.6, -.12, 5.2, 'paper', .3),
 ];
 
-export interface Near { d: number; nx: number; nz: number }
-/** Signed distance to the outline of a solid, and the way out of it. */
-export function outline(s: Solid, x: number, z: number, out: Near) {
-  const dx = x - s.x, dz = z - s.z;
-  if (s.kind === 'disc') {
-    const l = Math.hypot(dx, dz) || 1e-6;
-    out.d = l - s.r!; out.nx = dx / l; out.nz = dz / l;
-    return out;
-  }
-  const c = Math.cos(s.yaw!), n = Math.sin(s.yaw!), round = s.round ?? 0;
-  const u = dx * c + dz * n, v = -dx * n + dz * c;
-  const qu = Math.abs(u) - s.hw! + round, qv = Math.abs(v) - s.hd! + round;
-  let a: number, b: number;
-  if (qu > 0 && qv > 0) {
-    const l = Math.hypot(qu, qv);
-    out.d = l - round; a = qu / l; b = qv / l;
-  } else if (qu > qv) { out.d = qu - round; a = 1; b = 0; }
-  else { out.d = qv - round; a = 0; b = 1; }
-  if (u < 0) a = -a;
-  if (v < 0) b = -b;
-  out.nx = a * c - b * n; out.nz = a * n + b * c;
-  return out;
-}
-/** Height of the top of a solid under a point inside its outline. */
-export function topAt(s: Solid, x: number, d: number) {
-  if (s.kind === 'ramp') return s.top * clamp((x - s.x + s.hw!) / (2 * s.hw! - .6), 0, 1);
-  if (!s.dome) return s.top;
-  const half = s.kind === 'disc' ? s.r! : s.hd!;
-  return s.top * Math.sqrt(clamp(1 - (1 + Math.min(0, d) / half) ** 2, 0, 1));
-}
-
-export interface Footing { y: number; matter: Matter }
-const near: Near = {d: 0, nx: 0, nz: 0};
 /** What a wheel finds at a point, when it can climb no higher than `reach`. */
 export function ground(x: number, z: number, reach: number, out: Footing) {
   out.y = 0; out.matter = 'wood';
@@ -225,13 +136,7 @@ export function ground(x: number, z: number, reach: number, out: Footing) {
   if (fold) { out.y = fold; out.matter = 'cloth'; }
   const a = Math.atan2(z - dough.z, x - dough.x);
   if (Math.hypot(x - dough.x, z - dough.z) < doughEdge(a) && !doughHole(x, z)) { out.y = dough.top; out.matter = 'dough'; }
-  for (const s of solids) {
-    if (Math.abs(x - s.x) > 23 || Math.abs(z - s.z) > 23) continue;
-    if (outline(s, x, z, near).d > 0) continue;
-    const top = topAt(s, x, near.d);
-    if (top <= reach && top > out.y) { out.y = top; out.matter = s.matter; }
-  }
-  return out;
+  return climb(solids, x, z, reach, out);
 }
 
 /** Shapes that were cut out of the dough: a star, a heart and a round. */
@@ -251,33 +156,21 @@ export function doughHole(x: number, z: number) {
 // The way ------------------------------------------------------------------
 
 /** Twelve sugar stars, one for each bar of the music box's tune. */
-export const stars: readonly (readonly [x: number, z: number])[] = [
+export const stars: readonly Point[] = [
   [-108, 10], [-93, -5.6], [-75, -7], [-61, -16], [-46, -2], [-62, 14],
   [-17, 12], [17, -3], [40, -17], [66, 7], [86, -24], [121, -13],
 ];
 export const start = {x: -127, z: 8, yaw: 0};
 /** The road the car takes by itself. It passes every star and ends at the music box. */
-export const route: readonly (readonly [x: number, z: number])[] = [
+export const route: readonly Point[] = [
   [-127, 8], [-117, 10], [-108, 10], [-101, 3], [-93, -5.4], [-84, -6], [-75, -7], [-68, -13], [-61, -16], [-53, -12],
   [-46, -2], [-48, 8], [-55, 13.5], [-62, 14], [-64, 7.5], [-57, 3], [-45, 5.5], [-31, 8.5], [-17, 12], [-4, 9], [8, 0], [17, -3], [28, -8], [40, -17],
   [49, -14], [54, -2], [59, 6], [66, 7], [71, 1], [68, -9], [58, -16], [48, -20.5], [46.5, -25], [51, -27], [58, -27], [68, -27], [78, -26], [86, -24], [92, -20], [100, -18.4], [111, -15], [121, -13],
   [125, -7], [122, 1], [119.5, 6], [121.5, 9], [124.5, 9],
 ];
 
-/** The same road as a dense line of points. */
-export function trace(points: readonly (readonly [number, number])[], spacing = .8) {
-  const line: [number, number][] = [];
-  const at = (i: number) => points[clamp(i, 0, points.length - 1)]!;
-  for (let i = 0; i < points.length - 1; i++) {
-    const [a, b, c, d] = [at(i - 1), at(i), at(i + 1), at(i + 2)];
-    const n = Math.max(2, Math.ceil(Math.hypot(c[0] - b[0], c[1] - b[1]) / spacing));
-    for (let k = 0; k < n; k++) {
-      const t = k / n, t2 = t * t, t3 = t2 * t;
-      const f = (p: 0 | 1) => .5 * (2 * b[p] + (c[p] - a[p]) * t + (2 * a[p] - 5 * b[p] + 4 * c[p] - d[p]) * t2 + (3 * b[p] - a[p] - 3 * c[p] + d[p]) * t3);
-      line.push([f(0), f(1)]);
-    }
-  }
-  const last = points[points.length - 1]!;
-  line.push([last[0], last[1]]);
-  return line;
-}
+export const kitchen: Place = {
+  name: 'kitchen', halfX: HALF_X, halfZ: HALF_Z, walls: ['wood', 'wood', 'wood', 'clay'],
+  solids, stars, start, goal, road: trace(route), ground,
+  depth: (matter, x, z) => matter === 'flour' ? flour(x, z) : matter === 'coffee' ? coffee(x, z) : 0,
+};
