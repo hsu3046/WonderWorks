@@ -7,11 +7,12 @@ import {contact} from './glsl';
 import {Car} from './car';
 import {buildKitchen} from './kitchen';
 import {buildLiving} from './lounge';
+import {buildBath} from './washroom';
 import {Lens} from './lens';
 import {Spray} from './spray';
 import {polish, type Stage} from './stage';
 import {View} from './view';
-import {carol, chime, lengthOf, listen, music, playBar, pluck, type Heard} from './sound';
+import {carol, lengthOf, listen, music, playBar, voiceOf, type Heard} from './sound';
 import {preferred, rooms, words, type Language, type RoomName} from './words';
 import './style.css';
 
@@ -21,7 +22,7 @@ const main = $('main'), canvas = $<HTMLCanvasElement>('#scene'), startButton = $
 const touch = matchMedia('(hover: none) and (pointer: coarse)').matches, phone = touch && Math.min(innerWidth, innerHeight) < 620;
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 type State = 'loading' | 'ready' | 'drive';
-const builders: Record<RoomName, (renderer: T.WebGLRenderer, loader: T.TextureLoader, phone: boolean) => Stage> = {kitchen: buildKitchen, living: buildLiving};
+const builders: Record<RoomName, (renderer: T.WebGLRenderer, loader: T.TextureLoader, phone: boolean) => Stage> = {kitchen: buildKitchen, living: buildLiving, bath: buildBath};
 const asked = new URLSearchParams(location.search).get('room');
 let place: RoomName = rooms.find(name => name === asked) ?? 'kitchen';
 
@@ -94,6 +95,7 @@ async function furnish(name: RoomName) {
   place = name; world.stage = view.stage = stage; spray.loose = stage.loose; spray.settle();
   polish(car.group, stage.scene.environment!);
   stage.scene.add(car.group, car.scarf.mesh, spray.group);
+  car.corks.visible = !!stage.corks;
   reset();
   view.update(ride, 0, false, main.clientWidth / main.clientHeight, calm, home, false);
   car.pose(ride, 0, 0, 1); spray.update(ride, 0); stage.move(ride, time, 0, -1);
@@ -230,7 +232,7 @@ function listenToHands() {
 }
 
 // Every frame ------------------------------------------------------------------------------
-const shown: Ride = {...ride}, heard: Heard = {speed: 0, boost: 0, air: false, steer: 0, pan: 0, wood: 1, flour: 0, coffee: 0, cloth: 0, board: 0, pile: 0, tall: 0, distance: 0, events: [], tune: carol, fire: 0, fireSide: 0, cat: 0, catSide: 0, train: 0, trainSide: 0};
+const shown: Ride = {...ride}, heard: Heard = {speed: 0, boost: 0, air: false, steer: 0, pan: 0, wood: 1, flour: 0, coffee: 0, cloth: 0, board: 0, pile: 0, tall: 0, sea: 0, salt: 0, comb: 0, distance: 0, events: [], tune: carol, fire: 0, fireSide: 0, cat: 0, catSide: 0, train: 0, trainSide: 0, tide: 0, fall: 0, fallSide: 0, horn: 0, hornSide: 0};
 let owed = 0;
 function picture(dt: number) {
   const {stage, view, lens, spray} = world;
@@ -269,6 +271,7 @@ function advance(dt: number) {
   const k = owed / DT;
   Object.assign(shown, ride, {x: mix(past.x, ride.x, k), y: mix(past.y, ride.y, k), z: mix(past.z, ride.z, k), yaw: mix(past.yaw, ride.yaw, k)});
   home += ((state === 'drive' ? 0 : 1) - home) * (1 - Math.exp(-dt * 2.4)); if (home < .002) home = 0;
+  stage.float?.(shown, time, dt);
   car.pose(shown, time, dt, stage.dark(shown.x, shown.z));
   contact.car.value = [shown.x, shown.z, Math.cos(shown.yaw), Math.sin(shown.yaw)]; contact.carY.value = shown.y;
   spray.update(shown, dt);
@@ -284,7 +287,7 @@ function tune() {
   if (played >= 12) { if (!ended && tuneAt > lengthOf(song) + .8) finish(); return; }
   while (played <= tuneAt / bar && played < 12) {
     // A bar whose star was left behind is only counted.
-    if (music.mixer) { if (ride.found[played]) playBar(music.mixer, song, played, 1.3); else for (let i = 0; i < song.count; i++) (song.voice === 'bell' ? chime : pluck)(music.mixer, song.voice === 'bell' ? 24 : -36, .05, i * song.beat); }
+    if (music.mixer) { if (ride.found[played]) playBar(music.mixer, song, played, 1.3); else for (let i = 0; i < song.count; i++) voiceOf(song)(music.mixer, song.voice === 'comb' ? -36 : 24, .05, i * song.beat); }
     played++;
   }
 }
@@ -300,14 +303,14 @@ function answer(e: Ride['events'][number]) {
     document.querySelectorAll('#stars li')[e.index!]?.classList.add('got');
   }
   if (e.kind === 'bump') view.shake(e.power * .8);
-  if (e.kind === 'land') view.shake(e.power * .6);
+  if (e.kind === 'land' || e.kind === 'splash') view.shake(e.power * .6);
   if (e.kind === 'arrive') { tuneAt = 0; played = 0; spray.glitter(mix(e.x, stage.show.x, .4), 6, mix(e.z, stage.show.z, .4), 60); message(here().done, 4); labels(); }
 }
 function listenIn() {
-  const {stage, view} = world, ground = {wood: 0, flour: 0, coffee: 0, cloth: 0, board: 0, pile: 0, tall: 0};
+  const {stage, view} = world, ground = {wood: 0, flour: 0, coffee: 0, cloth: 0, board: 0, pile: 0, tall: 0, sea: 0, salt: 0, comb: 0};
   for (const w of ride.wheels) {
     const m = w.matter;
-    ground[m === 'flour' || m === 'coffee' || m === 'cloth' || m === 'board' || m === 'pile' ? m : m === 'dough' ? 'cloth' : m === 'biscuit' ? 'board' : 'wood'] += .25;
+    ground[m === 'flour' || m === 'coffee' || m === 'cloth' || m === 'board' || m === 'pile' || m === 'sea' || m === 'salt' ? m : m === 'horn' ? 'comb' : m === 'dough' || m === 'soap' ? 'cloth' : m === 'biscuit' ? 'board' : 'wood'] += .25;
     if (m === 'pile') ground.tall += w.depth / 4;
   }
   // On which side of the picture something is heard, and how near.
@@ -317,8 +320,8 @@ function listenIn() {
     const x = at.x - ride.x, z = at.z - ride.z, d = Math.hypot(x, z);
     return [1 / (1 + (d / at.reach) ** 2), clamp((x * right.x + z * right.z) / Math.max(12, d), -1, 1)] as const;
   };
-  const [fire, fireSide] = from(stage.voices?.fire), [cat, catSide] = from(stage.voices?.cat), [train, trainSide] = from(tuneAt >= 0 ? stage.voices?.train : undefined);
-  Object.assign(heard, ground, {speed: state === 'drive' ? Math.abs(ride.speed) : 0, boost: ride.boost, air: ride.airborne, steer: ride.steer, distance: ride.distance, events: ride.events.slice(), pan: 0, tune: stage.tune, fire, fireSide, cat, catSide, train, trainSide});
+  const [fire, fireSide] = from(stage.voices?.fire), [cat, catSide] = from(stage.voices?.cat), [train, trainSide] = from(tuneAt >= 0 ? stage.voices?.train : undefined), [fall, fallSide] = from(stage.voices?.fall), [horn, hornSide] = from(stage.voices?.horn);
+  Object.assign(heard, ground, {speed: state === 'drive' ? Math.abs(ride.speed) : 0, boost: ride.boost, air: ride.airborne, steer: ride.steer, distance: ride.distance, events: ride.events.slice(), pan: 0, tune: stage.tune, fire, fireSide, cat, catSide, train, trainSide, tide: Number(place === 'bath'), fall, fallSide, horn, hornSide});
   sound.update(!paused, () => ({...heard}));
 }
 const aside = new T.Vector3();

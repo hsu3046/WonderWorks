@@ -6,7 +6,7 @@
 /** A wheel climbs anything lower than this. Taller things are walls. */
 export const STEP = .52;
 
-export type Matter = 'wood' | 'flour' | 'coffee' | 'cloth' | 'board' | 'metal' | 'dough' | 'glass' | 'biscuit' | 'clay' | 'paper' | 'pile' | 'fur';
+export type Matter = 'wood' | 'flour' | 'coffee' | 'cloth' | 'board' | 'metal' | 'dough' | 'glass' | 'biscuit' | 'clay' | 'paper' | 'pile' | 'fur' | 'sea' | 'salt' | 'horn' | 'soap' | 'rubber' | 'cork' | 'pumice';
 export interface Solid {
   kind: 'disc' | 'box' | 'ramp';
   x: number; z: number;
@@ -20,12 +20,14 @@ export interface Solid {
   dome?: boolean;
   /** Too tall for the car but nothing to shade the counter with, such as the side of an arch. */
   bare?: boolean;
+  /** It floats: how much of a push it takes, from 0 to 1. */
+  light?: number;
 }
 
 export interface Footing { y: number; matter: Matter }
 export type Point = readonly [x: number, z: number];
 export interface Place {
-  name: 'kitchen' | 'living';
+  name: 'kitchen' | 'living' | 'bath';
   /** Half the length and half the depth of the floor that can be driven on. */
   halfX: number; halfZ: number;
   /** What stands at each border: towards +x, -x, +z and -z. */
@@ -34,6 +36,8 @@ export interface Place {
   stars: readonly Point[];
   start: {x: number; z: number; yaw: number};
   goal: {x: number; z: number; r: number};
+  /** What the drive is heading for, if that stands apart from the goal: whoever comes this near has arrived as well. */
+  landmark?: {x: number; z: number; r: number};
   /** The road the car takes by itself, as a dense line of points. */
   road: readonly Point[];
   /** What a wheel finds at a point, when it can climb no higher than `reach`. */

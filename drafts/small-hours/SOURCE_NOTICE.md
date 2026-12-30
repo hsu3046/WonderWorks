@@ -2,8 +2,8 @@
 
 © 2026 AIB Inc. (https://www.aib.vote) · GNU GPL v3
 
-A private draft of two rooms, the kitchen and the living room. The scenes, the car, the driver, the props, the cat, the
-train, both tunes, the sounds and the words are our own and are made in code.
+A private draft of three rooms: the kitchen, the living room and the bathroom. The scenes, the car, the driver, the
+props, the cat, the train, the ducks, the boats, the lighthouse, all three tunes, the sounds and the words are our own and are made in code.
 
 ## Adapted from inch-away
 
@@ -13,6 +13,7 @@ https://github.com/EKKOLearnAI/inch-away · MIT · © 2026 EKKOLearnAI
 - `src/tracks.ts`: ruts kept as the greatest pressure so far, so that a second pass never fills the first.
   The rug keeps its bent yarns in the same map.
 - `src/pool.ts`, `src/spray.ts`: the idea of wheels that wade, throw drops and stand in a mirrored puddle.
+  The sea in `src/sea.ts` is our own and follows from it.
 
 Nothing else was taken: no model, texture, recording, picture, lettering or place. Its car, its forest and bird
 recordings, its title lettering and its number plate are not used, because their origin could not be verified.

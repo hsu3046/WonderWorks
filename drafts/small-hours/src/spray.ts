@@ -6,8 +6,8 @@ import {clamp} from './place';
 import type {Loose} from './stage';
 
 const PUFFS = 220, BITS = 240;
-interface Bit { life: number; p: T.Vector3; v: T.Vector3; size: number; kind: 'flour' | 'coffee' | 'gold' }
-const m = new T.Matrix4(), hidden = new T.Matrix4().makeScale(0, 0, 0), white = new T.Color(.86, .81, .73), brown = new T.Color(.20, .098, .036), gold = new T.Color(5, 2.7, .75);
+interface Bit { life: number; p: T.Vector3; v: T.Vector3; size: number; kind: 'flour' | 'coffee' | 'sea' | 'gold' }
+const m = new T.Matrix4(), hidden = new T.Matrix4().makeScale(0, 0, 0), white = new T.Color(.86, .81, .73), brown = new T.Color(.20, .098, .036), clear = new T.Color(1, 1, 1), gold = new T.Color(5, 2.7, .75);
 
 export class Spray {
   readonly group = new T.Group();
@@ -17,6 +17,7 @@ export class Spray {
   private readonly cloud: T.Mesh<T.InstancedBufferGeometry, T.ShaderMaterial>;
   private readonly grains: T.InstancedMesh;
   private readonly sparks: T.InstancedMesh;
+  private readonly beads: T.InstancedMesh;
   private readonly bits: Bit[] = Array.from({length: BITS}, () => ({life: 0, p: new T.Vector3(), v: new T.Vector3(), size: 0, kind: 'flour'}));
   private puff = 0; private bit = 0; private owed = 0; private owedBits = 0;
 
@@ -43,7 +44,10 @@ export class Spray {
     const drop = new T.IcosahedronGeometry(1, 1);
     this.grains = new T.InstancedMesh(drop, new T.MeshPhysicalMaterial({roughness: .32, clearcoat: .4}), BITS);
     this.sparks = new T.InstancedMesh(drop, new T.MeshBasicMaterial({color: 0xffffff}), BITS);
-    for (const mesh of [this.grains, this.sparks]) {
+    // Drops of water are only their rim and what they mirror.
+    this.beads = new T.InstancedMesh(drop, new T.MeshPhysicalMaterial({color: 0x0a1a1c, roughness: .04, envMapIntensity: 2.4, transparent: true, opacity: .16, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor}), BITS);
+    this.beads.renderOrder = 3;
+    for (const mesh of [this.grains, this.sparks, this.beads]) {
       mesh.frustumCulled = false;
       mesh.castShadow = mesh === this.grains;
       for (let i = 0; i < BITS; i++) { mesh.setMatrixAt(i, hidden); mesh.setColorAt(i, white); }
@@ -68,8 +72,8 @@ export class Spray {
   update(r: Ride, dt: number) {
     const c = Math.cos(r.yaw), s = Math.sin(r.yaw), speed = Math.abs(r.speed), way = Math.sign(r.speed);
     const {loose} = this;
-    let soft = 0, wet = 0;
-    for (const w of r.wheels) { if (w.matter === 'flour') soft += clamp(w.depth * 1.2, 0, 1) / 4; if (w.matter === 'coffee') wet += w.depth / 4; }
+    let soft = 0, wet = 0, grit = 0;
+    for (const w of r.wheels) { if (w.matter === 'flour') soft += clamp(w.depth * 1.2, 0, 1) / 4; if (w.matter === 'coffee' || w.matter === 'sea') wet += w.depth / 4; if (w.matter === 'salt') grit += w.depth / 4; }
     // Out of the wheels: more with speed, sliding and in bends.
     if (!r.airborne && dt > 0) {
       const spin = r.boost > 0 ? 1.7 : 1;
@@ -81,19 +85,24 @@ export class Spray {
         const out = Math.sign((w.x - r.x) * -s + (w.z - r.z) * c);
         this.blow(w.x - c * way * .5, w.y + .2, w.z - s * way * .5, c * r.speed * .34 - s * out * 2.5 + (Math.random() - .5) * 3, 1.6 + 4 * k * Math.random(), s * r.speed * .34 + c * out * 2.5 + (Math.random() - .5) * 3, .55 + .5 * k, (.10 + .16 * k) * clamp(w.depth * 1.6, .3, 1), .9 + Math.random() * 1.3);
       }
-      this.owedBits += dt * (soft * 1.6 + wet * 24) * Math.max(0, speed - 4) * spin;
+      this.owedBits += dt * (soft * 1.6 + wet * 24 + grit * 5) * Math.max(0, speed - 4) * spin;
       while (this.owedBits > 1) {
         this.owedBits--;
-        const w = r.wheels[Math.random() * 4 | 0]!, liquid = w.matter === 'coffee';
-        if (!liquid && w.matter !== 'flour') continue;
+        const w = r.wheels[Math.random() * 4 | 0]!, liquid = w.matter === 'coffee' || w.matter === 'sea';
+        if (!liquid && w.matter !== 'flour' && w.matter !== 'salt') continue;
         const out = Math.sign((w.x - r.x) * -s + (w.z - r.z) * c), k = speed / 20, throwOut = liquid ? 5 + 13 * Math.random() * k : 2 + 5 * Math.random();
-        this.throw(liquid ? 'coffee' : 'flour', w.x - c * way * .3, w.y + .2, w.z - s * way * .3,
+        this.throw(liquid ? w.matter as 'coffee' | 'sea' : 'flour', w.x - c * way * .3, w.y + .2, w.z - s * way * .3,
           c * r.speed * (.2 + .5 * Math.random()) - s * out * throwOut, (liquid ? 9 : 6) * (.4 + Math.random()) * (.5 + k), s * r.speed * (.2 + .5 * Math.random()) + c * out * throwOut,
           (liquid ? (.045 + .12 * Math.random() ** 2.4) : .03 + .06 * Math.random() ** 2), 1.6);
       }
     }
     for (const e of r.events) if (e.kind === 'land') for (let i = 0; i < 16; i++) { const a = Math.random() * 6.3; if (loose.dust(e.x, e.z) > .1) this.blow(e.x + Math.cos(a) * TRACK, r.y + .2, e.z + Math.sin(a) * TRACK, Math.cos(a) * 9, 2, Math.sin(a) * 9, .9, .2 * e.power, 1.4); }
 
+    // A crown of drops where it falls into water.
+    for (const e of r.events) if (e.kind === 'splash') for (let i = 0; i < 90 * e.power + 14; i++) {
+      const a = Math.random() * 6.3, k = Math.random(), out = 6 + 15 * k, up = 16 + 34 * (1 - k) * Math.random();
+      this.throw('sea', e.x + Math.cos(a) * 1.5 + c * 1.2, .1, e.z + Math.sin(a) * 1.3 + s * 1.2, Math.cos(a) * out + c * r.speed * .45, up * (.5 + .6 * e.power), Math.sin(a) * out + s * r.speed * .45, .05 + .15 * Math.random() ** 2.2, 1.6);
+    }
     let n = 0;
     const {center, look} = this;
     for (let i = 0; i < PUFFS; i++) {
@@ -113,26 +122,26 @@ export class Spray {
     this.cloud.geometry.getAttribute('center').needsUpdate = this.cloud.geometry.getAttribute('look').needsUpdate = true;
 
     this.bits.forEach((b, i) => {
-      if (b.life <= 0) { this.grains.setMatrixAt(i, hidden); this.sparks.setMatrixAt(i, hidden); return; }
+      if (b.life <= 0) { for (const mesh of [this.grains, this.sparks, this.beads]) mesh.setMatrixAt(i, hidden); return; }
       b.life -= dt;
       b.v.y -= (b.kind === 'gold' ? 34 : 150) * dt;
       if (b.kind === 'gold') b.v.multiplyScalar(Math.exp(-dt * 1.6));
       b.p.addScaledVector(b.v, dt);
-      const floor = b.kind === 'coffee' && loose.pool(b.p.x, b.p.z) > .2 ? .33 : loose.dust(b.p.x, b.p.z);
+      const liquid = b.kind === 'coffee' || b.kind === 'sea', pool = liquid && loose.pool(b.p.x, b.p.z) > .2, floor = pool ? loose.level : loose.dust(b.p.x, b.p.z);
       if (b.p.y < floor + b.size * .4 && b.v.y < 0) {
-        if (b.kind === 'coffee') {
-          if (floor > .3 && loose.pool(b.p.x, b.p.z) > .2) loose.splash(b.p.x, b.p.z, 1.6 * b.size / .1); else loose.stain(b.p.x, b.p.z, b.size * 3.2);
+        if (liquid) {
+          if (pool) loose.splash(b.p.x, b.p.z, 1.6 * b.size / .1); else loose.stain(b.p.x, b.p.z, b.size * 3.2);
           b.life = 0;
         } else if (b.kind === 'flour') b.life = 0;
         else { b.p.y = floor + b.size * .4; b.v.y *= -.35; b.v.x *= .6; b.v.z *= .6; }
       }
       const size = b.life > 0 ? b.size * (b.kind === 'gold' ? Math.min(1, b.life * 2.5) : 1) : 0;
-      const stretch = b.kind === 'coffee' ? 1.25 : 1;
+      const stretch = liquid ? 1.25 : 1;
       m.makeScale(size, size * stretch, size).setPosition(b.p);
-      const mine = b.kind === 'gold' ? this.sparks : this.grains, other = b.kind === 'gold' ? this.grains : this.sparks;
-      mine.setMatrixAt(i, m); other.setMatrixAt(i, hidden);
-      mine.setColorAt(i, b.kind === 'gold' ? gold : b.kind === 'coffee' ? brown : white);
+      const mine = b.kind === 'gold' ? this.sparks : b.kind === 'sea' ? this.beads : this.grains;
+      for (const mesh of [this.grains, this.sparks, this.beads]) mesh.setMatrixAt(i, mesh === mine ? m : hidden);
+      mine.setColorAt(i, b.kind === 'gold' ? gold : b.kind === 'coffee' ? brown : b.kind === 'sea' ? clear : white);
     });
-    for (const mesh of [this.grains, this.sparks]) { mesh.instanceMatrix.needsUpdate = true; mesh.instanceColor!.needsUpdate = true; }
+    for (const mesh of [this.grains, this.sparks, this.beads]) { mesh.instanceMatrix.needsUpdate = true; mesh.instanceColor!.needsUpdate = true; }
   }
 }

@@ -17,7 +17,7 @@ export class View {
   turn(dx: number, dy: number) { this.yaw += dx; this.pitch = clamp(this.pitch + dy, -.18, .85); this.idle = 0; this.own = true; }
   shake(power: number) { this.bump = Math.min(1, this.bump + power); }
   update(r: Ride, dt: number, held: boolean, aspect: number, calm: boolean, home: number, awake: boolean) {
-    const {place: {solids}, view: room} = this.stage, show = awake ? this.stage.show : undefined;
+    const {solids} = r, {view: room} = this.stage, show = awake ? this.stage.show : undefined;
     this.idle = held ? 0 : this.idle + dt;
     // Look ahead again once the drive goes on.
     if (this.idle > 1.6 && Math.abs(r.speed) > 3) {
@@ -41,7 +41,7 @@ export class View {
     this.bearing += d * (1 - Math.exp(-dt * (3.1 + 3.2 * portrait)));
     const lead = 1.7 * (1 - portrait * .75);
     const fast = clamp((Math.abs(r.speed) - 18) / 14, 0, 1);
-    let reach = (14.2 + 4.6 * portrait + 1.6 * fast) * (1 + home * (-.12 + .14 * portrait)), angle = this.bearing + this.yaw + home * room.title, rise = .235 + this.pitch + home * room.rise;
+    let reach = (14.2 + 4.6 * portrait + 1.6 * fast) * (1 + home * (-.12 + .14 * portrait)), angle = this.bearing + this.yaw + home * mix(room.title, room.tall ?? room.title, portrait), rise = .235 + this.pitch + home * room.rise;
     if (show) reach *= mix(1, show.reach, this.watch);
     const whole = reach;
     const tx = r.x + Math.cos(r.yaw) * lead * (1 - home * .88), tz = r.z + Math.sin(r.yaw) * lead * (1 - home * .88), ty = r.y + 1.75;
@@ -61,6 +61,7 @@ export class View {
     const {camera} = this;
     camera.position.set(tx - Math.cos(angle) * Math.cos(rise) * reach, Math.max(.75, ty + Math.sin(rise) * reach), tz - Math.sin(angle) * Math.cos(rise) * reach);
     camera.position.z = Math.max(room.z[0] - .2, camera.position.z);
+    if (room.roof) camera.position.y = Math.min(camera.position.y, room.roof(camera.position.x, camera.position.z));
     // Aim past the car, so that the road and the room fill the upper half.
     const ahead = 4.5 * (1 - home) * (1 - .5 * portrait) * clear / whole * Math.max(0, Math.cos(this.yaw));
     this.look.set(tx + Math.cos(this.bearing) * ahead, ty + .30 + home * .5 - this.pitch * 2.2, tz + Math.sin(this.bearing) * ahead);
@@ -71,14 +72,14 @@ export class View {
     camera.fov = 34 + 14 * portrait + (calm ? 0 : 4 * fast);
     camera.aspect = aspect;
     // The title stands beside the car, or below it.
-    if (home) camera.setViewOffset(1000 * aspect, 1000, -home * (1 - portrait) * 125 * aspect, home * portrait * 150, 1000 * aspect, 1000);
+    if (home) camera.setViewOffset(1000 * aspect, 1000, -home * (1 - portrait) * 125 * aspect, home * portrait * 205, 1000 * aspect, 1000);
     else camera.clearViewOffset();
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
     this.focus = camera.position.distanceTo(this.look.set(r.x, r.y + 1.1, r.z)) - .5;
     if (show) this.focus = mix(this.focus, camera.position.distanceTo(shown.set(show.x, show.y * .87, show.z)) - 3, this.watch * .8);
     // From further back, more of the depth is sharp.
-    this.iris = show ? mix(1, 1 / show.reach ** 1.6, this.watch) : 1;
+    this.iris = (show ? mix(1, 1 / show.reach ** 1.6, this.watch) : 1) * (room.iris ?? 1);
   }
   reset() { this.started = false; this.yaw = this.pitch = this.watch = 0; }
 }

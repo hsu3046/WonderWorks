@@ -5,6 +5,7 @@ import * as T from 'three';
 import {HALF_X, HALF_Z, spill} from './layout';
 import {contact, contactGlsl, noiseGlsl, patch} from './glsl';
 import {surfaceGlsl} from './counter';
+import {Mirror} from './mirror';
 import type {Ride} from './drive';
 
 const box = {x: -16, z: -30, w: 66, h: 54}, NX = 264, NZ = 216;
@@ -21,17 +22,16 @@ export class Pool {
   private drop = 4;
   private owed = 0;
   private calm = 9;
-  private readonly mirror: T.WebGLRenderTarget;
-  private readonly eye = new T.PerspectiveCamera();
+  private readonly mirror: Mirror;
   private readonly uniforms;
   private readonly sphere = new T.Sphere(new T.Vector3(spill.x, 0, spill.z), 33);
   private readonly frustum = new T.Frustum();
   private readonly matrix = new T.Matrix4();
 
-  constructor(private readonly renderer: T.WebGLRenderer, surface: T.Texture, trail: T.Texture, private readonly share: number) {
+  constructor(private readonly renderer: T.WebGLRenderer, surface: T.Texture, trail: T.Texture, share: number) {
     const target = () => new T.WebGLRenderTarget(NX, NZ, {type: T.HalfFloatType, format: T.RGBAFormat, depthBuffer: false, minFilter: T.LinearFilter, magFilter: T.LinearFilter});
     this.waves = [target(), target()];
-    this.mirror = new T.WebGLRenderTarget(16, 16, {type: T.HalfFloatType});
+    this.mirror = new Mirror(renderer, share, spill.level);
     this.solver = new T.ShaderMaterial({
       depthTest: false, depthWrite: false,
       uniforms: {field: {value: null}, surfaceMap: {value: surface}, pushes: {value: this.pushes}},
@@ -61,8 +61,8 @@ export class Pool {
     const geometry = new T.PlaneGeometry(box.w, box.h, 220, 180).rotateX(-Math.PI / 2).translate(box.x + box.w / 2, 0, box.z + box.h / 2);
     const material = new T.MeshPhysicalMaterial({color: 0xffffff, roughness: .07, metalness: 0, transparent: true, specularIntensity: .9});
     this.uniforms = {
-      surfaceMap: {value: surface}, trailMap: {value: trail}, waves: {value: this.waves[0].texture as T.Texture}, mirror: {value: this.mirror.texture as T.Texture},
-      mirrorMatrix: {value: new T.Matrix4()}, mirrored: {value: 0}, ...contact,
+      surfaceMap: {value: surface}, trailMap: {value: trail}, waves: {value: this.waves[0].texture as T.Texture}, mirror: {value: this.mirror.target.texture as T.Texture},
+      mirrorMatrix: {value: this.mirror.matrix}, mirrored: {value: 0}, ...contact,
     };
     const shared = surfaceGlsl + /* glsl */`
       uniform sampler2D waves;
@@ -159,36 +159,6 @@ export class Pool {
     const distance = Math.hypot(camera.position.x - spill.x, camera.position.z - spill.z);
     const seen = camera.position.y > spill.level + .1 && distance < 95 && this.frustum.intersectsSphere(this.sphere);
     this.uniforms.mirrored.value = seen ? T.MathUtils.smoothstep(95 - distance, 0, 14) : 0;
-    if (!seen) return;
-    const w = Math.max(16, Math.round(size.x * this.share)), h = Math.max(16, Math.round(size.y * this.share));
-    if (this.mirror.width !== w || this.mirror.height !== h) this.mirror.setSize(w, h);
-    const {eye} = this, level = spill.level;
-    // Reflect the camera itself, then turn the picture upside down, which keeps faces the right way round.
-    const m = this.matrix.set(1, 0, 0, 0, 0, -1, 0, 2 * level, 0, 0, 1, 0, 0, 0, 0, 1).multiply(camera.matrixWorld);
-    m.scale(flip);
-    eye.matrixAutoUpdate = false;
-    eye.matrixWorldAutoUpdate = false;
-    eye.matrixWorld.copy(m);
-    eye.matrixWorldInverse.copy(m).invert();
-    eye.projectionMatrix.copy(camera.projectionMatrix);
-    // Cut away everything below the surface.
-    const plane = clip.set(up, -level + .03).applyMatrix4(eye.matrixWorldInverse), p = eye.projectionMatrix.elements;
-    const q = corner.set((Math.sign(plane.normal.x) + p[8]!) / p[0]!, (Math.sign(plane.normal.y) + p[9]!) / p[5]!, -1, (1 + p[10]!) / p[14]!);
-    const c = edge.set(plane.normal.x, plane.normal.y, plane.normal.z, plane.constant);
-    c.multiplyScalar(2 / c.dot(q));
-    p[2] = c.x; p[6] = c.y; p[10] = c.z + 1; p[14] = c.w;
-    eye.projectionMatrixInverse.copy(eye.projectionMatrix).invert();
-    this.uniforms.mirrorMatrix.value.set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1).multiply(camera.projectionMatrix).multiply(eye.matrixWorldInverse);
-    const {renderer} = this, before = renderer.getRenderTarget(), shadows = renderer.shadowMap.autoUpdate;
-    const shown = [this.mesh, ...hidden].filter(o => o.visible);
-    for (const o of shown) o.visible = false;
-    renderer.shadowMap.autoUpdate = false;
-    renderer.setRenderTarget(this.mirror);
-    renderer.clear();
-    renderer.render(scene, eye);
-    renderer.setRenderTarget(before);
-    renderer.shadowMap.autoUpdate = shadows;
-    for (const o of shown) o.visible = true;
+    if (seen) this.mirror.reflect(scene, camera, [this.mesh, ...hidden], size);
   }
 }
-const flip = new T.Vector3(1, -1, 1), up = new T.Vector3(0, 1, 0), clip = new T.Plane(), corner = new T.Vector4(), edge = new T.Vector4();

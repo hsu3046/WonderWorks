@@ -119,11 +119,11 @@ export class Tracks {
       if (a && step < .05) return;
       const fresh = {
         x: w.x, z: w.z, travel: ride.distance,
-        wet: w.matter === 'coffee' ? 1 : (a?.wet ?? 0) * Math.exp(-step / 17),
-        dust: w.matter === 'flour' ? 1 : w.matter === 'coffee' ? 0 : (a?.dust ?? 0) * Math.exp(-step / 24),
+        wet: w.matter === 'coffee' || w.matter === 'sea' ? 1 : (a?.wet ?? 0) * Math.exp(-step / 17),
+        dust: w.matter === 'flour' ? 1 : w.matter === 'coffee' || w.matter === 'sea' ? 0 : (a?.dust ?? 0) * Math.exp(-step / 24),
       };
       this.last[i] = fresh;
-      if (!a || step > 3 || ride.airborne) return;
+      if (!a || step > 3 || ride.airborne || w.matter === 'sea') return;
       // Coffee washes the flour off, and flour drinks the coffee.
       if (w.matter === 'flour') fresh.wet *= Math.exp(-step / 5);
       this.quad(a.x, a.z, w.x, w.z, .56, a.travel, ride.distance, 1, w.matter === 'coffee' ? 0 : fresh.wet, w.matter === 'flour' ? 0 : fresh.dust);

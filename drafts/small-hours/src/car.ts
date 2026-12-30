@@ -134,6 +134,8 @@ export class Car {
   readonly group = new T.Group();
   readonly scarf: Scarf;
   readonly beam: T.SpotLight;
+  /** One on each side, tied on with twine, for rooms that are under water. */
+  readonly corks = new T.Group();
   private readonly body = new T.Group();
   private readonly wheels: T.Group[] = [];
   private readonly key = new T.Group();
@@ -249,6 +251,14 @@ export class Car {
       this.wheels.push(wheel);
       this.group.add(wheel);
     }
+    const raft = new Kit(), bark = finish(new T.MeshStandardMaterial({vertexColors: true, roughness: .88}), {scale: 2.4, bump: .05, speck: .34, cloud: .16}), twine = finish(new T.MeshStandardMaterial({vertexColors: true, roughness: .95}), {scale: 4, bump: .05, speck: .2});
+    for (const s of [-1, 1]) {
+      raft.add(bark, lathe([[0, -.98], [.36, -.98], [.40, -.94], [.45, .92], [.42, .98], [0, .98]], 36), {y: .58, z: s * 1.13, rz: Math.PI / 2}, 0xc8955a, free);
+      for (const x of [-.55, -.47, .47, .55]) raft.add(twine, new T.TorusGeometry(.455, .035, 7, 32), {x, y: .58, z: s * 1.13, ry: Math.PI / 2}, 0xe3d3ae, free);
+      for (const x of [-.51, .51]) raft.add(twine, tube([[x, .98, s * 1.02], [x, 1.02, s * .82], [x, .74, s * .72], [x, .40, s * .5], [x, .36, 0]], .035, 16, 6), {}, 0xe3d3ae, free);
+      raft.add(twine, tube([[.51, 1.02, s * 1.18], [.60, 1.12, s * 1.26], [.70, 1.02, s * 1.34], [.66, .92, s * 1.42]], .028, 12, 6), {}, 0xe3d3ae, free);
+    }
+    raft.build(this.corks); this.corks.visible = false; this.body.add(this.corks);
     this.group.add(this.body);
     this.group.rotation.order = 'YZX';
     this.beam = new T.SpotLight(0xffc27a, 0, 95, .62, .85, 1.35);
@@ -272,7 +282,7 @@ export class Car {
       this.heaving += (-this.heave * 420 - this.heaving * 15) * h; this.heave += this.heaving * h;
     }
     for (const e of r.events) {
-      if (e.kind === 'land') this.heaving -= 2.6 * e.power;
+      if (e.kind === 'land' || e.kind === 'splash') this.heaving -= 2.6 * e.power;
       if (e.kind === 'bump') this.nodding -= 1.5 * e.power * Math.sign(r.speed || 1);
     }
     // Clockwork shivers while it runs down.

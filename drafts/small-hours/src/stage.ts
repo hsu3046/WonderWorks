@@ -8,6 +8,8 @@ import type {Tune} from './sound';
 
 /** What drops, dust and glitter have to know about the floor. */
 export interface Loose {
+  /** Where liquid stands. */
+  level: number;
   dust(x: number, z: number): number;
   pool(x: number, z: number): number;
   splash(x: number, z: number, power: number): void;
@@ -25,14 +27,18 @@ export interface Stage {
   /** What the camera turns to once the car has arrived, and how far back it may go for that. */
   show: {x: number; y: number; z: number; reach: number};
   /** Where the camera must not go, and how it looks at the car behind the title. */
-  view: {x: readonly [number, number]; z: readonly [number, number]; title: number; rise: number};
+  view: {x: readonly [number, number]; z: readonly [number, number]; title: number; rise: number; /** Nothing above this height, for places with a lid. */ roof?: (x: number, z: number) => number; /** How wide the lens is open, 1 if not given. */ iris?: number; /** The title from another side, for tall pictures. */ tall?: number};
   /** Things that can be heard, and how far. */
-  voices?: Record<'fire' | 'cat' | 'train', {x: number; z: number; reach: number}>;
+  voices?: Partial<Record<'fire' | 'cat' | 'train' | 'fall' | 'horn', {x: number; z: number; reach: number}>>;
+  /** The car wears its corks here. */
+  corks?: boolean;
   /** How much the car's own lamps count there. */
   dark(x: number, z: number): number;
   exposure(ride: Ride): number;
   /** After every step of the rules. */
   follow(ride: Ride): void;
+  /** Water lifts and tips the car, but only in the picture: the rules know nothing of waves. */
+  float?(ride: Ride, time: number, dt: number): void;
   /** Once a frame, with the car as it is drawn. `awake` counts the seconds since it arrived, or is -1. */
   move(ride: Ride, time: number, dt: number, awake: number): void;
   /** Last thing before the picture. */

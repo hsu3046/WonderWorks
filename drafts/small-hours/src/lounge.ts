@@ -32,7 +32,7 @@ export function buildLiving(renderer: T.WebGLRenderer, loader: T.TextureLoader, 
   let beat = 1;
   return {
     place: living, scene, tune: carol, stars,
-    loose: {dust: () => 0, pool: () => 0, splash() {}, stain() {}, light: level},
+    loose: {level: 0, dust: () => 0, pool: () => 0, splash() {}, stain() {}, light: level},
     show: {x: tree.x - 3, y: 6.7, z: tree.z + 15, reach: 1.8},
     view: {x: [-196, 149], z: [-76, 79], title: -2.32, rise: -.01},
     voices: {fire: {x: fireAt.x, z: fireAt.z, reach: 46}, cat: {x: 14, z: -20, reach: 26}, train: {x: tree.x, z: tree.z, reach: 60}},

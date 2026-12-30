@@ -3,7 +3,7 @@ import type {Place} from './place';
 
 export type Language = 'ko' | 'en' | 'ja';
 export type RoomName = Place['name'];
-export const rooms: readonly RoomName[] = ['kitchen', 'living'];
+export const rooms: readonly RoomName[] = ['kitchen', 'living', 'bath'];
 interface RoomWords {
   room: string; name: string; line: string; loading: string; guide: string;
   /** On the button that leads there. */
@@ -30,6 +30,10 @@ export const words: Record<Language, Words> = {
         room: '거실', name: 'Small Hours', line: '불씨만 남은 거실, 작은 자동차에게 러그는 풀밭입니다.', loading: '거실로 들어가는 중', go: '거실로', guide: '별사탕을 모아 트리 아래 기차역까지 달려가세요',
         done: '트리에 불이 켜지고 기차가 출발합니다', some: n => `별사탕 ${n}개, 전구 열두 줄 중 ${n}줄이 켜졌습니다`, all: '별사탕을 모두 모아 트리가 환해졌습니다',
       },
+      bath: {
+        room: '욕실', name: 'Small Hours', line: '잠그지 않은 수도꼭지, 욕실은 밤바다가 되었습니다.', loading: '욕실 문을 여는 중', go: '욕실로', guide: '별사탕을 모아 바다 건너 등대까지 달려가세요',
+        done: '등대가 불을 밝히고 고동을 울립니다', some: n => `별사탕 ${n}개, 호두 배 열두 척 중 ${n}척에 촛불이 켜졌습니다`, all: '별사탕을 모두 모아 바다가 촛불로 가득합니다',
+      },
     },
     keys: [['W A S D', '운전'], ['Space', '태엽 힘껏'], ['← ↑ → ↓', '둘러보기'], ['C', '자동 주행'], ['P', '사진']], touch: '왼쪽을 밀어 방향을 잡고, 오른쪽 페달로 달리세요',
     auto: '자동 주행', manual: '직접 운전', sound: '소리 켜기', mute: '소리 끄기', photo: '사진 저장', saved: '사진을 저장했습니다', language: '언어', help: '조작 안내',
@@ -48,6 +52,10 @@ export const words: Record<Language, Words> = {
         room: 'Living room', name: 'A drive across the living room', line: 'Only embers are left of the fire. To a car this small, the rug is a meadow.', loading: 'Going through to the living room', go: 'To the living room', guide: 'Gather sugar stars on the way to the station under the tree',
         done: 'The tree lights up and the train departs', some: n => `${n} sugar ${n === 1 ? 'star' : 'stars'}: ${n} of twelve strings ${n === 1 ? 'is' : 'are'} lit`, all: 'Every sugar star found. The whole tree is alight',
       },
+      bath: {
+        room: 'Bathroom', name: 'A drive across the bathroom', line: 'Somebody left the tap running. The bathroom floor is a sea by night.', loading: 'Opening the bathroom door', go: 'To the bathroom', guide: 'Gather sugar stars on the way across the sea to the lighthouse',
+        done: 'The lighthouse wakes and sounds its horn', some: n => `${n} sugar ${n === 1 ? 'star' : 'stars'}: ${n} of twelve walnut boats ${n === 1 ? 'carries' : 'carry'} a light`, all: 'Every sugar star found. The sea is full of candles',
+      },
     },
     keys: [['W A S D', 'Drive'], ['Space', 'Full spring'], ['← ↑ → ↓', 'Look around'], ['C', 'Drives itself'], ['P', 'Photo']], touch: 'Slide on the left to steer, press the pedals on the right',
     auto: 'Drive itself', manual: 'Take over', sound: 'Sound on', mute: 'Sound off', photo: 'Save a photo', saved: 'Photo saved', language: 'Language', help: 'Controls',
@@ -65,6 +73,10 @@ export const words: Record<Language, Words> = {
       living: {
         room: '居間', name: 'Small Hours', line: '残り火だけの居間。小さな車にとって、ラグは草原です。', loading: '居間へ入っています', go: '居間へ', guide: '星を集めながら、ツリーの下の駅をめざしましょう',
         done: 'ツリーに明かりがともり、汽車が走りだします', some: n => `星が${n}個。12本のうち${n}本の電飾がともりました`, all: '星がすべてそろい、ツリーが明るくなりました',
+      },
+      bath: {
+        room: '浴室', name: 'Small Hours', line: '閉め忘れた蛇口。浴室の床は、夜の海になりました。', loading: '浴室のドアを開けています', go: '浴室へ', guide: '星を集めながら、海の向こうの灯台をめざしましょう',
+        done: '灯台に明かりがともり、霧笛が鳴ります', some: n => `星が${n}個。くるみの舟12そうのうち${n}そうに火がともりました`, all: '星がすべてそろい、海がろうそくの光で満ちました',
       },
     },
     keys: [['W A S D', '運転'], ['Space', 'ぜんまい全開'], ['← ↑ → ↓', '見まわす'], ['C', '自動運転'], ['P', '写真']], touch: '左側をすべらせて曲がり、右側のペダルで走ります',

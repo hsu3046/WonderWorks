@@ -28,7 +28,7 @@ export function buildKitchen(renderer: T.WebGLRenderer, loader: T.TextureLoader,
   let lid = 0;
   return {
     place: kitchen, scene, tune: waltz, stars: props.stars,
-    loose: {dust: flour, pool: coffee, splash: (x, z, power) => pool.ring(x, z, power), stain: (x, z, r) => tracks.spot(x, z, r), light: level},
+    loose: {level: .33, dust: flour, pool: coffee, splash: (x, z, power) => pool.ring(x, z, power), stain: (x, z, r) => tracks.spot(x, z, r), light: level},
     show: {x: music.x, y: 4.6, z: music.z, reach: 1},
     view: {x: [-148, 158], z: [-46 + 1.4, 1e3], title: -2.32, rise: -.01},
     dark: (x, z) => clamp(1.25 - 1.25 * level(x, z) ** 2.1, .10, 1),
