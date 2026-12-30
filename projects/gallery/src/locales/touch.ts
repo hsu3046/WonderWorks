@@ -85,6 +85,11 @@ export const touchHints: Partial<Record<string,Hint>> = {
     ko: "한 손가락으로 둘러보고 두 손가락을 벌려 수조에 다가가세요. 멈춘 화면을 탭하면 다시 움직입니다.",
     ja: "ドラッグで見回し、2本の指を広げて水槽に近づきます。一時停止中はタップで再開します。",
   },
+  'good-dog': {
+    en: 'Slide your left thumb to walk and push all the way to run. Drag on the right to look around and pinch to come closer.',
+    ko: '화면 왼쪽을 엄지로 밀면 걷고, 끝까지 밀면 달립니다. 오른쪽을 밀어 둘러보고 두 손가락을 벌려 가까이 다가가세요.',
+    ja: '画面の左側を親指でなぞると歩き、いっぱいに動かすと走ります。右側をなぞって見回し、2本の指を広げて近づきます。',
+  },
   'chameleon': {
     "en": "Tap the branch to walk or open air to release a moth. Drag to orbit, slide two fingers to pan and pinch to zoom.",
     "ko": "가지를 누르면 걷고 빈 곳을 누르면 나방이 날아옵니다. 한 손가락으로 회전하고 두 손가락으로 이동하거나 확대하세요.",

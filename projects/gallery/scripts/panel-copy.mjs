@@ -3,6 +3,19 @@
 // relevant set into a work. The source language is also the exact match key.
 // [English, Korean, Japanese]
 export const panelCopy = {
+  'good-dog': [
+    ['A small white dog in a meadow. W A S D to move, Shift to run, Space to lie down, drag or arrow keys to look around, wheel to zoom.','풀밭의 작고 하얀 강아지. WASD로 이동, Shift로 달리기, 스페이스로 엎드리기, 드래그나 방향키로 둘러보기, 휠로 확대.','草原にいる小さな白い犬。WASDで移動、Shiftで走る、スペースで伏せる、ドラッグまたは矢印キーで見回す、ホイールで拡大。'],
+    ['walk','걷기','歩く'],
+    ['run','달리기','走る'],
+    ['lie down','엎드리기','伏せる'],
+    ['Run','달리기','走る'],
+    ['Lie down','엎드리기','伏せる'],
+    ['Sun','해 높이','太陽の高さ'],
+    ['Haze','안개','もや'],
+    ['Soft focus','배경 흐림','背景のぼけ'],
+    ['The graphics card stopped. Reload the page to go on.','그래픽 카드가 멈췄습니다. 페이지를 새로고침해 주세요.','グラフィックスの処理が止まりました。ページを再読み込みしてください。'],
+    ['The meadow could not start. Reload the page to try again.','작품을 시작하지 못했습니다. 페이지를 새로고침해 다시 시도해 주세요.','作品を開始できませんでした。ページを再読み込みしてもう一度お試しください。'],
+  ],
   kuroshio: [
     ['Swimming speed','수영 속도','泳ぐ速さ'],
     ['Show visitors','관람객 표시','観覧客を表示'],

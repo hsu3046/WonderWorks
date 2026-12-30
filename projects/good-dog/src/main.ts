@@ -15,6 +15,7 @@ import { Butterflies } from './butterflies';
 import { Sparrows } from './sparrows';
 import { Motion, turnTo, type Wish } from './motion';
 import { Lens } from './lens';
+import { inGallery, say, showRecording, wantsRecording } from './gallery';
 
 const $ = <E extends HTMLElement>(id: string) => document.getElementById(id) as E;
 const canvas = $<HTMLCanvasElement>('view'), loading = $('load'), ui = $('ui'), panel = $<HTMLDialogElement>('panel');
@@ -54,20 +55,20 @@ async function start(): Promise<void> {
   let pixels = 1.5e6, slow = 0, quick = 0, mean = 1 / 60;
   const resize = () => { const w = innerWidth, h = innerHeight, k = Math.min(devicePixelRatio, 2, Math.sqrt(pixels / (w * h))), a = Math.max(2, Math.round(w * k)), b = Math.max(2, Math.round(h * k)); renderer.setSize(a, b, false); lens.resize(a, b); env.uView.value.set(a, b); camera.aspect = w / h; camera.fov = w < h ? 54 : 42; camera.updateProjectionMatrix(); };
   addEventListener('resize', resize); resize();
+  // A new size empties the canvas, so it must come before the frame is drawn, not after.
   const adapt = (dt: number) => { mean += (dt - mean) * .06; if (mean > 1 / 50) { slow++; quick = 0; } else if (mean < 1 / 57) { quick++; slow = 0; } else slow = quick = 0; if (slow > 45 && pixels > .62e6) { pixels *= .84; slow = 0; resize(); } else if (quick > 900 && pixels < 2e6) { pixels = Math.min(2e6, pixels * 1.12); quick = 0; resize(); } };
 
   // ---- controls -----------------------------------------------------------------------------------
-  const wish: Wish = { x: 0, z: 0, run: false, lie: false }, view = { yaw: START, pitch: .30, far: 2.45, wantFar: 2.45, idle: 9 }, at = new T.Vector3(), stick = { id: -1, x: 0, y: 0, dx: 0, dy: 0 }; let paused = false, open = false, touchRun = false;
+  const wish: Wish = { x: 0, z: 0, run: false, lie: false }, view = { yaw: START, pitch: .30, far: 2.45, wantFar: 2.45, idle: 9 }, at = new T.Vector3(), stick = { id: -1, x: 0, y: 0, dx: 0, dy: 0 }; let paused = false, touchRun = false; const reading = () => !!document.querySelector('dialog[open]');
   const lie = (on = !wish.lie) => { wish.lie = on; $('lie').setAttribute('aria-pressed', String(on)); }, hint = () => $('keys').classList.add('gone');
   const pause = (on = !paused) => { paused = on; const b = $('pause'); b.setAttribute('aria-pressed', String(on)); b.setAttribute('aria-label', on ? 'Play' : 'Pause'); };
-  const keys = walkKeys({ ready: () => !panel.open && !ui.hidden, play: () => lie(), begin: () => setTimeout(hint, 5000), fast: 'Run', steady: 'Walk' });
-  addEventListener('keydown', e => { if (e.code === 'KeyP' && !e.repeat && !e.metaKey && !e.ctrlKey && !e.altKey && !panel.open) pause(); });
+  const keys = walkKeys({ ready: () => !reading() && !ui.hidden, play: () => lie(), begin: () => setTimeout(hint, 5000), fast: say.run, steady: say.walk });
+  addEventListener('keydown', e => { if (e.code === 'KeyP' && !e.repeat && !e.metaKey && !e.ctrlKey && !e.altKey && !reading()) pause(); });
   $('pause').onclick = () => pause(); $('lie').onclick = () => lie(); $('run').onclick = () => { touchRun = !touchRun; $('run').setAttribute('aria-pressed', String(touchRun)); };
-  // The panel holds the picture still. A pause that the visitor chose outlives it.
-  $('more').onclick = () => { panel.showModal(); keys.release(); }; panel.addEventListener('click', e => { if (e.target === panel) panel.close(); });
+  // The meadow goes on while the settings are open, so that wind and light show what they do. Only the dog waits.
+  $('more').onclick = () => { panel.showModal(); keys.release(); }; document.addEventListener('study-visibility', () => { if (reading()) keys.release(); }); panel.addEventListener('click', e => { if (e.target === panel) panel.close(); });
   let sun = 18, newSun = false; const slider = (id: string, text: (v: number) => string, act: (v: number) => void) => { const i = $<HTMLInputElement>(id), show = () => { i.parentElement!.querySelector('output')!.textContent = text(+i.value); }; i.oninput = () => { show(); act(+i.value); }; if (id === 'wind') i.value = String(env.uWind.value.z * 100); show(); };
   slider('sun', v => `${v}°`, v => { sun = v; newSun = true; }); slider('wind', v => `${v}%`, v => { env.uWind.value.z = v / 100; }); slider('haze', v => `${v}%`, v => { env.uHaze.value = v / 100; }); slider('blur', v => `${v}%`, v => { lens.aperture = v / 100; }); lens.aperture = .34;
-  panel.addEventListener('toggle', () => { open = panel.open; });
 
   const fingers = new Map<number, { x: number; y: number }>(); let spread = 0;
   canvas.addEventListener('contextmenu', e => e.preventDefault());
@@ -118,9 +119,11 @@ async function start(): Promise<void> {
     shadows.updateNear(renderer, p); pond.look(renderer, scene, camera, width, tall); dog.coatMesh.geometry.setDrawRange(0, all); dog.coat.uniforms.uThin.value = share ** -.72 - 1;
     grass.update(camera, p); plants.update(camera); lens.focus = Math.max(.3, eye.distanceTo(at)); lens.render(scene, camera);
   };
+  // The photo button of the gallery asks for the picture again.
+  canvas.addEventListener('ww-redraw', draw);
   let last = 0; at.copy(motion.at); at.y += .235; const shown = { frames: 0 };
   const frame = (now: number) => {
-    requestAnimationFrame(frame); const real = (now - last) / 1000; last = now; if (document.hidden || real > .5) return; const dt = Math.min(.05, real); renderer.info.reset(); if (!paused && !open) live(dt); film(dt); draw(); adapt(dt); shown.frames++;
+    requestAnimationFrame(frame); const real = (now - last) / 1000; last = now; if (document.hidden || real > .5) return; const dt = Math.min(.05, real); renderer.info.reset(); adapt(dt); if (!paused) live(dt); film(dt); draw(); shown.frames++;
   };
   // Compile and draw once behind the cover, so that the first step does not stutter.
   motion.update(1 / 60, wish); trample.update(renderer, motion.at.x, motion.at.z, 1 / 60, motion.stamps); film(1 / 60); await renderer.compileAsync(scene, camera); draw(); await breathe(); draw();
@@ -128,11 +131,12 @@ async function start(): Promise<void> {
     // For tools/look.mjs: fixed views, and time that runs without drawing.
     const fixed = query.get('v')?.split(',').map(Number), run = (seconds: number, w: Partial<Wish>, each?: () => void) => { const own = { ...wish, ...w }; for (let i = 0; i < seconds * 60; i++) { env.uTime.value += 1 / 60; motion.update(1 / 60, own); beasts(1 / 60); each?.(); trample.update(renderer, motion.at.x, motion.at.z, 1 / 60, motion.stamps); pond.live(renderer, 1 / 60, motion); } };
     const still = () => { if (fixed) { camera.position.set(motion.at.x + fixed[0]!, motion.at.y + fixed[1]!, motion.at.z + fixed[2]!); at.copy(motion.at).add(new T.Vector3(fixed[3], fixed[4], fixed[5])); camera.lookAt(at); camera.updateMatrixWorld(); } else film(0); draw(); };
-    Object.assign(window, { __dog: { motion, dog, butterflies, sparrows, view, wish, lens, env, run, still, camera, draw, at, renderer, scene, pond, land, POND, get pixels() { return pixels; }, get frames() { return shown.frames; } } });
+    Object.assign(window, { __dog: { motion, dog, butterflies, sparrows, view, wish, lens, env, run, still, camera, draw, at, renderer, scene, pond, land, POND, get pixels() { return pixels; }, set pixels(n: number) { pixels = n; }, crawl(on: boolean) { mean = on ? .1 : 1 / 60; slow = on ? 60 : 0; }, get frames() { return shown.frames; } } });
     if (query.has('still')) { motion.place(Number(query.get('x') ?? 0), Number(query.get('z') ?? 0), Number(query.get('turn') ?? Math.PI)); motion.update(1 / 60, wish); still(); loading.hidden = true; Object.assign(window, { __n: 99 }); return; }
   }
   ui.hidden = false; loading.classList.add('gone'); setTimeout(() => { loading.hidden = true; }, 1000); setTimeout(hint, 14000); canvas.focus({ preventScroll: true }); last = performance.now(); requestAnimationFrame(frame); if (DEV) Object.assign(window, { __n: 99 });
 }
 // Asking the real canvas would fix its settings before the renderer can choose them.
-if (!document.createElement('canvas').getContext('webgl2')) fail('This work needs WebGL 2. Try a recent browser with graphics acceleration on.');
+if (wantsRecording) showRecording();
+else if (!document.createElement('canvas').getContext('webgl2')) inGallery ? showRecording() : fail('This work needs WebGL 2. Try a recent browser with graphics acceleration on.');
 else start().catch(error => { console.error(error); fail('The meadow could not start. Reload the page to try again.'); });

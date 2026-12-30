@@ -105,7 +105,7 @@ const loads=JSON.parse(await readFile(new URL('../src/loads.json',import.meta.ur
 function withLoader(html,project,variant){
  const {id,image}=variant;
  const title=project.variants.length>1?project.title+' · '+variant.name:project.title;
- const native={kuroshio:'arrival',handcraft:'message',skyline:'loader','world-tree':'load','quarks-to-cosmos':'load',canopy:'opening',
+ const native={kuroshio:'arrival','good-dog':'load',handcraft:'message',skyline:'loader','world-tree':'load','quarks-to-cosmos':'load',canopy:'opening',
    chroma:'loading',foliage:'status',afterglow:'status',crawler:'scene-loader',pendulum:'frame',
    'motion-reel':'',dearly:''}[id]??(html.includes('id="loading"')?'loading':html.includes('id="status"')?'status':null);
  if(native===null)throw Error('Set a first-frame signal for '+id);

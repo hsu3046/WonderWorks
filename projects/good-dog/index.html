@@ -25,10 +25,12 @@
   <dialog id="panel" aria-labelledby="panel-title">
     <form method="dialog">
       <header><h2 id="panel-title">The meadow</h2><button aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
-      <label>Sun <output></output><input id="sun" type="range" min="10" max="62" value="18"></label>
-      <label>Wind <output></output><input id="wind" type="range" min="0" max="200" value="100"></label>
-      <label>Haze <output></output><input id="haze" type="range" min="0" max="220" value="100"></label>
-      <label>Soft focus <output></output><input id="blur" type="range" min="0" max="100" value="34"></label>
+      <div id="settings">
+        <label>Sun <output></output><input id="sun" type="range" min="10" max="62" value="18"></label>
+        <label>Wind <output></output><input id="wind" type="range" min="0" max="200" value="100"></label>
+        <label>Haze <output></output><input id="haze" type="range" min="0" max="220" value="100"></label>
+        <label>Soft focus <output></output><input id="blur" type="range" min="0" max="100" value="34"></label>
+      </div>
       <dl>
         <div><dt>Walk</dt><dd>W A S D, or the left half of a touch screen</dd></div>
         <div><dt>Run</dt><dd>Shift turns it on and off</dd></div>

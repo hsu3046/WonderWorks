@@ -454,6 +454,15 @@ export const lessons: Record<string, Lesson> = {
     remix: "Follow the feather from the ground and plot both speeds beside the scene.",
     check: "In a vacuum the objects should arrive together. With air on, the feather should trail the ball. Rewinding should reproduce the same impact times.",
   },
+  'good-dog': {
+    question: "What makes a dog's fur look soft?",
+    principle: "The coat is thousands of thin ribbons rooted in the skin. Each one bends, narrows to a point and lets the sun through. Light from behind therefore brightens the outline while the roots stay dark.",
+    build: "Use Three.js to cover a sphere with 8,000 short hair ribbons. Pick random points with MeshSurfaceSampler and grow a narrow strip of five segments from each one. Start every strip along the surface normal, let it droop and curl a little, and taper it to a point. Draw several fine hairs on each strip with an alpha texture. Put one low sun behind the sphere.",
+    refine: "Shade each hair from its direction along the strip instead of from a surface normal. Add a narrow highlight where light bounces off the hair and a wide warm glow where the sun shines through from behind. Darken the roots. Give neighbouring strips a slightly different length, colour and curl.",
+    remix: "Replace the sphere with a simple animal that has a body, a head and four legs. Comb the hair from nose to tail. Keep it short around the eyes and long on the ears and tail, and let the tips follow late when the animal moves.",
+    check: "Put the sun behind the dog. A bright rim should surround it, and the outline should break up into separate tips. Zoom in and out. No bare skin should show, and the coat should not flicker.",
+    files: [["src/coat.ts", "growCoat"], ["src/dog.ts", "groom"]],
+  },
   'kuroshio': {
     question: "How does a whale shark follow a bend from nose to tail?",
     principle: "Each section of the spine follows a point a little farther back on the same path. A sideways wave grows stronger towards the tail, while the head stays almost still.",

@@ -6,6 +6,7 @@ import {controls} from './control-labels.js';
 // URLs, a web page, archive material or a collection of album titles.
 const strips = {
   kuroshio:'#scene,#recording,#notice',
+  'good-dog':'#view,#keys,#acts,#load',
   chameleon:'#chameleon-guide,#hud,#compass-hint',
   handcraft:'#dialogTitle,#rigTools,#content,#mode,.views,.layers,#browse,#dismiss,#search,#close',
   parallax:'#panel,#bridge,#mapModes,#lock,#contacts,#hud > header,#telemetry,#routeHint',

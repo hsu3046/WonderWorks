@@ -28,8 +28,8 @@ async function worker(){
   const [name,source]=job,partial=to+'.'+name;
   // Cards are at most 430 CSS pixels wide. Frame rate and length stay the same.
   // The bitrate ceiling only binds on scenes full of fine particles.
-  // Thirty seconds of spray almost saturates the rate ceiling on Reefbreak.
-  const rate=name==='reefbreak.mp4'?1050:2600;
+  // Thirty seconds of spray or waving grass almost saturates that ceiling.
+  const rate=['reefbreak.mp4','good-dog.mp4'].includes(name)?1050:2600;
   await run('ffmpeg',['-nostdin','-v','error','-y','-i',from+name,'-an','-map_metadata','-1',
    '-vf','scale=720:480:flags=lanczos,format=yuv420p','-c:v','libx264','-preset','veryslow','-crf','28','-maxrate',rate+'k','-bufsize',2*rate+'k',
    '-profile:v','high','-metadata','comment='+source,'-movflags','+faststart',partial]);

@@ -37,6 +37,7 @@ const captions: Readonly<Record<string, readonly [string, string]>> = {
   'Original code © 2026 AIB Inc.': ['자체 제작 코드 © 2026 AIB Inc.', 'オリジナルコード © 2026 AIB Inc.'],
   'Maps, star data and images keep their own licenses': ['지도, 천체 데이터, 이미지에는 각각의 라이선스가 적용됩니다.', '地図、天体データ、画像にはそれぞれのライセンスが適用されます。'],
   'Original code and models © 2026 AIB Inc.': ['자체 제작 코드 및 모델 © 2026 AIB Inc.', 'オリジナルのコードとモデル © 2026 AIB Inc.'],
+  'Textures CC0 by Poly Haven': ['텍스처 Poly Haven (CC0)', 'テクスチャ Poly Haven (CC0)'],
   'Models and textures CC0 by Poly Haven': ['모델과 텍스처 Poly Haven (CC0)', 'モデルとテクスチャ Poly Haven (CC0)'],
   'Moon map by NASA': ['달 표면 지도 NASA', '月面図 NASA'],
   'Building outlines © OpenStreetMap contributors (ODbL)': ['건물 윤곽 © OpenStreetMap contributors (ODbL)', '建物の輪郭 © OpenStreetMap contributors (ODbL)'],

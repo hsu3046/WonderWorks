@@ -72,6 +72,7 @@ ffmpeg -i input.mp4 -an -c:v libx264 -preset fast -crf 22 -maxrate 2650k -bufsiz
 | `fog-mountain` | 신규 | 언덕에서 안개를 가르고, 해를 마주 본 뒤 소나무 사이로 안개 높이기 |
 | `bukchon-alley` | 신규 | 해 질 녘 골목을 걷다가 등불이 켜지는 밤, 언덕길과 동쪽 길까지 |
 | `motion-reel` | 신규 | 스무 편을 한 화면에 모아 보이고 한 편씩 짧게 이어 보이기 |
+| `good-dog` | 신규 | 연못에 뛰어들어 헤엄치고 물가에서 몸을 턴 뒤, 풀밭을 달려 역광 속에 엎드리기 |
 | `gacha-yokocho` | 기존 녹화 | `walk.mp4` 매장 탐색과 캡슐 뽑기 |
 | `plush-parlor` | 기존 녹화 | `play.mp4` 집게로 인형 뽑기, 처음 30초 |
 | `pisa` | 기존 녹화 | `pisa.mp4` 사탑에서 물체를 떨어뜨리고 관찰하기 |
