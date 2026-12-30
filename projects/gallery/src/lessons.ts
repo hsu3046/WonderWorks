@@ -535,4 +535,13 @@ export const lessons: Record<string, Lesson> = {
     remix: "Reward crouching under the lip. When the sky opens, show one trick the rider has enough time to land.",
     check: "Ride through a crest and a low shoulder. Only water reaching above the board should count as a barrel. The board should stay on the lower face.",
   },
+  'small-hours': {
+    question: "How do I make tyre tracks that stay?",
+    principle: "One picture lies over the ground like a map. Each wheel paints a short strip into it as it rolls. The ground reads that picture and sinks wherever a strip was painted, so the ruts stay for as long as the picture does.",
+    build: "Use Three.js to make a plane of flour with 300 × 300 segments and a small car made of boxes. Drive it with WASD. Keep a 1024 × 1024 WebGLRenderTarget that covers the whole plane and never clear it. Each time a wheel has moved 0.05 units, draw a strip from its last position to the new one. Give the strip soft sides and round ends. Read this texture in the vertex shader of the plane and lower the ground by up to 0.4 units where it is bright.",
+    refine: "Blend the strips with THREE.MaxEquation, so that two wheels in the same rut never dig twice. Draw the tread from the distance the wheel has travelled. Raise a low rim of flour beside each rut and calculate the surface normals from the height, so that a low lamp catches the edges.",
+    remix: "Add a puddle beside the flour. A wheel that leaves it should print wet marks that fade over the next 17 units, and flour should dry it sooner.",
+    check: "Drive in a circle and cross your own tracks. The crossing should be no deeper than a single rut. Stop and look closely. The wheels should stand in the ruts, and the tracks should still be there a minute later.",
+    files: [["src/tracks.ts", "Tracks"], ["src/drive.ts", "step"]],
+  },
 };

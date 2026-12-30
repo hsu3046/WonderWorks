@@ -101,6 +101,10 @@ main[data-state=drive] #stars { opacity: 1; }
   /* Dark from below, for rooms with a pale floor. */
   #title::before { inset: -7rem -12vw -12vh; background: linear-gradient(to top, rgb(12 7 4 / .84) 55%, rgb(12 7 4 / .5) 78%, rgb(12 7 4 / 0)); }
 }
+@media (max-width: 350px) {
+  #stars { gap: 1px; } #stars li { width: 14px; height: 14px; }
+  #pedals { right: 12px; gap: 7px; } #pedals button { width: 46px; } #pedals #gas { width: 66px; }
+}
 @media (max-height: 460px) {
   #title { bottom: 14px; width: min(34rem, 60vw); } h1 { font-size: 2.4rem !important; } #start { margin: .7rem 0; min-height: 48px; } #line { font-size: 1rem; }
   #end { bottom: 12px; padding: .8rem 1.2rem; } #end p { margin-bottom: .6rem; }
@@ -108,3 +112,18 @@ main[data-state=drive] #stars { opacity: 1; }
 @media (max-height: 460px) { #loading { padding-bottom: max(16px, env(safe-area-inset-bottom)); } #loading .name { font-size: 23px; margin: 5px 0 8px; } }
 @media (prefers-reduced-motion: reduce) { #loading [role=progressbar]:not([aria-valuenow]) i { animation: none !important; width: 100%; background: repeating-linear-gradient(115deg, #f96 0 6px, transparent 6px 12px); } }
 @media (prefers-reduced-motion: reduce) { *, ::before { transition-duration: .01s !important; animation-duration: .01s !important; } }
+
+/* In the gallery its own frame stands in both upper corners, and has the language, the help, the sound and the photo. */
+body[data-ww-work] #tools :is(#help, #language, #photo, #sound) { display: none; }
+/* Its start screen is a title card. Elsewhere the frame hides such headings. */
+body[data-ww-work] main[data-state] #title h1 { display: block !important; }
+body[data-ww-work] #tools { top: calc(var(--ww-top) + 1px); right: calc(var(--ww-right) + 142px); }
+body[data-ww-work] #stars { top: calc(var(--ww-top) + 13px); left: calc(var(--ww-left) + 62px); }
+body[data-ww-work] #message { top: calc(var(--ww-top) + 58px); }
+@media (max-width: 760px) {
+  body[data-ww-work] #tools { top: var(--ww-row); right: var(--ww-right); }
+  body[data-ww-work] #stars { top: calc(var(--ww-row) + 13px); left: var(--ww-left); }
+  body[data-ww-work] #message { top: calc(var(--ww-row) + 56px); }
+}
+.recording { display: grid; place-content: center; justify-items: center; gap: 1rem; padding: 76px 4vw 4vh; user-select: text; -webkit-user-select: text; }
+.recording video { width: min(92vw, 1200px); max-height: calc(100dvh - 150px); aspect-ratio: 3 / 2; border-radius: 14px; background: #000; }

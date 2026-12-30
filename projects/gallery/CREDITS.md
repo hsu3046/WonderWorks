@@ -61,3 +61,4 @@ Titles link to source folders. Inspiration credits identify visual references. O
 | [Chameleon](../chameleon/) | Textures [Poly Haven](https://polyhaven.com/) | [Notes](../chameleon/SOURCE_NOTICE.md) |
 | [Kuroshio](../kuroshio/) | Selected models via [Nachat Aquarium (@nachat_dayo)](https://cda-social.github.io/aquarium/models-gallery.html) | [Notes](../kuroshio/SOURCE_NOTICE.md) |
 | [Good Dog](../good-dog/) | Inspired by [@himanswhho](https://x.com/himanswhho) | [Notes](../good-dog/SOURCE_NOTICE.md) |
+| [Small Hours](../small-hours/) | Inspired by [Inch Away by EKKOLearnAI](https://github.com/EKKOLearnAI/inch-away) | [Notes](../small-hours/SOURCE_NOTICE.md) |

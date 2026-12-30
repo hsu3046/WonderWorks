@@ -14,6 +14,7 @@ import {polish, type Building, type Stage} from './stage';
 import {View} from './view';
 import {letGo, winding} from './winding';
 import * as loading from './loading';
+import {collection, inGallery, resting, showRecording, wantsRecording} from './gallery';
 import {carol, lengthOf, listen, music, playBar, voiceOf, type Heard} from './sound';
 import {preferred, rooms, words, type Language, type RoomName} from './words';
 import './style.css';
@@ -28,11 +29,11 @@ const builders: Record<RoomName, (renderer: T.WebGLRenderer, loader: T.TextureLo
 const asked = new URLSearchParams(location.search).get('room');
 let place: RoomName = rooms.find(name => name === asked) ?? 'kitchen';
 
-let language: Language = preferred();
+let language: Language = collection ?? preferred();
 const say = () => words[language], here = () => say().rooms[place];
 function translate() {
   const w = say(), h = here(), html = document.documentElement;
-  html.lang = language; document.title = `${w.title} · Wonderworks`;
+  html.lang = language; if (!inGallery) document.title = `${w.title} · Wonderworks`;
   $('#name').textContent = h.name; $('h1').textContent = w.title; $('#line').textContent = h.line; $('#touch-line').textContent = w.touch;
   $('#start span').textContent = w.start;
   $('#keys').replaceChildren(...w.keys.map(([key, what]) => { const row = document.createElement('div'), a = document.createElement('dt'), b = document.createElement('dd'); a.textContent = key; b.textContent = what; row.append(a, b); return row; }));
@@ -228,7 +229,7 @@ function turnKey(dt: number) {
 }
 function setPaused(value: boolean) { if (state !== 'drive' || crossing) return; paused = value; $('#paused').hidden = !value; if (value) { keys.clear(); $('#resume').focus({preventScroll: true}); } else canvas.focus({preventScroll: true}); }
 function photo() {
-  if (state !== 'drive') return;
+  if (state === 'loading' || crossing) return;
   picture(0);
   canvas.toBlob(blob => {
     if (!blob) return;
@@ -254,7 +255,9 @@ function listenToHands() {
     if (e.code === 'Escape') setPaused(true);
   });
   addEventListener('keyup', e => keys.delete(e.code));
-  addEventListener('blur', () => { keys.clear(); pedal.gas = pedal.back = false; });
+  // The gallery says so whenever its settings open or close.
+  const letLoose = () => { keys.clear(); pedal.gas = pedal.back = false; };
+  addEventListener('blur', letLoose); document.addEventListener('study-visibility', letLoose);
   document.addEventListener('visibilitychange', () => { keys.clear(); if (document.hidden && !ride.auto) setPaused(true); });
   canvas.addEventListener('pointerdown', e => { if (held > .5) hurry(); if (drag) return; drag = {id: e.pointerId, x: e.clientX, y: e.clientY}; canvas.setPointerCapture(e.pointerId); });
   canvas.addEventListener('pointermove', e => {
@@ -301,7 +304,7 @@ let focus = 14, fadeIn = 0;
 function frame(now: number) {
   requestAnimationFrame(frame);
   const raw = Math.min(.1, (now - last) / 1000); last = now;
-  if (paused || crossing || document.hidden) { sound.update(false, () => heard); return; }
+  if (paused || crossing || document.hidden || resting()) { sound.update(false, () => heard); return; }
   adapt(raw);
   const dt = Math.min(raw, .05);
   advance(dt);
@@ -390,8 +393,10 @@ function adapt(dt: number) {
 }
 
 async function run() {
+  if (wantsRecording) { showRecording(); return; }
   main.dataset.state = state; await loading.open(place, say()); translate();
-  const renderer = build();
+  let renderer: T.WebGLRenderer;
+  try { renderer = build(); } catch (error) { if (!inGallery) throw error; console.warn('WebGL 2 is missing', error); showRecording(); return; }
   world = furnishWith(renderer, await raise(renderer, place));
   sound = listen($<HTMLButtonElement>('#sound'));
   $('#sound').addEventListener('click', () => setTimeout(labels));

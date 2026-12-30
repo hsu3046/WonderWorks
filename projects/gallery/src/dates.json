@@ -56,7 +56,8 @@
     "handcraft": "2026-12-28",
     "chameleon": "2026-12-29",
     "kuroshio": "2026-12-29",
-    "good-dog": "2026-12-31"
+    "good-dog": "2026-12-31",
+    "small-hours": "2026-12-31"
   },
   "films": {
     "/media/previews/gyeongbokgung.mp4": {
@@ -390,7 +391,13 @@
       "height": 800
     },
     "/media/previews/good-dog.mp4": {
-      "uploaded": "2026-12-30T22:21:24.020Z",
+      "uploaded": "2026-12-31T07:36:47+09:00",
+      "seconds": 30,
+      "width": 1200,
+      "height": 800
+    },
+    "/media/previews/small-hours.mp4": {
+      "uploaded": "2026-12-31T08:50:00+09:00",
       "seconds": 30,
       "width": 1200,
       "height": 800

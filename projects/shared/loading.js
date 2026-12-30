@@ -131,6 +131,14 @@
         paint(Number(spread[1]) - 1, 4);
       }
     }
+    // It builds a whole room after a small download, and counts the parts.
+    if (work === 'small-hours') {
+      const share = Number(target.style.getPropertyValue('--loaded'));
+      if (share) {
+        preparing = true;
+        paint(share, 1);
+      }
+    }
     if (work === 'golden-temple' && /preparing sky|sky light|compiling|lighting|rendering/i.test(target.textContent)) {
       preparing = true;
       stage(drawing);
