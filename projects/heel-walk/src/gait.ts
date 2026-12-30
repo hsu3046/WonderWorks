@@ -25,9 +25,11 @@ export interface Style {
   plan: PlanOptions;
   /** Degrees between sole and floor at the first touch, and when the toe leaves. */
   strike: number; push: number;
-  /** Seconds from the heel touching to the whole sole being down. */
-  roll: number;
+  /** Seconds from the heel touching to the whole sole being down, and from the heel leaving to the other foot's landing. */
+  roll: number; rise: number;
   lift: number; around: number;
+  /** 0 lifts the foot most in the middle of its way, so the knee goes first. More lifts it sooner. */
+  soon: number;
   /** How hard the foot still brakes as it lands, in m/s². Without it the leg waits in front of the body. */
   arrive: number;
   /** 1 follows the inverted pendulum, 0 moves the body at an even pace. */
@@ -38,8 +40,15 @@ export interface Style {
   swing: number;
   /** How much of the rise and fall of the hips is taken out. */
   level: number;
+  /** How long the body takes to answer, against a slow walk. A quick step needs quicker muscles. */
+  pace: number;
+  /** Share of the weight on the right foot when she has stopped. */
+  settle: number;
   sway: number; hipYaw: number; hipDrop: number; chestYaw: number; chestDrop: number; lean: number;
-  arm: {forward: number; back: number; bias: number; away: number; elbow: number; bend: number};
+  /** Degrees. `beside` is the room the arm makes as it passes the hip, and `yield` what it adds when the hip comes out towards it. */
+  arm: {forward: number; back: number; bias: number; away: number; beside: number; yield: number; elbow: number; bend: number};
+  /** Bearing. Degrees by which the chin points down and the neck leans, share of the shoulders' tilt the head keeps, metres the shoulders are drawn back and down. */
+  poise: {chin: number; neck: number; tip: number; back: number; down: number};
   /** How far the fingers are closed: 1 is a hand at rest. */
   curl: number;
   give: Give | null;
@@ -62,17 +71,20 @@ export interface Give {
   uneven: number;
 }
 
-const step = .957;
+/** Seconds from one landing to the next. Models on a runway take about 0.6, a slow walk 0.95. */
+const step = .68;
 export const tuned = (walk: 'two' | 'full'): Style => ({
   plan: {
-    landings: walk === 'two' ? [1.05, 1.05 + step, 1.05 + step * 1.98] : [1.01, 1.96, 2.92, 3.89, 4.84, 5.8, 6.74],
-    duration: walk === 'two' ? 4.6 : 8, length: .52, overlap: .21, line: .014, turnout: 4 * rad, first: 1,
+    landings: walk === 'two' ? [1, 1 + step, 1 + step * 2.06] : Array.from({length: 9}, (_, i) => 1 + step * (i + (i === 8 ? .06 : 0))),
+    duration: walk === 'two' ? 4.6 : 8, length: .62, overlap: .14, line: .004, turnout: 4 * rad, first: 1,
+    finish: {ahead: .16, apart: .115, turnout: 24 * rad},
   },
-  strike: 11, push: 43, roll: .19, lift: .058, around: .036, arrive: 2,
-  pendulum: .28, extension: .9965, swing: .9965, level: .12,
-  sway: .026, hipYaw: 7, hipDrop: 5, chestYaw: 7.5, chestDrop: 4, lean: -1.5,
-  arm: {forward: 14, back: 21, bias: -3, away: 12.5, elbow: 11, bend: 22},
-  curl: 1, give: {nod: 1.5, look: 2.6, shoulder: .012, twist: 22, wrist: 34, fingers: .55, breath: .0035, uneven: .1},
+  strike: 13, push: 50, roll: .16, rise: .17, lift: .08, around: .04, soon: .2, arrive: 3,
+  pendulum: .28, extension: .9985, swing: .994, level: 0, pace: step / .957, settle: .06,
+  sway: .042, hipYaw: 9, hipDrop: 8.5, chestYaw: 9, chestDrop: 3.5, lean: -3.5,
+  arm: {forward: 12, back: 24, bias: -4, away: 10, beside: 5, yield: 4, elbow: 7, bend: 12},
+  poise: {chin: 1, neck: 1, tip: .15, back: .014, down: .006},
+  curl: 1, give: {nod: .9, look: .7, shoulder: .012, twist: 20, wrist: 30, fingers: .5, breath: .0035, uneven: .06},
 });
 /** The walk one gets first: quicker, further, nothing slips, and it still looks pulled from behind. */
 export const early = (walk: 'two' | 'full'): Style => {
@@ -80,12 +92,13 @@ export const early = (walk: 'two' | 'full'): Style => {
   return {
     plan: {
       landings: Array.from({length: count}, (_, i) => .8 + i * every), duration: walk === 'two' ? 4.6 : 8,
-      length: .47, overlap: .14, line: .062, turnout: 2 * rad, first: 1,
+      length: .47, overlap: .14, line: .062, turnout: 2 * rad, first: 1, finish: {ahead: 0, apart: .052, turnout: 3 * rad},
     },
-    strike: 1.5, push: 14, roll: .05, lift: .05, around: 0, arrive: 0,
-    pendulum: 0, extension: .985, swing: .9988, level: .85,
+    strike: 1.5, push: 14, roll: .05, rise: .2, lift: .05, around: 0, soon: .42, arrive: 0,
+    pendulum: 0, extension: .985, swing: .9988, level: .85, pace: 1, settle: .5,
     sway: .004, hipYaw: 1, hipDrop: .5, chestYaw: 0, chestDrop: 0, lean: 2,
-    arm: {forward: 17, back: 17, bias: 2, away: 17, elbow: 24, bend: 0},
+    arm: {forward: 17, back: 17, bias: 2, away: 17, beside: 2.5, yield: 0, elbow: 24, bend: 0},
+    poise: {chin: 1.5, neck: 9, tip: .45, back: 0, down: 0},
     curl: .5, give: null,
   };
 };
@@ -105,9 +118,9 @@ export function footMotion(plan: Plan, side: Side, style: Style): (t: number) =>
     const off = plants[i - 1]!.to, on = plants[i]!.from, air = on - off;
     const push = style.push * clamp(plants[i]!.reach * 1.25, .55, 1), strike = style.strike * clamp(plants[i]!.reach, .4, 1);
     const {overlap} = style.plan;
-    pitchKeys.push([off - overlap - .2, 0], [off - overlap, -.2 * push], [off, -push], [off + air * .16, -1.16 * push],
+    pitchKeys.push([off - overlap - style.rise, 0], [off - overlap, -.2 * push], [off, -push], [off + air * .16, -1.16 * push],
       [on - air * .3, -.12 * push], [on - air * .09, strike * 1.12], [on, strike], [on + style.roll, 0]);
-    toeKeys.push([off - overlap - .2, 0], [off - overlap, .2 * push], [off, push], [off + air * .2, .8 * push], [off + air * .62, .06 * push], [on, 0]);
+    toeKeys.push([off - overlap - style.rise, 0], [off - overlap, .2 * push], [off, push], [off + air * .2, .8 * push], [off + air * .62, .06 * push], [on, 0]);
   }
   const pitchAt = keyed(pitchKeys), toeAt = keyed(toeKeys);
 
@@ -138,7 +151,7 @@ export function footMotion(plan: Plan, side: Side, style: Style): (t: number) =>
     }
     const u = (t - swing.off) / (swing.on - swing.off), arch = (4 * u * (1 - u)) ** 2;
     // The shoe has to clear the floor soon after it leaves, so the lift peaks before the middle.
-    const e = u + .42 * u * (1 - u), rise = (4 * e * (1 - e)) ** 2;
+    const e = u + style.soon * u * (1 - u), rise = (4 * e * (1 - e)) ** 2;
     const [x, y, z] = swing.path.map(p => p(t - swing.off)) as [number, number, number];
     return {
       ankle: new Vector3(x + out(side) * swing.wide * arch, y + swing.high * rise, z),
@@ -178,9 +191,9 @@ function hanging(from: Vector3, to: Vector3, front: Vector3): Quaternion {
 }
 
 export function solve(style: Style): Walk {
-  const plan = makePlan(style.plan), frames = Math.round((plan.duration + HOLD) * RATE) + 1, {give} = style;
+  const plan = makePlan(style.plan), frames = Math.round((plan.duration + HOLD) * RATE) + 1, {give, poise} = style;
   const curve = (f: (t: number, i: number) => number): Curve => Float64Array.from({length: frames}, (_, i) => f(i / RATE, i));
-  const sec = (s: number): number => s * RATE;
+  const sec = (s: number): number => s * RATE * style.pace;
   const motions = [footMotion(plan, 0, style), footMotion(plan, 1, style)] as const;
   const feet = motions.map(motion => Array.from({length: frames}, (_, i) => motion(i / RATE))) as [FootPose[], FootPose[]];
 
@@ -193,7 +206,7 @@ export function solve(style: Style): Walk {
         previous = side === 0 ? 1 : 0; right = mix(right, previous, ramp(t, leave - .5, leave));
       }
       const last = i === plan.landings.length - 1;
-      const goal = last ? .5 : side;
+      const goal = last ? style.settle : side;
       right = mix(right, goal, last ? ramp(t, on, on + .55) : ramp(t, on, on + style.plan.overlap));
     });
     return right;
@@ -224,12 +237,12 @@ export function solve(style: Style): Walk {
   const bodyX = carry(evenX, swungX, supportX), bodyZ = carry(evenZ, swungZ, supportZ).map(z => z - .012);
 
   // 3. Signals that the hips, chest and arms share. Each part reads them a little later than the one below.
-  const apart = blur(curve((_, i) => (feet[0][i]!.ankle.z - feet[1][i]!.ankle.z) / .5), sec(.045));
+  const apart = blur(curve((_, i) => (feet[0][i]!.ankle.z - feet[1][i]!.ankle.z) / Math.max(.5, style.plan.length)), sec(.045));
   const carried = curve((_, i) => load[i]! * 2 - 1), weight = blur(carried, sec(.11));
   const later = (c: Curve, s: number): Curve => delay(c, sec(s));
   const hipWeight = later(weight, .04), swayed = later(blur(carried, sec(.17)), .03), hipApart = later(apart, .01);
   /** Muscles are springs, not rods. In the early walk there are none. */
-  const spring = (c: Curve, hz: number, damping: number): Curve => follow(c, 1 / RATE, give ? hz : 0, damping);
+  const spring = (c: Curve, hz: number, damping: number): Curve => follow(c, 1 / RATE, give ? hz / style.pace : 0, damping);
   const chestApart = spring(later(apart, .03), 2.1, .55), chestWeight = spring(later(weight, .06), 1.9, .55);
   const headApart = spring(chestApart, 1.8, .6), headWeight = spring(chestWeight, 1.8, .6);
 
@@ -260,7 +273,7 @@ export function solve(style: Style): Walk {
   // 6. Arms swing against the legs. Positive is forward. No two swings are quite alike.
   const swingOf = (side: Side): Curve => {
     const pace = blur(curve(t => { const n = plan.landings.filter(l => l.t <= t).length; return 1 + (give?.uneven ?? 0) * Math.sin(n * 2.4 + side * 1.7); }), sec(.16));
-    return spring(blur(apart.map((v, i) => -out(side) * v * pace[i]!), sec(.04)), 1.75, .42);
+    return spring(blur(apart.map((v, i) => -out(side) * v * pace[i]! * (1 - settled(i / RATE))), sec(.04)), 1.75, .42);
   };
   const swings = [swingOf(0), swingOf(1)] as const;
   // Down the arm every part hangs from the one above it and arrives later.
@@ -297,9 +310,9 @@ export function solve(style: Style): Walk {
 
     // The head decides for itself where it looks. The neck takes what is left over.
     const look = give?.look ?? 0;
-    const headQ = pose((.26 * style.chestYaw * headApart[i]! + look * glance[i]!) * rad, (1.5 + .75 * (give?.nod ?? 0) * nodded[i]! + .4 * look * chin[i]!) * rad, (.45 * style.chestDrop * headWeight[i]! + .6 * look * tilt[i]!) * rad);
+    const headQ = pose((.26 * style.chestYaw * headApart[i]! + look * glance[i]!) * rad, (poise.chin + .75 * (give?.nod ?? 0) * nodded[i]! + .4 * look * chin[i]!) * rad, (poise.tip * style.chestDrop * headWeight[i]! + .6 * look * tilt[i]!) * rad);
     const neck = new Vector3(0, build.neck, build.nape).applyQuaternion(chestQ).add(chest);
-    const neckQ = chestQ.clone().slerp(headQ, .5).multiply(turn(X, 9 * rad));
+    const neckQ = chestQ.clone().slerp(headQ, .5).multiply(turn(X, poise.neck * rad));
     put('neck', neck, neckQ);
     put('head', new Vector3(0, build.head, 0).applyQuaternion(neckQ).add(neck), headQ);
 
@@ -308,10 +321,10 @@ export function solve(style: Style): Walk {
       const flex = (arm.bias + mix(arm.back, arm.forward, smooth(s * .8 + .5)) * s) * rad;
       // Beside the hips the arm makes room. In front it may come in, behind it stays out a little.
       const beside = Math.exp(-((flex / (11 * rad)) ** 2));
-      const away = (arm.away + (give ? 4 : 2.5) * beside - (give ? 3 : 0) * smooth(s)) * rad;
+      const away = (arm.away + (arm.beside * (1 - .6 * settled(i / RATE)) + arm.yield * Math.max(0, -o * swayed[i]!)) * beside - (give ? 3 : 0) * smooth(s)) * rad;
       const hang = turn(Y, style.chestYaw * rad * chestApart[i]! * .7);
       // The whole shoulder goes with the arm, sinks a little with each step and rises with each breath.
-      const loose = give ? new Vector3(-o * .3 * give.shoulder * s, .35 * give.shoulder * s * s - .2 * give.shoulder * nodded[i]! + give.breath * breath[i]!, give.shoulder * s) : new Vector3();
+      const loose = give ? new Vector3(-o * .3 * give.shoulder * s, .35 * give.shoulder * s * s - .2 * give.shoulder * nodded[i]! + give.breath * breath[i]! - poise.down, give.shoulder * s - poise.back) : new Vector3();
       const shoulder = new Vector3(o * build.shoulder.x, build.shoulder.y, build.shoulder.z).add(loose).applyQuaternion(chestQ).add(chest);
       const inward = -o * (3 + 9 * smooth(e * .8 + .2)) * rad;
       const upperQ = hang.clone().multiply(turn(Z, o * away)).multiply(turn(X, -flex)).multiply(turn(Y, inward));

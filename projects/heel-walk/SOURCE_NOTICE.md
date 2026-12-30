@@ -12,6 +12,10 @@ walk from its own calculations. It uses none of the original character, costume,
 model, motion data, video or code. The woman in the coat was designed for this
 work.
 
+The pace and the bearing were also compared by eye with runway scenes in
+“Amsterdam Fashion Week - Aftermovie” on Wikimedia Commons. No footage of it is
+used either.
+
 ## What is in here
 
 - Motion: calculated in `src/gait.ts` and `src/plan.ts`. No motion capture.

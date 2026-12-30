@@ -10,13 +10,17 @@ moments at which her shoes touch the floor.
 | Coat skirt, belt, ponytail and earrings | `src/soft.ts` |
 | The body that is moved, drawn with its shoes and cloth | `src/rig.ts`, `src/feet.ts`, `src/walker.ts` |
 
+She walks like a model on a runway: a step of 62 cm every 0.68 seconds, both feet on one line, the knee first, the hips
+tipping over a straight leg, and above them an open chest, long arms and a level head with its eyes straight ahead. At
+the end she stops with her weight on one leg. All of this is in `tuned` in `src/gait.ts`, her bearing in `poise`.
+
 Nothing above the hips is stiff. Chest, head, arms, wrists and fingers hang from the part below them like weights on
 springs: each sets off a little later, swings a little too far and settles. She also breathes, and no two swings of her
 arms are quite alike. The amounts are in `give` in `src/gait.ts`, a hand at rest is in `src/rig.ts`.
 
 The walk and the cloth are worked out once at 240 steps a second and then read back. Any moment therefore looks
-the same, whether you play up to it or jump to it. **Compare** shows the first version of the walk: quicker, further,
-and moved at an even pace.
+the same, whether you play up to it or jump to it. **Compare** shows the first version of the walk: short steps
+at an even pace, with a stiff upper body.
 
 ## Controls
 
@@ -37,5 +41,6 @@ npm run build --prefix projects/heel-walk
 ```
 
 The tests measure the walk: shoes that do not slide, legs that never overstretch and cloth that stays outside the
-legs. They also fail when the upper body goes stiff or a hand is jerked. `tools/build.sh` rebuilds `public/walker.glb` from the original mesh, which is not in the repository. See
+legs. They also fail when the upper body goes stiff, a hand is
+jerked or she loses her bearing. `tools/build.sh` rebuilds `public/walker.glb` from the original mesh, which is not in the repository. See
 [SOURCE_NOTICE.md](SOURCE_NOTICE.md) for the starting point and the rights to the body.

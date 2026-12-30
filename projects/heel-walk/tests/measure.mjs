@@ -101,6 +101,10 @@ export function measureAbove(walk) {
   m.shoulder = 1000 * range(t => { const chest = joint(walk, 'chest', t); return joint(walk, 'upperArmL', t).p.sub(chest.p).applyQuaternion(chest.q.invert()).z; });
   m.elbow = deg * range(t => against('forearmL', 'upperArmL', t).x); m.twist = deg * range(t => against('handL', 'upperArmL', t).y);
   m.chest = deg * range(t => against('chest', 'pelvis', t).y); m.head = deg * range(t => new Euler().setFromQuaternion(joint(walk, 'head', t).q, 'YXZ').y);
+  // Bearing: a level head over hips that tip to and fro, and a chest that is carried open.
+  const facing = (name, t) => new Euler().setFromQuaternion(joint(walk, name, t).q, 'YXZ');
+  m.headTip = deg * range(t => facing('head', t).z); m.headNod = deg * range(t => facing('head', t).x); m.hipTip = deg * range(t => facing('pelvis', t).z);
+  m.lean = deg * times.reduce((sum, t) => sum + facing('chest', t).x, 0) / times.length;
   m.fingers = range(t => readExtra(walk, 'curlL', t));
   for (const name of ['handL', 'handR']) for (const t of times) {
     const [a, b, c] = [t - dt, t, t + dt].map(t => joint(walk, name, t).p); m.hand = Math.max(m.hand, a.add(c).addScaledVector(b, -2).length() / dt ** 2);

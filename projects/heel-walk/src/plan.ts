@@ -25,25 +25,27 @@ export interface PlanOptions {
   line: number;
   turnout: number;
   first: Side;
+  /** How she stops: the last foot this far ahead of the other and out to its side, turned out by so much. */
+  finish: {ahead: number; apart: number; turnout: number};
 }
 
-export function makePlan({landings, duration, length, overlap, line, turnout, first}: PlanOptions): Plan {
+export function makePlan({landings, duration, length, overlap, line, turnout, first, finish}: PlanOptions): Plan {
   const stand = .052, usual = landings.length > 1 ? landings[1]! - landings[0]! : .95;
   const start = (side: Side): Plant => ({from: -Infinity, to: Infinity, x: out(side) * stand, z: 0, yaw: out(side) * turnout * 1.5, reach: 0});
   const plants: [Plant[], Plant[]] = [[start(0)], [start(1)]];
   let side = first, z = 0, centre = 0;
   landings.forEach((t, i) => {
     const closing = i === landings.length - 1, settling = i === landings.length - 2;
-    const advance = closing ? 0 : i === 0 ? length * .84 : length;
+    const advance = closing ? finish.ahead : i === 0 ? length * .84 : length;
     const mine = plants[side], left = mine.at(-1)!;
     left.to = (i ? landings[i - 1]! : t - usual) + overlap;
     z += advance;
     // The last two feet open the line a little, or the figure would have to stop on a rope.
-    const half = closing ? stand : settling ? line + .018 : line;
+    const half = closing ? finish.apart : settling ? line + .018 : line;
     if (closing) centre = plants[side === 0 ? 1 : 0].at(-1)!.x + out(side) * stand;
     mine.push({
       from: t, to: Infinity, x: centre + out(side) * half, z,
-      yaw: out(side) * turnout * (closing ? 1.5 : 1), reach: (z - left.z) / (2 * length),
+      yaw: out(side) * (closing ? finish.turnout : turnout), reach: (z - left.z) / (2 * length),
     });
     side = side === 0 ? 1 : 0;
   });

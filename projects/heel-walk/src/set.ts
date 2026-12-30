@@ -27,10 +27,10 @@ export function makeSet(renderer: WebGLRenderer): {scene: Scene; sun: Directiona
 
   // A rule beside the walk: every 10 cm, longer at half metres, numbered at whole ones.
   const lines: number[] = [], x = .42;
-  for (let i = -10; i <= 60; i++) lines.push(x, .001, i / 10, x + (i % 10 === 0 ? .16 : i % 5 === 0 ? .1 : .05), .001, i / 10);
+  for (let i = -10; i <= 70; i++) lines.push(x, .001, i / 10, x + (i % 10 === 0 ? .16 : i % 5 === 0 ? .1 : .05), .001, i / 10);
   const ticks = new BufferGeometry(); ticks.setAttribute('position', new BufferAttribute(new Float32Array(lines), 3));
   scene.add(new LineSegments(ticks, new LineBasicMaterial({color: ink, transparent: true, opacity: .55})));
-  for (let m = 0; m <= 5; m++) {
+  for (let m = 0; m <= 6; m++) {
     const label = new Mesh(new PlaneGeometry(.24, .09), new MeshBasicMaterial({map: write(`${m} m`), transparent: true, opacity: .7, depthWrite: false}));
     label.rotation.set(-Math.PI / 2, 0, -Math.PI / 2); label.position.set(x + .22, .002, m + .11); scene.add(label);
   }

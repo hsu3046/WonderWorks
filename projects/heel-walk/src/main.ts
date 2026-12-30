@@ -114,7 +114,7 @@ async function start(): Promise<void> {
   function wake(): void { if (!pending && !resting()) pending = requestAnimationFrame(frame); }
 
   function drawChart(): void {
-    const {walk} = take('tuned', state.kind), {duration, plants} = walk.plan, {roll, plan} = walk.style;
+    const {walk} = take('tuned', state.kind), {duration, plants} = walk.plan, {roll, rise: early, plan} = walk.style;
     time.max = String(duration); chart.setAttribute('viewBox', `0 0 ${duration} 44`);
     const bar = (name: string, a: number, b: number, y: number): string => {
       const from = Math.max(0, a), to = Math.min(duration, b); return to > from ? `<rect class="${name}" x="${from.toFixed(3)}" width="${(to - from).toFixed(3)}" y="${y}" height="14"/>` : '';
@@ -122,7 +122,7 @@ async function start(): Promise<void> {
     chart.innerHTML = plants.map((list, side) => {
       const y = side ? 26 : 4;
       return bar('lane', 0, duration, y) + list.map(p => {
-        const rolled = p.reach ? p.from + roll : 0, rise = p.to - plan.overlap - .2;
+        const rolled = p.reach ? p.from + roll : 0, rise = p.to - plan.overlap - early;
         return bar('heel', p.from, rolled, y) + bar('flat', rolled, rise, y) + bar('ball', rise, p.to, y);
       }).join('');
     }).join('');
