@@ -255,7 +255,7 @@ const compact = {
 const observed=new WeakSet();
 function bind(button) {
   if(['marble-post','world-tree','skyline','chromatography','motion-reel',
-    'gacha-yokocho','plush-parlor','pisa','reefbreak','parallax','handcraft','chameleon','kuroshio'].includes(work) &&
+    'gacha-yokocho','plush-parlor','pisa','reefbreak','parallax','handcraft','chameleon','kuroshio','heel-walk'].includes(work) &&
     !button.closest('#ww-tools,#ww-actions'))return;
   // Studio navigation and zoom already supply their own icons and labels.
   if(work==='studio-8277' && button.closest('#studio-toolbar'))return;

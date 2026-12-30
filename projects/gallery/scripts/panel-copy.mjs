@@ -3,6 +3,25 @@
 // relevant set into a work. The source language is also the exact match key.
 // [English, Korean, Japanese]
 export const panelCopy = {
+  'heel-walk': [
+    ["A woman in a long coat walking in heels. Drag or use the arrow keys to look around her.", "긴 코트를 입고 하이힐로 걷는 여성. 드래그하거나 방향키를 눌러 주위를 돌아보세요.", "ロングコートを着てハイヒールで歩く女性。ドラッグまたは矢印キーで周りを回れます。"],
+    ["Walk controls", "걸음 조작", "歩きの操作"],
+    ["View", "시점", "視点"],
+    ["Side", "옆", "横"],
+    ["Shoes", "구두", "靴"],
+    ["Length", "걷는 길이", "歩く長さ"],
+    ["Two steps", "두 걸음", "2歩"],
+    ["8 seconds", "8초", "8秒"],
+    ["Bones", "뼈대", "骨格"],
+    ["L", "왼", "左"],
+    ["R", "오", "右"],
+    ["Early version", "다듬기 전", "手直し前"],
+    ["Tuned", "다듬은 뒤", "手直し後"],
+    ["Working out the walk…", "걸음을 계산하는 중…", "歩きを計算しています…"],
+    ["Working out the cloth and hair…", "옷자락과 머리카락을 계산하는 중…", "服と髪の動きを計算しています…"],
+    ["The figure could not be loaded. Check the connection, then reload.", "인물을 불러올 수 없습니다. 인터넷 연결을 확인하고 새로고침해 주세요.", "人物を読み込めません。接続を確認して再読み込みしてください。"],
+    ["This walk needs WebGL 2. Check that it is enabled, then reload.", "이 작품을 보려면 WebGL 2가 필요합니다. 브라우저 설정을 확인하고 새로고침해 주세요.", "この作品にはWebGL 2が必要です。有効になっているか確認して再読み込みしてください。"],
+  ],
   kuroshio: [
     ['Swimming speed','수영 속도','泳ぐ速さ'],
     ['Show visitors','관람객 표시','観覧客を表示'],

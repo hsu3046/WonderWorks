@@ -35,6 +35,7 @@ try{
   const renamed={
     'gacha-yokocho':[], 'plush-parlor':[], pisa:[], reefbreak:[], parallax:[], handcraft:[], chameleon:['숨바꼭질','かくれんぼ'],
     kuroshio:['추라우미','Churaumi','美ら海'],
+    'heel-walk':['Heel walk','하이힐','ハイヒール'],
     'marble-post':['AIB POST','구슬 우체국','ビー玉郵便局'],
     chromatography:['Chromatography','크로마토그래피','クロマトグラフィー'],
     skyline:['Skyline','스카이라인','スカイライン'],

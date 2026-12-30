@@ -48,6 +48,21 @@ export async function direct(id,page,wait,now){
    await wait(420);
  }
  switch(id){
+ case 'heel-walk': {
+   // A walk lasts 8 seconds and rests for 1.4, so two restarts keep the cuts away from the loop.
+   await page.waitForFunction(()=>document.querySelector('#note').hidden,{timeout:90000});
+   // The camera makes room for the desk, so take the desk out of the page as well.
+   await page.addStyleTag({content:'.desk{display:none!important}'});
+   const again=async()=>{await input('#time',0);await press('Space')};
+   const view=(s,name)=>select(s,`#angle input[value=${name}]`);
+   const speed=(s,value)=>select(s,`#speed input[value="${value}"]`);
+   at(0,again);view(4.6,'side');select(6.8,'#lines');select(8.7,'#lines');
+   view(9.5,'feet');speed(9.6,.5);
+   view(15.6,'back');speed(15.7,1);
+   at(20.7,again);select(20.72,'#compare');view(20.74,'front');
+   select(26.4,'#compare');move(26.6,470,330,190,0,2600);
+   break;
+ }
  case 'kuroshio': {
    await page.waitForSelector('#scene canvas');
    await hide('#hud,#notice');

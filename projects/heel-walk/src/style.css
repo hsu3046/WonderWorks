@@ -7,6 +7,9 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--paper);color:var
 #view:active{cursor:grabbing}
 [hidden]{display:none!important}
 #note{position:absolute;top:46%;width:100%;text-align:center;color:var(--soft)}
+#scene.recording{display:grid;place-content:center;justify-items:center;gap:12px;padding:72px 12px 12px;background:#0b0c0e;color:#eef1f3}
+.recording video{max-width:100%;max-height:calc(100vh - 150px)}
+.recording p{margin:0;text-align:center}
 .tags{position:absolute;inset:max(76px,calc(env(safe-area-inset-top) + 64px)) 0 auto;display:grid;grid-template-columns:1fr 1fr;text-align:center;font-size:15px;pointer-events:none}
 .tags span:first-child{color:var(--soft)}
 .desk{position:absolute;left:50%;transform:translateX(-50%);bottom:max(16px,env(safe-area-inset-bottom));width:min(900px,calc(100vw - 24px));padding:12px 14px;background:#eef1f3f2;border-radius:14px}

@@ -142,4 +142,9 @@ export const touchHints: Partial<Record<string,Hint>> = {
     ko:'좌우로 밀어 방향을 바꾸세요. 회전하면서 다른 손가락으로 화면을 누르면 뛰어오릅니다.',
     ja:'左右に指を動かして方向を変えます。曲がりながら別の指でタップするとジャンプできます。',
   },
+  'heel-walk': {
+    en: "Drag to look around her. Spread two fingers to come closer. Drag the chart below to stop at any moment.",
+    ko: "화면을 밀어 주위를 돌고 두 손가락을 벌려 가까이 보세요. 아래 그래프를 끌면 원하는 순간에 멈춥니다.",
+    ja: "画面をなぞって周りを回り、2本の指を広げて近づけます。下のグラフをなぞると好きな瞬間で止まります。",
+  },
 };

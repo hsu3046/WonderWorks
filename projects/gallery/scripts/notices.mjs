@@ -44,6 +44,7 @@ const records=[
   ['Handcraft','handcraft/SOURCE_NOTICE.md'],
   ['Chameleon','chameleon/SOURCE_NOTICE.md'],
   ['Kuroshio','kuroshio/SOURCE_NOTICE.md'],
+  ['Heel to Toe','heel-walk/SOURCE_NOTICE.md'],
   ['Parallax','parallax/SOURCE_NOTICE.md'],
   ['Reefbreak','reefbreak/SOURCE_NOTICE.md'],
   ['Christmas Beneath the World Tree','world-tree/SOURCE_NOTICE.md'],

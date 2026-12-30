@@ -1,0 +1,64 @@
+// SPDX-License-Identifier: GPL-3.0-only
+export default {
+  "id": "heel-walk",
+  "title": "Heel to Toe",
+  "state": "published",
+  "subtitle": "A walk in heels, worked out from the floor up",
+  "description": "A woman in a long coat walks in high heels. Her coat, ponytail and earrings follow a moment late. Pause or slow the walk, look at it from every side and compare it with the version before it was tuned.",
+  "aliases": [
+    "하이힐 걸음",
+    "ハイヒールの歩き",
+    "Heel walk"
+  ],
+  "year": "2026",
+  "color": "#c8201e",
+  "tags": {
+    "theme": [
+      "Motion"
+    ],
+    "experience": [
+      "Observe",
+      "Inspect",
+      "Interact"
+    ],
+    "technology": [
+      "Three.js",
+      "Inverse kinematics",
+      "PBD",
+      "Skeletal animation",
+      "glTF",
+      "Blender"
+    ],
+    "environment": [
+      "WebGL 2"
+    ]
+  },
+  "specs": [
+    [
+      "View",
+      "Drag or use arrow keys to look around her · Scroll or pinch to come closer · Front, side, back and shoes"
+    ],
+    [
+      "Time",
+      "Space to pause · Comma and period to step one frame · Drag the chart of her steps to any moment · Down to ¼ speed"
+    ],
+    [
+      "Compare",
+      "C places the early version beside the tuned one · B shows the bones and where each shoe lands"
+    ],
+    [
+      "Walk",
+      "Solved 240 times a second · No motion capture"
+    ],
+    [
+      "Requirements",
+      "WebGL 2 · A recording is shown where it is missing"
+    ]
+  ],
+  "attribution": {
+    "label": "Inspired by",
+    "name": "@kayshen_xu",
+    "url": "https://x.com/kayshen_xu"
+  },
+  "license": "GNU GPL v3 · © 2026 AIB Inc. · https://www.aib.vote"
+} as const;

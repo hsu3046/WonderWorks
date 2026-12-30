@@ -2,6 +2,7 @@
 import {MathUtils, PCFShadowMap, PerspectiveCamera, Vector3, WebGLRenderer, ACESFilmicToneMapping} from 'three';
 import {warm} from '../runtime/quality';
 import {early, readExtra, solve, tuned, type Walk} from './gait.ts';
+import {inGallery, showRecording, wanted} from './recording.ts';
 import {Rig} from './rig.ts';
 import {makeSet, Trace} from './set.ts';
 import {HOLD, simulate, type Soft} from './soft.ts';
@@ -108,7 +109,9 @@ async function start(): Promise<void> {
     clock.textContent = `${shown.toFixed(2)} s`;
     if (!state.paused || travelling) wake(); else last = 0;
   }
-  function wake(): void { if (!pending && !document.hidden) pending = requestAnimationFrame(frame); }
+  // Nothing moves behind another tab or behind the settings of the gallery. A pause made by hand stays a pause.
+  const resting = (): boolean => document.hidden || !!document.querySelector('dialog[open]');
+  function wake(): void { if (!pending && !resting()) pending = requestAnimationFrame(frame); }
 
   function drawChart(): void {
     const {walk} = take('tuned', state.kind), {duration, plants} = walk.plan, {roll, plan} = walk.style;
@@ -133,7 +136,7 @@ async function start(): Promise<void> {
   async function ready(): Promise<void> {
     const {kind} = state, needed: Who[] = state.compare ? ['tuned', 'early'] : ['tuned'];
     for (const who of needed) if (!take(who, kind).soft) { note.hidden = false; note.textContent = 'Working out the cloth and hair…'; await dress(who, kind); }
-    if (kind === state.kind) { note.hidden = true; last = 0; wake(); }
+    if (kind === state.kind) { draw(); note.hidden = true; last = 0; wake(); }
   }
   function choose<T extends string>(id: string, options: readonly (readonly [T, string])[], first: T, pick: (value: T) => void): void {
     const set = get<HTMLFieldSetElement>('#' + id);
@@ -181,15 +184,19 @@ async function start(): Promise<void> {
     else return;
     e.preventDefault();
   });
-  document.addEventListener('visibilitychange', () => { last = 0; if (document.hidden) { cancelAnimationFrame(pending); pending = 0; } else wake(); });
+  const rest = (): void => { last = 0; if (resting()) { cancelAnimationFrame(pending); pending = 0; } else wake(); };
+  document.addEventListener('visibilitychange', rest); document.addEventListener('study-visibility', rest);
+  // The gallery asks for a fresh picture before it saves a photo.
+  canvas.addEventListener('ww-redraw', draw);
+  // A new size empties the canvas, so fill it at once, also while resting.
   new ResizeObserver(() => {
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(canvas.clientWidth, canvas.clientHeight, false); wake();
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(canvas.clientWidth, canvas.clientHeight, false); draw(); wake();
   }).observe(get('#scene'));
 
   desk.hidden = false; drawChart();
   face((asked.get('view') ?? 'front') as Angle, true);
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(canvas.clientWidth, canvas.clientHeight, false);
-  await dress('tuned', state.kind, done => { note.textContent = `Working out the cloth and hair… ${Math.round(done * 100)}%`; });
+  await dress('tuned', state.kind, done => { note.textContent = `Working out the cloth and hair… (${Math.round(done * 100)}%)`; });
   const first = take('tuned', state.kind); walker.show(first.walk, first.soft!, state.t);
   await warm(renderer, scene, camera);
   sync();
@@ -197,6 +204,9 @@ async function start(): Promise<void> {
   void ready().then(() => dress('early', state.kind)).then(wake);
   if (import.meta.env.DEV) Object.assign(window, {walkState: state, walkWake: wake, walkScene: scene, walkTake: take});
 }
-start().catch((error: unknown) => {
-  note.hidden = false; note.textContent = drawing ? 'The figure could not be loaded. Check the connection, then reload.' : 'This walk needs WebGL 2. Check that it is enabled, then reload.'; console.error(error);
+if (wanted) showRecording();
+else start().catch((error: unknown) => {
+  console.error(error);
+  if (!drawing && inGallery) { showRecording(); return; }
+  note.hidden = false; note.textContent = drawing ? 'The figure could not be loaded. Check the connection, then reload.' : 'This walk needs WebGL 2. Check that it is enabled, then reload.';
 });
