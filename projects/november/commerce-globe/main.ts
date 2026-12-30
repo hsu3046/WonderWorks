@@ -21,6 +21,8 @@ import { flock } from './gulls';
 import { buildPiers } from './piers';
 import { grindRail } from './rail';
 import { coastalBackdrop } from './coast';
+import { contactShade } from './contact';
+import { keepPace } from './pace';
 import { plantPalms } from './palms';
 import { celebration, skidMarks, splashEffect } from './effects';
 import { skater } from './skater';
@@ -73,6 +75,9 @@ run(async () => {
   sun.shadow.mapSize.setScalar(canvas.clientWidth < 600 ? 1536 : 2048);
   sun.shadow.bias = -0.00038;
   sun.shadow.normalBias = 0.035;
+  // The sea draws the scene a second time. One shadow map serves both views.
+  sun.shadow.autoUpdate = false;
+  sun.shadow.needsUpdate = true;
   const cream = weathered({ color: '#f5d7ba' }, { bald: 0.3 }),
     coral = weathered({ color: '#ec8f76' }, { bald: 0.42 }),
     coping = pipe('z');
@@ -220,7 +225,7 @@ run(async () => {
   const skateShade = mesh(scene, horizontal, shade, 0, 0.064, 0);
   skateShade.scale.set(1.8, 1, 1.25);
   batchPark(scene);
-  const [updateCoast, figure] = await assets;
+  const [coast, figure] = await assets;
   const glide = flock(scene);
   let gull = { distance: Infinity, pan: 0 };
   const tracks = skidMarks(scene);
@@ -329,6 +334,8 @@ run(async () => {
   const markPosition = minimap();
   markPosition(rider);
   aimChase();
+  const view = contactShade(renderer, scene, camera);
+  const pacing = keepPace([view.drop, () => coast.reflect(false)]);
   /** Translate the shaders before the first frame, also of what is out of view, so that riding never stalls. */
   async function prepare() {
     const culled: T.Object3D[] = [];
@@ -337,20 +344,27 @@ run(async () => {
       o.frustumCulled = false;
     });
     try {
-      await renderer.compileAsync(scene, camera);
+      await view.compile();
+      // A mirrored view drawn during that would leave the park bound to a shadow map that is replaced later.
+      coast.reflect(true);
       // Shadows have shaders of their own, which only a drawing asks for.
-      renderer.render(scene, camera);
+      view.render();
       for (let i = 0; i < 2; i++) await new Promise((done) => requestAnimationFrame(done));
     } finally {
       for (const o of culled) o.frustumCulled = true;
     }
   }
   const invalidate = animate(
-    Object.assign(renderer, { prepare }),
+    {
+      setDrawingBufferSize: (w, h, ratio) => renderer.setDrawingBufferSize(w, h, ratio),
+      render: view.render,
+      prepare,
+    },
     scene,
     camera,
     (dt, seconds) => {
       if (!paused) {
+        pacing(seconds);
         const pace = teacher.watch(rider, dt, slowMotion.checked);
         const slowed = dt * pace;
         time += slowed;
@@ -374,9 +388,10 @@ run(async () => {
           time = 0;
         }
         aimChase(reset ? undefined : slowed);
-        updateCoast(camera.position, reduced ? 0 : slowed, rider);
+        coast.update(camera.position, reduced ? 0 : slowed, rider);
         gull = glide(reduced ? 0 : slowed, camera.position, chaseYaw);
         const wheels = pose(rider, time, slowed, input);
+        sun.shadow.needsUpdate = true;
         const asking = !rider.grinding && !!teacher.asked();
         tell(rider, dt, asking);
         board.update(asking, teacher.learned, rider.grinding || rider.manual || rider.splash > 0, dt);

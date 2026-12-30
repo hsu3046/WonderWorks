@@ -62,8 +62,8 @@ export async function coastalBackdrop(scene: T.Scene) {
   const loader = new T.TextureLoader();
   const maps = await Promise.all(views.map(({ url }) => loader.loadAsync(url)));
   const coast = new T.Group();
-  // A small angular lookup gives ripples the actual shoreline colours without
-  // drawing a second reflected scene. Only the upper hemisphere is sampled.
+  // A small angular lookup gives ripples the actual shoreline colours, so the
+  // reflected scene leaves the shore out. Only the upper hemisphere is sampled.
   const lookup = document.createElement('canvas');
   lookup.width = 2048;
   lookup.height = 160;
@@ -78,11 +78,14 @@ export async function coastalBackdrop(scene: T.Scene) {
   const sky = new T.CanvasTexture(lookup);
   sky.colorSpace = T.SRGBColorSpace;
   sky.wrapS = T.RepeatWrapping;
-  const water = ocean(sky, start);
+  const water = ocean(sky, start, coast);
   coast.add(water.mesh);
   scene.add(coast);
-  return (eye: T.Vector3, dt: number, rider: Rider) => {
-    coast.position.set(eye.x, seaLevel, eye.z);
-    water.update(eye.y - seaLevel, dt, rider);
+  return {
+    reflect: water.reflect,
+    update(eye: T.Vector3, dt: number, rider: Rider) {
+      coast.position.set(eye.x, seaLevel, eye.z);
+      water.update(eye.y - seaLevel, dt, rider);
+    },
   };
 }
