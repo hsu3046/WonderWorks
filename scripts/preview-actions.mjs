@@ -49,18 +49,18 @@ export async function direct(id,page,wait,now){
  }
  switch(id){
  case 'heel-walk': {
-   // A walk lasts 8 seconds and rests for 1.4, so two restarts keep the cuts away from the loop.
+   // A walk lasts 8 seconds and rests for 1.4. The film opens with one whole show and closes with the end of another.
    await page.waitForFunction(()=>document.querySelector('#note').hidden,{timeout:90000});
    // The camera makes room for the desk, so take the desk out of the page as well.
    await page.addStyleTag({content:'.desk{display:none!important}'});
-   const again=async()=>{await input('#time',0);await press('Space')};
+   const from=async t=>{await input('#time',t);await press('Space')};
    const view=(s,name)=>select(s,`#angle input[value=${name}]`);
    const speed=(s,value)=>select(s,`#speed input[value="${value}"]`);
-   at(0,again);view(4.6,'side');select(6.8,'#lines');select(8.7,'#lines');
-   view(9.5,'feet');speed(9.6,.5);
-   view(15.6,'back');speed(15.7,1);
-   at(20.7,again);select(20.72,'#compare');view(20.74,'front');
-   select(26.4,'#compare');move(26.6,470,330,190,0,2600);
+   view(0,'show');at(.02,from,0);
+   view(9.3,'side');at(9.32,from,0);select(11.2,'#lines');select(13.7,'#lines');
+   view(14,'feet');at(14.02,from,1.5);speed(14.04,.5);
+   speed(19.2,1);view(19.22,'front');at(19.24,from,0);select(19.26,'#compare');
+   select(24.6,'#compare');view(24.62,'show');
    break;
  }
  case 'kuroshio': {

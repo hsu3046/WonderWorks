@@ -8,11 +8,16 @@ moments at which her shoes touch the floor.
 | When and where each shoe lands | `src/plan.ts` |
 | Shoe, ankle, hips, knees, chest, head and arms, in that order | `src/gait.ts` |
 | Coat skirt, belt, ponytail and earrings | `src/soft.ts` |
+| Runway, wall of light, lamps, guests and the mirror in the floor | `src/stage.ts`, `src/beams.ts`, `src/crowd.ts`, `src/mirror.ts` |
 | The body that is moved, drawn with its shoes and cloth | `src/rig.ts`, `src/feet.ts`, `src/walker.ts` |
 
 She walks like a model on a runway: a step of 62 cm every 0.68 seconds, both feet on one line, the knee first, the hips
 tipping over a straight leg, and above them an open chest, long arms and a level head with its eyes straight ahead. At
 the end she stops with her weight on one leg. All of this is in `tuned` in `src/gait.ts`, her bearing in `poise`.
+
+The stage follows her as well. Each heel sends a ring of light over the floor and the wall, lamps wake as she comes, heads
+turn after her and cameras flash when she stops. In **Show** the time alone moves the camera (`shots` in `src/main.ts`);
+touching the picture takes it over. **Bones** brings up the light and lays a rule beside the walk.
 
 Nothing above the hips is stiff. Chest, head, arms, wrists and fingers hang from the part below them like weights on
 springs: each sets off a little later, swings a little too far and settles. She also breathes, and no two swings of her

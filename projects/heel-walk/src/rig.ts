@@ -14,7 +14,7 @@ const digits = [
   {name: 'thumb', bend: 9, tip: 16, side: 20, late: 0}, {name: 'index', bend: 15, tip: 23, side: 6, late: .012}, {name: 'middle', bend: 21, tip: 28, side: 1.5, late: .03},
   {name: 'ring', bend: 26, tip: 32, side: .5, late: .046}, {name: 'little', bend: 30, tip: 35, side: -3.5, late: .062},
 ] as const;
-export const BONES = ['hips', 'spine', 'chest', 'neck', 'head', ...sides.flatMap(s =>
+const BONES = ['hips', 'spine', 'chest', 'neck', 'head', ...sides.flatMap(s =>
   ['shoulder', 'upperArm', 'lowerArm', 'hand', ...digits.flatMap(({name}) => [name, `${name}Tip`]), 'thigh', 'shin', 'foot', 'toe'].map(n => n + s).concat(`lowerArm${s}Half`, `shin${s}Half`))] as const;
 export const boneIndex = new Map(BONES.map((name, i) => [name as string, i]));
 

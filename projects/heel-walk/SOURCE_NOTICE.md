@@ -21,7 +21,9 @@ used either.
 - Motion: calculated in `src/gait.ts` and `src/plan.ts`. No motion capture.
 - Coat skirt, belt, ponytail and earrings: simulated in `src/soft.ts`, drawn in
   `src/walker.ts`. Their cloth and hair pictures are painted by the code.
-- Shoes, ankles and floor: built in code.
+- Shoes, ankles, runway, lamps and guests: built in code. The beams of light
+  and the soft floor reflection follow a method from earlier stage work by
+  AIB Inc. No file, model or drawing from that work is included.
 - Library: three.js 0.186.0 (MIT).
 
 ## The body

@@ -15,7 +15,7 @@ export const strap = {nodes: 10, column: 26, link: .029};
 /** Where each kind of point starts in a frame. */
 export const START = {coat: 0, hair: coat.across * coat.down, strap: coat.across * coat.down + hair.chains * hair.nodes, ear: coat.across * coat.down + hair.chains * hair.nodes + strap.nodes};
 export const COUNT = START.ear + 2;
-export const pinOf = (column: number): number => column < coat.half ? column : column - 1;
+const pinOf = (column: number): number => column < coat.half ? column : column - 1;
 /** Ears and the root of the ponytail on the modelled head. */
 export const lobes = [new Vector3(.0745, 1.4225, -.002), new Vector3(-.0755, 1.4225, -.002)] as const;
 export const tail = {root: new Vector3(0, 1.437, -.09), way: new Vector3(0, .05, -.985).normalize(), length: .43};

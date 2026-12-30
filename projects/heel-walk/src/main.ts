@@ -1,17 +1,23 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
-import {MathUtils, PCFShadowMap, PerspectiveCamera, Vector3, WebGLRenderer, ACESFilmicToneMapping} from 'three';
-import {warm} from '../runtime/quality';
+import {ACESFilmicToneMapping, HalfFloatType, MathUtils, PCFShadowMap, PerspectiveCamera, Vector2, Vector3, WebGLRenderer, WebGLRenderTarget} from 'three';
+import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
+import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
+import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
+import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
+import {smoothEdges, warm} from '../runtime/quality';
 import {early, HOLD, readExtra, solve, tuned, type Walk} from './gait.ts';
 import {inGallery, showRecording, wanted} from './recording.ts';
 import {Rig} from './rig.ts';
-import {makeSet, Trace} from './set.ts';
+import {makeRule, Trace} from './set.ts';
 import {simulate, type Soft} from './soft.ts';
+import {Stage} from './stage.ts';
 import {Walker} from './walker.ts';
 import './style.css';
 
 type Kind = 'two' | 'full';
 type Who = 'tuned' | 'early';
 type Angle = 'front' | 'side' | 'back' | 'feet';
+type View = Angle | 'show';
 interface Take {walk: Walk; trace: Trace; soft?: Soft; work?: Promise<void>}
 const get = <T extends Element>(q: string): T => document.querySelector<T>(q)!;
 const canvas = get<HTMLCanvasElement>('#view'), note = get<HTMLOutputElement>('#note'), desk = get<HTMLElement>('.desk'), tags = get<HTMLElement>('.tags');
@@ -20,14 +26,24 @@ const time = get<HTMLInputElement>('#time'), clock = get<HTMLOutputElement>('#cl
 const asked = new URLSearchParams(location.search);
 
 const angles: Record<Angle, {yaw: number; pitch: number; height: number; tall: number}> = {
-  front: {yaw: 0, pitch: .05, height: .9, tall: 2.02}, side: {yaw: -Math.PI / 2, pitch: .04, height: .9, tall: 2.02}, back: {yaw: Math.PI - .5, pitch: .06, height: .9, tall: 2.02}, feet: {yaw: -1.32, pitch: .1, height: .17, tall: .62},
+  front: {yaw: 0, pitch: .05, height: .9, tall: 2.02}, side: {yaw: -Math.PI / 2, pitch: .04, height: .9, tall: 2.02}, back: {yaw: Math.PI - .5, pitch: .06, height: .9, tall: 2.02}, feet: {yaw: -1.32, pitch: .1, height: .19, tall: .72},
 };
+
+/** The cuts of the show, as parts of one walk: from where each picture starts to where it ends. */
+const shots: readonly {until: number; from: (typeof angles)[Angle]; to: (typeof angles)[Angle]}[] = [
+  {until: .21, from: {yaw: 0, pitch: .02, height: 1.02, tall: 2.95}, to: {yaw: 0, pitch: .03, height: .96, tall: 2.35}},
+  {until: .37, from: {yaw: -1.5, pitch: .08, height: .2, tall: .84}, to: {yaw: -1.02, pitch: .1, height: .18, tall: .66}},
+  {until: .54, from: {yaw: -1.86, pitch: .02, height: .95, tall: 2.3}, to: {yaw: -1.42, pitch: .03, height: .94, tall: 2.05}},
+  {until: .68, from: {yaw: 2.5, pitch: .05, height: .98, tall: 2.35}, to: {yaw: 2.74, pitch: .07, height: .98, tall: 2.5}},
+  {until: 1, from: {yaw: .34, pitch: .02, height: .92, tall: 2.5}, to: {yaw: 0, pitch: .03, height: .93, tall: 2.08}},
+];
 
 let drawing = false;
 async function start(): Promise<void> {
-  const renderer = new WebGLRenderer({canvas, antialias: true}); drawing = true;
-  renderer.shadowMap.enabled = true; renderer.shadowMap.type = PCFShadowMap; renderer.toneMapping = ACESFilmicToneMapping; renderer.toneMappingExposure = 1.02;
-  const {scene, sun} = makeSet(renderer), camera = new PerspectiveCamera(24, 1, .05, 40);
+  const renderer = new WebGLRenderer({canvas}); drawing = true;
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = PCFShadowMap; renderer.toneMapping = ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches, stage = new Stage(renderer, still), {scene} = stage, camera = new PerspectiveCamera(24, 1, .05, 60), rule = makeRule();
+  stage.see(camera); scene.add(rule);
   const walker = await Walker.load(new URL('./walker.glb', document.baseURI).href);
   scene.add(walker);
 
@@ -35,7 +51,7 @@ async function start(): Promise<void> {
   const take = (who: Who, kind: Kind): Take => {
     const key = who + kind; let found = solved.get(key);
     if (!found) {
-      const walk = solve((who === 'tuned' ? tuned : early)(kind)), trace = new Trace(walk, who === 'tuned' ? 0xb01c1a : 0x39424d);
+      const walk = solve((who === 'tuned' ? tuned : early)(kind)), trace = new Trace(walk, who === 'tuned' ? 0xff3a2c : 0xc9d2da);
       scene.add(trace); solved.set(key, found = {walk, trace});
     }
     return found;
@@ -55,13 +71,15 @@ async function start(): Promise<void> {
 
   const state = {
     t: Number(asked.get('t')) || 0, speed: Number(asked.get('speed')) || 1, kind: (asked.get('walk') === 'two' ? 'two' : 'full') as Kind,
-    paused: asked.has('t') || matchMedia('(prefers-reduced-motion: reduce)').matches, compare: asked.has('compare'), lines: asked.has('bones'),
+    paused: asked.has('t') || still, compare: asked.has('compare'), lines: asked.has('bones'),
     yaw: 0, pitch: 0, height: 0, tall: 0, zoom: 1,
   };
-  let goal: (typeof angles)[Angle] = angles.front, travelling = false, pending = 0, last = 0;
+  let goal: (typeof angles)[Angle] = angles.front, travelling = false, directed = false, pending = 0, last = 0;
   const length = (): number => take('tuned', state.kind).walk.plan.duration;
 
-  function face(angle: Angle, now = false): void {
+  function face(view: View, now = false): void {
+    directed = view === 'show'; if (directed) { travelling = false; state.zoom = 1; wake(); return; }
+    const angle = view as Angle;
     // Take the short way round.
     const {yaw} = angles[angle];
     goal = {...angles[angle], yaw: state.yaw + MathUtils.euclideanModulo(yaw - state.yaw + Math.PI, Math.PI * 2) - Math.PI};
@@ -70,28 +88,43 @@ async function start(): Promise<void> {
     wake();
   }
   const target = new Vector3();
+  // Lights spill a little into the picture around them. Both halves of a comparison pass through the same buffers.
+  const composer = new EffectComposer(renderer, new WebGLRenderTarget(4, 4, {type: HalfFloatType})), size = new Vector2();
+  composer.addPass(new RenderPass(scene, camera)); composer.addPass(new UnrealBloomPass(new Vector2(4, 4), .16, .42, 1.05)); composer.addPass(new OutputPass()); smoothEdges(composer);
+  function fit(width: number, height: number): void {
+    if (size.x === width && size.y === height) return;
+    size.set(width, height); composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(width, height); stage.size(width * renderer.getPixelRatio(), height * renderer.getPixelRatio());
+  }
   function shoot(who: Who, x: number, width: number, height: number): void {
     const {walk, trace, soft} = take(who, state.kind); if (!soft) return;
     for (const [key, item] of solved) item.trace.visible = key === who + state.kind;
     walker.show(walk, soft, state.t); trace.show(state.t, state.lines);
-    target.set(readExtra(walk, 'followX', state.t) * .4, state.height, readExtra(walk, 'followZ', state.t));
+    // Shoes reach further ahead of the hips than behind them.
+    const ahead = .1 * MathUtils.clamp((.5 - state.height) / .3, 0, 1);
+    target.set(readExtra(walk, 'followX', state.t) * .4, state.height, readExtra(walk, 'followZ', state.t) + ahead);
     camera.aspect = width / height;
     // The desk covers the bottom, so aim a little lower than the middle of the free part.
     const free = Math.max(.45, 1 - (desk.offsetHeight + 24) / height), top = state.height > .5 ? .03 : 0;
-    const tall = Math.max(state.tall * (tags.hidden ? 1 : 1.07) / free, (state.tall > 1 ? .8 : .62) / camera.aspect) / state.zoom;
+    const tall = Math.max(state.tall * (tags.hidden ? 1 : 1.07) / free, state.tall > 1 ? .8 / camera.aspect : Math.max(.72 / camera.aspect, Math.min(.98 / camera.aspect, 1.3))) / state.zoom;
     const far = tall / 2 / Math.tan(MathUtils.degToRad(camera.fov / 2)), c = Math.cos(state.pitch);
     camera.position.set(Math.sin(state.yaw) * c, Math.sin(state.pitch), Math.cos(state.yaw) * c).multiplyScalar(far).add(target);
     camera.position.y = Math.max(.03, camera.position.y); camera.lookAt(target);
     camera.setViewOffset(width, height, 0, height * ((1 - free) / 2 - top), width, height);
-    sun.target.position.set(target.x, .9, target.z); sun.position.set(target.x - 1.9, 3.9, target.z + 2.3);
-    renderer.setViewport(x, 0, width, height); renderer.setScissor(x, 0, width, height);
-    renderer.render(scene, camera);
+    rule.visible = state.lines; stage.light(walk, state.t, state.lines); fit(width, height); stage.draw(renderer, camera, far);
+    renderer.setViewport(x, 0, width, height); renderer.setScissor(x, 0, width, height); composer.render();
+  }
+  /** In the show the time alone decides where the camera is. */
+  function direct(): void {
+    const part = state.t / (length() + HOLD), at = shots.findIndex(shot => part < shot.until), shot = shots.at(at)!, begin = at > 0 ? shots[at - 1]!.until : 0;
+    const k = MathUtils.smootherstep((part - begin) / (shot.until - begin), -.35, 1.2);
+    for (const key of ['yaw', 'pitch', 'height', 'tall'] as const) state[key] = MathUtils.lerp(shot.from[key], shot.to[key], k);
   }
   function draw(): void {
+    if (directed) direct();
     const w = canvas.clientWidth, h = canvas.clientHeight;
     const both = state.compare && !!take('early', state.kind).soft; tags.hidden = !both;
     renderer.setScissorTest(both);
-    if (both) { const half = Math.floor(w / 2); shoot('early', 0, half, h); shoot('tuned', half, w - half, h); } else shoot('tuned', 0, w, h);
+    if (both) { const half = Math.floor(w / 2); shoot('early', 0, half, h); shoot('tuned', w - half, half, h); } else shoot('tuned', 0, w, h);
   }
   function frame(now: number): void {
     pending = 0;
@@ -153,14 +186,15 @@ async function start(): Promise<void> {
   compare.onclick = () => { state.compare = !state.compare; sync(); };
   lines.onclick = () => { state.lines = !state.lines; sync(); };
   time.oninput = () => { state.t = time.valueAsNumber; state.paused = true; sync(); };
+  const first = (asked.get('view') ?? (still ? 'front' : 'show')) as View;
   choose('speed', [['1', '1×'], ['0.5', '½×'], ['0.25', '¼×']], String(state.speed), v => { state.speed = Number(v); });
-  choose('angle', [['front', 'Front'], ['side', 'Side'], ['back', 'Back'], ['feet', 'Shoes']], (asked.get('view') ?? 'front') as Angle, v => face(v));
+  choose<View>('angle', [['show', 'Show'], ['front', 'Front'], ['side', 'Side'], ['back', 'Back'], ['feet', 'Shoes']], first, v => face(v));
   choose('walk', [['two', 'Two steps'], ['full', '8 seconds']], state.kind, v => { if (v !== state.kind) { state.kind = v; state.t = 0; drawChart(); sync(); } });
 
   // One finger or the mouse walks round the figure, two fingers or the wheel come closer.
   const held = new Map<number, {x: number; y: number}>();
-  const orbit = (dx: number, dy: number): void => { travelling = false; state.yaw -= dx; state.pitch = MathUtils.clamp(state.pitch + dy, -.12, 1.25); wake(); };
-  const closer = (k: number): void => { state.zoom = MathUtils.clamp(state.zoom * k, .6, 5); wake(); };
+  const orbit = (dx: number, dy: number): void => { travelling = directed = false; state.yaw -= dx; state.pitch = MathUtils.clamp(state.pitch + dy, -.12, 1.25); wake(); };
+  const closer = (k: number): void => { directed = false; state.zoom = MathUtils.clamp(state.zoom * k, .6, 5); wake(); };
   canvas.onpointerdown = e => { canvas.setPointerCapture(e.pointerId); held.set(e.pointerId, {x: e.clientX, y: e.clientY}); };
   canvas.onpointermove = e => {
     const was = held.get(e.pointerId); if (!was) return;
@@ -190,19 +224,20 @@ async function start(): Promise<void> {
   canvas.addEventListener('ww-redraw', draw);
   // A new size empties the canvas, so fill it at once, also while resting.
   new ResizeObserver(() => {
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(canvas.clientWidth, canvas.clientHeight, false); draw(); wake();
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(canvas.clientWidth, canvas.clientHeight, false); size.set(0, 0); draw(); wake();
   }).observe(get('#scene'));
 
   desk.hidden = false; drawChart();
-  face((asked.get('view') ?? 'front') as Angle, true);
+  if (first === 'show') Object.assign(state, angles.front);
+  face(first, true);
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(canvas.clientWidth, canvas.clientHeight, false);
   await dress('tuned', state.kind, done => { note.textContent = `Working out the cloth and hair… (${Math.round(done * 100)}%)`; });
-  const first = take('tuned', state.kind); walker.show(first.walk, first.soft!, state.t);
-  await warm(renderer, scene, camera);
+  const opening = take('tuned', state.kind); walker.show(opening.walk, opening.soft!, state.t); stage.light(opening.walk, state.t, state.lines);
+  await warm(renderer, scene, camera, composer.renderTarget2);
   sync();
   // The other version is worked out quietly, so that Compare answers at once.
   void ready().then(() => dress('early', state.kind)).then(wake);
-  if (import.meta.env.DEV) Object.assign(window, {walkState: state, walkWake: wake, walkScene: scene, walkTake: take});
+  if (import.meta.env.DEV) Object.assign(window, {walkFace: face, walkState: state, walkWake: wake, walkScene: scene, walkTake: take});
 }
 if (wanted) showRecording();
 else start().catch((error: unknown) => {

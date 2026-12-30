@@ -1,15 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
-// The room: one floor with a rule along the walk, daylight from the side, and the marks the shoes leave.
+// What a walk leaves on the runway: the marks of the shoes, a rule beside them and the drawing of how it was worked out.
 import {
-  AmbientLight, BufferAttribute, BufferGeometry, CanvasTexture, CircleGeometry, Color, DirectionalLight, DynamicDrawUsage, Fog, Group,
-  LineBasicMaterial, LineSegments, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, PMREMGenerator, Quaternion, Scene, SphereGeometry, SRGBColorSpace,
-  Vector3, type WebGLRenderer,
+  BufferAttribute, BufferGeometry, CanvasTexture, CircleGeometry, DynamicDrawUsage, Group, LineBasicMaterial, LineSegments, Mesh, MeshBasicMaterial, PlaneGeometry, Quaternion,
+  SphereGeometry, SRGBColorSpace, Vector3,
 } from 'three';
-import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {JOINTS, RATE, read, readExtra, type Joint, type Walk} from './gait.ts';
+import {UNSEEN} from './mirror.ts';
 import {shoe} from './shoe.ts';
 
-const paper = 0xd3d9dd, ink = '#1c2329';
+const ink = '#efe6dc';
 
 function write(text: string): CanvasTexture {
   const canvas = document.createElement('canvas'); canvas.width = 256; canvas.height = 96;
@@ -17,31 +16,17 @@ function write(text: string): CanvasTexture {
   const texture = new CanvasTexture(canvas); texture.colorSpace = SRGBColorSpace; texture.anisotropy = 8; return texture;
 }
 
-export function makeSet(renderer: WebGLRenderer): {scene: Scene; sun: DirectionalLight} {
-  const scene = new Scene(); scene.background = new Color(paper); scene.fog = new Fog(paper, 7, 17);
-  const pmrem = new PMREMGenerator(renderer), room = new RoomEnvironment();
-  scene.environment = pmrem.fromScene(room, .05).texture; scene.environmentIntensity = .42;
-  room.dispose(); pmrem.dispose();
-  const floor = new Mesh(new CircleGeometry(30, 64), new MeshStandardMaterial({color: 0xbfc7cc, roughness: .9}));
-  floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
-
-  // A rule beside the walk: every 10 cm, longer at half metres, numbered at whole ones.
-  const lines: number[] = [], x = .42;
-  for (let i = -10; i <= 70; i++) lines.push(x, .001, i / 10, x + (i % 10 === 0 ? .16 : i % 5 === 0 ? .1 : .05), .001, i / 10);
+/** A rule beside the walk: every 10 cm, longer at half metres, numbered at whole ones. Shown with the bones. */
+export function makeRule(): Group {
+  const rule = new Group(), lines: number[] = [], x = .42;
+  for (let i = -10; i <= 70; i++) lines.push(x, .002, i / 10, x + (i % 10 === 0 ? .16 : i % 5 === 0 ? .1 : .05), .002, i / 10);
   const ticks = new BufferGeometry(); ticks.setAttribute('position', new BufferAttribute(new Float32Array(lines), 3));
-  scene.add(new LineSegments(ticks, new LineBasicMaterial({color: ink, transparent: true, opacity: .55})));
+  rule.add(new LineSegments(ticks, new LineBasicMaterial({color: ink, transparent: true, opacity: .7})));
   for (let m = 0; m <= 6; m++) {
-    const label = new Mesh(new PlaneGeometry(.24, .09), new MeshBasicMaterial({map: write(`${m} m`), transparent: true, opacity: .7, depthWrite: false}));
-    label.rotation.set(-Math.PI / 2, 0, -Math.PI / 2); label.position.set(x + .22, .002, m + .11); scene.add(label);
+    const label = new Mesh(new PlaneGeometry(.24, .09), new MeshBasicMaterial({map: write(`${m} m`), transparent: true, opacity: .85, depthWrite: false}));
+    label.rotation.set(-Math.PI / 2, 0, -Math.PI / 2); label.position.set(x + .22, .003, m + .11); rule.add(label);
   }
-
-  const sun = new DirectionalLight(0xfff3e2, 2.7);
-  sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -.0002; sun.shadow.normalBias = .012; sun.shadow.radius = 5;
-  Object.assign(sun.shadow.camera, {left: -1.3, right: 1.3, top: 1.4, bottom: -1.4, near: .5, far: 8});
-  // Without shadows: it only lifts the back of the coat and the edge of the hair.
-  const behind = new DirectionalLight(0xdbe8ff, .95); behind.position.set(2.2, 2.6, -3.4);
-  scene.add(sun, sun.target, behind, new AmbientLight(0xdfe8f2, .35));
-  return {scene, sun};
+  rule.traverse(o => { o.layers.set(UNSEEN); }); return rule;
 }
 
 /** Joints joined into a stick figure, for the overlay. */
@@ -77,15 +62,15 @@ export class Trace extends Group {
     const front = {depthTest: false, transparent: true};
     const geometry = new BufferGeometry(); this.bones = new BufferAttribute(new Float32Array(STICKS.length * 6), 3); this.bones.setUsage(DynamicDrawUsage);
     geometry.setAttribute('position', this.bones);
-    const bones = new LineSegments(geometry, new LineBasicMaterial({color: 0x0b63c9, ...front})); bones.frustumCulled = false; bones.renderOrder = 5;
-    this.dots = JOINTS.map(() => { const d = new Mesh(new SphereGeometry(.0095, 12, 8), new MeshBasicMaterial({color: 0x0b63c9, ...front})); d.renderOrder = 6; return d; });
+    const bones = new LineSegments(geometry, new LineBasicMaterial({color: 0x5cb0ff, ...front})); bones.frustumCulled = false; bones.renderOrder = 5;
+    this.dots = JOINTS.map(() => { const d = new Mesh(new SphereGeometry(.0095, 12, 8), new MeshBasicMaterial({color: 0x5cb0ff, ...front})); d.renderOrder = 6; return d; });
     const points: number[] = [], p = new Vector3(), end = (walk.frames - 1) / RATE;
     for (let t = 0; t <= end; t += 1 / 60) { jointAt(walk, 'pelvis', t, p); points.push(p.x, p.y, p.z); }
     const path = new BufferGeometry(), joined: number[] = [];
     for (let i = 3; i < points.length; i += 3) joined.push(...points.slice(i - 3, i + 3));
     path.setAttribute('position', new BufferAttribute(new Float32Array(joined), 3));
-    this.path = new LineSegments(path, new LineBasicMaterial({color: 0xd8391f, ...front})); this.path.renderOrder = 4;
-    this.support = new Mesh(new SphereGeometry(.014, 16, 10), new MeshBasicMaterial({color: 0xd8391f, ...front})); this.support.renderOrder = 6;
+    this.path = new LineSegments(path, new LineBasicMaterial({color: 0xff5136, ...front})); this.path.renderOrder = 4;
+    this.support = new Mesh(new SphereGeometry(.014, 16, 10), new MeshBasicMaterial({color: 0xff5136, ...front})); this.support.renderOrder = 6;
     this.drawing.add(bones, this.path, this.support, ...this.dots); this.add(this.drawing);
   }
 

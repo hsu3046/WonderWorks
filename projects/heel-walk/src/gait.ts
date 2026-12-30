@@ -18,7 +18,7 @@ export const JOINTS = ['pelvis', 'waist', 'chest', 'neck', 'head',
 export type Joint = typeof JOINTS[number];
 const at = Object.fromEntries(JOINTS.map((name, i) => [name, i])) as Record<Joint, number>;
 /** Scalars kept beside the joints. `load` is the share of the weight on the right foot. */
-export const EXTRAS = ['toeL', 'toeR', 'curlL', 'curlR', 'load', 'supportX', 'supportZ', 'followX', 'followZ'] as const;
+const EXTRAS = ['toeL', 'toeR', 'curlL', 'curlR', 'load', 'supportX', 'supportZ', 'followX', 'followZ'] as const;
 export type Extra = typeof EXTRAS[number];
 
 export interface Style {
@@ -111,7 +111,7 @@ const pose = (yaw: number, pitch: number, roll: number): Quaternion => turn(Y, y
 export interface FootPose {ankle: Vector3; pitch: number; yaw: number; toe: number; down: boolean}
 
 /** One foot over the whole walk. `pitch` is positive while the toe is up. */
-export function footMotion(plan: Plan, side: Side, style: Style): (t: number) => FootPose {
+function footMotion(plan: Plan, side: Side, style: Style): (t: number) => FootPose {
   const plants = plan.plants[side];
   const pitchKeys: [number, number][] = [[-1, 0]], toeKeys: [number, number][] = [[-1, 0]];
   for (let i = 1; i < plants.length; i++) {

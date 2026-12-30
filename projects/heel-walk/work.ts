@@ -4,7 +4,7 @@ export default {
   "title": "Heel to Toe",
   "state": "published",
   "subtitle": "A walk in heels, worked out from the floor up",
-  "description": "A woman in a long coat walks in high heels. Her coat, ponytail and earrings follow a moment late. Pause or slow the walk, look at it from every side and compare it with the version before it was tuned.",
+  "description": "A woman in a long coat walks down a runway in high heels. Her coat, ponytail and earrings follow a moment late. Pause or slow the walk, look at it from every side and compare it with the version before it was tuned.",
   "aliases": [
     "하이힐 걸음",
     "ハイヒールの歩き",
@@ -14,7 +14,8 @@ export default {
   "color": "#c8201e",
   "tags": {
     "theme": [
-      "Motion"
+      "Motion",
+      "Light"
     ],
     "experience": [
       "Observe",
@@ -23,6 +24,7 @@ export default {
     ],
     "technology": [
       "Three.js",
+      "GLSL",
       "Inverse kinematics",
       "PBD",
       "Skeletal animation",
@@ -36,7 +38,7 @@ export default {
   "specs": [
     [
       "View",
-      "Drag or use arrow keys to look around her · Scroll or pinch to come closer · Front, side, back and shoes"
+      "Show changes the picture by itself · Drag or use arrow keys to look around her · Scroll or pinch to come closer · Front, side, back and shoes"
     ],
     [
       "Time",
@@ -45,6 +47,10 @@ export default {
     [
       "Compare",
       "C places the early version beside the tuned one · B shows the bones and where each shoe lands"
+    ],
+    [
+      "Stage",
+      "Light runs from every step over the wall and the floor · Lamps wake as she comes and guests turn their heads"
     ],
     [
       "Walk",

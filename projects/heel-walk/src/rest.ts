@@ -12,7 +12,7 @@ export const rest = (name: string): Vector3 => {
   return new Vector3(...p);
 };
 /** The model was cut off above the shoes and stands on its hems. The floor lies this far below them. */
-export const FLOOR = -.1935;
+const FLOOR = -.1935;
 /** The ankle joint is inside the shoe, so the model does not have it. */
 export const ankle = (tag: 'L' | 'R'): Vector3 => new Vector3(tag === 'L' ? .099 : -.099, FLOOR + shoe.ankle, -.04);
 

@@ -9,7 +9,7 @@ import {clamp, keyed, mix, smooth} from './signal.ts';
 export type Ring = readonly [y: number, rx: number, rz: number, cz?: number, square?: number];
 
 /** Skin a stack of rings. The rings are joined by curves, so few of them describe a form. */
-export function loft(rings: readonly Ring[], around = 40, between = 7): BufferGeometry {
+function loft(rings: readonly Ring[], around = 40, between = 7): BufferGeometry {
   const pick = (i: number, k: number): number => rings[clamp(i, 0, rings.length - 1)]![k] ?? (k === 4 ? 2 : 0);
   const curve = (i: number, u: number, k: number): number => {
     const [a, b, c, d] = [pick(i - 1, k), pick(i, k), pick(i + 1, k), pick(i + 2, k)] as const;
