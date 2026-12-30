@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 // All distances are in metres. HDR alpha holds signed distance (negative for water).
 struct Camera { eye:vec4f, right:vec4f, up:vec4f, forward:vec4f, lens:vec4f }
-struct Frame { cam:Camera, old:Camera, sun:vec4f, resolution:vec4f, energy:f32, steering:f32, lap:f32, duration:f32, needles:vec2f }
+struct Frame { cam:Camera, old:Camera, sun:vec4f, resolution:vec4f, energy:f32, steering:f32, lap:f32, duration:f32, needles:vec2f, readings:vec2f, bridge:f32 }
 @group(0) @binding(0) var<uniform> frame:Frame;
 @group(0) @binding(1) var filtered:sampler;
 @group(0) @binding(2) var leaves:texture_2d_array<f32>;
@@ -15,6 +15,7 @@ struct Frame { cam:Camera, old:Camera, sun:vec4f, resolution:vec4f, energy:f32, 
 @group(0) @binding(10) var ridges:texture_2d<f32>;
 @group(0) @binding(11) var aggregate:texture_2d<f32>;
 @group(0) @binding(12) var tiled:sampler;
+@group(0) @binding(13) var dials:texture_2d<f32>;
 const arc=select(3.2,6.2831853,lakeside);
 const skyLight=vec3f(.324,.429,.586);
 const mist=vec3f(.183,.194,.24);
@@ -276,12 +277,12 @@ fn lacquer(n:vec3f,d:vec3f,rough:f32)->vec3f{
     let offset=(frame.cam.lens.zw*frame.resolution.xy)/frame.cam.lens.xy;
     let size=1./vec2f(textureDimensions(atlas));
     let uvz=shadowUV(p);
-    let uvLight=uvz.xy+offset*size*.39;
+    let uvLight=uvz.xy+offset*size*.39*(1.-frame.bridge);
     let bias=1.35/1150.;
     visibility=0.;
     for(var i=0;i<4;i++){
       let tap=vec2f(f32(i%2),f32(i/2))-.5;
-      visibility+=.25*textureSampleCompareLevel(atlas,pcf,uvLight+tap*size,uvz.z-bias);
+      visibility+=.25*textureSampleCompareLevel(atlas,pcf,uvLight+tap*size*(1.+.36*frame.bridge),uvz.z-bias);
     }
   }
   let incident=sunlight()*visibility;
@@ -324,7 +325,7 @@ fn lacquer(n:vec3f,d:vec3f,rough:f32)->vec3f{
       let chop=noise(q*vec2f(1.24,9.2))-.5;
       let ripples=normalize(vec3f(.038*(noise(q*6.)-.5),1,.124*chop+.048*(noise(q*1.8)-.5)));
       c=landscape(reflect(d,ripples))*vec3f(.64,.71,.76)+vec3f(.046,.087,.083);
-      c+=visibility*lacquer(ripples,d,.021)*.72;
+      c+=visibility*lacquer(ripples,d,mix(.021,.079,frame.bridge))*mix(.72,.35,frame.bridge);
     }
     case 3u,4u: {
       let a=cutout(v,dx,dy);
@@ -340,7 +341,14 @@ fn lacquer(n:vec3f,d:vec3f,rough:f32)->vec3f{
       c=wood*(.47+.58*t)*(skyLight*.68+incident*(ndl+rim*.43));
     }
     case 5u: {c=mix(vec3f(.074,.089,.029),vec3f(.53,.335,.082),t*.68)*(.16+.84*uv.y)*(skyLight*.43+incident*.63);}
-    case 7u: {c=vec3f(.21,.226,.24)*t*(skyLight*.63+incident*(.14+ndl))+landscape(reflect(d,n))*.09+visibility*lacquer(n,d,.13);}
+    case 7u: {
+      // A narrow steel hanger can span less than one pixel. Spread its
+      // highlight over a rougher surface instead of a mirror-bright point.
+      let steel=vec3f(.21,.226,.24)*t;
+      c=steel*(skyLight*.63+incident*(.14+ndl))+landscape(reflect(d,n))*.09+visibility*lacquer(n,d,.13);
+      let satin=steel*(skyLight*.94+sunlight()*(.17+.32*ndl))+visibility*lacquer(n,d,.42)*.18;
+      c=mix(c,satin,frame.bridge);
+    }
     case 8u: {c=mix(vec3f(.143,.046,.014),vec3f(.72,.329,.039),t*t)*(skyLight*.58+incident*.32);}
     case 9u: {c=vec3f(1.45,.54,.08);}
     case 11u,12u,15u,16u,17u: {
@@ -422,13 +430,20 @@ fn lacquer(n:vec3f,d:vec3f,rough:f32)->vec3f{
   let end=min(125.,dist);
   let steps=u32(frame.resolution.w);
   var scatter=0.;
+  // On the open span the cable shadows belong on the deck. Integrate
+  // haze analytically there, so single shadow taps cannot flash in the air.
   let jitter=hash(s.pos.xy+frame.cam.lens.z*3821.);
-  for(var i=0u;i<steps;i++){
-    let u=(f32(i)+jitter)/f32(steps);
-    let t=end*u*u;
-    let p=frame.cam.eye.xyz+d*t;
-    scatter+=lit(p,.15)*u*exp(-.022*t-.11*max(0.,p.y-select(0.,frame.cam.eye.y-1.38,lakeside)));
+  if(frame.bridge<1.){
+    for(var i=0u;i<steps;i++){
+      let u=(f32(i)+jitter)/f32(steps);
+      let t=end*u*u;
+      let p=frame.cam.eye.xyz+d*t;
+      scatter+=lit(p,.15)*u*exp(-.022*t-.11*max(0.,p.y-frame.cam.eye.y+1.38));
+    }
   }
+  let extinction=.022+.11*max(0.,d.y);
+  let haze=.36*(1.-exp(-extinction*end))/extinction;
+  let air=mix(scatter*end/f32(steps),haze,frame.bridge);
   let forward=.091+.128/(.023+radius*radius);
   var fog=exp(-.006*min(dist,300.));
   if(pixel.a>850.){fog=.946;}
@@ -450,7 +465,7 @@ fn lacquer(n:vec3f,d:vec3f,rough:f32)->vec3f{
       let hit=textureLoad(raw,vec2i(uv*frame.resolution.xy),0);
       let gap=length(point)-hit.a;
       if(gap>=0.&&gap<3.+step*15.&&hit.a>dist+.2){
-        let weight=.69*exp(-.008*hit.a)*(1.-smoothstep(92.,140.,dist));
+        let weight=(.69-.54*frame.bridge)*exp(-.008*hit.a)*(1.-smoothstep(92.,140.,dist));
         c=mix(c,hit.rgb*vec3f(.68,.75,.83)+vec3f(.037,.062,.056),weight);
         break;
       }
@@ -465,7 +480,7 @@ fn lacquer(n:vec3f,d:vec3f,rough:f32)->vec3f{
     c=mix(c,mix(veil,horizon,.946),smoothstep(134.,213.,dist));
   }
   let shafts=select(1.,.73,pixel.a>850.);
-  c+=vec3f(1,.517,.213)*forward*scatter*end*.012608*shafts*frame.energy/f32(steps);
+  c+=vec3f(1,.517,.213)*forward*air*.012608*shafts*frame.energy;
   let oldRay=d*dist+select(frame.cam.eye.xyz-frame.old.eye.xyz,vec3f(0),pixel.a>850.);
   let oldUV=project(frame.old,oldRay);
   if(frame.resolution.z>.5&&all(oldUV>vec2f(0))&&all(oldUV<vec2f(1))){
@@ -493,6 +508,148 @@ fn mirrorSpace(uv:vec2f)->vec2f{
   let p=(uv-mirrorCentre)/mirrorExtent;
   return vec2f(p.x+.06*p.y,(p.y-.032*p.x)*(1.+.074*p.x));
 }
+// Cabin dimensions below use the same scale as the circular gauges.
+fn inset(p:vec2f,halfSize:vec2f,r:f32)->f32{
+  let q=abs(p)-halfSize+r;
+  return length(max(q,vec2f(0)))+min(max(q.x,q.y),0.)-r;
+}
+fn vent(base:vec3f,p:vec2f,size:vec2f,r:f32,metal:vec3f,aa:f32)->vec3f{
+  let edge=inset(p,size,r);
+  let position=p/size;
+  let light=saturate(.52-.38*position.y-.19*position.x);
+  // Raised satin surround with a deep rubber gasket and a recessed throat.
+  var c=base*(1.-.74*exp(-sq((edge-.009)*78.)));
+  c+=metal*(.045+.29*light)*exp(-sq((edge-.002)*244.));
+  c=mix(c,vec3f(.004,.005,.007)+metal*.024*(1.-light),soft(-edge+.0005,aa));
+  c+=metal*.11*(1.-light)*exp(-sq((edge+.007)*320.));
+  if(edge<-.006){
+    let pitch=.0175;
+    let blade=fract((p.y+.027*p.x)/pitch+.5)-.5;
+    let fin=fract((p.x-.06*p.y)/.042+.5)-.5;
+    let shadow=1.-smoothstep(.52,.99,abs(position.x));
+    var slats=vec3f(.002,.003,.004)+vec3f(.011,.013,.016)*soft(.085-abs(fin),aa/.042);
+    slats+=vec3f(.017,.019,.024)*soft(.23-abs(blade),aa/pitch);
+    slats+=metal*(.035+.052*shadow)*exp(-sq((blade+.14)*7.));
+    slats*=.52+.48*soft(-edge-.018,.012);
+    c=mix(c,slats,soft(-edge-.011,aa));
+    let grip=p+vec2f(.006,.0002);
+    let tab=inset(grip,vec2f(.026,.008),.004);
+    c*=1.-.77*soft(.005-tab,.004);
+    c=mix(c,metal*(.039+.16*soft(-grip.y,.004)+.26*exp(-sq((grip.y+.005)*480.))),soft(-tab,aa));
+  }
+  return c;
+}
+fn fascia(base:vec3f,uv:vec2f,metal:vec3f,aa:f32)->vec3f{
+  // Follow the curve of the dash towards the passenger side.
+  let v=uv.y+.049*(uv.x-.73)-.09*sq(uv.x-.73);
+  var c=base;
+  if(uv.x<.37){
+    let p=vec2f((uv.x-.307)*2.55+.094*(uv.y-1.028),uv.y-1.028);
+    if(abs(p.y)<.11){c=vent(c,p,vec2f(.074,.073),.073,metal,aa);}
+  }
+  if(uv.x>.68){
+    // A pair of adjustable registers in a single softly bevelled housing.
+    let q=vec2f((uv.x-.81)*2.39+.065*(v-.978),v-.978);
+    let seam=v-1.064;
+    let reveal=smoothstep(.68,.737,uv.x);
+    c*=1.-.57*reveal*soft(.004-abs(seam),aa);
+    c+=metal*.088*reveal*exp(-sq((seam-.005)*380.));
+    let edge=inset(q,vec2f(.201,.077),.025);
+    c*=1.-.69*exp(-sq(edge*149.));
+    c+=metal*.043*exp(-sq((edge-.005)*330.));
+    if(edge<0.){
+      let p=vec2f(abs(q.x)-.094,q.y);
+      c=vent(c,vec2f(select(-p.x,p.x,q.x>0.),p.y),vec2f(.086,.061),.012,metal,aa);
+    }
+    // The radio is flush with the stack. Its amber scale is backlit while
+    // the dark metal knobs pick up a little of the light through the glass.
+    let deck=vec2f(q.x,seam-.055);
+    if(abs(deck.x)<.202&&abs(deck.y)<.051){
+      let tile=vec2f(512.,768.)+deck*vec2f(1024./.404,256./.102);
+      let lod=clamp(log2(1024.*aa/.404),0.,4.);
+      let plate=textureSampleLevel(dials,filtered,tile/vec2f(textureDimensions(dials)),lod).rgb;
+      let colour=pow(plate,vec3f(2.2))*(.44+.39*metal);
+      c=mix(c,colour,soft(-inset(deck,vec2f(.201,.05),.011),aa));
+    }
+    // Deep passenger-side storage pocket, with a shaded top and raised lip.
+    let bin=vec2f(q.x-.569-.13*seam,seam-.087);
+    let cut=inset(bin,vec2f(.342,.068),.018);
+    let floorLight=smoothstep(.021,.052,bin.y);
+    let backWall=inset(bin+vec2f(.023,.015),vec2f(.289,.044),.011);
+    let bounce=.016*smoothstep(.24,.34,bin.x)+.046*floorLight;
+    let interior=vec3f(.002,.0025,.004)+metal*bounce*soft(backWall,.007)*smoothstep(.0,.018,-cut);
+    c*=1.-.72*exp(-sq((cut-.006)*151.));
+    c=mix(c,interior,soft(-cut,aa));
+    c+=metal*(.022+.092*floorLight)*exp(-sq((cut-.002)*340.));
+  }
+  return c;
+}
+fn doorTrim(base:vec3f,side:vec2f,height:f32,metal:vec3f,aa:f32)->vec3f{
+  // Compress the panel towards the hinge and let its seams follow the sill.
+  let x=side.x*2.39;
+  let h=(height-.022)*(1.+.46*x);
+  let seam=h-.036-.013*smoothstep(.24,.62,x);
+  var c=base+vec3f(.016,.018,.022)*exp(-sq((h-.019)*28.));
+  c*=1.-.72*exp(-sq(seam*260.));
+  let stitch=abs(fract(72.*x+11.*x*x)-.5);
+  c+=metal*.086*exp(-sq((seam+.009)*436.))*soft(.29-stitch,aa*78.);
+  let pocket=vec2f(x-.168+.14*(h-.134),h-.134);
+  let edge=inset(pocket,vec2f(.158,.063),.034);
+  c+=metal*.071*exp(-sq((edge-.004)*214.))*saturate(.45+8.*pocket.y);
+  c=mix(c,vec3f(.002,.003,.005)+metal*.027*smoothstep(-.01,.06,pocket.y),soft(-edge,aa));
+  if(edge<0.){
+    // The lever tapers towards its free end and seats behind the hinge cap.
+    let t=saturate((pocket.x+.108)/.244);
+    let lever=vec2f(pocket.x-.014+.34*pocket.y,pocket.y+.013+.006*sin(3.14159*t));
+    let thick=.012+.011*t;
+    let grip=inset(lever,vec2f(.122,thick),.008);
+    let heightOnGrip=lever.y/thick;
+    let bevel=exp(-sq((heightOnGrip+.73)*4.));
+    let satin=.037+.17*soft(-heightOnGrip-.06,.54)+.32*bevel;
+    let chrome=metal*satin*(.55+.45*sq(cos(5.1*t+.85)))*(1.-.84*smoothstep(.74,1.,t));
+    c*=1.-.73*exp(-sq((lever.y-.024)*58.))*soft(.121-abs(lever.x),.012);
+    c=mix(c,chrome,soft(-grip,aa));
+    let cap=pocket.x-.108-.16*pocket.y;
+    c=mix(c,vec3f(.011,.013,.017)+metal*.051*exp(-sq((cap-.004)*236.)),soft(cap,aa));
+    let lock=inset(pocket-vec2f(.134,-.021),vec2f(.006,.012),.003);
+    c=mix(c,vec3f(.29,.035,.012),soft(-lock,aa));
+  }
+  // Perforated tweeter grille. Fade the perforations below pixel resolution.
+  let speaker=vec2f((x-.466)*1.15,h-.14);
+  let r=length(speaker);
+  if(r<.09){
+    let row=floor(speaker.y/.009);
+    let hole=length(fract(speaker/.009+vec2f(.5*row,0.))-.5);
+    let mesh=mix(.59,soft(hole-.34,aa/.009),1.-smoothstep(.0017,.0036,aa));
+    c=mix(c,vec3f(.026,.029,.034)*mesh*(.61-.32*speaker.y/.066),soft(.062-r,aa));
+    c+=metal*.101*exp(-sq((r-.068)*311.))*(.56-.37*speaker.y/.068);
+    c*=1.-.68*exp(-sq((r-.074)*396.));
+  }
+  c+=vec3f(.021,.023,.026)*exp(-sq((h-.257+.07*x)*42.));
+  return c;
+}
+// Parked wipers follow the glass curvature. The pivot disappears below
+// the cowl, with a short exposed arm running to the saddle on each blade.
+fn parkedWiper(base:vec3f,p:vec2f,metal:vec3f,aa:f32)->vec3f{
+  let t=abs(p.x)/.397;
+  let y=p.y-.006*t*t;
+  let rubber=vec3f(.003,.004,.006);
+  let spine=vec3f(.012,.014,.018);
+  let blade=inset(vec2f(p.x,y),vec2f(.397,.004),.003);
+  var c=mix(base,rubber,soft(-blade,aa));
+  let bow=y+.005+.012*sq(1.-min(t,1.));
+  let rail=inset(vec2f(p.x,bow),vec2f(.372,.0034),.0025);
+  let glint=metal*(.043+.035*cos(p.x*13.));
+  c=mix(c,spine+glint*exp(-sq((bow+.002)*510.)),soft(-rail,aa));
+  let bladeClip=inset(vec2f(abs(p.x)-.181,y+.004),vec2f(.012,.007),.002);
+  c=mix(c,spine,soft(-bladeClip,aa));
+  let armY=p.y+.013-.091*p.x;
+  let arm=inset(vec2f(p.x-.224,armY),vec2f(.222,.006+.004*p.x),.004);
+  c=mix(c,spine+glint*exp(-sq((armY+.004)*400.)),soft(-arm,aa));
+  let saddle=inset(vec2f(p.x,p.y+.011),vec2f(.036,.012),.005);
+  c=mix(c,rubber+metal*.032*soft(-p.y-.015,.004),soft(-saddle,aa));
+  return c;
+}
 fn cabin(input:vec3f,uv:vec2f,side:vec2f,sunset:vec3f,grain:f32,reflection:vec3f,mirrorView:vec3f)->vec3f{
   var c=input;
   let x=uv.x;
@@ -500,18 +657,57 @@ fn cabin(input:vec3f,uv:vec2f,side:vec2f,sunset:vec3f,grain:f32,reflection:vec3f
   let hood=.855-.063*x+.058*sq(x-.65);
   let trim=y-hood;
   let leather=vec3f(.014,.017,.022)*(1.+.29*grain);
+  let aa=clamp(2.39/frame.resolution.x,.0013,.004);
+  let metal=vec3f(.54,.56,.61)+sunset*.46+min(reflection,vec3f(1))*.24;
   var dash=leather+sunset*exp(-sq((x-.242)*5.8))*.091+reflection*.031;
   dash*=.38+.62*soft(.061-trim,.006);
   dash*=.57+.43*soft(abs(trim-.024)-.004,.003);
   dash+=vec3f(.022,.018,.013)*exp(-sq((trim-.064)*330.));
   let sill=trim+.016*smoothstep(.106,.41,x);
+  if(sill>-.075&&sill<.012&&x>.27&&x<1.09){
+    let blur=max(.0026,aa*1.25);
+    c=parkedWiper(c,vec2f((x-.49)*2.39,sill+.016),metal,blur);
+    c=parkedWiper(c,vec2f((x-.842)*2.39,sill+.014),metal,blur);
+  }
   let lip=reflection*.23+sunset*.16*exp(-sq((x-.24)*4.8));
   c=mix(c,lip,soft(sill,.004));
   dash*=.51+.49*soft(trim-.008,.003);
+  if(trim>.047){dash=fascia(dash,uv,metal,aa);}
   c=mix(c,dash,soft(trim,.004));
-  let binnacle=length((uv-vec2f(.512,1.11))*vec2f(1.74,1.));
+  let binnacle=length((uv-vec2f(.512,select(1.11,1.076,lakeside)))*vec2f(1.74,1.));
   c=mix(c,leather*.45+vec3f(.039,.034,.03)*exp(-sq((binnacle-.208)*115.)),soft(.212-binnacle,.011));
   for(var i=0;i<2;i++){
+    if(lakeside){
+      let q=(uv-vec2f(.451+.122*f32(i),1.031))*vec2f(2.39,1.)/.131;
+      let r=length(q);
+      if(r<.99){
+        let xy=(q+1.)*256.+vec2f(512.*f32(i),0.);
+        let lod=clamp(log2(512.*2.39/(.262*frame.resolution.x)),0.,4.);
+        let face=textureSampleLevel(dials,filtered,xy/vec2f(textureDimensions(dials)),lod).rgb;
+        var dial=pow(face,vec3f(2.2))*.91;
+        let value=frame.readings[i];
+        let count=select(4.,select(3.,select(2.,1.,value<10.),value<100.),value<1000.);
+        let width=select(46.,58.,i==1);
+        let cell=q.x*256./width+count*.5;
+        let row=(q.y*256.-89.)/width;
+        if(cell>=0.&&cell<count&&abs(row)<.88){
+          let divisor=array<u32,4>(1u,10u,100u,1000u)[u32(count)-1u-u32(cell)];
+          let digit=f32((u32(value)/divisor)%10u);
+          let tile=vec2f(96.*digit+48.+(fract(cell)-.5)*65.,576.+row*65.);
+          let glyph=textureSampleLevel(dials,filtered,tile/vec2f(textureDimensions(dials)),max(0.,lod-.4)).rgb;
+          dial+=pow(glyph,vec3f(2.2))*1.41;
+        }
+        let a=frame.needles[i];
+        let needle=vec2f(sin(a),-cos(a));
+        let tip=clamp(dot(q,needle),-.105,.816);
+        let gap=length(q-needle*tip);
+        dial+=vec3f(1.34,.136,.024)*exp(-sq(gap/(.029-.014*tip)));
+        dial=mix(dial,vec3f(.026,.021,.018)+.085*exp(-sq((r-.088)*69.)),soft(.104-r,.013));
+        dial+=reflection*.017+sunset*.016*saturate(-q.y);
+        c=mix(c,dial,soft(.966-r,.021));
+      }
+      continue;
+    }
     let q=(uv-vec2f(.451+.123*f32(i),1.07))*vec2f(2.39,1.);
     let r=length(q);
     c+=vec3f(.13,.123,.111)*exp(-sq((r-.119)*175.));
@@ -524,10 +720,10 @@ fn cabin(input:vec3f,uv:vec2f,side:vec2f,sunset:vec3f,grain:f32,reflection:vec3f
   }
   // The wheel turns under the stationary instrument lighting. The top
   // leather inlay, grip joints and double row of stitching travel with it.
-  // Widen the projected rim around its hub, keeping the road sightline fixed.
-  let wheel=(uv-vec2f(.51,1.203))*vec2f(2.39/1.25,1.);
+  // The rim sits above the two dials without moving the instruments.
+  let wheel=(uv-vec2f(.51,1.17))*vec2f(2.39/1.25,1.);
   let ring=length(wheel)-.395;
-  c=mix(c,leather*.78,soft(.162-length(wheel),.009));
+  c=mix(c,leather*.78,soft(select(.162,.074,lakeside)-length(wheel),.009));
   if(abs(ring)<.068){
     let theta=atan2(wheel.x,-wheel.y)-frame.steering;
     let wrap=abs(theta);
@@ -540,7 +736,7 @@ fn cabin(input:vec3f,uv:vec2f,side:vec2f,sunset:vec3f,grain:f32,reflection:vec3f
     let stitches=soft(.18-abs(fract(theta*46.)-.5),.12);
     let thread=exp(-sq((ring+edge-.009)*305.))+exp(-sq((ring+edge-.018)*305.));
     var rim=skin*(.4+.6*exp(-sq(ring*29.)))+vec3f(.042,.037,.032)*exp(-sq(47.*(ring-.026)));
-    rim+=vec3f(.112,.07,.036)*stitches*thread;
+    rim+=vec3f(.112,.07,.036)*stitches*thread*soft(wrap-.045,.004);
     rim*=.44+.56*soft(min(joint,abs(wrap-.039))-.005,.007);
     rim+=sunset*.32*exp(-sq((ring-edge+.008)*71.))*saturate(-wheel.x*3.9+.28);
     c=mix(c,rim,soft(edge-abs(ring),.01));
@@ -583,6 +779,7 @@ fn cabin(input:vec3f,uv:vec2f,side:vec2f,sunset:vec3f,grain:f32,reflection:vec3f
   let seal=max(windowEdge,border*1.74);
   var door=leather*(.38+.65*exp(-sq(42.*(windowEdge-.029))));
   door+=vec3f(.043,.037,.031)*exp(-sq(187.*(windowEdge-.019)));
+  if(windowEdge>.022&&side.x<.285){door=doorTrim(door,side,windowEdge,metal,aa);}
   var panel=leather*(.35+.84*exp(-sq((border-.012)*61.)));
   panel+=sunset*.04*exp(-sq((border-.009)*191.));
   panel*=.46+.54*soft(abs(border-.023)-.0018,.002);
@@ -610,10 +807,36 @@ fn film(value:vec3f)->vec3f{
   let b=x*(2.43*x+.59)+.14;
   return pow(saturate(a/b),vec3f(.45455));
 }
+// Short occlusions by cables should cover the sun but leave the lens glow
+// steady. Use the open sky for exposure on the span, with soft approaches.
+@fragment fn glare()->@location(0) vec4f{
+  let sunAt=project(frame.cam,frame.sun.xyz)+.5*frame.cam.lens.zw/frame.cam.lens.xy;
+  let edge=smoothstep(-.06,.05,sunAt.x)*(1.-smoothstep(.95,1.06,sunAt.x))
+          *smoothstep(-.06,.05,sunAt.y)*(1.-smoothstep(.95,1.06,sunAt.y));
+  let openSky=.78*frame.energy*edge*smoothstep(3.,15.,landscape(frame.sun.xyz).r);
+  if(frame.bridge>=1.){return vec4f(openSky,0.,0.,1.);}
+  var direct=0.;
+  for(var i=0;i<12;i++){
+    let theta=f32(i)*2.399963;
+    let disk=sunAt+vec2f(cos(theta),sin(theta))*sqrt((f32(i)+.5)/12.)*.0062/frame.cam.lens.xy;
+    let sunPixel=textureSampleLevel(raw,filtered,disk,0);
+    direct+=select(0.,1./12.,sunPixel.a>850.&&sunPixel.r>4.);
+  }
+  direct*=smoothstep(-.01,.015,sunAt.x)*frame.energy;
+  if(lakeside){direct*=1.-smoothstep(.986,1.01,sunAt.x);}
+  direct=mix(direct,openSky,frame.bridge);
+  let dt=frame.cam.eye.w-frame.old.eye.w;
+  if(frame.resolution.z>.5&&dt>=0.&&frame.bridge>0.){
+    let prior=textureLoad(history,vec2i(0),0).r;
+    direct=mix(direct,prior,exp(-dt/(.42*frame.bridge))*(1.-smoothstep(.8,1.,frame.bridge)));
+  }
+  return vec4f(direct,0.,0.,1.);
+}
 @fragment fn optics(s:Screen)->@location(0) vec4f{
   let uv=s.uv;
   let st=uv-.5;
-  let sunAt=project(frame.cam,frame.sun.xyz);
+  // Keep the horizontal flare off the subpixel antialiasing sequence.
+  let sunAt=project(frame.cam,frame.sun.xyz)+.5*frame.bridge*frame.cam.lens.zw/frame.cam.lens.xy;
   let ratio=frame.cam.lens.x/frame.cam.lens.y;
   let q=(uv-sunAt)*vec2f(ratio,1.);
   let off=length(q);
@@ -623,8 +846,9 @@ fn film(value:vec3f)->vec3f{
   let shift=st*dot(st,st)*.0028;
   c.r=textureSampleLevel(history,filtered,uv+shift,0).r;
   c.b=textureSampleLevel(history,filtered,uv-shift,0).b;
-  // Short virtual shutter, based on travelled distance. Stationary views and
-  // seeks stay crisp. Reject foreground/background crossings at the silhouette.
+  // Thin vertical cables can travel several pixels between frames. Admit
+  // some background during the shutter interval instead of flashing a
+  // full-strength silhouette for just one frame.
   let dt=frame.cam.eye.w-frame.old.eye.w;
   if(dt>0.&&dt<.14&&centre.a<135.){
     let p=ray(uv)*centre.a+frame.cam.eye.xyz-frame.old.eye.xyz;
@@ -635,34 +859,42 @@ fn film(value:vec3f)->vec3f{
       for(var j=0;j<6;j++){
         let tap=uv+span*((f32(j)-2.5+grain*.6)/6.);
         let neighbour=textureSampleLevel(history,filtered,tap,0);
-        let weight=1.-smoothstep(.06,.34,abs(neighbour.a-centre.a)/max(centre.a,1.));
-        c+=weight*neighbour.rgb;
+        let crossing=smoothstep(.06,.34,abs(neighbour.a-centre.a)/max(centre.a,1.));
+        let weight=1.-(1.-.62*frame.bridge)*crossing;
+        // A single shutter tap on the HDR sun must not stamp a second
+        // white disk onto a passing post.
+        let limit=max(1.,neighbour.r*.65);
+        c+=weight*mix(neighbour.rgb,neighbour.rgb/limit,crossing*frame.bridge);
         total+=weight;
       }
       c/=total;
     }
   }
-  var direct=0.;
-  for(var i=0;i<12;i++){
-    let theta=f32(i)*2.399963;
-    let disk=sunAt+vec2f(cos(theta),sin(theta))*sqrt((f32(i)+.5)/12.)*.0062/frame.cam.lens.xy;
-    let sunPixel=textureSampleLevel(raw,filtered,disk,0);
-    direct+=select(0.,1./12.,sunPixel.a>850.&&sunPixel.r>4.);
+  // Four bilinear taps cover the subpixel gaps between distant hangers
+  // and leaves. Apply this before the cabin so the gauges stay crisp.
+  if(frame.bridge>0.){
+    let r=vec2f(.49,.4)/frame.resolution.xy;
+    let v=vec2f(r.x,-r.y);
+    let coverage=textureSampleLevel(history,filtered,uv+r,0).rgb+
+      textureSampleLevel(history,filtered,uv-r,0).rgb+
+      textureSampleLevel(history,filtered,uv+v,0).rgb+
+      textureSampleLevel(history,filtered,uv-v,0).rgb;
+    c=mix(c,coverage*.25,frame.bridge*.69);
   }
-  direct*=smoothstep(-.01,.015,sunAt.x)*frame.energy;
-  if(lakeside){direct*=1.-smoothstep(.986,1.01,sunAt.x);}
+  let direct=textureLoad(raw,vec2i(0),0).r;
   let shine=vec3f(1.,.487,.161)*(.045*frame.energy+.955*direct);
   let refl=textureSampleLevel(history,filtered,vec2f(uv.x,.2),5).rgb;
   let glow=textureSampleLevel(history,filtered,uv,3).rgb+textureSampleLevel(history,filtered,uv,5).rgb;
   c=mix(c,glow*.5,.078);
   c+=shine*(.009/(.014+off*off)+.042*exp(-off*2.));
   let dust=pow(noise(uv*vec2f(590,261)),14.)+.25*pow(noise(uv*vec2f(181,83)),11.);
-  c+=shine*exp(-3.4*off)*dust*1.18;
+  c+=shine*exp(-3.4*off)*dust*(1.18-.94*frame.bridge);
   // Preserve circular instruments at every aspect. Let the windshield grow
   // vertically and keep the cowl near the lower edge in narrow windows.
   let gate=max(.63,ratio/clamp(ratio,1.46,2.16));
   let units=vec2f(1.,2.39/ratio);
-  let anchor=.79+.038*(1.-smoothstep(.5,1.,ratio));
+  let baseAnchor=.79+.038*(1.-smoothstep(.5,1.,ratio));
+  let anchor=select(baseAnchor,min(baseAnchor,1.-.327/(units.y*gate)),lakeside);
   let offset=vec2f(frame.cam.right.w,frame.cam.up.w);
   let glass=(uv-vec2f(.5,anchor))*units*gate+vec2f(.5,.841)+offset;
   // Move the mirror, rear image, door and pillar together, independent of the wheel.

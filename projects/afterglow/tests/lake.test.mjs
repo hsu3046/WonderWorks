@@ -63,7 +63,7 @@ test('Pedals move the car, cut cruise, coast, stop and hold on a grade',()=>{
   assert.equal(roadMix(car).gain,0);
 });
 
-test('A driver can change lanes independently of the camera and recover gently',()=>{
+test('Manual steering stays independent of the lane and remains inside the rails',()=>{
   for(const steer of [-1,1]){
     const car=vehicle(bridge);
     car.speed=12;
@@ -77,7 +77,7 @@ test('A driver can change lanes independently of the camera and recover gently',
       assert.ok(Math.abs(car.lateral)<=2.97);
     }
     advance(car,neutral(),6);
-    close(car.lateral,start,.1);
+    close(car.steer,0);
     const s=car.s,v=car.speed;
     centreCar(car);
     assert.equal(car.s,s);
@@ -86,10 +86,46 @@ test('A driver can change lanes independently of the camera and recover gently',
   }
   const free=vehicle(bridge);
   free.speed=8;
-  free.assist=false;
+  assert.ok(!("assist" in free));
   free.lateral=-.75;
   advance(free,neutral(),.4);
   close(free.lateral,-.75,.002);
+});
+
+test('Manual input takes over from cruise with reduced steering gain',()=>{
+  const car=vehicle(bridge);
+  car.cruise=true;
+  advance(car,{...neutral(),steer:1},1/120);
+  assert.equal(car.cruise,false);
+  assert.equal(car.lateral,1.76);
+  close(car.steer,Math.atan(2.78*.85*(.019+.066))*(1-Math.exp(-1/120/.26)));
+  const bend=vehicle(1169);
+  bend.speed=10;
+  advance(bend,neutral(),.5);
+  assert.equal(bend.steer,0);
+  assert.ok(bend.lateral<1.6);
+});
+
+test('Full throttle reaches 99 km/h, shifts four times and keeps both dials in sync',()=>{
+  const car=vehicle(departure);
+  const gears=new Set([car.gear]);
+  let peak=0;
+  assert.deepEqual(dashboard(car).slice(2),[820,0]);
+  for(let i=0;i<1800;i++){
+    advance(car,{...neutral(),throttle:1},1/60);
+    gears.add(car.gear);
+    peak=Math.max(peak,car.speed*3.6);
+    const [tach,speed,rpm,kmh]=dashboard(car);
+    assert.equal(kmh,Math.round(car.speed*3.6));
+    assert.equal(rpm,Math.round(car.rpm/10)*10);
+    assert.ok(rpm>=820&&rpm<5000&&car.speed*3.6<=99);
+    close((speed/2.18+1)*50,car.speed*3.6);
+    close((tach/2.18+1)*4000,car.rpm);
+  }
+  assert.equal(gears.size,5);
+  assert.equal(peak,99);
+  advance(car,{...neutral(),brake:1},7);
+  assert.deepEqual(dashboard(car).slice(2),[820,0]);
 });
 
 test('Automatic touring rounds every bend and crosses the start twice without a reset',()=>{

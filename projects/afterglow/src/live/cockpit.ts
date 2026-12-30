@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
-import {basis, clamp, smooth, suspension, type View} from './route.ts';
+import {basis, smooth, suspension, type View} from './route.ts';
 import {circuit, offset, roadAt, roadHeight} from './lake.ts';
 import type {Vehicle} from './motor.ts';
 
@@ -26,8 +26,10 @@ export function driverCamera(car:Vehicle,view:View,rear:boolean,ratio:number,rid
   return basis(x,eye[1],z,car.clock,yaw+(rear?Math.PI+.188:view.yaw),
     rear?-pitch-.047:pitch+view.pitch,ride.bank,rear,ratio);
 }
+// The same values drive the digital windows and the analogue pointers.
+export const sweep=2.18;
 export function dashboard(car:Vehicle){
-  const v=car.speed/20;
-  const tach=clamp(.39*v+.42*car.pedal+.016*Math.sin(23*car.clock),0,1);
-  return [-1.28+2.12*tach,-1.43+2.56*v];
+  const kmh=car.speed*3.6;
+  return [sweep*(2*car.rpm/8000-1),sweep*(2*kmh/100-1),
+    Math.round(car.rpm/10)*10,Math.round(kmh)];
 }
