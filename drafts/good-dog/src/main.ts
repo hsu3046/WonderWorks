@@ -11,6 +11,8 @@ import { buildForest } from './trees';
 import { buildProps } from './props';
 import { Stones } from './stones';
 import { loadDog } from './dog';
+import { Butterflies } from './butterflies';
+import { Sparrows } from './sparrows';
 import { Motion, turnTo, type Wish } from './motion';
 import { Lens } from './lens';
 
@@ -40,11 +42,13 @@ async function start(): Promise<void> {
   const forest = buildForest(land, noise, shadows, bark, barkRelief), props = buildProps(land, shadows, bark, stones); scene.add(forest.group, props.group);
   await stage('Brushing the dog');
   const dog = await loadDog(noise, shadows), height = (x: number, z: number) => land.height(x, z), motion = new Motion(dog, height, { level: POND.level, depth: (x, z) => land.depth(x, z) }); dog.root.traverse(o => o.layers.enable(MIRROR)); scene.add(dog.root); motion.place(-6.75, -.7, Math.PI + .16);
+  const butterflies = new Butterflies(land, noise, plants.flowers, shadows, motion.at, calm); scene.add(butterflies.mesh);
   const cards = dog.coatMesh.geometry.getIndex()!.count / CARD, solids = [...forest.trunks, ...props.solids, ...pond.solids];
+  const START = Math.PI + .50, sparrows = new Sparrows(land, solids, props.perches, stones, shadows, motion.at, motion.at.clone().add(new T.Vector3(-Math.sin(START), .3, -Math.cos(START)).multiplyScalar(2.45))); scene.add(sparrows.group);
   await stage('Letting the light in');
   // The shadow maps must exist before anything that reads them is drawn.
   shadows.updateFar(renderer, middle); shadows.updateNear(renderer, motion.at); forest.bake(renderer); const lens = new Lens(renderer);
-  pond.hide = [dog.root, reeds]; pond.before = eye => { grass.update(eye, motion.at, POND); for (const o of plants.group.children) o.visible = true; }; pond.repaint(renderer, scene);
+  pond.hide = [dog.root, reeds, butterflies.mesh, sparrows.group]; pond.before = eye => { grass.update(eye, motion.at, POND); for (const o of plants.group.children) o.visible = true; }; pond.repaint(renderer, scene);
 
   // ---- picture size follows the speed of the machine ----------------------------------------------
   let pixels = 1.5e6, slow = 0, quick = 0, mean = 1 / 60;
@@ -53,7 +57,7 @@ async function start(): Promise<void> {
   const adapt = (dt: number) => { mean += (dt - mean) * .06; if (mean > 1 / 50) { slow++; quick = 0; } else if (mean < 1 / 57) { quick++; slow = 0; } else slow = quick = 0; if (slow > 45 && pixels > .62e6) { pixels *= .84; slow = 0; resize(); } else if (quick > 900 && pixels < 2e6) { pixels = Math.min(2e6, pixels * 1.12); quick = 0; resize(); } };
 
   // ---- controls -----------------------------------------------------------------------------------
-  const wish: Wish = { x: 0, z: 0, run: false, lie: false }, view = { yaw: Math.PI + .50, pitch: .30, far: 2.45, wantFar: 2.45, idle: 9 }, at = new T.Vector3(), stick = { id: -1, x: 0, y: 0, dx: 0, dy: 0 }; let paused = false, open = false, touchRun = false;
+  const wish: Wish = { x: 0, z: 0, run: false, lie: false }, view = { yaw: START, pitch: .30, far: 2.45, wantFar: 2.45, idle: 9 }, at = new T.Vector3(), stick = { id: -1, x: 0, y: 0, dx: 0, dy: 0 }; let paused = false, open = false, touchRun = false;
   const lie = (on = !wish.lie) => { wish.lie = on; $('lie').setAttribute('aria-pressed', String(on)); }, hint = () => $('keys').classList.add('gone');
   const pause = (on = !paused) => { paused = on; const b = $('pause'); b.setAttribute('aria-pressed', String(on)); b.setAttribute('aria-label', on ? 'Play' : 'Pause'); };
   const keys = walkKeys({ ready: () => !panel.open && !ui.hidden, play: () => lie(), begin: () => setTimeout(hint, 5000), fast: 'Run', steady: 'Walk' });
@@ -83,10 +87,16 @@ async function start(): Promise<void> {
 
   // ---- every frame --------------------------------------------------------------------------------
   const steer = () => { let side = keys.side + stick.dx, ahead = keys.ahead - stick.dy; const l = Math.hypot(side, ahead); if (l > 1) { side /= l; ahead /= l; } if (l < .12) side = ahead = 0; const s = Math.sin(view.yaw), c = Math.cos(view.yaw); wish.x = s * ahead - c * side; wish.z = c * ahead + s * side; wish.run = keys.fast || touchRun || Math.hypot(stick.dx, stick.dy) > .97; if (l >= .12 && wish.lie) lie(false); };
+  const seen = new T.Vector3(), beasts = (dt: number) => {
+    butterflies.update(dt, motion.at, motion.speed, camera.position); sparrows.update(dt, motion.at, motion.speed, camera.position);
+    // The dog notices birds first, then butterflies.
+    motion.interest = sparrows.notice(motion.at, motion.yaw, seen) || butterflies.notice(motion.at, motion.yaw, seen) ? seen : null;
+  };
   const live = (dt: number) => {
     env.uTime.value += dt; steer(); motion.update(dt, wish); const p = motion.at;
     for (const s of solids) { const dx = p.x - s.x, dz = p.z - s.z, l = Math.hypot(dx, dz), r = s.r + .13; if (l < r && l > 1e-4) { p.x = s.x + dx / l * r; p.z = s.z + dz / l * r; motion.speed = Math.min(motion.speed, .7); } }
     const r = Math.hypot(p.x, p.z); if (r > 40) { p.x *= 40 / r; p.z *= 40 / r; }
+    beasts(dt);
     trample.update(renderer, p.x, p.z, dt, motion.stamps); pond.live(renderer, dt, motion);
   };
   const film = (dt: number) => {
@@ -116,9 +126,9 @@ async function start(): Promise<void> {
   motion.update(1 / 60, wish); trample.update(renderer, motion.at.x, motion.at.z, 1 / 60, motion.stamps); film(1 / 60); await renderer.compileAsync(scene, camera); draw(); await breathe(); draw();
   if (DEV) {
     // For tools/look.mjs: fixed views, and time that runs without drawing.
-    const fixed = query.get('v')?.split(',').map(Number), run = (seconds: number, w: Partial<Wish>, each?: () => void) => { const own = { ...wish, ...w }; for (let i = 0; i < seconds * 60; i++) { env.uTime.value += 1 / 60; motion.update(1 / 60, own); each?.(); trample.update(renderer, motion.at.x, motion.at.z, 1 / 60, motion.stamps); pond.live(renderer, 1 / 60, motion); } };
+    const fixed = query.get('v')?.split(',').map(Number), run = (seconds: number, w: Partial<Wish>, each?: () => void) => { const own = { ...wish, ...w }; for (let i = 0; i < seconds * 60; i++) { env.uTime.value += 1 / 60; motion.update(1 / 60, own); beasts(1 / 60); each?.(); trample.update(renderer, motion.at.x, motion.at.z, 1 / 60, motion.stamps); pond.live(renderer, 1 / 60, motion); } };
     const still = () => { if (fixed) { camera.position.set(motion.at.x + fixed[0]!, motion.at.y + fixed[1]!, motion.at.z + fixed[2]!); at.copy(motion.at).add(new T.Vector3(fixed[3], fixed[4], fixed[5])); camera.lookAt(at); camera.updateMatrixWorld(); } else film(0); draw(); };
-    Object.assign(window, { __dog: { motion, dog, view, wish, lens, env, run, still, renderer, scene, pond, land, POND, get pixels() { return pixels; }, get frames() { return shown.frames; } } });
+    Object.assign(window, { __dog: { motion, dog, butterflies, sparrows, view, wish, lens, env, run, still, camera, draw, at, renderer, scene, pond, land, POND, get pixels() { return pixels; }, get frames() { return shown.frames; } } });
     if (query.has('still')) { motion.place(Number(query.get('x') ?? 0), Number(query.get('z') ?? 0), Number(query.get('turn') ?? Math.PI)); motion.update(1 / 60, wish); still(); loading.hidden = true; Object.assign(window, { __n: 99 }); return; }
   }
   ui.hidden = false; loading.classList.add('gone'); setTimeout(() => { loading.hidden = true; }, 1000); setTimeout(hint, 14000); canvas.focus({ preventScroll: true }); last = performance.now(); requestAnimationFrame(frame); if (DEV) Object.assign(window, { __n: 99 });

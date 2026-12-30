@@ -20,7 +20,7 @@ export function worn(seed: number, detail: number, rough: number): T.InstancedBu
 }
 
 export class Stones {
-  private readonly look: T.ShaderMaterial; private readonly depth: T.ShaderMaterial;
+  private readonly look: T.ShaderMaterial; private readonly depth: T.ShaderMaterial; private readonly near = new Map<string, number[]>();
   constructor(private readonly shadows: Shadows, rock: T.Texture, relief: T.Texture) {
     const vertex = /* glsl */`in vec4 aAt,aSome;out vec3 vP,vN,vR,vO;out vec4 vK;void main(){float a=aSome.x;vec2 l=(fract(aSome.zw*vec2(17.31,23.17))-.5)*mix(.95,.30,smoothstep(.05,.12,aAt.w));vec3 c=cos(vec3(l.x,a,l.y)),s=sin(vec3(l.x,a,l.y));
       mat3 turn=mat3(c.y,0.,-s.y,0.,1.,0.,s.y,0.,c.y)*mat3(1.,0.,0.,0.,c.x,s.x,0.,-s.x,c.x)*mat3(c.z,s.z,0.,-s.z,c.z,0.,0.,0.,1.);vec3 e=vec3(1.,aSome.y,.66+.30*aSome.w),q=turn*(position*e);
@@ -44,9 +44,15 @@ export class Stones {
           c+=alb*uSunCol*uSunDir.y*farShadow(vP)*vec3(.052,.043,.031)*(.55-.45*n.y);if(h>0.)c=sunk(c,vP,h);outColor=vec4(air(c,vP),1.);}`,
     }); this.depth = caster('cobble', vertex.replace('out vec3 vP,vN,vR,vO;out vec4 vK;', 'vec3 vP,vN,vR,vO;vec4 vK;'));
   }
+  /** Where small feet can stand: the ground, or the top of a stone. NaN at the side of one. */
+  foothold(x: number, z: number, ground: number): number {
+    let y = ground; const list = this.near.get(`${Math.floor(x * 4)},${Math.floor(z * 4)}`) ?? [];
+    for (let i = 0; i < list.length; i += 8) { const dx = x - list[i]!, dz = z - list[i + 2]!, r = list[i + 3]! * .92, c = Math.cos(list[i + 4]!), s = Math.sin(list[i + 4]!), d = Math.hypot((c * dx - s * dz) / r, (s * dx + c * dz) / (r * (.66 + .30 * list[i + 7]!))), tall = list[i + 1]! + r * list[i + 5]! * .95 - ground; if (tall < .010) continue; if (d < .55) y = Math.max(y, list[i + 1]! + r * list[i + 5]! * .95 * Math.sqrt(1 - d * d)); else if (d < 1 + (tall > .03 ? .034 : .012) / r) return NaN; }
+    return y;
+  }
   /** Eight numbers for each stone: middle x, y, z, radius, turn, flatness and two that choose its colour and tilt. */
   lay(list: number[], base: T.InstancedBufferGeometry, near: boolean, far: boolean): T.Mesh | null {
-    const n = list.length / 8, a = new Float32Array(n * 4), b = new Float32Array(n * 4); if (!n) return null; for (let i = 0; i < n; i++) { a.set(list.slice(i * 8, i * 8 + 4), i * 4); b.set(list.slice(i * 8 + 4, i * 8 + 8), i * 4); }
+    const n = list.length / 8, a = new Float32Array(n * 4), b = new Float32Array(n * 4); if (!n) return null; for (let i = 0; i < n; i++) { { const one = list.slice(i * 8, i * 8 + 8), r = one[3]! + .04; if (r > .05) for (let X = Math.floor((one[0]! - r) * 4); X <= Math.floor((one[0]! + r) * 4); X++) for (let Z = Math.floor((one[2]! - r) * 4); Z <= Math.floor((one[2]! + r) * 4); Z++) { const key = `${X},${Z}`, cell = this.near.get(key); if (cell) cell.push(...one); else this.near.set(key, [...one]); } } a.set(list.slice(i * 8, i * 8 + 4), i * 4); b.set(list.slice(i * 8 + 4, i * 8 + 8), i * 4); }
     base.setAttribute('aAt', new T.InstancedBufferAttribute(a, 4)); base.setAttribute('aSome', new T.InstancedBufferAttribute(b, 4)); base.instanceCount = n; const mesh = new T.Mesh(base, this.look); mesh.frustumCulled = false; mesh.renderOrder = 6; if (near || far) this.shadows.add(mesh, this.depth, near, far); return mesh;
   }
 }

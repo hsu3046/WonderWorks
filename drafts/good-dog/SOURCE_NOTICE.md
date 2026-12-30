@@ -12,6 +12,12 @@ This study began as an attempt to rebuild the look of [a video posted by @himans
 - The coat, eyes, collar and tag are built in code (`src/coat.ts`, `src/dog.ts`). The model carries no fur.
 - The movement is calculated, not recorded (`src/motion.ts`).
 
+## Butterflies and sparrows
+
+- Both are built and moved in code (`src/butterflies.ts`, `src/plumage.ts`, `src/sparrows.ts`). No model, texture or recording was used.
+- The butterflies follow four real kinds: cabbage white, clouded yellow, small copper and swallowtail. Their wings are painted at start.
+- The birds follow the Eurasian tree sparrow (*Passer montanus*). Photographs served only to compare proportions and colours. None is included.
+
 ## Textures
 
 The WebP files in `public/ground/` come from [Poly Haven](https://polyhaven.com/en/license) (CC0). They reuse the local conversions from Wonderworks Pond and Moonlit River.

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc. https://www.aib.vote
 // Poppies, daisies, cornflowers, buttercups, clover and seed heads, modelled petal by petal.
 import * as T from 'three';
-import { BEND, matter, MIRROR, type Noise, type Shadows, caster } from './env';
+import { BEND, env, matter, MIRROR, windOn, type Noise, type Shadows, caster } from './env';
 import { shoreLine, type Land } from './land';
 
 type V = readonly [number, number, number];
@@ -93,8 +93,26 @@ const HEAD = 'uniform float uReach,uGive;';
 const PETAL = /* glsl */`in vec3 vP,vN,vC,vL;void main(){vec3 v=normalize(cameraPosition-vP),n=normalize(vN);if(dot(n,v)<0.)n=-n;float h=under(vP);
         vec3 thin=vC*mix(vec3(.3),vec3(1.15,1.05,.9),vL.x)*vL.x;vec3 c=shade(vC,n,vP,.55,.03,vL.z,vL.y,thin);c+=thin/PI*uSunCol*vL.y*.3*pow(max(0.,dot(-v,uSunDir)),2.);if(h>0.)c=sunk(c,vP,h);outColor=vec4(air(c,vP),1.);}`;
 
-export function buildPlants(land: Land, shadows: Shadows): { group: T.Group; update(camera: T.Camera): void } {
-  const group = new T.Group(), all: { mesh: T.Mesh; centre: T.Vector3; reach: number }[] = [];
+/** Where the open flowers stand, for whoever wants to sit on one. */
+export class Flowers {
+  private readonly list: number[] = []; private readonly wind = new T.Vector3();
+  constructor(private readonly land: Land) {}
+  get count(): number { return this.list.length / 9; }
+  add(top: V, x: number, z: number, size: number, turn: number, a: number, b: number): void { this.list.push(x, z, size, turn, a, b, ...top); }
+  x(i: number): number { return this.list[i * 9]!; }
+  z(i: number): number { return this.list[i * 9 + 1]!; }
+  /** The same bend that the shader gives the stem. */
+  tip(i: number, out: T.Vector3): T.Vector3 {
+    const [x, z, s, turn, a, b, tx, ty, tz] = this.list.slice(i * 9, i * 9 + 9) as [number, number, number, number, number, number, number, number, number], w = this.wind, gust = windOn(this.land.noise, x, z, w) * env.uWind.value.z, h = ty * s, c = Math.cos(turn), d = Math.sin(turn);
+    const q = Math.sin(env.uTime.value * (3.2 + a * 2) + a * 40) * .06 * (.3 + gust), lx = (w.x * .42 - w.z * q) * (.5 + b), lz = (w.z * .42 + w.x * q) * (.5 + b), k = h * h / (h + .10);
+    return out.set(x + (c * tx - d * tz) * s + lx * k * 1.4, this.land.height(x, z) + h - (lx * lx + lz * lz) * k * .55, z + (d * tx + c * tz) * s + lz * k * 1.4);
+  }
+}
+/** The top of an open flower, where an insect finds room. */
+const SEAT: Partial<Record<keyof typeof SPECIES, V>> = { poppy: [.012, .314, .004], daisy: [.004, .1595, -.006], corn: [-.008, .283, .010], butter: [.006, .2075, .003] };
+
+export function buildPlants(land: Land, shadows: Shadows): { group: T.Group; flowers: Flowers; update(camera: T.Camera): void } {
+  const flowers = new Flowers(land), group = new T.Group(), all: { mesh: T.Mesh; centre: T.Vector3; reach: number }[] = [];
   let s = 4242; const rnd = () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296;
   for (const { kind, count, reach, want, size } of PLAN) {
     const shape = SPECIES[kind]!(), cells = new Map<string, number[]>(), uniforms = { uReach: { value: reach }, uGive: { value: 1 } }, span = Math.min(60, reach + 22), cell = 12;
@@ -103,7 +121,7 @@ export function buildPlants(land: Land, shadows: Shadows): { group: T.Group; upd
       const r = span * Math.sqrt(rnd()) * (.25 + .75 * rnd()), a = rnd() * rad, x = Math.cos(a) * r, z = Math.sin(a) * r - 6;
       if (Math.abs(x) > 60 || Math.abs(z) > 60 || land.track(x, z) > .22 || rnd() > want(land, x, z, r)) continue;
       const key = `${Math.floor(x / cell)},${Math.floor(z / cell)}`, list = cells.get(key) ?? []; if (!cells.has(key)) cells.set(key, list);
-      list.push(x, z, size[0] + (size[1] - size[0]) * rnd(), rnd() * rad, rnd(), rnd()); made++;
+      const one = [x, z, size[0] + (size[1] - size[0]) * rnd(), rnd() * rad, rnd(), rnd()] as const, seat = SEAT[kind]; list.push(...one); made++; if (seat) flowers.add(seat, ...one);
     }
     const material = matter({
       name: 'plant-' + kind, side: T.DoubleSide, uniforms, vertex: HEAD + PLANT, fragment: PETAL,
@@ -119,7 +137,7 @@ export function buildPlants(land: Land, shadows: Shadows): { group: T.Group; upd
       if (kind !== 'seed') shadows.add(mesh, depth, true, false);
     }
   }
-  return { group, update(camera) { for (const { mesh, centre, reach } of all) mesh.visible = Math.hypot(camera.position.x - centre.x, camera.position.z - centre.z) < reach + 12; } };
+  return { group, flowers, update(camera) { for (const { mesh, centre, reach } of all) mesh.visible = Math.hypot(camera.position.x - centre.x, camera.position.z - centre.z) < reach + 12; } };
 }
 
 /** Reeds with brown heads, and lower sedge, where the bank is steep. They stand in the water with wet feet. */

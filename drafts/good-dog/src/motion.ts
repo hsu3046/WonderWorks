@@ -38,6 +38,8 @@ export class Motion {
   swim = 0;
   /** How wet the coat is, and up to which height. */
   soak = 0; private line = 0; private shook = true;
+  /** Something worth watching, in the world. */
+  interest: T.Vector3 | null = null;
   get shaking(): number { return Math.abs(this.shake); }
   private readonly names: string[]; private readonly parent: Record<string, string | null> = {};
   private readonly turnAtRest: Record<string, T.Quaternion> = {}; private readonly D: Record<string, T.Quaternion> = {}; private readonly P: Record<string, T.Vector3> = {};
@@ -46,7 +48,7 @@ export class Motion {
   private readonly look = { yaw: new Spring(0, 46, 11), pitch: new Spring(0, 46, 11), neck: new Spring(0, 34, 10), roll: new Spring(0, 40, 9), low: new Spring(0, 34, 10) };
   private readonly ears = [new Spring(0, 210, 9), new Spring(0, 210, 9)]; private readonly earBack = new Spring(0, 120, 9);
   private readonly drag = [new Spring(0, 70, 7), new Spring(0, 90, 7), new Spring(0, 70, 7)]; private readonly wag = new Spring(.3, 12, 7); private readonly tailDrop = new Spring(0, 30, 8); private readonly lean = new Spring(0, 40, 10); private readonly bend = new Spring(0, 40, 11);
-  private headY = 0; private headV = 0; private mood: 'watch' | 'look' | 'sniff' | 'shake' | 'tilt' = 'watch'; private until = 2.2; private aim = { yaw: 0, pitch: 0, roll: 0 }; private blinkAt = 1.5; private shake = 0; private puff = 0;
+  private follow = false; private headY = 0; private headV = 0; private mood: 'watch' | 'look' | 'sniff' | 'shake' | 'tilt' = 'watch'; private until = 2.2; private aim = { yaw: 0, pitch: 0, roll: 0 }; private blinkAt = 1.5; private shake = 0; private puff = 0;
   private readonly rnd: () => number;
 
   constructor(readonly dog: Dog, readonly land: (x: number, z: number) => number, readonly pool: Pool) {
@@ -169,9 +171,10 @@ export class Motion {
     if (moving || v > .1) { this.mood = 'watch'; this.until = 1.2 + r(); this.aim = { yaw: 0, pitch: 0, roll: 0 }; }
     else if (!this.shook && this.soak > .25 && this.pool.depth(this.at.x, this.at.z) < .02 && this.speed < .05) { if (this.mood !== 'shake') { this.mood = 'shake'; this.until = 1.15 + .45; this.aim = { yaw: 0, pitch: 0, roll: 0 }; } else if (this.until < .06) { this.shook = true; this.soak *= .55; this.until = .05; } }
     else if (this.until < 0) {
-      const k = r(), lying = this.rest > .5; this.mood = k < .46 ? 'look' : k < .62 ? 'tilt' : k < .80 && !lying && !this.swim && this.pool.depth(this.at.x, this.at.z) < .01 ? 'sniff' : k < .87 && !lying && this.swim < .05 ? 'shake' : 'watch'; this.until = { look: 1.6 + 2 * r(), tilt: 1.3 + r(), sniff: 2 + 1.4 * r(), shake: 1.15, watch: 1.4 + 2 * r() }[this.mood];
-      this.aim = this.mood === 'look' ? { yaw: (r() - .5) * 1.9, pitch: (r() - .6) * .45, roll: 0 } : this.mood === 'tilt' ? { yaw: (r() - .5) * .8, pitch: -.12, roll: (r() > .5 ? 1 : -1) * .30 } : this.mood === 'sniff' ? { yaw: (r() - .5) * .7, pitch: .42, roll: 0 } : { yaw: 0, pitch: 0, roll: 0 };
+      const k = r(), lying = this.rest > .5; this.mood = k < (this.interest ? .60 : .46) ? 'look' : k < .62 ? 'tilt' : k < .80 && !lying && !this.swim && this.pool.depth(this.at.x, this.at.z) < .01 ? 'sniff' : k < .87 && !lying && this.swim < .05 ? 'shake' : 'watch'; this.until = { look: 1.6 + 2 * r(), tilt: 1.3 + r(), sniff: 2 + 1.4 * r(), shake: 1.15, watch: 1.4 + 2 * r() }[this.mood];
+      this.aim = this.mood === 'look' ? { yaw: (r() - .5) * 1.9, pitch: (r() - .6) * .45, roll: 0 } : this.mood === 'tilt' ? { yaw: (r() - .5) * .8, pitch: -.12, roll: (r() > .5 ? 1 : -1) * .30 } : this.mood === 'sniff' ? { yaw: (r() - .5) * .7, pitch: .42, roll: 0 } : { yaw: 0, pitch: 0, roll: 0 }; this.follow = this.mood === 'look' && !!this.interest && r() < .8;
     }
+    if (this.follow && this.mood === 'look' && this.interest) { const g = this.interest, dx = g.x - this.at.x, dz = g.z - this.at.z; this.aim.yaw = clamp(turnTo(this.yaw, Math.atan2(dx, dz)), -1.25, 1.25); this.aim.pitch = clamp(-Math.atan2(g.y - this.at.y - mix(.30, .16, this.rest), Math.hypot(dx, dz)), -.55, .35); }
     const sniff = this.mood === 'sniff', L = this.look, puff = sniff ? Math.sin(this.time * 17) * .025 : 0; L.yaw.to(this.aim.yaw + (sniff ? Math.sin(this.time * 1.7) * .22 : 0), dt); L.pitch.to(this.aim.pitch + puff, dt); L.roll.to(this.aim.roll, dt); L.neck.to(sniff ? 1.02 : 0, dt); L.low.to(sniff ? .030 : 0, dt);
     const s = this.mood === 'shake' ? clamp(1.15 - this.until, 0, 1.15) : -1; this.shake = s < 0 ? this.shake * Math.exp(-dt * 20) : Math.sin(s * TAU * 7.5) * .34 * smooth(0, .22, s) * smooth(1.1, .7, s);
     this.blinkAt -= dt; if (this.blinkAt < -.17) this.blinkAt = 1.4 + 3.6 * r(); const b = this.blinkAt < 0 ? 1 - Math.abs(this.blinkAt / .085 + 1) : 0; this.dog.blink.value = clamp(Math.max(b, this.mood === 'shake' ? .92 : 0, .16 * this.rest), 0, 1); this.dog.gaze.value.set(clamp((this.aim.yaw - L.yaw.x) * .25, -.16, .16), clamp(-(this.aim.pitch - L.pitch.x) * .2, -.12, .12));
