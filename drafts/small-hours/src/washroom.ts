@@ -12,7 +12,7 @@ import {noiseGlsl, patch} from './glsl';
 import {Sea, seaGlsl, soak, underGlsl} from './sea';
 import {buildShore, printed} from './shore';
 import {barcarolle} from './sound';
-import {follower, polish, type Stage} from './stage';
+import {follower, polish, type Building} from './stage';
 import {Tracks} from './tracks';
 import {buildTub} from './tub';
 
@@ -244,13 +244,23 @@ function buildThings(sea: Sea, phone: boolean) {
   return {group, clear: [bottle]};
 }
 
-export function buildBath(renderer: T.WebGLRenderer, loader: T.TextureLoader, phone: boolean): Stage {
+export function* buildBath(renderer: T.WebGLRenderer, loader: T.TextureLoader, phone: boolean): Building {
   void loader;
   const scene = new T.Scene(), env = surroundings(renderer), sea = new Sea(renderer, phone);
   scene.background = new T.Color(0x04090d);
   scene.environment = env; scene.environmentIntensity = .72;
   const tracks = new Tracks(renderer, Math.min(renderer.capabilities.maxTextureSize, phone ? 2048 : 4096), printed);
-  const shore = buildShore(sea, tracks.target.texture, phone), bathtub = buildTub(sea, phone), walls = buildWalls(sea), things = buildThings(sea, phone), fleet = buildFleet(sea, phone), light = buildLighthouse(sea, phone);
+  yield .1;
+  const shore = buildShore(sea, tracks.target.texture, phone);
+  yield .25;
+  const bathtub = buildTub(sea, phone), walls = buildWalls(sea);
+  yield .4;
+  const things = buildThings(sea, phone);
+  yield .6;
+  const fleet = buildFleet(sea, phone);
+  yield .8;
+  const light = buildLighthouse(sea, phone);
+  yield .9;
   // The moon stands low over the roofs, so its path lies long on the water.
   const moon = new T.SpotLight(0xa9c8ff, 2.7, 0, .5, .2, 0);
   moon.position.set(430, 190, 92); moon.target.position.set(20, 0, 0);

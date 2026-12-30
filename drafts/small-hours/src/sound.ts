@@ -160,6 +160,13 @@ function sing(mix: Mixer, e: Event, now: Heard) {
     mix.strike({hz: 150, to: 60, level: .30 * e.power, length: .10, pan});
     mix.burst({hz: 2300, q: 3, level: .10 * e.power, length: .05, pan});
     mix.strike({hz: 2150, level: .03 * e.power, length: .18, pan, echo: .3});
+  } else if (e.kind === 'wind') {
+    // One tooth of the ratchet. The fuller the spring, the higher and harder it clicks, and every ninth ends a grip.
+    const full = e.power, last = e.index! % 9 === 0;
+    mix.burst({hz: 2500 + 1500 * full, q: 4, level: .13 + .10 * full, length: .020, pan, echo: .25});
+    mix.strike({hz: 1250 + 950 * full, to: 900 + 700 * full, level: .040 + .035 * full, length: .035, pan, echo: .35, wave: 'triangle'});
+    mix.strike({hz: 210 + 90 * full, to: 130, level: .07 + .06 * full, length: .045, pan});
+    if (last) { mix.strike({hz: 420 + 260 * full, to: 330 + 200 * full, level: .06, length: .16, pan, echo: .5, wave: 'triangle'}); mix.burst({hz: 900, q: 1.2, level: .09, length: .06, pan, echo: .3}); }
   } else if (e.kind === 'boost') {
     // The ratchet lets go.
     for (let i = 0; i < 22; i++) mix.burst({hz: 1900 + i * 70, q: 4, level: .055 * (1 - i / 30), length: .018, delay: .02 + .55 * (i / 22) ** 1.5, pan});

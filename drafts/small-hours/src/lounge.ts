@@ -10,21 +10,32 @@ import {buildParquet, bakeOpen} from './parquet';
 import {buildStars} from './props';
 import {buildRug, combedArea} from './rug';
 import {carol} from './sound';
-import {polish, type Stage} from './stage';
+import {polish, type Building} from './stage';
 import {buildToys} from './toys';
 import {Tracks} from './tracks';
 import {buildTree} from './tree';
 import {buildWalls, moonlight, parlour} from './walls';
 
 const foot: Footing = {y: 0, matter: 'wood'};
-export function buildLiving(renderer: T.WebGLRenderer, loader: T.TextureLoader, phone: boolean): Stage {
+export function* buildLiving(renderer: T.WebGLRenderer, loader: T.TextureLoader, phone: boolean): Building {
   const scene = new T.Scene(), env = parlour(renderer);
   scene.background = new T.Color(0x060507);
   scene.environment = env;
   scene.environmentIntensity = .62;
+  yield .1;
   const open = bakeOpen(), tracks = new Tracks(renderer, Math.min(renderer.capabilities.maxTextureSize, phone ? 1536 : 3072), combedArea, true);
-  const rug = buildRug(tracks.target.texture, open, phone), fire = buildFire(phone ? 1024 : 2048), moon = moonlight(phone ? 1024 : 2048);
-  const walls = buildWalls(loader), cat = buildCat(phone), fir = buildTree(phone), toys = buildToys(phone), candy = new T.Group();
+  yield .2;
+  const rug = buildRug(tracks.target.texture, open, phone);
+  yield .35;
+  const fire = buildFire(phone ? 1024 : 2048), moon = moonlight(phone ? 1024 : 2048);
+  const walls = buildWalls(loader);
+  yield .5;
+  const cat = buildCat(phone);
+  yield .65;
+  const fir = buildTree(phone);
+  yield .8;
+  const toys = buildToys(phone), candy = new T.Group();
+  yield .9;
   const stars = buildStars(candy, living.stars, (x, z) => ground(x, z, .5, foot).y + .3 * deep(x, z));
   scene.add(buildParquet(open, loader), rug.group, fire.group, moon.light, moon.light.target, moon.sky, walls, cat.group, fir.group, toys.group, candy);
   polish(scene, env);

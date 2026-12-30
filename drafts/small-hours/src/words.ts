@@ -17,6 +17,8 @@ export interface Words {
   gas: string; back: string; boost: string; steer: string;
   stars: (n: number) => string; resume: string; again: string;
   lift: string; liftTouch: string; view: string;
+  /** As on the shared loading picture. */
+  wait: string; retry: string; missing: string; advice: string;
 }
 export const words: Record<Language, Words> = {
   ko: {
@@ -40,6 +42,7 @@ export const words: Record<Language, Words> = {
     gas: '달리기', back: '뒤로', boost: '태엽 힘껏', steer: '방향',
     stars: n => `별사탕 12개 중 ${n}개`, resume: '계속하기', again: '처음부터',
     lift: '자동 주행 중 · 운전 키를 누르면 바로 넘겨받습니다', liftTouch: '자동 주행 중 · 페달을 밟으면 바로 넘겨받습니다', view: '계속 둘러보기',
+    wait: '처음 열 때는 시간이 조금 더 걸릴 수 있어요.', retry: '다시 시도', missing: '작품을 불러오지 못했습니다.', advice: '인터넷 연결을 확인한 뒤 다시 시도해 주세요.',
   },
   en: {
     title: 'Small Hours', start: 'Wind it up', failed: 'The scene could not start. Please open it in a browser with WebGL 2.', choose: 'Choose a room',
@@ -62,6 +65,7 @@ export const words: Record<Language, Words> = {
     gas: 'Go', back: 'Back', boost: 'Full spring', steer: 'Steer',
     stars: n => `${n} of 12 sugar stars`, resume: 'Go on', again: 'Start over',
     lift: 'Driving itself · press a driving key to take over', liftTouch: 'Driving itself · press a pedal to take over', view: 'Keep looking around',
+    wait: 'The first visit can take a little longer.', retry: 'Try again', missing: 'Could not load this work.', advice: 'Check your connection and try again.',
   },
   ja: {
     title: '小さな夜ふけ', start: 'ぜんまいを巻く', failed: 'シーンを開始できませんでした。WebGL 2 対応のブラウザで開き直してください。', choose: '部屋をえらぶ',
@@ -84,6 +88,7 @@ export const words: Record<Language, Words> = {
     gas: '走る', back: 'バック', boost: 'ぜんまい全開', steer: 'ハンドル',
     stars: n => `金平糖の星 12個中${n}個`, resume: 'つづける', again: '最初から',
     lift: '自動運転中 · 運転キーを押すとすぐ交代できます', liftTouch: '自動運転中 · ペダルを踏むとすぐ交代できます', view: 'もう少し見まわす',
+    wait: '初回は読み込みに時間がかかることがあります。', retry: '再試行', missing: '作品を読み込めませんでした。', advice: '通信環境を確認して、もう一度お試しください。',
   },
 };
 export function preferred(): Language {

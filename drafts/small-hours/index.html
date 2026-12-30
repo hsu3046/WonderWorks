@@ -40,7 +40,15 @@
     </div>
     <section id="end" hidden><h2></h2><p></p><div><button id="stay"></button><button id="again"></button><button id="next"></button></div></section>
     <section id="paused" hidden><button id="resume"></button><div class="rooms" role="group"><button data-room="kitchen"></button><button data-room="living"></button><button data-room="bath"></button></div></section>
-    <p id="hall" role="status"></p>
+    <div id="loading" class="on">
+      <div class="arrival">
+        <div class="caption"><span>WONDERWORKS</span> / <span class="room"></span></div>
+        <div class="name">Small Hours</div>
+        <div class="load"><span role="status">Loading…</span><span id="percent" aria-hidden="true"></span></div>
+        <div role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100"><i></i></div>
+        <div id="wait" hidden><span></span><a href="">Retry</a></div>
+      </div>
+    </div>
   </main>
   <script type="module" src="/src/main.ts"></script>
 </body>

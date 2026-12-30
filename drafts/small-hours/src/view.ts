@@ -13,6 +13,8 @@ export class View {
   private bearing = 0; private distance = 15; private lift = 0; private idle = 0; private bump = 0; private watch = 0; private own = false;
   private readonly look = new T.Vector3(); private started = false;
   focus = 14; iris = 1;
+  /** Somebody winds the car up: come close to the key, from behind and beside. */
+  close = false; private near = 0; private nearing = 0;
   constructor(public stage: Stage) {}
   turn(dx: number, dy: number) { this.yaw += dx; this.pitch = clamp(this.pitch + dy, -.18, .85); this.idle = 0; this.own = true; }
   shake(power: number) { this.bump = Math.min(1, this.bump + power); }
@@ -43,8 +45,12 @@ export class View {
     const fast = clamp((Math.abs(r.speed) - 18) / 14, 0, 1);
     let reach = (14.2 + 4.6 * portrait + 1.6 * fast) * (1 + home * (-.12 + .14 * portrait)), angle = this.bearing + this.yaw + home * mix(room.title, room.tall ?? room.title, portrait), rise = .235 + this.pitch + home * room.rise;
     if (show) reach *= mix(1, show.reach, this.watch);
+    // A spring without a swing, so that it neither starts nor stops with a jerk, whenever it is called back.
+    for (let i = 0; i < 3; i++) { this.nearing += ((Number(this.close) - this.near) * 27 - this.nearing * 10.4) * dt / 3; this.near = clamp(this.near + this.nearing * dt / 3, 0, 1); }
+    const key = this.near;
+    if (key > 0) { reach = mix(reach, 7.4 + 3.4 * portrait, key); angle = mix(angle, this.bearing + this.yaw - .74, key); rise = mix(rise, .36 + this.pitch, key); }
     const whole = reach;
-    const tx = r.x + Math.cos(r.yaw) * lead * (1 - home * .88), tz = r.z + Math.sin(r.yaw) * lead * (1 - home * .88), ty = r.y + 1.75;
+    const along = mix(lead * (1 - home * .88), -.95, key), tx = r.x + Math.cos(r.yaw) * along, tz = r.z + Math.sin(r.yaw) * along, ty = r.y + mix(1.75, 1.62, key);
     // Step in front of anything tall that would stand between, and stay off the tiles.
     let clear = reach;
     for (let l = 4; l <= reach; l += .8) {
@@ -63,7 +69,7 @@ export class View {
     camera.position.z = Math.max(room.z[0] - .2, camera.position.z);
     if (room.roof) camera.position.y = Math.min(camera.position.y, room.roof(camera.position.x, camera.position.z));
     // Aim past the car, so that the road and the room fill the upper half.
-    const ahead = 4.5 * (1 - home) * (1 - .5 * portrait) * clear / whole * Math.max(0, Math.cos(this.yaw));
+    const ahead = 4.5 * (1 - key) * (1 - home) * (1 - .5 * portrait) * clear / whole * Math.max(0, Math.cos(this.yaw));
     this.look.set(tx + Math.cos(this.bearing) * ahead, ty + .30 + home * .5 - this.pitch * 2.2, tz + Math.sin(this.bearing) * ahead);
     if (show) this.look.lerp(shown.set(mix(r.x, show.x, .62), show.y, mix(r.z, show.z, .62)), this.watch);
     this.bump *= Math.exp(-dt * 9);
@@ -76,10 +82,10 @@ export class View {
     else camera.clearViewOffset();
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
-    this.focus = camera.position.distanceTo(this.look.set(r.x, r.y + 1.1, r.z)) - .5;
+    this.focus = camera.position.distanceTo(this.look.set(r.x - Math.cos(r.yaw) * 1.1 * key, r.y + 1.1 + .6 * key, r.z - Math.sin(r.yaw) * 1.1 * key)) - .5 * (1 - key);
     if (show) this.focus = mix(this.focus, camera.position.distanceTo(shown.set(show.x, show.y * .87, show.z)) - 3, this.watch * .8);
     // From further back, more of the depth is sharp.
-    this.iris = (show ? mix(1, 1 / show.reach ** 1.6, this.watch) : 1) * (room.iris ?? 1);
+    this.iris = (show ? mix(1, 1 / show.reach ** 1.6, this.watch) : 1) * (room.iris ?? 1) * mix(1, .62, key);
   }
-  reset() { this.started = false; this.yaw = this.pitch = this.watch = 0; }
+  reset() { this.started = false; this.yaw = this.pitch = this.watch = this.near = this.nearing = 0; }
 }

@@ -26,14 +26,11 @@ html[lang=ja] h1 { font-size: clamp(2.6rem, 5.4vw, 4.4rem); letter-spacing: 0; }
 #start { display: inline-flex; align-items: center; gap: .6rem; min-height: 56px; margin: 1.5rem 0 1.6rem; padding: 0 1.7rem 0 1.3rem; border-radius: 28px; background: var(--amber); color: var(--ink); font-weight: 650; font-size: 1.12rem; transition: scale .2s, background .2s; }
 #start svg { fill: currentColor; stroke-width: .8; }
 #start:hover { background: #ffd684; } #start:active { scale: .97; }
-#start:disabled { background: rgb(246 231 200 / .14); color: var(--cream); cursor: progress; }
-#start:disabled svg { animation: wind 1.4s linear infinite; }
-@keyframes wind { to { rotate: 360deg; } }
 #keys { display: flex; flex-wrap: wrap; gap: .4rem 1.3rem; font-size: 1rem; }
 #keys div { display: flex; gap: .5rem; align-items: baseline; }
 #keys dt { color: var(--amber); font-variant-numeric: tabular-nums; white-space: nowrap; } #keys dd { margin: 0; white-space: nowrap; }
 #touch-line { display: none; }
-main:not([data-state=ready], [data-state=loading]) #title { opacity: 0; translate: -24px 0; pointer-events: none; visibility: hidden; transition: opacity .5s, translate .6s, visibility 0s .6s; }
+main:not([data-state=ready]) #title { opacity: 0; translate: -24px 0; pointer-events: none; visibility: hidden; transition: opacity .5s, translate .6s, visibility 0s .6s; }
 
 #stars { position: absolute; top: max(20px, env(safe-area-inset-top)); left: max(22px, env(safe-area-inset-left)); display: flex; gap: 5px; list-style: none; padding: 0; opacity: 0; transition: opacity .6s; pointer-events: none; }
 #stars li { width: 20px; height: 20px; background: rgb(246 231 200 / .30); clip-path: polygon(50% 4%, 63% 34%, 96% 38%, 71% 60%, 79% 93%, 50% 76%, 21% 93%, 29% 60%, 4% 38%, 37% 34%); transition: background .4s, scale .5s cubic-bezier(.3, 2.4, .5, 1); }
@@ -63,10 +60,25 @@ main[data-state=drive] #stars { opacity: 1; }
 .rooms button:hover { background: rgb(246 231 200 / .12); }
 .rooms button[aria-pressed=true] { background: rgb(246 231 200 / .22); color: var(--amber); }
 #title .rooms { display: flex; width: max-content; margin: -.4rem 0 1.4rem -4px; }
-main[data-state=loading] #title .rooms { visibility: hidden; }
-/* The dark between two rooms. */
-#hall { position: absolute; inset: 0; display: grid; place-items: center; background: #0c0806; font: italic 1.2rem/1.4 var(--serif); opacity: 0; visibility: hidden; transition: opacity .9s, visibility 0s .9s; }
-#hall.on { opacity: 1; visibility: visible; transition: opacity .4s; }
+/* The same picture as the shared loading.css, in front of every room. */
+#loading { position: fixed; inset: 0; height: 100vh; height: 100dvh; z-index: 5; display: grid; place-items: end center; overflow: hidden; font: 500 14px/1.5 system-ui, sans-serif; color: #fff;
+  background: linear-gradient(180deg, #0a0b0f85 0%, #0a0b0f33 34%, #0a0b0fe8 94%), var(--poster, none) center/cover no-repeat, #141619; opacity: 0; transition: opacity .6s;
+  padding: max(70px, env(safe-area-inset-top)) max(6vw, env(safe-area-inset-right)) max(10vh, calc(env(safe-area-inset-bottom) + 26px)) max(6vw, env(safe-area-inset-left)); }
+#loading:not(.on) { pointer-events: none; }
+#loading.on { opacity: 1; transition: opacity .32s; }
+#loading .arrival { width: min(100%, 600px); min-width: 0; text-shadow: 0 1px 8px #0007; }
+#loading .caption { font: 600 11px/1.4 system-ui, sans-serif; letter-spacing: .15em; color: #ffb18b; }
+#loading .name { font: 600 clamp(24px, 4vw, 44px)/1.2 system-ui, sans-serif; letter-spacing: -.035em; margin: 10px 0 24px; text-wrap: balance; overflow-wrap: anywhere; }
+#loading .load, #wait { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+#loading .load { min-height: 32px; margin-bottom: 6px; }
+#percent { font: 500 19px/1.2 system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+#loading [role=progressbar] { position: relative; overflow: hidden; border-radius: 4px; height: 4px; background: #ffffff45; }
+/* Scaled instead of widened: that goes on smoothly while the page is busy building the room. */
+#loading [role=progressbar] i { display: block; height: 100%; background: #f96; border-radius: inherit; transform-origin: 0 0; transform: scaleX(var(--loaded, 0)); transition: transform .35s cubic-bezier(.3, .6, .4, 1); }
+#loading [role=progressbar]:not([aria-valuenow]) i { width: 38%; transform: none; transition: none; animation: waiting 1.6s ease-in-out infinite; }
+@keyframes waiting { from { transform: translateX(-110%); } to { transform: translateX(275%); } }
+#wait { margin-top: 8px; color: #e3e4e6; font-size: 13px; }
+#wait a { color: #fff; display: inline-flex; align-items: center; min-height: 44px; text-decoration: underline; text-underline-offset: 4px; white-space: nowrap; }
 
 @media (hover: none) and (pointer: coarse) {
   #keys { display: none; } #touch-line { display: block; }
@@ -93,4 +105,6 @@ main[data-state=loading] #title .rooms { visibility: hidden; }
   #title { bottom: 14px; width: min(34rem, 60vw); } h1 { font-size: 2.4rem !important; } #start { margin: .7rem 0; min-height: 48px; } #line { font-size: 1rem; }
   #end { bottom: 12px; padding: .8rem 1.2rem; } #end p { margin-bottom: .6rem; }
 }
+@media (max-height: 460px) { #loading { padding-bottom: max(16px, env(safe-area-inset-bottom)); } #loading .name { font-size: 23px; margin: 5px 0 8px; } }
+@media (prefers-reduced-motion: reduce) { #loading [role=progressbar]:not([aria-valuenow]) i { animation: none !important; width: 100%; background: repeating-linear-gradient(115deg, #f96 0 6px, transparent 6px 12px); } }
 @media (prefers-reduced-motion: reduce) { *, ::before { transition-duration: .01s !important; animation-duration: .01s !important; } }

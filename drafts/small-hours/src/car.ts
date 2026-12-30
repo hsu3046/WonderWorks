@@ -3,7 +3,8 @@
 import * as T from 'three';
 import {Kit, drawing, extrude, finish, lathe, matrix, tube} from './kit';
 import {AXLE, RADIUS, TRACK, type Ride} from './drive';
-import {clamp} from './place';
+import {clamp, mix} from './place';
+import type {Winding} from './winding';
 
 const TAU = Math.PI * 2;
 // Along the body: half its width, its belly and its back.
@@ -146,6 +147,8 @@ export class Car {
   // How the body answers: a spring each for nose, side and height.
   private nod = 0; private nodding = 0; private lean = 0; private leaning = 0; private heave = 0; private heaving = 0;
   private before = 0; private winding = 0; private turned = 0;
+  /** What the hand on the key does, how bright the lamps are, and how far the driver looks round at it. */
+  private hand: Pick<Winding, 'key' | 'torque' | 'spring'> = {key: 0, torque: 0, spring: 0}; private lamp = 1; private glance = 0;
 
   constructor() {
     const paint = new T.MeshPhysicalMaterial({map: livery(), roughness: .42, metalness: .15, clearcoat: .85, clearcoatRoughness: .16, vertexColors: true});
@@ -268,9 +271,21 @@ export class Car {
     this.body.add(this.beam, this.aim);
   }
 
+  /** Somebody takes hold of the key. */
+  grip() { this.turned -= this.hand.key; this.hand = {key: 0, torque: 0, spring: 0}; }
+  wind(hand: Winding) {
+    if (hand.free) {
+      // All at once the key runs back, the tail comes up and the lamps flare.
+      this.turned -= hand.key; this.hand = {key: 0, torque: 0, spring: 0};
+      this.winding = 34; this.heaving += 2.5; this.nodding -= 1.1; this.lamp = 1.9;
+    } else this.hand = hand;
+  }
+  /** Where the loops of the key are, on one side or the other. */
+  loop(out: T.Vector3, side: number) { return out.set(.62 * side, .92, 0).applyMatrix4(this.key.matrixWorld); }
+
   /** `r` is already smoothed between two steps. */
-  pose(r: Ride, time: number, dt: number, dark: number) {
-    const {group, body} = this;
+  pose(r: Ride, time: number, dt: number, dark: number, held = false) {
+    const {group, body, hand} = this;
     group.position.set(r.x, r.y, r.z);
     group.rotation.set(r.roll, -r.yaw, r.pitch);
     const pull = dt > 0 ? clamp((r.speed - this.before) / dt, -90, 90) : 0;
@@ -286,10 +301,12 @@ export class Car {
       if (e.kind === 'bump') this.nodding -= 1.5 * e.power * Math.sign(r.speed || 1);
     }
     // Clockwork shivers while it runs down.
-    const run = Math.min(1, Math.abs(r.speed) / 16), shiver = run * .007 * Math.sin(time * 94);
-    body.position.y = clamp(this.heave, -.16, .2) + shiver;
-    body.rotation.set(clamp(this.lean, -.16, .16), 0, clamp(this.nod, -.14, .14) + shiver * .6);
-    this.doll.rotation.set(clamp(this.lean * 1.6, -.3, .3) + r.steer * -.12, -r.steer * .55, clamp(-this.nod * 1.3, -.2, .25));
+    const run = Math.min(1, Math.abs(r.speed) / 16), shiver = run * .007 * Math.sin(time * 94) + hand.spring ** 3 * .010 * Math.sin(time * 71);
+    // The whole car gives way to the hand, and its tail goes down as the spring fills.
+    body.position.y = clamp(this.heave, -.16, .2) + shiver - .045 * hand.spring;
+    body.rotation.set(clamp(this.lean, -.16, .16) + .060 * hand.torque, .050 * hand.torque, clamp(this.nod, -.14, .14) + shiver * .6 + .040 * hand.spring);
+    this.glance += (Number(held) - this.glance) * (1 - Math.exp(-dt * 7));
+    this.doll.rotation.set(clamp(this.lean * 1.6, -.3, .3) + r.steer * -.12, -r.steer * .55 - 2.15 * this.glance, clamp(-this.nod * 1.3, -.2, .25) + .10 * this.glance * hand.torque);
     r.wheels.forEach((w, i) => {
       const wheel = this.wheels[i]!, u = i < 2 ? AXLE : -AXLE, v = i % 2 ? TRACK : -TRACK;
       const rest = r.y + u * Math.sin(r.pitch) - v * Math.sin(r.roll);
@@ -300,10 +317,12 @@ export class Car {
     // The spring lets go quickly when it is given all it has.
     this.winding += ((r.boost > 0 ? 17 : r.speed * .30) - this.winding) * (1 - Math.exp(-dt * 9));
     this.turned += this.winding * dt;
-    this.key.rotation.y = -this.turned;
+    this.key.rotation.y = hand.key - this.turned;
     this.brake.emissiveIntensity += ((r.braking ? 9 : .5) - this.brake.emissiveIntensity) * (1 - Math.exp(-dt * 20));
-    this.beam.intensity = 210 * dark;
-    this.lens.emissiveIntensity = 5 + 6 * dark;
+    // Nearly out while it is wound, and then brighter than ever for a moment.
+    this.lamp = held ? mix(this.lamp, .10 + .45 * hand.spring, 1 - Math.exp(-dt * 6)) : 1 + (this.lamp - 1) * Math.exp(-dt * 2.6);
+    this.beam.intensity = 210 * dark * this.lamp;
+    this.lens.emissiveIntensity = (5 + 6 * dark) * this.lamp;
     group.updateMatrixWorld(true);
     side.set(0, 0, 1).transformDirection(this.doll.matrixWorld);
     neck.set(-.2, .70, .12).applyMatrix4(this.doll.matrixWorld);

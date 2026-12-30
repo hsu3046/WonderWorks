@@ -7,6 +7,8 @@ import {dice, flour, coffee, cloth, outline, kitchen, ground} from '../src/layou
 import {living, pile, laneAt, deep, wedge} from '../src/living.ts';
 import {bath, bed, wet, comb, ducks, DRAFT} from '../src/bath.ts';
 
+import {letGo, winding} from '../src/winding.ts';
+
 const DT = 1 / 120;
 const run = (ride, seconds, input) => {
   const log = [];
@@ -185,5 +187,27 @@ test('whoever makes for the lighthouse itself has arrived too', () => {
     assert.equal(ride.arrived, false);
     const log = run(ride, 6, {...idle, gas: true});
     assert.ok(ride.arrived && log.some(e => e.kind === 'arrive'), `from ${dx}, ${dz}: ${ride.x.toFixed(0)}, ${ride.z.toFixed(0)}`);
+  }
+});
+
+test('the car stands on the floor before it starts, also where salt lies on it', () => {
+  for (const [place] of rooms) {
+    const ride = departure(place), y = ride.y;
+    run(ride, .5, idle);
+    assert.ok(Math.abs(ride.y - y) < .02, place.name + ' ' + y + ' ' + ride.y);
+  }
+});
+test('the key goes round tooth by tooth, the spring fills, and the hand lets go once', () => {
+  for (const grips of [1, 2, 3]) {
+    let before = winding(0, grips), clicks = 0;
+    assert.deepEqual([before.key, before.spring, before.teeth, before.free], [0, 0, 0, false]);
+    for (let t = 0; t < letGo(grips) - .001; t += 1 / 60) {
+      const now = winding(t, grips);
+      assert.ok(now.teeth - before.teeth <= 2 && now.spring >= before.spring - 1e-9 && !now.free, `${grips} grips, ${t.toFixed(2)} s`);
+      clicks = Math.max(clicks, now.teeth); before = now;
+    }
+    assert.ok(before.spring > .999 && before.torque < .01, 'full before it is let go');
+    assert.ok(clicks >= grips * 8, clicks + ' clicks');
+    assert.ok(winding(letGo(grips), grips).free);
   }
 });

@@ -13,7 +13,7 @@ const BOOST = 1.15, REWIND = 2.6;
 
 export interface Input { gas: boolean; back: boolean; turn: number; boost: boolean }
 export interface Wheel { x: number; z: number; y: number; matter: Matter; depth: number }
-export interface Event { kind: 'star' | 'bump' | 'land' | 'splash' | 'pop' | 'boost' | 'arrive'; power: number; matter?: Matter; index?: number; x: number; z: number }
+export interface Event { kind: 'star' | 'bump' | 'land' | 'splash' | 'pop' | 'boost' | 'arrive' | 'wind'; power: number; matter?: Matter; index?: number; x: number; z: number }
 /** Something that floats, and the spot it drifts back to. */
 export interface Drifter { solid: Solid; home: {x: number; z: number}; vx: number; vz: number; yaw: number; spin: number }
 export interface Ride {
@@ -48,7 +48,7 @@ export function departure(place: Place = kitchen): Ride {
     braking: false, airborne: false, found: place.stars.map(() => false), arrived: false,
     wheels: [wheel(), wheel(), wheel(), wheel()], auto: false, mark: 0, events: [],
   };
-  stand(ride, 1);
+  ride.y = stand(ride, 1);
   return ride;
 }
 

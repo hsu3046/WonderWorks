@@ -10,8 +10,10 @@ import {buildLiving} from './lounge';
 import {buildBath} from './washroom';
 import {Lens} from './lens';
 import {Spray} from './spray';
-import {polish, type Stage} from './stage';
+import {polish, type Building, type Stage} from './stage';
 import {View} from './view';
+import {letGo, winding} from './winding';
+import * as loading from './loading';
 import {carol, lengthOf, listen, music, playBar, voiceOf, type Heard} from './sound';
 import {preferred, rooms, words, type Language, type RoomName} from './words';
 import './style.css';
@@ -21,8 +23,8 @@ const $ = <E extends HTMLElement = HTMLElement>(q: string) => document.querySele
 const main = $('main'), canvas = $<HTMLCanvasElement>('#scene'), startButton = $<HTMLButtonElement>('#start');
 const touch = matchMedia('(hover: none) and (pointer: coarse)').matches, phone = touch && Math.min(innerWidth, innerHeight) < 620;
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-type State = 'loading' | 'ready' | 'drive';
-const builders: Record<RoomName, (renderer: T.WebGLRenderer, loader: T.TextureLoader, phone: boolean) => Stage> = {kitchen: buildKitchen, living: buildLiving, bath: buildBath};
+type State = 'loading' | 'ready' | 'wind' | 'drive';
+const builders: Record<RoomName, (renderer: T.WebGLRenderer, loader: T.TextureLoader, phone: boolean) => Building> = {kitchen: buildKitchen, living: buildLiving, bath: buildBath};
 const asked = new URLSearchParams(location.search).get('room');
 let place: RoomName = rooms.find(name => name === asked) ?? 'kitchen';
 
@@ -32,18 +34,19 @@ function translate() {
   const w = say(), h = here(), html = document.documentElement;
   html.lang = language; document.title = `${w.title} · Wonderworks`;
   $('#name').textContent = h.name; $('h1').textContent = w.title; $('#line').textContent = h.line; $('#touch-line').textContent = w.touch;
-  $('#start span').textContent = main.dataset.state === 'loading' ? h.loading : w.start;
+  $('#start span').textContent = w.start;
   $('#keys').replaceChildren(...w.keys.map(([key, what]) => { const row = document.createElement('div'), a = document.createElement('dt'), b = document.createElement('dd'); a.textContent = key; b.textContent = what; row.append(a, b); return row; }));
   const label = (q: string, text: string) => { const e = $(q); e.setAttribute('aria-label', text); e.title = text; };
   label('#photo', w.photo); label('#door', w.choose); label('#help', w.help); label('#language', w.language); label('#gas', w.gas); label('#back', w.back); label('#spring', w.boost); label('#stick', w.steer);
   canvas.setAttribute('aria-label', `${w.title}. ${h.guide}. ${w.keys.map(k => k.join(' ')).join(', ')}`);
   $('#language').textContent = {ko: 'EN', en: '日本', ja: '한국'}[language];
-  $('#stay').textContent = w.view; $('#again').textContent = w.again; $('#resume').textContent = w.resume; $('#next').textContent = w.rooms[following()].go; $('#hall').textContent = h.loading;
+  $('#stay').textContent = w.view; $('#again').textContent = w.again; $('#resume').textContent = w.resume; $('#next').textContent = w.rooms[following()].go;
   document.querySelectorAll('.rooms').forEach(e => {
     e.setAttribute('aria-label', w.choose);
     e.querySelectorAll('button').forEach(b => { const name = b.dataset.room as RoomName; b.textContent = w.rooms[name].room; b.setAttribute('aria-pressed', String(name === place)); });
   });
   if (!$('#end').hidden) verdict();
+  loading.label(place, w);
   labels();
 }
 /** The room after this one. From the last one leads a way back to the first. */
@@ -61,6 +64,9 @@ function message(text: string, seconds = 3.2) {
   clearTimeout(hush); hush = window.setTimeout(() => e.classList.remove('on'), seconds * 1000);
 }
 
+/** Take a message away early. */
+function silence() { clearTimeout(hush); $('#message').classList.remove('on'); }
+
 // The scene ------------------------------------------------------------------------------
 let ride: Ride = departure(), past = {x: ride.x, y: ride.y, z: ride.z, yaw: ride.yaw};
 $('#stars').replaceChildren(...ride.found.map(() => document.createElement('li')));
@@ -71,15 +77,32 @@ function build() {
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = T.PCFShadowMap;
   renderer.toneMapping = T.NoToneMapping;
-  const stage = raise(renderer, place);
-  const car = new Car(), spray = new Spray(stage.loose), view = new View(stage), lens = new Lens(renderer, phone);
-  return {renderer, stage, view, lens, car, spray};
+  return renderer;
+}
+function furnishWith(renderer: T.WebGLRenderer, stage: Stage) {
+  return {renderer, stage, view: new View(stage), lens: new Lens(renderer, phone), car: new Car(), spray: new Spray(stage.loose)};
 }
 /** Build a room the first time it is entered, and keep it. */
-function raise(renderer: T.WebGLRenderer, name: RoomName) {
-  let stage = stages.get(name);
-  if (!stage) stages.set(name, stage = builders[name](renderer, loader, phone));
-  return stage;
+async function raise(renderer: T.WebGLRenderer, name: RoomName) {
+  const ready = stages.get(name);
+  if (ready) return ready;
+  const building = builders[name](renderer, loader, phone);
+  for (;;) {
+    const part = building.next();
+    if (part.done) { stages.set(name, part.value); return part.value; }
+    loading.reach(part.value * BUILT); await loading.breathe();
+  }
+}
+/** Shares of the bar: the room itself, its shaders, and the first pictures. */
+const BUILT = .40, COMPILED = .90;
+/** The driver compiles beside us. Count what it has finished. */
+function watchCompiler(renderer: T.WebGLRenderer) {
+  const old = new Set(renderer.info.programs);
+  const timer = setInterval(() => {
+    const fresh = (renderer.info.programs ?? []).filter(p => !old.has(p)) as unknown as {isReady(): boolean}[];
+    if (fresh.length) loading.reach(BUILT + (COMPILED - BUILT) * fresh.filter(p => p.isReady()).length / fresh.length);
+  }, 50);
+  return () => clearInterval(timer);
 }
 const settledDown = async () => { while (true) { const total = pending; if (!total) return; await new Promise(done => setTimeout(done, 20)); } };
 let pending = 0, broken: Error | undefined;
@@ -89,7 +112,8 @@ manager.onError = url => { broken = new Error('Could not load ' + url); };
 
 /** Bring the car, the camera and everything loose into a room, and draw it once out of sight. */
 async function furnish(name: RoomName) {
-  const {renderer, car, spray, view, lens} = world, stage = raise(renderer, name);
+  const {renderer, car, spray, view, lens} = world, stage = await raise(renderer, name);
+  loading.reach(BUILT);
   await settledDown();
   if (broken) throw broken;
   place = name; world.stage = view.stage = stage; spray.loose = stage.loose; spray.settle();
@@ -100,11 +124,15 @@ async function furnish(name: RoomName) {
   view.update(ride, 0, false, main.clientWidth / main.clientHeight, calm, home, false);
   car.pose(ride, 0, 0, 1); spray.update(ride, 0); stage.move(ride, time, 0, -1);
   stage.paint();
-  await warm(renderer, stage.scene, view.camera, lens.scene);
+  const stop = watchCompiler(renderer);
+  try { await warm(renderer, stage.scene, view.camera, lens.scene); } finally { stop(); }
+  loading.reach(COMPILED); await loading.breathe();
   stage.rehearse();
+  picture(0);
+  loading.reach(.97);
 }
 
-let world: ReturnType<typeof build>;
+let world: ReturnType<typeof furnishWith>;
 let state: State = 'loading', time = 0, share = 1, home = 1, tuneAt = -1, played = 0, paused = false, ended = false, crossing = false;
 const size = new T.Vector2();
 function resize() {
@@ -157,22 +185,46 @@ async function enter(name: RoomName) {
   setPaused(false);
   if (name === place) { if (state === 'drive') restart(); return; }
   crossing = true;
-  const before = state, veil = $('#hall');
-  veil.textContent = say().rooms[name].loading; veil.classList.add('on');
-  startButton.disabled = true;
-  await new Promise(done => setTimeout(done, calm ? 60 : 480));
+  const driving = state !== 'ready';
+  silence(); startButton.disabled = true;
+  await loading.open(name, say());
+  await new Promise(done => setTimeout(done, calm ? 60 : 340));
   try { await furnish(name); } catch (error) { fail(error); return; }
-  state = before; startButton.disabled = false; crossing = false; fadeIn = 0; owed = 0; last = performance.now();
-  translate(); veil.classList.remove('on');
-  if (state === 'drive') { message(here().guide, 5); canvas.focus({preventScroll: true}); }
+  startButton.disabled = false; translate();
+  await loading.close(calm ? 0 : 900);
+  crossing = false; fadeIn = 0; owed = 0; last = performance.now();
+  // It stood still on the way here, so it has to be wound up again.
+  if (driving) wind(2);
 }
 let sound: ReturnType<typeof listen>;
 function begin() {
   if (state !== 'ready' || crossing) return;
-  state = 'drive'; main.dataset.state = state; canvas.focus({preventScroll: true});
-  sound.unlock();
-  ride.events.push({kind: 'boost', power: .6, x: ride.x, z: ride.z});
-  message(here().guide, 5);
+  sound.unlock(); wind(3);
+}
+/** Seconds since the hand took hold of the key, or -1, and how often it takes hold. */
+let held = -1, grips = 3, teeth = 0;
+function wind(times: number) {
+  state = 'wind'; main.dataset.state = state; canvas.focus({preventScroll: true});
+  silence();
+  held = 0; grips = calm ? 1 : times; teeth = 0; world.car.grip(); world.view.close = !calm;
+}
+/** Whoever cannot wait may drive off at once. */
+function hurry() { if (state === 'wind') held = Math.max(held, letGo(grips)); }
+function turnKey(dt: number) {
+  const {car, view, spray} = world, hand = winding(held += dt, grips);
+  car.wind(hand);
+  if (hand.free) {
+    held = -1; view.close = false; state = 'drive'; main.dataset.state = state;
+    ride.events.push({kind: 'boost', power: .6, x: ride.x, z: ride.z});
+    for (const side of [-1, 1]) { car.loop(aside, side); spray.glitter(aside.x, aside.y, aside.z, 9); }
+    message(here().guide, 5);
+    return;
+  }
+  if (hand.teeth > teeth) { teeth = hand.teeth; ride.events.push({kind: 'wind', power: hand.spring, index: teeth, x: ride.x, z: ride.z}); }
+  // Nobody is up at this hour. A little dust is all there is to see of the hand.
+  if (hand.torque > .2 && !calm) for (const side of [-1, 1]) if (Math.random() < dt * 34) {
+    car.loop(aside, side); spray.throw('gold', aside.x + (Math.random() - .5) * .3, aside.y + (Math.random() - .5) * .3, aside.z + (Math.random() - .5) * .3, (Math.random() - .5) * 3, 1 + Math.random() * 5, (Math.random() - .5) * 3, .026 + Math.random() * .026, .35 + Math.random() * .4);
+  }
 }
 function setPaused(value: boolean) { if (state !== 'drive' || crossing) return; paused = value; $('#paused').hidden = !value; if (value) { keys.clear(); $('#resume').focus({preventScroll: true}); } else canvas.focus({preventScroll: true}); }
 function photo() {
@@ -189,6 +241,7 @@ function listenToHands() {
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     const button = e.target instanceof HTMLButtonElement;
     if (e.code.startsWith('Arrow') || e.code === 'Space' && !button) e.preventDefault();
+    if (state === 'wind') { if (driving.has(e.code)) keys.add(e.code); if (!e.repeat) hurry(); return; }
     if (state === 'ready') { if ((e.code === 'Enter' || e.code === 'Space') && !button) begin(); return; }
     if (state !== 'drive') return;
     if (paused) { if (e.code === 'Escape' || !button && (e.code === 'Enter' || e.code === 'Space')) setPaused(false); return; }
@@ -203,7 +256,7 @@ function listenToHands() {
   addEventListener('keyup', e => keys.delete(e.code));
   addEventListener('blur', () => { keys.clear(); pedal.gas = pedal.back = false; });
   document.addEventListener('visibilitychange', () => { keys.clear(); if (document.hidden && !ride.auto) setPaused(true); });
-  canvas.addEventListener('pointerdown', e => { if (drag) return; drag = {id: e.pointerId, x: e.clientX, y: e.clientY}; canvas.setPointerCapture(e.pointerId); });
+  canvas.addEventListener('pointerdown', e => { if (held > .5) hurry(); if (drag) return; drag = {id: e.pointerId, x: e.clientX, y: e.clientY}; canvas.setPointerCapture(e.pointerId); });
   canvas.addEventListener('pointermove', e => {
     if (drag?.id !== e.pointerId) return;
     world.view.turn((e.clientX - drag.x) * .0052, (e.clientY - drag.y) * .0036); drag.x = e.clientX; drag.y = e.clientY;
@@ -223,7 +276,7 @@ function listenToHands() {
   $('#auto').addEventListener('click', toggleAuto); $('#photo').addEventListener('click', photo);
   $('#help').addEventListener('click', () => message(touch ? say().touch : say().keys.map(k => k.join(' ')).join('  ·  '), 6));
   $('#language').addEventListener('click', () => { language = ({ko: 'en', en: 'ja', ja: 'ko'} as const)[language]; try { localStorage.setItem('ww-language', language); } catch { /* Only this visit, then. */ } translate(); });
-  $('#again').addEventListener('click', () => restart()); $('#stay').addEventListener('click', () => { $('#end').hidden = true; });
+  $('#again').addEventListener('click', () => { restart(false); wind(2); }); $('#stay').addEventListener('click', () => { $('#end').hidden = true; });
   $('#resume').addEventListener('click', () => setPaused(false)); $('#door').addEventListener('click', () => setPaused(true));
   $('#paused').addEventListener('click', e => { if (e.target === e.currentTarget) setPaused(false); });
   $('#next').addEventListener('click', () => void enter(following()));
@@ -262,6 +315,7 @@ function advance(dt: number) {
   fadeIn = Math.min(1, fadeIn + dt * 1.1);
   const held = hands(dt);
   ride.events.length = 0;
+  if (state === 'wind') turnKey(dt);
   owed = state === 'drive' ? owed + dt : 0;
   while (owed >= DT) {
     past.x = ride.x; past.y = ride.y; past.z = ride.z; past.yaw = ride.yaw;
@@ -270,9 +324,9 @@ function advance(dt: number) {
   }
   const k = owed / DT;
   Object.assign(shown, ride, {x: mix(past.x, ride.x, k), y: mix(past.y, ride.y, k), z: mix(past.z, ride.z, k), yaw: mix(past.yaw, ride.yaw, k)});
-  home += ((state === 'drive' ? 0 : 1) - home) * (1 - Math.exp(-dt * 2.4)); if (home < .002) home = 0;
+  home += (Number(state === 'ready' || state === 'loading') - home) * (1 - Math.exp(-dt * 2.4)); if (home < .002) home = 0;
   stage.float?.(shown, time, dt);
-  car.pose(shown, time, dt, stage.dark(shown.x, shown.z));
+  car.pose(shown, time, dt, stage.dark(shown.x, shown.z), state === 'wind');
   contact.car.value = [shown.x, shown.z, Math.cos(shown.yaw), Math.sin(shown.yaw)]; contact.carY.value = shown.y;
   spray.update(shown, dt);
   stage.move(shown, time, dt, tuneAt);
@@ -336,18 +390,16 @@ function adapt(dt: number) {
 }
 
 async function run() {
-  main.dataset.state = state; translate();
-  await new Promise(done => setTimeout(done, 30));
-  world = build();
+  main.dataset.state = state; await loading.open(place, say()); translate();
+  const renderer = build();
+  world = furnishWith(renderer, await raise(renderer, place));
   sound = listen($<HTMLButtonElement>('#sound'));
   $('#sound').addEventListener('click', () => setTimeout(labels));
   resize();
   await furnish(place);
   listenToHands();
-  state = 'ready'; main.dataset.state = state; startButton.disabled = false; translate();
-  last = performance.now(); requestAnimationFrame(frame);
   if (import.meta.env.DEV || new URLSearchParams(location.search).has('test')) Object.assign(window, {hours: {
-    get ride() { return ride; }, get state() { return state; }, get share() { return share; }, get place() { return place; }, get crossing() { return crossing; }, world, begin, restart, enter, toggleAuto, input, keys,
+    get ride() { return ride; }, get state() { return state; }, get share() { return share; }, get place() { return place; }, get crossing() { return crossing; }, world, begin, hurry, restart, enter, toggleAuto, input, keys,
     /** Run on without waiting for the clock, then draw. */
     skip(seconds: number) { for (let i = 0; i < seconds * 60; i++) { advance(1 / 60); world.stage.paint(); } focus = world.view.focus; picture(1 / 60); },
     look(yaw: number, pitch: number) { world.view.yaw = yaw; world.view.pitch = pitch; },
@@ -355,6 +407,9 @@ async function run() {
     /** Set the car down somewhere. */
     put(x: number, z: number, yaw: number) { Object.assign(ride, {x, z, yaw, speed: 0, mark: 0}); past = {x, y: ride.y, z, yaw}; world.view.reset(); },
   }});
+  state = 'ready'; main.dataset.state = state; startButton.disabled = false; translate();
+  last = performance.now(); requestAnimationFrame(frame);
+  await loading.close(0);
 }
-function fail(error: unknown) { console.error(error); state = 'loading'; main.dataset.state = 'failed'; $('#start').hidden = true; $('#hall').classList.remove('on'); $('#line').textContent = say().failed; $('h1').textContent = say().title; }
+function fail(error: unknown) { console.error(error); state = 'loading'; main.dataset.state = 'failed'; loading.failed(say(), !!broken); }
 run().catch(fail);

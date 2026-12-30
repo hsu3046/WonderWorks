@@ -18,6 +18,8 @@ export interface Loose {
   light(x: number, z: number): number;
 }
 export interface Frame { camera: T.PerspectiveCamera; sight: T.Vector3; size: T.Vector2; hidden: readonly T.Object3D[] }
+/** A room is built in parts, and says after each how far it has come, so that the page can draw in between. */
+export type Building = Generator<number, Stage, void>;
 export interface Stage {
   place: Place;
   scene: T.Scene;

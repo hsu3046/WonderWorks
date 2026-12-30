@@ -8,18 +8,24 @@ import {Pool} from './pool';
 import {buildProps, lumps} from './props';
 import {buildRoom, lampAt, surroundings} from './room';
 import {LENGTH, waltz} from './sound';
-import {follower, polish, type Stage} from './stage';
+import {follower, polish, type Building} from './stage';
 import {area, Tracks} from './tracks';
 
-export function buildKitchen(renderer: T.WebGLRenderer, loader: T.TextureLoader, phone: boolean): Stage {
+export function* buildKitchen(renderer: T.WebGLRenderer, loader: T.TextureLoader, phone: boolean): Building {
   const scene = new T.Scene();
   scene.background = new T.Color(0x070504);
   scene.environment = surroundings(renderer);
   scene.environmentIntensity = .50;
+  yield .1;
   const surface = bakeSurface();
+  yield .3;
   const tracks = new Tracks(renderer, Math.min(renderer.capabilities.maxTextureSize, phone ? 2048 : 4096), area);
-  const room = buildRoom(phone ? 1536 : 3072), props = buildProps(loader);
+  const room = buildRoom(phone ? 1536 : 3072);
+  yield .5;
+  const props = buildProps(loader);
+  yield .7;
   const counter = buildCounter(surface, tracks.target.texture, loader, phone ? .32 : .19);
+  yield .9;
   const pool = new Pool(renderer, surface, tracks.target.texture, phone ? .34 : .5);
   for (const o of [room.group, props.group]) polish(o, scene.environment);
   scene.add(lumps(flour, dice(23)), room.group, props.group, counter, pool.mesh);
