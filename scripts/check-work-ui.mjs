@@ -197,6 +197,7 @@ try{
       const tools=document.getElementById('ww-tools'),nav=document.getElementById('ww-signature');
       const box=tools.getBoundingClientRect(), travel=nav.getBoundingClientRect();
       if(box.left<travel.right+2||box.right>innerWidth||Math.abs(box.top-travel.top)>1||r.top>50||innerWidth-r.right>24)list.push('toolbar placement');
+      const work=document.body.dataset.wwWork;
       for(const button of tools.children){
         const b=button.getBoundingClientRect();
         if(button.hidden||(ink&&button.id==='ww-open'&&!b.width))continue;
@@ -204,7 +205,6 @@ try{
         if(!button.ariaLabel || !(ink&&button===opener) && !mapIcon && !getComputedStyle(button,'::before').maskImage.includes('svg'))list.push('unlabelled control '+button.id);
         if(b.width<40||b.height<44||!button.contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2)))list.push('unreachable '+button.id);
       }
-      const work=document.body.dataset.wwWork;
       if(!['crawler','dearly','motion-reel'].includes(work)&&!tools.querySelector('#ww-camera'))list.push('missing camera');
       const sound=document.querySelector('#ww-sound');
       if(sound){
