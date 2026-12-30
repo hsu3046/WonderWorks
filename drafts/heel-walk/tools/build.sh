@@ -1,0 +1,15 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
+# Raw generated body -> public/walker.glb. Needs Blender 5.2, cwebp and the scripts of the wonder-blender-models skill.
+#   tools/build.sh raw.glb work-folder skill-scripts-folder
+set -e
+here=$(cd "$(dirname "$0")" && pwd); raw=$1; work=$2; skill=$3; blender="${BLENDER:-/Applications/Blender.app/Contents/MacOS/Blender} --background --python"
+$blender "$here/prepare.py" -- "$raw" "$work/prepared.glb"
+[ -n "$KEEP_BAKE" ] || $blender "$skill/reduce_and_bake.py" -- "$work/prepared.glb" --out "$work/full" --front=-y --near 30000 --texture 2048 --shade 16 \
+  --region head sphere:0,0,1.49,.17 1.9 2 --region hands mirror-sphere:.585,-.01,.91,.11 1.7 1.5 --one-chart head
+$blender "$here/paint.py" -- "$work/full/near.glb" "$work/full/painted.glb"
+$blender "$skill/rig_humanoid.py" -- "$work/full/painted.glb" --joints "$here/joints.json" --out "$work/full/rigged.glb" \
+  --rigid head=box:-.13,-.16,1.385,.13,.16,1.65 --half elbow,knee --smooth 10
+$blender "$here/pins.py" -- "$work/full/rigged.glb" "$here/joints.json" "$here/../src/body.json"
+mkdir -p "$here/../public"; cd "$here/.."
+node "$skill/pack_glb.mjs" "$work/full/rigged.glb" public/walker.glb --texture 2048 --data-texture 1024

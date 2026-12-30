@@ -2,12 +2,11 @@
 // The room: one floor with a rule along the walk, daylight from the side, and the marks the shoes leave.
 import {
   AmbientLight, BufferAttribute, BufferGeometry, CanvasTexture, CircleGeometry, Color, DirectionalLight, DynamicDrawUsage, Fog, Group,
-  LineBasicMaterial, LineSegments, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, PMREMGenerator, Scene, SphereGeometry, SRGBColorSpace,
+  LineBasicMaterial, LineSegments, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, PMREMGenerator, Quaternion, Scene, SphereGeometry, SRGBColorSpace,
   Vector3, type WebGLRenderer,
 } from 'three';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
-import {BONES, jointAt} from './figure.ts';
-import {JOINTS, RATE, readExtra, type Walk} from './gait.ts';
+import {JOINTS, RATE, read, readExtra, type Joint, type Walk} from './gait.ts';
 import {shoe} from './shoe.ts';
 
 const paper = 0xd3d9dd, ink = '#1c2329';
@@ -39,9 +38,20 @@ export function makeSet(renderer: WebGLRenderer): {scene: Scene; sun: Directiona
   const sun = new DirectionalLight(0xfff3e2, 2.7);
   sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -.0002; sun.shadow.normalBias = .012; sun.shadow.radius = 5;
   Object.assign(sun.shadow.camera, {left: -1.3, right: 1.3, top: 1.4, bottom: -1.4, near: .5, far: 8});
-  scene.add(sun, sun.target, new AmbientLight(0xdfe8f2, .35));
+  // Without shadows: it only lifts the back of the coat and the edge of the hair.
+  const behind = new DirectionalLight(0xdbe8ff, .95); behind.position.set(2.2, 2.6, -3.4);
+  scene.add(sun, sun.target, behind, new AmbientLight(0xdfe8f2, .35));
   return {scene, sun};
 }
+
+/** Joints joined into a stick figure, for the overlay. */
+const STICKS: readonly (readonly [Joint, Joint])[] = [
+  ['pelvis', 'waist'], ['waist', 'chest'], ['chest', 'neck'], ['neck', 'head'],
+  ...(['L', 'R'] as const).flatMap(s => [['chest', `upperArm${s}`], [`upperArm${s}`, `forearm${s}`], [`forearm${s}`, `hand${s}`],
+    ['pelvis', `thigh${s}`], [`thigh${s}`, `shin${s}`], [`shin${s}`, `foot${s}`]] as [Joint, Joint][]),
+];
+const spare = new Quaternion();
+function jointAt(walk: Walk, name: Joint, t: number, to: Vector3): Vector3 { read(walk, name, t, to, spare); return to; }
 
 /** What one walk leaves on the floor, and the drawing of how it was worked out. */
 export class Trace extends Group {
@@ -65,7 +75,7 @@ export class Trace extends Group {
       this.prints.push({from: plant.from, parts: [heel, ball], flat: plant.reach ? plant.from + walk.style.roll : plant.from});
     }
     const front = {depthTest: false, transparent: true};
-    const geometry = new BufferGeometry(); this.bones = new BufferAttribute(new Float32Array(BONES.length * 6), 3); this.bones.setUsage(DynamicDrawUsage);
+    const geometry = new BufferGeometry(); this.bones = new BufferAttribute(new Float32Array(STICKS.length * 6), 3); this.bones.setUsage(DynamicDrawUsage);
     geometry.setAttribute('position', this.bones);
     const bones = new LineSegments(geometry, new LineBasicMaterial({color: 0x0b63c9, ...front})); bones.frustumCulled = false; bones.renderOrder = 5;
     this.dots = JOINTS.map(() => { const d = new Mesh(new SphereGeometry(.0095, 12, 8), new MeshBasicMaterial({color: 0x0b63c9, ...front})); d.renderOrder = 6; return d; });
@@ -87,7 +97,7 @@ export class Trace extends Group {
     this.drawing.visible = drawing;
     if (!drawing) return;
     const p = new Vector3();
-    BONES.forEach(([a, b], i) => { jointAt(this.walk, a, t, p).toArray(this.bones.array, i * 6); jointAt(this.walk, b, t, p).toArray(this.bones.array, i * 6 + 3); });
+    STICKS.forEach(([a, b], i) => { jointAt(this.walk, a, t, p).toArray(this.bones.array, i * 6); jointAt(this.walk, b, t, p).toArray(this.bones.array, i * 6 + 3); });
     this.bones.needsUpdate = true;
     JOINTS.forEach((name, i) => jointAt(this.walk, name, t, this.dots[i]!.position));
     this.path.geometry.setDrawRange(0, Math.max(0, Math.floor(t * 60)) * 2);

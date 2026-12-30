@@ -9,10 +9,30 @@ https://x.com/kayshen_xu/status/2137854926504272297
 
 The log shows how a heel walk was corrected step by step. This work rebuilds the
 walk from its own calculations. It uses none of the original character, costume,
-model, motion data, video or code. The figure is a plain jointed mannequin.
+model, motion data, video or code. The woman in the coat was designed for this
+work.
 
 ## What is in here
 
 - Motion: calculated in `src/gait.ts` and `src/plan.ts`. No motion capture.
-- Figure, shoes and floor: built in code. No downloaded models or textures.
+- Coat skirt, belt, ponytail and earrings: simulated in `src/soft.ts`, drawn in
+  `src/walker.ts`. Their cloth and hair pictures are painted by the code.
+- Shoes, ankles and floor: built in code.
 - Library: three.js 0.186.0 (MIT).
+
+## The body
+
+`public/walker.glb` (468,272 bytes, 29,840 triangles, 29 bones) is an original
+character made for this work with generative tools on paid accounts of AIB Inc.
+She is not based on a photograph or a real person and shows no brand.
+
+1. AIB Inc. chose one of three concept pictures made with Seedream 5.5 on
+   Higgsfield.
+2. Nano Banana Pro on Higgsfield redrew it as front, left and back views. The
+   right view is the mirrored left one.
+3. Tripo Studio (HD v3.5) turned the views into a mesh of 92,350 triangles.
+4. The scripts in `tools/` removed the shoes, the feet and the tied hair, reduced
+   and baked the mesh, repaired its colours and gave it a skeleton.
+
+The terms of these services apply to the generated body. The code licence does
+not extend to it. The concept pictures and the original mesh are not included.

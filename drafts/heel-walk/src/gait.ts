@@ -3,19 +3,12 @@
 // The whole walk is worked out once, so that any moment can be shown again exactly.
 import {Quaternion, Vector3} from 'three';
 import {makePlan, out, type Plan, type PlanOptions, type Side} from './plan.ts';
+import {build} from './rest.ts';
 import {shoe} from './shoe.ts';
 import {balance, blur, clamp, delay, keyed, lowest, mix, quintic, ramp, smooth, type Curve} from './signal.ts';
 
 export const RATE = 240;
 const rad = Math.PI / 180;
-
-/** Lengths of the figure in metres. */
-export const build = {
-  thigh: .412, shin: .392, hip: .088,
-  /** From the hip line to the waist, from there to the ribs, and on to the base of the neck. */
-  waist: .125, ribs: .115, neck: .245, head: .1,
-  shoulder: {x: .16, y: .196}, upperArm: .278, forearm: .238, hand: .085,
-};
 
 export const JOINTS = ['pelvis', 'waist', 'chest', 'neck', 'head',
   'upperArmL', 'forearmL', 'handL', 'thighL', 'shinL', 'footL',
@@ -59,8 +52,8 @@ export const tuned = (walk: 'two' | 'full'): Style => ({
   strike: 11, push: 43, roll: .19, lift: .058, around: .036, arrive: 2,
   pendulum: .28, extension: .9965, swing: .9965, level: .12,
   sway: .026, hipYaw: 7, hipDrop: 5, chestYaw: 5, chestDrop: 2.6, lean: -1.5,
-  arm: {forward: 15, back: 21, bias: -3, away: 7, elbow: 13, bend: 11, late: .05},
-  handDelay: .073, curl: 1,
+  arm: {forward: 15, back: 21, bias: -3, away: 13, elbow: 13, bend: 11, late: .05},
+  handDelay: .073, curl: 1.5,
 });
 /** The walk one gets first: quicker, further, nothing slips, and it still looks pulled from behind. */
 export const early = (walk: 'two' | 'full'): Style => {
@@ -274,7 +267,7 @@ export function solve(style: Style): Walk {
 
     // The head decides for itself where it looks. The neck takes what is left over.
     const headQ = pose(.12 * style.chestYaw * rad * headApart[i]!, 1.5 * rad, .35 * style.chestDrop * rad * headWeight[i]!);
-    const neck = new Vector3(0, build.neck, -.012).applyQuaternion(chestQ).add(chest);
+    const neck = new Vector3(0, build.neck, build.nape).applyQuaternion(chestQ).add(chest);
     const neckQ = chestQ.clone().slerp(headQ, .5).multiply(turn(X, 9 * rad));
     put('neck', neck, neckQ);
     put('head', new Vector3(0, build.head, 0).applyQuaternion(neckQ).add(neck), headQ);
@@ -284,17 +277,17 @@ export function solve(style: Style): Walk {
       const flex = (arm.bias + (s > 0 ? arm.forward : arm.back) * s) * rad;
       // Beside the hips the arm makes room. In front it may come in, behind it stays out a little.
       const beside = Math.exp(-((flex / (11 * rad)) ** 2));
-      const away = (arm.away + 1.5 * beside - (style.pendulum ? 4.5 : 0) * smooth(s)) * rad;
+      const away = (arm.away + 2.5 * beside - (style.pendulum ? 4.5 : 0) * smooth(s)) * rad;
       const hang = turn(Y, style.chestYaw * rad * chestApart[i]! * .6);
-      const shoulder = new Vector3(o * build.shoulder.x, build.shoulder.y, 0).applyQuaternion(chestQ).add(chest);
-      const inward = -o * (8 + 10 * smooth(elbows[side][i]! * .8 + .2)) * rad;
+      const shoulder = new Vector3(o * build.shoulder.x, build.shoulder.y, build.shoulder.z).applyQuaternion(chestQ).add(chest);
+      const inward = -o * (3 + 9 * smooth(elbows[side][i]! * .8 + .2)) * rad;
       const upperQ = hang.clone().multiply(turn(Z, o * away)).multiply(turn(X, -flex)).multiply(turn(Y, inward));
       const elbow = new Vector3(0, -build.upperArm, 0).applyQuaternion(upperQ).add(shoulder);
       const bend = (arm.elbow + arm.bend * (elbows[side][i]! * .5 + .5) ** 1.5) * rad;
       const foreQ = upperQ.clone().multiply(turn(X, -bend));
       const wrist = new Vector3(0, -build.forearm, 0).applyQuaternion(foreQ).add(elbow);
       const drag = swings[side][i]! - wrists[side][i]!;
-      const handQ = foreQ.clone().multiply(turn(Y, -o * 14 * rad)).multiply(pose(0, (style.handDelay ? 6 : 0) * rad + drag * 30 * rad, o * 3 * rad));
+      const handQ = foreQ.clone().multiply(turn(Y, o * 2 * rad)).multiply(pose(0, (style.handDelay ? 6 : 0) * rad + drag * 30 * rad, o * 3 * rad));
       put(`upperArm${tag}`, shoulder, upperQ); put(`forearm${tag}`, elbow, foreQ); put(`hand${tag}`, wrist, handQ);
       extras[`curl${tag}`][i] = style.curl * (1 + (style.handDelay ? drag * .9 : 0));
     }

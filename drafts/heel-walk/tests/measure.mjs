@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 // Read a solved walk back from its joints, as the page does, and measure what an eye would object to.
 import {Quaternion, Vector3} from 'three';
-import {build, read, readExtra} from '../src/gait.ts';
+import {read, readExtra} from '../src/gait.ts';
+import {build} from '../src/rest.ts';
 import {shoe} from '../src/shoe.ts';
 
 const joint = (walk, name, t) => { const p = new Vector3(), q = new Quaternion(); read(walk, name, t, p, q); return {p, q}; };

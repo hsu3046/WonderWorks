@@ -4,7 +4,7 @@ export default {
   "title": "Heel to Toe",
   "state": "draft",
   "subtitle": "A walk in heels, worked out from the floor up",
-  "description": "A mannequin walks in high heels. Stop it, slow it down, walk around it, and set the tuned walk beside an early version.",
+  "description": "A woman in a long coat walks in high heels. The coat, her ponytail and her earrings follow a moment late. Stop her, slow her down, walk around her, and set the tuned walk beside an early version.",
   "year": "2026",
   "color": "#c8201e",
   "tags": {
