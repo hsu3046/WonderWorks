@@ -1,0 +1,39 @@
+// SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
+// Plays the draft with real keys, mouse and touch and checks what happened.
+import { homedir } from 'node:os';
+const { openPage, sleep } = await import(homedir() + '/.claude/skills/wonder-3d-web-studio/scripts/lib/browser.mjs');
+const url = process.env.URL_BASE ?? 'http://127.0.0.1:5291/', touch = process.argv[2] === 'touch'; let bad = 0;
+const ok = (name, pass, seen = '') => { if (!pass) bad++; console.log(pass ? '  ok ' : 'FAIL ', name, seen); };
+const page = await openPage(url, { width: touch ? 390 : 1280, height: touch ? 844 : 720, touch, reducedMotion: touch, limit: 85 }); await page.waitFor('window.__n>25', 60); await sleep(500);
+const look = () => page.evaluate(() => { const d = window.__dog, m = d.motion; return { x: m.at.x, z: m.at.z, speed: m.speed, rest: m.rest, yaw: d.view.yaw, pitch: d.view.pitch, far: d.view.far, time: d.env.uTime.value, frames: d.frames, wind: d.env.uWind.value.z, sun: d.env.uSunDir.value.y, open: document.getElementById('panel').open, pause: document.getElementById('pause').getAttribute('aria-pressed') }; });
+const key = (type, code, name) => page.send('Input.dispatchKeyEvent', { type, code, key: name, windowsVirtualKeyCode: name.length === 1 ? name.toUpperCase().charCodeAt(0) : 16 });
+const click = id => page.evaluate(id => document.querySelector(id).click(), id);
+let a = await look(), b;
+// The start lies beside the pond and the first steps lead into it. The checks on dry land begin in the meadow.
+const put = (x, z, yaw, eye) => page.evaluate((x, z, yaw, eye) => { const d = window.__dog; d.motion.place(x, z, yaw); d.view.yaw = eye; d.view.idle = 0; }, x, z, yaw, eye);
+await put(0, 2, Math.PI, Math.PI); await sleep(300); a = await look();
+if (!touch) {
+  await key('keyDown', 'KeyW', 'w'); await sleep(1500); b = await look(); ok('W walks', b.speed > .5 && b.speed < .8, b.speed.toFixed(2)); ok('it moved', Math.hypot(b.x - a.x, b.z - a.z) > .4);
+  await page.key('Shift'); await sleep(1500); b = await look(); ok('Shift runs', b.speed > 2, b.speed.toFixed(2)); await key('keyUp', 'KeyW', 'w'); await sleep(1300); b = await look(); ok('it stops', b.speed === 0, b.speed.toFixed(2)); await page.key('Shift');
+  await page.key('Space'); await sleep(1500); b = await look(); ok('Space lies down', b.rest > .99, b.rest.toFixed(2)); await key('keyDown', 'KeyD', 'd'); await sleep(1400); await key('keyUp', 'KeyD', 'd'); b = await look(); ok('a step gets up again', b.rest === 0, b.rest.toFixed(2)); await sleep(700);
+  a = await look(); await page.drag([[640, 400], [840, 440, 300]]); b = await look(); ok('drag looks around', Math.abs(b.yaw - a.yaw) > .5 && b.pitch !== a.pitch); a = await look(); await key('keyDown', 'ArrowLeft', 'ArrowLeft'); await sleep(400); await key('keyUp', 'ArrowLeft', 'ArrowLeft'); b = await look(); ok('arrow keys look around', Math.abs(b.yaw - a.yaw) > .3);
+  await page.send('Input.dispatchMouseEvent', { type: 'mouseWheel', x: 600, y: 400, deltaX: 0, deltaY: -120 }); await page.send('Input.dispatchMouseEvent', { type: 'mouseWheel', x: 600, y: 400, deltaX: 0, deltaY: -120 }); await sleep(600); a = b; b = await look(); ok('wheel comes closer', b.far < a.far - .3, `${a.far.toFixed(2)} → ${b.far.toFixed(2)}`);
+  // Into the pond: slower, then swimming; no lying down; out again, and the coat is shaken dry.
+  const wet = () => page.evaluate(() => { const d = window.__dog, m = d.motion; return { swim: m.swim, soak: m.soak, rest: m.rest, speed: m.speed, back: m.at.y + .205 - d.POND.level }; });
+  await put(-7.6, -1.9, Math.PI, Math.PI); await key('keyDown', 'KeyW', 'w'); await sleep(3300); let w = await wet(); ok('deep water makes it swim', w.swim > .9 && w.speed > .3 && w.speed < .66, `${w.swim.toFixed(2)} ${w.speed.toFixed(2)}`); ok('it floats at the surface', Math.abs(w.back) < .03, w.back.toFixed(3)); await key('keyUp', 'KeyW', 'w');
+  await page.key('Space'); await sleep(900); w = await wet(); ok('no lying down in the water', w.rest === 0 && w.soak > .9); await page.key('Space');
+  await put(-7.6, -2.5, 0, 0); await key('keyDown', 'KeyW', 'w'); await sleep(2300); await key('keyUp', 'KeyW', 'w'); const most = await page.evaluate(async () => { const m = window.__dog.motion, t = performance.now(); let top = 0; while (performance.now() - t < 3200) { top = Math.max(top, m.shaking); await new Promise(requestAnimationFrame); } return top; }); w = await wet(); ok('on land it shakes the water off', most > .2 && w.soak < .7, `${most.toFixed(2)} ${w.soak.toFixed(2)}`);
+  // Against the barn and out to the edge.
+  await page.evaluate(() => { const m = window.__dog.motion; m.place(-15.5, -22, Math.PI); window.__dog.view.yaw = Math.PI; }); await page.key('Shift'); await key('keyDown', 'KeyW', 'w'); await sleep(2500); b = await look(); ok('walls and posts hold', Number.isFinite(b.x + b.z)); await page.evaluate(() => { window.__dog.motion.place(0, 37, 0); window.__dog.view.yaw = 0; }); await sleep(2500); b = await look(); ok('the meadow has an edge', Math.hypot(b.x, b.z) <= 40.01, Math.hypot(b.x, b.z).toFixed(1)); await key('keyUp', 'KeyW', 'w');
+} else {
+  ok('reduced motion calms the wind', a.wind < .5, a.wind); const t = (type, points) => page.send('Input.dispatchTouchEvent', { type, touchPoints: points.map(([x, y, id]) => ({ x, y, id })) });
+  await t('touchStart', [[100, 600, 1]]); await t('touchMove', [[100, 566, 1]]); await sleep(1500); b = await look(); ok('left thumb walks', b.speed > .3 && b.speed < .8, b.speed.toFixed(2)); await t('touchMove', [[100, 540, 1]]); await sleep(1300); b = await look(); ok('a full push runs', b.speed > 1.5, b.speed.toFixed(2)); await t('touchEnd', []); await sleep(1300); b = await look(); ok('it stops', b.speed === 0);
+  a = await look(); await t('touchStart', [[300, 400, 2]]); await t('touchMove', [[340, 410, 2]]); await t('touchEnd', []); await sleep(200); b = await look(); ok('right side looks', b.yaw !== a.yaw); await t('touchStart', [[250, 300, 3], [330, 380, 4]]); await t('touchMove', [[240, 290, 3], [340, 390, 4]]); await t('touchMove', [[210, 260, 3], [370, 420, 4]]); await t('touchEnd', []); await sleep(700); a = b; b = await look(); ok('pinch comes closer', b.far < a.far - .2, `${a.far.toFixed(2)} → ${b.far.toFixed(2)}`);
+  await click('#lie'); await sleep(1500); b = await look(); ok('button lies down', b.rest > .99);
+}
+await click('#pause'); await sleep(200); a = await look(); await sleep(500); b = await look(); ok('pause stops time', a.pause === 'true' && a.time === b.time && b.frames > a.frames);
+await click('#more'); await sleep(300); b = await look(); ok('panel opens', b.open); await page.evaluate(() => { for (const [id, v] of [['sun', '45'], ['wind', '150']]) { const i = document.getElementById(id); i.value = v; i.dispatchEvent(new Event('input', { bubbles: true })); } }); await sleep(400); b = await look(); ok('sun and wind follow the sliders', b.sun > .69 && b.wind === 1.5, `${b.sun.toFixed(2)} ${b.wind}`);
+if (process.env.SHOT) (await import('node:fs')).writeFileSync(process.env.SHOT, Buffer.from((await page.send('Page.captureScreenshot', { format: 'jpeg', quality: 90 })).data, 'base64'));
+await page.key('Escape'); await sleep(400); b = await look(); ok('the pause outlives the panel', !b.open && b.pause === 'true'); await click('#pause'); await sleep(400); a = await look(); await sleep(300); b = await look(); ok('play goes on', b.time > a.time);
+await click('#more'); await sleep(200); a = await look(); await sleep(300); b = await look(); ok('the open panel holds the picture', a.time === b.time); await page.evaluate(() => document.getElementById('panel').close()); await sleep(300); b = await look(); ok('and lets go', b.time > a.time && b.pause === 'false');
+ok('no messages in the console', !page.problems.length, page.problems.slice(0, 4).join(' | ')); console.log(bad ? `${bad} failed` : 'all passed'); page.close(); process.exit(bad ? 1 : 0);
