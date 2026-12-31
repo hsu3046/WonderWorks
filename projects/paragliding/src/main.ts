@@ -262,10 +262,15 @@ async function start(){
     }});
   halt=stop;
   // Reading gallery settings suspends the clock without changing a manual pause.
-  if(settings)document.addEventListener('study-visibility',()=>{
-    if(settings.open)stop();
-    else if(playing())redraw();
-  });
+  if(settings){
+    element('resetShortcut').hidden=true;
+    element('recenter').title='시선 초기화';
+    button('guide').title='조작법과 설정';
+    document.addEventListener('study-visibility',()=>{
+      if(settings.open)stop();
+      else if(playing())redraw();
+    });
+  }
   button('go').onclick=button('hold').onclick=toggle;
   button('reset').onclick=button('restart').onclick=()=>reset();
   button('guide').onclick=()=>open(help);

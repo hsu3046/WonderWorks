@@ -119,10 +119,13 @@ if (!menu) window.addEventListener('keydown', event => {
     event.stopImmediatePropagation();
     return;
   }
-  if (!opener.hidden && event.key === '?' && !document.querySelector('dialog[open]') && !event.target.closest('input, textarea, [contenteditable]')) {
+  // Highline keeps its own transport. Let Escape suspend flight through
+  // the gallery dialog, leaving native maps and standalone shortcuts alone.
+  const flightMenu = work === 'paragliding' && event.key === 'Escape';
+  if (!opener.hidden && (event.key === '?' || flightMenu) && !document.querySelector('dialog[open]') && !event.target.closest('input, textarea, [contenteditable]')) {
     event.preventDefault();
     event.stopImmediatePropagation();
-    showGuide();
+    if(!event.repeat)showGuide();
   }
 }, true);
 if (document.fullscreenEnabled) {

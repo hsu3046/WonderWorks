@@ -204,6 +204,14 @@ async function verify({id,path},idle=false){
       await toggle(play);
       await wait(250);
       await take();
+      if(id==='paragliding'){
+        assert.equal(await page.$eval('#go span',el=>el.textContent),'飛行再開');
+        await page.keyboard.press('Escape');
+        await page.waitForSelector('#ww-guide[open]',{timeout:3000});
+        await page.keyboard.press('Escape');
+        await page.waitForSelector('#ww-guide[open]',{hidden:true,timeout:3000});
+        assert.equal(await page.evaluate(()=>document.body.dataset.state),'paused');
+      }
       if(id==='canopy'){
         // The scene also uses both activation keys to toggle flight.
         for(const key of ['Enter','Space']){
