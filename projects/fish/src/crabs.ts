@@ -45,8 +45,8 @@ function segment(){
 }
 
 export function crabs(scene:T.Scene,u:OceanUniforms){
-  const homes=[[-1,10,.88,-.25],[3,15,.98,.75],[-10,7,.83,-.62],[12,7,.91,.43],[0,17,.78,-1.2],
-    [-13,-3,1.06,2],[7,-13,.92,-2.5],[16,-9,1.02,1.8],[-7,-16,.8,2.9]];
+  const homes=[[-1,10,.88,-.25],[9,19,.98,.75],[-10,7,.83,-.62],[12,7,.91,.43],[-17,18,.78,-1.2],
+    [-25,-6,1.06,2],[6,-17,.92,-2.5],[24,-10,1.02,1.8],[-13,-20,.8,2.9]];
   const mat=new T.MeshBasicNodeMaterial();
   mat.colorNode=shellLight({p:positionWorld,local:positionGeometry,n:normalWorld,dye:attribute('shellTint','vec3'),
     eye:u.eye,fog:u.fog,t:u.time,strength:u.caustics});

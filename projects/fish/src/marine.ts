@@ -2,11 +2,11 @@
 import { seafloor } from './seafloor';
 import { seabedHeight } from './geometry';
 import * as T from 'three/webgpu';
-import { attribute, float, instanceIndex, normalWorld, positionGeometry, positionLocal, positionWorld, sin, texture } from 'three/tsl';
+import { attribute, float, instanceIndex, normalWorld, positionGeometry, positionLocal, positionWorld, sin, texture, uv } from 'three/tsl';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { nativeShader } from './native-shader';
-import { waterFog, causticField } from './shaders';
+import { waterFog, causticField, waterNoise, waterCloud } from './shaders';
 import { WHALE_SCALE, type OceanUniforms } from './shared';
 
 const pigment=nativeShader<'vec3'>(`
@@ -21,20 +21,51 @@ fn pigment(p:vec3<f32>, n:vec3<f32>, dye:vec3<f32>, eye:vec3<f32>, t:f32, fog:f3
   return waterFog(colour+vec3<f32>(.57,.89,1.)*(.29*glint+.085*rim),p,eye,fog);
 }`,[waterFog,causticField]);
 
+// Sample the bind pose so the grain, fin margins and pores follow the skeleton.
+const reefSkin=nativeShader<'vec3'>(`
+fn reefSkin(local:vec3<f32>, dye:vec3<f32>, atlas:vec2<f32>) -> vec3<f32>{
+  // Cross two projections to avoid stretched grain on the curved shoulder.
+  let q=vec2<f32>(local.z+.31*local.x,local.x+.79*local.y);
+  let r=vec2<f32>(local.z-.32*local.y,local.x-.85*local.y);
+  let footprint=max(length(dpdx(local)),length(dpdy(local)));
+  let detail=1.-smoothstep(.001,.009,footprint);
+  let marbling=.55*waterCloud(q*14.)+.45*waterCloud(r*16.)-.5;
+  let specks=waterNoise(q*82.+waterNoise(r*68.)*.65)-.5;
+  let grain=(waterNoise(q*392.)+waterNoise(r*359.)-1.)*detail;
+  let back=smoothstep(-.15,.049,local.y+marbling*.033);
+  let fins=smoothstep(.18,.35,abs(local.x))+smoothstep(.12,.31,local.y);
+  let slate=mix(vec3<f32>(1.12,1.11,1.03),vec3<f32>(.48,.67,.79),back);
+  let line=local.y+.075+.048*local.z*local.z+.006*marbling;
+  let lateral=(1.-smoothstep(.001,.005,abs(line)))*(1.-smoothstep(.36,.59,abs(local.z)));
+  let freckle=smoothstep(.26,.45,specks)*(.5+detail*.5);
+  let mottling=1.+.79*marbling+.16*specks+.27*grain-.24*freckle;
+  let skin=dye*slate*mix(1.,mottling,.42+.58*back)*(1.-.31*fins);
+  // The two eyes sit on different islands in the original 2048px reef atlas.
+  let left=(atlas-vec2<f32>(.42184,.25651))/.0031;
+  let right=(atlas-vec2<f32>(.33713,.32349))/.0035;
+  let eye=select(left,right,dot(right,right)<dot(left,left));
+  let radius=length(eye);
+  let iris=smoothstep(.56,.79,radius)*(1.-smoothstep(.82,1.13,radius));
+  let glint=1.-smoothstep(.04,.26,length(eye+vec2<f32>(.21,.35)));
+  let pupil=vec3<f32>(.006,.011,.013)+vec3<f32>(.28,.25,.17)*iris+vec3<f32>(.92,1.,1.)*glint;
+  let mask=(1.-smoothstep(1.2,1.57,radius))*(1.-smoothstep(.004,.017,footprint));
+  return mix(skin*(1.+.26*lateral),pupil,mask);
+}`,[waterNoise,waterCloud]);
+
 // Size, cruising height, horizontal radii, starting angle, angular velocity.
 const giants=[
-  ['whale',WHALE_SCALE,15.65,18,10,-.23,.088],
-  ['manta',2.32,11.9,16,13,1.32,-.12],
-  ['reef',1.82,5.7,17,10,-.87,.148],
+  ['whale',WHALE_SCALE,15.65,22,14,-.41,.074],
+  ['manta',2.32,11.9,23,18,1.53,-.093],
+  ['reef',1.82,5.7,24,19,-1.04,.10],
 ] as const;
-// Separate reef residents from the faster pelagic schools.
+// Stagger species around the channel rather than starting along the same radial line.
 const schools=[
-  ['kihada',6,1.54,7.3,16,12,.64,-.15],
-  ['shimaaji',12,.85,10.9,18,9,-.94,.116],
-  ['tsubameuo',5,.79,5.2,14,13,.51,.074],
-  ['nanyouhagi_lo',8,.62,3.9,11,14,-.44,.062],
-  ['kiirohagi_lo',7,.52,3.1,13,14,.29,-.055],
-  ['kakurekumanomi_lo',5,.34,2.65,9,15,-.14,.033],
+  ['kihada',6,1.54,8.4,20,15,1.28,-.129],
+  ['shimaaji',12,.85,11.4,20,16,-1.46,.095],
+  ['tsubameuo',5,.79,5.8,18,16,2.61,.064],
+  ['nanyouhagi_lo',8,.62,4.2,17,15,-.64,.048],
+  ['kiirohagi_lo',7,.52,3.8,18,15,.65,-.044],
+  ['kakurekumanomi_lo',5,.34,3.2,14,17,-.18,.028],
 ] as const;
 
 export async function createMarine(scene:T.Scene,u:OceanUniforms){
@@ -48,7 +79,9 @@ export async function createMarine(scene:T.Scene,u:OceanUniforms){
     maps.add(map);
     const mat=new T.MeshBasicNodeMaterial({side:T.DoubleSide});
     if(mesh.material.transparent){mat.opacityNode=texture(map).a;mat.alphaTest=.36;}
-    mat.colorNode=pigment({p:positionWorld,n:normalWorld,dye:texture(map).rgb,eye:u.eye,t:u.time,fog:u.fog,strength:u.caustics});
+    const dye=texture(map).rgb;
+    const skin=id==='reef'?reefSkin({local:positionGeometry,dye,atlas:uv()}):dye;
+    mat.colorNode=pigment({p:positionWorld,n:normalWorld,dye:skin,eye:u.eye,t:u.time,fog:u.fog,strength:u.caustics});
     mesh.material.dispose();
     return {asset,mesh:mesh as T.Mesh,mat};
   };
@@ -87,8 +120,8 @@ export async function createMarine(scene:T.Scene,u:OceanUniforms){
   const eel=await load('unagi');
   const swim=eel.mesh.userData.swim as {length:number;lambda:number;freq:number;amp:number;env:number[]};
   const paths=[
-    [.1,8,2.1,1.96,2.04,.34],[13,-5,3.6,2.8,1.86,.26],
-    [-14,5,3.7,2.5,2.18,.24],[1,-15,3.3,2.45,1.9,.29],
+    [.1,8,2.1,1.96,2.04,.34],[21,-5,2.7,3.1,1.86,.26],
+    [-19,6,3.2,2.5,2.18,.24],[-5,-21,3.3,2.45,1.9,.29],
   ];
   const body=eel.mesh.geometry;
   body.scale(1/swim.length,1/swim.length,1/swim.length);
@@ -135,7 +168,9 @@ export async function createMarine(scene:T.Scene,u:OceanUniforms){
       for(let i=0;i<count;i++){
         const pod=Math.floor(i/podSize),seed=i*2.4;
         const a=start+speed*t*(1+.16*pod)+pod*2.094+(i%podSize-(podSize-1)/2)*size*1.13/rx;
-        const ring=pod===1?1.46:pod===2?.83:1,depth=pod===1?3.35:pod===2?-Math.min(1.1,y*.21):0;
+        // Three cruising bands keep outer schools away from the ledges at radius 36.
+        const ring=pod===1?1.45:pod===2?.84:1.12;
+        const depth=pod===1?4.1:pod===2?-.55:0;
         const width=1.12*Math.sin(seed+t*.31),s=size*(.93+.14*Math.cos(seed));
         dummy.position.set((rx*ring+width)*Math.sin(a),y+depth+.64*Math.cos(seed+t*.54)+.52*Math.sin(3*a),(rz*ring+width)*Math.cos(a));
         dummy.rotation.set(0,Math.atan2(rz*Math.sin(a)*speed,rx*Math.cos(a)*speed),-.12*Math.sin(seed+t*.54),'YXZ');
