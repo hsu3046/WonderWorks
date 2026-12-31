@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 // Opt in only after the scene has handed Escape and its settings to the gallery.
-export const menuWorks = new Set(['quarantine', 'commerce-globe', 'ocean', 'tension', 'labyrinth']);
+export const menuWorks = new Set(['quarantine', 'commerce-globe', 'ocean', 'tension', 'labyrinth', 'good-dog']);
+// These works make no sound, so their menu has neither a speaker nor a volume.
+export const silentWorks = new Set(['good-dog']);
 const order = ['ww-sound', 'ww-camera', 'ww-fullscreen', 'ww-open'];
 export const standardMenu = menuWorks.has(globalThis.document?.body?.dataset.wwWork);
 
@@ -64,7 +66,7 @@ function mountVolume(guide, language) {
 
 export function mountWorkMenu({guide, opener, language, back, onVisibility, prepare, toggleCode, returnFocus}) {
   menuHeader(guide, language, back);
-  if (document.body.dataset.wwMode !== 'recording') mountVolume(guide, language);
+  if (document.body.dataset.wwMode !== 'recording' && !silentWorks.has(document.body.dataset.wwWork)) mountVolume(guide, language);
   const bar = opener.parentElement;
   const anchor = document.createComment('ww-tools');
   bar.before(anchor);

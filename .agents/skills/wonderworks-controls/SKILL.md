@@ -10,7 +10,7 @@ description: Wonderworks 작품을 만들거나 상단 메뉴, Esc 일시 정지
 ## 공통 컴포넌트 적용
 
 - 새 작품과 메뉴를 통일할 작품은 projects/shared/work-menu.js의 menuWorks에 ID를 등록한다. projects/shared/work-controls.js에서 mountWorkMenu를 한 번만 호출하며 원본 버튼을 placeTool로 배치한다. CSS 순서만 바꾸거나 아이콘과 버튼을 따로 복사하지 않는다.
-- 적용 사례는 quarantine, commerce-globe, ocean, tension이다. 새 대상은 scripts/check-session.mjs의 공통 메뉴 검사에 자동으로 포함된다. 갤러리 프레임 없이 독립 실행하는 경로를 함께 확인한다.
+- 적용 사례는 quarantine, commerce-globe, ocean, tension, labyrinth, good-dog이다. 소리가 없는 작품은 silentWorks에도 등록해 소리 버튼과 볼륨을 생략한다. 새 대상은 scripts/check-session.mjs의 공통 메뉴 검사에 자동으로 포함된다. 갤러리 프레임 없이 독립 실행하는 경로를 함께 확인한다.
 
 ## 상단 버튼
 

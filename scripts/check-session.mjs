@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
 import {findChrome} from '../projects/golden-temple/tools/lib/chrome.mjs';
 import {projects} from '../projects/gallery/src/catalog.ts';
-import {menuWorks} from '../projects/shared/work-menu.js';
+import {menuWorks,silentWorks} from '../projects/shared/work-menu.js';
 
 const require=createRequire(new URL('../projects/golden-temple/package.json',import.meta.url));
 const {default:puppeteer}=await import(require.resolve('puppeteer-core'));
@@ -16,7 +16,7 @@ const noPhoto=new Set(['dearly','motion-reel','crawler']);
 const player=new Set(['gyeongbokgung','harbor','koenji','golden-temple','canopy','lightning',
   'abduction','last-train','watershed','kyoto','christmas','pendulum','foliage','cocoon','membrane',
   'crawler','chroma','origami','cassette','quarks-to-cosmos','moonlit-river','fog-mountain','bukchon-alley',
-  'marble-post','world-tree','skyline','gacha-yokocho','plush-parlor','parallax','handcraft','good-dog','paragliding','karst','formicarium']);
+  'marble-post','world-tree','skyline','gacha-yokocho','plush-parlor','parallax','handcraft','paragliding','karst','formicarium']);
 const manuals={
   karst:'#panel',
   formicarium:'#guide',
@@ -104,7 +104,7 @@ async function verify({id,path},idle=false){
     if(menuWorks.has(id)){
       const bar=await page.evaluate(()=>Array.from(document.querySelectorAll('#ww-tools button:not([hidden])'),b=>b.id));
       const full=await page.evaluate(()=>document.fullscreenEnabled);
-      assert.deepEqual(bar,['ww-sound','ww-camera',...(full?['ww-fullscreen']:[]),'ww-open']);
+      assert.deepEqual(bar,[...(silentWorks.has(id)?[]:['ww-sound']),'ww-camera',...(full?['ww-fullscreen']:[]),'ww-open']);
       if(full)assert.equal(await page.$eval('#ww-fullscreen',b=>b.dataset.wwIcon),'frame-out');
       assert.equal(await page.$('#ww-guide #ww-fullscreen'),null);
       const guide=await page.$('#ww-guide');
@@ -127,6 +127,8 @@ async function verify({id,path},idle=false){
       }),'Close should show only the X while keeping a 44px target');
       assert.equal(await page.$eval('#ww-main',a=>a.textContent),'メイン');
       assert.ok(await page.evaluate(()=>document.getElementById('ww-main').href===document.getElementById('ww-back').href));
+      if(silentWorks.has(id))assert.equal(await page.$('#ww-volume'),null,'A silent work has no volume');
+      else{
       assert.equal((await page.$$('#ww-guide #ww-volume')).length,1);
       assert.equal(await page.$eval('#ww-volume',e=>e.labels[0].textContent),'音量');
       await page.focus('#ww-volume');
@@ -136,6 +138,7 @@ async function verify({id,path},idle=false){
       assert.equal(await page.$eval('#ww-volume-row output',o=>o.value),'1%');
       assert.equal(await page.evaluate(()=>localStorage.getItem('ww-volume-'+document.body.dataset.wwWork)),'1');
       await page.keyboard.press('End');
+      }
       await page.click('[data-ww-close]');
       await page.waitForSelector('#ww-guide[open]',{hidden:true,timeout:3500});
     }
