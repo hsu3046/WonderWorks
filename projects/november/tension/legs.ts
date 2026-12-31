@@ -29,9 +29,9 @@ function poseLink(mesh:T.Mesh,start:T.Vector3,finish:T.Vector3){
   mesh.quaternion.setFromUnitVectors(up,axis.normalize());
 }
 
-export function createLegs(group:T.Group,chitin:T.Material,dark:boolean){
+export function createLegs(group:T.Group,chitin:T.Material,amber:boolean){
   const scale=group.scale.x, reachLimit=.2*scale;
-  const joint=material(dark?'#583725':'#372319',.66);
+  const joint=material(amber?'#65391f':'#352d29',.66);
   const origin=point(0,0,0);
   const legs=Array.from({length:8},(_,i)=>{
     const side=i<4?-1:1,j=i%4;
