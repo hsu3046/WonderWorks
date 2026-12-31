@@ -425,3 +425,12 @@ summary{font-size:13px;color:#aec3d6;padding:10px 0}
   .touchdown #again{margin-top:7px}
 }
 @media(prefers-reduced-motion:reduce){.touchdown #end{animation:none}}
+
+/* Keep the flight instruments below the collection's fixed navigation. */
+body[data-ww-work=paragliding] #hud header{top:var(--ww-row)}
+body[data-ww-work=paragliding] :is(#hold,#photo,#sound){display:none!important}
+body[data-ww-work=paragliding] #hud .origin .identity,
+body[data-ww-work=paragliding] #locations:before{display:none}
+@media(min-width:850px){
+  body[data-ww-work=paragliding] #heading{top:calc(var(--ww-top) - var(--ww-row));width:min(33vw,440px)}
+}

@@ -2,7 +2,9 @@
 export default {
   id: 'paragliding',
   title: 'Highline',
-  state: 'draft',
+  state: 'published',
+  number: '59',
+  aliases: ['하이라인', 'ハイライン', '패러글라이딩', 'パラグライダー', 'Alps', '알프스', 'アルプス'],
   subtitle: 'Paragliding above the Bernese Alps',
   description: 'Follow circling eagles into a thermal above Lake Brienz. Watch the mountains turn to gold in the water, then line up a landing on the Interlaken meadow.',
   year: '2026',
