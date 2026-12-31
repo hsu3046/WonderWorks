@@ -549,7 +549,11 @@ body[data-ww-work=labyrinth] #hud header{top:var(--menu-top)}
 @media(max-width:660px),(pointer:coarse) and (orientation:landscape){
   body[data-ww-work=labyrinth] #hud .record{top:calc(var(--menu-top) + 46px)}
 }
-body[data-ww-work=labyrinth] #hud :is(#sound,#expand){display:none}
+body[data-ww-work=labyrinth] #hud :is(#sound,#expand,#pause){display:none}
+body[data-ww-work=labyrinth] #ww-guide .settings{font-size:14px}
+body[data-ww-work=labyrinth] #ww-guide .settings input[type=range]{min-width:0;width:42%}
+body[data-ww-work=labyrinth] #ww-guide .settings select{min-width:0;width:44%}
+body[data-ww-work=labyrinth] #ww-guide .settings output{flex:none}
 @media(max-width:700px){
   body[data-ww-work=labyrinth] #hud .identity{visibility:hidden}
   body[data-ww-work=labyrinth] #hud #compass{top:0;left:0;margin:0;transform-origin:left top;transform:scale(.78)}

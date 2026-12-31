@@ -16,8 +16,9 @@ const noPhoto=new Set(['dearly','motion-reel','crawler']);
 const player=new Set(['gyeongbokgung','harbor','koenji','golden-temple','canopy','lightning',
   'abduction','last-train','watershed','kyoto','christmas','pendulum','foliage','cocoon','membrane',
   'crawler','chroma','origami','cassette','quarks-to-cosmos','moonlit-river','fog-mountain','bukchon-alley',
-  'marble-post','world-tree','skyline','gacha-yokocho','plush-parlor','parallax','handcraft','good-dog','paragliding']);
+  'marble-post','world-tree','skyline','gacha-yokocho','plush-parlor','parallax','handcraft','good-dog','paragliding','karst']);
 const manuals={
+  karst:'#panel',
   'gacha-yokocho':'#sheet','plush-parlor':'#guide',handcraft:'#dialog',chameleon:'#chameleon-guide',parallax:'#panel',pisa:'#sheet',reefbreak:'#guideSheet',
   'world-tree':'#notes','studio-8277':'#manual','marble-post':'#guideSheet',
   'skyline':'#guide',chromatography:'#dialog',
@@ -160,13 +161,30 @@ async function verify({id,path},idle=false){
       await page.waitForSelector('#ww-guide[open]',{hidden:true,timeout:2500});
     }
     await take();
-    if(['chameleon','kuroshio','reefbreak','labyrinth'].includes(id)){
+    if(['chameleon','kuroshio','reefbreak','karst','labyrinth'].includes(id)){
       const expected=['ww-sound','ww-camera'];
+      if(id==='karst')expected.unshift('ww-play');
       if(id==='reefbreak')expected.unshift('ww-view');
       if(await page.evaluate(()=>document.fullscreenEnabled))expected.push('ww-fullscreen');
       expected.push('ww-open');
       assert.deepEqual(await page.$$eval('#ww-tools button',buttons=>buttons.map(b=>b.id)),expected);
       assert.equal(await page.$eval('#ww-sound',b=>b.ariaPressed),'true','First click enables the soundtrack');
+    }
+    if(id==='karst'){
+      const marker=()=>page.$eval('#pin',node=>node.style.left);
+      const moving=previous=>page.waitForFunction(
+        x=>document.querySelector('#pin').style.left!==x,{timeout:15000},previous);
+      const start=await marker();
+      await page.click('#tour');
+      await moving(start);
+      await page.click('#ww-open');
+      await page.waitForSelector('#ww-guide[open]');
+      const pausedAt=await marker();
+      await wait(700);
+      assert.equal(await marker(),pausedAt,'The cave tour must stop while reading settings');
+      await page.keyboard.press('Escape');
+      await moving(pausedAt);
+      await page.click('#tour');
     }
     if(id==='afterglow'){
       assert.equal(await label('#map'),'ルートマップ');
@@ -271,11 +289,17 @@ async function verify({id,path},idle=false){
     await wait(180);
     assert.ok(await page.$eval(settings,g=>g.scrollWidth<=g.clientWidth+2),'Narrow settings overflow');
     if(id==='labyrinth'){
-      await page.click('#ww-manual');
-      await page.waitForSelector('#panel[open] #paused',{visible:true});
-      assert.equal(await page.$('#ww-guide[open]'),null);
+      for(const field of ['brightness','sensitivity','quality','gems','bob','lock']){
+        assert.ok(await page.$('#ww-guide[open] #'+field),field+' missing from maze settings');
+      }
+      assert.equal(await page.$('#panel[open]'),null);
+      await page.keyboard.press('p');
+      await page.waitForSelector('#ww-guide[open]',{hidden:true});
+      await page.keyboard.press('5');
+      await page.waitForSelector('#panel[open] #chart',{visible:true});
       await page.keyboard.press('Escape');
       await page.waitForSelector('#panel[open]',{hidden:true});
+      assert.equal(await page.$('#ww-guide[open]'),null);
     }
     if(manuals[id]){
       const selector=manuals[id]+'[open]';

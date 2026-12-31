@@ -157,4 +157,9 @@ export const touchHints: Partial<Record<string,Hint>> = {
     ko: '왼쪽을 엄지로 밀어 방향을 잡고 오른쪽 페달로 달리세요. 위쪽 운전대를 누르면 자동차가 알아서 달립니다.',
     ja: '左側を親指でなぞって曲がり、右側のペダルで走ります。上のハンドルを押すと、車が自分で走ります。',
   },
+  karst: {
+    en: 'Slide on the left to walk and on the right to look around. Hold the down arrow to dive.',
+    ko: '왼쪽을 밀어 걷고 오른쪽을 밀어 둘러보세요. 아래 화살표를 길게 누르면 잠수합니다.',
+    ja: '左側をなぞって歩き、右側で見回します。下矢印を長押しすると潜れます。',
+  },
 };

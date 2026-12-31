@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 // Opt in only after the scene has handed Escape and its settings to the gallery.
-export const menuWorks = new Set(['quarantine', 'commerce-globe', 'ocean', 'tension']);
+export const menuWorks = new Set(['quarantine', 'commerce-globe', 'ocean', 'tension', 'labyrinth']);
 const order = ['ww-sound', 'ww-camera', 'ww-fullscreen', 'ww-open'];
 export const standardMenu = menuWorks.has(globalThis.document?.body?.dataset.wwWork);
 

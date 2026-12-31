@@ -25,7 +25,7 @@ function details(project: Project, variant: Variant) {
     name: variant.name,
     description: project.description,
     specs: project.specs,
-    lang: ['studio-8277','marble-post','skyline','world-tree','gacha-yokocho', 'plush-parlor', 'pisa', 'reefbreak', 'parallax', 'kuroshio', 'paragliding', 'labyrinth'].includes(project.id) ? 'ko' : 'en',
+    lang: ['studio-8277','marble-post','skyline','world-tree','gacha-yokocho', 'plush-parlor', 'pisa', 'reefbreak', 'parallax', 'kuroshio', 'paragliding', 'karst', 'labyrinth'].includes(project.id) ? 'ko' : 'en',
   };
 }
 
@@ -56,6 +56,7 @@ const instructions: Record<string,string> = {
   'plush-parlor': "Hold →, then ↑. Release to drop the claw. Press C to check the side view.",
   'pisa': "Press Space to drop the objects. Press F to follow the feather or 4 to walk across the square.",
   paragliding: 'Press Space to fly. Steer with the arrow keys, switch views with C and pick a new launch point with G.',
+  karst: 'Walk with WASD and drag to look around. Press L to aim the flashlight with your mouse or T to follow the river.',
   labyrinth: 'Walk with WASD and drag to look around. Aim the lantern with the pointer. Press 2–4 to mark your way and 5 to open the map.',
   'small-hours': 'Wind it up, then drive with WASD. Space gives it full spring. Press C and it drives itself.',
   'kuroshio': 'Walk with WASD. Drag to look around. Press 1–4 to change viewpoints and Space to pause.',

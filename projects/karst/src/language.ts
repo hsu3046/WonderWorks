@@ -88,6 +88,6 @@ const ja:Copy = {
 export type Lang='en'|'ja'|'ko';
 export const copy:Record<Lang,Copy>={ko,en,ja};
 export function locale():Lang {
-  const value=new URLSearchParams(location.search).get('lang');
+  const value=new URLSearchParams(location.search).get('lang') ?? document.getElementById('ww-signature')?.lang;
   return value==='en'||value==='ja'?value:'ko';
 }
