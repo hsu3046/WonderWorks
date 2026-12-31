@@ -356,7 +356,11 @@ try{
       await page.waitForSelector('#ww-game-start',{hidden:true,timeout:5000});
       const locked=await page.evaluate(()=>!!document.pointerLockElement);
       await page.keyboard.press('Escape');
-      await page.waitForSelector('#ww-guide[open] #ward-menu .status',{visible:true,timeout:4000});
+      await page.waitForSelector('#ww-guide[open] #ward-menu .choices button',{visible:true,timeout:4000});
+      assert.equal(await page.$('#ward-menu .status'),null);
+      assert.deepEqual(await page.$$eval('#ward-menu .choices button',buttons=>buttons.map(b=>b.dataset.wwIcon)),['play','arrow-counter-clockwise']);
+      assert.equal(await page.$eval('#ww-main',a=>a.textContent),'Main');
+      assert.ok(await page.$$eval('#ward-menu .settings,#ward-menu .keys',rows=>rows.every(r=>getComputedStyle(r).borderTopWidth==='0px')));
       assert.ok(await page.evaluate(()=>{
         const guide=document.getElementById('ww-guide');
         const bar=document.getElementById('ww-tools');

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
-// The window of a paused game: go on, start again or leave, and what a player may want to set.
+// The window of a paused game: go on or start again, and what a player may want to set.
 
 export const KEYS = [
   ['W A S D', 'Walk'],
@@ -50,10 +50,9 @@ function remembered(): number {
 export interface PauseHandlers {
   resume: () => void;
   restart: () => void;
-  leave: () => void;
   sound: { readonly on: boolean; toggle: () => void };
 }
-export function pauseWindow({ resume, restart, leave, sound }: PauseHandlers) {
+export function pauseWindow({ resume, restart, sound }: PauseHandlers) {
   let sensitivity = remembered(),
     opened = 0;
   // The gallery owns the modal and its close paths. Standalone keeps its own window.
@@ -69,7 +68,6 @@ export function pauseWindow({ resume, restart, leave, sound }: PauseHandlers) {
     dialog.setAttribute('aria-labelledby', 'pause-title');
     add(dialog, 'h2', 'Paused').id = 'pause-title';
   }
-  const status = add(body, 'p', '', 'status');
   function choice(host: Element, label: string, act: () => void) {
     const button = add(host, 'button', label);
     button.type = 'button';
@@ -79,10 +77,12 @@ export function pauseWindow({ resume, restart, leave, sound }: PauseHandlers) {
   const choices = add(body, 'div', '', 'choices'),
     first = choice(choices, 'Resume', resume),
     again = choice(choices, 'Restart', restart);
-  status.hidden = first.hidden = again.hidden = true;
-  choice(choices, 'Exit to collection', leave);
+  first.dataset.wwIcon = 'play';
+  again.dataset.wwIcon = 'arrow-counter-clockwise';
+  first.hidden = again.hidden = true;
 
   const settings = add(body, 'div', '', 'settings');
+  if (frame) settings.setAttribute('data-ww-volume-slot', '');
   if (!matchMedia('(pointer: coarse)').matches) {
     const label = add(settings, 'label', 'Mouse speed'),
       range = add(label, 'input'),
@@ -150,15 +150,14 @@ export function pauseWindow({ resume, restart, leave, sound }: PauseHandlers) {
     });
   }
   return {
-    open(text: string) {
+    open(playing: boolean) {
       if (!frame && dialog.open) return;
-      status.hidden = first.hidden = again.hidden = !text;
-      frame?.toggleAttribute('data-ww-keep-tools', !!text);
+      first.hidden = again.hidden = !playing;
+      frame?.toggleAttribute('data-ww-keep-tools', playing);
       opened = performance.now();
-      status.textContent = text;
       for (const sync of syncs) sync();
       if (!frame) dialog.showModal();
-      if (text) first.focus({ preventScroll: true });
+      if (playing) first.focus({ preventScroll: true });
     },
     close: () => dialog.close(),
     /** While the browser makes up its mind about the pointer. */

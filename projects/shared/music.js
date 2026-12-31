@@ -4,10 +4,14 @@ export function bindMusic(work, button) {
   const scene = work === 'pendulum' ? document.querySelector('iframe').contentDocument : document;
   const loader = scene.querySelector('[data-ww-loading]');
   let ready = false;
+  const volume = document.getElementById('ww-volume');
   const tracks = (work === 'aquarium' ? [work, 'bubbles'] : [work]).map(name => {
     const audio = new Audio(new URL('./music/' + name + '.mp3', import.meta.url).href);
     audio.loop = true;
-    audio.volume = name === 'bubbles' ? .5 : .7;
+    const mix = name === 'bubbles' ? .5 : .7;
+    const setVolume = () => { audio.volume = mix * (volume ? volume.valueAsNumber / 100 : 1); };
+    setVolume();
+    volume?.addEventListener('input',setVolume);
     return audio;
   });
   function sync() {

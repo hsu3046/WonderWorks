@@ -403,6 +403,26 @@ function createMixer(context: BaseAudioContext, output: AudioNode, room: number)
 }
 
 /**
+ * Put level control after the authored mix, independent of pause and mute fades.
+ * A scene can start its audio long after the gallery restored the slider.
+ */
+export function workOutput(context: AudioContext, signal?: AbortSignal): AudioNode {
+  const slider = document.getElementById?.('ww-volume') as HTMLInputElement | null;
+  if (!slider) return context.destination;
+  const output = context.createGain();
+  output.gain.value = slider.valueAsNumber / 100;
+  output.connect(context.destination);
+  slider.addEventListener('input', () => {
+    const now = context.currentTime;
+    const level = slider.valueAsNumber / 100;
+    output.gain.cancelScheduledValues(now);
+    output.gain.setValueAtTime(output.gain.value, now);
+    output.gain.linearRampToValueAtTime(level, now + 0.025);
+  }, {signal});
+  return output;
+}
+
+/**
  * Connect a score to a work's sound button. Call `update` once a frame. The state is only
  * read while the sound is on, so a silent work does no extra work.
  */
@@ -424,7 +444,7 @@ export function createSound<S>(button: HTMLButtonElement, compose: (mixer: Mixer
     limiter.ratio.value = 14;
     limiter.attack.value = .003;
     limiter.release.value = .2;
-    master.connect(limiter).connect(context.destination);
+    master.connect(limiter).connect(workOutput(context));
     const desk = createMixer(context, master, room);
     layers = desk.layers;
     score = compose(desk.mixer);

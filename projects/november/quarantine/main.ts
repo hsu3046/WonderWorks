@@ -27,7 +27,7 @@ import { surface, wetFloor } from './ground';
 import { luck, MAGAZINE, rounds, type Moment } from './ammo.ts';
 import { annex } from './annex';
 import { healthMeter, roundsCounter, type Weapon } from './counter';
-import { AID, KIT, SEGMENTS, vitals } from './vitals';
+import { AID, KIT, vitals } from './vitals';
 import { supplies, type Find } from './supplies';
 import { crumb, finishes } from './room';
 import { smoothEdges, warm } from '../../shared/runtime/quality';
@@ -600,14 +600,14 @@ run(async () => {
     else openMenu();
   }
   function openMenu() {
-    if (!running) return menu.open('');
+    if (!running) return menu.open(false);
     keys.release();
     aiming = queued = eager = false;
     stickId = -1;
     moveSide = moveForward = 0;
     hushAll();
     audio.pause(true);
-    menu.open(`${state()} · ${health.left}/${SEGMENTS} health`);
+    menu.open(true);
     mouse.free();
   }
   /** Close the window once the mouse is back in the game. */
@@ -626,11 +626,6 @@ run(async () => {
   const menu = pauseWindow({
     resume: () => void resume(),
     restart: () => void resume(begin),
-    leave: () => {
-      const back = document.querySelector<HTMLAnchorElement>('#ww-back');
-      if (back) back.click();
-      else history.back();
-    },
     sound: {
       get on() {
         return audio.on;

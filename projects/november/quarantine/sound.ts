@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 import { btn } from '../shared/studio';
-import { recording } from '../../shared/runtime/sound';
+import { recording, workOutput } from '../../shared/runtime/sound';
 import { studyHidden } from '../shared/reference';
 import { splitActions, splitPursuit, type Action, type Pursuit } from './actions';
 import { houndMix, perspective, type Bearing } from './pursuit';
@@ -471,7 +471,7 @@ export function soundscape(read: () => Situation) {
       if (!ctx) {
         ctx = new AudioContext();
         desk = mixingDesk(ctx, takes);
-        desk.out.connect(ctx.destination);
+        desk.out.connect(workOutput(ctx));
         for (const join of waiting.splice(0)) join(ctx, desk.music);
         load(ctx, desk);
       }

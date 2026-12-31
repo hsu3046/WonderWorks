@@ -204,8 +204,8 @@ body[data-ww-work=shabon] #title,
 body[data-ww-work=kyoto] header .brand,
 body[data-ww-work=foliage] :is(.poem,.botanical .eyebrow,header>span) {display:none!important}
 body[data-ww-work] #ww-guide {--ww-guide-top:max(26px,env(safe-area-inset-top));padding-top:var(--ww-guide-top);padding-bottom:max(24px,env(safe-area-inset-bottom))}
-body[data-ww-work=ocean] #ww-guide #settings {position:static;width:auto;max-width:none;max-height:none;overflow:visible;margin:12px 0;background:none}
-body[data-ww-work=ocean] #ww-guide .settings-body {padding-inline:0}
+body[data-ww-work=ocean] #ww-guide #settings {position:static;width:auto;max-width:none;max-height:none;overflow:visible;margin:0;background:none}
+body[data-ww-work=ocean] #ww-guide .settings-body {padding:0;border-top:0}
 body[data-ww-work=ocean] #ww-guide summary {padding-inline:0}
 body:is([data-ww-work=pond],[data-ww-work=harbor]) #settings,
 body[data-ww-work=foliage] .console,

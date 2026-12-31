@@ -11,7 +11,6 @@ export const controls = [
   ["Restart", "다시 시작", "最初から"],
   ["Reset", "초기화", "リセット"],
   ["Reset view", "시점 초기화", "視点をリセット"],
-  ["Exit to collection", "작품 목록으로", "作品一覧に戻る"],
   ["Close", "닫기", "閉じる"],
   ["Previous", "이전", "前へ"],
   ["Next", "다음", "次へ"],

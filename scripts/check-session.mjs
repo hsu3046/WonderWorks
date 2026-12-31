@@ -118,6 +118,17 @@ async function verify({id,path},idle=false){
       await page.waitForSelector('#ww-guide[open]',{hidden:true,timeout:3500});
       await page.click('#ww-open');
       assert.equal(await readMenu(),viaKey);
+      assert.equal(await page.$eval('#ww-main',a=>a.textContent),'メイン');
+      assert.ok(await page.evaluate(()=>document.getElementById('ww-main').href===document.getElementById('ww-back').href));
+      assert.equal((await page.$$('#ww-guide #ww-volume')).length,1);
+      assert.equal(await page.$eval('#ww-volume',e=>e.labels[0].textContent),'音量');
+      await page.focus('#ww-volume');
+      await page.keyboard.press('Home');
+      assert.equal(await page.$eval('#ww-volume-row output',o=>o.value),'0%');
+      await page.keyboard.press('ArrowRight');
+      assert.equal(await page.$eval('#ww-volume-row output',o=>o.value),'1%');
+      assert.equal(await page.evaluate(()=>localStorage.getItem('ww-volume-'+document.body.dataset.wwWork)),'1');
+      await page.keyboard.press('End');
       await page.click('[data-ww-close]');
       await page.waitForSelector('#ww-guide[open]',{hidden:true,timeout:3500});
     }
@@ -137,7 +148,7 @@ async function verify({id,path},idle=false){
     }
     if(id==='ocean'){
       assert.equal(await page.$('#ww-guide :is(#ww-description,#pause)'),null);
-      assert.equal((await page.$$('#ww-guide input[type=range]')).length,5);
+      assert.equal((await page.$$('#ww-guide #settings input[type=range]')).length,5);
       await page.keyboard.press('h');
       await page.waitForSelector('#ww-guide[open]',{timeout:2500});
       await page.keyboard.press('h');

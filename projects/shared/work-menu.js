@@ -13,7 +13,58 @@ export function placeTool(button) {
   bar.insertBefore(button, next ?? null);
 }
 
-export function mountWorkMenu({guide, opener, onVisibility, prepare, toggleCode, returnFocus}) {
+function menuHeader(guide, language, back) {
+  const home = document.createElement('a');
+  home.id = 'ww-main';
+  home.href = back.href;
+  home.textContent = ['Main', '메인 화면', 'メイン'][language];
+  // Use the logo's restoration logic for normal clicks. Keep native new-tab actions.
+  home.addEventListener('click', event => {
+    if (event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    back.click();
+  });
+  guide.querySelector('#ww-settings-title').replaceChildren(home);
+  guide.querySelector('[data-ww-close]').autofocus = true;
+}
+
+function mountVolume(guide, language) {
+  const key = 'ww-volume-' + document.body.dataset.wwWork;
+  const row = document.createElement('div');
+  row.id = 'ww-volume-row';
+  row.lang = guide.lang;
+  const label = document.createElement('label');
+  const slider = document.createElement('input');
+  const value = document.createElement('output');
+  label.textContent = ['Volume', '볼륨', '音量'][language];
+  label.htmlFor = slider.id = 'ww-volume';
+  slider.type = 'range';
+  slider.min = '0';
+  slider.max = '100';
+  slider.step = '1';
+  slider.value = '100';
+  try {
+    const stored = localStorage.getItem(key);
+    if (stored && /^(?:[0-9]{1,2}|100)$/.test(stored)) slider.value = stored;
+  } catch { /* Private browsing can restrict storage. */ }
+  const show = () => { value.value = slider.ariaValueText = slider.value + '%'; };
+  show();
+  slider.addEventListener('input', show);
+  slider.addEventListener('change', () => {
+    try { localStorage.setItem(key, slider.value); } catch { /* Keep the current session value. */ }
+  });
+  row.append(label, slider, value);
+  guide.querySelector('#ww-actions').after(row);
+  // Games can put the level next to their own settings, below the resume actions.
+  guide.addEventListener('ww-menu-open', () => {
+    const slot = guide.querySelector('[data-ww-volume-slot]');
+    if (slot && row.parentElement !== slot) slot.prepend(row);
+  });
+}
+
+export function mountWorkMenu({guide, opener, language, back, onVisibility, prepare, toggleCode, returnFocus}) {
+  menuHeader(guide, language, back);
+  if (document.body.dataset.wwMode !== 'recording') mountVolume(guide, language);
   const bar = opener.parentElement;
   const anchor = document.createComment('ww-tools');
   bar.before(anchor);

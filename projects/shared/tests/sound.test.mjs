@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {createSound, createTrack} from '../runtime/sound.ts';
+import {createSound, createTrack, workOutput} from '../runtime/sound.ts';
 
 // A stand-in audio device. It records what the module asks for and plays nothing.
 function param(value = 0) {
@@ -44,6 +44,29 @@ function setup(t, {resume = async () => {}, missing = false, ...options} = {}, c
   return {sound, button, page, contexts, frames, settle, pass(ms) { clock += ms; t.mock.timers.tick(ms); },
     async press() { button.dispatchEvent(new Event('click')); await settle(); }};
 }
+
+test('gallery level starts at the saved volume, fades to silence and detaches on disposal', t => {
+  const {page} = setup(t);
+  const slider = Object.assign(new EventTarget(), {valueAsNumber: 38});
+  const destination = {};
+  const ramps = [];
+  const gain = {value: 1, cancelScheduledValues() {}, setValueAtTime() {},
+    linearRampToValueAtTime(level, time) { ramps.push([level, time]); }};
+  const ctx = {destination, currentTime: 1, createGain: () => ({
+    gain, connect(output) { assert.equal(output, destination); },
+  })};
+  page.getElementById = () => null;
+  assert.equal(workOutput(ctx), destination);
+  page.getElementById = id => id === 'ww-volume' ? slider : null;
+  const controller = new AbortController();
+  assert.equal(workOutput(ctx, controller.signal).gain.value, .38);
+  slider.valueAsNumber = 0;
+  slider.dispatchEvent(new Event('input'));
+  controller.abort();
+  slider.valueAsNumber = 100;
+  slider.dispatchEvent(new Event('input'));
+  assert.deepEqual(ramps, [[0, 1.025]]);
+});
 
 test('a work stays silent and reads nothing until its button is pressed', async t => {
   const {sound, button, contexts, press, frames} = setup(t);

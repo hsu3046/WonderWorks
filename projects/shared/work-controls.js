@@ -47,7 +47,7 @@ function collectHints(){
 }
 collectHints();
 const menu = standardMenu ? mountWorkMenu({
-  guide, opener, onVisibility:hidden, prepare:collectHints,
+  guide, opener, language, back, onVisibility:hidden, prepare:collectHints,
   toggleCode:work === 'ocean' ? 'KeyH' : undefined,
   returnFocus:work === 'commerce-globe' ? () => document.querySelector('#scene') : undefined,
 }) : null;
