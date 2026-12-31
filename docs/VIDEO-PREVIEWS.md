@@ -8,6 +8,8 @@
 
 미노스의 미궁은 [촬영 경로](../projects/labyrinth/tools/tour.js)를 따라 7번 미궁의 세 구간을 1,800프레임으로 촬영했다. [전용 녹화 도구](../projects/labyrinth/tools/record.py)로 같은 장면을 다시 촬영할 수 있다.
 
+아크릴 너머의 개미굴은 [촬영 도구](../projects/formicarium/tools/film.cjs)로 협동 운반, 씨앗 창고, 알과 유충, 여왕방을 따라 두 시점에서 촬영했다. [인코더](../projects/formicarium/tools/encode.cjs)가 1,800프레임을 30초 무음 미리보기로 만들고, 공통 도구가 같은 장면을 카드 크기로 줄인다.
+
 ## 녹화 방법
 
 먼저 [로컬 배포 빌드](SETUP.md)를 실행한다. Chrome과 FFmpeg의 libx264 인코더가 필요하다.
