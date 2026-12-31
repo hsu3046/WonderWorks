@@ -142,6 +142,11 @@ export const touchHints: Partial<Record<string,Hint>> = {
     ko:'걸어갈 곳을 누르세요. 화면을 밀면 골목을 둘러볼 수 있습니다.',
     ja:'行きたい場所の地面をタップして歩きます。画面をなぞって路地を見回してみましょう。',
   },
+  paragliding: {
+    en: 'Tap the yellow button to fly. Steer with the left stick and drag the view with your other hand.',
+    ko: '노란 버튼으로 비행을 시작하세요. 왼쪽 스틱으로 조종하고 다른 손으로 화면을 밀어 둘러보세요.',
+    ja: '黄色のボタンで飛行を始めます。左のスティックで操縦し、もう片方の手で画面をなぞって見回せます。',
+  },
   'small-hours': {
     en: 'Slide your left thumb to steer and press the pedals on the right. The wheel at the top lets the car drive itself.',
     ko: '왼쪽을 엄지로 밀어 방향을 잡고 오른쪽 페달로 달리세요. 위쪽 운전대를 누르면 자동차가 알아서 달립니다.',

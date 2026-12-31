@@ -58,6 +58,7 @@
     "kuroshio": "2026-12-29",
     "good-dog": "2026-12-31",
     "small-hours": "2026-12-31",
+    "paragliding": "2027-01-01",
     "karst": "2027-01-01"
   },
   "films": {
@@ -399,6 +400,12 @@
     },
     "/media/previews/small-hours.mp4": {
       "uploaded": "2026-12-31T08:50:00+09:00",
+      "seconds": 30,
+      "width": 1200,
+      "height": 800
+    },
+    "/media/previews/paragliding.mp4": {
+      "uploaded": "2026-12-31T15:13:18.661Z",
       "seconds": 30,
       "width": 1200,
       "height": 800

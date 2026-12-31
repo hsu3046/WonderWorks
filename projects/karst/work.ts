@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 export default {
-  id:'karst', title:'Where Water Sleeps', number:'59', state:'published', standalone:true,
+  id:'karst', title:'Where Water Sleeps', number:'60', state:'published', standalone:true,
   subtitle:'Follow an underground river from the sunlit lake to a flooded passage.',
   description:'Cross a turquoise lake under a natural skylight. Pass beneath the bats, climb beside a line of rimstone pools and look down a waterfall into a dark, lower river. A headlamp reveals the rock between patches of glowworm silk. Dip below the surface among pale fish, then follow the other bank back to the skylight.',
   aliases:['cave','speleothems','stalactites','stalagmites','karst','groundwater','cenote','물이 잠든 곳','종유동굴','석회동굴','지하수','지하 호수','水の眠る場所','鍾乳洞'],

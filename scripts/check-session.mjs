@@ -16,7 +16,7 @@ const noPhoto=new Set(['dearly','motion-reel','crawler']);
 const player=new Set(['gyeongbokgung','harbor','koenji','golden-temple','canopy','lightning',
   'abduction','last-train','watershed','kyoto','christmas','pendulum','foliage','cocoon','membrane',
   'crawler','chroma','origami','cassette','quarks-to-cosmos','moonlit-river','fog-mountain','bukchon-alley',
-  'marble-post','world-tree','skyline','gacha-yokocho','plush-parlor','parallax','handcraft','good-dog','karst']);
+  'marble-post','world-tree','skyline','gacha-yokocho','plush-parlor','parallax','handcraft','good-dog','paragliding','karst']);
 const manuals={
   karst:'#panel',
   'gacha-yokocho':'#sheet','plush-parlor':'#guide',handcraft:'#dialog',chameleon:'#chameleon-guide',parallax:'#panel',pisa:'#sheet',reefbreak:'#guideSheet',
@@ -222,6 +222,14 @@ async function verify({id,path},idle=false){
       await toggle(play);
       await wait(250);
       await take();
+      if(id==='paragliding'){
+        assert.equal(await page.$eval('#go span',el=>el.textContent),'飛行再開');
+        await page.keyboard.press('Escape');
+        await page.waitForSelector('#ww-guide[open]',{timeout:3000});
+        await page.keyboard.press('Escape');
+        await page.waitForSelector('#ww-guide[open]',{hidden:true,timeout:3000});
+        assert.equal(await page.evaluate(()=>document.body.dataset.state),'paused');
+      }
       if(id==='canopy'){
         // The scene also uses both activation keys to toggle flight.
         for(const key of ['Enter','Space']){
