@@ -88,7 +88,7 @@ export class Stage {
   private readonly mirror: Mirror;
   private readonly beams: Beams;
   readonly crowd = new Crowd();
-  private readonly backstage = new Backstage();
+  readonly backstage = new Backstage(light.her, [this.crowd]);
   private readonly front: Mesh[] = [];
   private readonly her = new Vector3();
   private readonly warm = new Color(1, .84, .68);
@@ -167,7 +167,7 @@ export class Stage {
     const m = new Mesh(mergeGeometries(parts), new MeshStandardMaterial({color: 0x3a3b40, metalness: .6, roughness: .45})); m.layers.set(UNSEEN); g.add(m); return g;
   }
 
-  size(width: number, height: number): void { this.mirror.size(width, height); }
+  size(width: number, height: number): void { this.mirror.size(width, height); this.backstage.size(width, height); }
 
   /** Set every lamp for one moment of one walk. */
   light(walk: Walk, t: number, study: boolean): void {
@@ -200,7 +200,7 @@ export class Stage {
     // While she is inside, the front of the gate must not stand between her and a camera that looks from the side.
     const {position: eye} = camera, {her} = this, k = (BEGIN - her.z) / (eye.z - her.z), between = her.z < BEGIN && eye.z > BEGIN && Math.abs(mix(her.x, eye.x, k)) > .5;
     for (const wall of this.front) wall.visible = !between;
-    this.backstage.seen(eye.z); frame(camera);
+    this.backstage.seen(eye); frame(camera); this.backstage.reflect(renderer, this.scene, camera);
     this.mirror.draw(renderer, this.scene, camera);
   }
   see(camera: Camera): void { camera.layers.enable(UNSEEN); }

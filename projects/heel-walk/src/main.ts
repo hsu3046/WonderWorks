@@ -74,7 +74,7 @@ async function start(): Promise<void> {
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = PCFShadowMap; renderer.toneMapping = ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches, stage = new Stage(renderer, still), {scene} = stage, camera = new PerspectiveCamera(24, 1, .05, 60), rule = makeRule();
   stage.see(camera); scene.add(rule);
-  const from = (file: string): string => new URL(file, document.baseURI).href, [walker] = await Promise.all([Walker.load(from('./walker.glb'), from('./hand.glb'), from('./parts.webp')), stage.crowd.load(from('./guests.glb'))]);
+  const from = (file: string): string => new URL(file, document.baseURI).href, [walker] = await Promise.all([Walker.load(from('./walker.glb'), from('./hand.glb'), from('./parts.webp')), stage.crowd.load(from('./guests.glb')), stage.backstage.load(from('./backstage.glb'), from('./surfaces.webp'))]);
   scene.add(walker);
 
   const solved = new Map<Length, Take>();
