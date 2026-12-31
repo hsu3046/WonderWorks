@@ -6,7 +6,8 @@ import { attribute, float, instanceIndex, normalWorld, positionGeometry, positio
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { nativeShader } from './native-shader';
-import { waterFog, causticField, waterNoise, waterCloud } from './shaders';
+import { reefSkin, shapeReefShark } from './reef-shark';
+import { waterFog, causticField } from './shaders';
 import { WHALE_SCALE, type OceanUniforms } from './shared';
 
 const pigment=nativeShader<'vec3'>(`
@@ -20,58 +21,6 @@ fn pigment(p:vec3<f32>, n:vec3<f32>, dye:vec3<f32>, eye:vec3<f32>, t:f32, fog:f3
   let colour=dye*vec3<f32>(.88,1.06,1.14)*(.38+light*(1.15+.53*fold*strength));
   return waterFog(colour+vec3<f32>(.57,.89,1.)*(.29*glint+.085*rim),p,eye,fog);
 }`,[waterFog,causticField]);
-
-// Sample the bind pose so the grain, fin margins and pores follow the skeleton.
-const reefSkin=nativeShader<'vec3'>(`
-fn reefSkin(local:vec3<f32>, dye:vec3<f32>, p:vec3<f32>, n:vec3<f32>, eye:vec3<f32>, t:f32, fog:f32, strength:f32) -> vec3<f32>{
-  // Cross two projections to avoid stretched grain on the curved shoulder.
-  let q=vec2<f32>(local.z+.31*local.x,local.x+.79*local.y);
-  let r=vec2<f32>(local.z-.32*local.y,local.x-.85*local.y);
-  let footprint=max(length(dpdx(local)),length(dpdy(local)));
-  let detail=1.-smoothstep(.001,.009,footprint);
-  let marbling=.55*waterCloud(q*14.)+.45*waterCloud(r*16.)-.5;
-  let specks=waterNoise(q*82.+waterNoise(r*68.)*.65)-.5;
-  let grain=(waterNoise(q*392.)+waterNoise(r*359.)-1.)*detail;
-  let back=smoothstep(-.15,.049,local.y+marbling*.033);
-  let fins=smoothstep(.18,.35,abs(local.x))+smoothstep(.12,.31,local.y);
-  let slate=mix(vec3<f32>(1.12,1.11,1.03),vec3<f32>(.48,.67,.79),back);
-  let line=local.y+.075+.048*local.z*local.z+.006*marbling;
-  let lateral=(1.-smoothstep(.001,.005,abs(line)))*(1.-smoothstep(.36,.59,abs(local.z)));
-  let freckle=smoothstep(.26,.45,specks)*(.5+detail*.5);
-  let mottling=1.+.79*marbling+.16*specks+.27*grain-.24*freckle;
-  let skin=dye*slate*mix(1.,mottling,.42+.58*back)*(1.-.31*fins);
-  // Symmetric orbital sockets in the shark's bind pose. The brow slopes toward the snout.
-  let delta=vec3<f32>(abs(local.x)-.1045,local.y+.056,local.z-.7885);
-  let socket=vec2<f32>(delta.z,dot(delta.xy,vec2<f32>(-.48,.88)))/.015;
-  let lid=vec2<f32>(socket.x*.85,(socket.y+.28*socket.x)*1.41);
-  // Shade the upper cornea under a shallow, forward-sloping rim.
-  let radius=length(lid)+.23*max(0.,lid.y+.37*lid.x);
-  let fade=1.-smoothstep(.006,.029,footprint);
-  let crease=exp(-pow(abs(radius-1.09)*6.,2.));
-  let brow=exp(-pow(abs(radius-1.38)*4.,2.))*smoothstep(-.25,1.,lid.y);
-  let shade=1.-fade*(.55*crease+.29*exp(-radius*radius*.32)-.25*brow);
-  let body=pigment(p,n,skin*(1.+.26*lateral)*shade,eye,t,fog,strength);
-
-  // Recover the moving corneal frame from the skinned surface for a view-dependent reflection.
-  let dx=dpdx(socket);
-  let dy=dpdy(socket);
-  let orientation=sign(dx.x*dy.y-dx.y*dy.x);
-  let forward=normalize((dpdx(p)*dy.y-dpdy(p)*dx.y)*orientation+vec3<f32>(1e-9));
-  let up=normalize((dpdy(p)*dx.x-dpdx(p)*dy.x)*orientation+vec3<f32>(1e-9));
-  let cornea=normalize(n*.95+forward*socket.x+up*socket.y);
-  let view=normalize(eye-p);
-  let reflection=reflect(-view,cornea);
-  let catchlight=pow(max(0.,dot(reflection,normalize(vec3<f32>(-.38,.9,-.18)))),59.);
-  let irisUV=socket-vec2<f32>(.10,.045);
-  let irisR=length(irisUV);
-  let fibres=waterNoise(irisUV/max(.01,irisR)*25.);
-  let iris=smoothstep(.53,.63,irisR)*(1.-smoothstep(.66,.84,irisR));
-  let globe=vec3<f32>(.001,.003,.005)+vec3<f32>(.048,.054,.047)*iris*(.46+fibres)*(.65-.36*lid.y);
-  let sheen=vec3<f32>(.019,.047,.068)*smoothstep(.28,1.,reflection.y);
-  let wet=(globe+sheen+vec3<f32>(.71,.87,1.)*catchlight)*(1.-.68*smoothstep(.33,.84,lid.y));
-  let mask=(1.-smoothstep(.85,1.,radius))*fade;
-  return mix(body,waterFog(wet,p,eye,fog),mask);
-}`,[waterNoise,waterCloud,pigment]);
 
 // Height above the bed, vertical excursion and phase are independent of the orbit.
 const giants=[
@@ -101,8 +50,9 @@ export async function createMarine(scene:T.Scene,u:OceanUniforms){
     const mat=new T.MeshBasicNodeMaterial({side:T.DoubleSide});
     if(mesh.material.transparent){mat.opacityNode=texture(map).a;mat.alphaTest=.36;}
     const dye=texture(map).rgb;
+    if(id==='reef')shapeReefShark(mesh.geometry);
     const lighting={p:positionWorld,n:normalWorld,dye,eye:u.eye,t:u.time,fog:u.fog,strength:u.caustics};
-    mat.colorNode=id==='reef'?reefSkin({...lighting,local:positionGeometry}):pigment(lighting);
+    mat.colorNode=id==='reef'?reefSkin({...lighting,local:attribute('reefRest','vec3')}):pigment(lighting);
     mesh.material.dispose();
     return {asset,mesh:mesh as T.Mesh,mat};
   };

@@ -133,19 +133,26 @@ fn fishShade(p: vec3<f32>, normal: vec3<f32>, color: vec3<f32>, skin: vec2<f32>,
   let around = normalize(cross(n,tangent));
   let curved = local*vec2<f32>(.27,.19)+vec2<f32>(seed-.5,fract(seed*13.7)-.5)*.16;
   let micro = normalize(n+(tangent*curved.x+around*curved.y)*body*resolved);
-  let diffuse = .48+max(dot(n,sun),0.0)*.79;
-  let sheen = pow(max(dot(n,halfway),0.0),32.0)*1.15;
-  let glint = pow(max(dot(micro,halfway),0.0),150.0)*6.5;
+  let diffuse=.31+.51*max(dot(n,sun),0.);
   let fresnel=pow(1.-min(1.,abs(dot(n,view))),3.);
-  let pearl=mix(vec3<f32>(.74,.92,1.),vec3<f32>(.75,1.,.91),fresnel);
+  // The flank reflects cool open water, a narrow band of sky and a moving sun.
+  // A turning school catches the light in patches, even below scale resolution.
+  let mirror=reflect(-view,micro);
+  let wave=.065*sin(p.x*.93+p.z*.67+t*.82)+.04*sin(p.z*1.61-p.y*.52-t*1.27);
+  let elevation=mirror.y+wave;
+  let sky=smoothstep(.44,.83,elevation);
+  let band=exp(-pow(abs(elevation-.38)*8.,2.));
+  let sheen=pow(max(dot(n,halfway),0.),52.);
+  let glint=pow(max(dot(micro,halfway),0.),205.);
+  let pearl=mix(vec3<f32>(.62,.81,1.),vec3<f32>(.82,1.,.96),fresnel);
   let dorsal=smoothstep(.03,.97,height);
   let pigment=waterNoise(vec2<f32>(skin.x*18.,height*5.));
   let back=mix(vec3<f32>(.046,.145,.21),vec3<f32>(.008,.047,.096),dorsal);
-  let belly=mix(vec3<f32>(.66,.76,.74),vec3<f32>(.27,.46,.53),smoothstep(-.88,.27,height));
+  let belly=mix(vec3<f32>(.27,.337,.38),vec3<f32>(.105,.162,.206),smoothstep(-.88,.27,height));
   var coat=mix(belly,back,smoothstep(.09,.79,height+(pigment-.5)*.14));
   let stripe=height-.15-.055*sin(skin.x*4.);
   let line=(1.-smoothstep(.014,.139,abs(stripe)))*body;
-  coat+=vec3<f32>(.25,.28,.24)*line;
+  coat+=vec3<f32>(.12,.15,.17)*line;
   coat*=1.-dorsal*body*pigment*.23;
   let edge=1.-smoothstep(.025,.16,local.x+.5);
   let lip=1.-smoothstep(.0,.12,abs(local.x+.33));
@@ -153,11 +160,14 @@ fn fishShade(p: vec3<f32>, normal: vec3<f32>, color: vec3<f32>, skin: vec2<f32>,
   let gill=skin.x-.761-.047*height*height;
   let face=1.-smoothstep(.45,.69,abs(height));
   coat*=1.-.46*face*(1.-smoothstep(.002,.011,abs(gill)))*(1.-smoothstep(1.,3.,footprint));
-  var c=coat*diffuse;
-  c+=pearl*(sheen*.71+glint*mix(.65,.42+seed*.65,resolved)*body+fresnel*.18);
+  let reflectivity=(.26+.74*flank)*(1.-.7*dorsal);
+  let reflected=mix(vec3<f32>(.019,.048,.076),vec3<f32>(.36,.49,.57),sky);
+  let flash=glint*mix(6.,3.6+seed*5.8,resolved)*body;
+  var c=coat*diffuse+reflectivity*(reflected+pearl*band*.34);
+  c+=pearl*(sheen*.88+flash+fresnel*.102);
   if(part>.5 && part<1.5){
     let rays=cos(44.*skin.x/max(.07,skin.x+skin.y));
-    c=color*(.43+.43*abs(dot(n,sun))+.116*rays*resolved)+pearl*fresnel*.09;
+    c=color*(.13+.17*abs(dot(n,sun))+.049*rays*resolved)+pearl*(.095*band+.13*sky+.065*fresnel);
   }
   if (part > 1.5) {
     // A curved wet eye catches the same sun, with no painted-on white dot.
