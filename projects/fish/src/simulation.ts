@@ -10,7 +10,7 @@ fn steeringField(p: vec3<f32>, id: f32, t: f32) -> vec3<f32> {
   let split = smoothstep(.12,.96,.5+.5*sin(t*.32-1.45));
   let pod = group*2.094395+t*.29;
   let center = vec3<f32>(sin(t*.23)*4.1,10.4+sin(t*.34)*2.,cos(t*.21)*3.2)
-    + vec3<f32>(cos(pod)*8.6,sin(pod+t*.23)*3.,sin(pod)*6.8)*split;
+    + vec3<f32>(cos(pod)*8.6,sin(pod+t*.23)*4.2,sin(pod)*6.8)*split;
   let q = p-center;
   let axis = normalize(vec3<f32>(sin(t*.22)*.72,cos(t*.18),.28+sin(t*.18)+split*.35*sin(pod)));
   let h = dot(q,axis);

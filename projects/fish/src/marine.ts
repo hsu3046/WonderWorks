@@ -2,7 +2,7 @@
 import { seafloor } from './seafloor';
 import { seabedHeight } from './geometry';
 import * as T from 'three/webgpu';
-import { attribute, float, instanceIndex, normalWorld, positionGeometry, positionLocal, positionWorld, sin, texture, uv } from 'three/tsl';
+import { attribute, float, instanceIndex, normalWorld, positionGeometry, positionLocal, positionWorld, sin, texture } from 'three/tsl';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { nativeShader } from './native-shader';
@@ -23,7 +23,7 @@ fn pigment(p:vec3<f32>, n:vec3<f32>, dye:vec3<f32>, eye:vec3<f32>, t:f32, fog:f3
 
 // Sample the bind pose so the grain, fin margins and pores follow the skeleton.
 const reefSkin=nativeShader<'vec3'>(`
-fn reefSkin(local:vec3<f32>, dye:vec3<f32>, atlas:vec2<f32>) -> vec3<f32>{
+fn reefSkin(local:vec3<f32>, dye:vec3<f32>, p:vec3<f32>, n:vec3<f32>, eye:vec3<f32>, t:f32, fog:f32, strength:f32) -> vec3<f32>{
   // Cross two projections to avoid stretched grain on the curved shoulder.
   let q=vec2<f32>(local.z+.31*local.x,local.x+.79*local.y);
   let r=vec2<f32>(local.z-.32*local.y,local.x-.85*local.y);
@@ -40,32 +40,53 @@ fn reefSkin(local:vec3<f32>, dye:vec3<f32>, atlas:vec2<f32>) -> vec3<f32>{
   let freckle=smoothstep(.26,.45,specks)*(.5+detail*.5);
   let mottling=1.+.79*marbling+.16*specks+.27*grain-.24*freckle;
   let skin=dye*slate*mix(1.,mottling,.42+.58*back)*(1.-.31*fins);
-  // The two eyes sit on different islands in the original 2048px reef atlas.
-  let left=(atlas-vec2<f32>(.42184,.25651))/.0031;
-  let right=(atlas-vec2<f32>(.33713,.32349))/.0035;
-  let eye=select(left,right,dot(right,right)<dot(left,left));
-  let radius=length(eye);
-  let iris=smoothstep(.56,.79,radius)*(1.-smoothstep(.82,1.13,radius));
-  let glint=1.-smoothstep(.04,.26,length(eye+vec2<f32>(.21,.35)));
-  let pupil=vec3<f32>(.006,.011,.013)+vec3<f32>(.28,.25,.17)*iris+vec3<f32>(.92,1.,1.)*glint;
-  let mask=(1.-smoothstep(1.2,1.57,radius))*(1.-smoothstep(.004,.017,footprint));
-  return mix(skin*(1.+.26*lateral),pupil,mask);
-}`,[waterNoise,waterCloud]);
+  // Symmetric orbital sockets in the shark's bind pose. The brow slopes toward the snout.
+  let delta=vec3<f32>(abs(local.x)-.1045,local.y+.056,local.z-.7885);
+  let socket=vec2<f32>(delta.z,dot(delta.xy,vec2<f32>(-.48,.88)))/.015;
+  let lid=vec2<f32>(socket.x*.85,(socket.y+.28*socket.x)*1.41);
+  // Shade the upper cornea under a shallow, forward-sloping rim.
+  let radius=length(lid)+.23*max(0.,lid.y+.37*lid.x);
+  let fade=1.-smoothstep(.006,.029,footprint);
+  let crease=exp(-pow(abs(radius-1.09)*6.,2.));
+  let brow=exp(-pow(abs(radius-1.38)*4.,2.))*smoothstep(-.25,1.,lid.y);
+  let shade=1.-fade*(.55*crease+.29*exp(-radius*radius*.32)-.25*brow);
+  let body=pigment(p,n,skin*(1.+.26*lateral)*shade,eye,t,fog,strength);
 
-// Size, cruising height, horizontal radii, starting angle, angular velocity.
+  // Recover the moving corneal frame from the skinned surface for a view-dependent reflection.
+  let dx=dpdx(socket);
+  let dy=dpdy(socket);
+  let orientation=sign(dx.x*dy.y-dx.y*dy.x);
+  let forward=normalize((dpdx(p)*dy.y-dpdy(p)*dx.y)*orientation+vec3<f32>(1e-9));
+  let up=normalize((dpdy(p)*dx.x-dpdx(p)*dy.x)*orientation+vec3<f32>(1e-9));
+  let cornea=normalize(n*.95+forward*socket.x+up*socket.y);
+  let view=normalize(eye-p);
+  let reflection=reflect(-view,cornea);
+  let catchlight=pow(max(0.,dot(reflection,normalize(vec3<f32>(-.38,.9,-.18)))),59.);
+  let irisUV=socket-vec2<f32>(.10,.045);
+  let irisR=length(irisUV);
+  let fibres=waterNoise(irisUV/max(.01,irisR)*25.);
+  let iris=smoothstep(.53,.63,irisR)*(1.-smoothstep(.66,.84,irisR));
+  let globe=vec3<f32>(.001,.003,.005)+vec3<f32>(.048,.054,.047)*iris*(.46+fibres)*(.65-.36*lid.y);
+  let sheen=vec3<f32>(.019,.047,.068)*smoothstep(.28,1.,reflection.y);
+  let wet=(globe+sheen+vec3<f32>(.71,.87,1.)*catchlight)*(1.-.68*smoothstep(.33,.84,lid.y));
+  let mask=(1.-smoothstep(.85,1.,radius))*fade;
+  return mix(body,waterFog(wet,p,eye,fog),mask);
+}`,[waterNoise,waterCloud,pigment]);
+
+// Height above the bed, vertical excursion and phase are independent of the orbit.
 const giants=[
-  ['whale',WHALE_SCALE,15.65,22,14,-.41,.074],
-  ['manta',2.32,11.9,23,18,1.53,-.093],
-  ['reef',1.82,5.7,24,19,-1.04,.10],
+  ['whale',WHALE_SCALE,22,11.5,-.41,.074,17.35,1.5,.125,-1.45],
+  ['manta',2.32,23,18,.24,-.093,5.85,1.2,.21,-.45],
+  ['reef',1.82,24,19,-.28,.10,12.5,1.85,.164,-1.25],
 ] as const;
-// Stagger species around the channel rather than starting along the same radial line.
+// Each species has three cruising heights, from reef residents to open-water schools.
 const schools=[
-  ['kihada',6,1.54,8.4,20,15,1.28,-.129],
-  ['shimaaji',12,.85,11.4,20,16,-1.46,.095],
-  ['tsubameuo',5,.79,5.8,18,16,2.61,.064],
-  ['nanyouhagi_lo',8,.62,4.2,17,15,-.64,.048],
-  ['kiirohagi_lo',7,.52,3.8,18,15,.65,-.044],
-  ['kakurekumanomi_lo',5,.34,3.2,14,17,-.18,.028],
+  ['kihada',6,1.54,[13.8,19.2,10.6],20,15,1.28,-.129],
+  ['shimaaji',12,.85,[9.2,15.5,18.1],20,16,-1.46,.095],
+  ['tsubameuo',5,.79,[7.3,11.7,5.1],18,16,2.61,.064],
+  ['nanyouhagi_lo',8,.62,[6.6,4.1,8.8],17,15,-.64,.048],
+  ['kiirohagi_lo',7,.52,[4.2,9.4,6.1],18,15,.65,-.044],
+  ['kakurekumanomi_lo',5,.34,[2.65,5.6,3.9],14,17,-.18,.028],
 ] as const;
 
 export async function createMarine(scene:T.Scene,u:OceanUniforms){
@@ -80,13 +101,13 @@ export async function createMarine(scene:T.Scene,u:OceanUniforms){
     const mat=new T.MeshBasicNodeMaterial({side:T.DoubleSide});
     if(mesh.material.transparent){mat.opacityNode=texture(map).a;mat.alphaTest=.36;}
     const dye=texture(map).rgb;
-    const skin=id==='reef'?reefSkin({local:positionGeometry,dye,atlas:uv()}):dye;
-    mat.colorNode=pigment({p:positionWorld,n:normalWorld,dye:skin,eye:u.eye,t:u.time,fog:u.fog,strength:u.caustics});
+    const lighting={p:positionWorld,n:normalWorld,dye,eye:u.eye,t:u.time,fog:u.fog,strength:u.caustics};
+    mat.colorNode=id==='reef'?reefSkin({...lighting,local:positionGeometry}):pigment(lighting);
     mesh.material.dispose();
     return {asset,mesh:mesh as T.Mesh,mat};
   };
   const aim=new T.Vector3(),target=new T.Vector3(),dummy=new T.Object3D();
-  const large=await Promise.all(giants.map(async([id,size,y,rx,rz,start,speed])=>{
+  const large=await Promise.all(giants.map(async([id,size,rx,rz,start,speed,y,lift,rate,phase])=>{
     const {asset,mesh,mat}=await load(id);
     if(!(mesh instanceof T.SkinnedMesh))throw Error('Missing skeleton for '+id);
     const skin=mesh;
@@ -102,8 +123,10 @@ export async function createMarine(scene:T.Scene,u:OceanUniforms){
     const glide=id==='manta'?mixer.clipAction(asset.animations[1]).play():null;
     return (t:number,dt:number)=>{
       const a=start+t*speed;
-      root.position.set(rx*Math.sin(a),y+.82*Math.sin(2*a),rz*Math.cos(a));
-      aim.set(rx*Math.cos(a),1.64*Math.cos(2*a),-rz*Math.sin(a)).normalize().multiplyScalar(Math.sign(speed));
+      const dive=phase+rate*t;
+      root.position.set(rx*Math.sin(a),y+lift*Math.sin(dive),rz*Math.cos(a));
+      // Follow the actual tangent, including when swimming clockwise.
+      aim.set(rx*speed*Math.cos(a),lift*rate*Math.cos(dive),-rz*speed*Math.sin(a)).normalize();
       root.lookAt(target.copy(root.position).add(aim));
       root.rotateZ((id==='manta'?.24:.055)*Math.sin(a*2+.7));
       if(glide){
@@ -148,9 +171,9 @@ export async function createMarine(scene:T.Scene,u:OceanUniforms){
     });
     eels.instanceMatrix.needsUpdate=lateral.needsUpdate=bend.needsUpdate=true;
   }
-  const groups=await Promise.all(schools.map(async([id,podSize,size,y,rx,rz,start,speed])=>{
+  const groups=await Promise.all(schools.map(async([id,podSize,size,heights,rx,rz,start,speed])=>{
     // Share geometry and a draw call across separated groups of the same species.
-    const count=podSize*3;
+    const count=podSize*heights.length;
     const {mesh,mat}=await load(id);
     const geometry=mesh.geometry;
     geometry.computeBoundingBox();
@@ -167,13 +190,17 @@ export async function createMarine(scene:T.Scene,u:OceanUniforms){
     return (t:number)=>{
       for(let i=0;i<count;i++){
         const pod=Math.floor(i/podSize),seed=i*2.4;
-        const a=start+speed*t*(1+.16*pod)+pod*2.094+(i%podSize-(podSize-1)/2)*size*1.13/rx;
-        // Three cruising bands keep outer schools away from the ledges at radius 36.
+        const pace=speed*(1+.16*pod);
+        const a=start+pace*t+pod*2.094+(i%podSize-(podSize-1)/2)*size*1.13/rx;
         const ring=pod===1?1.45:pod===2?.84:1.12;
-        const depth=pod===1?4.1:pod===2?-.55:0;
         const width=1.12*Math.sin(seed+t*.31),s=size*(.93+.14*Math.cos(seed));
-        dummy.position.set((rx*ring+width)*Math.sin(a),y+depth+.64*Math.cos(seed+t*.54)+.52*Math.sin(3*a),(rz*ring+width)*Math.cos(a));
-        dummy.rotation.set(0,Math.atan2(rz*Math.sin(a)*speed,rx*Math.cos(a)*speed),-.12*Math.sin(seed+t*.54),'YXZ');
+        const lift=Math.min(1.55,heights[pod]*.15);
+        const dive=2*a+pod*.7,beat=seed+t*.43;
+        const y=heights[pod]+lift*Math.sin(dive)+size*.51*Math.cos(beat);
+        const rise=lift*2*pace*Math.cos(dive)-size*.51*.43*Math.sin(beat);
+        const turn=rx*Math.cos(a),drift=rz*Math.sin(a);
+        dummy.position.set((rx*ring+width)*Math.sin(a),y,(rz*ring+width)*Math.cos(a));
+        dummy.rotation.set(0,Math.atan2(drift*pace,turn*pace),Math.atan2(rise,Math.hypot(turn,drift)*ring*Math.abs(pace)),'YXZ');
         dummy.scale.setScalar(s);dummy.updateMatrix();batch.setMatrixAt(i,dummy.matrix);
         const e=dummy.matrix.elements; sides.setXYZ(i,e[8],e[9],e[10]);
       }
