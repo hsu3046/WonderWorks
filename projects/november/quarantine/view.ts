@@ -310,7 +310,7 @@ export function firstPerson([right, left]: readonly [T.Mesh, T.Mesh]) {
       free = 1 - raised;
     // It jumps harder than the pistol, and working the fore-end rocks it.
     const jump = kick * 1.7,
-      rack = pump.age < 3 ? Math.exp(-(((pump.age - (BACK + FORTH) / 2) / 0.11) ** 2)) : 0;
+      rack = pump.age < 3 ? Math.exp(-(((pump.age - (BACK + FORTH) / 2) / 0.075) ** 2)) : 0;
     held.position.set(
       T.MathUtils.lerp(0.135 + 0.09 * narrow, 0, raised) + sway * 0.011 + drift * jump * 0.02 * steady - 0.07 * load,
       T.MathUtils.lerp(-0.19, -0.0585, raised) + bob + 0.045 * jump * steady + 0.05 * load + 0.006 * click - 0.52 * lowered,

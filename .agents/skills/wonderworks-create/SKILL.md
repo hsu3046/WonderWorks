@@ -3,6 +3,8 @@ name: wonderworks-create
 description: Create a Wonderworks work or register and update it in both the gallery and Prompts & Skills. Use for authorized artwork listings, uploads, and guide updates.
 ---
 
+For every work with a toolbar or camera input, apply [wonderworks-controls](../wonderworks-controls/SKILL.md) before implementation and during verification.
+
 Read docs/COLLECTION.md. Check the active checkout for concurrent artwork sessions. Keep the work private unless listing is requested. Inspect projects/gallery/src/tags.ts for related work, then choose reusable components from projects/shared/runtime. Keep distinct physics, art direction and asset rights with the work. Preserve exhibition quality. Declare the live renderer requirements and use a labeled recording for unsupported devices instead of building a simplified scene.
 
 - For a new slug, run npm run work:new -- slug "Display title". The command uses existing project dependencies, never a global runtime. If the folder already exists, edit the draft in place. Metadata-only drafts may have their scene in a different checkout. Verify identity and provenance before integrating.

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 import { AROUND, detour, nookOf, stepAround } from './furniture.ts';
-import { doorwayOf, keepInside, placeOf, route, visible } from './ward.ts';
+import { doorwayOf, keepInside, keepPlayer, placeOf, route, visible } from './ward.ts';
 
 export interface Position {
   x: number;
@@ -10,6 +10,33 @@ export interface Position {
 // A lunging arm and the neighbour's chest need more room than two pairs of feet.
 export const spacing = 1.18;
 const personalSpace = 0.82;
+const pushSpeed = 0.08; // metres per second of sustained body contact, even at a sprint
+
+/** Spend the free part of a step normally. At contact, keep the sideways
+ * component and let the front row give only a little under pressure. */
+export function limitPlayerStep(player: Position, was: Position, bodies: readonly Position[], seconds: number) {
+  // Recheck corners: sliding along one shoulder can put us against another or a bed.
+  const clearance = personalSpace - pushSpeed * seconds;
+  for (let pass = 0; pass <= 4; pass++) {
+    keepPlayer(player, was);
+    if (stepAround(player, AROUND.player)) keepPlayer(player, was);
+    if (pass === 4) return; // Give the walls and furniture the last word.
+    let blocked = false;
+    for (const body of bodies) {
+      if ((body.x - player.x) ** 2 + (body.z - player.z) ** 2 >= clearance ** 2) continue;
+      const x = body.x - was.x, z = body.z - was.z;
+      const distance = Math.hypot(x, z);
+      if (!distance) continue;
+      const closing = ((player.x - was.x) * x + (player.z - was.z) * z) / distance;
+      const excess = closing - Math.max(0, distance - clearance);
+      if (excess <= 1e-8) continue;
+      player.x -= x * excess / distance;
+      player.z -= z * excess / distance;
+      blocked = true;
+    }
+    if (!blocked) return;
+  }
+}
 
 /** The hands can still reach a little past the point where the feet stop, even in a jostling crowd. */
 export function inReach(p: Position, player: Position, distance = Math.hypot(p.x - player.x, p.z - player.z)) {

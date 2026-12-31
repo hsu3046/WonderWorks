@@ -301,6 +301,7 @@ export async function direct(id,page,wait,now){
    }break;
  case 'commerce-globe':
    await page.waitForFunction(()=>document.body.dataset.state==='ready'&&!document.querySelector('#ww-loading'));
+   await click('#sk-launch .sk-free');
    await hide('#chrome,#chrome *,#ww-sound,#ww-signature,#ww-signature *');
    // Use the actual position to start just before Sky Ring, independent of shader warmup.
    await page.keyboard.down('w');

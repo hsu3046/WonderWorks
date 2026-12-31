@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 // Reparent live nodes so each scene keeps its state, input handlers and outputs.
+import {standardMenu,placeTool} from './work-menu.js';
 import {label,transport} from './session-tools.js';
 import {bindMusic} from './music.js';
 const layouts={
@@ -15,8 +16,7 @@ const layouts={
   foliage:['.botanical nav','.console'],
   'golden-temple':['#controls'],
   'cd-collection':['#browse','#controls'],
-  tension:['#readout','#controls'],
-  quarantine:['#controls'],
+  tension:['#controls'],
   crawler:['.input-section','.habitat-footer','.field-panel','.discovered'],
   foil:['#toggle-card','#reset-view','aside.studio'],
   bloom:['#transform','#reset','main>aside'],
@@ -39,7 +39,8 @@ export function soundControl(toggle){
   };
   const work=document.body.dataset.wwWork;
   if(['harbor','aquarium','ocean','pendulum','shabon'].includes(work) && document.body.dataset.wwMode!=='recording') bindMusic(work,button);
-  document.querySelector('#ww-camera,#ww-open').before(button);
+  if (standardMenu) placeTool(button);
+  else document.querySelector('#ww-camera,#ww-tools > #ww-fullscreen[data-ww-icon^=frame-],#ww-open').before(button);
   return on=>{
     button.dataset.wwIcon=on?'speaker-high':'speaker-slash';
     button.ariaLabel=button.title=on?label('Mute sound','소리 끄기','音を消す'):label('Enable sound','소리 켜기','音を出す');

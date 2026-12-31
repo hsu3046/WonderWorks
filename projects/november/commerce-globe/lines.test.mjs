@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { bridges, pathAt, pointAt, ramps, railDirection } from './connections.ts';
 import { air, at, funbox, hoop, landing, lines, lip, locate, ridge, tide } from './lines.ts';
-import { advance, halfDepth, halfWidth, onDeck, parkHeight, spawn } from './physics.ts';
-import { rails, bridgeRails, nearestRail } from './rails.ts';
+import { advance, bankPad, dropPad, launchHeight, rampHeight, copingHeight, copingX, rampFoot, halfDepth, halfWidth, onDeck, parkHeight, spawn } from './physics.ts';
+import { rails, plazaRails, bridgeRails, nearestRail } from './rails.ts';
 import { keys, press } from './tricks.ts';
 
 const coast = { push: false, brake: false, steer: 0 };
@@ -21,6 +21,47 @@ function enter(line, reverse = false, offset = 0) {
     speed: 7,
   };
 }
+
+test('the rounded guard catches both rolling exits and high jumps behind the white drop-in', () => {
+  for (const [x, z] of [[dropPad.x, dropPad.z], [-21, 15]]) {
+    for (const buffer of [0, .12]) for (const push of [false, true]) {
+      for (const heading of [0, -Math.PI / 4, -Math.PI / 2]) {
+        const b = { ...spawn(), x, z, y: parkHeight(x, z), heading, facing: heading, speed: 13.5, buffer };
+        for (let i = 0; i < 204; i++) {
+          advance(b, { ...coast, push }, step);
+          assert.equal(b.splash, 0);
+          assert.ok(onDeck(b.x, b.z));
+        }
+      }
+    }
+  }
+});
+
+test('a glancing rebound clears the High Line grind rail without steering input', () => {
+  for (const [x, z] of [[dropPad.x, dropPad.z], [-21, 15], [-19, 16], [-16, 12]]) {
+    for (const speed of [6, 13.5]) for (const buffer of [0, .12]) {
+      for (let i = 0; i <= 18; i++) {
+        const heading = -i * Math.PI / 36;
+        const b = { ...spawn(), x, z, y: parkHeight(x, z), heading, facing: heading, speed, buffer };
+        for (let n = 0; n < 288; n++) {
+          advance(b, { ...coast, push: true }, step);
+          assert.equal(b.splash, 0);
+        }
+      }
+    }
+  }
+});
+
+test('the guard keeps the adjacent Tide Run and High Line entrances open', () => {
+  for (const line of [ridge, tide]) {
+    const reverse = line === tide;
+    const b = { ...enter(line, reverse), ...at(line, reverse ? line.length + 2 : -2, -2.4) };
+    for (let i = 0; i < 90; i++) advance(b, { ...coast, push: true }, step);
+    const hit = locate(line, b.x, b.z);
+    assert.ok(hit && (reverse ? line.length - hit.s : hit.s) > 2);
+    assert.equal(b.splash, 0);
+  }
+});
 
 for (const line of lines) {
   test(line.id + ' matches the rendered cross-sections including the banked outside edge', () => {
@@ -55,7 +96,11 @@ for (const line of lines) {
 
 test('the opening run launches through the hoop and banks a flip only on landing', () => {
   const b = spawn();
-  for (let i = 0; i < 900 && !b.throughHoop; i++) advance(b, coast, step);
+  // The separated drop-in now starts farther back along the diagonal.
+  for (let i = 0; i < 9 / step && !b.throughHoop; i++) {
+    advance(b, coast, step);
+    assert.ok(!b.grinding && !b.splash);
+  }
   assert.ok(!b.grounded && b.throughHoop);
   assert.equal(b.score, 0);
   press(b, keys.kick);
@@ -364,6 +409,7 @@ test('rolling into either end hops above every rail and lands sideways without a
 });
 
 test('rolling entry requires a clear line to the tip and respects braking', () => {
+  const tip = plazaRails[1].points[0];
   for (const [angle, offset, brake, expected] of [
     [17, 0, false, true],
     [30, 0, false, true],
@@ -376,8 +422,8 @@ test('rolling entry requires a clear line to the tip and respects braking', () =
     const heading = Math.PI / 2 + (angle * Math.PI) / 180;
     const b = {
       ...spawn(),
-      x: 4.2,
-      z: 6.9 + offset + 1.3 * Math.tan((angle * Math.PI) / 180),
+      x: tip.x - 1.3,
+      z: tip.z + offset + 1.3 * Math.tan((angle * Math.PI) / 180),
       y: 0,
       speed: 6,
       heading,
@@ -407,4 +453,80 @@ test('a tap lines up with an uphill bend before the wheels touch the bar', () =>
   }
   assert.equal(b.track, rail);
   assert.ok(Math.abs(b.y - nearestRail(rail, b.x, b.z).y) < 1e-6);
+});
+
+test('both quarter-pipes rise steeply at the lip and flatten at the High Line entrances', () => {
+  for (const side of [-1, 1]) {
+    assert.equal(parkHeight(side * rampFoot, 0), 0);
+    assert.equal(parkHeight(side * copingX, 0), copingHeight);
+    assert.ok(copingHeight >= 7 && copingX - rampFoot >= 7);
+    assert.ok(copingHeight - parkHeight(side * (copingX - .5), 0) > 2);
+    assert.equal(parkHeight(-18, side * 9.5), 0);
+  }
+});
+
+test('all six approaches accept angled, off-centre riders at both speeds', () => {
+  for (const line of lines) for (const reverse of [false, true]) for (const push of [false, true])
+    for (const offset of [-2, 0, 2]) for (const angle of [-0.2, 0.2]) {
+      const { x, z } = at(line, reverse ? line.length + 5 : -5, offset);
+      const heading = Math.atan2(line.fx, line.fz) + angle;
+      const b = { ...spawn(), x, z, y: parkHeight(x, z), heading, facing: heading, speed: push ? 13.5 : 6 };
+      let reached = false;
+      for (let i = 0; i < 550; i++) {
+        advance(b, { ...coast, push }, step);
+        assert.equal(b.splash, 0);
+        const p = locate(line, b.x, b.z);
+        if (p && (reverse ? line.length - p.s : p.s) > 11) {
+          assert.ok(Math.abs(p.offset) < 1);
+          reached = true;
+          break;
+        }
+      }
+      assert.ok(reached);
+    }
+});
+
+
+test('both edges of all three bowls turn a fast board back before open water', () => {
+  for (const line of lines) for (const side of [-1, 1]) {
+    const s = line.length / 2, p = at(line, s, 0), q = at(line, s, side);
+    const heading = Math.atan2(q.x - p.x, q.z - p.z);
+    const b = { ...spawn(), ...p, heading, facing: heading, speed: 13.5 };
+    let high = 0;
+    for (let i = 0; i < 240; i++) {
+      advance(b, { ...coast, push: true }, step);
+      const pos = locate(line, b.x, b.z);
+      assert.ok(pos && !b.splash);
+      high = Math.max(high, side * pos.offset);
+      if (high > 2 && side * pos.offset < 1) break;
+    }
+    assert.ok(high > 2 && side * locate(line, b.x, b.z).offset < 1);
+  }
+});
+
+
+test('two long plaza rails leave the centre, half-pipe and diagonal launch unobstructed', () => {
+  assert.equal(plazaRails.length, 2);
+  const start = spawn();
+  for (const rail of plazaRails) {
+    const { length, start: p, dx, dz } = rail.segments[0];
+    assert.ok(length >= 8 && dz === 0);
+    for (let i = 0; i <= length; i += .25) {
+      const x = p.x + i * dx;
+      assert.equal(parkHeight(x, p.z), 0);
+      assert.ok(Math.abs(x) >= 1.5 && Math.abs(p.z) >= 7);
+      assert.ok(Math.abs((x - start.x) * Math.cos(start.heading) - (p.z - start.z) * Math.sin(start.heading)) > 1.5);
+    }
+  }
+});
+
+test('the starter hill, green bank and main wall each have their own footprint', () => {
+  assert.ok(launchHeight(dropPad.x, dropPad.z) > 5);
+  assert.ok(parkHeight(bankPad.x, bankPad.z) > 1.4);
+  assert.ok(bankPad.z + bankPad.halfZ < halfDepth - tide.apron);
+  for (let x = -21; x < 0; x += .25) for (let z = 3; z < 17; z += .25) {
+    if (launchHeight(x, z) <= 0) continue;
+    assert.equal(rampHeight(x, z), 0);
+    assert.ok(x < bankPad.x - bankPad.halfX - 1);
+  }
 });

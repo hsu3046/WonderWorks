@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
 import {findChrome} from '../projects/golden-temple/tools/lib/chrome.mjs';
 import {projects} from '../projects/gallery/src/catalog.ts';
+import {menuWorks} from '../projects/shared/work-menu.js';
 
 const require=createRequire(new URL('../projects/golden-temple/package.json',import.meta.url));
 const {default:puppeteer}=await import(require.resolve('puppeteer-core'));
@@ -13,7 +14,7 @@ const queue=projects.flatMap(p=>p.variants).filter(v=>!ids.length||ids.includes(
 assert.ok(queue.length,'No matching works');
 const noPhoto=new Set(['dearly','motion-reel','crawler']);
 const player=new Set(['gyeongbokgung','harbor','koenji','golden-temple','canopy','lightning',
-  'abduction','last-train','watershed','ocean','kyoto','christmas','pendulum','foliage','cocoon','membrane',
+  'abduction','last-train','watershed','kyoto','christmas','pendulum','foliage','cocoon','membrane',
   'crawler','chroma','origami','cassette','quarks-to-cosmos','moonlit-river','fog-mountain','bukchon-alley',
   'marble-post','world-tree','skyline','gacha-yokocho','plush-parlor','parallax','handcraft','good-dog']);
 const manuals={
@@ -62,6 +63,12 @@ async function verify({id,path},idle=false){
     }
     await wait(450);
     const label=selector=>page.$eval(selector,el=>el.ariaLabel);
+    if(id==='quarantine'){
+      assert.equal(await page.$('#pause,#ww-description,#halt'),null);
+      assert.ok(await page.$('#ww-guide #ward-menu .keys'));
+      assert.equal(await page.$eval('#ww-game-start',b=>b.offsetWidth),194);
+      assert.ok(await page.$('#swap'));
+    }
     assert.equal(await label('#ww-open'),'設定');
     assert.equal(!!await page.$('#ww-camera'),!noPhoto.has(id),'Camera availability');
     assert.equal(!!await page.$('#ww-play'),player.has(id),'Playback availability');
@@ -90,6 +97,67 @@ async function verify({id,path},idle=false){
       await take();
       console.log(id,'idle PNG OK');
       return;
+    }
+    assert.equal(await page.$('#ww-guide :is(#ww-travel,.ww-step)'),null);
+    if(menuWorks.has(id)){
+      const bar=await page.evaluate(()=>Array.from(document.querySelectorAll('#ww-tools button:not([hidden])'),b=>b.id));
+      const full=await page.evaluate(()=>document.fullscreenEnabled);
+      assert.deepEqual(bar,['ww-sound','ww-camera',...(full?['ww-fullscreen']:[]),'ww-open']);
+      if(full)assert.equal(await page.$eval('#ww-fullscreen',b=>b.dataset.wwIcon),'frame-out');
+      assert.equal(await page.$('#ww-guide #ww-fullscreen'),null);
+      const guide=await page.$('#ww-guide');
+      const readMenu=async()=>{
+        await page.waitForSelector('#ww-guide[open]',{visible:true,timeout:3500});
+        assert.ok(await guide.evaluate(g=>g.open && document.querySelectorAll('dialog[open]').length===1));
+        assert.equal(await label('#ww-open'),'設定');
+        return guide.evaluate(g=>g.innerText);
+      };
+      await page.keyboard.press('Escape');
+      const viaKey=await readMenu();
+      await page.keyboard.press('Escape');
+      await page.waitForSelector('#ww-guide[open]',{hidden:true,timeout:3500});
+      await page.click('#ww-open');
+      assert.equal(await readMenu(),viaKey);
+      assert.ok(await page.$eval('#ww-actions [data-ww-close]',button=>{
+        const style=getComputedStyle(button);
+        return button.offsetWidth>=44 && button.offsetHeight>=44 &&
+          style.borderWidth==='0px' && style.backgroundColor==='rgba(0, 0, 0, 0)';
+      }),'Close should show only the X while keeping a 44px target');
+      assert.equal(await page.$eval('#ww-main',a=>a.textContent),'メイン');
+      assert.ok(await page.evaluate(()=>document.getElementById('ww-main').href===document.getElementById('ww-back').href));
+      assert.equal((await page.$$('#ww-guide #ww-volume')).length,1);
+      assert.equal(await page.$eval('#ww-volume',e=>e.labels[0].textContent),'音量');
+      await page.focus('#ww-volume');
+      await page.keyboard.press('Home');
+      assert.equal(await page.$eval('#ww-volume-row output',o=>o.value),'0%');
+      await page.keyboard.press('ArrowRight');
+      assert.equal(await page.$eval('#ww-volume-row output',o=>o.value),'1%');
+      assert.equal(await page.evaluate(()=>localStorage.getItem('ww-volume-'+document.body.dataset.wwWork)),'1');
+      await page.keyboard.press('End');
+      await page.click('[data-ww-close]');
+      await page.waitForSelector('#ww-guide[open]',{hidden:true,timeout:3500});
+    }
+    if(id==='tension'){
+      assert.equal(await page.$('#ww-guide :is(#ww-description,#readout)'),null);
+      assert.equal((await page.$$('#ww-guide button.weather')).length,4);
+      const cursor=()=>page.$eval('#scene',canvas=>getComputedStyle(canvas).cursor);
+      await page.mouse.move(512,336);
+      assert.equal(await cursor(),'grab');
+      for(const button of ['left','right']){
+        await page.mouse.down({button});
+        await page.mouse.move(517,338);
+        assert.equal(await cursor(),'grabbing');
+        await page.mouse.up({button});
+        assert.equal(await cursor(),'grab');
+      }
+    }
+    if(id==='ocean'){
+      assert.equal(await page.$('#ww-guide :is(#ww-description,#pause)'),null);
+      assert.equal((await page.$$('#ww-guide #settings input[type=range]')).length,5);
+      await page.keyboard.press('h');
+      await page.waitForSelector('#ww-guide[open]',{timeout:2500});
+      await page.keyboard.press('h');
+      await page.waitForSelector('#ww-guide[open]',{hidden:true,timeout:2500});
     }
     await take();
     if(['chameleon','kuroshio','reefbreak'].includes(id)){
@@ -148,11 +216,9 @@ async function verify({id,path},idle=false){
     if(!silent.has(id)){
       const initial=await label('#ww-sound');
       if(id==='quarantine'){
-        // Opening translated settings must not change the actual audio state.
-        await page.click('#ww-open');
-        await page.waitForSelector('#ww-guide[open]',{visible:true});
+        await page.keyboard.press('?');
+        await page.waitForSelector('#ww-guide[open]',{timeout:3500});
         await page.keyboard.press('Escape');
-        await page.waitForSelector('#ww-guide[open]',{hidden:true});
         assert.equal(await label('#ww-sound'),initial);
         assert.equal(await page.$eval('#controls #sound',b=>b.ariaPressed),String(initial==='音を消す'));
       }

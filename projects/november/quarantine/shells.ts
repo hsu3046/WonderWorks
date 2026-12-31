@@ -13,16 +13,16 @@ export const ARMS = 3;
 /** How likely somebody who falls leaves a box behind, for so many shells in the tube, the pocket and on the floor. */
 export const spill = (left: number) => Math.min(0.17, Math.max(0.04, 0.19 - left / 90));
 /** Seconds after a shot: the fore-end comes back, the empty case flies, a fresh shell goes in, and it is ready. */
-export const BACK = 0.27,
-  FORTH = 0.45,
-  READY = 0.78;
+export const BACK = 0.14,
+  FORTH = 0.26,
+  READY = 0.40;
 /** Seconds until the hand is at the loading port, and for each shell from then on. */
-export const REACH = 0.3,
-  EACH = 0.5,
+export const REACH = 0.15,
+  EACH = 0.25,
   /** When a shell clicks in. */
-  CLICK = 0.34,
+  CLICK = 0.17,
   /** The hand goes back to the fore-end after the last one. */
-  BACKHAND = 0.14;
+  BACKHAND = 0.08;
 
 export type Action = 'back' | 'forth' | 'insert';
 
@@ -39,6 +39,7 @@ export function shells() {
     next = 0,
     ends = 0,
     last = false,
+    reloadAfterPump = false,
     /** It hangs on the shoulder. A pump that was cut short goes on when it is back in the hands. */
     away = false;
   return {
@@ -76,7 +77,7 @@ export function shells() {
       loaded = spare = 0;
       age = 9;
       filling = -1;
-      away = false;
+      away = reloadAfterPump = false;
     },
     /** Pick it up from the floor, full. */
     find() {
@@ -100,8 +101,11 @@ export function shells() {
     },
     /** Begin to fill the tube, if that brings anything. */
     change(): boolean {
-      if (filling >= 0 || !spare || loaded === TUBE || age < READY) return false;
-      filling = ends = 0;
+      if (filling >= 0 || reloadAfterPump || !spare || loaded === TUBE) return false;
+      // Accept R immediately after firing. The hand still completes the pump first.
+      reloadAfterPump = age < READY;
+      if (!reloadAfterPump) filling = 0;
+      ends = 0;
       next = REACH + CLICK;
       last = false;
       return true;
@@ -109,6 +113,7 @@ export function shells() {
     /** Put it away in the middle of something. */
     stop() {
       filling = -1;
+      reloadAfterPump = false;
       away = true;
     },
     /** Take it in the hands again. */
@@ -123,8 +128,11 @@ export function shells() {
       age += seconds;
       if (before < BACK && age >= BACK) moments.push('back');
       if (before < FORTH && age >= FORTH) moments.push('forth');
-      if (filling < 0) return moments;
-      filling += seconds;
+      if (reloadAfterPump && age >= READY) {
+        reloadAfterPump = false;
+        filling = age - READY;
+      } else if (filling >= 0) filling += seconds;
+      else return moments;
       // However long the picture takes, every shell counts once and the end is never missed.
       while (!ends && filling >= next) {
         loaded++;
@@ -147,7 +155,7 @@ export function shells() {
 
 const DEGREE = Math.PI / 180;
 /** One shell can hit several targets side by side. */
-export const PELLETS = 13;
+export const PELLETS = 18;
 /**
  * Half the width and half the height of the shot, in radians. From the hip it takes in the two or three
  * who walk next to each other. Along the sights it stays together for a single one farther off.

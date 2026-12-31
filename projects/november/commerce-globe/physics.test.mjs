@@ -4,6 +4,8 @@ import assert from 'node:assert/strict';
 import {
   spawn,
   advance,
+  copingX,
+  rampFoot,
   immersion,
   parkHeight,
   railTop,
@@ -13,11 +15,13 @@ import {
   seaLevel,
   splashDuration,
 } from './physics.ts';
+import { plazaRails } from './rails.ts';
 import * as T from 'three';
 import { skidMarks, splashEffect } from './effects.ts';
 import { ankleHeight, stance, thighLength, shinLength } from './stance.ts';
 import { deckBottom, mount, soleHeight } from './footing.ts';
 
+const { start: tip, end: exit } = plazaRails[1].segments[0];
 const coast = { steer: 0, push: false, brake: false };
 function simulate(b, seconds, hz = 60, controls = coast) {
   for (let i = 0; i < Math.round(seconds * hz); i++) advance(b, controls, 1 / hz);
@@ -75,9 +79,9 @@ test('the central roller is rideable and the back lane is clear', () => {
   assert.ok(lane.x > -4 && Math.abs(lane.z + 10) < 1e-7);
 });
 test('railings still deflect the board and riding stays above the deck', () => {
-  const rail = level(7.5, 6, 0);
+  const rail = level(7.5, tip.z - .9, 0);
   simulate(rail, 0.35);
-  assert.ok(rail.z < 6.6 && rail.vz < 0);
+  assert.ok(rail.z < tip.z - .3 && rail.vz < 0);
   const b = spawn();
   for (let i = 0; i < 60 * 32; i++) {
     advance(b, { ...coast, steer: Math.sin(i * 0.01), push: true }, 1 / 60);
@@ -85,7 +89,7 @@ test('railings still deflect the board and riding stays above the deck', () => {
   }
 });
 test('automatic rail hop loads the knees, pops the nose and settles the deck onto the bar', () => {
-  const b = level(2.5, 6.9, Math.PI / 2), place = mount(), move = stance();
+  const b = level(tip.x - 3, tip.z, Math.PI / 2), place = mount(), move = stance();
   const dt = 1 / 120;
   let loaded = false, popped = false;
   for (let i = 0; i < 120; i++) {
@@ -105,7 +109,7 @@ test('automatic rail hop loads the knees, pops the nose and settles the deck ont
 });
 
 test('landing along the rail starts a grind and rolls off the end', () => {
-  const b = level(7, 6.9, Math.PI / 2);
+  const b = level(exit.x - 2.5, tip.z, Math.PI / 2);
   Object.assign(b, { grounded: false, jumped: true, y: 1.03, vx: 4.5, vy: -2.5 });
   simulate(b, 0.12, 100);
   assert.equal(b.y, railTop);
@@ -116,7 +120,7 @@ test('landing along the rail starts a grind and rolls off the end', () => {
 
 test('nearby ollies ease onto the rail from both sides while wider jumps pass by', () => {
   for (const offset of [-0.75, -0.52, 0.52, 0.75]) {
-    const b = level(1, 6.9 + offset, Math.PI / 2);
+    const b = level(tip.x - 4.5, tip.z + offset, Math.PI / 2);
     b.buffer = 0.14;
     let caught = false;
     for (let i = 0; i < 180; i++) {
@@ -132,7 +136,7 @@ test('nearby ollies ease onto the rail from both sides while wider jumps pass by
 test('tap ollies reach the near tip without snapping, while wider misses stay clear', () => {
   for (const touch of [false, true]) for (const pace of [1, 0.35]) {
     for (const offset of [-0.94, -0.74, 0, 0.74, 0.94]) {
-      const b = level(0.7, 6.9 + offset, Math.PI / 2);
+      const b = level(tip.x - 4.8, tip.z + offset, Math.PI / 2);
       const press = touch ? { duration: 40 } : {};
       b.pendingJump = press;
       b.buffer = 0.14;
@@ -148,9 +152,11 @@ test('tap ollies reach the near tip without snapping, while wider misses stay cl
       assert.equal(b.grinding, Math.abs(offset) < 0.82);
       if (b.grinding) {
         assert.equal(b.y, railTop);
-        assert.equal(b.z, 6.9);
+        assert.equal(b.z, tip.z);
         assert.equal(b.grind, 'fifty');
-        simulate(b, 1.5);
+        // Wait for the run-out after the longer bar, including the airborne dismount.
+        for (let i = 0; i < 150 && (b.grinding || !b.grounded); i++) advance(b, coast, 1 / 60);
+        assert.ok(b.x > exit.x);
         assert.ok(!b.grinding && b.grounded && b.score > 0);
       }
     }
@@ -158,9 +164,9 @@ test('tap ollies reach the near tip without snapping, while wider misses stay cl
 });
 
 test('catch an angled approach or the leading tip, but release the trailing tip', () => {
-  for (const [x, angle, expected] of [[7, 60, true], [7, 70, true], [7, 76, false], [7, 80, false], [5.25, 0, true], [9.7, 0, false]]) {
+  for (const [x, angle, expected] of [[7, 60, true], [7, 70, true], [7, 76, false], [7, 80, false], [tip.x - .25, 0, true], [exit.x + .2, 0, false]]) {
     const heading = Math.PI / 2 + angle * Math.PI / 180;
-    const b = level(x, 6.9, heading);
+    const b = level(x, tip.z, heading);
     Object.assign(b, { grounded: false, jumped: true, y: railTop + 0.01, vy: -3,
       vx: 5 * Math.sin(heading), vz: 5 * Math.cos(heading) });
     advance(b, coast, 1 / 120);
@@ -170,10 +176,10 @@ test('catch an angled approach or the leading tip, but release the trailing tip'
 
 test('coasting up the first quarter-pipe turns continuously through the descent', () => {
   const rider = { ...level(15, 0, Math.PI / 2), speed: 2, y: parkHeight(15, 0) };
-  simulate(rider, 1);
-  assert.ok(rider.x > 16 && rider.vx > 0);
+  simulate(rider, 0.25);
+  assert.ok(rider.x > 15.3 && rider.vx > 0);
   let carving = false;
-  for (let i = 0; i < 240; i++) {
+  for (let i = 0; i < 330; i++) {
     const heading = rider.heading;
     advance(rider, coast, 1 / 120);
     carving ||= rider.carve !== 0;
@@ -202,7 +208,7 @@ test('all four deck edges allow free flight until water contact, then a full res
   }
 });
 
-test('clearing a ramp or jumping off the pier does not reset at the old boundary', () => {
+test('riding up a tall ramp or jumping off the pier does not reset at the old boundary', () => {
   const b = level(16, 0, Math.PI / 2);
   b.speed = 13;
   b.y = parkHeight(b.x, b.z);
@@ -365,4 +371,34 @@ test('a jump hits the leaning section while a rider above the trunk clears it', 
   for (const b of [jump, high]) advance(b, coast, 0.125, [bent]);
   assert.ok(jump.impact > 0 && jump.z < trunk.z && !jump.grounded);
   assert.ok(high.z > trunk.z && high.impact === 0);
+});
+
+
+test('the half-pipe returns through the centre repeatedly without steering or a reset', () => {
+  for (const push of [false, true]) for (const z of [-5, -3, 0, 2, 4, 5]) {
+    const b = { ...level(6, z, Math.PI / 2), speed: 13.5 };
+    let side = 1, passes = 0;
+    for (let i = 0; i < 120 * 32 && passes < 4; i++) {
+      assert.equal(advance(b, { ...coast, push }, 1 / 120), false);
+      assert.ok(!b.splash && Math.abs(b.x) < copingX, JSON.stringify({ push, z, x: b.x }));
+      if (side * b.x > rampFoot && b.y > (push ? 5 : 1)) {
+        passes++;
+        side *= -1;
+      }
+    }
+    assert.equal(passes, 4, JSON.stringify({ push, z, x: b.x, at: b.z }));
+  }
+});
+
+test('oblique rides and late ollies come down on the park side of the coping', () => {
+  for (const jump of [false, true]) for (const z of [-4, -2, 0, 2, 4]) for (const side of [-1, 1])
+    for (const x of [10, 12, 14, 16, 17, 17.75, 18, 18.2]) for (const angle of [-.13, 0, .13]) {
+      const b = level(side * x, z, side * Math.PI / 2 + angle);
+      Object.assign(b, { speed: 13.5, y: parkHeight(b.x, z), buffer: jump ? .1 : 0 });
+      for (let i = 0; i < 350; i++) {
+        advance(b, { ...coast, push: true }, 1 / 120);
+        if (b.splash || Math.abs(b.x) >= copingX)
+          assert.fail(JSON.stringify({ jump, z, side, x, angle, at: [b.x,b.y,b.z] }));
+      }
+    }
 });

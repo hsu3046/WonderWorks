@@ -16,6 +16,8 @@ import { pipe, weathered } from './finish';
 import {
   air,
   at,
+  dropGuard,
+  guardHeight,
   gateRadius,
   gates,
   hoop,
@@ -27,6 +29,7 @@ import {
   lines,
   lip,
   paintDepth,
+  mouthWidth,
   ridge,
   tide,
   type Line,
@@ -318,12 +321,13 @@ function ribbon(
   trim: T.Material,
 ) {
   const steps = Math.ceil((to - from) * ('nodes' in line ? 8 : 5));
-  const slab = new T.PlaneGeometry(1, 1, 20, steps);
+  const widthAt = (s: number) => 'nodes' in line ? line.width : mouthWidth(line, Math.min(s, line.length - s));
+  const slab = new T.PlaneGeometry(1, 1, 'nodes' in line ? 20 : 64, steps);
   const vertices = slab.attributes.position!,
     uv = slab.attributes.uv!;
   for (let i = 0; i < vertices.count; i++) {
     const s = from + uv.getY(i) * (to - from);
-    const p = pointAt(line, s, (uv.getX(i) * 2 - 1) * line.width);
+    const p = pointAt(line, s, (uv.getX(i) * 2 - 1) * widthAt(s));
     vertices.setXYZ(i, p.x, p.y + paintDepth(line), p.z);
     uv.setY(i, (s + line.apron) / (line.length + 2 * line.apron));
   }
@@ -342,8 +346,8 @@ function ribbon(
     mesh(scene, g, trim);
   }
   for (const side of [-1, 1]) {
-    fascia(steps, (t) => pointAt(line, from + t * (to - from), side * line.width));
-    fascia(20, (t) => pointAt(line, side < 0 ? from : to, (2 * t - 1) * line.width));
+    fascia(steps, (t) => pointAt(line, from + t * (to - from), side * widthAt(from + t * (to - from))));
+    fascia(20, (t) => pointAt(line, side < 0 ? from : to, (2 * t - 1) * widthAt(side < 0 ? from : to)));
     const spans = Math.ceil((to - from) / 3.3);
     let last: Spot | undefined;
     for (let i = 0; i <= spans; i++) {
@@ -453,6 +457,22 @@ export function buildPiers(scene: T.Scene) {
   const white = new T.MeshStandardMaterial({ color: cream });
   const red = new T.MeshStandardMaterial({ color: paint.air });
   const goldTrim = new T.MeshStandardMaterial({ color: gold, side: T.DoubleSide });
+  // A continuous round handrail with a low wheel stop and striped uprights.
+  const guard = new T.CurvePath<T.Vector3>();
+  for (let i = 1; i < dropGuard.length; i++) {
+    const a = dropGuard[i - 1]!, b = dropGuard[i]!;
+    guard.add(new T.LineCurve3(point(a.x, 0, a.z), point(b.x, 0, b.z)));
+  }
+  mesh(scene, new T.TubeGeometry(guard, 96, .12, 12), steel, 0, .14, 0);
+  mesh(scene, new T.TubeGeometry(guard, 96, .045, 10), white, 0, .65, 0);
+  mesh(scene, new T.TubeGeometry(guard, 96, .085, 16), coping, 0, guardHeight, 0);
+  const posts = Math.ceil(guard.getLength() / 1.4);
+  for (let i = 0; i <= posts; i++) {
+    const { x, z } = guard.getPoint(i / posts);
+    rod(scene, steel, point(x, 0, z), point(x, guardHeight, z), .088, .072);
+    rod(scene, red, point(x, .89, z), point(x, 1.06, z), .085, .085);
+    if (i === 0 || i === posts) mesh(scene, new T.SphereGeometry(.09, 12, 8), coping, x, guardHeight, z);
+  }
   for (const line of bridges) ribbon(scene, line, 0, line.length, livery(line), steel, goldTrim);
   for (const line of lines) {
     const trim = new T.MeshStandardMaterial({ color: paint[line.id], side: T.DoubleSide });
@@ -461,19 +481,20 @@ export function buildPiers(scene: T.Scene) {
     if (line === air) {
       ribbon(scene, line, -line.apron, lip, surface, steel, trim);
       ribbon(scene, line, landing, line.length + line.apron, surface, steel, trim);
-    } else ribbon(scene, line, 0, line.length, surface, steel, trim);
-    // Continuous steel coping follows both the rolling elevation and the plan of the bowl.
-    if ('straight' in line && line !== tide) {
+    } else ribbon(scene, line, -line.apron, line.length + line.apron, surface, steel, trim);
+    // Roll both lips down flush at the tangents, leaving every junction open.
+    for (const side of [-1, 1]) {
       const start = line.straight;
-      const edge = Array.from({ length: 81 }, (_, i) =>
-        pos(at(line, start + ((line.length - 2 * start) * i) / 80, -line.width), 0.05),
-      );
-      mesh(scene, new T.TubeGeometry(new T.CatmullRomCurve3(edge), 128, 0.085, 12, false), coping);
+      const edge = Array.from({ length: 121 }, (_, i) => {
+        const s = start + ((line.length - 2 * start) * i) / 120;
+        return pos(at(line, s, side * line.width), 0.06);
+      });
+      mesh(scene, new T.TubeGeometry(new T.CatmullRomCurve3(edge), 160, 0.145, 12, false), coping);
     }
     for (const s of [0, line.length, line.length / 2 - 4, line.length / 2, line.length / 2 + 4]) {
       for (const side of [-1, 1]) {
         if (side > 0 && s !== 0 && s !== line.length) continue;
-        const p = at(line, s, side * line.width);
+        const p = at(line, s, side * mouthWidth(line, Math.min(s, line.length - s)));
         rod(scene, steel, pos(p, -0.4), pos(p, 4.5), 0.052, 0.026);
         const g = new T.PlaneGeometry(1, 1, 6, 16);
         const v = g.attributes.position!,

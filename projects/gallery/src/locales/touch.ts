@@ -142,11 +142,6 @@ export const touchHints: Partial<Record<string,Hint>> = {
     ko:'걸어갈 곳을 누르세요. 화면을 밀면 골목을 둘러볼 수 있습니다.',
     ja:'行きたい場所の地面をタップして歩きます。画面をなぞって路地を見回してみましょう。',
   },
-  'commerce-globe':{
-    en:'Drag sideways to steer. Tap with a second finger to jump while turning.',
-    ko:'좌우로 밀어 방향을 바꾸세요. 회전하면서 다른 손가락으로 화면을 누르면 뛰어오릅니다.',
-    ja:'左右に指を動かして方向を変えます。曲がりながら別の指でタップするとジャンプできます。',
-  },
   'small-hours': {
     en: 'Slide your left thumb to steer and press the pedals on the right. The wheel at the top lets the car drive itself.',
     ko: '왼쪽을 엄지로 밀어 방향을 잡고 오른쪽 페달로 달리세요. 위쪽 운전대를 누르면 자동차가 알아서 달립니다.',

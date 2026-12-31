@@ -42,10 +42,17 @@ function collapse(age: number, side: number, back: number, calm: boolean) {
 
 export function vitals() {
   let left = SEGMENTS,
+    kits = 0,
     contact = 0,
     age = Infinity,
     side = 0,
     back = 0;
+
+  function heal() {
+    if (!left || left === SEGMENTS) return false;
+    left = Math.min(SEGMENTS, left + KIT);
+    return true;
+  }
 
   return {
     get left() {
@@ -70,10 +77,19 @@ export function vitals() {
       age = 0;
       return true;
     },
-    /** Use a first-aid kit, if anything is missing. */
-    heal() {
-      if (!left || left === SEGMENTS) return false;
-      left = Math.min(SEGMENTS, left + KIT);
+    heal,
+    get kits() {
+      return kits;
+    },
+    /** An injured player uses a new kit immediately and keeps any previous reserve. */
+    takeKit() {
+      if (!left) return false;
+      if (!heal()) kits++;
+      return true;
+    },
+    useKit() {
+      if (!kits || !heal()) return false;
+      kits--;
       return true;
     },
     /** Recoil away from the attacker, a shorter rebound, then settle exactly at the player's aim. */

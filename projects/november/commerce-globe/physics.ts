@@ -2,6 +2,10 @@
 import {
   air,
   at,
+  bankAmount,
+  quarter,
+  dropGuard,
+  guardHeight,
   dropHeading,
   gateRadius,
   gates,
@@ -14,6 +18,7 @@ import {
   landing,
   lip,
   locate,
+  lines,
   ridge,
   startX,
   startZ,
@@ -58,21 +63,53 @@ export function onDeck(x: number, z: number) {
 export { rails, railTop } from './rails.ts';
 export const wheelRadius = 0.046;
 
+export const rampFoot = 11.5, copingX = 18.5, copingHeight = 7.25, rampBack = 19.75;
+const leftRun = [-5, 5] as const, rightRun = [-11, 10] as const;
+export function copingRun(side: number) {
+  return side < 0 ? leftRun : rightRun;
+}
+function wallExtent(x: number, z: number) {
+  const [from, to] = copingRun(x);
+  const fade = x > 0 ? 4 : z < 0 ? 2.5 : 4.5;
+  const end = clamp(1 - Math.max(from - z, z - to) / fade, 0, 1);
+  return end * end * (3 - 2 * end);
+}
 export function rampHeight(x: number, z: number) {
-  // Both sides of the coping are reachable. Ease the ends back onto the plaza.
-  const q = Math.max(0, 1 - Math.abs(Math.abs(x) - 18) / 5);
-  const end = clamp((14.5 - Math.abs(z + 0.5)) / 3, 0, 1);
-  return 2.85 * q * q * end * end * (3 - 2 * end);
+  const r = Math.abs(x);
+  if (r <= rampFoot || r >= rampBack) return 0;
+  // A continuous quarter-pipe ends on a level deck behind the steel coping.
+  const back = clamp((rampBack - r) / .75, 0, 1);
+  const q = (r - rampFoot) / (copingX - rampFoot);
+  const profile = r < copingX ? quarter(q * (.72 + .28 * q)) : back * back * (3 - 2 * back);
+  return copingHeight * profile * wallExtent(x, z);
+}
+// The two small hills have separate run-outs. Mesh, tyre marks and collisions
+// all use these footprints, including the tapered margins at the High Line.
+export const bankPad = { x: -4.25, z: 11.5, halfX: 3.25, halfZ: 3.25 };
+export const dropPad = {
+  x: startX, z: startZ, dx: Math.sin(dropHeading), dz: Math.cos(dropHeading),
+  back: 2.25, run: 5.55, width: 2.25, edge: 9.9,
+};
+function shoulder(t: number) {
+  const u = clamp(t, 0, 1);
+  return u * u * (3 - 2 * u);
 }
 export function bankHeight(x: number, z: number) {
-  const across = clamp((4.65 - Math.abs(x + 6)) / 1.65, 0, 1);
-  const along = clamp(1 - Math.abs(z - 8.6) / 5.4, 0, 1);
-  return 1.85 * across * along;
+  const across = shoulder((bankPad.halfX - Math.abs(x - bankPad.x)) / 1.45);
+  const along = shoulder(1 - Math.abs(z - bankPad.z) / bankPad.halfZ);
+  return 1.6 * across * along;
+}
+// Shorten the uphill-side rows so the full transition fits above the High Line.
+export function dropRun(across: number) {
+  return Math.min(dropPad.run, (dropPad.z + across * dropPad.dx - dropPad.edge) / -dropPad.dz);
 }
 export function launchHeight(x: number, z: number) {
-  const across = clamp((4 - Math.abs(z - 6.4)) / 1.4, 0, 1);
-  const q = clamp(Math.min((-9 - x) / 8, (x + 23) / 5), 0, 1);
-  return 5.15 * across * q * q * (3 - 2 * q);
+  const pad = dropPad;
+  const along = (x - pad.x) * pad.dx + (z - pad.z) * pad.dz;
+  const across = (z - pad.z) * pad.dx - (x - pad.x) * pad.dz;
+  if (z <= pad.edge || Math.abs(across) >= pad.width) return 0;
+  const run = Math.min(1 - along / dropRun(across), 1 + along / pad.back);
+  return 5.15 * shoulder(run) * shoulder((pad.width - Math.abs(across)) / 1.25);
 }
 
 // Elliptical concrete roller. The slope vanishes both at its peak and rim.
@@ -134,6 +171,7 @@ export function spawn() {
     roll: 0,
     splash: 0,
     throughHoop: false,
+    rings: 0,
     transfer: undefined as Ramp['target'],
     slalom: 0,
     entryX: 0,
@@ -212,8 +250,8 @@ function clearRailTip(b: Rider, step: number) {
   }
 }
 
-/** Air a flip needs from the pop until the feet are back on the board. */
-const flipRoom = 0.54;
+/** Leave room for a basic flip and catch on rising ground. Complex tricks need a better takeoff. */
+const flipRoom = 0.6;
 
 /** Towards a ramp, a flip is popped off the face, not into it: way is traded for height to turn in. */
 function popOff(b: Rider, dx: number, dz: number) {
@@ -228,6 +266,16 @@ function popOff(b: Rider, dx: number, dz: number) {
 
 /** A pop on a ramp, or over one, goes up more than out. The skater comes down in the park and not in the sea. */
 function stayIn(b: Rider) {
+  // A late ollie above the coping should fall back onto the same face.
+  // Preserve the vertical impulse and the component along the wall.
+  const r = Math.abs(b.x);
+  const outward = Math.sign(b.x);
+  if (r > rampFoot && r < copingX && outward * b.downX >= copingX &&
+      outward * b.vx > 0 && wallExtent(b.x, b.z) > .6) {
+    const flight = Math.max(.1, 2 * b.vy / gravity);
+    b.vx = outward * Math.min(Math.abs(b.vx), Math.max(0, copingX - r - .28) / flight);
+    foresee(b);
+  }
   if (!onDeck(b.x, b.z) || onDeck(b.downX, b.downZ)) return;
   let ramp = false;
   for (let t = 0; t < 1 && !ramp; t += 0.1)
@@ -259,6 +307,60 @@ function avoid(b: Rider, x: number, z: number, r: number) {
     d = Math.hypot(dx, dz);
   if (d >= r) return;
   deflect(b, d ? dx / d : 1, d ? dz / d : 0, r - d);
+}
+// Use the same centreline as the rendered rail. A high launch from the
+// drop-in trades range for a landing on the apron before the wheels reach it.
+const guardSegments = dropGuard.slice(1).map((end, i) => {
+  const start = dropGuard[i]!;
+  const x = end.x - start.x, z = end.z - start.z;
+  const length = Math.hypot(x, z);
+  return { ...start, dx: x / length, dz: z / length, length };
+});
+function protectDrop(b: Rider) {
+  if (b.x > -12 || b.z < 9 || b.y < -.05) return;
+  const reach = .51;
+  const flight = !b.grounded && b.air < .14
+    ? (b.vy + Math.sqrt(b.vy ** 2 + 2 * gravity * Math.max(0, b.y))) / gravity : 0;
+  // A jump through the open gate can land on the narrow outside edge
+  // beyond its flare. Keep that flight inside the straight lane.
+  if (flight > 0 && b.x > ridge.x && b.x + flight * b.vx < ridge.x) {
+    const atGate = b.z + (ridge.x - b.x) * b.vz / b.vx;
+    if (atGate > ridge.z && atGate < dropGuard[0]!.z - reach) {
+      const outer = ridge.z + ridge.width - reach;
+      if (b.z + flight * b.vz > outer) {
+        b.vz = (outer - b.z) / flight;
+        foresee(b);
+      }
+    }
+  }
+  for (const edge of guardSegments) {
+    const x = b.x - edge.x, z = b.z - edge.z;
+    const along = x * edge.dx + z * edge.dz;
+    const speed = b.vz * edge.dx - b.vx * edge.dz;
+    const distance = x * edge.dz - z * edge.dx;
+    if (flight > 0 && speed > 0 && distance > 0 && distance < speed * flight) {
+      const time = distance / speed;
+      const hit = along + time * (b.vx * edge.dx + b.vz * edge.dz);
+      // Account for the width of the board at the two round end caps.
+      const first = edge === guardSegments[0], last = edge === guardSegments.at(-1);
+      if (hit >= (first ? -reach : 0) && hit <= edge.length + (last ? reach : 0)) {
+        const scale = Math.max(0, distance - reach) / (speed * flight);
+        b.vx *= scale;
+        b.vz *= scale;
+        foresee(b);
+      }
+    }
+    if (b.y > guardHeight + .08 || along < -reach || along > edge.length + reach) continue;
+    const d = clamp(along, 0, edge.length);
+    const incoming = b.vz;
+    avoid(b, edge.x + d * edge.dx, edge.z + d * edge.dz, reach);
+    // On an oblique rebound, ease into High Line rather than crossing
+    // its mouth sideways. Steering or braking cancels the kickturn.
+    if (b.grounded && incoming > 0 && b.vz < 0 && b.vx < 0) {
+      const target = Math.atan2(ridge.x - 1.5 - b.x, ridge.z - b.z);
+      b.carve = Math.atan2(Math.sin(target - b.heading), Math.cos(target - b.heading));
+    }
+  }
 }
 export interface PalmTrunk {
   x: number;
@@ -297,6 +399,29 @@ function trunkContact(b: Rider, tree: PalmTrunk, y: number, radius: number, half
     z -= dz * along;
   }
   avoid(b, x, z, radius + trunkRadius(tree.width, t));
+}
+
+// Aim through the mouth only while rolling out of the park. No position snaps.
+function guideEntry(b: Rider, step: number) {
+  if (b.circuit || b.manual || b.buffer || b.chord) return false;
+  const dx = Math.sin(b.heading), dz = Math.cos(b.heading);
+  for (const line of lines) {
+    // A rebound approaches the flared High Line entrance almost sideways.
+    // Turn before reaching the grind bar on the opposite side of the lane.
+    const fromGuard = line === ridge && b.x < -20 && b.z > ridge.z && dz < 0;
+    if (dx * line.fx + dz * line.fz < (fromGuard ? .25 : .84)) continue;
+    const x = b.x - line.x, z = b.z - line.z;
+    const along = x * line.fx + z * line.fz;
+    if (along < -6 || along > 3) continue;
+    const lateral = z * line.fx - x * line.fz;
+    const offset = lateral < line.radius ? lateral : lateral - line.radius * 2;
+    if (Math.abs(offset) > line.width + 1.2) continue;
+    const look = Math.max(3.1, 3.6 - along);
+    const yaw = Math.atan2(line.fx, line.fz) + Math.atan2(offset, look);
+    b.heading = followAngle(b.heading, yaw, (fromGuard ? 3.9 : 2.2) * step);
+    return true;
+  }
+  return false;
 }
 
 // Let the camber carry a coasting board around the bend. Steering always takes priority.
@@ -510,8 +635,9 @@ function integrate(b: Rider, input: Inputs, palms: readonly PalmTrunk[], step: n
     b.carve -= turn;
   } else if (!b.grinding && (b.grounded || (Math.abs(b.hold) < 0.12 && !b.grab)))
     b.heading += b.turn * step * (b.manual ? 1.2 : b.grounded ? 2.2 : 1.18);
-  if (b.grounded && !approach && !steering && !b.carve && !b.grinding && !b.runIn && !down && b.speed > 1)
-    carveBend(b, step);
+  if (b.grounded && !approach && !steering && !b.carve && !b.grinding && !b.runIn && !down && b.speed > 1) {
+    if (input.brake || input.manual || !guideEntry(b, step)) carveBend(b, step);
+  }
   // Line up the trucks with the landing during descent. Momentum across
   // the gap stays ballistic and the player can still steer or spin.
   if (b.transfer && !b.grounded && !steering && b.vy < 0 && b.eta < 0.55) {
@@ -543,13 +669,33 @@ function integrate(b: Rider, input: Inputs, palms: readonly PalmTrunk[], step: n
           : input.push
             ? 8
             : Math.max(0, 5.4 - b.speed) * 1.65;
-    const acceleration = power - (gravity * slope) / incline - 0.22 * b.speed;
+    // Pump through the bottom. On the upper face kinetic energy becomes
+    // height, even with push held. Pivot on the rear truck at the stall.
+    const radius = Math.abs(b.x);
+    const onWall = radius > rampFoot && radius < copingX && wallExtent(b.x, b.z) > .32 &&
+      !riding && !b.runIn;
+    const climbing = onWall && dx * b.x > 0 && slope > 0;
+    const pump = climbing && rampHeight(b.x, b.z) >= launchHeight(b.x, b.z);
+    const drive = pump && power > 0 ? power * clamp(1 - b.y / 2.4, 0, 1) : power;
+    const acceleration = drive - (gravity * slope) / incline - 0.22 * b.speed;
     b.speed = clamp(b.speed + acceleration * step, 0, 13.5);
-    // Steer through the fall line as the rider stalls. Manual steering always wins.
-    if (!b.carve && !input.brake && !steering && b.speed < 0.5 && slope > 0.45) {
-      const cross = grade(b.x, b.z, dz, -dx);
-      b.carve = Math.atan2(-cross, -slope);
+    if (climbing) {
+      const remaining = rampHeight(copingX * Math.sign(b.x), b.z) - b.y;
+      b.speed = Math.min(b.speed, Math.sqrt(2 * gravity * Math.max(0, remaining - .95)));
     }
+    if (!b.carve && !input.brake && !steering && b.speed < 0.5 && (climbing || slope > 0.45)) {
+      // A wheel straddling the end fillet must not steer the next pass
+      // towards a gate. Turn square to the face along the full deck.
+      const [from, to] = copingRun(b.x);
+      if (onWall && b.z >= from - .01 && b.z <= to + .01) {
+        const inward = -Math.sign(b.x) * Math.PI / 2;
+        b.carve = Math.atan2(Math.sin(inward - b.heading), Math.cos(inward - b.heading));
+      } else {
+        const cross = grade(b.x, b.z, dz, -dx);
+        b.carve = Math.atan2(-cross, -slope);
+      }
+    }
+    if (onWall && b.carve) b.speed = 0;
     // The run-in helps with speed only. The curved lip redirects that
     // speed upwards and gravity takes over when the deck ends.
     const path = !input.brake && !down && !b.grinding && !b.runIn ? pathAt(b.x, b.z) : undefined;
@@ -571,10 +717,10 @@ function integrate(b: Rider, input: Inputs, palms: readonly PalmTrunk[], step: n
     b.vx = dx * speed;
     b.vz = dz * speed;
     b.vy = slope * speed;
-    // A flip key on the ground pops the board first.
+    // A standalone flick only gets a quick pop. Jump first for a full extension.
     if (!down && (b.buffer > 0 || b.chord)) {
       b.ollie = b.buffer > 0 ? b.pendingJump : undefined;
-      b.vy = popSpeed + clamp(b.vy, -1.8, 2.2);
+      b.vy = (b.buffer > 0 ? popSpeed : 5) + clamp(b.vy, -1.8, 2.2);
       b.grounded = b.grinding = false;
       b.jumped = true;
       b.buffer = 0;
@@ -635,6 +781,26 @@ function integrate(b: Rider, input: Inputs, palms: readonly PalmTrunk[], step: n
     b.downZ = landing.z;
     if (t === 1) b.runIn = undefined;
   }
+  // Follow the rounded lip back into the bowl on a hard glancing turn.
+  // Intentional jumps, transfers and the flat connections stay unobstructed.
+  if (rode && b.grounded && !b.grinding && !b.runIn && (Math.abs(b.x) > halfWidth || Math.abs(b.z) > halfDepth)) {
+    const hit = pathAt(b.x, b.z, .2);
+    if (hit && !('nodes' in hit.line) && bankAmount(hit.line, hit.s) > .1) {
+      const { line, s, offset } = hit;
+      const excess = Math.abs(offset) - (line.width - .25);
+      if (excess > 0) {
+        const inner = at(line, s, Math.sign(offset) * (line.width - .25));
+        const speed = b.speed;
+        deflect(b, (inner.x - b.x) / excess, (inner.z - b.z) / excess, excess);
+        // The round coping catches the wheels. Redirect the climb back
+        // down the transition instead of carrying launch velocity over it.
+        b.vy = 0;
+        b.y = inner.y;
+        b.speed = Math.max(b.speed, speed * .48);
+      }
+    }
+  }
+  protectDrop(b);
   // Resolve contact before choosing the ground or water at the new position.
   for (const tree of palms) {
     if (Math.abs(b.x - tree.x) > 1.1 + Math.abs(tree.leanX) || Math.abs(b.z - tree.z) > 1.1 + Math.abs(tree.leanZ))
@@ -741,6 +907,7 @@ function integrate(b: Rider, input: Inputs, palms: readonly PalmTrunk[], step: n
           if (b.dropIn) b.circuit = 1;
           b.dropIn = false;
           const trick = previous !== b.award ? b.award : undefined;
+          if (b.throughHoop) b.rings++;
           const bonus = transfer ? 750 : 500;
           const name = transfer ? 'Sea Transfer' : 'Sky Ring';
           b.score += bonus;
@@ -824,8 +991,8 @@ export function advance(b: Rider, input: Inputs, elapsed: number, palms: readonl
     if (b.splash > 0) {
       b.splash -= step;
       if (b.splash <= 0) {
-        const { remainder, score, award } = b;
-        Object.assign(b, spawn(), { remainder, score, award });
+        const { remainder, score, award, rings, landedFlips } = b;
+        Object.assign(b, spawn(), { remainder, score, award, rings, landedFlips });
         reset = true;
       }
     } else integrate(b, input, palms, step);

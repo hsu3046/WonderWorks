@@ -1,8 +1,39 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { inReach, pursue, separateCrowd, spacing } from './crowd.ts';
+import { inReach, limitPlayerStep, pursue, separateCrowd, spacing } from './crowd.ts';
 import { doors, keepInside, WINDOW_SIDE } from './ward.ts';
+
+test('a second of contact nudges a zombie only 8 cm at walking and sprint speeds', () => {
+  for (const fps of [10, 30, 60, 144]) for (const speed of [3.1, 5.2]) {
+    const player = { x: 0, z: 0 }, enemy = { x: 0, z: 0.82 };
+    for (let i = 0; i < fps; i++) {
+      const was = { ...player };
+      player.z += speed / fps;
+      limitPlayerStep(player, was, [enemy], 1 / fps);
+      pursue(enemy, player, 1, 0, 1 / fps);
+      separateCrowd([enemy], [player]);
+    }
+    assert.ok(Math.abs(enemy.z - 0.9) < 1e-6);
+    assert.ok(Math.abs(player.z - 0.08) < 1e-6);
+    assert.ok(inReach(enemy, player));
+  }
+});
+
+test('contact preserves the approach, sidestep and retreat without squeezing past a pinned enemy', () => {
+  const was = { x: 0, z: 0 }, enemy = { x: 0, z: 0.92 };
+  const next = { x: 0.1, z: 0.24 };
+  limitPlayerStep(next, was, [enemy], 0.05);
+  assert.ok(Math.abs(next.z - 0.104) < 1e-6);
+  assert.equal(next.x, 0.1);
+  enemy.z = 0.8;
+  for (const z of [-0.2, 0, 0.2]) {
+    const step = { x: 0.04, z };
+    limitPlayerStep(step, was, [enemy], 0.05);
+    assert.equal(step.x, 0.04);
+    assert.ok(Math.abs(step.z - Math.min(z, 0)) < 1e-8);
+  }
+});
 
 function check(bodies, players, tolerance) {
   for (const [i, a] of bodies.entries()) {

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 // A work keeps its own clock and event handlers. The gallery only forwards
 // gestures and mirrors the accessible state of a button that actually exists.
+import {standardMenu,placeTool} from './work-menu.js';
 import {photograph} from './photo.js';
 const work = document.body.dataset.wwWork;
 const tools = document.getElementById('ww-tools');
@@ -26,7 +27,7 @@ const players = {
   'gacha-yokocho':'#pause','plush-parlor':'#pause',parallax:'#pause',handcraft:'#play','good-dog':'#pause',
   skyline:'#orbit', 'marble-post':'#play', 'world-tree':'#pause', 'bukchon-alley':'#play',
   'quarks-to-cosmos':'#tour', origami:'#play', cassette:'#play',
-  harbor:'#pause', foliage:'#pause', ocean:'#pause', chroma:'#pause', crawler:'#pause',
+  harbor:'#pause', foliage:'#pause', chroma:'#pause', crawler:'#pause',
   'moonlit-river':'#pause', 'fog-mountain':'#pause',
   'golden-temple':'#controls button', cocoon:'#controls button', membrane:'#controls button',
 };
@@ -38,9 +39,10 @@ function action(name, click) {
     click();
     if(event.detail)button.blur();
   });
-  if (name==='play') tools.prepend(button);
-  // Reefbreak's camera becomes available after the first rendered frame.
-  else if (name==='camera' && work==='reefbreak') (tools.querySelector('#ww-fullscreen')||opener).before(button);
+  const frame=tools.querySelector('#ww-fullscreen[data-ww-icon^=frame-]');
+  if (standardMenu && name==='camera') placeTool(button);
+  else if (name==='play') tools.prepend(button);
+  else if (name==='camera' && frame) frame.before(button);
   else opener.before(button);
   return button;
 }

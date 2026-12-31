@@ -113,12 +113,12 @@ export function buildShotgun(mats: Finishes, right: T.Mesh) {
     muzzle: new T.Vector3(0, 0.028, -0.735),
     /** Move the fore-end and the left hand. Returns how far the port is turned up and how hard the last shell went in. */
     work({ age, filling, changing }: Pick<Shells, 'age' | 'filling' | 'changing'>, dt: number) {
-      const slid = age > 3 ? 0 : ease(age, BACK - 0.09, BACK + 0.03) * (1 - ease(age, FORTH - 0.11, FORTH + 0.01));
+      const slid = age > 3 ? 0 : ease(age, BACK - 0.06, BACK + 0.02) * (1 - ease(age, FORTH - 0.07, FORTH + 0.01));
       pump.position.z = 0.088 * slid;
       // Down to the pocket and up to the port again for every shell.
       const turn = changing ? (filling - REACH) / EACH : 0,
         part = changing && turn > 0 ? turn - Math.floor(turn) : 0,
-        load = changing ? Math.min(1, filling / 0.2) : Math.max(0, tilt - dt / 0.22);
+        load = changing ? Math.min(1, filling / REACH) : Math.max(0, tilt - dt / 0.12);
       tilt = load;
       const up = changing && filling > REACH ? ease(part, 0.1, 0.62) * (1 - ease(part, 0.76, 1)) : 0,
         click = changing && filling > REACH ? Math.exp(-Math.max(0, part * EACH - CLICK) * 16) * (part * EACH > CLICK ? 1 : 0) : 0;

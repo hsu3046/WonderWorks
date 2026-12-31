@@ -24,9 +24,9 @@ export const flips = {
   kickflip: { name: 'Kickflip', flip: full, shove: 0, time: 0.44, points: 100 },
   shove: { name: 'Pop Shove-it', flip: 0, shove: half, time: 0.4, points: 80 },
   heelflip: { name: 'Heelflip', flip: -full, shove: 0, time: 0.44, points: 100 },
-  tre: { name: '360 Flip', flip: full, shove: full, time: 0.56, points: 250 },
-  varial: { name: 'Varial Heelflip', flip: -full, shove: -half, time: 0.5, points: 180 },
-  hardflip: { name: 'Hardflip', flip: full, shove: -half, time: 0.5, points: 200 },
+  tre: { name: '360 Flip', flip: full, shove: full, time: 0.66, points: 250 },
+  varial: { name: 'Varial Heelflip', flip: -full, shove: -half, time: 0.62, points: 180 },
+  hardflip: { name: 'Hardflip', flip: full, shove: -half, time: 0.62, points: 200 },
 } satisfies Record<string, Flip>;
 export type FlipKind = keyof typeof flips;
 
@@ -57,7 +57,6 @@ const chords: readonly (FlipKind | undefined)[] = [
   'heelflip',
   'hardflip',
   'varial',
-  'tre',
 ];
 
 /** How long two keys may be apart and still make one trick. */
@@ -66,13 +65,12 @@ export const chordWindow = 0.07;
 const memory = 0.3;
 /** The tail has to leave the ground before the front foot can flick. */
 const popTime = 0.07;
-/** With less air than this a new flip waits for the next pop. */
-const tooLate = 0.2;
 const fastestSpin = 11.5;
-/** How much harder a skater can flick when the ground is near. */
-const hurry = 1.35;
+// A small speed adjustment is possible, but the feet need time to settle after the catch.
+const hurry = 1.04;
+const minimumCatch = 0.055, cleanCatch = 0.095;
 /** Seconds of air a flip needs from the press, with both keys down and the feet back on in time. */
-export const airFor = (kind: FlipKind) => flips[kind].time / hurry + chordWindow + 0.09;
+export const airFor = (kind: FlipKind) => flips[kind].time / hurry + chordWindow + cleanCatch;
 export const bailDuration = 1.6;
 /** How far up and down tip the board in the air, in radians, and how much of that the whole rider leans. */
 export const dip = 0.85,
@@ -90,6 +88,7 @@ export interface Hands {
 }
 
 export interface Award {
+  miss?: 'sequence' | 'height' | 'late' | 'balance';
   challenge?: boolean;
   id: number;
   name: string;
@@ -104,6 +103,9 @@ export const still = () => ({
   lead: 1,
   chord: 0,
   chordAge: 0,
+  crossedKeys: false,
+  flickAt: 0,
+  secured: cleanCatch,
 
   trick: '' as FlipKind | '',
   /** 0 at the flick, 1 at the catch. */
@@ -157,6 +159,8 @@ export const still = () => ({
   award: undefined as Award | undefined,
   pops: 0,
   catches: 0,
+  landedFlips: 0,
+  lastTricks: [] as readonly string[],
 });
 export type Tricks = ReturnType<typeof still>;
 
@@ -166,8 +170,14 @@ const eased = (p: number) => 0.7 * p + 0.3 * smooth(p);
 /** Take one flip key. Keys that arrive together are read as one trick. */
 export function press(b: Tricks, key: number) {
   if (b.bail > 0) return;
+  // Once the board is turning, another flick must wait until the feet catch it.
+  if (b.trick || b.reach > 0.2) {
+    b.crossedKeys = true;
+    return;
+  }
   if (!b.chord) b.chordAge = 0;
   b.chord |= key;
+  if (!chords[b.chord]) b.crossedKeys = true;
 }
 
 function award(b: Tricks, name: string, worth: number, mark: Award['mark'], links = true) {
@@ -187,8 +197,10 @@ function award(b: Tricks, name: string, worth: number, mark: Award['mark'], link
 export function settle(b: Tricks, grounded: boolean, step: number) {
   if (b.chord) {
     b.chordAge += step;
-    // A key pressed just above the ground is meant for the next pop.
-    if (b.chordAge > memory && !(b.eta < tooLate && !grounded)) b.chord = 0;
+    if (grounded && b.chordAge > memory) {
+      b.chord = 0;
+      b.crossedKeys = false;
+    }
   }
   b.wobble = Math.max(0, b.wobble - step * 1.5);
   b.bail = Math.max(0, b.bail - step);
@@ -216,9 +228,11 @@ export function leave(b: Tricks, popped: boolean) {
 }
 
 function flickAndCatch(b: Tricks, air: number, step: number) {
+  b.secured = Math.min(cleanCatch, b.secured + step);
   if (!b.trick) {
     const kind = chords[b.chord];
-    if (!kind || b.chordAge < chordWindow || air < popTime || b.eta < tooLate || b.reach > 0.2) return;
+    if (!kind || b.chordAge < chordWindow || air < popTime || b.reach > 0.2) return;
+    b.flickAt = air;
     b.trick = kind;
     b.phase = 0;
     b.shoveFrom = b.shove;
@@ -226,13 +240,14 @@ function flickAndCatch(b: Tricks, air: number, step: number) {
   }
   const { flip, shove, time, name, points } = flips[b.trick];
   // A skater feels how much air is left and flicks harder or softer for it.
-  const needed = (1 - b.phase) / Math.max(0.01, b.eta - 0.06);
+  const needed = (1 - b.phase) / Math.max(0.01, b.eta - 0.13);
   b.phase = Math.min(1, b.phase + (clamp(needed * time, 0.8, hurry) / time) * step);
   const share = eased(b.phase);
   b.flip = flip * share;
   b.shove = b.shoveFrom + shove * b.lead * share;
   if (b.phase < 1) return;
   b.trick = '';
+  b.secured = 0;
   b.phase = b.flip = 0;
   b.done = [...b.done, name];
   b.worth += points;
@@ -284,9 +299,11 @@ function chooseGrab(b: Tricks, input: Hands): GrabKind {
   if (Math.abs(input.steer) > 0.35) return Math.sign(input.steer) === b.lead ? 'mute' : 'melon';
   return input.push ? 'nose' : input.brake ? 'tail' : 'indy';
 }
+export const gripTime = 0.12;
 function hold(b: Tricks, input: Hands, air: number, step: number) {
-  // The hand lets go in time for the knees to take the landing.
-  const wants = !!input.grab && !b.trick && !b.chord && air > 0.1 && b.eta > 0.17;
+  // A committed grip needs a moment before the hand can release the board.
+  const gripping = b.reach === 1 && b.held < gripTime;
+  const wants = !!input.grab && !b.trick && !b.chord && air > 0.1 && (b.eta > 0.17 || gripping);
   if (wants && !b.grab) {
     b.grab = chooseGrab(b, input);
     b.held = 0;
@@ -297,7 +314,7 @@ function hold(b: Tricks, input: Hands, air: number, step: number) {
   dropGrab(b);
 }
 function dropGrab(b: Tricks) {
-  if (b.grab && b.held > 0.08) {
+  if (b.grab && b.held >= gripTime) {
     b.done = [...b.done, grabs[b.grab].name];
     b.worth += grabs[b.grab].points + 160 * b.held;
   }
@@ -312,26 +329,24 @@ export function fly(b: Tricks, input: Hands, air: number, step: number) {
   rotate(b, input.steer, !!b.grab, air, step);
 }
 
-/** Radians the board still has to turn before the feet can take it. */
-const short = (b: Tricks) =>
-  b.trick ? (1 - eased(b.phase)) * Math.max(Math.abs(flips[b.trick].flip), Math.abs(flips[b.trick].shove)) : 0;
+/** Rail contact cannot finish an incomplete flip for the player. */
+function missedTrick(b: Tricks): Award['miss'] {
+  if (b.crossedKeys) return 'sequence';
+  if (b.chord || b.reach > 0.25) return 'late';
+  if (b.trick || b.secured < minimumCatch) return b.flickAt < 0.3 ? 'height' : 'late';
+}
+export const ready = (b: Tricks) => !b.bail && !missedTrick(b);
 
-/** A rail can only take a board that is the right way up. */
-export const ready = (b: Tricks) => !b.bail && short(b) < 0.9;
-
+const flipNames = new Set<string>(Object.values(flips).map(flip => flip.name));
 /** Name and count what the flight held. */
 function finish(b: Tricks, popped: boolean, mark: Award['mark']) {
-  if (b.trick) {
-    b.done = [...b.done, flips[b.trick].name];
-    b.worth += flips[b.trick].points;
-    b.trick = '';
-    b.phase = b.flip = 0;
-    b.shove = nearest(b.shove);
-    b.catches++;
-  }
+  b.secured = cleanCatch;
   dropGrab(b);
   b.reach = 0;
   const turns = Math.round((b.aim - b.spinFrom) / half);
+  // A caught flip is banked only on a successful landing, including a rail entry.
+  b.lastTricks = b.done;
+  for (const name of b.done) if (flipNames.has(name)) b.landedFlips++;
   const parts = [...b.done];
   let worth = b.worth;
   if (turns) {
@@ -349,11 +364,11 @@ function finish(b: Tricks, popped: boolean, mark: Award['mark']) {
 /** The wheels are on the ground again. */
 export function land(b: Tricks, popped: boolean): Award['mark'] {
   const rest = nearest(b.spin),
-    off = Math.abs(b.spin - rest),
-    missing = short(b);
-  const mark = missing > 0.9 || off > 1.05 ? 'bail' : missing > 0.25 || off > 0.5 ? 'sketchy' : 'clean';
+    off = Math.abs(b.spin - rest);
+  const miss = missedTrick(b) ?? (off > 0.88 ? 'balance' : undefined);
+  const mark = miss ? 'bail' : b.secured < cleanCatch || off > 0.42 ? 'sketchy' : 'clean';
   b.aim = rest;
-  if (mark === 'bail') fall(b);
+  if (miss) fall(b, miss);
   else {
     finish(b, popped, mark);
     if (mark === 'sketchy') b.wobble = 1;
@@ -369,14 +384,16 @@ function square(b: Tricks) {
   b.shove -= full * Math.floor(nearest(b.shove) / full);
   b.lead = Math.cos(b.aim) > 0 ? 1 : -1;
 }
-export function fall(b: Tricks) {
+export function fall(b: Tricks, miss: Award['miss'] = 'balance') {
   b.trick = b.grab = b.grind = '';
+  b.crossedKeys = false;
+  b.secured = cleanCatch;
   b.manual = false;
   b.phase = b.flip = b.reach = b.chord = b.combo = b.grace = b.worth = 0;
   b.shove = nearest(b.shove);
   b.done = [];
   b.bail = bailDuration;
-  b.award = { id: (b.award?.id ?? 0) + 1, name: 'Bail', points: 0, combo: 0, mark: 'bail' };
+  b.award = { id: (b.award?.id ?? 0) + 1, name: 'Bail', points: 0, combo: 0, mark: 'bail', miss };
 }
 
 /** `across` is the angle between the line of travel and the rail. */

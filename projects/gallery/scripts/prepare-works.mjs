@@ -97,7 +97,7 @@ import {escapeHTML} from '../src/render.ts';
 import {renderGuide} from '../src/discovery.ts';
 const shared=path.join(root,'shared');
 await cp(path.join(shared,'music'),path.join(output,'shared/music'),{recursive:true});
-for(const file of ['music.js','control-labels.js','panel-labels.js','session-tools.js','session-tools.css','photo.js','loading.css','loading.js','scene-panel.js','scene-panel.css'])await cp(path.join(shared,file),path.join(output,'shared',file));
+for(const file of ['music.js','control-labels.js','panel-labels.js','work-menu.js','session-tools.js','session-tools.css','photo.js','loading.css','loading.js','scene-panel.js','scene-panel.css'])await cp(path.join(shared,file),path.join(output,'shared',file));
 // Bytes each heavy work reads before its scene appears. See scripts/check-loading.mjs.
 const loads=JSON.parse(await readFile(new URL('../src/loads.json',import.meta.url),'utf8'));
 // Put the same first paint in front of every work. The authored start and

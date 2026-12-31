@@ -44,7 +44,12 @@ export function listen(compose, {recorded = false} = {}) {
     tracks.push(made);
     return made;
   };
-  const score = compose({noise: layer, drone: layer, track, loop, takes, strike: hit('strike'), burst: hit('burst'), muffle() {}});
+  const playlist = urls => {
+    const speaker = track(urls);
+    speaker.play = () => { if (!speaker.changes.length) speaker.changes.push({urls}); };
+    return speaker;
+  };
+  const score = compose({noise: layer, drone: layer, track, playlist, loop, takes, strike: hit('strike'), burst: hit('burst'), muffle() {}});
   let before;
   return {layers, tracks, loops,
     /** Play one frame and return the hits it asked for. */

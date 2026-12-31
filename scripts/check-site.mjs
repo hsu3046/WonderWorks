@@ -86,7 +86,7 @@ const variants = projects.flatMap(p => p.variants);
 assert.doesNotMatch(html,/preview-hint|preview-label/);
 assert.ok(variants.every(v=>v.movie?.endsWith('.mp4')),'Every published variant has its own recording');
 assert.equal(new Set(variants.map(v=>v.movie)).size,variants.length);
-for(const asset of ['work-controls.js','work-controls.css','ranges.css'])await access(resolve(root,'experiments/shared',asset));
+for(const asset of ['work-controls.js','work-menu.js','work-controls.css','ranges.css'])await access(resolve(root,'experiments/shared',asset));
 
 for (const path of [
  '/media/og-wonderworks-v3.jpg', '/404.html', ...projects.map(p => p.image),
@@ -214,7 +214,7 @@ for (const p of projects) for (const v of p.variants) {
    assert.equal(page.split('id="'+id+'"').length,2,v.id+' single '+id);
  }
  assert.doesNotMatch(page,/id="ww-open" hidden/);
- if(['harbor','skyglider'].includes(v.id))
+ if(['harbor','skyglider','ocean','commerce-globe','tension'].includes(v.id))
    assert.doesNotMatch(guide, /id="ww-description"/, v.path);
  else assert.match(guide, /id="ww-description">[^<]{1,150}<\/p>/, v.path);
  const touch=touchHints[v.id];
@@ -349,11 +349,7 @@ for(const path of ['/', ...projects.flatMap(p=>p.variants.map(v=>v.path))]){
    assert.equal(signature.match(/<a /g)?.length,1,path);
    assert.match(signature,/<a id="ww-back"[^>]* aria-label="Back to Collection"><span id="ww-brand"[^>]*><\/span><\/a>/,path);
    const settings=document.split('id="ww-guide"')[1].split('</dialog>')[0];
-   assert.equal(settings.match(/class="ww-step"/g)?.length,2,path);
-   // Previous and Next follow the gallery and join its two ends.
-   const at=projects.findIndex(p=>p.variants.some(v=>v.path===path)),count=projects.length;
-   assert.deepEqual(Array.from(document.matchAll(/<a class="ww-step" rel="(prev|next)" href="([^"]+)"/g),m=>[m[1],m[2]]),
-     [['prev',projects[(at+count-1)%count].variants[0].path],['next',projects[(at+1)%count].variants[0].path]],path);
+   assert.doesNotMatch(settings,/id="ww-travel"|class="ww-step"|rel="(?:prev|next)"/,path);
  }
  if(path.includes('/jelly/')){
    assert.match(document,/<html lang="en"/);

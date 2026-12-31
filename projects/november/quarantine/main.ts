@@ -27,7 +27,7 @@ import { surface, wetFloor } from './ground';
 import { luck, MAGAZINE, rounds, type Moment } from './ammo.ts';
 import { annex } from './annex';
 import { healthMeter, roundsCounter, type Weapon } from './counter';
-import { AID, KIT, SEGMENTS, vitals } from './vitals';
+import { AID, vitals } from './vitals';
 import { supplies, type Find } from './supplies';
 import { crumb, finishes } from './room';
 import { smoothEdges, warm } from '../../shared/runtime/quality';
@@ -38,9 +38,9 @@ import { assault, plan } from './waves';
 import { ARMS, BOX, cone, impulse, pattern, READY, shells, shove, spill, TUBE } from './shells.ts';
 import { doors, keepInside, keepPlayer, placeOf, rooms, route, sill, spaces, visible } from './ward.ts';
 import { fittings, loadFittings } from './fittings';
-import { AROUND, barrier, blocks as furnished, freeSpot, overturn, stepAround } from './furniture.ts';
+import { barrier, blocks as furnished, freeSpot, overturn, stepAround } from './furniture.ts';
 import { windUpDistance } from './hound';
-import { inReach, pursue, separateCrowd, turns, type Position } from './crowd';
+import { inReach, limitPlayerStep, pursue, separateCrowd, turns, type Position } from './crowd';
 import { swingDoors } from './flaps';
 import { loadCast } from './cast';
 import { infectedCrowd, settledBodies, type Infected } from './infected';
@@ -302,8 +302,8 @@ run(async () => {
   const footprints: T.Vector3[] = [],
     obstacles: Position[] = [];
   function spaceEnemies(first: ReadonlySet<Position>) {
-    footprints.length = obstacles.length = 0;
-    for (const e of enemies.values()) footprints.push(e.model.position);
+    // The footprints used for turns still point at the moving models.
+    obstacles.length = 0;
     // The next row gives way to a falling head until it is below knee height.
     for (const e of falling) {
       const head = e.skull();
@@ -358,14 +358,36 @@ run(async () => {
     groans.clear();
   }
   let marker = 0;
-  function impact(id: number, down: boolean, head: boolean, from: Sight, power = 1) {
+  function impact(id: number, down: boolean, head: boolean, from: Sight, shotgunPower?: number) {
     const target = enemies.get(id)!,
       away = target.model.position.distanceTo(camera.position);
-    marker = head ? 0.32 : down ? 0.24 : 0.14;
-    cross.dataset.hit = head ? 'head' : down ? 'down' : 'hit';
+    // A headshot should not lose its marker to another pellet in the same blast.
+    if (head || marker <= 0 || cross.dataset.hit !== 'head') {
+      marker = head ? 0.32 : down ? 0.24 : 0.14;
+      cross.dataset.hit = head ? 'head' : down ? 'down' : 'hit';
+    }
     audio.hit('body', away, head);
     target.flinch();
-    dust.burst(head ? contact.copy(target.skull()) : target.impact(contact), down);
+    const level = Math.cos(from.pitch),
+      way = new T.Vector3(-Math.sin(from.angle) * level, Math.sin(from.pitch), -Math.cos(from.angle) * level),
+      at = new T.Vector3(from.x, from.height, from.z),
+      { x, z } = target.model.position;
+    at.addScaledVector(way, ((x - from.x) * way.x + (z - from.z) * way.z) / Math.max(1e-6, level ** 2));
+    if (head) {
+      const skull = target.skull();
+      contact.copy(skull);
+      // The nearest point on the shot line, inset from the front of the face.
+      const along = at.sub(contact).dot(way);
+      at.addScaledVector(way, -along).clampLength(0, skull.r * 0.65);
+      contact.add(at).addScaledVector(way, -skull.r * 0.54);
+      at.copy(contact);
+    } else if (target.dog) target.impact(contact);
+    else {
+      contact.set(at.x - x, 0, at.z - z).clampLength(0, 0.22);
+      contact.add(new T.Vector3(x, Math.max(0.12, at.y), z)).addScaledVector(way, -0.13);
+    }
+    if (!target.dog) target.wound(contact, head, shotgunPower);
+    dust.burst(contact, way, head, down, shotgunPower, reduced.matches);
     if (!down) return;
     enemies.delete(id);
     groans.get(id)?.hush();
@@ -373,14 +395,8 @@ run(async () => {
     if (target.dog) audio.silenceHound();
     else audio.cry(...heading(target.model.position.x - self.x, target.model.position.z - self.z), voices[target.kind]!);
     falling.add(target);
-    // The line of fire where it passes the middle of the body.
-    const level = Math.cos(from.pitch),
-      way = new T.Vector3(-Math.sin(from.angle) * level, Math.sin(from.pitch), -Math.cos(from.angle) * level),
-      at = new T.Vector3(from.x, from.height, from.z),
-      { x, z } = target.model.position;
-    at.addScaledVector(way, ((x - from.x) * way.x + (z - from.z) * way.z) / level ** 2);
     // One bullet in the head lets a body collapse. A load of shot throws it back all the same.
-    target.drop(at, way.multiplyScalar(power), head && power === 1);
+    target.drop(at, way.multiplyScalar(shotgunPower ?? (head ? 1 : 0.65)), head && shotgunPower === undefined);
     if (rng() < luck(gun.left + magazines.count('magazine') * MAGAZINE)) magazines.drop(x, z, self);
     else if (tube.owned && rng() < spill(tube.left + magazines.count('shells') * BOX)) magazines.drop(x, z, self, 'shells');
   }
@@ -591,20 +607,28 @@ run(async () => {
   if (document.body.dataset.wwWork) document.body.append(document.querySelector('#readout')!);
   const manual = legend(document.body);
   manual.hidden = true;
+  const settings = document.querySelector<HTMLDialogElement>('#ww-guide');
+  settings?.addEventListener('ww-menu-open', openMenu);
   /** The game and its sounds stop, and the pointer is free. */
   function pause() {
     if (!running || document.querySelector('dialog[open]')) return;
+    if (settings) document.getElementById('ww-open')!.click();
+    else openMenu();
+  }
+  function openMenu() {
+    if (!running) return menu.open(false);
     keys.release();
     aiming = queued = eager = false;
     stickId = -1;
     moveSide = moveForward = 0;
     hushAll();
     audio.pause(true);
-    menu.open(`${state()} · ${health.left}/${SEGMENTS} health`);
+    menu.open(true);
     mouse.free();
   }
   /** Close the window once the mouse is back in the game. */
   async function resume(then?: () => void) {
+    if (!menu.shown || menu.waiting) return;
     menu.wait(true);
     const ready = await mouse.take();
     menu.wait(false);
@@ -618,11 +642,6 @@ run(async () => {
   const menu = pauseWindow({
     resume: () => void resume(),
     restart: () => void resume(begin),
-    leave: () => {
-      const back = document.querySelector<HTMLAnchorElement>('#ww-back');
-      if (back) back.click();
-      else history.back();
-    },
     sound: {
       get on() {
         return audio.on;
@@ -654,12 +673,14 @@ run(async () => {
   halt.dataset.wwIcon = 'pause';
   halt.ariaLabel = halt.title = 'Pause';
   halt.hidden = true;
+  if (settings) halt.remove();
   window.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && !e.repeat) pause();
+    if (!settings && e.key === 'Escape' && !e.repeat) pause();
     if (e.repeat || e.metaKey || e.ctrlKey || e.altKey || document.querySelector('dialog[open]')) return;
     if (e.code === 'KeyR') reload();
     else if (e.code === 'Digit1') swap('pistol');
     else if (e.code === 'Digit2') swap('shotgun');
+    else if (e.code === 'Digit3' || e.code === 'Numpad3') useKit();
     else if (e.code === 'KeyQ') swap();
   });
   // One turn of a wheel, or one long stroke on a trackpad, is one change.
@@ -700,7 +721,21 @@ run(async () => {
   banner.hidden = true;
   document.body.append(banner);
   const counted = roundsCounter(document.body, reload, () => swap());
-  const showHealth = healthMeter(document.body);
+  const showHealth = healthMeter(document.body, useKit);
+  const lang = document.querySelector<HTMLElement>('#ww-signature')?.lang ?? document.documentElement.lang;
+  const message = (en: string, ko: string, ja: string) => lang === 'ko' ? ko : lang === 'ja' ? ja : en;
+  function recovered(amount: number) {
+    counted.say(message(`+${amount} health`, `체력 +${amount}`, `体力 +${amount}`), clock);
+  }
+  function useKit() {
+    if (!running || document.querySelector('dialog[open]')) return;
+    const before = health.left;
+    if (health.useKit()) {
+      audio.handle('pocket');
+      recovered(health.left - before);
+    } else if (!health.kits) counted.say(message('No medkits', '보유한 구급약이 없습니다', '救急キットがありません'), clock);
+    else counted.say(message('Health is full', '체력이 가득 찼습니다', '体力は満タンです'), clock);
+  }
   let touchX = 0,
     touchY = 0,
     lookTravel = 0,
@@ -760,7 +795,7 @@ run(async () => {
     opening = '',
     /** Seconds without a single round anywhere. */
     without = 0;
-  const state = () => `Wave ${wave} · ${rules.title} · ${score} pts`;
+  const state = () => `Wave ${wave} · ${score} pts`;
   /** A click or a tap that comes a moment too early still counts. */
   function pull() {
     if (!running) return;
@@ -845,24 +880,26 @@ run(async () => {
     if (eager && !tube.changing) shoot();
     const before = gun.spare;
     const shot = tube.spare;
+    const beforeHealth = health.left;
     const taking: Record<Find, () => boolean> = {
       magazine: gun.take,
       shells: tube.take,
       shotgun: tube.find,
-      kit: () => {
-        if (health.heal()) return true;
-        counted.say('Health is full. The kit stays here', clock, 0.4);
-        return false;
-      },
+      kit: health.takeKit,
     };
     for (const kind of magazines.collect(self, (one) => taking[one]())) {
       audio.handle('pocket');
       if (kind === 'shotgun') {
         swap('shotgun');
-        counted.say(matchMedia('(pointer: coarse)').matches ? 'Shotgun · Tap its name to change weapons' : 'Shotgun · 1 and 2 change weapons', clock, 4);
+        counted.say(matchMedia('(pointer: coarse)').matches ? 'Shotgun · Tap its name to change weapons' : 'Shotgun · [1] and [2] change weapons', clock, 4);
       }
       // A pickup near the carry limit can add less than there is in it.
-      else if (kind === 'kit') counted.say(`+${KIT} health`, clock);
+      else if (kind === 'kit') {
+        if (health.left > beforeHealth) recovered(health.left - beforeHealth);
+        else counted.say(matchMedia('(pointer: coarse)').matches
+          ? message('Medkit saved · Tap + to use', '구급약 보관 · + 눌러 사용', '救急キットを保管 · ＋で使用')
+          : message('Medkit saved · [3] to use', '구급약 보관 · [3]번 키로 사용', '救急キットを保管 · [3]で使用'), clock, 2.5);
+      }
       else counted.say(kind === 'shells' ? `+${tube.spare - shot} shells` : `+${gun.spare - before} to reserve`, clock);
     }
     without = gun.left || tube.left || magazines.count('magazine') ? 0 : without + step;
@@ -882,8 +919,8 @@ run(async () => {
   });
   instructions(
     matchMedia('(pointer: coarse)').matches
-      ? 'Left drag to walk · Right drag to look · Tap to fire · Tap ammo to reload'
-      : 'WASD to walk · Mouse or arrow keys to look · Click or Space to fire · Right button to aim · R to reload · 1 and 2 to switch weapon · Shift for fast walk on or off · Esc to pause',
+      ? 'Left drag to walk · Right drag to look · Tap to fire · Tap ammo to reload · Tap + to use a medkit'
+      : 'WASD to walk · Mouse or arrow keys to look · Click or Space to fire · Right button to aim · R to reload · 1 and 2 to switch weapon · 3 to use a medkit · Shift for fast walk on or off · Esc to pause',
   );
   const composer = new EffectComposer(renderer);
   smoothEdges(composer);
@@ -1056,8 +1093,11 @@ run(async () => {
       const was = { x: oldX, z: oldZ };
       self.x += (s * Math.cos(self.angle) - f * Math.sin(self.angle)) * step;
       self.z += (-s * Math.sin(self.angle) - f * Math.cos(self.angle)) * step;
-      keepPlayer(self, was);
-      if (stepAround(self, AROUND.player)) keepPlayer(self, was);
+      if (step) {
+        footprints.length = 0;
+        for (const e of enemies.values()) footprints.push(e.model.position);
+        limitPlayerStep(self, was, footprints, step);
+      }
       // Only the closing shot follows elapsed screen time, so the landing stays with its sound.
       advance(hurt.fall ? elapsed : dt);
       // Holding a movement key against a wall should not produce footsteps.
@@ -1106,8 +1146,14 @@ run(async () => {
         .copy(camera.position)
         .add(camera.getWorldDirection(forwardVector).multiplyScalar(8));
       torch.intensity = 5 + flash * 12;
-      if (running && !enemies.size && !rules.pending) {
-        if (step && !wait) announce(wave + 1);
+      // The last fall can last longer than the intermission. Let it settle
+      // before removing the bodies, including their contacts with other falls.
+      if (step && !enemies.size && !rules.pending && !falling.size) {
+        if (!wait) {
+          bodies.clear();
+          dust.clearStains();
+          announce(wave + 1);
+        }
         wait += step;
         if (wait > 2) {
           wait = 0;
@@ -1133,7 +1179,7 @@ run(async () => {
       if (cross.hidden !== !running) cross.hidden = halt.hidden = !running;
       if (manual.hidden !== !!wave) manual.hidden = !!wave;
       counted.show(armed(), weapon, weapon === 'shotgun' ? TUBE : MAGAZINE, tube.owned, (weapon === 'shotgun' ? gun : tube).left, running, clock);
-      showHealth(health.left, running);
+      showHealth(health.left, health.kits, running);
       setReadout(running ? state() : '');
     },
     undefined,

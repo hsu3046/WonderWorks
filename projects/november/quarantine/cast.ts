@@ -31,8 +31,8 @@ export interface Person {
 }
 
 export const boneCount = 18;
-/** Three texels per joint, one for the clothes and one for the eyes. */
-export const rowTexels = boneCount * 3 + 2;
+/** Three texels per joint, one each for clothing, eyes and the impact in bind space. */
+export const rowTexels = boneCount * 3 + 3;
 
 /** Real heights for the positions, small numbers for the rest. The figures share these buffers for good. */
 function unpack(source: T.BufferGeometry, { scale, bones }: Rig) {
@@ -114,6 +114,7 @@ export function dress(
         varying vec3 restPoint, soil;
         flat varying vec4 dye;
         flat varying vec2 gaze;
+        varying float injury;
         vec4 boneRow(int column) { return texelFetch(boneRows, ivec2(column, int(slot + .5)), 0); }
         mat3x4 joint(float index) {
           int column = int(index + .5) * 3;
@@ -139,10 +140,27 @@ export function dress(
         float flecks = blotch(place) * .65 + blotch(place * 3.1) * .35;
         soil = vec3(kind == ${HOUND} ? flecks : flecks * wear.a, cloth);
         restPoint = position;
+        vec4 wound = boneRow(${boneCount * 3 + 2});
+        vec3 torn = position;
+        injury = 0.;
+        if (wound.w != 0.) {
+          vec3 delta = position - wound.xyz;
+          float reach = length(delta) / abs(wound.w);
+          if (reach < 1.5) {
+            float chip = blotch(position * 82. + look.z);
+            float edge = reach + .36 * (chip - .5);
+            injury = 1. - smoothstep(.64, 1.27, edge);
+            // Pull the broken surface inward with a jagged rim. Keep the mesh closed.
+            if (wound.w < 0.) {
+              float crush = 1. - smoothstep(.48, 1.1, edge);
+              torn -= crush * (delta * .55 + vec3(0., .045, .052) * (.68 + chip * .65));
+            }
+          }
+        }
         gaze = look.xy;
         vec3 objectNormal = vec4(normal, 0.) * posed;`,
       )
-      .replace('#include <begin_vertex>', 'vec3 transformed = vec4(position, 1.) * posed;');
+      .replace('#include <begin_vertex>', 'vec3 transformed = vec4(torn, 1.) * posed;');
     shader.fragmentShader = shader.fragmentShader
       .replace(
         '#include <common>',
@@ -152,6 +170,7 @@ export function dress(
         varying vec3 restPoint, soil;
         flat varying vec4 dye;
         flat varying vec2 gaze;
+        varying float injury;
         // All trim is measured on the unposed body. Ease the edges over a pixel at a distance.
         float strip(float d, float halfWidth, float aa) {
           return 1. - smoothstep(halfWidth - aa, halfWidth + aa, abs(d));
@@ -234,10 +253,20 @@ export function dress(
           float throat = max(bib, abs(p.z - .419) / .132);
           float edge = min(jaw, throat) + 2.22 * (.52 - soil.x);
           blood = (1. - smoothstep(.55, 1.07, edge)) * (1. - smoothstep(.27, .61, lightness));
-          vec3 stain = vec3(.107 + .38 * lightness, .003, .004) * (.59 + .76 * soil.x);
+          vec3 stain = mix(vec3(.046, .008, .009), vec3(.17, .039, .016), soil.x) * (.72 + lightness);
           clothColor = mix(clothColor, stain, .79 * blood);
         }
         diffuseColor.rgb = clothColor * mix(vec3(1.), vec3(.42, .34, .26), dirt * (.3 + .6 * soil.y));
+        if (injury > 0.) {
+          // Bind-space mottling keeps the uneven, dried edge attached to the skin.
+          vec3 grain = sin(restPoint * vec3(147., 206., 189.) + soil.x * 9.);
+          float patchiness = dot(grain, vec3(.15, .12, .11)) + .34 * (soil.x - .5);
+          float crust = smoothstep(.06, .72, injury + patchiness * .53);
+          float rim = smoothstep(.08, .97, 1. - injury + patchiness);
+          vec3 stain = mix(vec3(.037, .005, .007), vec3(.185, .042, .016), rim);
+          diffuseColor.rgb = mix(diffuseColor.rgb, stain, crust);
+          blood = max(blood, crust);
+        }
         float wetEye = 0.;
         ${
           close
@@ -245,7 +274,7 @@ export function dress(
           vec2 centre = restPoint.x < (eyes.x + eyes.z) * .5 ? eyes.xy : eyes.zw;
           float inside = 1. - smoothstep(.75, 1., length((restPoint.xy - centre) / vec2(.0165, .0105)));
           // Lids and lashes are dark; only the pale ball carries the clouded iris.
-          wetEye = inside * smoothstep(.045, .13, dot(diffuseColor.rgb, vec3(.3, .59, .11)));
+          wetEye = inside * (1. - injury) * smoothstep(.045, .13, dot(diffuseColor.rgb, vec3(.3, .59, .11)));
           float r = length(restPoint.xy - centre - gaze);
           float iris = 1. - smoothstep(.0052, .0064, r), rim = iris * smoothstep(.0034, .0058, r);
           diffuseColor.rgb *= mix(vec3(1.), vec3(.66, .74, .76) * (1. - .34 * rim), wetEye * iris);
@@ -259,7 +288,7 @@ export function dress(
         `// Hair and the open mouth must not shine like skin.
         float pale = smoothstep(.015, .07, dot(diffuseColor.rgb, vec3(.3, .59, .11)));
         float roughnessFactor = mix(mix(mix(.92, .56, pale), .9, soil.y), .16, wetEye);
-        roughnessFactor = mix(roughnessFactor, .48, blood);`,
+        roughnessFactor = mix(roughnessFactor, .97, blood);`,
       )
       .replace(
         '#include <lights_fragment_end>',
