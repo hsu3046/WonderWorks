@@ -6,7 +6,7 @@ import {clamp, mix, ramp, smooth} from './signal.ts';
 export type Side = 0 | 1;
 export const out = (side: Side): number => side === 0 ? 1 : -1;
 
-/** A planted foot that turns on its ball: from second to second, by this angle. */
+/** A planted foot that turns on its ball while its heel comes up: from second to second, by this angle. */
 export interface Spin {from: number; to: number; by: number}
 export interface Plant {
   /** Seconds of the first touch and of the last. */
@@ -16,6 +16,8 @@ export interface Plant {
   /** Length of the step that brought the foot here, against a usual step. 0 for the opening stance. */
   reach: number;
   spin?: Spin;
+  /** Metres by which the foot goes round the other one on its way here. Only the steps of the turn have it. */
+  round?: number;
 }
 /** The weight passes over: `right` is the share of the right foot when that is done. Without it, the way she stands in her pose. */
 export interface Shift {from: number; to: number; right?: number}
@@ -58,8 +60,8 @@ export interface Plan {
   plants: [Plant[], Plant[]]; flat: [Plant[], Plant[]]; bend?: Bend;
   landings: {t: number; side: Side}[]; shifts: Shift[];
   stretches: Stretch[];
-  /** The turn at the end of the runway: when the free foot sets out and lands, and in which seconds she turns by which angle. Without it she only walks one way. */
-  turn?: {leaves: number; step: number} & Spin;
+  /** The turn at the end of the runway: when the free foot sets out and lands, in which seconds she turns by which angle, and where her hips face in between. `rest` is her last landing there, and at `off` she goes on. Without it she only walks one way. */
+  turn?: {leaves: number; step: number; faces: [number, number][]; rest: number; off: number} & Spin;
 }
 
 export interface PlanOptions {
@@ -83,13 +85,20 @@ export interface PlanOptions {
   /** Where she sets out, in metres along her way. */
   start?: number;
   corner?: Corner;
-  /** The way back: the free foot steps ahead, both feet turn on their balls, and she walks to where she came from. */
-  back?: {
-    step: number; ahead: number;
-    /** Seconds in which the foot in front and the one behind it turn. */
-    front: readonly [number, number]; behind: readonly [number, number];
-    landings: readonly number[];
-  };
+  /** The way back: she walks round in a few short steps, stands for a moment, and walks to where she came from. */
+  back?: {steps: readonly Round[]; landings: readonly number[]};
+}
+
+/** One step of the turn at the end of the runway. The free foot goes first. */
+export interface Round {
+  /** Seconds of its landing. */
+  at: number;
+  /** Where it lands, in metres from the foot she stood on before the turn: ahead as she stood there, and out to the side that she turns away from. */
+  ahead: number; aside: number;
+  /** By how much it points into the turn, and by how much it turned on its ball already before it left the floor. Radians. */
+  faces: number; spin: number;
+  /** Metres by which it goes round the other foot on its way. */
+  round: number;
 }
 
 const other = (side: Side): Side => side === 0 ? 1 : 0;
@@ -101,14 +110,14 @@ export function stand({x, z, yaw, spin}: Plant, t: number, ball: number): {x: nu
 }
 
 export function makePlan({landings, duration, again = 0, length, overlap, line, turnout, first, finish, stand: moves = [], start = 0, corner, back}: PlanOptions, ball: number): Plan {
-  const wide = .052, usual = landings.length > 1 ? landings[1]! - landings[0]! : .95, into = .42;
+  const wide = .052, usual = landings.length > 1 ? landings[1]! - landings[0]! : .95;
   const plants = ([0, 1] as const).map(side => [{from: -Infinity, to: Infinity, x: out(side) * wide, z: start, yaw: out(side) * turnout * 1.5, reach: 0}]) as [Plant[], Plant[]];
   const bend = corner && new Bend(corner), plan: Plan = {duration, again, plants, flat: plants, bend, landings: [], shifts: [], stretches: []}, {shifts} = plan;
   /** `way` is 1 on the way out and −1 on the way back, where a step to her left is one to −x. `facing` is the angle she has turned by. */
   let way = 1, facing = 0, side = first, z = start;
   const now = (of: Side): Plant => plants[of].at(-1)!;
   /** The feet as they land in the room. Those of the way back come after the turn. */
-  const inRoom = (): Plan => { if (bend) plan.plants = plants.map(list => list.map(p => ({...p, ...bend.place(p.z, p.x, p.yaw, p.from > (back?.step ?? Infinity))}))) as [Plant[], Plant[]]; return plan; };
+  const inRoom = (): Plan => { if (bend) plan.plants = plants.map(list => list.map(p => ({...p, ...bend.place(p.z, p.x, p.yaw, p.from > (back?.steps[0]!.at ?? Infinity))}))) as [Plant[], Plant[]]; return plan; };
   /** Put the next foot down, `ahead` of the last one and `aside` to her left of the middle of the runway. Round a corner the steps are shorter. */
   function put(t: number, leaves: number, ahead: number, aside: number, yaw: number): Plant {
     const left = now(side), next: Plant = {from: t, to: Infinity, x: way * aside, z: z + way * ahead * (1 - .16 * (bend?.tight(z + way * ahead) ?? 0)), yaw: facing + yaw, reach: 0};
@@ -135,17 +144,24 @@ export function makePlan({landings, duration, again = 0, length, overlap, line, 
   const landed = landings.at(-1)!; shifts.push(...moves.map(({from, to, right}) => ({from: landed + from, to: landed + to, right})));
   if (!back) return inRoom();
 
-  // The foot that landed last takes the weight. The other one steps past it and lands pointing into the turn, which goes towards the foot behind.
-  const {step, ahead, front, behind} = back, goes = side, stays = other(side), round = out(stays), leaves = step - usual * .9, off = back.landings[0]! - usual + overlap;
-  shifts.push({from: leaves - .4, to: leaves, right: stays}, {from: step, to: step + .3, right: goes ? .55 : .45}, {from: mix(behind[0], behind[1], .45), to: Math.min(off, behind[1] + .1), right: stays});
-  const keep = now(stays); side = goes; z = keep.z;
-  // Across the other foot, so that it is on its own side again when she has turned and can pass. The more the other one points outwards, the further its heel comes round.
-  const placed = put(step, leaves, ahead, keep.x - out(goes) * (.035 + ball * Math.sin(Math.abs(keep.yaw))), round * into);
-  facing = round * Math.PI; way = -1;
-  placed.spin = {from: front[0], to: front[1], by: facing + out(goes) * turnout - placed.yaw}; keep.spin = {from: behind[0], to: behind[1], by: facing + out(stays) * turnout - keep.yaw};
-  plan.turn = {leaves, step, from: Math.min(front[0], behind[0]) - .06, to: behind[1] + .1, by: facing};
-  // What was behind her is in front of her now, and the other foot goes first.
-  const turned = stand(keep, Infinity, ball); side = goes; z = turned.z;
-  walk(back.landings, -turned.x - out(stays) * line, false);
+  // The foot that landed last takes the weight, and she turns towards it. The other one steps past it and out, and then she walks round, foot by foot.
+  const {steps} = back, stays = other(side), keep = now(stays), round = out(stays), both = .15, step = steps[0]!.at, leaves = step - usual * .9;
+  shifts.push({from: leaves - .4, to: leaves, right: stays}); facing = round * Math.PI;
+  const faces: [number, number][] = [[leaves - .1, 0]];
+  steps.forEach((s, i) => {
+    const left = now(side), stood = now(other(side)); left.to = i ? steps[i - 1]!.at + both : leaves;
+    // The foot that she leaves turns on its ball while its heel comes up, so that her knee need not twist.
+    if (s.spin) left.spin = {from: left.to - .24, to: left.to, by: round * s.spin};
+    const next: Plant = {from: s.at, to: Infinity, x: keep.x - round * s.aside, z: keep.z + s.ahead, yaw: round * s.faces, reach: 0, round: s.round};
+    next.reach = Math.hypot(next.x - left.x, next.z - left.z) / (2 * length);
+    // At every landing her hips face the middle between her two feet.
+    faces.push([s.at, Math.min(Math.PI, Math.abs(stood.yaw + next.yaw) / 2) * round]);
+    shifts.push({from: s.at, to: s.at + both, right: side}); plants[side].push(next); plan.landings.push({t: s.at, side}); side = other(side);
+  });
+  const rest = steps.at(-1)!.at, end = rest + usual * .8; faces.push([end, facing]);
+  plan.turn = {leaves, step, from: faces[0]![0], to: end, by: facing, faces, rest, off: back.landings[0]! - usual + overlap};
+  // The foot that landed last carries her now, and the other one goes first.
+  const turned = now(other(side)); way = -1; z = turned.z;
+  walk(back.landings, -turned.x - out(other(side)) * line, false);
   return inRoom();
 }

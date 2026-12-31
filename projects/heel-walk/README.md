@@ -30,7 +30,7 @@ From the front her legs are straight and close together. They hang a little near
 air passes right beside the ankle that stands (`around`).
 
 The first round takes 74 beats, 35 seconds. She comes along the passage backstage, turns the corner, goes through the gate and to the end of the
-runway, strikes three poses, turns round, looks back over her shoulder and goes back in. Every later round begins just inside the gate, on beat 10
+runway, strikes three poses, walks round, looks back over her shoulder and goes back in. Every later round begins just inside the gate, on beat 10
 (`again`), so from one outfit to the next it takes sixteen bars, 30 seconds. The lights go down for two beats while she still walks,
 so nobody sees her jump back. The beats of all that are in `show` in `src/gait.ts`, the lights
 in `glow` in `src/show.ts`.
@@ -39,12 +39,15 @@ The corners are bent into the walk last (`Bend` in `src/plan.ts`). Her weight is
 the whole way is laid round the corner, she with it. There she takes shorter steps, sets her feet a little further apart, leads
 with the head and leans in, and the foot in the air follows the bend instead of cutting through the other leg.
 
-For the turn the free foot steps ahead and lands on its ball, and both feet turn on their balls (`spin` in `src/plan.ts`). She goes round
-by way of the guests; on the other side there is only a wall. The walk is solved as she sees it, with herself in the middle and her way ahead, and then turned with her. So the way back is the same walk.
+For the turn she takes four short steps, one on each beat (`turning` in `src/gait.ts`): ahead and out to the side, round, past the other foot, and
+home beside it. At every landing her hips face the middle between her two feet, so they come round at an even pace instead of in one whirl. A foot that
+is left behind turns a little on its ball while its heel comes up (`spin` in `src/plan.ts`), so that no knee twists. The arms hang back and swing on when
+she is round (`trail`). Turned on the spot on the balls of both feet, the same half circle looked like a dance. She goes round by way of the guests, and
+her eyes stay with them while the rest of her goes on; on the other side there is only a wall. The walk is solved as she sees it, with herself in the middle and her way ahead, and then turned with her. So the way back is the same walk.
 
 At the end of the runway she poses, about a bar each time. First the hip that carries her goes out and up, the free knee falls in, and
 one beat after the last step her hand lies on that hip. Then the weight goes to the leg in front while the other hand lies on
-the other hip, and at last both hands lie on the hips. No hand goes higher than the belt. When she has turned round she looks back over her shoulder. The list
+the other hip, and at last both hands lie on the hips. No hand goes higher than the belt. When she has walked round she is still looking at the guests, over her shoulder now. The list
 is `poses` in `src/gait.ts`: beats, weight, hips, chest, knees, head, and for each hand a place on the coat (`Reach`). The arm is
 solved from the shoulder to that place, so the hand stays there while she breathes. The hips set out first, the elbow leads the
 hand, and the head comes last. An elbow open to about a right angle looks at ease; folded up tight it looks like a shrug.
