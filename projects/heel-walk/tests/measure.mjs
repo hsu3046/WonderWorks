@@ -105,6 +105,23 @@ export function measureAbove(walk) {
   const facing = (name, t) => new Euler().setFromQuaternion(joint(walk, name, t).q, 'YXZ');
   m.headTip = deg * range(t => facing('head', t).z); m.headNod = deg * range(t => facing('head', t).x); m.hipTip = deg * range(t => facing('pelvis', t).z);
   m.lean = deg * times.reduce((sum, t) => sum + facing('chest', t).x, 0) / times.length;
+  // Balance: how far the head and the hips go from side to side in millimetres, and how far the neck is ahead of the hips.
+  const place = (name, t) => joint(walk, name, t).p;
+  m.headAside = 1000 * range(t => place('head', t).x); m.hipAside = 1000 * range(t => place('pelvis', t).x);
+  m.neckAhead = 1000 * times.reduce((sum, t) => sum + place('neck', t).z - place('pelvis', t).z, 0) / times.length;
+  // Where the hips are between the two ankles as a foot lands. 0 is over the foot behind, 1 over the one in front.
+  const landings = walk.plan.landings.slice(2, -2), tag = side => side ? 'R' : 'L';
+  m.between = landings.reduce((sum, {t, side}) => { const front = place('foot' + tag(side), t).z, behind = place('foot' + tag(1 - side), t).z; return sum + (place('pelvis', t).z - behind) / (front - behind); }, 0) / landings.length;
+  // The knee behind bends from the moment the other foot lands, and never straightens again before its own foot has left.
+  const bend = (s, t) => deg * place('shin' + s, t).sub(place('thigh' + s, t)).angleTo(place('foot' + s, t).sub(place('shin' + s, t)));
+  m.stiff = Math.max(...landings.map(({t, side}) => { let top = 0, back = 0; for (let k = 0; k <= 24; k++) { const now = bend(tag(1 - side), t + k * walk.style.plan.overlap / 24); top = Math.max(top, now); back = Math.max(back, top - now); } return back; }));
+  // The beat: soon after a landing the hips go a touch too far, then they hold. 1 is a plain wave without a beat.
+  const tip = t => Math.abs(deg * Math.asin(new Vector3(1, 0, 0).applyQuaternion(joint(walk, 'pelvis', t).q).y));
+  m.beat = Math.min(...landings.slice(0, -1).map(({t}, i) => {
+    const long = landings[i + 1].t - t, some = (from, to) => Array.from({length: 13}, (_, k) => tip(t + (from + (to - from) * k / 12) * long));
+    return Math.max(...some(.2, .5)) / (some(.6, .8).reduce((a, b) => a + b) / 13);
+  }));
+  m.offBend = Math.min(...landings.map(({t, side}) => bend(tag(1 - side), t + walk.style.plan.overlap)));
   m.fingers = range(t => readExtra(walk, 'curlL', t));
   for (const name of ['handL', 'handR']) for (const t of times) {
     const [a, b, c] = [t - dt, t, t + dt].map(t => joint(walk, name, t).p); m.hand = Math.max(m.hand, a.add(c).addScaledVector(b, -2).length() / dt ** 2);

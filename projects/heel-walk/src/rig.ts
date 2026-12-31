@@ -11,8 +11,8 @@ const sides = ['L', 'R'] as const;
  * sideways to its neighbours. The little finger bends most. `late` is by how many seconds it trails the hand.
  */
 const digits = [
-  {name: 'thumb', bend: 9, tip: 16, side: 20, late: 0}, {name: 'index', bend: 15, tip: 23, side: 6, late: .012}, {name: 'middle', bend: 21, tip: 28, side: 1.5, late: .03},
-  {name: 'ring', bend: 26, tip: 32, side: .5, late: .046}, {name: 'little', bend: 30, tip: 35, side: -3.5, late: .062},
+  {name: 'thumb', bend: 12, tip: 18, side: 27, late: 0}, {name: 'index', bend: 15, tip: 19, side: 5, late: .012}, {name: 'middle', bend: 18, tip: 22, side: 1.5, late: .03},
+  {name: 'ring', bend: 21, tip: 25, side: 0, late: .046}, {name: 'little', bend: 24, tip: 28, side: -4.5, late: .062},
 ] as const;
 const BONES = ['hips', 'spine', 'chest', 'neck', 'head', ...sides.flatMap(s =>
   ['shoulder', 'upperArm', 'lowerArm', 'hand', ...digits.flatMap(({name}) => [name, `${name}Tip`]), 'thigh', 'shin', 'foot', 'toe'].map(n => n + s).concat(`lowerArm${s}Half`, `shin${s}Half`))] as const;
@@ -43,6 +43,9 @@ const pivots = BONES.map(name => {
   // The collar bone turns about the shoulder joint, and nothing of the model is left below the hem.
   return rest(base.replace('shoulder', 'upperArm').replace(/foot|toe/, 'shin'));
 });
+/** The hands of the model came out a little large for her arms. Everything beyond the wrist is drawn at this share of its size. */
+const HAND = .8;
+const size = BONES.map(name => name.startsWith('hand') || digits.some(d => name.startsWith(d.name)) ? HAND : 1);
 const degrees = (axis: Vector3, angle: number): Quaternion => new Quaternion().setFromAxisAngle(axis, angle * Math.PI / 180);
 const lean = new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), -9 * Math.PI / 180);
 
@@ -77,9 +80,9 @@ export class Rig {
       this.joint(walk, `hand${s}`, t); const hand = this.put(`hand${s}`, p, q.multiply(set.hand));
       digits.forEach(({name, bend, tip, side: aside, late}, i) => {
         const d = set.digits[i]!, curl = readExtra(walk, `curl${s}`, Math.max(0, t - late));
-        const knuckle = d.knuckle.clone().applyQuaternion(hand).add(p);
+        const knuckle = d.knuckle.clone().multiplyScalar(HAND).applyQuaternion(hand).add(p);
         const first = this.put(name + s, knuckle, hand.clone().multiply(degrees(d.side, aside * (.6 + .4 * curl))).multiply(degrees(d.bend, bend * curl)));
-        this.put(`${name}Tip${s}`, d.middle.clone().applyQuaternion(first).add(knuckle), first.clone().multiply(degrees(d.tip, tip * curl)));
+        this.put(`${name}Tip${s}`, d.middle.clone().multiplyScalar(HAND).applyQuaternion(first).add(knuckle), first.clone().multiply(degrees(d.tip, tip * curl)));
       });
       this.joint(walk, `thigh${s}`, t); const thigh = this.put(`thigh${s}`, p, q.multiply(set.thigh));
       this.joint(walk, `shin${s}`, t); const shin = this.put(`shin${s}`, p, q.multiply(set.shin));
@@ -91,6 +94,7 @@ export class Rig {
       m[k] = 1 - 2 * (y * y + z * z); m[k + 1] = 2 * (x * y - z * w); m[k + 2] = 2 * (x * z + y * w);
       m[k + 4] = 2 * (x * y + z * w); m[k + 5] = 1 - 2 * (x * x + z * z); m[k + 6] = 2 * (y * z - x * w);
       m[k + 8] = 2 * (x * z - y * w); m[k + 9] = 2 * (y * z + x * w); m[k + 10] = 1 - 2 * (x * x + y * y);
+      if (size[i] !== 1) for (let n = 0; n < 11; n++) if (n % 4 < 3) m[k + n] = m[k + n]! * size[i]!;
       for (const [row, start] of [at.x, at.y, at.z].entries()) { const r = k + row * 4; m[r + 3] = start - m[r]! * o.x - m[r + 1]! * o.y - m[r + 2]! * o.z; }
     });
   }

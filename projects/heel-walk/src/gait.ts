@@ -27,6 +27,10 @@ export interface Style {
   strike: number; push: number;
   /** Seconds from the heel touching to the whole sole being down, and from the heel leaving to the other foot's landing. */
   roll: number; rise: number;
+  /** Share of the push that the foot behind has done when the other one lands. */
+  ready: number;
+  /** Degrees by which the toes themselves tip up at the very end, so that she leaves the floor over the tip of the shoe. */
+  tip: number;
   lift: number; around: number;
   /** 0 lifts the foot most in the middle of its way, so the knee goes first. More lifts it sooner. */
   soon: number;
@@ -34,19 +38,25 @@ export interface Style {
   arrive: number;
   /** 1 follows the inverted pendulum, 0 moves the body at an even pace. */
   pendulum: number;
+  /** Metres by which the hips lead while she walks. Without it the weight stays on the foot behind. */
+  ahead: number;
   /** How straight a leg may become, as a share of its length. */
   extension: number;
   /** The same for a leg in the air, which straightens more just before it lands. */
   swing: number;
+  /** The same as the toe leaves. The knee has given way by then, or the leg behind would trail like a stick. */
+  leave: number;
   /** How much of the rise and fall of the hips is taken out. */
   level: number;
+  /** 0 lets the hips flow from side to side like a wave, 1 makes them answer each landing with a beat: there at once, a touch too far, then held. */
+  beat: number;
   /** How long the body takes to answer, against a slow walk. A quick step needs quicker muscles. */
   pace: number;
   /** Share of the weight on the right foot when she has stopped. */
   settle: number;
   sway: number; hipYaw: number; hipDrop: number; chestYaw: number; chestDrop: number; lean: number;
-  /** Degrees. `beside` is the room the arm makes as it passes the hip, and `yield` what it adds when the hip comes out towards it. */
-  arm: {forward: number; back: number; bias: number; away: number; beside: number; yield: number; elbow: number; bend: number};
+  /** Degrees. `beside` is the room the arm makes as it passes the hip, and `yield` what it adds when the hip comes out towards it. `plumb` brings the forearm back under the elbow. */
+  arm: {forward: number; back: number; bias: number; away: number; beside: number; yield: number; elbow: number; bend: number; plumb: number};
   /** Bearing. Degrees by which the chin points down and the neck leans, share of the shoulders' tilt the head keeps, metres the shoulders are drawn back and down. */
   poise: {chin: number; neck: number; tip: number; back: number; down: number};
   /** How far the fingers are closed: 1 is a hand at rest. */
@@ -71,20 +81,20 @@ export interface Give {
   uneven: number;
 }
 
-/** Seconds from one landing to the next. Models on a runway take about 0.6, a slow walk 0.95. */
-const step = .68;
+/** Seconds from one landing to the next. Models on a runway take about 0.5, a slow walk 0.95. */
+const step = .5;
 export const tuned = (walk: 'two' | 'full'): Style => ({
   plan: {
-    landings: walk === 'two' ? [1, 1 + step, 1 + step * 2.06] : Array.from({length: 9}, (_, i) => 1 + step * (i + (i === 8 ? .06 : 0))),
-    duration: walk === 'two' ? 4.6 : 8, length: .62, overlap: .14, line: .004, turnout: 4 * rad, first: 1,
+    landings: walk === 'two' ? [1, 1 + step, 1 + step * 2.06] : Array.from({length: 13}, (_, i) => 1 + step * (i + (i === 12 ? .06 : 0))),
+    duration: walk === 'two' ? 4.6 : 8, length: .66, overlap: .09, line: .004, turnout: 4 * rad, first: 1,
     finish: {ahead: .16, apart: .115, turnout: 24 * rad},
   },
-  strike: 13, push: 50, roll: .16, rise: .17, lift: .08, around: .04, soon: .2, arrive: 3,
-  pendulum: .28, extension: .9985, swing: .994, level: 0, pace: step / .957, settle: .06,
-  sway: .042, hipYaw: 9, hipDrop: 8.5, chestYaw: 9, chestDrop: 3.5, lean: -3.5,
-  arm: {forward: 12, back: 24, bias: -4, away: 10, beside: 5, yield: 4, elbow: 7, bend: 12},
-  poise: {chin: 1, neck: 1, tip: .15, back: .014, down: .006},
-  curl: 1, give: {nod: .9, look: .7, shoulder: .012, twist: 20, wrist: 30, fingers: .5, breath: .0035, uneven: .06},
+  strike: 11, push: 50, roll: .14, rise: .18, ready: .35, tip: 18, lift: .08, around: .04, soon: .25, arrive: 3,
+  pendulum: .28, ahead: .035, extension: .9985, swing: .99, leave: .968, level: 0, beat: .7, pace: step / .957, settle: .06,
+  sway: .026, hipYaw: 9, hipDrop: 9, chestYaw: 8, chestDrop: 1.8, lean: .6,
+  arm: {forward: 22, back: 19, bias: 0, away: 14, beside: 2, yield: 2, elbow: 8, bend: 13, plumb: 5},
+  poise: {chin: 1, neck: 1, tip: .15, back: .006, down: .006},
+  curl: 1, give: {nod: .9, look: .7, shoulder: .012, twist: 20, wrist: 18, fingers: .35, breath: .0035, uneven: .06},
 });
 /** The walk one gets first: quicker, further, nothing slips, and it still looks pulled from behind. */
 export const early = (walk: 'two' | 'full'): Style => {
@@ -94,10 +104,10 @@ export const early = (walk: 'two' | 'full'): Style => {
       landings: Array.from({length: count}, (_, i) => .8 + i * every), duration: walk === 'two' ? 4.6 : 8,
       length: .47, overlap: .14, line: .062, turnout: 2 * rad, first: 1, finish: {ahead: 0, apart: .052, turnout: 3 * rad},
     },
-    strike: 1.5, push: 14, roll: .05, rise: .2, lift: .05, around: 0, soon: .42, arrive: 0,
-    pendulum: 0, extension: .985, swing: .9988, level: .85, pace: 1, settle: .5,
+    strike: 1.5, push: 14, roll: .05, rise: .2, ready: .2, tip: 0, lift: .05, around: 0, soon: .42, arrive: 0,
+    pendulum: 0, ahead: 0, extension: .985, swing: .9988, leave: .985, level: .85, beat: 0, pace: 1, settle: .5,
     sway: .004, hipYaw: 1, hipDrop: .5, chestYaw: 0, chestDrop: 0, lean: 2,
-    arm: {forward: 17, back: 17, bias: 2, away: 17, beside: 2.5, yield: 0, elbow: 24, bend: 0},
+    arm: {forward: 17, back: 17, bias: 2, away: 17, beside: 2.5, yield: 0, elbow: 24, bend: 0, plumb: 0},
     poise: {chin: 1.5, neck: 9, tip: .45, back: 0, down: 0},
     curl: .5, give: null,
   };
@@ -108,27 +118,36 @@ const turn = (axis: Vector3, angle: number): Quaternion => new Quaternion().setF
 /** Turn left, then nod down, then tip the head of the part towards −x. Radians. */
 const pose = (yaw: number, pitch: number, roll: number): Quaternion => turn(Y, yaw).multiply(turn(X, pitch)).multiply(turn(Z, roll));
 
-export interface FootPose {ankle: Vector3; pitch: number; yaw: number; toe: number; down: boolean}
+/** `longest` is how far the leg above may reach now, as a share of its length. */
+export interface FootPose {ankle: Vector3; pitch: number; yaw: number; toe: number; down: boolean; longest: number}
 
 /** One foot over the whole walk. `pitch` is positive while the toe is up. */
 function footMotion(plan: Plan, side: Side, style: Style): (t: number) => FootPose {
   const plants = plan.plants[side];
-  const pitchKeys: [number, number][] = [[-1, 0]], toeKeys: [number, number][] = [[-1, 0]];
+  const pitchKeys: [number, number][] = [[-1, 0]], longKeys: [number, number][] = [[-1, style.extension]], toeLength = shoe.toe - shoe.ball;
+  /** How far the toes are tipped off the floor while the heel is raised by `up`. Radians. The rest of the angle is the bend at the ball. */
+  const tipped = (up: number): number => style.tip * rad * clamp((up / rad / style.push - .5) / .5, 0, 1.2) ** 2;
   for (let i = 1; i < plants.length; i++) {
     const off = plants[i - 1]!.to, on = plants[i]!.from, air = on - off;
     const push = style.push * clamp(plants[i]!.reach * 1.25, .55, 1), strike = style.strike * clamp(plants[i]!.reach, .4, 1);
     const {overlap} = style.plan;
-    pitchKeys.push([off - overlap - style.rise, 0], [off - overlap, -.2 * push], [off, -push], [off + air * .16, -1.16 * push],
+    pitchKeys.push([off - overlap - style.rise, 0], [off - overlap, -style.ready * push], [off, -push], [off + air * .16, -1.16 * push],
       [on - air * .3, -.12 * push], [on - air * .09, strike * 1.12], [on, strike], [on + style.roll, 0]);
-    toeKeys.push([off - overlap - style.rise, 0], [off - overlap, .2 * push], [off, push], [off + air * .2, .8 * push], [off + air * .62, .06 * push], [on, 0]);
+    longKeys.push([off - overlap, style.extension], [off, style.leave], [off + air * .5, style.swing], [on, style.swing], [on + style.roll, style.extension]);
   }
-  const pitchAt = keyed(pitchKeys), toeAt = keyed(toeKeys);
+  const pitchAt = keyed(pitchKeys), longAt = keyed(longKeys);
 
-  function planted(plant: Plant, t: number): {ankle: Vector3; pitch: number} {
+  function planted(plant: Plant, t: number): {ankle: Vector3; pitch: number; toe: number} {
     const pitch = pitchAt(t) * rad, pivot = pitch >= 0 ? shoe.heelBack : shoe.ball;
     const ankle = new Vector3(0, shoe.ankle, -pivot).applyAxisAngle(X, -pitch);
     ankle.z += pivot;
-    return {ankle: ankle.applyAxisAngle(Y, plant.yaw).add(new Vector3(plant.x, 0, plant.z)), pitch};
+    const tip = tipped(Math.max(0, -pitch));
+    if (tip > 0) { // Once the tip is on the floor the foot turns about it and lifts the ball too. The sole is round there, so this sets in gently.
+      const soft = .008, up = toeLength * Math.sin(tip) - shoe.spring * Math.cos(tip);
+      ankle.y += up < -soft ? 0 : up > soft ? up : (up + soft) ** 2 / (4 * soft);
+      ankle.z += toeLength * (1 - Math.cos(tip));
+    }
+    return {ankle: ankle.applyAxisAngle(Y, plant.yaw).add(new Vector3(plant.x, 0, plant.z)), pitch, toe: Math.max(0, -pitch) - tip};
   }
   type Plant = Plan['plants'][0][number];
 
@@ -139,15 +158,15 @@ function footMotion(plan: Plan, side: Side, style: Style): (t: number) => FootPo
     const vb = planted(next, on + h).ankle.sub(planted(next, on).ankle).divideScalar(h);
     const path = (['x', 'y', 'z'] as const).map(k => quintic(a[k], va[k], b[k], vb[k], span,
       k === 'z' ? -style.arrive * clamp(next.reach, 0, 1) : 0));
-    return {off, on, last, next, path, high: style.lift, wide: style.around * clamp(next.reach, .5, 1)};
+    return {off, on, last, next, path, high: style.lift, wide: style.around * clamp(next.reach, .5, 1), toe: keyed([[off, planted(last, off).toe], [off + span * .2, .8 * planted(last, off).toe], [off + span * .62, .06 * planted(last, off).toe], [on, 0]])};
   });
 
   return t => {
-    const toe = toeAt(t) * rad;
+    const longest = longAt(t);
     const swing = swings.find(s => t > s.off && t < s.on);
     if (!swing) {
       const plant = plants.findLast(p => t >= p.from)!;
-      return {...planted(plant, t), yaw: plant.yaw, toe, down: true};
+      return {...planted(plant, t), yaw: plant.yaw, down: true, longest};
     }
     const u = (t - swing.off) / (swing.on - swing.off), arch = (4 * u * (1 - u)) ** 2;
     // The shoe has to clear the floor soon after it leaves, so the lift peaks before the middle.
@@ -155,7 +174,7 @@ function footMotion(plan: Plan, side: Side, style: Style): (t: number) => FootPo
     const [x, y, z] = swing.path.map(p => p(t - swing.off)) as [number, number, number];
     return {
       ankle: new Vector3(x + out(side) * swing.wide * arch, y + swing.high * rise, z),
-      pitch: pitchAt(t) * rad, yaw: mix(swing.last.yaw, swing.next.yaw, smooth(u)), toe, down: false,
+      pitch: pitchAt(t) * rad, yaw: mix(swing.last.yaw, swing.next.yaw, smooth(u)), toe: swing.toe(t), down: false, longest,
     };
   };
 }
@@ -234,13 +253,16 @@ export function solve(style: Style): Walk {
   const landed = plan.landings.at(-1)!.t, settled = (t: number): number => ramp(t, landed + .15, plan.duration - .3);
   const carry = (smoothed: Curve, swinging: Curve, support: Curve): Curve =>
     curve((t, i) => mix(mix(smoothed[i]!, swinging[i]!, style.pendulum), support[frames - 1]!, settled(t)));
-  const bodyX = carry(evenX, swungX, supportX), bodyZ = carry(evenZ, swungZ, supportZ).map(z => z - .012);
+  // The hips stop leading while the last foot is still on its way, or she would have to step back from her own pose.
+  const walking = (t: number): number => ramp(t, plan.landings[0]!.t - .5, plan.landings[0]!.t + .2) * (1 - ramp(t, plan.landings.at(-3)!.t, landed + .1));
+  const bodyX = carry(evenX, swungX, supportX), bodyZ = carry(evenZ, swungZ, supportZ).map((z, i) => z - .012 + style.ahead * walking(i / RATE));
 
   // 3. Signals that the hips, chest and arms share. Each part reads them a little later than the one below.
   const apart = blur(curve((_, i) => (feet[0][i]!.ankle.z - feet[1][i]!.ankle.z) / Math.max(.5, style.plan.length)), sec(.045));
   const carried = curve((_, i) => load[i]! * 2 - 1), weight = blur(carried, sec(.11));
   const later = (c: Curve, s: number): Curve => delay(c, sec(s));
-  const hipWeight = later(weight, .04), swayed = later(blur(carried, sec(.17)), .03), hipApart = later(apart, .01);
+  const hit = give ? follow(blur(carried, sec(.03)), 1 / RATE, 2.3 / style.pace, .58) : weight;
+  const hipWeight = later(weight, .04).map((v, i) => mix(v, hit[i]!, style.beat)), swayed = later(blur(carried, sec(.17)), .03), hipApart = later(apart, .01);
   /** Muscles are springs, not rods. In the early walk there are none. */
   const spring = (c: Curve, hz: number, damping: number): Curve => follow(c, 1 / RATE, give ? hz / style.pace : 0, damping);
   const chestApart = spring(later(apart, .03), 2.1, .55), chestWeight = spring(later(weight, .06), 1.9, .55);
@@ -254,7 +276,7 @@ export function solve(style: Style): Walk {
   const limit = curve((_, i) => {
     const turned = pelvisTurn(i);
     return Math.min(...([0, 1] as const).map(side => {
-      const {ankle, down} = feet[side][i]!, longest = (build.thigh + build.shin) * (down ? style.extension : style.swing), hip = hipOf(side, turned);
+      const {ankle, longest: share} = feet[side][i]!, longest = (build.thigh + build.shin) * share, hip = hipOf(side, turned);
       const dx = pelvisX[i]! + hip.x - ankle.x, dz = bodyZ[i]! + hip.z - ankle.z;
       return ankle.y + Math.sqrt(Math.max(.01, longest ** 2 - dx * dx - dz * dz)) - hip.y;
     }));
@@ -300,10 +322,11 @@ export function solve(style: Style): Walk {
       extras[`toe${tag}`][i] = foot.toe; down[side][i] = foot.down ? 1 : 0;
     }
 
-    // The waist leans back over the feet by about what the hips moved out, so the chest stays in the middle.
+    // The hips go out to the side and the waist brings the body back, so that the neck stays over the line she walks on.
     const chestQ = pose(style.chestYaw * rad * chestApart[i]!, (style.lean + (give ? give.nod * jolt[i]! - 90 * give.breath * breath[i]! : 0)) * rad, style.chestDrop * rad * chestWeight[i]!);
     const waist = new Vector3(0, build.waist, 0).applyQuaternion(pelvisQ).add(pelvis);
-    const back = (bodyX[i]! - style.sway * .25 * chestWeight[i]! - waist.x) / (build.ribs + build.waist);
+    const over = bodyX[i]! - style.sway * .2 * chestWeight[i]! + build.neck * Math.sin(style.chestDrop * rad * chestWeight[i]!);
+    const back = .9 * (over - waist.x) / build.ribs;
     const waistQ = pose(mix(-style.hipYaw * hipApart[i]!, style.chestYaw * chestApart[i]!, .5) * rad, (style.lean * .5 + .5) * rad, -clamp(back, -.3, .3));
     const chest = new Vector3(0, build.ribs, 0).applyQuaternion(waistQ).add(waist);
     put('waist', waist, waistQ); put('chest', chest, chestQ);
@@ -332,7 +355,7 @@ export function solve(style: Style): Walk {
       const bend = (arm.elbow + arm.bend * clamp(e * .5 + .5, 0, 1.3) ** 1.6) * rad;
       // The palm looks at the thigh behind the body and turns back in front of it: half of that in the sleeve, half in the wrist.
       const palm = -o * (give?.twist ?? 0) * smooth(w * .55 + .45) * rad;
-      const foreQ = upperQ.clone().multiply(turn(X, -bend)).multiply(turn(Y, palm * .45));
+      const foreQ = upperQ.clone().multiply(turn(Z, -o * arm.plumb * rad)).multiply(turn(X, -bend)).multiply(turn(Y, palm * .45));
       const wrist = new Vector3(0, -build.forearm, 0).applyQuaternion(foreQ).add(elbow);
       const drag = e - w, trail = w - tips[side][i]!;
       const handQ = foreQ.clone().multiply(turn(Y, o * 2 * rad + palm * .55)).multiply(give ? pose(0, (5 + give.wrist * drag) * rad, o * (2 + .3 * give.wrist * trail) * rad) : pose(0, 0, o * 3 * rad));
