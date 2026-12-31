@@ -63,3 +63,4 @@ Titles link to source folders. Inspiration credits identify visual references. O
 | [Good Dog](../good-dog/) | Inspired by [@himanswhho](https://x.com/himanswhho) | [Notes](../good-dog/SOURCE_NOTICE.md) |
 | [Small Hours](../small-hours/) | Inspired by [Inch Away by EKKOLearnAI](https://github.com/EKKOLearnAI/inch-away) | [Notes](../small-hours/SOURCE_NOTICE.md) |
 | [Highline](../paragliding/) | Geodata [©swisstopo](https://www.swisstopo.admin.ch/) | [Notes](../paragliding/SOURCE_NOTICE.md) |
+| [Where Water Sleeps](../karst/) | Created by [AIB Inc.](https://www.aib.vote/) | [Notes](../karst/SOURCE_NOTICE.md) |

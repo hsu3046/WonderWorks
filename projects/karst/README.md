@@ -42,7 +42,7 @@
 Node.js 24와 npm을 사용합니다. 다음 명령은 압축을 푼 소스의 루트에서 실행합니다. WonderWorks 작업 트리에서 준비된 공용 의존성을 쓰고 있다면 `npm ci` 단계는 건너뛰세요.
 
 ~~~sh
-cd drafts/karst
+cd projects/karst
 npm ci
 npm test
 npm run dev
@@ -91,7 +91,7 @@ npm run build:record
 python -m http.server 5199 --bind 127.0.0.1 --directory dist/record
 ~~~
 
-다른 터미널의 `drafts/karst`에서 같은 Python 환경을 활성화한 후 실행합니다. GPU가 없는 Linux의 Mesa 환경에서는 `record.py`의 각 명령에 `--software`를 붙입니다. 같은 디렉터리로 다시 실행하면 완료한 프레임은 건너뜁니다. 작품을 변경했으면 새 폴더를 사용하세요.
+다른 터미널의 `projects/karst`에서 같은 Python 환경을 활성화한 후 실행합니다. GPU가 없는 Linux의 Mesa 환경에서는 `record.py`의 각 명령에 `--software`를 붙입니다. 같은 디렉터리로 다시 실행하면 완료한 프레임은 건너뜁니다. 작품을 변경했으면 새 폴더를 사용하세요.
 
 이번 30초 영상은 900×600에서 초당 24장으로 촬영했습니다. 같은 720장을 두 번 인코딩합니다. 별도 MP4는 물결과 암석의 세부가 더 남도록 압축률을 낮추고 스테레오 환경음을 담습니다. 브라우저용 무음 영상은 전송량을 줄였습니다. 아래 명령을 쓴 뒤 운영용 빌드와 단일 HTML을 다시 만들면 촬영본이 포함됩니다.
 

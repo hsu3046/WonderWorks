@@ -11,7 +11,8 @@ import {compose} from './sound';
 const hud=new Hud();
 const canvas=byId<HTMLCanvasElement>('world');
 const recording=import.meta.env.MODE==='record' || (import.meta.env.DEV && new URLSearchParams(location.search).has('capture'));
-const suspended=()=>document.hidden || document.body.hasAttribute('data-study-paused') || hud.panel.open || hud.film.open;
+const galleryGuide=document.querySelector<HTMLDialogElement>('#ww-guide');
+const suspended=()=>document.hidden || document.body.hasAttribute('data-study-paused') || galleryGuide?.open || hud.panel.open || hud.film.open;
 let failed=false;
 // A software renderer can stall between two contacts. Keep the last
 // listening position across a slow frame, while pause still suspends audio.
@@ -26,10 +27,11 @@ if(!recording){
     const key=event instanceof KeyboardEvent ? event : null;
     if(key && (key.ctrlKey||key.metaKey||key.altKey||key.isComposing))return;
     const speaker=button('sound');
+    const onSpeaker=speaker.contains(event.target as Node) || document.getElementById('ww-sound')?.contains(event.target as Node);
     if(event instanceof PointerEvent && event.type==='pointerdown' && event.pointerType==='touch')return;
-    if(key && speaker.contains(key.target as Node) && (key.code==='Enter'||key.code==='Space'))return;
+    if(key && onSpeaker && (key.code==='Enter'||key.code==='Space'))return;
     once.abort();
-    if(!key && speaker.contains(event.target as Node))return;
+    if(!key && onSpeaker)return;
     if(key?.code==='KeyM' && document.body.dataset.wwMode==='live' && !suspended())return;
     if(speaker.getAttribute('aria-pressed')!=='true')speaker.click();
   };
@@ -74,7 +76,11 @@ function showFilm(){
     movie.setAttribute('aria-label',hud.t.title);
     byId('movie-title').textContent=hud.t.title;
   }
-  if(!hud.film.open)hud.film.showModal();
+  if(!hud.film.open){
+    // Keep the gallery's back link reachable when live rendering is unavailable.
+    if(failed && document.body.dataset.wwWork)hud.film.show();
+    else hud.film.showModal();
+  }
   hud.onDialog();
   if(filmed && (!failed || !reduced.matches))void movie.play().catch(()=>{});
 }
@@ -224,7 +230,7 @@ async function run(){
   hud.onDialog=()=>{
     // The browser dispatches "close" asynchronously. A visitor may already
     // be walking again by then. Only forget the controls on the way in.
-    if(hud.panel.open || hud.film.open)input.release();
+    if(suspended())input.release();
     sync();
   };
   hud.onResize=()=>{adapted=1;size();};
@@ -310,7 +316,7 @@ async function run(){
   resize.observe(canvas);
   window.addEventListener('pageshow',sync);
   document.addEventListener('visibilitychange',sync);
-  document.addEventListener('study-visibility',sync);
+  document.addEventListener('study-visibility',hud.onDialog);
   reduced.addEventListener('change',()=>{
     sim.world.swayEnabled=!reduced.matches;
     if(reduced.matches)paused=true;
@@ -328,4 +334,5 @@ async function run(){
   });
 }
 
-run().catch(fallback);
+if(new URLSearchParams(location.search).get('renderer')==='recording')fallback('Requested recording');
+else run().catch(fallback);

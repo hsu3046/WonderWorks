@@ -132,6 +132,13 @@
       }
     }
     // It builds a whole room after a small download, and counts the parts.
+    if (work === 'karst') {
+      const percent = parseInt(target.querySelector('#percent')?.textContent, 10);
+      if (percent > 0) {
+        preparing = true;
+        paint(percent, 100);
+      }
+    }
     if (work === 'small-hours') {
       const share = Number(target.style.getPropertyValue('--loaded'));
       if (share) {

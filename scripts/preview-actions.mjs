@@ -60,6 +60,15 @@ export async function direct(id,page,wait,now){
    at(22,press,'l');
    break;
  }
+ case 'karst':
+   // The published seven-shot film is captured by projects/karst/scripts/record.py.
+   await page.waitForFunction(()=>document.body.dataset.wwMode==='live',{timeout:90000});
+   await hide('#hud');
+   at(0,press,'t');
+   at(6,press,'l');
+   move(7,520,340,260,-80,2800,false);
+   at(13,press,'l');
+   break;
  case 'small-hours': {
    await ready();
    await hide('#loading,#title,#stars,#tools,#message,#end');
