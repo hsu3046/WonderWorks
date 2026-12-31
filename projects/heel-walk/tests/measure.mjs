@@ -23,7 +23,7 @@ function gap(a, b, c, d, ra, rb) {
   return low;
 }
 export function measure(walk) {
-  const {stretches, turn} = walk.plan, still = turn ? turn.leaves - .35 : walk.plan.duration;
+  const {stretches, turn} = walk.plan, still = turn ? stretches[0].last + 3.8 * 60 / 126 : walk.plan.duration;
   const m = {heelSlip: 0, ballSlip: 0, sunk: 0, clearance: Infinity, overreach: 0, kneeMin: 180, kneeMax: 0, kneeSpeed: 0, kneeJerk: 0, kneeAt: 0, jerkAt: 0,
     backwards: 0, travel: 0, legGap: Infinity, legAt: 0, handGap: Infinity, handAt: 0, rest: 0, bob: 0, slow: Infinity, fast: 0};
   const dt = 1 / 120, end = walk.plan.duration, times = Array.from({length: Math.round(end / dt) + 1}, (_, i) => i * dt);
@@ -69,7 +69,8 @@ export function measure(walk) {
     const pelvis = joint(walk, 'pelvis', t).p;
     if (last) {
       const v = pelvis.clone().sub(last).applyAxisAngle(up, -readExtra(walk, 'turned', t)).z / dt;
-      if (!turn || t < turn.leaves || t > turn.to) m.backwards = Math.max(m.backwards, -v * dt * 1000);
+      // In her poses the weight may go to the leg behind.
+      if (!turn || t < stretches[0].last + 1 || t > turn.to) m.backwards = Math.max(m.backwards, -v * dt * 1000);
       if (stretches.some(({first, last}) => t > first + .5 && t < last - .5)) { m.slow = Math.min(m.slow, v); m.fast = Math.max(m.fast, v); }
       m.travel += Math.abs(v) * dt;
     }

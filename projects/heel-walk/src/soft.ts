@@ -3,7 +3,7 @@
 // Points with weight, held together by distances and kept outside the body. The whole walk is worked out once,
 // like the walk itself, so that every moment looks the same whether one plays up to it or jumps to it.
 import {Vector3} from 'three';
-import {taken} from './figure.ts';
+import {HEAD, smaller, taken} from './figure.ts';
 import type {Walk} from './gait.ts';
 import {boneIndex, type Rig} from './rig.ts';
 import {CLOSER, columns, longer, pins} from './rest.ts';
@@ -18,7 +18,7 @@ export const START = {coat: 0, hair: coat.across * coat.down, strap: coat.across
 export const COUNT = START.ear + 2;
 const pinOf = (column: number): number => column < coat.half ? column : column - 1;
 /** Ears and the root of the ponytail on the modelled head. */
-export const lobes = [new Vector3(.0745, 1.4225, -.002), new Vector3(-.0755, 1.4225, -.002)] as const;
+export const lobes = [smaller(new Vector3(.0745, 1.4225, -.002)), smaller(new Vector3(-.0755, 1.4225, -.002))] as const;
 export const tail = {root: new Vector3(0, 1.468, -.113), way: new Vector3(0, -.22, -.975).normalize(), length: .45};
 
 /** `ready` frames of all the `frames` are there already. */
@@ -52,7 +52,7 @@ const between = ([['thigh', .62, .075], ['thigh', .5, .07], ['shin', .37, .066],
 /** What the ponytail can lie on: the back of the coat, its collar and the head. */
 const back = [
   shape('chest', [-.09, 1.2, -.042], [.09, 1.2, -.042], .104), shape('spine', [-.075, 1.05, -.03], [.075, 1.05, -.03], .106),
-  shape('chest', [-.045, 1.31, -.04], [.045, 1.31, -.04], .071), shape('head', [0, 1.49, -.012], [0, 1.47, .02], .098),
+  shape('chest', [-.045, 1.31, -.04], [.045, 1.31, -.04], .071), shape('head', [0, 1.485, -.0115], [0, 1.466, .019], .098 * HEAD),
   ...both((s, o) => [shape(`shoulder${s}`, [o * .1, 1.27, -.045], [o * .15, 1.25, -.045], .08)]),
 ];
 
@@ -99,7 +99,7 @@ export function* simulate(walk: Walk, rig: Rig): Generator<Soft, Soft> {
   // Flat lists: this loop runs some ten million times.
   const I = Int32Array.from(links, l => l.i * 3), J = Int32Array.from(links, l => l.j * 3), long = Float64Array.from(links, l => l.long), soft = Float64Array.from(links, l => l.soft);
   const heldBy = pins.map(pin => pin.w.map(([name, w]) => [boneIndex.get(name)!, w] as const));
-  const head = boneIndex.get('head')!, tie = tail.root.clone().addScaledVector(tail.way, lengths[0]!);
+  const head = boneIndex.get('head')!, root = smaller(tail.root.clone()), tie = root.clone().addScaledVector(tail.way, lengths[0]!);
   for (let c = 0; c < across; c++) fixed[at(0, c)] = fixed[at(1, c)] = 1;
   for (let n = 0; n < hair.chains; n++) fixed[lock(n, 0)] = fixed[lock(n, 1)] = 1;
   fixed[ribbon(0)] = 1;
@@ -113,7 +113,7 @@ export function* simulate(walk: Walk, rig: Rig): Generator<Soft, Soft> {
     for (let c = 0; c < across; c++) for (let r = 0; r < 2; r++) { const k = r * columns + pinOf(c); rig.blend(pins[k]!.p, heldBy[k]!, to, at(r, c) * 3); }
     for (let n = 0; n < hair.chains; n++) {
       lean.set(n === 1 ? .008 : n === 2 ? -.008 : 0, n ? -.003 : .002, 0);
-      rig.carry(head, lean.clone().add(tail.root), to, lock(n, 0) * 3); rig.carry(head, lean.add(tie), to, lock(n, 1) * 3);
+      rig.carry(head, lean.clone().add(root), to, lock(n, 0) * 3); rig.carry(head, lean.add(tie), to, lock(n, 1) * 3);
     }
     lean.copy(strapPin.p).addScaledVector(strapPin.n, .017); lean.y -= .02; rig.blend(lean, strapBones, to, START.strap * 3);
   }

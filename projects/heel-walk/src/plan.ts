@@ -74,6 +74,8 @@ export interface PlanOptions {
   first: Side;
   /** How she stops: the last foot this far ahead of the other and out to its side, turned out by so much. */
   finish: {ahead: number; apart: number; turnout: number};
+  /** How her weight moves while she stands there, in seconds after the last landing. */
+  stand?: readonly Shift[];
   /** Where she sets out, in metres along her way. */
   start?: number;
   corner?: Corner;
@@ -94,7 +96,7 @@ export function stand({x, z, yaw, spin}: Plant, t: number, ball: number): {x: nu
   return {x: x + ball * (Math.sin(yaw) - Math.sin(now)), z: z + ball * (Math.cos(yaw) - Math.cos(now)), yaw: now};
 }
 
-export function makePlan({landings, duration, length, overlap, line, turnout, first, finish, start = 0, corner, back}: PlanOptions, ball: number): Plan {
+export function makePlan({landings, duration, length, overlap, line, turnout, first, finish, stand: moves = [], start = 0, corner, back}: PlanOptions, ball: number): Plan {
   const wide = .052, usual = landings.length > 1 ? landings[1]! - landings[0]! : .95, into = .42;
   const plants = ([0, 1] as const).map(side => [{from: -Infinity, to: Infinity, x: out(side) * wide, z: start, yaw: out(side) * turnout * 1.5, reach: 0}]) as [Plant[], Plant[]];
   const bend = corner && new Bend(corner), plan: Plan = {duration, plants, flat: plants, bend, landings: [], shifts: [], stretches: []}, {shifts} = plan;
@@ -123,6 +125,7 @@ export function makePlan({landings, duration, length, overlap, line, turnout, fi
   // Onto the standing foot, before the first one may leave.
   const leave = landings[0]! - usual + overlap; shifts.push({from: leave - .5, to: leave, right: other(first)});
   walk(landings, 0, true);
+  const landed = landings.at(-1)!; shifts.push(...moves.map(({from, to, right}) => ({from: landed + from, to: landed + to, right})));
   if (!back) return inRoom();
 
   // The foot that landed last carries nothing. It steps on ahead and lands pointing into the turn, which goes towards the foot behind.

@@ -48,16 +48,20 @@ const shots: Record<Length, readonly Shot[]> = {
     {until: 22, from: {yaw: -1.8, pitch: .02, height: .96, tall: 2.35}, to: {yaw: -1.42, pitch: .03, height: .95, tall: 2.1}},
     {until: 26, from: {yaw: 2.5, pitch: .05, height: .99, tall: 2.4}, to: {yaw: 2.74, pitch: .07, height: .99, tall: 2.55}},
     {until: 32, from: {yaw: .3, pitch: .02, height: .95, tall: 2.6}, to: {yaw: .06, pitch: .03, height: .95, tall: 2.25}},
-    {until: 37, from: {yaw: .06, pitch: .03, height: .95, tall: 2.25}, to: {yaw: -.2, pitch: .02, height: 1.05, tall: 1.75}},
-    // Round, back the way she came, through the gate and off to the other side.
-    {until: 42, from: {yaw: .36, pitch: .05, height: .97, tall: 2.5}, to: {yaw: .16, pitch: .05, height: .97, tall: 2.35}},
-    {until: 45, from: {yaw: .16, pitch: .05, height: .97, tall: 2.35}, to: {yaw: -.14, pitch: .03, height: .98, tall: 2.6}},
-    {until: 49, from: {yaw: -1.15, pitch: .09, height: .17, tall: .6}, to: {yaw: -1.6, pitch: .08, height: .17, tall: .68}},
-    {until: 56, from: {yaw: Math.PI + .3, pitch: .03, height: .97, tall: 2.6}, to: {yaw: Math.PI + .08, pitch: .02, height: .98, tall: 2.2}},
-    {until: 61, from: {yaw: -.26, pitch: .03, height: .98, tall: 2.35}, to: {yaw: 0, pitch: .01, height: 1.1, tall: 3}},
-    {until: 65, from: {yaw: 3.05, pitch: .03, height: 1, tall: 2.7}, to: {yaw: 2.74, pitch: .03, height: .98, tall: 2.35}},
-    {until: 69, from: {yaw: 1.6, pitch: .03, height: .99, tall: 2.5}, to: {yaw: 1.62, pitch: .02, height: .98, tall: 2.05}},
-    {until: 72, from: {yaw: -1.5, pitch: .04, height: 1, tall: 2.3}, to: {yaw: -1.62, pitch: .04, height: 1.02, tall: 2.6}},
+    // The poses: a hand on the hip, close to the hand at the collar, both hands on the hips from a little below, and round.
+    {until: 36, from: {yaw: .06, pitch: .03, height: .95, tall: 2.25}, to: {yaw: -.2, pitch: .02, height: 1.02, tall: 1.95}},
+    {until: 40.5, from: {yaw: .62, pitch: .02, height: 1.12, tall: 1.75}, to: {yaw: .4, pitch: .03, height: 1.16, tall: 1.4}},
+    {until: 45.5, from: {yaw: -.34, pitch: -.02, height: .95, tall: 2.4}, to: {yaw: -.12, pitch: .01, height: .97, tall: 2.15}},
+    {until: 49.5, from: {yaw: .2, pitch: .05, height: .97, tall: 2.45}, to: {yaw: .44, pitch: .04, height: .97, tall: 2.3}},
+    // One more look over the shoulder. Then back the way she came, past the guests, through the gate and off to the other side.
+    {until: 54.5, from: {yaw: .7, pitch: .03, height: 1.08, tall: 1.75}, to: {yaw: .5, pitch: .03, height: 1.02, tall: 2.1}},
+    {until: 58, from: {yaw: -1.15, pitch: .09, height: .17, tall: .6}, to: {yaw: -1.6, pitch: .08, height: .17, tall: .68}},
+    {until: 64, from: {yaw: Math.PI + .3, pitch: .03, height: .97, tall: 2.6}, to: {yaw: Math.PI + .08, pitch: .02, height: .98, tall: 2.2}},
+    {until: 68, from: {yaw: 1.72, pitch: .02, height: .97, tall: 2.4}, to: {yaw: 1.42, pitch: .02, height: .98, tall: 2.2}},
+    {until: 73, from: {yaw: -.26, pitch: .03, height: .98, tall: 2.35}, to: {yaw: 0, pitch: .01, height: 1.1, tall: 3}},
+    {until: 77, from: {yaw: 3.05, pitch: .03, height: 1, tall: 2.7}, to: {yaw: 2.74, pitch: .03, height: .98, tall: 2.35}},
+    {until: 81, from: {yaw: 1.6, pitch: .03, height: .99, tall: 2.5}, to: {yaw: 1.62, pitch: .02, height: .98, tall: 2.05}},
+    {until: 84, from: {yaw: -1.5, pitch: .04, height: 1, tall: 2.3}, to: {yaw: -1.62, pitch: .04, height: 1.02, tall: 2.6}},
   ],
 };
 
@@ -67,7 +71,7 @@ async function start(): Promise<void> {
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = PCFShadowMap; renderer.toneMapping = ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches, stage = new Stage(renderer, still), {scene} = stage, camera = new PerspectiveCamera(24, 1, .05, 60), rule = makeRule();
   stage.see(camera); scene.add(rule);
-  const walker = await Walker.load(new URL('./walker.glb', document.baseURI).href);
+  const from = (file: string): string => new URL(file, document.baseURI).href, [walker] = await Promise.all([Walker.load(from('./walker.glb')), stage.crowd.load(from('./guests.glb'))]);
   scene.add(walker);
 
   const solved = new Map<Length, Take>();

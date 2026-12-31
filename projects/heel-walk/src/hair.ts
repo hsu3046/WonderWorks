@@ -4,6 +4,7 @@
 import {
   BufferAttribute, BufferGeometry, Group, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, MeshStandardMaterial, Quaternion, Vector3, type IUniform, type WebGLRenderer,
 } from 'three';
+import {HEAD} from './figure.ts';
 import {UNSEEN} from './mirror.ts';
 import {boneIndex, Rig} from './rig.ts';
 import {combed, middle, reader, towards, type Scalp} from './scalp.ts';
@@ -167,7 +168,7 @@ export class Hair extends Group {
   private readonly side = {value: new Vector3(1, 0, 0)};
   constructor(share: number) {
     super(); const tall = {value: 1000}, thick = {value: share ** -.5}, fixed = strands(STILL, {tall, thick}), loose = strands(FALLING, {tall, thick, nodes: this.nodes, side: this.side});
-    const [cap, fall] = [still(share, fixed), falling(share, loose)]; this.head.add(cap); cap.position.copy(Rig.pivots[boneIndex.get('head')!]!).negate(); this.add(this.head, fall);
+    const [cap, fall] = [still(share, fixed), falling(share, loose)]; this.head.add(cap); cap.position.copy(Rig.pivots[boneIndex.get('head')!]!).negate(); this.head.scale.setScalar(HEAD); this.add(this.head, fall);
     for (const m of [cap, fall]) {
       m.frustumCulled = false; m.receiveShadow = true; m.layers.set(UNSEEN);
       m.onBeforeRender = (renderer: WebGLRenderer) => { tall.value = renderer.getRenderTarget()?.height ?? renderer.domElement.height; };

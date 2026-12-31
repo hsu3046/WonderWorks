@@ -37,10 +37,11 @@ for (const right of [1, -1]) test(`the ${right > 0 ? 'right' : 'left'} shoe stan
   assert.ok(Math.abs(tip - shoe.toe) < .004, `the toe ends at ${tip} m`);
   for (const of of ['leather', 'lining', 'sole', 'metal', 'rubber', 'thread']) assert.ok(parts.some(part => part.of === of), `no ${of}`);
 });
-test('the hands are small, with long slim fingers', () => {
-  const [thumb, , long] = chains, whole = (long.points[3].x + long.thick[3]) * SCALE; assert.ok(whole > .14 && whole < .152, `the hand is ${whole} m long`);
+test('the hands are small, with slim fingers no longer than the palm', () => {
+  const [thumb, , long] = chains, whole = (long.points[3].x + long.thick[3]) * SCALE; assert.ok(whole > .136 && whole < .148, `the hand is ${whole} m long`);
   for (const {name, points, thick} of chains.slice(1)) { const slim = (points[0].distanceTo(points[3]) + thick[3]) / (thick[1] * 2); assert.ok(slim > 6, `the ${name} finger is only ${slim} times as long as it is thick`); }
   assert.ok(thumb.points[3].distanceTo(long.points[0]) > 25, 'the thumb touches the palm');
+  const free = long.points[0].distanceTo(long.points[3]) + long.thick[3] - 13, palm = long.points[0].x + 13; assert.ok(free / palm > .68 && free / palm < .82, `the middle finger is ${free / palm} times as long as the palm`);
   // Every point of the skin is held by bones whose shares add up, and lies on the skin.
   const {geometry, weight} = makeSkin(), at = geometry.getAttribute('position'); assert.ok(at.count < 12000);
   for (let i = 0; i < at.count; i += 7) { assert.ok(Math.abs(skin(at.getX(i) / SCALE, at.getY(i) / SCALE, at.getZ(i) / SCALE)) < .8); assert.ok(Math.abs(weight[i * 4] + weight[i * 4 + 1] + weight[i * 4 + 2] + weight[i * 4 + 3] - 1) < 1e-5); }

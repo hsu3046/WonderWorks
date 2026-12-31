@@ -1,112 +1,129 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
-// Guests in the dark: simple seated figures. Their heads turn after the woman who walks.
-import {BoxGeometry, BufferAttribute, type BufferGeometry, CapsuleGeometry, Color, Group, InstancedMesh, Matrix4, Quaternion, ShaderMaterial, SphereGeometry, Vector3} from 'three';
+// Guests in the dark. Their heads turn after the woman who walks, and some of them hold up a phone.
+import {
+  BoxGeometry, type BufferGeometry, Color, DataTexture, FrontSide, DoubleSide, Group, InstancedBufferAttribute, InstancedMesh, Matrix4, Mesh, PlaneGeometry, Quaternion, ShaderMaterial, Vector3, type Texture,
+} from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import {chair, people, PHONE, seated, type Bones, type Cut, type Way} from './guests.ts';
 import {UNSEEN} from './mirror.ts';
 import {clamp} from './signal.ts';
 
-type P = readonly [number, number, number];
-/** One colour channel tells the shader where the clothes are (1) and where the skin is (0). */
-function part(geometry: BufferGeometry, cloth: number): BufferGeometry {
-  const g = geometry.toNonIndexed(), n = g.getAttribute('position').count; g.deleteAttribute('uv');
-  g.setAttribute('cloth', new BufferAttribute(new Float32Array(n).fill(cloth), 1)); return g;
-}
-/** A limb between two points. */
-function limb(a: P, b: P, radius: number, cloth: number, flat = 1): BufferGeometry {
-  const from = new Vector3(...a), way = new Vector3(...b).sub(from), g = new CapsuleGeometry(radius, way.length(), 3, 9);
-  g.scale(1, 1, flat); g.applyQuaternion(new Quaternion().setFromUnitVectors(new Vector3(0, 1, 0), way.clone().normalize())); g.translate(...from.addScaledVector(way, .5).toArray());
-  return part(g, cloth);
-}
-/** Sitting at the origin on a seat .45 m high, facing +z. */
-function sitter(crossed: boolean, slim: number): BufferGeometry {
-  const w = .165 * slim, parts = [
-    limb([0, .56, -.04], [0, .84, -.035], .168 * slim, 1, .72), limb([-w * .82, .93, -.035], [w * .82, .93, -.035], .088, 1), limb([0, 1.02, -.03], [0, 1.12, -.015], .05, 0),
-    limb([-.09, .53, 0], [-.1, .53, .42], .075, 1), limb([-.1, .5, .45], [-.1, .08, .47], .052, 1), limb([-.1, .035, .45], [-.1, .03, .6], .035, 1),
-  ];
-  if (crossed) parts.push(limb([.09, .56, 0], [-.04, .64, .43], .074, 1), limb([-.05, .6, .46], [.05, .27, .6], .05, 1), limb([.05, .23, .6], [.07, .2, .74], .034, 1));
-  else parts.push(limb([.09, .53, 0], [.11, .53, .42], .075, 1), limb([.11, .5, .45], [.11, .08, .47], .052, 1), limb([.11, .035, .45], [.12, .03, .6], .035, 1));
-  for (const s of [-1, 1]) parts.push(limb([s * (w + .01), .93, -.035], [s * (w + .062), .7, .035], .06, 1), limb([s * (w + .062), .69, .045], [s * .06, .65, .28], .047, 1), limb([s * .06, .65, .28], [s * .02, .65, .33], .03, 0));
-  const seat = new BoxGeometry(.46, .06, .44); seat.translate(0, .42, .02); parts.push(part(seat, 1));
-  return mergeGeometries(parts);
-}
-/** The head around its own joint. Hair counts as cloth: it is dark as well. */
-function headOf(long: boolean): BufferGeometry {
-  const face = new SphereGeometry(.093, 14, 10); face.scale(.86, 1.16, 1); face.translate(0, .1, .012);
-  const hair = new SphereGeometry(.103, 14, 10, 0, Math.PI * 2, 0, Math.PI * .56); hair.scale(.9, 1.13, 1.05); hair.rotateX(-.66); hair.translate(0, .112, -.004);
-  const parts = [part(face, 0), part(hair, 1)];
-  if (long) parts.push(limb([0, .1, -.065], [0, -.05, -.06], .075, 1, .6));
-  return mergeGeometries(parts);
-}
 const wild = (n: number): number => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); };
 
-/** People nearer to the camera than this distance step out of the picture. */
+/** People nearer to the camera than this distance step out of the picture, and those between it and her a little sooner. */
 export const veil = {value: 0};
-/** How far along the runway she is. */
-export const along = {value: 0};
-/** Hardly more than outlines: the wall of light touches one side of them, and more of it where she walks. */
-const shade = (whole: number): ShaderMaterial => new ShaderMaterial({
-  uniforms: {veil, along, size: {value: whole}},
-  vertexShader: `attribute float cloth; varying float vCloth, vDeep; varying vec3 vFace, vPoint, vTint; uniform float size;
+/** How far along the runway she is, and the time. */
+const along = {value: 0}, now = {value: 0};
+/** The wall of light touches one side of them, and more of it where she walks. */
+export const deep = 'float deep(vec4 spot) { return -spot.z - .95 * (1. - smoothstep(.7, 1.6, abs(spot.x))); }';
+const lamp = 'vec3 warm = vec3(1., .8, .64);';
+const thin = 'uniform float veil; float grain() { return fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))); } void part_(float deep) { if (grain() >= smoothstep(veil - .2, veil + .1, deep)) discard; }';
+const shade = (map: Texture, relief: Texture, {tones, face}: Pick<Bones, 'tones' | 'face'>, pivot: Vector3, phone: boolean, cut: Cut): ShaderMaterial => new ShaderMaterial({
+  uniforms: {veil, along, now, map: {value: map}, relief: {value: relief}, tones: {value: new Vector3(tones.skin, tones.hair, tones.cloth)}, face: {value: new Vector3(...face)}, pivot: {value: pivot}, phone: {value: phone ? 1 : 0}, held: {value: new Vector3(...PHONE)}}, side: cut === 'own' ? FrontSide : DoubleSide,
+  vertexShader: `${deep} attribute vec4 part; attribute vec2 nod; attribute vec3 spot; attribute vec4 guest; varying vec4 vHead; varying vec4 vPart; varying float vDeep, vGlow, vMane, vBlink; varying vec3 vFace, vPoint, vTint, vSkin; varying vec2 vUv, vHabit; uniform vec3 pivot, held; uniform float now, phone;
     void main() {
-      vec4 p = instanceMatrix * vec4(position, 1.); vCloth = cloth; vTint = instanceColor; vPoint = p.xyz;
-      // Light falls on each guest as on one soft shape, not on every limb by itself.
-      vFace = mat3(instanceMatrix) * normalize(mix(normal, normalize(vec3(position.x * 2.4, (position.y - .5 * size) * .9, position.z - .05)), .8 * size));
-      vDeep = -(viewMatrix * instanceMatrix * vec4(0., 0., 0., 1.)).z; gl_Position = projectionMatrix * viewMatrix * p;
+      // The neck turns, the chest comes along a little, and nobody sits quite still.
+      vMane = nod.y; vHead = vec4(spot, guest.x); float a = guest.x * nod.x, c = cos(a), s = sin(a), up = smoothstep(.55, 1.2, position.y), slow = now * (.5 + .3 * guest.y) + guest.y * 40.; mat3 yaw = mat3(c, 0., -s, 0., 1., 0., s, 0., c);
+      vec3 at = vec3(pivot.x, 0., pivot.z), p = at + yaw * (position - at), n = yaw * normal; p += up * vec3(.008 * sin(slow), .0025 * sin(slow * 3.1), .007 * sin(slow * .7 + 1.));
+      vec3 to = held - p; float far = length(to); vGlow = phone * max(0., dot(n, to / far)) / (.12 + far * far * 6.);
+      vec4 w = instanceMatrix * vec4(p, 1.); vPoint = w.xyz; vFace = mat3(instanceMatrix) * n; vPart = part; vUv = uv; vTint = instanceColor; vHabit = guest.zw;
+      vBlink = 1. - .92 * step(fract(now * .21 + guest.y * 7.), .032); vSkin = mix(vec3(.4, .235, .16), vec3(.13, .068, .042), guest.z);
+      vDeep = deep(viewMatrix * instanceMatrix * vec4(0., 0., 0., 1.)); gl_Position = projectionMatrix * viewMatrix * w;
     }`,
-  fragmentShader: `uniform float veil, along; varying float vCloth, vDeep; varying vec3 vFace, vPoint, vTint;
+  fragmentShader: `${thin} uniform float along; uniform sampler2D map, relief; uniform vec3 tones, face; varying vec4 vHead;
+    float band(float x, float from, float to, float soft) { return smoothstep(from - soft, from + soft, x) * (1. - smoothstep(to - soft, to + soft, x)); } varying vec4 vPart; varying float vDeep, vGlow, vMane, vBlink; varying vec3 vFace, vPoint, vTint, vSkin; varying vec2 vUv, vHabit;
     void main() {
-      float there = smoothstep(veil - .5, veil + .3, vDeep), grain = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))); if (grain >= there) discard;
-      vec3 n = normalize(vFace), eye = normalize(cameraPosition - vPoint), wall = normalize(vec3(3.3 - vPoint.x, .7, along * .5 + vPoint.z * .5 - vPoint.z));
-      float lit = smoothstep(-.1, 1., dot(n, wall)), rim = pow(1. - max(dot(n, eye), 0.), 3.), near = .35 + .65 * exp(-pow((vPoint.z - along) / 3., 2.)), top = smoothstep(-.2, 1.1, n.y);
-      vec3 base = mix(vec3(.13, .08, .058), vTint, vCloth);
-      gl_FragColor = vec4(base * (.03 + vec3(1., .8, .64) * .2 * lit * lit * near + .05 * top * top) + vec3(1., .8, .62) * rim * (.05 * lit * near + .004), 1.);
+      part_(vDeep); ${lamp}
+      vec3 n = normalize(vFace) * (gl_FrontFacing ? 1. : -1.), bump = texture2D(relief, vUv).xyz * 2. - 1., px = dFdx(vPoint), py = dFdy(vPoint), a = cross(py, n), b = cross(n, px); vec2 ux = dFdx(vUv), uy = dFdy(vUv);
+      vec3 t = a * ux.x + b * uy.x, u = a * ux.y + b * uy.y; float size = max(dot(t, t), dot(u, u)), hair = vPart.w; if (size > 0. && hair < .5) n = normalize((t * bump.x - u * bump.y) * inversesqrt(size) + n * max(bump.z, .3) * mix(1., 1.8, smoothstep(.5, .9, vPart.x)));
+      // Only light and dark of the pictures are used, and softly. Clothes, skin and hair get their colours from the seat.
+      float grey = sqrt(dot(texture2D(map, vUv).rgb, vec3(.3, .55, .15))), middle = (tones.x + tones.y) * .5, dark = 1. - smoothstep(middle - .02, middle + .025, grey), head = smoothstep(.45, .6, vPart.x) * (1. - hair);
+      float mane = max(hair, head * (vMane < .5 ? dark * vMane * 2. : mix(dark, 1., vMane * 2. - 1.))), strand = hair > .5 ? .75 + .35 * sin(vUv.x * 150. + 4. * sin(vUv.x * 31.)) * smoothstep(0., .3, vUv.y) : clamp(grey / tones.y, .75, 1.3);
+      vec3 cloth = mix(vTint, mix(vec3(.012, .013, .017), vTint * .5, vHabit.y), smoothstep(.35, .6, vPart.y)) * clamp(mix(1., grey / tones.z, .55), .4, 1.5); cloth = mix(cloth, vec3(.012), smoothstep(.4, .7, vPart.z));
+      vec3 base = mix(cloth, vSkin * clamp(mix(1., grey / tones.x, .18), .75, 1.15), head); base = mix(base, mix(vec3(.008, .0065, .006), vec3(.085, .05, .026), vHabit.y * vHabit.y * vHabit.y) * strand, mane);
+      if (head > .5 && vHead.z > .035) {
+        // The face: eyes that look where the head turns, now and then a blink, brows and lips. Everything stays soft when it is only a few pixels wide.
+        vec2 e = vec2(abs(vHead.x) - face.x, vHead.y - face.y); float s = sign(vHead.x), px = max(length(fwidth(vHead.xy)) * .5, .0006), arch = max(0., 1. - pow(e.x / .0155, 2.)), upper = .0062 * arch * vBlink, inside = step(abs(e.x), .0155) * band(e.y, -.0042 * arch * vBlink, upper, px);
+        vec3 ball = mix(vec3(.3, .275, .25), vec3(.02, .012, .008), 1. - smoothstep(.0056 - px, .0056 + px, length(e - vec2(s * vHead.w * .0032, .0008)))); base = mix(base, ball, inside);
+        base = mix(base, vec3(.012, .008, .007), .85 * smoothstep(.0175, .0145, abs(e.x)) * band(e.y, upper - .0002, upper + .0019, px));
+        float brow = band(e.x, -.019, .021, .004) * band(e.y - .0175 - .0035 * cos((e.x - .006) * 90.), -.0021, .0021, px); base = mix(base, vec3(.02, .013, .009), .72 * brow);
+        vec2 m = vec2(vHead.x / .024, vHead.y - face.z); float wide = max(0., 1. - m.x * m.x); base = mix(base, base * vec3(.86, .52, .5), .75 * band(m.y, -.0085 * wide, .0058 * wide, px) * step(abs(m.x), 1.)); base *= 1. - .55 * band(m.y, -.0008, .0008, px) * smoothstep(1., .8, abs(m.x));
+      }
+      vec3 eye = normalize(cameraPosition - vPoint), wall = normalize(vec3(3.3 - vPoint.x, .9, along * .5 - vPoint.z * .5));
+      float lit = smoothstep(-.15, 1., dot(n, wall)), edge = 1. - max(dot(n, eye), 0.), near = .35 + .65 * exp(-pow((vPoint.z - along) / 3., 2.)), top = smoothstep(-.1, 1., n.y), low = smoothstep(-.35, .75, vPoint.y);
+      gl_FragColor = vec4(base * (.03 + warm * .23 * lit * lit * near * mix(.35, 1., low) + vec3(.8, .9, 1.) * .1 * top * top * low + vec3(.7, .84, 1.) * vGlow * .12) + warm * pow(edge, 4.) * (.09 * top + .05 * lit) * near * low, 1.);
     }`,
 });
+const screen = new ShaderMaterial({
+  uniforms: {veil, along, now},
+  vertexShader: deep + 'attribute vec4 guest; varying float vDeep, vSeed; varying vec2 vUv; varying vec3 vPoint; uniform float now; void main() { vUv = uv; vSeed = guest.y; float slow = now * (.5 + .3 * guest.y) + guest.y * 40.; vec4 p = instanceMatrix * vec4(position + vec3(.008 * sin(slow), .0025 * sin(slow * 3.1), .007 * sin(slow * .7 + 1.)), 1.); vPoint = p.xyz; vDeep = deep(viewMatrix * instanceMatrix * vec4(0., 0., 0., 1.)); gl_Position = projectionMatrix * viewMatrix * p; }',
+  // The runway once more, very small: a bright gate, a dark hall and somebody in blue.
+  fragmentShader: `${thin} varying float vDeep, vSeed; varying vec2 vUv; void main() { part_(vDeep); vec2 p = (vUv - .5) * vec2(1., 2.); vec3 c = vec3(.03, .035, .045); c += vec3(1., .86, .7) * smoothstep(.34, .3, abs(p.x)) * smoothstep(.62, .56, abs(p.y - .1)) * .5; float body = length((p - vec2((vSeed - .5) * .16, -.04)) / vec2(.13, .5)); c = mix(vec3(.05, .07, .16), c, smoothstep(.85, 1., body)); gl_FragColor = vec4(gl_FrontFacing ? c * 1.5 : vec3(.004), 1.); }`,
+  side: DoubleSide,
+});
 
+interface Seat {p: Vector3; yaw: number; seed: number; films: boolean}
 export class Crowd extends Group {
-  private readonly heads: {mesh: InstancedMesh; at: Vector3[]; yaw: number[]}[] = [];
+  private readonly rows: {look: InstancedBufferAttribute; seats: Seat[]}[] = [];
+  private readonly seats: Seat[] = [];
   /** Where a camera may flash. */
   readonly lenses: Vector3[] = [];
 
   constructor() {
     super();
-    const seats: {p: Vector3; yaw: number}[] = [];
     // Three rows along the walk, and a stand for the press at its end.
     for (let row = 0; row < 3; row++) for (let i = 0; i < 28; i++) {
-      const n = row * 40 + i; if (wild(n + 5) < .07) continue;
-      seats.push({p: new Vector3(-2.75 - row * .92 + (wild(n) - .5) * .06, -.3 + row * .24, -3.4 + i * .6 + (row % 2) * .3 + (wild(n + .5) - .5) * .08), yaw: Math.PI / 2 + (wild(n + .7) - .5) * .2});
+      const n = row * 40 + i; if (wild(n + 5) < .05) continue;
+      this.seats.push({p: new Vector3(-2.75 - row * .92 + (wild(n) - .5) * .06, -.3 + row * .24, -3.4 + i * .6 + (row % 2) * .3 + (wild(n + .5) - .5) * .06), yaw: Math.PI / 2 + (wild(n + .7) - .5) * .24, seed: n, films: wild(n + 9) < .2});
     }
     for (let row = 0; row < 3; row++) for (let i = 0; i < 8; i++) {
-      const n = 300 + row * 40 + i, p = new Vector3(-2 + i * .58 + (row % 2) * .28 + (wild(n) - .5) * .07, -.3 + row * .32, 12.9 + row * .8); seats.push({p, yaw: Math.PI + (wild(n + .7) - .5) * .16});
-      if ((i + row) % 2) this.lenses.push(p.clone().add(new Vector3((wild(n) - .5) * .1, 1.17, -.24)));
+      const n = 300 + row * 40 + i; this.seats.push({p: new Vector3(-2 + i * .58 + (row % 2) * .28 + (wild(n) - .5) * .07, -.3 + row * .32, 12.9 + row * .8), yaw: Math.PI + (wild(n + .7) - .5) * .16, seed: n, films: (i + row) % 2 === 1});
     }
-    seats.filter((_, i) => i % 7 === 3).slice(0, 8).forEach(({p}) => this.lenses.push(p.clone().add(new Vector3(.25, 1.12, 0))));
+    const up = new Vector3(0, 1, 0), films = this.seats.filter(s => s.films);
+    for (const {p, yaw} of films.filter((s, i) => s.seed >= 300 || i % 2 === 0)) this.lenses.push(new Vector3(PHONE[0], PHONE[1] + .05, PHONE[2] + .03).applyAxisAngle(up, yaw).add(p));
+  }
 
-    const body = shade(1), head = shade(.25), m = new Matrix4(), q = new Quaternion(), up = new Vector3(0, 1, 0), size = new Vector3(), colour = new Color();
-    for (let kind = 0; kind < 4; kind++) {
-      const mine = seats.filter((_, i) => Math.floor(wild(i + 11) * 4) === kind); if (!mine.length) continue;
-      const bodies = new InstancedMesh(sitter(kind % 2 === 1, kind < 2 ? 1 : .88), body, mine.length), heads = new InstancedMesh(headOf(kind > 1), head, mine.length), at: Vector3[] = [], yaw: number[] = [];
-      mine.forEach((seat, i) => {
-        const n = seat.p.x * 13.7 + seat.p.z * 7.3, tall = .95 + .1 * wild(n), dark = .02 + .16 * wild(n + 2) ** 2;
-        bodies.setMatrixAt(i, m.compose(seat.p, q.setFromAxisAngle(up, seat.yaw), size.setScalar(tall)));
-        colour.setHSL(.55 + .5 * wild(n + 3), .14, dark); bodies.setColorAt(i, colour); heads.setColorAt(i, colour.multiplyScalar(.45));
-        at.push(new Vector3(0, 1.13 * tall, -.01).applyAxisAngle(up, seat.yaw).add(seat.p)); yaw.push(seat.yaw);
-      });
-      for (const mesh of [bodies, heads]) { mesh.frustumCulled = false; mesh.layers.set(UNSEEN); this.add(mesh); }
-      this.heads.push({mesh: heads, at, yaw});
-    }
+  async load(url: string): Promise<void> {
+    const four = people((await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(url)).scene), groups = new Map<string, {who: number; way: Way; cut: Cut; seats: Seat[]}>(), ways: readonly Way[] = ['lap', 'crossed', 'folded', 'crossed', 'forward', 'lap', 'thinking'];
+    let before = -1, sat = '';
+    this.seats.forEach((seat, i) => {
+      // Neighbours are never the same person in the same pose. Half of the guests are women, with their hair up, short or long.
+      let who = wild(seat.seed + 11) < .46 ? 0 : 1 + Math.floor(wild(seat.seed + 12) * 3); if (who === before) who = who ? (who % 3) + 1 : before === 0 && wild(seat.seed + 13) < .5 ? 3 : 0;
+      let way: Way = seat.films ? 'film' : ways[Math.floor(wild(seat.seed + 14) * ways.length)]!; if (way === sat && !seat.films) way = ways[(i * 3 + 1) % ways.length]!;
+      const cut: Cut = who ? 'own' : (['own', 'bob', 'long', 'long'] as const)[Math.floor(wild(seat.seed + 15) * 4)]!, key = `${who} ${way} ${cut}`; before = who; sat = way;
+      if (!groups.has(key)) groups.set(key, {who, way, cut, seats: []}); groups.get(key)!.seats.push(seat);
+    });
+    for (const {who, way, cut, seats} of groups.values()) { const {geometry, pivot} = seated(four[who]!, way, cut); this.place(geometry, shade(four[who]!.map, four[who]!.relief, four[who]!.bones, pivot, way === 'film', cut), seats, who === 0 ? .93 : .98, who === 3); }
+    for (const {geometry} of four) geometry.dispose();
+    const plain = (r: number, g: number, b: number): Texture => { const t = new DataTexture(new Uint8Array([r, g, b, 255]), 1, 1); t.needsUpdate = true; return t; };
+    this.place(chair(), shade(plain(128, 128, 128), plain(128, 128, 255), {tones: {skin: 1, hair: 0, cloth: .46}, face: [0, 0, 0]}, new Vector3(), false, 'own'), this.seats, 1, false, new Color(.02, .02, .022));
+    const phone = new PlaneGeometry(.072, .15); phone.rotateY(Math.PI); phone.translate(...PHONE); this.place(phone, screen, this.seats.filter(s => s.films), .96);
+    // The floor rises from row to row.
+    const steps: BufferGeometry[] = [];
+    for (const [w, h, l, x, y, z] of [[1.9, .24, 17.6, -4.12, -.18, 4.9], [.96, .24, 17.6, -4.58, .06, 4.9], [5.6, .32, 1.7, 0, -.14, 14.15], [5.6, .32, .9, 0, .18, 14.55]] as const) { const g = new BoxGeometry(w, h, l); g.translate(x, y, z); steps.push(g); }
+    const stand = new Mesh(mergeGeometries(steps), new ShaderMaterial({uniforms: {veil, along}, vertexShader: 'varying vec3 vPoint; varying float vDeep; void main() { vPoint = position; vec4 p = viewMatrix * vec4(position, 1.); vDeep = -p.z; gl_Position = projectionMatrix * p; }', fragmentShader: `${thin} varying vec3 vPoint; varying float vDeep; void main() { part_(vDeep); gl_FragColor = vec4(vec3(.0032, .0031, .0034), 1.); }`})); stand.layers.set(UNSEEN); this.add(stand);
+  }
+
+  private place(geometry: BufferGeometry, material: ShaderMaterial, seats: Seat[], tall: number, sober = false, all?: Color): void {
+    const mesh = new InstancedMesh(geometry, material, seats.length), m = new Matrix4(), q = new Quaternion(), up = new Vector3(0, 1, 0), size = new Vector3(), colour = new Color(), guest = new InstancedBufferAttribute(new Float32Array(seats.length * 4), 4);
+    seats.forEach(({p, yaw, seed}, i) => {
+      const k = all ? 1 : tall * (.965 + .07 * wild(seed + 1)); mesh.setMatrixAt(i, m.compose(p, q.setFromAxisAngle(up, yaw), size.set(k * (all ? 1 : .96 + .1 * wild(seed + 4)), k, k)));
+      // Mostly black, grey and navy, now and then something light or red.
+      const kind = wild(seed + 2) * (sober ? .72 : 1), light = wild(seed + 6);
+      if (kind < .56) colour.setHSL(.6, .1 * wild(seed + 3), .06 + .12 * light); else if (kind < .72) colour.setHSL(.61, .3, .12 + .08 * light); else if (kind < .86) colour.setHSL(.08, .25, .2 + .16 * light); else if (kind < .95) colour.setHSL(.09, .12, .48 + .1 * light); else colour.setHSL(.99, .5, .2);
+      mesh.setColorAt(i, all ?? colour); guest.setXYZW(i, 0, wild(seed + 7), wild(seed + 8) ** 1.4, wild(seed + 10));
+    });
+    geometry.setAttribute('guest', guest); mesh.frustumCulled = false; mesh.layers.set(UNSEEN); this.add(mesh); if (!all) this.rows.push({look: guest, seats});
   }
 
   /** Every head follows her, as far as a neck turns. */
-  watch(x: number, z: number): void {
-    along.value = z;
-    const m = new Matrix4(), q = new Quaternion(), up = new Vector3(0, 1, 0), one = new Vector3(1, 1, 1);
-    for (const {mesh, at, yaw} of this.heads) {
-      at.forEach((p, i) => {
-        const wish = Math.atan2(x - p.x, z - p.z) - yaw[i]!, turn = clamp(Math.atan2(Math.sin(wish), Math.cos(wish)), -1.15, 1.15) * (.8 + .2 * wild(i));
-        mesh.setMatrixAt(i, m.compose(p, q.setFromAxisAngle(up, yaw[i]! + turn), one));
-      });
-      mesh.instanceMatrix.needsUpdate = true;
+  watch(x: number, z: number, t: number): void {
+    along.value = z; now.value = t;
+    for (const {look, seats} of this.rows) {
+      seats.forEach(({p, yaw, seed, films}, i) => { const wish = Math.atan2(x - p.x, z - p.z) - yaw, turn = Math.atan2(Math.sin(wish), Math.cos(wish)); look.setX(i, clamp(turn, -1.15, 1.15) * (films ? .5 : .78 + .22 * wild(seed + 16)) + .07 * Math.sin(t * .31 + seed)); });
+      look.needsUpdate = true;
     }
   }
 }

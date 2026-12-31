@@ -26,5 +26,10 @@ export function tailor(p: Vector3): Vector3 {
   p.x = side * (axis + (x - axis) * width(y) - inward); p.z = z + (p.z - z) * depth(y); p.y = longer(p.y);
   return p;
 }
+/** Next to a body of these proportions the head looked a little large. It is made smaller about its joint, with everything that sits on it. */
+export const HEAD = .95;
+const top = rest('head');
+/** `share` is how much of the point the head carries: the neck gives way between the two. */
+export const smaller = (p: Vector3, share = 1): Vector3 => p.lerp(top, (1 - HEAD) * share);
 /** The same for how thick a leg is, as the coat feels it. */
 export const taken = (radius: number, y: number): number => radius * clamp(slim(y), .7, 1);

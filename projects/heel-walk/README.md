@@ -9,10 +9,11 @@ moments at which her shoes touch the floor, and those are the beats of the music
 | Shoe, ankle, hips, knees, chest, head and arms, in that order | `src/gait.ts` |
 | Coat skirt, belt, ponytail and earrings | `src/soft.ts` |
 | Music that stays on her steps | `src/music.ts` |
-| Runway, wall of light, lamps, guests and the mirror in the floor | `src/stage.ts`, `src/beams.ts`, `src/crowd.ts`, `src/mirror.ts` |
+| Runway, wall of light, lamps and the mirror in the floor | `src/stage.ts`, `src/beams.ts`, `src/mirror.ts` |
+| Guests: how they sit, and how they are drawn | `src/guests.ts`, `src/crowd.ts`, packed by `tools/guests.mjs` |
 | Backstage: rails, mirrors, flight cases and the back of the set | `src/backstage.ts` |
 | The shoe: leather, lining, stitches, sole and heel | `src/pump.ts`, worn in `src/feet.ts` |
-| Slimmer legs than the model came with | `src/figure.ts` |
+| Slimmer legs and a slightly smaller head than the model came with | `src/figure.ts` |
 | Hands with three joints in every finger, and their nails | `src/hand.ts`, moved in `src/hands.ts` |
 | Hair, strand by strand, on the measured scalp | `src/hair.ts`, `src/scalp.ts` |
 | The body that is moved, drawn with its cloth | `src/rig.ts`, `src/walker.ts` |
@@ -25,8 +26,8 @@ From the front her legs are straight and close together. They hang a little near
 (`CLOSER` in `src/rest.ts`), the knees point in by a few degrees and brush past each other (`knees`), and the foot in the
 air passes right beside the ankle that stands (`around`).
 
-A round takes eighteen bars. She comes along the passage backstage, turns the corner, goes through the gate and to the end of the
-runway, poses, turns round, goes back in and leaves round the other corner. The lights go down while she still walks and come up
+A round takes twenty-one bars, 40 seconds. She comes along the passage backstage, turns the corner, goes through the gate and to the end of the
+runway, strikes three poses, turns round, looks back over her shoulder, goes back in and leaves round the other corner. The lights go down while she still walks and come up
 with the next round, so nobody sees her jump back to the start. The beats of all that are in `show` in `src/gait.ts`, the lights
 in `glow` in `src/show.ts`.
 
@@ -37,9 +38,12 @@ with the head and leans in, and the foot in the air follows the bend instead of 
 For the turn the free foot steps ahead and lands on its ball, and both feet turn on their balls (`spin` in `src/plan.ts`). The walk
 is solved as she sees it, with herself in the middle and her way ahead, and then turned with her. So the way back is the same walk.
 
-At the end of the runway she poses. The hip that carries her goes out and up, the shoulder above it sinks, the free knee falls in, and
-one beat after the last step her hand lies on that hip. The arm is solved from the shoulder to a place on the coat, so the
-hand stays there while she breathes. Then the head turns. All of it is in `pose` in `src/gait.ts`.
+At the end of the runway she poses, about a bar each time. First the hip that carries her goes out and up, the free knee falls in, and
+one beat after the last step her hand lies on that hip. Then the weight goes to the leg in front while the other hand takes hold of the
+coat below the collar, and at last both hands lie on the hips. When she has turned round she looks back over her shoulder. The list
+is `poses` in `src/gait.ts`: beats, weight, hips, chest, knees, head, and for each hand a place on the coat (`Reach`). The arm is
+solved from the shoulder to that place, so the hand stays there while she breathes. The hips set out first, the elbow leads the
+hand, and the head comes last. An elbow open to about a right angle looks at ease; folded up tight it looks like a shrug.
 
 The step is long because the leg in front is all but straight. The shin is thrown forward early (`kick`), so the knee is down to about
 5° well before the heel lands, and the foot reaches on until it does (`arrive`, `swing`),
@@ -56,17 +60,25 @@ right above, so she always walks in a pool of light. Each heel sends a ring of l
 turn after her and cameras flash when she stops. In **Show** the time alone moves the camera (`shots` in `src/main.ts`);
 touching the picture takes it over. **Bones** brings up the light and lays a rule beside the walk.
 
+The 104 guests are four people in six ways to sit: hands in the lap, legs crossed, filming, leaning forward, arms folded, chin in the
+hand. `src/guests.ts` bends the bodies once, gives half of them longer hair and puts chairs under them; `src/crowd.ts` draws all
+who are alike in one go and changes height, build, skin, hair and clothes from seat to seat. Their pictures are only 256 pixels wide,
+too few for a face, so the shader draws the eyes, lids, brows and lips. The eyes look at her, sometimes they blink, and the head turns after
+her with a little delay. Who sits between the camera and her fades out.
+
 The music keeps its own time and the walk leans towards it, by a twelfth of its pace at most. After a pause or a jump the
 song moves to the nearest place that fits instead. In slow motion she steps on every second or fourth beat. A round lasts
 whole bars, so the beat goes on when it starts again, and the cuts of the show fall on beats as well.
 
 Nothing above the hips is stiff. Chest, head, arms, wrists and fingers hang from the part below them like weights on
 springs: each sets off a little later, swings a little too far and settles. She also breathes, and no two swings of her
-arms are quite alike. The amounts are in `give` in `src/gait.ts`, a hand at rest is in `src/rig.ts`.
+arms are quite alike. The amounts are in `give` in `src/gait.ts`. A hand at rest is in `src/rig.ts`: the first finger is the
+straightest, the little one bends most, and they lean towards each other. `curl` closes them, the thumb goes its own way (`thumb`).
 
 The model came with short thick fingers, so her hands are not part of it. `src/hand.ts` lists the bones, how far they reach and
 how thick the flesh around them is, and melts all of that into one skin. Flesh from knuckle to knuckle and skin between the fingers
-keep the joints from standing out. The nails lie on top, long on the fingers and short on the thumb. `tools/cut.mjs` takes the old
+keep the joints from standing out. A finger ends as far in front of the skin between them as four fifths of the palm is long; any longer and the hand looks
+like a claw. The nails lie on top and reach a little over the tips, short on the thumb. `tools/cut.mjs` takes the old
 hands off inside the sleeves.
 
 Her hair is drawn as strands: about 6,000 combed back over the head and 1,900 in the ponytail, which follow the chains of `src/soft.ts`.

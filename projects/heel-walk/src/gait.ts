@@ -18,7 +18,7 @@ export const JOINTS = ['pelvis', 'waist', 'chest', 'neck', 'head',
 export type Joint = typeof JOINTS[number];
 const at = Object.fromEntries(JOINTS.map((name, i) => [name, i])) as Record<Joint, number>;
 /** Scalars kept beside the joints. `load` is the share of the weight on the right foot. */
-const EXTRAS = ['toeL', 'toeR', 'curlL', 'curlR', 'load', 'supportX', 'supportZ', 'followX', 'followZ', 'turned'] as const;
+const EXTRAS = ['toeL', 'toeR', 'curlL', 'curlR', 'thumbL', 'thumbR', 'load', 'supportX', 'supportZ', 'followX', 'followZ', 'turned'] as const;
 export type Extra = typeof EXTRAS[number];
 
 export interface Style {
@@ -74,25 +74,35 @@ export interface Style {
   lead: {chest: number; head: number};
   /** How she leans into a corner: metres by which the hips go to its inside, and degrees by which the ribs tip that way. */
   bank: {in: number; tip: number};
-  /** How she stands when the walk is over. */
-  pose: Pose;
+  /** How she stands when the walk is over, one pose after the other. */
+  poses: readonly Pose[];
 }
 type Triple = readonly [number, number, number];
-/** The end of the runway: one hand on the hip that carries her. Degrees and metres; places and directions are those of the modelled body, for its left side. */
-export interface Pose {
-  /** The side of that hip and of that hand. */
-  side: Side;
-  /** Beats after the last landing at which the arm sets out and at which the hand is there. */
-  from: number; to: number;
-  /** How much further the hip goes out and up, how far the shoulder above it sinks and how far the chest turns away from it. */
-  hip: number; drop: number; tilt: number; turn: number;
-  /** How far the knee of the free leg falls in towards the other one. */
-  knee: number;
-  /** The head turns towards the other side a little later, tips and lifts its chin. */
-  head: {turn: number; tip: number; chin: number};
+/** Where one hand goes. Metres; places and directions are those of the modelled body, for its left side. */
+export interface Reach {
+  /** What carries the place: it moves half with the first part and half with the second. */
+  on: readonly ['pelvis' | 'waist', 'waist' | 'chest'];
   /** Where the wrist rests, where the fingers point, what the palm lies against and where the elbow goes. */
   wrist: Triple; fingers: Triple; palm: Triple; elbow: Triple;
-  curl: number;
+  /** How far the fingers and the thumb are closed: 1 is a hand at rest, and a thumb at 0 stands away from the palm. */
+  curl: number; thumb: number;
+}
+/** One way to stand at the end of the runway. Degrees and metres. What has a side is positive towards her left. */
+export interface Pose {
+  /** Beats after the last landing at which her hips set out and at which they are there. The hands are quicker, the head comes last. */
+  from: number; to: number;
+  /** Share of the weight on the right foot, if it changes. */
+  right?: number;
+  /** How much further the hips go to that side, and how much higher the left one stands. */
+  hip: number; drop: number;
+  /** Which shoulder sinks, and which way the hips and the chest turn. */
+  tilt: number; round: number; turn: number;
+  /** How far each knee falls in towards the other one. */
+  knee: readonly [number, number];
+  /** The head turns, tips and lifts its chin. */
+  head: {turn: number; tip: number; chin: number};
+  /** What the hands do. Without a place an arm hangs. */
+  arms: readonly [Reach | null, Reach | null];
 }
 /** How much everything above the hips gives way to the steps. At nothing the upper body is carried along like luggage. */
 export interface Give {
@@ -116,11 +126,29 @@ export interface Give {
 const step = BEAT;
 /** Beats on which a foot lands, from the first to the last. */
 const beats = (first: number, last: number): number[] => Array.from({length: last - first + 1}, (_, i) => BEAT * (first + i));
+/** On the hip, just below the belt: the elbow is open and the fingers lie forward. */
+const onHip: Reach = {on: ['pelvis', 'waist'], wrist: [.222, .888, -.04], fingers: [-.2, -.5, .84], palm: [-.95, -.18, -.26], elbow: [.86, 0, -.5], curl: 1.05, thumb: .3};
+/** The fingers take hold of the edge of the coat, below the collar. */
+const lapel: Reach = {on: ['waist', 'chest'], wrist: [.15, 1.118, .172], fingers: [-.68, .56, -.48], palm: [.2, -.3, -.93], elbow: [.8, -.5, -.3], curl: 1.5, thumb: 1.4};
+/** Hanging arms, level shoulders: what is between the poses. */
+const plain = {hip: 0, drop: 0, tilt: 0, round: 0, turn: 0, knee: [0, 0], head: {turn: 0, tip: 0, chin: 0}, arms: [null, null]} as const;
 /**
- * The whole show takes eighteen bars. She sets out backstage, comes round the corner and through the gate, stops at the end of the runway
- * on beat 32, turns round from beat 38 on, and goes off round the other corner. She is still walking when the round ends, and the next one starts on the beat.
+ * Each pose stays for about a bar: a hand on the hip that carries her, then the weight on the leg in front and a hand at the collar, then both hands on
+ * the hips. When she has turned round she looks back over her shoulder once more.
  */
-const show = {out: [2, 32], step: 38, front: [38.2, 40.4], behind: [38.25, 40.7], back: [42, 74], bars: 18, start: -12.4, corner: {at: -5.5, long: 2.5}} as const;
+const poses: readonly Pose[] = [
+  {from: -.2, to: 1.6, right: .06, hip: .03, drop: 3, tilt: -1.2, round: 0, turn: -8, knee: [0, 16], head: {turn: -9, tip: 2.5, chin: 2.5}, arms: [onHip, null]},
+  {from: 4, to: 5.8, right: .74, hip: -.022, drop: -3, tilt: 4, round: 11, turn: 25, knee: [20, 0], head: {turn: 5, tip: -4, chin: 3}, arms: [null, lapel]},
+  {from: 8.6, to: 10.4, right: .16, hip: .014, drop: 1.5, tilt: 0, round: 0, turn: -2, knee: [0, 10], head: {turn: 0, tip: 0, chin: 1}, arms: [onHip, onHip]},
+  {from: 12.8, to: 14.6, ...plain},
+  {from: 16.2, to: 18, hip: .016, drop: 2, tilt: -1, round: -8, turn: -30, knee: [0, 8], head: {turn: -74, tip: 3, chin: 2}, arms: [onHip, null]},
+  {from: 20.1, to: 21.5, ...plain},
+];
+/**
+ * The whole show takes twenty-one bars. She sets out backstage, comes round the corner and through the gate, stops at the end of the runway
+ * on beat 32, turns round from beat 46 on, and goes off round the other corner. She is still walking when the round ends, and the next one starts on the beat.
+ */
+const show = {out: [2, 32], step: 46, front: [46.2, 48.4], behind: [46.25, 48.7], back: [54, 86], bars: 21, start: -12.4, corner: {at: -5.5, long: 2.5}} as const;
 const pair = ([a, b]: readonly [number, number]): readonly [number, number] => [a * BEAT, b * BEAT];
 const route: Pick<PlanOptions, 'landings' | 'duration' | 'start' | 'corner' | 'back'> = {
   landings: beats(...show.out), duration: 4 * show.bars * BEAT, start: show.start, corner: show.corner,
@@ -128,9 +156,11 @@ const route: Pick<PlanOptions, 'landings' | 'duration' | 'start' | 'corner' | 'b
 };
 /** Two steps on the spot of a study, or the whole show. */
 export type Length = 'two' | 'full';
+/** Two steps leave time for one pose. */
+const held = (walk: Length): readonly Pose[] => walk === 'two' ? poses.slice(0, 1) : poses;
 export const tuned = (walk: Length): Style => ({
   plan: {
-    ...(walk === 'two' ? {landings: beats(2, 4), duration: 12 * BEAT} : route), length: .79, overlap: .05, line: .004, turnout: 3 * rad, first: 1,
+    ...(walk === 'two' ? {landings: beats(2, 4), duration: 12 * BEAT} : route), length: .79, overlap: .05, stand: held(walk).slice(1).flatMap(({from, to, right}) => right === undefined ? [] : [{from: from * BEAT, to: to * BEAT, right}]), line: .004, turnout: 3 * rad, first: 1,
     finish: {ahead: .19, apart: .05, turnout: 20 * rad},
   },
   strike: 12, push: 49, roll: .075, rise: .13, ready: .48, after: 1.38, tip: 17, lift: .09, around: .044, knees: 4, soon: .37, arrive: 30, kick: .87,
@@ -139,10 +169,7 @@ export const tuned = (walk: Length): Style => ({
   arm: {forward: 22, back: 19, bias: 0, away: 14, beside: 2, yield: 2, elbow: 8, bend: 13, plumb: 5},
   poise: {chin: 1, neck: 1, tip: .15, back: .006, down: .006},
   curl: 1, give: {nod: .9, look: .7, shoulder: .012, twist: 20, wrist: 18, fingers: .35, breath: .0035, uneven: .06}, lead: {chest: .06, head: .13}, bank: {in: .05, tip: 3},
-  pose: {
-    side: 0, from: -.4, to: 1, hip: .03, drop: 3, tilt: 5, turn: 8, knee: 16, head: {turn: 9, tip: 2.5, chin: 2.5},
-    wrist: [.207, 1.005, -.055], fingers: [.07, -.6, .78], palm: [-.978, -.16, -.125], elbow: [.8, 0, -.6], curl: .2,
-  },
+  poses: held(walk),
 });
 
 const X = new Vector3(1, 0, 0), Y = new Vector3(0, 1, 0), Z = new Vector3(0, 0, 1);
@@ -251,6 +278,17 @@ function hanging(from: Vector3, to: Vector3, front: Vector3): Quaternion {
   return new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(x, up, z));
 }
 
+/** An arm with its hand at a place on the body: the upper arm in the room, the forearm and the hand against the part above them. */
+function reached({on, wrist, fingers, palm, elbow, curl, thumb}: Reach, side: Side, shoulder: Vector3, parts: Record<'pelvis' | 'waist' | 'chest', readonly [Vector3, Quaternion]>): {upper: Quaternion; fore: Quaternion; hand: Quaternion; curl: number; thumb: number} {
+  const of = ([x, y, z]: Triple): Vector3 => new Vector3(out(side) * x, y, z), bone = {pelvis: 'hips', waist: 'spine', chest: 'chest'} as const;
+  const carried = (part: keyof typeof bone): Vector3 => { const [p, q] = parts[part]; return of(wrist).sub(rest(bone[part])).applyQuaternion(q).add(p); };
+  const goal = carried(on[0]).lerp(carried(on[1]), .5), body = parts[on[0]][1].clone().slerp(parts[on[1]][1], .5);
+  const {knee: bent} = solveLeg(shoulder, goal, of(elbow).applyQuaternion(body), build.upperArm, build.forearm);
+  const upper = hanging(shoulder, bent, goal.clone().sub(bent)), fore = hanging(bent, goal, shoulder.clone().sub(bent));
+  const along = of(fingers).normalize().applyQuaternion(body), hand = hanging(new Vector3(), along, of(palm).applyQuaternion(body).cross(along).multiplyScalar(out(side)));
+  return {upper, fore: upper.clone().invert().multiply(fore), hand: fore.clone().invert().multiply(hand), curl, thumb};
+}
+
 export function solve(style: Style): Walk {
   const plan = makePlan(style.plan, shoe.ball), {duration, stretches, turn: about, bend} = plan, {give, poise} = style;
   // A round may end in the middle of a step. The walk goes on behind it until she stands, or she would slow down too soon.
@@ -298,7 +336,7 @@ export function solve(style: Style): Walk {
   const stops = stretches.map(({last}, k) => ({at: Math.min(frames - 1, Math.round((k ? whole : until) * RATE)), still: (t: number): number => ramp(t, last + .15, last + 1.13) * (k || !about ? 1 : 1 - ramp(t, until, until + .6))}));
   const settled = (t: number): number => Math.max(...stops.map(({still}) => still(t)));
   const carry = (smoothed: Curve, swinging: Curve, support: Curve): Curve =>
-    curve((t, i) => stops.reduce((now, {at, still}) => mix(now, support[at]!, still(t)), mix(smoothed[i]!, swinging[i]!, style.pendulum)));
+    { const eased = blur(support, sec(.12)); return curve((t, i) => stops.reduce((now, {at, still}) => mix(now, eased[Math.min(i, at)]!, still(t)), mix(smoothed[i]!, swinging[i]!, style.pendulum))); };
   // The hips stop leading while the last foot is still on its way, or she would have to step back from her own pose.
   const walking = (t: number): number => stretches.reduce((sum, {first, slow, last}) => sum + ramp(t, first - .5, first + .2) * (1 - ramp(t, slow, last + .1)), 0);
   const lean = curve(t => style.ahead * walking(t) - .012);
@@ -324,12 +362,16 @@ export function solve(style: Style): Walk {
   const chestApart = spring(later(apart, .03), 2.1, .55), chestWeight = spring(later(weight, .06), 1.9, .55);
   const headApart = spring(chestApart, 1.8, .6), headWeight = spring(chestWeight, 1.8, .6);
 
-  // The pose at the end grows out of the last step. The hip sets out first, the head comes last.
-  const {pose: stance} = style, beat = (t: number, from: number, to: number): number => ramp(t, landed + from * BEAT, landed + to * BEAT) * (about ? 1 - ramp(t, about.leaves - .15, about.step + .3) : 1);
+  // The poses grow out of the last step and out of each other. The hips set out first, the head comes last.
+  const {poses} = style;
+  /** How far she is in each pose, from 0 to 1. `early` and `late` move its beginning and its end, in beats. */
+  const into = (t: number, early = 0, late = 0): number[] => poses.map(({from, to}) => ramp(t, landed + (from + early) * BEAT, landed + (to + late) * BEAT));
+  /** Something of the poses now: each one takes over from the one before. */
+  const posed = (t: number, what: (pose: Pose) => number, early = 0, late = 0): number => into(t, early, late).reduce((sum, k, i) => mix(sum, what(poses[i]!), k), 0);
   /** The hand comes off the hip sideways before it sinks, or it would take the coat along. */
   const clear = (t: number): number => about ? ramp(t, about.leaves - .34, about.leaves + .1) * (1 - ramp(t, about.step - .12, about.step + .4)) : 0;
-  const pelvisTurn = (i: number): Quaternion => pose(-style.hipYaw * rad * hipApart[i]!, 3 * rad, (-style.hipDrop * hipWeight[i]! + out(stance.side) * stance.drop * beat(i / RATE, -.2, 1.6)) * rad);
-  const pelvisX = curve((t, i) => -style.sway * swayed[i]! + out(stance.side) * stance.hip * beat(t, -.2, 1.6));
+  const pelvisTurn = (i: number): Quaternion => pose((posed(i / RATE, p => p.round) - style.hipYaw * hipApart[i]!) * rad, 3 * rad, (-style.hipDrop * hipWeight[i]! + posed(i / RATE, p => p.drop)) * rad);
+  const pelvisX = curve((t, i) => -style.sway * swayed[i]! + posed(t, p => p.hip));
   const hipOf = (side: Side, turned: Quaternion): Vector3 => new Vector3(out(side) * build.hip, 0, 0).applyQuaternion(turned);
 
   // 4. Height: as high as both legs allow without straightening, then smoothed without ever going above that.
@@ -378,7 +420,7 @@ export function solve(style: Style): Walk {
         ankle.set(x, y, Math.sign(ankle.z) * Math.sqrt(Math.max(0, longer ** 2 - x * x - y * y))).add(hip);
       }
       // Round a corner the knee stays between the foot, which is still on its old way, and the hips.
-      const wide = 10 * rad, eased = Math.abs(yaw) > wide ? Math.sign(yaw) * (wide + (Math.abs(yaw) - wide) * .4) : yaw, aim = Z.clone().applyAxisAngle(Y, mix(eased, -style.hipYaw * rad * hipApart[i]!, .35) - out(side) * (style.knees + (stance.side !== side ? stance.knee * beat(i / RATE, -.2, 1.6) : 0)) * rad);
+      const wide = 10 * rad, eased = Math.abs(yaw) > wide ? Math.sign(yaw) * (wide + (Math.abs(yaw) - wide) * .4) : yaw, aim = Z.clone().applyAxisAngle(Y, mix(eased, -style.hipYaw * rad * hipApart[i]!, .35) - out(side) * (style.knees + posed(i / RATE, p => p.knee[side])) * rad);
       const {knee} = solveLeg(hip, ankle, aim, build.thigh, build.shin);
       put(`thigh${tag}`, hip, hanging(hip, knee, aim));
       put(`shin${tag}`, knee, hanging(knee, ankle, aim));
@@ -387,20 +429,19 @@ export function solve(style: Style): Walk {
     }
 
     // The hips go out to the side and the waist brings the body back, so that the neck stays over the line she walks on.
-    const now = i / RATE, ahead = facingAt(now, style.lead.chest) - facing[i]!, swift = whirl(now), posed = beat(now, -.2, 1.6), turned = beat(now, 1, 2), other = -out(stance.side);
-    const chestDrop = (style.chestDrop * chestWeight[i]! + style.bank.tip * bank[i]! + other * stance.tilt * posed) * rad, chestYaw = (style.chestYaw * chestApart[i]! + other * stance.turn * posed) * rad + ahead;
+    const now = i / RATE, ahead = facingAt(now, style.lead.chest) - facing[i]!, swift = whirl(now);
+    const chestDrop = (style.chestDrop * chestWeight[i]! + style.bank.tip * bank[i]! + posed(now, p => p.tilt)) * rad, chestYaw = (style.chestYaw * chestApart[i]! + posed(now, p => p.turn)) * rad + ahead;
     const chestQ = pose(chestYaw, (style.lean + give.nod * jolt[i]! - 90 * give.breath * breath[i]!) * rad, chestDrop);
     const waist = new Vector3(0, build.waist, 0).applyQuaternion(pelvisQ).add(pelvis);
     const over = -style.sway * .2 * chestWeight[i]! + build.neck * Math.sin(chestDrop);
     const back = .9 * (over - waist.x) / build.ribs;
-    const waistQ = pose(mix(-style.hipYaw * rad * hipApart[i]!, chestYaw, .5), (style.lean * .5 + .5) * rad, -clamp(back, -.3, .3));
+    const waistQ = pose(mix((posed(now, p => p.round) - style.hipYaw * hipApart[i]!) * rad, chestYaw, .5), (style.lean * .5 + .5) * rad, -clamp(back, -.3, .3));
     const chest = new Vector3(0, build.ribs, 0).applyQuaternion(waistQ).add(waist);
     put('waist', waist, waistQ); put('chest', chest, chestQ);
 
     // The head decides for itself where it looks. The neck takes what is left over.
-    const {look} = give;
-    const {turn: aside, tip: cocked, chin: raised} = stance.head;
-    const headQ = pose((.26 * style.chestYaw * headApart[i]! + look * glance[i]! + other * aside * turned) * rad + facingAt(now, style.lead.head) - facing[i]!, (poise.chin - raised * turned + .75 * give.nod * nodded[i]! + .4 * look * chin[i]!) * rad, (poise.tip * style.chestDrop * headWeight[i]! + .6 * look * tilt[i]! - other * cocked * turned) * rad);
+    const {look} = give, held = (what: keyof Pose['head']): number => posed(now, p => p.head[what], 1.2, .4);
+    const headQ = pose((.26 * style.chestYaw * headApart[i]! + look * glance[i]! + held('turn')) * rad + facingAt(now, style.lead.head) - facing[i]!, (poise.chin - held('chin') + .75 * give.nod * nodded[i]! + .4 * look * chin[i]!) * rad, (poise.tip * style.chestDrop * headWeight[i]! + .6 * look * tilt[i]! + held('tip')) * rad);
     const neck = new Vector3(0, build.neck, build.nape).applyQuaternion(chestQ).add(chest);
     const neckQ = chestQ.clone().slerp(headQ, .5).multiply(turn(X, poise.neck * rad));
     put('neck', neck, neckQ);
@@ -424,22 +465,24 @@ export function solve(style: Style): Walk {
       const foreQ = upperQ.clone().multiply(turn(Z, -o * arm.plumb * rad)).multiply(turn(X, -bend)).multiply(turn(Y, palm * .45));
       const drag = e - w, trail = w - tips[side][i]!;
       const handQ = foreQ.clone().multiply(turn(Y, o * 2 * rad + palm * .55)).multiply(pose(0, (5 + give.wrist * drag) * rad, o * (2 + .3 * give.wrist * trail) * rad));
-      const held = stance.side === side ? beat(now, stance.from, stance.to) : 0;
-      if (held > 0) {
-        // The place on the coat moves with the waist and the ribs, and the hand with it.
-        const of = ([x, y, z]: Triple): Vector3 => new Vector3(o * x, y, z), low = rest('spine'), high = rest('chest'), spot = of(stance.wrist);
-        const goal = spot.clone().sub(low).applyQuaternion(waistQ).add(waist).lerp(spot.sub(high).applyQuaternion(chestQ).add(chest), .5), body = waistQ.clone().slerp(chestQ, .5);
-        const {knee: bent} = solveLeg(shoulder, goal, of(stance.elbow).applyQuaternion(body), build.upperArm, build.forearm);
-        const upperTo = hanging(shoulder, bent, goal.clone().sub(bent)), foreTo = hanging(bent, goal, shoulder.clone().sub(bent));
-        const along = of(stance.fingers).normalize().applyQuaternion(body), handTo = hanging(new Vector3(), along, of(stance.palm).applyQuaternion(body).cross(along).multiplyScalar(o));
-        // Each part goes there against the one above it: the elbow leads, the hand arrives last.
-        const part = (a: Quaternion, b: Quaternion, above: Quaternion, aboveTo: Quaternion, k: number): Quaternion => above.clone().invert().multiply(a).slerp(aboveTo.clone().invert().multiply(b), k);
-        const fore = part(foreQ, foreTo, upperQ, upperTo, held), hand = part(handQ, handTo, foreQ, foreTo, held);
-        upperQ.slerp(upperTo, beat(now, stance.from, mix(stance.from, stance.to, .85))).premultiply(chestQ.clone().multiply(turn(Z, o * 15 * rad * clear(now))).multiply(chestQ.clone().invert())); foreQ.copy(upperQ).multiply(fore); handQ.copy(foreQ).multiply(hand);
+      let held = style.curl * (1 + give.fingers * (trail - .25 * w)), thumb = held;
+      if (now > landed - BEAT && (poses.at(-1)!.arms.some(Boolean) || now < landed + (poses.at(-1)!.to + 1) * BEAT)) {
+        // Every part goes to its place against the one above it: the elbow leads, the hand arrives last.
+        const against = (a: Quaternion, above: Quaternion): Quaternion => above.clone().invert().multiply(a), free = {upper: upperQ.clone(), fore: against(foreQ, upperQ), hand: against(handQ, foreQ), curl: held, thumb: held};
+        const arm = {upper: upperQ.clone(), fore: free.fore.clone(), hand: free.hand.clone(), curl: held, thumb: held}, go = (to: typeof arm, lead: number, k: number): void => { arm.upper.slerp(to.upper, lead); arm.fore.slerp(to.fore, k); arm.hand.slerp(to.hand, k); arm.curl = mix(arm.curl, to.curl, k); arm.thumb = mix(arm.thumb, to.thumb, k); };
+        const lead = into(now, -.2, -.8), follow = into(now, -.2, -.6); let apart = 0;
+        poses.forEach(({arms}, n) => {
+          const reach = arms[side], k = follow[n]!; if (k === 0) return;
+          go(reach ? reached(reach, side, shoulder, {pelvis: [pelvis, pelvisQ], waist: [waist, waistQ], chest: [chest, chestQ]}) : free, lead[n]!, k);
+          // Between two places the arm makes a small way round the body.
+          if (n && (reach || poses[n - 1]!.arms[side])) apart += 4 * k * (1 - k) * 10;
+        });
+        held = arm.curl; thumb = arm.thumb;
+        upperQ.copy(arm.upper).premultiply(chestQ.clone().multiply(turn(Z, o * (apart + 5 * clear(now)) * rad)).multiply(chestQ.clone().invert())); foreQ.copy(upperQ).multiply(arm.fore); handQ.copy(foreQ).multiply(arm.hand);
       }
       const elbow = new Vector3(0, -build.upperArm, 0).applyQuaternion(upperQ).add(shoulder), wrist = new Vector3(0, -build.forearm, 0).applyQuaternion(foreQ).add(elbow);
       put(`upperArm${tag}`, shoulder, upperQ); put(`forearm${tag}`, elbow, foreQ); put(`hand${tag}`, wrist, handQ);
-      extras[`curl${tag}`][i] = mix(style.curl * (1 + give.fingers * (trail - .25 * w)), stance.curl, held);
+      extras[`curl${tag}`][i] = held; extras[`thumb${tag}`][i] = thumb;
     }
     const pressed = inRoom(supportX[i]!, supportZ[i]!, now); extras.load[i] = load[i]!; extras.supportX[i] = pressed.x; extras.supportZ[i] = pressed.z;
     extras.followX[i] = followX[i]!; extras.followZ[i] = followZ[i]!; extras.turned[i] = facing[i]!;

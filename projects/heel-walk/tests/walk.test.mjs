@@ -72,22 +72,39 @@ test('from the front the legs are straight and close together', () => {
   assert.ok(m.kneesApart < 108, `the knees are ${m.kneesApart} mm apart`);
   assert.ok(m.bow < 8, `a knee sticks out by ${m.bow} mm: the legs make an O`);
 });
-for (const walk of ['two', 'full']) test(`at the end she puts a hand on the hip that carries her, ${walk}`, () => {
-  const w = solve(tuned(walk)), {pose} = w.style, tag = pose.side ? 'R' : 'L', o = pose.side ? -1 : 1, {stretches: [{last: landed}], turn, duration} = w.plan, until = turn ? turn.leaves - .35 : duration, q = new Quaternion();
-  const at = (name, t) => { const p = new Vector3(); read(w, name, t, p, q); return p; };
-  // The middle of the hand against the belt of the coat.
+for (const walk of ['two', 'full']) test(`at the end of the runway she stands in one pose after the other, ${walk}`, () => {
+  const w = solve(tuned(walk)), {poses} = w.style, {stretches: [{last: landed}], duration} = w.plan, q = new Quaternion(), at = (name, t) => { const p = new Vector3(); read(w, name, t, p, q); return p; };
+  assert.equal(poses.length, walk === 'two' ? 1 : 6);
+  // The middle of a hand against the belt of the coat, and how far the elbow is open.
   const rig = new Rig(), hand = [0, 0, 0], on = [0, 0, 0];
-  const near = t => {
-    rig.pose(w, t); rig.carry(boneIndex.get('hand' + tag), new Vector3(o * .55, .92, .01), hand, 0);
+  const near = (tag, t) => {
+    rig.pose(w, t); rig.carry(boneIndex.get('hand' + tag), new Vector3((tag === 'L' ? 1 : -1) * .55, .92, .01), hand, 0);
     return Math.min(...pins.slice(0, columns).map(pin => { rig.blend(pin.p, pin.w.map(([name, share]) => [boneIndex.get(name), share]), on, 0); return Math.hypot(...hand.map((v, i) => v - on[i])); }));
   };
-  assert.ok(near(landed + pose.from * BEAT) > .15, 'the hand is there before the walk is over');
-  for (let t = landed + pose.to * BEAT; t < until; t += .05) assert.ok(near(t) > .02 && near(t) < .06, `the hand is ${near(t)} m from the belt ${t - landed} s after the last landing`);
-  const end = until - .1, side = name => o * at(name, end).x;
-  assert.ok(o * (.5 - readExtra(w, 'load', end)) > .3, 'the hand is on the hip of the free leg');
-  assert.ok(side('pelvis') - side('foot' + tag) > .01, 'the hip is not out over the foot');
-  assert.ok(at('upperArm' + tag, end).y < at('upperArm' + (pose.side ? 'L' : 'R'), end).y - .01, 'the shoulder does not sink over the raised hip');
-  assert.ok(at('thigh' + tag, end).y > at('thigh' + (pose.side ? 'L' : 'R'), end).y + .02, 'the hip that carries her is not the higher one');
+  const open = (tag, t) => { const elbow = at('forearm' + tag, t); return at('upperArm' + tag, t).sub(elbow).angleTo(at('hand' + tag, t).sub(elbow)) * 180 / Math.PI; };
+  assert.ok(near('L', landed - .4 * BEAT) > .15, 'a hand is there before the walk is over');
+  poses.forEach(({arms, to}, n) => {
+    const from = landed + (to + .2) * BEAT, until = poses[n + 1] ? landed + poses[n + 1].from * BEAT - .1 : duration;
+    if (arms.some(Boolean)) assert.ok(until - from > .75, `pose ${n} lasts only ${until - from} s`);
+    arms.forEach((reach, side) => {
+      const tag = side ? 'R' : 'L'; if (!reach) return;
+      for (let t = from; t < until; t += .1) {
+        // An elbow on the hip is about square and hangs well below the shoulder. Folded up tight it looks like a shrug.
+        const hip = reach.on[0] === 'pelvis', bend = open(tag, t), low = at('upperArm' + tag, t).y - at('forearm' + tag, t).y;
+        if (hip) { assert.ok(bend > 76 && bend < 118, `the ${tag} elbow is open by ${bend}° in pose ${n}`); assert.ok(near(tag, t) > .1 && near(tag, t) < .18, `the ${tag} hand is ${near(tag, t)} m from the belt in pose ${n}`); }
+        assert.ok(low > .105, `the ${tag} elbow is only ${low} m below the shoulder in pose ${n}`);
+        for (const part of ['hand' + tag, 'pelvis']) assert.ok(at(part, t).distanceTo(at(part, t - .05)) < .001, `${part} drifts in pose ${n}`);
+      }
+    });
+  });
+  // First the weight is on the leg behind, and that hip stands higher and out over its foot.
+  const end = landed + 3 * BEAT; assert.ok(readExtra(w, 'load', end) < .2, 'the weight is not on the left foot');
+  assert.ok(at('pelvis', end).x - at('footL', end).x > .01, 'the hip is not out over the foot'); assert.ok(at('thighL', end).y > at('thighR', end).y + .02, 'the hip that carries her is not the higher one');
+  if (walk === 'two') return;
+  // Then it goes to the leg in front and comes back before she turns. The poses must not look alike.
+  assert.ok(readExtra(w, 'load', landed + 7 * BEAT) > .6 && readExtra(w, 'load', landed + 11.5 * BEAT) < .25, 'the weight stays where it was');
+  const ways = [3, 7, 11.5, 19].map(beat => { const t = landed + beat * BEAT, chest = at('chest', t), back = q.clone().invert(); return [...['handL', 'handR'].map(name => at(name, t).sub(chest)), (at('head', t), new Vector3(0, 0, .3).applyQuaternion(q))].map(v => v.applyQuaternion(back)); });
+  for (const [i, a] of ways.entries()) for (const b of ways.slice(i + 1)) assert.ok(Math.max(...a.map((v, k) => v.distanceTo(b[k]))) > .08, 'two poses look alike');
 });
 test('every step falls on a beat, and a round fills whole bars', () => {
   const whole = value => Math.abs(value - Math.round(value)) < 1e-9;

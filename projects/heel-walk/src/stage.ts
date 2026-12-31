@@ -9,7 +9,7 @@ import {
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {Backstage, DEEP, GATE, OPEN, PANEL, REACH, SIDE} from './backstage.ts';
 import {Beams} from './beams.ts';
-import {Crowd, veil} from './crowd.ts';
+import {Crowd, deep, veil} from './crowd.ts';
 import {readExtra, type Walk} from './gait.ts';
 import {Mirror, UNSEEN} from './mirror.ts';
 import {BEGIN} from './show.ts';
@@ -87,7 +87,7 @@ export class Stage {
   private readonly sky = new HemisphereLight(0xdfe6f2, 0x4a4038, .3);
   private readonly mirror: Mirror;
   private readonly beams: Beams;
-  private readonly crowd = new Crowd();
+  readonly crowd = new Crowd();
   private readonly backstage = new Backstage();
   private readonly front: Mesh[] = [];
   private readonly her = new Vector3();
@@ -145,8 +145,8 @@ export class Stage {
     scene.add(this.key, this.key.target, this.top, this.top.target, this.sky); for (const l of [...this.rims, this.side]) scene.add(l, l.target);
 
     const flash = shine('varying float vPop; varying vec2 vAcross; void main() { float r = dot(vAcross, vAcross); gl_FragColor = vec4(vec3(.9, .95, 1.) * (exp(-40. * r) * 16. + exp(-5. * r) * (1. - smoothstep(.5, 1., r)) + exp(-300. * vAcross.y * vAcross.y - 5. * vAcross.x * vAcross.x) * .8) * vPop, 1.); }', {transparent: true, depthWrite: false, blending: AdditiveBlending});
-    flash.vertexShader = `uniform float t, last, veil; attribute float phase; varying float vPop; varying vec2 vAcross;
-      void main() { vec4 p = viewMatrix * instanceMatrix * vec4(0., 0., 0., 1.); float beat = fract(t * .61 + phase); vPop = last * exp(-beat * 11.) * step(veil, -p.z); vAcross = position.xy * 2.; p.xy += position.xy * (.3 - p.z * .038); gl_Position = projectionMatrix * p; }`;
+    flash.vertexShader = `${deep} uniform float t, last, veil; attribute float phase; varying float vPop; varying vec2 vAcross;
+      void main() { vec4 p = viewMatrix * instanceMatrix * vec4(0., 0., 0., 1.); float beat = fract(t * .61 + phase); vPop = last * exp(-beat * 11.) * step(veil, deep(p)); vAcross = position.xy * 2.; p.xy += position.xy * (.3 - p.z * .038); gl_Position = projectionMatrix * p; }`;
     flash.uniforms = {...light, veil};
     const spark = new PlaneGeometry(1, 1), lens = this.crowd.lenses, bulbs = new InstancedMesh(spark, flash, lens.length), m = new Matrix4();
     lens.forEach((p, i) => bulbs.setMatrixAt(i, m.makeTranslation(p))); bulbs.frustumCulled = false; bulbs.renderOrder = 22; bulbs.layers.set(UNSEEN);
@@ -193,7 +193,7 @@ export class Stage {
         const near = Math.exp(-(((at.z - z) / 1.75) ** 2)); beams.turn(i, x, 0, z, warm, near < .02 ? 0 : (.17 + .03 * last) * near * open);
       }
     });
-    beams.written(); this.crowd.watch(x, z);
+    beams.written(); this.crowd.watch(x, z, t);
   }
 
   draw(renderer: WebGLRenderer, camera: PerspectiveCamera, distance: number): void {

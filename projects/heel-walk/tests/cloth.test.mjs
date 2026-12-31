@@ -25,8 +25,10 @@ test('cloth and hair', () => {
   // One point for one frame, as she slows down for her pose. In the picture that is less than a pixel.
   assert.ok(shiver < .6, `a point shivers by ${shiver} mm`);
   assert.ok(low > .3, `hem hangs at ${low} m`);
-  const posed = Math.floor((walk.plan.turn.leaves - .4) * rate); let still = 0; for (let i = 0; i < COUNT; i++) still = Math.max(still, far(posed, i, posed - 1, i) * rate);
-  assert.ok(still < .12, `still swings at ${still} m/s while she holds her pose`);
+  // Two seconds after her last step the coat hangs still. The long hair takes its time, but it swings less and less.
+  const {last} = walk.plan.stretches[0], swing = (beats, from, to) => { const f = Math.floor((last + beats * 60 / 126) * rate); let most = 0; for (let i = from; i < to; i++) most = Math.max(most, far(f, i, f - 1, i) * rate); return most; };
+  assert.ok(swing(3.9, 0, START.hair) < .12, `the coat still swings at ${swing(3.9, 0, START.hair)} m/s while she holds her first pose`);
+  assert.ok(swing(3.9, START.hair, COUNT) < .4, `the hair still swings at ${swing(3.9, START.hair, COUNT)} m/s while she holds her first pose`);
 });
 test('the same walk always gives the same cloth', () => {
   const walk = solve(tuned('two')); assert.deepEqual(work(walk).data, work(walk).data);

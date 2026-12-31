@@ -7,7 +7,7 @@ import {
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 import {Feet} from './feet.ts';
-import {tailor} from './figure.ts';
+import {smaller, tailor} from './figure.ts';
 import {BOUND, FULL, Hair} from './hair.ts';
 import {Hands} from './hands.ts';
 import {type Walk} from './gait.ts';
@@ -175,7 +175,9 @@ export class Walker extends Group {
     this.bones = body.skeleton.bones.map(old => { const b = new Bone(); b.name = old.name; if (!boneIndex.has(old.name)) throw new Error(`Unknown bone ${old.name}`); return b; });
     const inverses = this.bones.map(b => { const p = Rig.pivots[boneIndex.get(b.name)!]!; return new Matrix4().makeTranslation(-p.x, -p.y, -p.z).multiply(toRest); });
     const packed = body.geometry.getAttribute('position'), away = toRest.clone().invert(), drawn = new Float32Array(packed.count * 3), one = new Vector3();
-    for (let i = 0; i < packed.count; i++) tailor(one.fromBufferAttribute(packed, i).applyMatrix4(toRest)).applyMatrix4(away).toArray(drawn, i * 3);
+    const joints = body.geometry.getAttribute('skinIndex'), weights = body.geometry.getAttribute('skinWeight'), top = this.bones.findIndex(b => b.name === 'head');
+    const onHead = (i: number): number => { let share = 0; for (let k = 0; k < 4; k++) if (joints.getComponent(i, k) === top) share += weights.getComponent(i, k); return share; };
+    for (let i = 0; i < packed.count; i++) smaller(tailor(one.fromBufferAttribute(packed, i).applyMatrix4(toRest)), onHead(i)).applyMatrix4(away).toArray(drawn, i * 3);
     body.geometry.setAttribute('position', new BufferAttribute(drawn, 3));
     const skin = new SkinnedMesh(body.geometry, body.material); skin.frustumCulled = false; skin.castShadow = skin.receiveShadow = true;
     this.add(...this.bones, skin); skin.bind(new Skeleton(this.bones, inverses), new Matrix4());

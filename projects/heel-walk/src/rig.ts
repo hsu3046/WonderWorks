@@ -12,8 +12,8 @@ const sides = ['L', 'R'] as const;
  * neighbours. The little finger bends most, the first finger stays the longest. `late` is by how many seconds it trails the hand.
  */
 const digits = [
-  {name: 'thumb', bend: [9, 10, 16], side: 13, late: 0}, {name: 'index', bend: [11, 16, 9], side: 2.6, late: .012}, {name: 'middle', bend: [14, 21, 13], side: .3, late: .03},
-  {name: 'ring', bend: [17, 25, 15], side: -2.2, late: .046}, {name: 'little', bend: [19, 25, 14], side: -6, late: .062},
+  {name: 'thumb', bend: [9, 12, 18], side: 13, late: 0}, {name: 'index', bend: [10, 25, 13], side: 4.6, late: .012}, {name: 'middle', bend: [13, 33, 19], side: .8, late: .03},
+  {name: 'ring', bend: [16, 38, 22], side: -3.6, late: .046}, {name: 'little', bend: [18, 37, 20], side: -9, late: .062},
 ] as const;
 /** How far the thumb opens away from the palm, in degrees, when the hand lies flat. */
 const FLAT = 24;
@@ -84,7 +84,7 @@ export class Rig {
       this.put(`lowerArm${s}Half`, p, new Quaternion().slerpQuaternions(upper, lower, .5));
       this.joint(walk, `hand${s}`, t); const hand = this.put(`hand${s}`, p, q.multiply(set.hand));
       digits.forEach(({name, bend, side: aside, late}, i) => {
-        const d = set.digits[i]!, curl = readExtra(walk, `curl${s}`, Math.max(0, t - late)), at = d.knuckle.clone().applyQuaternion(hand).add(p), turned = hand.clone().multiply(degrees(d.side, aside * (.6 + .4 * curl)));
+        const d = set.digits[i]!, curl = readExtra(walk, `${i ? 'curl' : 'thumb'}${s}`, Math.max(0, t - late)), at = d.knuckle.clone().applyQuaternion(hand).add(p), turned = hand.clone().multiply(degrees(d.side, aside * (.6 + .4 * curl)));
         PARTS.forEach((part, k) => { turned.multiply(degrees(d.bend[k]!, bend[k]! * curl - (i || k ? 0 : FLAT * (1 - curl)))); this.put(name + part + s, at, turned); at.add(d.steps[k]!.clone().applyQuaternion(turned)); });
       });
       this.joint(walk, `thigh${s}`, t); const thigh = this.put(`thigh${s}`, p, q.multiply(set.thigh));

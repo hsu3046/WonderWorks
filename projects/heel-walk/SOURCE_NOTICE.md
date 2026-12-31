@@ -23,7 +23,8 @@ used either.
   `src/walker.ts`. The picture of the cloth is painted by the code.
 - Hands and hair: built in code, in `src/hand.ts` and `src/hair.ts`. No hand or
   hair model is used.
-- Shoes, ankles, runway, lamps and guests: built in code. The beams of light
+- Guests: see below. Their chairs, eyes and longer hair are built in code.
+- Shoes, ankles, runway and lamps: built in code. The beams of light
   and the soft floor reflection follow a method from earlier stage work by
   AIB Inc. No file, model or drawing from that work is included.
 - Music: see below.
@@ -54,3 +55,15 @@ She is not based on a photograph or a real person and shows no brand.
 
 The terms of these services apply to the generated body. The code licence does
 not extend to it. The concept pictures and the original mesh are not included.
+
+## The guests
+
+`public/guests.glb` (272,468 bytes, four bodies of 3,800 to 4,500 triangles) holds four original characters that AIB Inc.
+made in December 2026 for another work in this repository, Zombie Ward (`projects/november/quarantine/people`): the
+nurse, the guard, the maintenance worker and the doctor. They portray no real person. The sheets came from Seedream 5.5
+on Higgsfield and, for the doctor, from OpenAI ImageGen; the meshes from Tripo on paid plans. How they were made is
+written in the notice of that work.
+
+`tools/guests.mjs` takes their versions for far away, makes the pictures smaller and packs them into one file. The terms
+of the services apply to the generated bodies. The changes made here are © 2026 AIB Inc., GNU GPL v3, as far as rights
+exist in generated material.
