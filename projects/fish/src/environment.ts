@@ -3,6 +3,7 @@ import { nativeShader } from './native-shader';
 import { type Node, InstancedBufferAttribute, TextureLoader, RepeatWrapping, BackSide, DataTexture, LinearFilter, RedFormat, DoubleSide, IcosahedronGeometry, InstancedMesh, Mesh, MeshBasicNodeMaterial, Object3D, PlaneGeometry, Scene, SphereGeometry } from 'three/webgpu';
 import { Fn, attribute, float, mix, vec2, instanceIndex, normalWorld, positionLocal, positionWorld, sin, smoothstep, texture, triplanarTexture, uv, vec3 } from 'three/tsl';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
+import { plantCorals } from './corals';
 import { grassGeometry, seabedHeight } from './geometry';
 import { WHALE_SCALE, randomGenerator, type OceanUniforms } from './shared';
 import { causticField, waterNoise, oceanShade, rockShade, terrainShade, waterFog } from './shaders';
@@ -82,6 +83,9 @@ export async function createEnvironment(scene:Scene,u:OceanUniforms) {
   const xMap=slope(positionWorld.yz),yMap=slope(positionWorld.zx),zMap=slope(positionWorld.xy);
   const bump=vec3(0,xMap.x,xMap.y).mul(w.x).add(vec3(yMap.y,0,yMap.x).mul(w.y)).add(vec3(zMap,0).mul(w.z));
   stoneMaterial.colorNode=rockShade({rock:texel.rgb,bump,p:positionWorld,normal:normalWorld,eye:u.eye,t:u.time,strength:u.caustics,fog:u.fog});
+  const outcropMaterial=stoneMaterial.clone();
+  outcropMaterial.colorNode=rockShade({rock:texel.rgb.mul(attribute('contact','float')),bump,p:positionWorld,normal:normalWorld,eye:u.eye,t:u.time,strength:u.caustics,fog:u.fog});
+  const outcrops:Mesh[]=[];
   const rocks:Array<{x:number;z:number;size:number}>=[];
   for(let i=0;i<32;i++){
     const x=i===0?6:i===1?10:(random()-.5)*65;
@@ -100,12 +104,14 @@ export async function createEnvironment(scene:Scene,u:OceanUniforms) {
       vertices.setXYZ(j,x*rough+.09*y*y*Math.sin(phase),y*rough,z*rough);
     }
     geometry.computeVertexNormals();
-    const stone=new Mesh(geometry,stoneMaterial);
+    const stone=new Mesh(geometry,outcropMaterial);
     stone.position.set(x,seabedHeight(x,z)+size*.12,z);
     stone.scale.set(size,size*(.45+random()*.25),size*(.6+random()*.5));
-    stone.rotation.y=random()*Math.PI;scene.add(stone);rocks.push({x,z,size});
+    stone.rotation.y=random()*Math.PI;scene.add(stone);outcrops.push(stone);rocks.push({x,z,size});
     shadeBed(x+size*.13,z+size*.065,size*1.34,stone.scale.z*1.34,stone.rotation.y,1);
   }
+
+  const corals=plantCorals(scene,u,outcrops);
 
   // Broken volcanic ledges frame the open channel, with a second ridge in the haze.
   const cliff=stoneMaterial.clone();
@@ -241,6 +247,7 @@ export async function createEnvironment(scene:Scene,u:OceanUniforms) {
   }
   dust.instanceMatrix.needsUpdate=true;scene.add(dust);
 
+  const releaseCorals=await corals;
   shadowMap.needsUpdate=true;
-  return {grassCount:blades,dispose:()=>{reef.dispose();shadowMap.dispose();gravel.dispose();relief.dispose();stoneMap.dispose();stoneNormal.dispose();}};
+  return {grassCount:blades,dispose:()=>{releaseCorals();reef.dispose();shadowMap.dispose();gravel.dispose();relief.dispose();stoneMap.dispose();stoneNormal.dispose();}};
 }

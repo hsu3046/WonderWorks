@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only — Copyright 2026 AIB Inc.
-import { BufferGeometry, Float32BufferAttribute, SphereGeometry, Vector3 } from 'three';
+import { BufferGeometry, Float32BufferAttribute, Vector3 } from 'three';
 
 type V3 = readonly [number, number, number];
 
@@ -9,9 +9,9 @@ export function fishGeometry(): BufferGeometry {
   const skinUV: number[] = [], parts: number[] = [];
   const rings = [
     [-.40,.025,.018],[-.29,.07,.047],[-.16,.113,.077],[0,.128,.09],
-    [.15,.112,.081],[.27,.083,.068],[.36,.044,.041],[.405,.015,.02],
+    [.15,.112,.081],[.27,.083,.068],[.318,.065,.056],[.36,.044,.041],[.405,.015,.02],
   ];
-  const radial = 10;
+  const radial = 16;
   for (const [x, h, w] of rings) {
     for (let s = 0; s <= radial; s++) {
       const a = s / radial * Math.PI * 2, y = Math.cos(a), z = Math.sin(a);
@@ -46,21 +46,6 @@ export function fishGeometry(): BufferGeometry {
   fin([[-.06,-.10,0],[-.19,-.19,0],[-.28,-.063,0]], [.53,.62,.6]);
   for (const sign of [-1,1]) {
     fin([[.15,-.023,.077*sign],[-.12,-.075,.19*sign],[-.035,-.077,.07*sign]], [.45,.59,.6]);
-    // A small silver iris and inset-looking dark pupil replace the flat black bead.
-    for (const part of [2,3]) {
-      const pupil = part === 3;
-      const eye = new SphereGeometry(pupil ? .0075 : .0135, 8, 6);
-      eye.scale(1, 1, pupil ? .45 : .35);
-      eye.translate(.284,.035,(pupil ? .065 : .060)*sign);
-      const tint: V3 = pupil ? [.009,.017,.022] : [.24,.34,.32];
-      const p = eye.getAttribute('position'), index = eye.getIndex(), start = positions.length / 3;
-      for (let i = 0; i < p.count; i++) {
-        positions.push(p.getX(i),p.getY(i),p.getZ(i)); colors.push(...tint);
-        skinUV.push(0,0); parts.push(part);
-      }
-      if (index) for (let i = 0; i < index.count; i++) indices.push(start + index.getX(i));
-      eye.dispose();
-    }
   }
   const geometry = new BufferGeometry();
   geometry.setAttribute('position',new Float32BufferAttribute(positions,3));

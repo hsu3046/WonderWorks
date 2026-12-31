@@ -38,7 +38,7 @@ function jellies(scene:T.Scene,u:OceanUniforms){
   silk.colorNode=waterFog({c:vec3(.43,.68,.74),p:positionWorld,eye:u.eye,density:u.fog});
   const depth=positionGeometry.y.negate().max(0);
   silk.positionNode=positionLocal.add(vec3(sin(u.time.mul(.86).sub(depth.mul(3)).add(positionGeometry.z)).mul(.12).add(.16).mul(depth),0,0));
-  const pods=[[-7.8,4.1,7,.78],[-9.4,3.1,6,.47],[-19,8.4,12,.62],[18.9,5.9,-7,.75],[20.6,5.2,-8,.43],[-22,9.1,-12,.86],[-23.3,8,-13,.51],[14.4,7.8,12,.66],[2,5,-25,.72]];
+  const pods=[[-7.8,4.1,7,.45],[18.9,5.9,-7,.39],[-21,8.6,13,.48]];
   const blooms=pods.map(([x,y,z,size],i)=>{
     const group=new T.Group(),cap=new T.Mesh(dome,bell),arms=new T.Mesh(veil,silk);
     group.add(cap,arms);scene.add(group);

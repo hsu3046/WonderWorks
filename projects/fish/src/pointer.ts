@@ -12,7 +12,7 @@ export function fishPointer(scene:Scene,camera:PerspectiveCamera,canvas:HTMLCanv
   const wave=sin(beat.sub(tail.mul(5))).mul(tail.pow(2));
   material.positionNode=positionLocal.add(vec3(-.32,wave.mul(.085),wave.mul(.15)));
   material.colorNode=fishShade({p:positionWorld,normal:normalWorld,color:attribute('color','vec3'),
-    skin:attribute('skinUV','vec2'),part:attribute('fishPart','float'),axis,eye:u.eye,t:u.time,fog:u.fog});
+    skin:attribute('skinUV','vec2'),part:attribute('fishPart','float'),axis,variation:float(0),eye:u.eye,t:u.time,fog:u.fog});
   const fish=new Mesh(fishGeometry(),material);
   fish.name='Pointer';fish.visible=false;fish.frustumCulled=false;fish.renderOrder=100;scene.add(fish);
   let x=0,y=0,angle=0,goal=0,moving=0,active=false;

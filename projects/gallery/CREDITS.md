@@ -21,7 +21,7 @@ Titles link to source folders. Inspiration credits identify visual references. O
 | [The Train That Came Back Empty](../november/last-train/) | Inspired by [@teddyaisi](https://x.com/teddyaisi) | [Notes](../november/last-train/SOURCE_NOTICE.md) |
 | [Dreaming of the Amazon](../watershed/) | Inspired by [Leon Lin (@LexnLin)](https://x.com/LexnLin) | [Notes](../watershed/SOURCE_NOTICE.md) |
 | [Midnight Rush over Kyoto](../kyoto/) | Inspired by [にく (@29meat_ai)](https://x.com/29meat_ai) | [Notes](../kyoto/SOURCE_NOTICE.md) |
-| [Silver Current](../fish/) | Inspired by [@xingor_dev](https://x.com/xingor_dev) | [Notes](../fish/README.md) |
+| [Silver Current](../fish/) | Inspired by [@xingor_dev](https://x.com/xingor_dev) | [Notes](../fish/SOURCE_NOTICE.md) |
 | [A Bubble’s Journey](../shabon/) | Original code by [@akakuma0219](https://x.com/akakuma0219) | [Notes](../shabon/SOURCE_NOTICE.md) |
 | [Cathedral Pendulums](../november/public/pendulum-runtime/) | Original code by [@mrdoob](https://x.com/mrdoob) | [Notes](../november/pendulum/SOURCE_NOTICE.md) |
 | [Santa’s Visit — A Pop-Up Book](../christmas/) | Inspired by [Shikhar (@xikhar)](https://x.com/xikhar) | [Notes](../christmas/SOURCE_NOTICE.md) |
