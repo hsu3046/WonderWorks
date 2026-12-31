@@ -1,0 +1,10 @@
+numpy==2.3.5
+scipy==1.17.0
+scikit-image==0.26.0
+trimesh==5.2.6
+fast-simplification==0.2.0
+embreex==4.4.0.post1
+Pillow==13.0.0
+fonttools==4.61.1
+brotli==1.2.1
+requests==2.34.2

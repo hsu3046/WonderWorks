@@ -1,0 +1,27 @@
+{
+  "name": "vote.aib.wonderworks-formicarium",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "GPL-3.0-only",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "tsc --noEmit && vite build --base=./",
+    "check": "tsc --noEmit",
+    "test": "node tests/walk.mjs && node tests/surface.mjs && node tests/macro.mjs && node tests/haul.mjs && node tests/motion.mjs && node tests/traffic.mjs && node tests/separation.mjs && node tests/clearance.mjs",
+    "test:browser": "node tests/browser.cjs",
+    "standalone": "npm run build && node tools/standalone.mjs"
+  },
+  "dependencies": {
+    "three": "0.186.0"
+  },
+  "devDependencies": {
+    "@dimforge/rapier3d-compat": "0.12.0",
+    "@types/three": "0.186.0",
+    "playwright": "1.62.1",
+    "rolldown": "1.2.19",
+    "sharp": "0.35.5",
+    "typescript": "7.0.2",
+    "vite": "8.3.8"
+  }
+}

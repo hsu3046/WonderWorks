@@ -24,7 +24,7 @@ if(document.referrer && history.length>1){
 const spoken = ['en','ko','ja'];
 const language = Math.max(0, spoken.indexOf(document.querySelector('#ww-signature').lang || document.documentElement.lang));
 const work = document.body.dataset.wwWork;
-const frameShortcut = standardMenu || ['afterglow','chameleon','kuroshio','reefbreak','karst'].includes(work);
+const frameShortcut = standardMenu || ['afterglow','chameleon','kuroshio','reefbreak','karst','formicarium'].includes(work);
 guide.querySelector('#ww-actions').lang=spoken[language];
 if(['citrus','melon'].includes(work)){
   const section=document.createElement('div');
@@ -122,7 +122,8 @@ if (!menu) window.addEventListener('keydown', event => {
   // Highline keeps its own transport. Let Escape suspend flight through
   // the gallery dialog, leaving native maps and standalone shortcuts alone.
   const flightMenu = work === 'paragliding' && event.key === 'Escape';
-  if (!opener.hidden && (event.key === '?' || flightMenu) && !document.querySelector('dialog[open]') && !event.target.closest('input, textarea, [contenteditable]')) {
+  const antMenu = work === 'formicarium' && event.key === 'Escape' && !document.documentElement.hasAttribute('data-focus');
+  if (!opener.hidden && (event.key === '?' || flightMenu || antMenu) && !document.querySelector('dialog[open]') && !event.target.closest('input, textarea, [contenteditable]')) {
     event.preventDefault();
     event.stopImmediatePropagation();
     if(!event.repeat)showGuide();
@@ -209,6 +210,7 @@ if(['foil','bloom','prism','cassette','origami','dearly'].includes(work)){
 // Settings. Use the work's own opener, including its playback and focus rules.
 const manuals={
   karst:['#settings','Exploration settings and field notes','탐험 설정과 동굴 수첩','探検設定と探検ノート'],
+  formicarium:['#help','Observation guide and sound','관찰 안내와 소리','観察ガイドと音'],
   chameleon:['#guide-btn','Field guide and music','관찰 안내와 음악','観察ガイドと音楽'],
   'gacha-yokocho':['#help','Using the machines','가챠 사용법','カプセルトイの遊び方'],
   'plush-parlor':['#settings','Claw and sound settings','집게 조작과 소리 설정','クレーン操作と音の設定'],
@@ -263,7 +265,7 @@ const compact = {
 const observed=new WeakSet();
 function bind(button) {
   if(['marble-post','world-tree','skyline','chromatography','motion-reel',
-    'gacha-yokocho','plush-parlor','pisa','reefbreak','parallax','handcraft','chameleon','kuroshio','small-hours','paragliding','karst','labyrinth'].includes(work) &&
+    'gacha-yokocho','plush-parlor','pisa','reefbreak','parallax','handcraft','chameleon','kuroshio','small-hours','paragliding','karst','labyrinth','formicarium'].includes(work) &&
     !button.closest('#ww-tools,#ww-actions'))return;
   // Studio navigation and zoom already supply their own icons and labels.
   if(work==='studio-8277' && button.closest('#studio-toolbar'))return;

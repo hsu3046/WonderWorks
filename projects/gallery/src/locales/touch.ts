@@ -142,6 +142,11 @@ export const touchHints: Partial<Record<string,Hint>> = {
     ko:'걸어갈 곳을 누르세요. 화면을 밀면 골목을 둘러볼 수 있습니다.',
     ja:'行きたい場所の地面をタップして歩きます。画面をなぞって路地を見回してみましょう。',
   },
+  formicarium: {
+    en: 'Pinch to zoom and tap a worker to follow it. Switch to ant view and walk up a wall with the left stick.',
+    ko: '두 손가락으로 확대하고 일개미를 눌러 따라가세요. 개미 시점에서 왼쪽 스틱을 밀면 벽을 타고 오를 수 있습니다.',
+    ja: '指を広げて拡大し、働きアリをタップして追いかけます。アリの視点に切り替え、左のスティックで壁を登ってみましょう。',
+  },
   paragliding: {
     en: 'Tap the yellow button to fly. Steer with the left stick and drag the view with your other hand.',
     ko: '노란 버튼으로 비행을 시작하세요. 왼쪽 스틱으로 조종하고 다른 손으로 화면을 밀어 둘러보세요.',

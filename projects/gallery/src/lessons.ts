@@ -535,6 +535,15 @@ export const lessons: Record<string, Lesson> = {
     remix: "Reward crouching under the lip. When the sky opens, show one trick the rider has enough time to land.",
     check: "Ride through a crest and a low shoulder. Only water reaching above the board should count as a barrel. The board should stay on the lower face.",
   },
+  formicarium: {
+    question: 'How can three ants hold on to the same seed around a bend?',
+    principle: 'Give the seed one position and orientation. Place three grip points on its shell. When the seed turns, those points move with it. Each ant aims its jaws at its own point and takes steps according to how far its body travels.',
+    files: [['src/haul.ts', 'grip'], ['src/workers.ts', 'Workers']],
+    build: 'In Three.js, shape a sunflower seed and draw a curved trail into a chamber. Attach two grip points to the narrow end and one to the wide end. Animate the seed along the trail. Give each ant three body segments, six legs and a pair of jaws facing its grip.',
+    refine: 'Let the two ants in front walk backwards and the third push. Measure the distance each ant travels per frame to drive its alternating tripod gait. Keep the planted feet still until the next step.',
+    remix: 'Add a low ridge across the trail. Tilt the seed with the slope and let the ants pause, change their grip and lower the seed together in the chamber.',
+    check: 'Pause halfway through the bend. All three jaws should touch the shell. Step forward one frame at a time and compare the longer outside stride with the shorter inside stride.',
+  },
   paragliding: {
     question: 'How can a mountain stay in place while its reflection shimmers?',
     principle: 'A second camera looks up from the same distance below the lake as the pilot is above it. Its picture lines up with the shore. Tiny changes in the slope of the water shift which part of that picture each ripple shows.',

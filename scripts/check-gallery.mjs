@@ -36,6 +36,7 @@ try{
     'gacha-yokocho':[], 'plush-parlor':[], pisa:[], reefbreak:[], parallax:[], handcraft:[], chameleon:['숨바꼭질','かくれんぼ'],
     kuroshio:['추라우미','Churaumi','美ら海'],
     'good-dog':['강아지','子犬'],
+    formicarium:['개미굴','アリの巣'],
     paragliding:['패러글라이딩','パラグライダー'],
     karst:['종유동굴','鍾乳洞'],
     labyrinth:['미노스의 미궁','ミノスの迷宮'],

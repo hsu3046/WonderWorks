@@ -65,3 +65,4 @@ Titles link to source folders. Inspiration credits identify visual references. O
 | [Highline](../paragliding/) | Geodata [©swisstopo](https://www.swisstopo.admin.ch/) | [Notes](../paragliding/SOURCE_NOTICE.md) |
 | [Where Water Sleeps](../karst/) | Created by [AIB Inc.](https://www.aib.vote/) | [Notes](../karst/SOURCE_NOTICE.md) |
 | [The Labyrinth of Minos](../labyrinth/) | Textures [Poly Haven](https://polyhaven.com/) | [Notes](../labyrinth/SOURCE_NOTICE.md) |
+| [Formicarium](../formicarium/) | Selected models via [Antscan](https://www.antscan.info/) | [Notes](../formicarium/SOURCE_NOTICE.md) |
