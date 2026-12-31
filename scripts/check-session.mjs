@@ -170,6 +170,22 @@ async function verify({id,path},idle=false){
       assert.deepEqual(await page.$$eval('#ww-tools button',buttons=>buttons.map(b=>b.id)),expected);
       assert.equal(await page.$eval('#ww-sound',b=>b.ariaPressed),'true','First click enables the soundtrack');
     }
+    if(id==='karst'){
+      const marker=()=>page.$eval('#pin',node=>node.style.left);
+      const moving=previous=>page.waitForFunction(
+        x=>document.querySelector('#pin').style.left!==x,{timeout:15000},previous);
+      const start=await marker();
+      await page.click('#tour');
+      await moving(start);
+      await page.click('#ww-open');
+      await page.waitForSelector('#ww-guide[open]');
+      const pausedAt=await marker();
+      await wait(700);
+      assert.equal(await marker(),pausedAt,'The cave tour must stop while reading settings');
+      await page.keyboard.press('Escape');
+      await moving(pausedAt);
+      await page.click('#tour');
+    }
     if(id==='afterglow'){
       assert.equal(await label('#map'),'ルートマップ');
       await page.click('#map');

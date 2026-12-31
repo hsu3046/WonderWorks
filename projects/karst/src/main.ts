@@ -11,7 +11,8 @@ import {compose} from './sound';
 const hud=new Hud();
 const canvas=byId<HTMLCanvasElement>('world');
 const recording=import.meta.env.MODE==='record' || (import.meta.env.DEV && new URLSearchParams(location.search).has('capture'));
-const suspended=()=>document.hidden || document.body.hasAttribute('data-study-paused') || hud.panel.open || hud.film.open;
+const galleryGuide=document.querySelector<HTMLDialogElement>('#ww-guide');
+const suspended=()=>document.hidden || document.body.hasAttribute('data-study-paused') || galleryGuide?.open || hud.panel.open || hud.film.open;
 let failed=false;
 // A software renderer can stall between two contacts. Keep the last
 // listening position across a slow frame, while pause still suspends audio.
@@ -229,7 +230,7 @@ async function run(){
   hud.onDialog=()=>{
     // The browser dispatches "close" asynchronously. A visitor may already
     // be walking again by then. Only forget the controls on the way in.
-    if(hud.panel.open || hud.film.open)input.release();
+    if(suspended())input.release();
     sync();
   };
   hud.onResize=()=>{adapted=1;size();};
@@ -315,7 +316,7 @@ async function run(){
   resize.observe(canvas);
   window.addEventListener('pageshow',sync);
   document.addEventListener('visibilitychange',sync);
-  document.addEventListener('study-visibility',sync);
+  document.addEventListener('study-visibility',hud.onDialog);
   reduced.addEventListener('change',()=>{
     sim.world.swayEnabled=!reduced.matches;
     if(reduced.matches)paused=true;
