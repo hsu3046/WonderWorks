@@ -12,5 +12,6 @@ $blender "$skill/rig_humanoid.py" -- "$work/full/painted.glb" --joints "$here/jo
   --rigid head=box:-.13,-.16,1.385,.13,.16,1.65 --half elbow,knee --smooth 10
 $blender "$here/pins.py" -- "$work/full/rigged.glb" "$here/joints.json" "$here/../src/body.json"
 mkdir -p "$here/../public"; cd "$here/.."
-node tools/hands.mjs "$work/full/rigged.glb" "$work/full/hands.glb" src/body.json
-node "$skill/pack_glb.mjs" "$work/full/hands.glb" public/walker.glb --texture 2048 --data-texture 1024
+node tools/cut.mjs "$work/full/rigged.glb" "$work/full/cut.glb" src/body.json
+node tools/hair.mjs "$work/full/cut.glb" "$work/full/combed.glb" src/scalp.json
+node "$skill/pack_glb.mjs" "$work/full/combed.glb" public/walker.glb --texture 2048 --data-texture 1024

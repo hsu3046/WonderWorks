@@ -138,7 +138,7 @@ export const tuned = (walk: Length): Style => ({
   curl: 1, give: {nod: .9, look: .7, shoulder: .012, twist: 20, wrist: 18, fingers: .35, breath: .0035, uneven: .06}, lead: {chest: .06, head: .13},
   pose: {
     side: 0, from: -.4, to: 1, hip: .03, drop: 3, tilt: 5, turn: 8, knee: 16, head: {turn: 9, tip: 2.5, chin: 2.5},
-    wrist: [.2, 1.005, -.055], fingers: [.07, -.6, .78], palm: [-1, 0, 0], elbow: [.8, 0, -.6], curl: -.7,
+    wrist: [.207, 1.005, -.055], fingers: [.07, -.6, .78], palm: [-.978, -.16, -.125], elbow: [.8, 0, -.6], curl: .2,
   },
 });
 /** The walk one gets first: quicker, further, nothing slips, and it still looks pulled from behind. */

@@ -106,9 +106,6 @@ test('she comes out of the gate, turns at the end of the runway and goes back in
   // Nobody sees her go from the last picture to the first one.
   assert.equal(glow(walk.plan, 0), 0); assert.equal(glow(walk.plan, duration), 0); assert.equal(glow(walk.plan, duration / 2), 1);
 });
-test('the hands are drawn as small as they are worked out', () => {
-  for (const tag of ['L', 'R']) assert.ok(Rig.size[boneIndex.get('hand' + tag)] < .8);
-});
 test('early walk is steady on its feet too', () => {
   const m = measure(solve(early('full')));
   assert.ok(m.heelSlip < 1); assert.ok(m.backwards < .5); assert.equal(m.overreach, 0);

@@ -1,18 +1,20 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 // The person who walks: the modelled body on the solved joints, and around it everything that follows late.
 import {
-  Bone, BufferAttribute, BufferGeometry, CanvasTexture, DoubleSide, DynamicDrawUsage, Group, LatheGeometry, Matrix4, Mesh, MeshPhysicalMaterial,
-  MeshStandardMaterial, Quaternion, RepeatWrapping, Skeleton, SkinnedMesh, SphereGeometry, SRGBColorSpace, TorusGeometry, Vector2, Vector3, type Material,
+  Bone, BufferAttribute, BufferGeometry, CanvasTexture, DoubleSide, DynamicDrawUsage, Group, LatheGeometry, Matrix4, Mesh,
+  MeshStandardMaterial, Quaternion, Skeleton, SkinnedMesh, SphereGeometry, SRGBColorSpace, TorusGeometry, Vector2, Vector3, type Material,
 } from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 import {Feet} from './feet.ts';
 import {tailor} from './figure.ts';
+import {BOUND, FULL, Hair} from './hair.ts';
+import {Hands} from './hands.ts';
 import {type Walk} from './gait.ts';
 import {columns, pins} from './rest.ts';
 import {boneIndex, Rig} from './rig.ts';
 import {clamp, mix, smooth} from './signal.ts';
-import {coat, COUNT, hair, lobes as EARS, loose, readSoft, START, strap, tail, type Soft} from './soft.ts';
+import {coat, COUNT, hair, lobes as EARS, readSoft, START, strap, type Soft} from './soft.ts';
 
 const NAVY = '#323a58';
 type Triple = [number, number, number];
@@ -49,14 +51,6 @@ function clothPicture(front: 0 | 1): CanvasTexture {
   c.fillStyle = '#2b3250'; c.fillRect(-24, -105, 48, 210); c.strokeStyle = '#161a2c'; c.lineWidth = 5; c.strokeRect(-24, -105, 48, 210); c.strokeStyle = '#8d97b850'; c.lineWidth = 1.6; c.setLineDash([8, 5]); c.strokeRect(-16, -97, 32, 194); c.restore();
   const picture = new CanvasTexture(canvas); picture.colorSpace = SRGBColorSpace; picture.anisotropy = 8; return picture;
 }
-/** Strands along the lock, light and dark. */
-function hairPicture(): CanvasTexture {
-  const canvas = document.createElement('canvas'); canvas.width = 256; canvas.height = 64; const c = canvas.getContext('2d')!; c.fillStyle = '#2b1a17'; c.fillRect(0, 0, 256, 64);
-  let seed = 11; const random = (): number => (seed = seed * 16807 % 2147483647) / 2147483647;
-  for (let i = 0; i < 420; i++) { c.fillStyle = random() > .55 ? '#5b382c30' : '#0d070640'; c.fillRect(random() * 256, 0, .7 + random() * 2.2, 64); }
-  const picture = new CanvasTexture(canvas); picture.colorSpace = SRGBColorSpace; picture.wrapS = RepeatWrapping; picture.anisotropy = 8; return picture;
-}
-
 const FINE = 2, [ACROSS, DOWN] = [(coat.half - 1) * FINE + 1, (coat.down - 1) * FINE + 1], THICK = .0019;
 /** One half of the skirt: a smooth surface through its points, given an inside, an outside and an edge. */
 class Panel {
@@ -128,48 +122,28 @@ class Band {
   get points(): number { return this.count; }
 }
 
-/** The ponytail: locks laid round the three strands, each with its own length and twist. */
-const LOCKS = 19, ALONG = 26, SPAN = 8;
-const locks = Array.from({length: LOCKS}, (_, i) => {
-  const wild = (n: number): number => { const s = Math.sin(i * 127.1 + n * 311.7) * 43758.5453; return s - Math.floor(s); };
-  return {angle: i * 2.39996, out: i ? Math.sqrt((i + .4) / LOCKS) : 0, long: .8 + .2 * wild(1), wide: .0095 + .0045 * wild(2), twist: (wild(3) - .5) * 1.1, wave: wild(4) * 6.3, strand: i % 3};
-});
+const ALONG = 24, SPAN = 12;
+/** The dark inside of the ponytail. Its strands lie around it (src/hair.ts), and it throws their shadow. */
 class Tail {
   readonly mesh: Living;
   private readonly p = new Vector3();
   constructor(material: Material) {
-    const index: number[] = [], uv = new Float32Array(LOCKS * ALONG * (SPAN + 1) * 2);
-    for (let l = 0; l < LOCKS; l++) for (let k = 0; k < ALONG; k++) for (let a = 0; a <= SPAN; a++) {
-      const i = (l * ALONG + k) * (SPAN + 1) + a; uv.set([l * .37 + a / SPAN * .3, k / ALONG], i * 2);
-      if (k && a) { const b = i - SPAN - 1; index.push(b - 1, i - 1, b, b, i - 1, i); }
-    }
-    this.mesh = new Living(LOCKS * ALONG * (SPAN + 1), index, uv, material);
+    const index: number[] = []; for (let k = 1; k < ALONG; k++) for (let a = 1; a <= SPAN; a++) { const i = k * (SPAN + 1) + a, b = i - SPAN - 1; index.push(b - 1, i - 1, b, b, i - 1, i); }
+    this.mesh = new Living(ALONG * (SPAN + 1), index, null, material);
   }
   show(x: Float32Array, side: Vector3): void {
-    const strand = (n: number, s: number, to: Vector3): Vector3 => {
-      const f = clamp(s, 0, .9999) * (hair.nodes - 1), k = Math.floor(f), u = f - k, at = (j: number, e: number): number => x[(START.hair + n * hair.nodes + clamp(j, 0, hair.nodes - 1)) * 3 + e]!;
+    const chain = (s: number, to: Vector3): Vector3 => {
+      const f = clamp(s, 0, .9999) * (hair.nodes - 1), k = Math.floor(f), u = f - k, at = (j: number, e: number): number => x[(START.hair + clamp(j, 0, hair.nodes - 1)) * 3 + e]!;
       const curve = (e: number): number => { const [a, b, c, d] = [at(k - 1, e), at(k, e), at(k + 1, e), at(k + 2, e)]; return b + .5 * u * (c - a + u * (2 * a - 5 * b + 4 * c - d + u * (3 * (b - c) + d - a))); };
       return to.set(curve(0), curve(1), curve(2));
-    };
-    const {at: out, facing} = this.mesh, centre = new Vector3(), other = new Vector3(), ahead = new Vector3(), way = new Vector3(), u = new Vector3(), v = new Vector3(), point = this.p;
-    for (const [l, lock] of locks.entries()) {
-      const spine = (s: number, to: Vector3): Vector3 => { strand(0, s, to); return to.lerp(strand(lock.strand, s, other), lock.strand ? .75 * loose(s * (hair.nodes - 1)) + .25 : 0); };
-      for (let k = 0; k < ALONG; k++) {
-        const s = k / (ALONG - 1) * lock.long; spine(s, centre); spine(Math.min(1, s + .03), ahead); if (s < .97) way.copy(ahead).sub(centre).normalize();
-        u.copy(side).addScaledVector(way, -side.dot(way)).normalize(); v.crossVectors(way, u);
-        // Bound at the tie, full below it, thin at the ends.
-        const full = mix(.0105, .029, smooth(s / .3)) * mix(1, .5, smooth((s - .45) / .55)), turn = lock.angle + lock.twist * s * 2.4 + .16 * Math.sin(s * 9 + lock.wave);
-        const cx = Math.cos(turn) * lock.out * full, cy = Math.sin(turn) * lock.out * full * .8;
-        centre.addScaledVector(u, cx).addScaledVector(v, cy);
-        const end = k / (ALONG - 1), taper = mix(.55, 1, smooth(end / .22)) * Math.max(.03, 1 - smooth((end - .55) / .45) * .97), wide = lock.wide * taper, flat = wide * .62;
-        for (let a = 0; a <= SPAN; a++) {
-          const w = a / SPAN * Math.PI * 2 + turn, c = Math.cos(w), d = Math.sin(w), i = ((l * ALONG + k) * (SPAN + 1) + a) * 3, ca = Math.cos(turn), sa = Math.sin(turn);
-          // Flat across the tail: thin where it points outwards.
-          const lx = Math.cos(w - turn) * flat, ly = Math.sin(w - turn) * wide, px = ca * lx - sa * ly, py = sa * lx + ca * ly;
-          point.copy(centre).addScaledVector(u, px).addScaledVector(v, py).toArray(out, i);
-          // Light falls on the tail as on one body, and only partly on each lock.
-          point.set(0, 0, 0).addScaledVector(u, c + Math.cos(turn) * lock.out * .9).addScaledVector(v, d + Math.sin(turn) * lock.out * .9).normalize().toArray(facing, i);
-        }
+    }, some = new Vector3(), strand = (s: number, to: Vector3): Vector3 => { const w = Math.min(s, .075); chain(s, to).multiplyScalar(2).add(chain(s - w, some)).add(chain(Math.min(1, s + w), some)); return to.multiplyScalar(.25); };
+    const {at: out, facing} = this.mesh, centre = new Vector3(), way = new Vector3(), u = new Vector3(), v = new Vector3(), point = this.p;
+    for (let k = 0; k < ALONG; k++) {
+      const s = k / (ALONG - 1) * .8, full = .62 * mix(BOUND, FULL, smooth(s / .34)) * mix(1, .5, smooth((s - .35) / .65)) * (1 - .9 * smooth((s - .45) / .35));
+      strand(s + .02, way).sub(strand(Math.max(0, s - .02), centre)).normalize(); strand(s, centre); u.copy(side).addScaledVector(way, -side.dot(way)).normalize(); v.crossVectors(way, u);
+      for (let a = 0; a <= SPAN; a++) {
+        const w = a / SPAN * Math.PI * 2, i = (k * (SPAN + 1) + a) * 3; point.set(0, 0, 0).addScaledVector(u, Math.cos(w)).addScaledVector(v, Math.sin(w) * .84).toArray(facing, i);
+        point.multiplyScalar(full).add(centre).toArray(out, i);
       }
     }
     this.mesh.written();
@@ -180,13 +154,14 @@ export class Walker extends Group {
   private readonly rig = new Rig();
   private readonly bones: Bone[];
   private readonly feet = new Feet();
+  private readonly hands = new Hands();
   private readonly panels: [Panel, Panel];
   private readonly belt: Band;
   private readonly end: Band;
   private readonly buckle: Mesh;
   private readonly knot: Mesh;
   private readonly tail: Tail;
-  private readonly tie: Mesh;
+  private readonly hair: Hair;
   private readonly drops: Group[];
   private readonly buttons: Mesh[];
   private readonly x = new Float32Array(COUNT * 3);
@@ -197,7 +172,7 @@ export class Walker extends Group {
     // The file's own skeleton is only read: every bone here stands by itself and is placed in the room.
     body.updateMatrixWorld(true); body.skeleton.bones.forEach(b => b.updateMatrixWorld(true));
     const first = body.skeleton.bones[0]!, toRest = first.matrixWorld.clone().multiply(body.skeleton.boneInverses[0]!);
-    this.bones = body.skeleton.bones.map(old => { const b = new Bone(); b.name = old.name; const i = boneIndex.get(old.name); if (i === undefined) throw new Error(`Unknown bone ${old.name}`); b.scale.setScalar(Rig.size[i]!); return b; });
+    this.bones = body.skeleton.bones.map(old => { const b = new Bone(); b.name = old.name; if (!boneIndex.has(old.name)) throw new Error(`Unknown bone ${old.name}`); return b; });
     const inverses = this.bones.map(b => { const p = Rig.pivots[boneIndex.get(b.name)!]!; return new Matrix4().makeTranslation(-p.x, -p.y, -p.z).multiply(toRest); });
     const packed = body.geometry.getAttribute('position'), away = toRest.clone().invert(), drawn = new Float32Array(packed.count * 3), one = new Vector3();
     for (let i = 0; i < packed.count; i++) tailor(one.fromBufferAttribute(packed, i).applyMatrix4(toRest)).applyMatrix4(away).toArray(drawn, i * 3);
@@ -216,14 +191,15 @@ export class Walker extends Group {
     const solid = (geometry: BufferGeometry, material: Material): Mesh => { const m = new Mesh(geometry, material); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; return m; };
     this.buckle = solid(new TorusGeometry(.028, .0036, 6, 4).rotateZ(Math.PI / 4).scale(1.22, .82, 1), metal); this.knot = solid(new SphereGeometry(.022, 20, 14), plain);
     this.knot.scale.set(1.05, 1.15, .62);
-    this.tail = new Tail(new MeshPhysicalMaterial({map: hairPicture(), roughness: .62, specularIntensity: .45, envMapIntensity: .5, side: DoubleSide}));
-    this.tie = solid(new TorusGeometry(.0165, .0062, 12, 28), new MeshStandardMaterial({color: 0x1a1412, roughness: .6}));
+    this.tail = new Tail(new MeshStandardMaterial({color: 0x120b09, roughness: .9, side: DoubleSide}));
+    // A phone draws fewer strands, each a little wider.
+    this.hair = new Hair(matchMedia('(pointer: coarse)').matches ? .55 : 1);
     this.drops = [0, 1].map(() => {
       const g = new Group(), stud = solid(new SphereGeometry(.0036, 14, 10), gold), ring = solid(new TorusGeometry(.0052, .0014, 10, 24), gold), drop = solid(new SphereGeometry(.0042, 16, 12), gold);
       ring.position.y = -.0085; ring.rotation.y = Math.PI / 2; drop.position.y = -.0185; drop.scale.set(1, 1.35, 1); g.add(stud, ring, drop); return g;
     });
     this.buttons = [0, 1, 2].map(() => solid(new LatheGeometry([[0, 0], [0, .0026], [.0052, .0026], [.0066, .0036], [.0082, .0034], [.0092, .0018], [.0092, 0]].map(([r, y]) => new Vector2(r, y)), 28), horn));
-    this.add(this.feet, ...this.panels.map(p => p.mesh), this.belt.mesh, this.end.mesh, this.buckle, this.knot, this.tail.mesh, this.tie, ...this.drops, ...this.buttons);
+    this.add(this.feet, this.hands, ...this.panels.map(p => p.mesh), this.belt.mesh, this.end.mesh, this.buckle, this.knot, this.tail.mesh, this.hair, ...this.drops, ...this.buttons);
   }
 
   static async load(url: string): Promise<Walker> {
@@ -236,7 +212,7 @@ export class Walker extends Group {
   show(walk: Walk, soft: Soft, t: number): void {
     const {rig, x} = this; rig.pose(walk, t); readSoft(soft, t, x);
     for (const b of this.bones) { const i = boneIndex.get(b.name)!; b.position.copy(rig.place[i]!); b.quaternion.copy(rig.turn[i]!); }
-    this.feet.show(walk, t); for (const p of this.panels) p.show(x);
+    this.feet.show(walk, t); this.hands.show(rig); for (const p of this.panels) p.show(x);
 
     const a: Triple = [0, 0, 0], n: Triple = [0, 0, 0], p = new Vector3(), out = new Vector3(), up = new Vector3(), q = new Quaternion(), way = new Vector3();
     const ring = (c: number): void => {
@@ -265,8 +241,7 @@ export class Walker extends Group {
     }
     this.end.mesh.written(); this.buckle.position.copy(p).addScaledVector(way, .008); this.buckle.quaternion.setFromRotationMatrix(basis.makeBasis(side, way.clone().negate(), before));
 
-    const head = boneIndex.get('head')!; q.copy(rig.turn[head]!); side.set(1, 0, 0).applyQuaternion(q); this.tail.show(x, side);
-    rig.carry(head, p.copy(tail.root).addScaledVector(tail.way, .014), a, 0); this.tie.position.fromArray(a); this.tie.quaternion.setFromUnitVectors(way.set(0, 0, 1), up.copy(tail.way).applyQuaternion(q));
+    const head = boneIndex.get('head')!; q.copy(rig.turn[head]!); side.set(1, 0, 0).applyQuaternion(q); this.tail.show(x, side); this.hair.show(rig.place[head]!, rig.turn[head]!, x);
     this.drops.forEach((g, i) => {
       rig.carry(head, EARS[i]!, a, 0); g.position.fromArray(a); way.fromArray(x, (START.ear + i) * 3).sub(g.position).normalize(); g.quaternion.setFromUnitVectors(up.set(0, -1, 0), way);
     });

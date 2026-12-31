@@ -19,7 +19,7 @@ export const COUNT = START.ear + 2;
 const pinOf = (column: number): number => column < coat.half ? column : column - 1;
 /** Ears and the root of the ponytail on the modelled head. */
 export const lobes = [new Vector3(.0745, 1.4225, -.002), new Vector3(-.0755, 1.4225, -.002)] as const;
-export const tail = {root: new Vector3(0, 1.437, -.09), way: new Vector3(0, .05, -.985).normalize(), length: .43};
+export const tail = {root: new Vector3(0, 1.468, -.113), way: new Vector3(0, -.22, -.975).normalize(), length: .45};
 
 /** `ready` frames of all the `frames` are there already. */
 export interface Soft {rate: number; frames: number; ready: number; data: Float32Array}
@@ -172,7 +172,7 @@ export function* simulate(walk: Walk, rig: Rig): Generator<Soft, Soft> {
     const t = Math.max(0, n - before) * STEP;
     if (n > before) { rig.pose(walk, t); placeShapes(); }
     // Fall, drift and be held back by the air. Cloth only feels the air that it catches. Once she stands it comes to rest a little sooner than it would.
-    const calm = standing(t), slack = .9982 - .004 * calm, loosely = .9972 - .004 * calm;
+    const calm = standing(t), slack = .9982 - .004 * calm, loosely = .9972 - .005 * calm;
     for (let i = 0; i < COUNT; i++) if (!fixed[i]) {
       const p = i * 3; let vx = x[p]! - was[p]!, vy = x[p + 1]! - was[p + 1]!, vz = x[p + 2]! - was[p + 2]!;
       if (i < START.hair) {
@@ -238,5 +238,3 @@ export function readSoft({rate, frames, data}: Soft, t: number, to: Float32Array
   const f = clamp(t * rate, 0, frames - 1), low = Math.min(frames - 2, Math.floor(f)), k = f - low, a = low * COUNT * 3, b = a + COUNT * 3;
   for (let i = 0; i < COUNT * 3; i++) to[i] = mix(data[a + i]!, data[b + i]!, k);
 }
-/** How far a strand hangs loose from the others, from the tie to its tip. */
-export const loose = (k: number): number => smooth(k / (hair.nodes - 1));

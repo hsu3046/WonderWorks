@@ -281,7 +281,7 @@ async function start(): Promise<void> {
   const opening = take('tuned', state.length); walker.show(opening.walk, opening.soft!, state.t); stage.light(opening.walk, state.t, state.lines);
   await warm(renderer, scene, camera, composer.renderTarget2);
   begun = true; sync();
-  if (import.meta.env.DEV) Object.assign(window, {walkFace: face, walkState: state, walkWake: wake, walkScene: scene, walkTake: take});
+  if (import.meta.env.DEV) Object.assign(window, {walkFace: face, walkState: state, walkWake: wake, walkScene: scene, walkCamera: camera, walkTake: take});
 }
 if (wanted) showRecording();
 else start().catch((error: unknown) => {

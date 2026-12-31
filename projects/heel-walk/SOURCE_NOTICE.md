@@ -20,7 +20,9 @@ used either.
 
 - Motion: calculated in `src/gait.ts` and `src/plan.ts`. No motion capture.
 - Coat skirt, belt, ponytail and earrings: simulated in `src/soft.ts`, drawn in
-  `src/walker.ts`. Their cloth and hair pictures are painted by the code.
+  `src/walker.ts`. The picture of the cloth is painted by the code.
+- Hands and hair: built in code, in `src/hand.ts` and `src/hair.ts`. No hand or
+  hair model is used.
 - Shoes, ankles, runway, lamps and guests: built in code. The beams of light
   and the soft floor reflection follow a method from earlier stage work by
   AIB Inc. No file, model or drawing from that work is included.
@@ -37,7 +39,7 @@ separate redistribution of the track is asserted.
 
 ## The body
 
-`public/walker.glb` (474,508 bytes, 29,840 triangles, 45 bones) is an original
+`public/walker.glb` (423,388 bytes, 25,555 triangles, 23 bones) is an original
 character made for this work with generative tools on paid accounts of AIB Inc.
 She is not based on a photograph or a real person and shows no brand.
 
@@ -46,8 +48,9 @@ She is not based on a photograph or a real person and shows no brand.
 2. Nano Banana Pro on Higgsfield redrew it as front, left and back views. The
    right view is the mirrored left one.
 3. Tripo Studio (HD v3.5) turned the views into a mesh of 92,350 triangles.
-4. The scripts in `tools/` removed the shoes, the feet and the tied hair, reduced
-   and baked the mesh, repaired its colours and gave it a skeleton.
+4. The scripts in `tools/` removed the shoes, the feet, the hands and the tied
+   hair, reduced and baked the mesh, repaired its colours, gave it a skeleton,
+   pressed the hair on the head flat and softened its painted edge.
 
 The terms of these services apply to the generated body. The code licence does
 not extend to it. The concept pictures and the original mesh are not included.

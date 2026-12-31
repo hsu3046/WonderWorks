@@ -12,6 +12,8 @@ moments at which her shoes touch the floor, and those are the beats of the music
 | Runway, wall of light, lamps, guests and the mirror in the floor | `src/stage.ts`, `src/beams.ts`, `src/crowd.ts`, `src/mirror.ts` |
 | The shoe: leather, lining, stitches, sole and heel | `src/pump.ts`, worn in `src/feet.ts` |
 | Slimmer legs than the model came with | `src/figure.ts` |
+| Hands with three joints in every finger, and their nails | `src/hand.ts`, moved in `src/hands.ts` |
+| Hair, strand by strand, on the measured scalp | `src/hair.ts`, `src/scalp.ts` |
 | The body that is moved, drawn with its cloth | `src/rig.ts`, `src/walker.ts` |
 
 She walks like a model on a runway: a step of 78 cm on every beat at 126 beats a minute, both feet on one line, the knee
@@ -35,7 +37,7 @@ hand stays there while she breathes. Then the head turns. All of it is in `pose`
 
 The step is long because the leg in front is all but straight. Its foot reaches forward until it lands (`arrive`, `swing`),
 and the hips stay as close below the height that both legs allow as a body can that is caught and sent up again (`catch`,
-`beneath` in `src/signal.ts`). Her legs are 6 % longer than those of the model (`LONG` in `src/rest.ts`), her hands a quarter smaller (`HAND` in `src/rig.ts`). The knee is bent by about 14° as the heel comes down and by less than 20° under the weight.
+`beneath` in `src/signal.ts`). Her legs are 6 % longer than those of the model (`LONG` in `src/rest.ts`). The knee is bent by about 14° as the heel comes down and by less than 20° under the weight.
 
 Her weight goes with the front foot. The neck stays right above the hips instead of behind them (`lean`, `ahead`), and
 the waist takes up the sway of the hips, so the head keeps to the middle line. The knee behind gives way before its foot
@@ -53,6 +55,15 @@ whole bars, so the beat goes on when it starts again, and the cuts of the show f
 Nothing above the hips is stiff. Chest, head, arms, wrists and fingers hang from the part below them like weights on
 springs: each sets off a little later, swings a little too far and settles. She also breathes, and no two swings of her
 arms are quite alike. The amounts are in `give` in `src/gait.ts`, a hand at rest is in `src/rig.ts`.
+
+The model came with short thick fingers, so her hands are not part of it. `src/hand.ts` lists the bones, how far they reach and
+how thick the flesh around them is, melts all of that into one skin and lays long nails on top. `tools/cut.mjs` takes the old
+hands off inside the sleeves.
+
+Her hair is drawn as strands: about 6,000 combed back over the head and 1,900 in the ponytail, which follow the chains of `src/soft.ts`.
+Light runs along a strand in two bands instead of making a spot. At the hairline every strand begins thin and in the colour of the
+skin. For that `tools/hair.mjs` measures the head from where the hair is tied, presses the hair of the model flat and lets the
+painted edge fade out, so no second hairline shows below the strands. Phones draw about half as many strands, each a little wider.
 
 The walk and the cloth are worked out once at 240 steps a second and then read back. The cloth of a whole round takes a few seconds, so a
 worker does it beside the page (`src/cloth.worker.ts`) and she sets out as soon as the beginning is there. Any moment therefore looks
