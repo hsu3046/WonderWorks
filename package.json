@@ -8,7 +8,7 @@
     "node": ">=24"
   },
   "scripts": {
-    "setup": "npm ci --prefix projects/fish && npm ci --prefix projects/bloom && npm ci --prefix projects/golden-temple && node scripts/link-tools.mjs",
+    "setup": "npm ci --prefix projects/fish && npm ci --prefix projects/bloom && npm ci --prefix projects/golden-temple && npm ci --prefix projects/formicarium && node scripts/link-tools.mjs",
     "dev": "npm run dev --prefix projects/gallery",
     "build": "node scripts/build.mjs",
     "check:previews": "node scripts/check-previews.mjs",

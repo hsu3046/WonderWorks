@@ -64,3 +64,4 @@ Titles link to source folders. Inspiration credits identify visual references. O
 | [Small Hours](../small-hours/) | Inspired by [Inch Away by EKKOLearnAI](https://github.com/EKKOLearnAI/inch-away) | [Notes](../small-hours/SOURCE_NOTICE.md) |
 | [Highline](../paragliding/) | Geodata [©swisstopo](https://www.swisstopo.admin.ch/) | [Notes](../paragliding/SOURCE_NOTICE.md) |
 | [Where Water Sleeps](../karst/) | Created by [AIB Inc.](https://www.aib.vote/) | [Notes](../karst/SOURCE_NOTICE.md) |
+| [Formicarium](../formicarium/) | Selected models via [Antscan](https://www.antscan.info/) | [Notes](../formicarium/SOURCE_NOTICE.md) |

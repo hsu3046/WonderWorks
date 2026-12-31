@@ -222,6 +222,7 @@ try{
           'motion-reel':'#intro,#wall', 'marble-post':'#interface', 'skyline':'#hud',
           'chromatography':'#scene', 'world-tree':'#ui','commerce-globe':'#sk-launch',
           'gacha-yokocho':'#controls','plush-parlor':'#game',pisa:'#instruments',reefbreak:'#interface',handcraft:'main,header,.skip',chameleon:'#hud',parallax:'#cockpit,#hud,#show',
+          formicarium:'#hud',
           paragliding:'#hud,#end',
           karst:'#hud footer,#depth-keys,#unhide',
           'small-hours':'#title,#tools,#hands,#end,#paused',

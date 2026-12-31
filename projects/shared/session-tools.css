@@ -260,3 +260,22 @@ body[data-ww-work=parallax] :is(#insignia,#handbook,#help,#full){display:none}
  body[data-ww-work=parallax] #scope{max-height:32vh;max-width:32vh}
  body[data-ww-work=parallax] #telemetry{top:50%}
 }
+
+/* Leave the central view selector between the gallery controls. */
+body[data-ww-work=formicarium] #hud header > :is(.brand,.tools) {display:none}
+body[data-ww-work=formicarium] #hud header {display:flex;justify-content:center}
+body[data-ww-work=formicarium] #hud .views {white-space:nowrap}
+body[data-ww-work=formicarium] .ww-screening {padding-top:var(--ww-row)}
+html[data-focus] body[data-ww-work=formicarium] :is(#ww-tools,#ww-signature) {display:none}
+@media (max-width:1120px){
+  body[data-ww-work=formicarium] #hud header {top:var(--ww-row)}
+  body[data-ww-work=formicarium] #hud :is(#follow,#specimen) {top:calc(var(--ww-row) + 52px)}
+  body[data-ww-work=formicarium] #hud #map {top:var(--ww-row)}
+}
+@media (max-width:700px){
+  body[data-ww-work=formicarium] #hud header {justify-content:flex-start;right:auto;left:10px}
+  body[data-ww-work=formicarium] #hud .views button {padding:0 8px;font-size:12px}
+  body[data-ww-work=formicarium] #hud .views svg {display:none}
+  body[data-ww-work=formicarium] #hud #map {right:10px;width:min(40vw,150px)}
+  body[data-ww-work=formicarium] #hud #places button {padding-inline:6px;font-size:12px;white-space:nowrap}
+}
