@@ -8,12 +8,16 @@ import {STEP, clamp, kitchen, outline, topAt, type Footing, type Matter, type Ne
 
 export const AXLE = 1.7, TRACK = 1.16, RADIUS = .64;
 const WHEELBASE = AXLE * 2, LOCK = .56;
-export const CRUISE = 19, SPRINT = 31, BACK = 9;
+/** Wound up it rolls by itself. The pedal asks for more. */
+export const ROLL = 15, CRUISE = 19, SPRINT = 31, BACK = 9;
 const BOOST = 1.15, REWIND = 2.6;
+/** How far a full spring carries it, and the share of the spring over which it slowly loses its strength. */
+export const RANGE = 320;
+const WANING = .2;
 
-export interface Input { gas: boolean; back: boolean; turn: number; boost: boolean }
+export interface Input { gas: boolean; back: boolean; turn: number; boost: boolean; /** A hand holds the car. */ hold?: boolean }
 export interface Wheel { x: number; z: number; y: number; matter: Matter; depth: number }
-export interface Event { kind: 'star' | 'bump' | 'land' | 'splash' | 'pop' | 'boost' | 'arrive' | 'wind'; power: number; matter?: Matter; index?: number; x: number; z: number }
+export interface Event { kind: 'star' | 'bump' | 'land' | 'splash' | 'pop' | 'boost' | 'arrive' | 'wind' | 'spent'; power: number; matter?: Matter; index?: number; x: number; z: number }
 /** Something that floats, and the spot it drifts back to. */
 export interface Drifter { solid: Solid; home: {x: number; z: number}; vx: number; vz: number; yaw: number; spin: number }
 export interface Ride {
@@ -27,6 +31,8 @@ export interface Ride {
   speed: number; steer: number; fall: number; pitch: number; roll: number;
   /** Travelled by the wheels, for their spin and for the key. */
   distance: number;
+  /** How full the spring is, from 0 to 1. */
+  spring: number;
   boost: number; rest: number; sore: number;
   /** The way it last turned aside, and for how long it keeps to it. */
   side: number; held: number;
@@ -44,7 +50,7 @@ const wheel = (): Wheel => ({x: 0, z: 0, y: 0, matter: 'wood', depth: 0});
 export function departure(place: Place = kitchen): Ride {
   const solids = place.solids.map(s => s.light ? {...s} : s);
   const ride: Ride = {
-    place, solids, drifters: solids.filter(s => s.light).map(solid => ({solid, home: {x: solid.x, z: solid.z}, vx: 0, vz: 0, yaw: 0, spin: 0})), afloat: 0, swing: 0, drift: 0, ...place.start, y: 0, speed: 0, steer: 0, fall: 0, pitch: 0, roll: 0, distance: 0, boost: 0, rest: 0, sore: 0, side: 1, held: 0,
+    place, solids, drifters: solids.filter(s => s.light).map(solid => ({solid, home: {x: solid.x, z: solid.z}, vx: 0, vz: 0, yaw: 0, spin: 0})), afloat: 0, swing: 0, drift: 0, ...place.start, y: 0, speed: 0, steer: 0, fall: 0, pitch: 0, roll: 0, distance: 0, spring: 0, boost: 0, rest: 0, sore: 0, side: 1, held: 0,
     braking: false, airborne: false, found: place.stars.map(() => false), arrived: false,
     wheels: [wheel(), wheel(), wheel(), wheel()], auto: false, mark: 0, events: [],
   };
@@ -183,13 +189,18 @@ export function guide(r: Ride, out: Input) {
 }
 
 const pilot: Input = {gas: false, back: false, turn: 0, boost: false};
+/** At the goal, or at the landmark for whoever makes for that instead. */
+function isThere(r: Ride) {
+  const {goal, landmark} = r.place;
+  return Math.hypot(goal.x - r.x, goal.z - r.z) < 3.6 || !!landmark && !r.auto && Math.hypot(landmark.x - r.x, landmark.z - r.z) < landmark.r;
+}
 /** One small step. Call it a fixed number of times a second. */
 export function step(r: Ride, given: Readonly<Input>, dt: number) {
   const input = r.auto ? guide(r, pilot) : given;
   r.rest = Math.max(0, r.rest - dt);
   r.sore = Math.max(0, r.sore - dt);
   r.held = Math.max(0, r.held - dt);
-  if (input.boost && r.rest <= 0) {
+  if (input.boost && r.rest <= 0 && r.spring > .04) {
     r.boost = BOOST; r.rest = BOOST + REWIND;
     r.events.push({kind: 'boost', power: 1, x: r.x, z: r.z});
   }
@@ -206,9 +217,18 @@ export function step(r: Ride, given: Readonly<Input>, dt: number) {
   }
   r.afloat = up;
   const drag = 1 - .30 * wet - .20 * soft - .10 * woolly - .16 * tall - .24 * sea - .14 * grit;
-  const push = input.gas === input.back ? 0 : input.gas ? 1 : -1;
-  const goalSpeed = r.boost > 0 && push >= 0 ? SPRINT * drag : push > 0 ? CRUISE * drag : push < 0 ? -BACK * drag : 0;
-  const stopping = goalSpeed * r.speed < 0;
+  // A hand stops it, and so does the goal. Otherwise it would roll past.
+  const halt = !!given.hold || !r.arrived && !r.auto && isThere(r);
+  const push = halt || input.gas === input.back ? 0 : input.gas ? 1 : -1;
+  // The last of the spring is weaker and weaker, so it rolls to a stop instead of halting.
+  const power = Math.min(1, Math.sqrt(r.spring / WANING)) * drag;
+  const goalSpeed = halt || r.spring <= 0 ? 0 : r.boost > 0 && push >= 0 ? SPRINT * power : push > 0 ? CRUISE * power : push < 0 ? -BACK * power : r.auto || r.arrived ? 0 : ROLL * power;
+  // The wheels and the spring hang together, so it also runs down while the car coasts.
+  if (r.spring > 0 && !given.hold && (goalSpeed || Math.abs(r.speed) > .5)) {
+    r.spring -= Math.max(goalSpeed ? 4 : 0, Math.abs(r.speed)) * (r.boost > 0 ? 2 : 1) * dt / RANGE;
+    if (r.spring < .001) { r.spring = r.boost = 0; r.events.push({kind: 'spent', power: 1, x: r.x, z: r.z}); }
+  }
+  const stopping = goalSpeed * r.speed < 0 || halt && Math.abs(r.speed) > .01;
   r.braking = stopping || (input.back && r.speed > .5);
   if (!r.airborne) {
     // Wheels that only paddle take longer to bring it up to speed, and it glides on without them.
@@ -245,7 +265,7 @@ export function step(r: Ride, given: Readonly<Input>, dt: number) {
   }
   r.distance += travel;
   if (r.drifters.length) float(r, dt);
-  slide(r, dt, push);
+  slide(r, dt, Math.sign(goalSpeed));
 
   const floor = stand(r, 1 - Math.exp(-dt * 15));
   // The body rides on the mean of its wheels. Past an edge it falls, faster than a real toy
@@ -262,14 +282,13 @@ export function step(r: Ride, given: Readonly<Input>, dt: number) {
     }
   } else r.y += (floor - r.y) * (1 - Math.exp(-dt * 26));
 
-  const {stars, goal, landmark} = r.place;
+  const {stars} = r.place;
   stars.forEach(([x, z], index) => {
     if (r.found[index] || Math.hypot(x - r.x, z - r.z) > 3.2) return;
     r.found[index] = true;
     r.events.push({kind: 'star', power: 1, index, x, z});
   });
-  const there = Math.hypot(goal.x - r.x, goal.z - r.z) < 3.6 || !!landmark && !r.auto && Math.hypot(landmark.x - r.x, landmark.z - r.z) < landmark.r;
-  if (!r.arrived && there && Math.abs(r.speed) < 12) {
+  if (!r.arrived && isThere(r) && Math.abs(r.speed) < 12) {
     r.arrived = true;
     r.auto = false;
     r.events.push({kind: 'arrive', power: r.found.filter(Boolean).length / stars.length, x: r.x, z: r.z});

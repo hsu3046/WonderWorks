@@ -57,6 +57,7 @@ export function* buildKitchen(renderer: T.WebGLRenderer, loader: T.TextureLoader
     rehearse() {
       // One rut and one wave, so that the first real ones do not wait for the driver.
       const scout = departure(kitchen);
+      scout.spring = 1;
       for (let i = 0; i < 40; i++) { step(scout, {gas: true, back: false, turn: 0, boost: false}, 1 / 120); tracks.follow(scout); }
       tracks.paint(); tracks.wipe();
       pool.ring(spill.x, spill.z, 0); pool.flow(scout, 1 / 60);

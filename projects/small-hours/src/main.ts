@@ -38,7 +38,7 @@ function translate() {
   $('#start span').textContent = w.start;
   $('#keys').replaceChildren(...w.keys.map(([key, what]) => { const row = document.createElement('div'), a = document.createElement('dt'), b = document.createElement('dd'); a.textContent = key; b.textContent = what; row.append(a, b); return row; }));
   const label = (q: string, text: string) => { const e = $(q); e.setAttribute('aria-label', text); e.title = text; };
-  label('#photo', w.photo); label('#door', w.choose); label('#help', w.help); label('#language', w.language); label('#gas', w.gas); label('#back', w.back); label('#spring', w.boost); label('#stick', w.steer);
+  label('#photo', w.photo); label('#door', w.choose); label('#help', w.help); label('#language', w.language); label('#gas', w.gas); label('#back', w.back); label('#spring', w.boost); label('#wind', touch ? w.wind : `${w.wind} (E)`); $('#wind span').textContent = w.wind; label('#stick', w.steer);
   canvas.setAttribute('aria-label', `${w.title}. ${h.guide}. ${w.keys.map(k => k.join(' ')).join(', ')}`);
   $('#language').textContent = {ko: 'EN', en: '日本', ja: '한국'}[language];
   $('#stay').textContent = w.view; $('#again').textContent = w.again; $('#resume').textContent = w.resume; $('#next').textContent = w.rooms[following()].go;
@@ -162,24 +162,29 @@ function hands(dt: number) {
   if (x || y) view.turn(x * dt * 1.9, -y * dt * 1.0);
   return !!(x || y || drag);
 }
+/** All at once, or, with nothing left in the spring, the key. */
+function spend() { if (ride.spring > .04) boostWanted = true; else reach(); }
 function toggleAuto() {
   if (state !== 'drive') return;
   if (ride.auto) { takeOver(); return; }
   const {goal, road} = ride.place;
-  if (Math.hypot(ride.x - goal.x, ride.z - goal.z) < 12 || ride.arrived) restart(false);
+  const afresh = Math.hypot(ride.x - goal.x, ride.z - goal.z) < 12 || ride.arrived;
+  if (afresh) reset();
   ride.auto = true;
   // Join the road where it is nearest.
   let best = Infinity;
   road.forEach(([x, z], i) => { const d = (x - ride.x) ** 2 + (z - ride.z) ** 2; if (d < best) { best = d; ride.mark = i; } });
+  if (afresh) wind(2);
   labels(); message(touch ? say().liftTouch : say().lift, 3.4);
 }
 function reset() {
   ride = departure(world.stage.place); past = {x: ride.x, y: ride.y, z: ride.z, yaw: ride.yaw};
-  world.stage.wipe(); world.view.reset(); tuneAt = -1; ended = false; $('#end').hidden = true;
+  world.stage.wipe(); world.view.reset(); tuneAt = -1; ended = wanted = false; idle = 0; $('#end').hidden = true;
   document.querySelectorAll('#stars li').forEach(e => e.classList.remove('got'));
   for (const s of world.stage.stars) s.visible = true;
 }
-function restart(tell = true) { reset(); labels(); if (tell) message(here().guide, 4); }
+/** Back to the start. The spring is empty there, so somebody has to wind it up. */
+function restart() { reset(); labels(); wind(2); }
 /** Go through a door: dark first, then the other room. */
 async function enter(name: RoomName) {
   if (crossing || state === 'loading') return;
@@ -204,21 +209,36 @@ function begin() {
 }
 /** Seconds since the hand took hold of the key, or -1, and how often it takes hold. */
 let held = -1, grips = 3, teeth = 0;
-function wind(times: number) {
+/** Wound up again on the way: how full the spring still was, or -1 before a start. */
+let left = -1;
+/** Somebody reaches for the key of the moving car, and for how long it has stood with an empty spring. */
+let wanted = false, idle = 0;
+/** Stop the car first. Then the hand can turn the key. */
+function reach() { if (state === 'drive' && !paused) wanted = true; }
+function mind(dt: number) {
+  const still = Math.abs(ride.speed) < .3 && !ride.airborne;
+  // While it drives itself nobody has to ask.
+  idle = still && ride.auto && !ride.arrived && ride.spring <= 0 ? idle + dt : 0;
+  if (wanted && still || idle > .5) wind(ride.spring > .6 ? 1 : 2, true);
+}
+function wind(times: number, onTheWay = false) {
+  left = onTheWay ? ride.spring : -1; wanted = false; idle = 0; main.toggleAttribute('data-rewind', onTheWay);
   state = 'wind'; main.dataset.state = state; canvas.focus({preventScroll: true});
   silence();
   held = 0; grips = calm ? 1 : times; teeth = 0; world.car.grip(); world.view.close = !calm;
 }
 /** Whoever cannot wait may drive off at once. */
-function hurry() { if (state === 'wind') held = Math.max(held, letGo(grips)); }
+function hurry() { if (state === 'wind' && (left < 0 || held > .5)) held = Math.max(held, letGo(grips)); }
 function turnKey(dt: number) {
   const {car, view, spray} = world, hand = winding(held += dt, grips);
   car.wind(hand);
+  ride.spring = hand.free ? 1 : Math.max(left, hand.spring);
   if (hand.free) {
     held = -1; view.close = false; state = 'drive'; main.dataset.state = state;
     ride.events.push({kind: 'boost', power: .6, x: ride.x, z: ride.z});
     for (const side of [-1, 1]) { car.loop(aside, side); spray.glitter(aside.x, aside.y, aside.z, 9); }
-    message(here().guide, 5);
+    main.removeAttribute('data-rewind');
+    if (left < 0) message(here().guide, 5);
     return;
   }
   if (hand.teeth > teeth) { teeth = hand.teeth; ride.events.push({kind: 'wind', power: hand.spring, index: teeth, x: ride.x, z: ride.z}); }
@@ -246,9 +266,10 @@ function listenToHands() {
     if (state === 'ready') { if ((e.code === 'Enter' || e.code === 'Space') && !button) begin(); return; }
     if (state !== 'drive') return;
     if (paused) { if (e.code === 'Escape' || !button && (e.code === 'Enter' || e.code === 'Space')) setPaused(false); return; }
-    if (driving.has(e.code)) { takeOver(); if (button) (e.target as HTMLElement).blur(); if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) boostWanted = true; } }
+    if (driving.has(e.code)) { takeOver(); if (button) (e.target as HTMLElement).blur(); if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) spend(); } }
     keys.add(e.code);
     if (e.repeat) return;
+    if (e.code === 'KeyE') reach();
     if (e.code === 'KeyC') toggleAuto();
     if (e.code === 'KeyP') photo();
     if (e.code === 'KeyR') restart();
@@ -274,12 +295,13 @@ function listenToHands() {
     b.addEventListener('pointerdown', e => { e.preventDefault(); b.setPointerCapture(e.pointerId); pedal[name] = true; b.classList.add('down'); takeOver(); });
     for (const type of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) b.addEventListener(type, () => { pedal[name] = false; b.classList.remove('down'); });
   }
-  $('#spring').addEventListener('pointerdown', () => { takeOver(); boostWanted = true; });
+  $('#spring').addEventListener('pointerdown', () => { takeOver(); spend(); });
+  $('#wind').addEventListener('click', () => { if (state === 'wind') hurry(); else reach(); });
   startButton.addEventListener('click', begin);
   $('#auto').addEventListener('click', toggleAuto); $('#photo').addEventListener('click', photo);
   $('#help').addEventListener('click', () => message(touch ? say().touch : say().keys.map(k => k.join(' ')).join('  ·  '), 6));
   $('#language').addEventListener('click', () => { language = ({ko: 'en', en: 'ja', ja: 'ko'} as const)[language]; try { localStorage.setItem('ww-language', language); } catch { /* Only this visit, then. */ } translate(); });
-  $('#again').addEventListener('click', () => { restart(false); wind(2); }); $('#stay').addEventListener('click', () => { $('#end').hidden = true; });
+  $('#again').addEventListener('click', restart); $('#stay').addEventListener('click', () => { $('#end').hidden = true; });
   $('#resume').addEventListener('click', () => setPaused(false)); $('#door').addEventListener('click', () => setPaused(true));
   $('#paused').addEventListener('click', e => { if (e.target === e.currentTarget) setPaused(false); });
   $('#next').addEventListener('click', () => void enter(following()));
@@ -319,12 +341,15 @@ function advance(dt: number) {
   const held = hands(dt);
   ride.events.length = 0;
   if (state === 'wind') turnKey(dt);
-  owed = state === 'drive' ? owed + dt : 0;
+  input.hold = wanted || state === 'wind';
+  owed = state === 'drive' || state === 'wind' ? owed + dt : 0;
   while (owed >= DT) {
     past.x = ride.x; past.y = ride.y; past.z = ride.z; past.yaw = ride.yaw;
     step(ride, input, DT); input.boost = false; owed -= DT;
     stage.follow(ride);
   }
+  if (state === 'drive') mind(dt);
+  gauge();
   const k = owed / DT;
   Object.assign(shown, ride, {x: mix(past.x, ride.x, k), y: mix(past.y, ride.y, k), z: mix(past.z, ride.z, k), yaw: mix(past.yaw, ride.yaw, k)});
   home += (Number(state === 'ready' || state === 'loading') - home) * (1 - Math.exp(-dt * 2.4)); if (home < .002) home = 0;
@@ -338,6 +363,13 @@ function advance(dt: number) {
   if (tuneAt >= 0) { tuneAt += dt; tune(); }
   view.update(shown, dt, held, main.clientWidth / main.clientHeight, calm, smooth(0, 1, home), tuneAt >= 0);
   listenIn();
+}
+/** The ring round the key on the button. */
+let drawn = -1;
+function gauge() {
+  const full = Math.round(ride.spring * 200) / 200;
+  if (full === drawn) return;
+  drawn = full; const e = $('#wind'); e.style.setProperty('--spring', String(full)); e.dataset.level = full <= 0 ? 'empty' : full < .2 ? 'low' : 'full';
 }
 function tune() {
   const {tune: song} = world.stage, bar = song.count * song.beat;
@@ -359,6 +391,7 @@ function answer(e: Ride['events'][number]) {
     const star = stage.stars[e.index!]!; star.visible = false; spray.glitter(e.x, star.position.y + 2.6, e.z);
     document.querySelectorAll('#stars li')[e.index!]?.classList.add('got');
   }
+  if (e.kind === 'spent' && !ride.auto) message(touch ? say().spentTouch : say().spent, 6);
   if (e.kind === 'bump') view.shake(e.power * .8);
   if (e.kind === 'land' || e.kind === 'splash') view.shake(e.power * .6);
   if (e.kind === 'arrive') { tuneAt = 0; played = 0; spray.glitter(mix(e.x, stage.show.x, .4), 6, mix(e.z, stage.show.z, .4), 60); message(here().done, 4); labels(); }

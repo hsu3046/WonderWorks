@@ -66,6 +66,7 @@ export function* buildLiving(renderer: T.WebGLRenderer, loader: T.TextureLoader,
     rehearse() {
       const scout = departure(living);
       Object.assign(scout, {x: -80, z: 20});
+      scout.spring = 1;
       for (let i = 0; i < 40; i++) { step(scout, {gas: true, back: false, turn: 0, boost: false}, 1 / 120); tracks.follow(scout); }
       tracks.paint(); tracks.wipe();
     },

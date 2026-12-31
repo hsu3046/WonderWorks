@@ -2,7 +2,7 @@
 // node --test tests/drive.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {departure, step} from '../src/drive.ts';
+import {departure as unwound, step, RANGE, ROLL} from '../src/drive.ts';
 import {dice, flour, coffee, cloth, outline, kitchen, ground} from '../src/layout.ts';
 import {living, pile, laneAt, deep, wedge} from '../src/living.ts';
 import {bath, bed, wet, comb, ducks, DRAFT} from '../src/bath.ts';
@@ -18,29 +18,33 @@ const run = (ride, seconds, input) => {
   }
   return log;
 };
+/** A car with a full spring. */
+const departure = place => Object.assign(unwound(place), {spring: 1});
 const idle = {gas: false, back: false, turn: 0, boost: false};
 const rooms = [[kitchen, 40, 8, 0], [living, 74, 8, 0], [bath, 74, 4, -DRAFT - .001]];
 
 for (const [place] of rooms) test('by itself the car finds all twelve stars and reaches its goal: ' + place.name, () => {
   const ride = departure(place);
   ride.auto = true;
-  let time = 0, stuck = 0, longest = 0;
+  let time = 0, stuck = 0, longest = 0, wound = 0;
   while (!ride.arrived && time < 150) {
     ride.events.length = 0;
     const x = ride.x, z = ride.z;
+    if (ride.spring <= 0 && ride.speed < .3) { ride.spring = 1; wound++; }
     step(ride, idle, DT);
     stuck = Math.hypot(ride.x - x, ride.z - z) < .004 ? stuck + DT : 0;
     longest = Math.max(longest, time > 1 ? stuck : 0);
     time += DT;
   }
   const missing = ride.found.map((f, i) => f ? '' : i + 1).filter(Boolean);
-  console.log(place.name, 'auto drive', time.toFixed(1), 's, missing', missing, 'longest stop', longest.toFixed(2), 'end', ride.x.toFixed(1), ride.z.toFixed(1), 'mark', ride.mark);
+  console.log(place.name, 'auto drive', time.toFixed(1), 's, wound again', wound, 'missing', missing, 'longest stop', longest.toFixed(2), 'end', ride.x.toFixed(1), ride.z.toFixed(1), 'mark', ride.mark);
   assert.ok(ride.arrived);
   assert.deepEqual(missing, []);
   assert.ok(longest < .5);
+  assert.ok(wound >= 1 && wound <= 2, 'wound again ' + wound);
 });
 
-for (const [place, wide, high, low] of rooms) test('holding the pedal never strands the car, wherever it starts and points: ' + place.name, () => {
+for (const [place, wide, high, low] of rooms) for (const gas of [true, false]) test((gas ? 'holding the pedal' : 'letting it roll') + ' never strands the car, wherever it starts and points: ' + place.name, () => {
   const random = dice(7);
   let worst = 0, tries = 0;
   for (let n = 0; n < 160; n++) {
@@ -53,7 +57,10 @@ for (const [place, wide, high, low] of rooms) test('holding the pedal never stra
     for (let i = 0; i < 12 * 120; i++) {
       const x = ride.x, z = ride.z;
       // Real hands do not hold full lock for ever.
-      step(ride, {gas: true, back: false, turn: i % 200 < 60 ? turn : 0, boost: false}, DT);
+      ride.spring = 1;
+      step(ride, {gas, back: false, turn: i % 200 < 60 ? turn : 0, boost: false}, DT);
+      // Whoever rolls into the goal has every reason to stand.
+      if (!gas && ride.arrived) break;
       if (i < 60) continue;
       still = Math.hypot(ride.x - x, ride.z - z) < .012 ? still + DT : 0;
       worst = Math.max(worst, still);
@@ -70,7 +77,7 @@ for (const [place] of rooms) test('it stops, reverses and straightens its wheels
   const ride = departure(place);
   run(ride, 2, {...idle, gas: true, turn: 1});
   assert.ok(ride.speed > 15 && ride.steer > .5);
-  run(ride, 3, idle);
+  run(ride, 3, {...idle, hold: true});
   assert.equal(ride.speed, 0);
   assert.ok(Math.abs(ride.steer) < .01);
   run(ride, 1, {...idle, back: true});
@@ -155,7 +162,7 @@ test('off the comb it splashes into the sea, floats, glides and swings, and roll
   run(ride, .7, {...idle, gas: true, turn: 1});
   assert.ok(ride.drift < -.5 && ride.drift > -5, 'drift ' + ride.drift);
   // It glides on for longer than it rolls on land.
-  const glide = place => { const c = departure(place); if (place === bath) Object.assign(c, {x: -30, z: -6, yaw: 1.2}); run(c, .1, idle); c.speed = 13; const {x, z} = c; for (let i = 0; i < 600 && c.speed > .2; i++) step(c, idle, DT); return Math.hypot(c.x - x, c.z - z); };
+  const glide = place => { const c = unwound(place); if (place === bath) Object.assign(c, {x: -30, z: -6, yaw: 1.2}); run(c, .1, idle); c.speed = 13; const {x, z} = c; for (let i = 0; i < 600 && c.speed > .2; i++) step(c, idle, DT); return Math.hypot(c.x - x, c.z - z); };
   assert.ok(glide(bath) > glide(living) * 1.4);
   const home = departure(bath);
   Object.assign(home, {x: 96, z: 8, yaw: 0}); run(home, 1.6, {...idle, gas: true});
@@ -168,7 +175,7 @@ test('what floats gives way, turns, and drifts home, and starts anew with every 
   const log = run(ride, 2.2, {...idle, gas: true}), duck = ride.drifters[0], far = () => Math.hypot(duck.solid.x - x, duck.solid.z - z);
   assert.ok(log.some(e => e.kind === 'bump' && e.matter === 'rubber'));
   assert.ok(far() > 2, 'pushed ' + far()); assert.ok(Math.abs(duck.yaw) > .02);
-  Object.assign(ride, {x: 60, z: -20});
+  Object.assign(ride, {x: 60, z: -20, spring: 0});
   run(ride, 40, idle);
   assert.ok(far() < 1.5, 'came back to ' + far());
   assert.equal(bath.solids.find(s => s.matter === 'rubber').x, x);
@@ -192,7 +199,7 @@ test('whoever makes for the lighthouse itself has arrived too', () => {
 
 test('the car stands on the floor before it starts, also where salt lies on it', () => {
   for (const [place] of rooms) {
-    const ride = departure(place), y = ride.y;
+    const ride = unwound(place), y = ride.y;
     run(ride, .5, idle);
     assert.ok(Math.abs(ride.y - y) < .02, place.name + ' ' + y + ' ' + ride.y);
   }
@@ -209,5 +216,33 @@ test('the key goes round tooth by tooth, the spring fills, and the hand lets go 
     assert.ok(before.spring > .999 && before.torque < .01, 'full before it is let go');
     assert.ok(clicks >= grips * 8, clicks + ' clicks');
     assert.ok(winding(letGo(grips), grips).free);
+  }
+});
+
+test('wound up it sets off by itself, slows down little by little and stands until it is wound again', () => {
+  const ride = unwound(living);
+  run(ride, 2, {...idle, gas: true, boost: true});
+  assert.equal(ride.distance, 0, 'without a spring the pedal does nothing');
+  // An open stretch without walls or a goal, so that only the spring decides.
+  const flat = {...living, solids: [], stars: [], goal: {...living.goal, x: 1e4}, landmark: undefined, halfX: 1e4, halfZ: 1e4, ground: (x, z, up, out) => Object.assign(out, {y: 0, matter: 'wood'}), depth: () => 0};
+  const car = departure(flat), speeds = [];
+  let spent = 0;
+  for (let i = 0; i < 60 * 120 && !(spent && car.speed === 0); i++) { step(car, idle, DT); spent += car.events.splice(0).filter(e => e.kind === 'spent').length; speeds.push(car.speed); }
+  const top = Math.max(...speeds), slowing = speeds.length - speeds.findLastIndex(v => v > top * .95);
+  console.log('one spring', car.distance.toFixed(0), 'far', (speeds.length * DT).toFixed(1), 's, slowing for', (slowing * DT).toFixed(1), 's');
+  assert.ok(Math.abs(top - ROLL) < .1); assert.equal(spent, 1); assert.equal(car.spring, 0);
+  assert.ok(Math.abs(car.distance - RANGE) < 15, 'went ' + car.distance);
+  assert.ok(slowing * DT > 4 && slowing * DT < 12);
+  for (let i = 1; i < speeds.length; i++) assert.ok(speeds[i] > speeds[i - 1] - .2, 'no jerk');
+  run(car, 3, {...idle, gas: true}); assert.equal(car.speed, 0);
+  car.spring = 1; run(car, 2, idle); assert.ok(car.speed > ROLL * .95);
+});
+
+for (const [place] of rooms) test('a car that rolls into the goal stops there and stays: ' + place.name, () => {
+  for (const gas of [false, true]) {
+    const ride = departure(place), [x, z] = place.road.at(-8), {goal} = place;
+    Object.assign(ride, {x, z, yaw: Math.atan2(goal.z - z, goal.x - x), speed: gas ? 19 : 15}); run(ride, .02, {...idle, gas});
+    run(ride, 4, () => ({...idle, gas: gas && !ride.arrived}));
+    assert.ok(ride.arrived); assert.ok(Math.abs(ride.speed) < .3); assert.ok(Math.hypot(ride.x - goal.x, ride.z - goal.z) < 6);
   }
 });

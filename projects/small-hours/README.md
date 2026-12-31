@@ -5,6 +5,7 @@ Wind up a tin car and drive it through a sleeping house. The kitchen counter, th
 | Control | Action |
 | --- | --- |
 | W A S D | Drive |
+| E | Wind it up. The car stops first when it is still running |
 | Space | Full spring, a short burst of speed |
 | Arrow keys, or drag the picture | Look around |
 | C | Let the car drive itself, or take over again |
@@ -12,6 +13,8 @@ Wind up a tin car and drive it through a sleeping house. The kitchen counter, th
 | R | Start the room over |
 | Esc | Pause and choose another room |
 | Touch | Slide on the left to steer, press the pedals on the right |
+
+A wound car rolls on by itself for about half a minute. The ring round the key button shows how much of the spring is left. When it is empty the car coasts to a stop and waits for the key. While it drives itself it winds itself, too.
 
 Without the gallery the page opens in the language of the browser. `?lang=ko` and `?room=bath` choose both by hand. With reduced motion on, the camera stays steadier and winding is shorter.
 
@@ -22,7 +25,7 @@ The rules of the car know nothing about the picture. [drive.ts](src/drive.ts) mo
 | File | Part |
 | --- | --- |
 | [drive.ts](src/drive.ts), [place.ts](src/place.ts) | Steering, wheels, bumps, floating and the car that drives itself |
-| [winding.ts](src/winding.ts) | Winding the key before each start |
+| [winding.ts](src/winding.ts) | Winding the key before each start and on the way |
 | [layout.ts](src/layout.ts), [living.ts](src/living.ts), [bath.ts](src/bath.ts) | Where everything stands in the three rooms |
 | [kitchen.ts](src/kitchen.ts), [lounge.ts](src/lounge.ts), [washroom.ts](src/washroom.ts) | What the three rooms look like |
 | [tracks.ts](src/tracks.ts) | Ruts in the flour, wet marks and combed yarn |
