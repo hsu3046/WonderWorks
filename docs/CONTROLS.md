@@ -29,6 +29,7 @@
 - The Train That Came Back Empty, The Abduction, Under the Canopy는 재생 중이나 일시정지 중 화면을 드래그해 시선을 바꾼다. R은 현재 시점에서 카메라 방향만 복원한다. 재생 막대는 시간만 바꾼다.
 - Snowbound Pursuit와 Zombie Ward는 종료 시 중앙에 결과와 RESTART를 표시한다. Flying Squirrel은 중앙 START로 이륙하고, 땅에 내린 뒤에는 그 자리에서 다시 날아오른다. 밤, 달리기, 속도, 조작 안내는 설정에 있다. Christmas는 하단 지구본으로 자막 언어를 바꾼다.
 - Dusk in a Bukchon Alley는 산책 재생, 이전·다음 시점, 시간 조절을 하단 막대에 두고, 시점 12개는 설정에서 고른다.
+- Small Hours는 태엽을 감는 버튼으로 출발한다. WASD로 운전하고 스페이스로 힘껏 달리며, 화살표 키와 드래그로 둘러본다. C는 자동 주행이다. Esc로 멈추면 다른 방을 고를 수 있다. 소리는 처음부터 켜져 있고, 설정을 여는 동안에는 장면도 멈춘다.
 - Twenty Ways to Move는 영상 스무 편을 한 벽에 걸고, 고른 한 편을 소리와 함께 크게 튼다. 재생, 이전·다음 영상, 소리, 전체 화면은 영상 아래에 둔다. 벽의 작은 영상은 화면에 보일 때만 소리 없이 움직인다.
 - Koi Pond, Moonlit River, Mountain Fog, Snowbound Pursuit, When the Maples Burn, Silk Lanterns, The Listening Shelf, Cell Under Pressure, Chroma in Motion, Fruit Jelly, Dusk in a Bukchon Alley의 효과음은 코드로 만들고 처음에는 꺼져 있다. 날씨, 속도, 당기는 정도 같은 화면 상태에 따라 바뀌며, 일시정지하거나 탭을 숨기면 멈춘다. The Listening Shelf와 Fruit Jelly는 만질 때만 소리가 난다.
 - Silk and Spiders는 WASD로 이동하고 방향키로 시선을 회전한다. 오른쪽 버튼을 누르고 끌면 화면과 평행하게 이동한다. 빈 곳을 끌면 회전하고 휠로 거리를 바꾼다. Home으로 정면에 돌아온다. 실을 당기면 거미가 다가오고 세게 당기면 끊어진다. 첫 조작부터 날씨별 음악과 바람, 새, 풀벌레 소리가 들린다. 날씨를 바꾸면 새 곡이 준비된 뒤 2.4초 동안 두 곡이 교차한다. 폭풍에서는 화면 전체에 비가 내린다. 오른쪽 위 스피커 옆에 전체 화면 버튼이 있다. 스피커 버튼으로 전체 소리를 끄고 켠다.

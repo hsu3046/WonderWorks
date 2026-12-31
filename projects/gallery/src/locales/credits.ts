@@ -39,6 +39,8 @@ const captions: Readonly<Record<string, readonly [string, string]>> = {
   'Original code and models © 2026 AIB Inc.': ['자체 제작 코드 및 모델 © 2026 AIB Inc.', 'オリジナルのコードとモデル © 2026 AIB Inc.'],
   'Textures CC0 by Poly Haven': ['텍스처 Poly Haven (CC0)', 'テクスチャ Poly Haven (CC0)'],
   'Models and textures CC0 by Poly Haven': ['모델과 텍스처 Poly Haven (CC0)', 'モデルとテクスチャ Poly Haven (CC0)'],
+  'Driving and tyre track techniques from Inch Away by EKKOLearnAI (MIT)': ['주행과 바퀴 자국 기법 EKKOLearnAI의 Inch Away (MIT)', '走行とタイヤ跡の手法 EKKOLearnAIのInch Away (MIT)'],
+  'Wood textures by Poly Haven (CC0)': ['나무 텍스처 Poly Haven (CC0)', '木目のテクスチャ Poly Haven (CC0)'],
   'Moon map by NASA': ['달 표면 지도 NASA', '月面図 NASA'],
   'Building outlines © OpenStreetMap contributors (ODbL)': ['건물 윤곽 © OpenStreetMap contributors (ODbL)', '建物の輪郭 © OpenStreetMap contributors (ODbL)'],
   'Original code and films © 2026 AIB Inc.': ['자체 제작 코드 및 영상 © 2026 AIB Inc.', 'オリジナルのコードと映像 © 2026 AIB Inc.'],

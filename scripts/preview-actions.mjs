@@ -48,6 +48,30 @@ export async function direct(id,page,wait,now){
    await wait(420);
  }
  switch(id){
+ case 'small-hours': {
+   await ready();
+   await hide('#loading,#title,#stars,#tools,#message,#end');
+   // Three rooms are longer than a film. The page runs on without pictures, and the film cuts to where it is then.
+   const later=seconds=>page.evaluate(async n=>{while(n-->0)await window.__film.step(1000/60)},Math.round(seconds*60));
+   const enter=name=>page.evaluate(async name=>{
+     const main=document.querySelector('main');
+     document.querySelector(`[data-room=${name}]`).click();
+     // Files and shaders keep real time, whatever the clock of the film says.
+     for(let n=0;n<2400&&main.dataset.state!=='wind';n++){
+       await window.__film.step(1000/60);
+       await new Promise(done=>{AbortSignal.timeout(16).onabort=done});
+     }
+     if(main.dataset.state!=='wind')throw Error('No way into the '+name);
+   },name);
+   // Any key lets the spring go at once, and C lets the car drive itself.
+   const arrive=(s,name,seconds)=>at(s,async()=>{await enter(name);await press('c');await later(.6);await press('c');await later(seconds)});
+   const off=()=>page.evaluate(()=>document.querySelector('main').dataset.state==='drive');
+   select(0,'#start');at(3,async()=>{while(!await off())await wait(20);await press('c')});
+   at(6.4,later,10.1);
+   arrive(10.8,'living',1.2);at(14.6,later,28.4);
+   arrive(19,'bath',1);at(23.2,later,16.1);at(26.2,later,12.7);
+   break;
+ }
  case 'kuroshio': {
    await page.waitForSelector('#scene canvas');
    await hide('#hud,#notice');

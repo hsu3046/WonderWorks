@@ -17,7 +17,7 @@ tools.lang = lang;
 tools.setAttribute('role','group');
 tools.ariaLabel = label('Controls','작품 조작','作品の操作');
 const originals = {
-  chameleon:'#photo',kuroshio:'#photo',
+  chameleon:'#photo',kuroshio:'#photo','small-hours':'#photo',
   'plush-parlor':'#photo', pisa:'#photo',
   chroma:'#snapshot', foliage:'#save', prism:'#save', foil:'#save', cassette:'#save',
   origami:'#capture', skyglider:'#capture', skyline:'#shot', chromatography:'#save',

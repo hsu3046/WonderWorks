@@ -221,6 +221,7 @@ try{
           'motion-reel':'#intro,#wall', 'marble-post':'#interface', 'skyline':'#hud',
           'chromatography':'#scene', 'world-tree':'#ui',
           'gacha-yokocho':'#controls','plush-parlor':'#game',pisa:'#instruments',reefbreak:'#interface',handcraft:'main,header,.skip',chameleon:'#hud',parallax:'#cockpit,#hud,#show',
+          'small-hours':'#title,#tools,#hands,#end,#paused',
         };
         if(native[work] && node.closest(native[work]))continue;
         if(document.body.dataset.wwWork==='afterglow'&&node.closest('#start,#dash'))continue;

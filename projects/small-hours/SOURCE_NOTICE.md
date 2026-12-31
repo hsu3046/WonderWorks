@@ -2,7 +2,7 @@
 
 © 2026 AIB Inc. (https://www.aib.vote) · GNU GPL v3
 
-A private draft of three rooms: the kitchen, the living room and the bathroom. The scenes, the car, the driver, the
+Three rooms of one house: the kitchen, the living room and the bathroom. The scenes, the car, the driver, the
 props, the cat, the train, the ducks, the boats, the lighthouse, all three tunes, the sounds and the words are our own and are made in code.
 
 ## Adapted from inch-away
