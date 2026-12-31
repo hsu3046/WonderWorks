@@ -553,6 +553,15 @@ export const lessons: Record<string, Lesson> = {
     remix: 'Give me a sunset switch. Use the ripple normals to break the path of sunlight into individual glints. Send a ferry across the lake and bend the reflection along its widening wake.',
     check: 'Fly sideways and watch where the mountain meets the lake. The reflection should meet the same point on shore. Pause the flight and check that the glints stop moving.',
   },
+  labyrinth: {
+    question: "How can a thread remember the way back?",
+    principle: "A thread is a list of points on the floor. Walking adds a short segment to the end. Winding takes length off that same end, so every bend in the corridor stays in place until the spool reaches it.",
+    build: "Build a first-person corridor with two turns in Three.js. Start with 100 metres of red thread. Press 4 to anchor the end. As you walk, save a floor point every 13 centimetres and connect the points with a thin red line. Subtract the length of each new segment from the spool and show the remaining metres.",
+    refine: "Press R to reel the thread in at a constant speed. Shorten the last segment first. When it disappears, apply any remaining movement to the previous segment. Press R again to pause. Restore only the length you actually wound up.",
+    remix: "Press 4 again to cut the thread. Leave the old line in place and start a separate trail at the next junction. Give each cut end a little knot so you can spot it by lantern light.",
+    check: "Walk around two corners and wind past the second corner. The thread should follow the floor without cutting through a wall. Cut a new strand, wind another one all the way in and check that the cut length stays missing from the spool.",
+    files: [["src/game.ts", "lay"], ["src/traces.ts", "stitch"]],
+  },
   'small-hours': {
     question: "How do I make tyre tracks that stay?",
     principle: "One picture lies over the ground like a map. Each wheel paints a short strip into it as it rolls. The ground reads that picture and sinks wherever a strip was painted, so the ruts stay for as long as the picture does.",

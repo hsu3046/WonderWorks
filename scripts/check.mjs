@@ -17,7 +17,7 @@ const suites=[
   'cocoon/suspension','shared/scores','commerce-globe/physics','commerce-globe/tricks','commerce-globe/challenge','commerce-globe/lines','commerce-globe/coast','quarantine/crowd','quarantine/aim','quarantine/foley','quarantine/chorus','quarantine/handling','quarantine/music','quarantine/waves','quarantine/ragdoll','quarantine/ward','quarantine/furniture','quarantine/ammo','quarantine/shells','quarantine/pause','pendulum/resolution'].map(name=>`projects/november/${name}.test.mjs`)),
  ...['shared','chroma','foliage','crawler'].map(name=>node(name,tests(`${name}/tests`))),
  node('jelly',['citrus','melon','jelly-shared'].flatMap(name=>tests(`jelly/${name}`))),
- ...['foil','bloom','prism','dearly','cassette','golden-temple','origami','watershed','canopy','christmas','aquarium','studio-8277','quarks-to-cosmos','soft-serve','moonlit-river','fog-mountain','bukchon-alley','motion-reel','marble-post','chromatography','world-tree','gacha-yokocho', 'plush-parlor', 'pisa', 'reefbreak','parallax','handcraft','chameleon','kuroshio','good-dog','small-hours','karst','formicarium']
+ ...['foil','bloom','prism','dearly','cassette','golden-temple','origami','watershed','canopy','christmas','aquarium','studio-8277','quarks-to-cosmos','soft-serve','moonlit-river','fog-mountain','bukchon-alley','motion-reel','marble-post','chromatography','world-tree','gacha-yokocho', 'plush-parlor', 'pisa', 'reefbreak','parallax','handcraft','chameleon','kuroshio','good-dog','small-hours','karst','labyrinth','formicarium']
   .map(name=>[`${name} tests`,'npm','test','--prefix',`projects/${name}`]),
 ];
 await runAll('Types and tests',[...types,...suites]);

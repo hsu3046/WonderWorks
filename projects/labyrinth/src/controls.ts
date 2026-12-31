@@ -164,12 +164,28 @@ export function controls(canvas: HTMLCanvasElement, host: InputHost) {
       pending?.catch(()=>{ /* The pointerlockerror event supplies feedback. */ })
     } catch { lock.checked=false;toast('화면을 드래그해 둘러보세요') }
   }
+  const menu=document.querySelector<HTMLDialogElement>('#ww-guide')
+  let restoring=false
+  menu?.addEventListener('ww-menu-dismiss',event=>{
+    if(!lock.checked || locked()) return
+    event.preventDefault()
+    if(restoring) return
+    restoring=true
+    try {
+      canvas.requestPointerLock()?.catch(()=>{ /* Handled by pointerlockerror. */ })
+    } catch { restoring=false;lock.checked=false }
+  })
   document.addEventListener('pointerlockerror',()=>{
+    restoring=false
     if (lock.checked) {lock.checked=false;toast('화면을 드래그해 둘러보세요')}
   })
   document.addEventListener('pointerlockchange',()=>{
     if(!locked() && captured && running() && !ui.page()) ui.show('paused')
     captured=locked()
+    if(captured && restoring) {
+      restoring=false
+      menu?.close()
+    }
     center()
   })
   canvas.oncontextmenu=e=>e.preventDefault()

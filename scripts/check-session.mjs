@@ -162,7 +162,7 @@ async function verify({id,path},idle=false){
       await page.waitForSelector('#ww-guide[open]',{hidden:true,timeout:2500});
     }
     await take();
-    if(['chameleon','kuroshio','reefbreak','karst'].includes(id)){
+    if(['chameleon','kuroshio','reefbreak','karst','labyrinth'].includes(id)){
       const expected=['ww-sound','ww-camera'];
       if(id==='karst')expected.unshift('ww-play');
       if(id==='reefbreak')expected.unshift('ww-view');
@@ -289,6 +289,19 @@ async function verify({id,path},idle=false){
     await page.waitForSelector(settings+'[open]',{visible:true});
     await wait(180);
     assert.ok(await page.$eval(settings,g=>g.scrollWidth<=g.clientWidth+2),'Narrow settings overflow');
+    if(id==='labyrinth'){
+      for(const field of ['brightness','sensitivity','quality','gems','bob','lock']){
+        assert.ok(await page.$('#ww-guide[open] #'+field),field+' missing from maze settings');
+      }
+      assert.equal(await page.$('#panel[open]'),null);
+      await page.keyboard.press('p');
+      await page.waitForSelector('#ww-guide[open]',{hidden:true});
+      await page.keyboard.press('5');
+      await page.waitForSelector('#panel[open] #chart',{visible:true});
+      await page.keyboard.press('Escape');
+      await page.waitForSelector('#panel[open]',{hidden:true});
+      assert.equal(await page.$('#ww-guide[open]'),null);
+    }
     if(manuals[id]){
       const selector=manuals[id]+'[open]';
       if(id==='chromatography'){

@@ -63,6 +63,7 @@ const formats=new Map([
   ['paragliding.mp4',[30,60]],
   ['karst.mp4',[30,24]],
   ['small-hours.mp4',[30,60]],
+  ['labyrinth.mp4',[30,60]],
   ['parallax.mp4',[30,30]],
   ['reefbreak.mp4',[30,60]],
   ['quarantine.mp4',[9,60]],

@@ -225,6 +225,7 @@ try{
           formicarium:'#hud',
           paragliding:'#hud,#end',
           karst:'#hud footer,#depth-keys,#unhide',
+          labyrinth:'#hud',
           'small-hours':'#title,#tools,#hands,#end,#paused',
         };
         if(native[work] && node.closest(native[work]))continue;

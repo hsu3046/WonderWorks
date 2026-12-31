@@ -25,7 +25,7 @@ function details(project: Project, variant: Variant) {
     name: variant.name,
     description: project.description,
     specs: project.specs,
-    lang: ['studio-8277','marble-post','skyline','world-tree','gacha-yokocho', 'plush-parlor', 'pisa', 'reefbreak', 'parallax', 'kuroshio', 'paragliding', 'karst','formicarium'].includes(project.id) ? 'ko' : 'en',
+    lang: ['studio-8277','marble-post','skyline','world-tree','gacha-yokocho', 'plush-parlor', 'pisa', 'reefbreak', 'parallax', 'kuroshio', 'paragliding', 'karst', 'labyrinth','formicarium'].includes(project.id) ? 'ko' : 'en',
   };
 }
 
@@ -58,6 +58,7 @@ const instructions: Record<string,string> = {
   formicarium: 'Press B to watch three workers carry a sunflower seed. Switch views with V and walk up the wall with E.',
   paragliding: 'Press Space to fly. Steer with the arrow keys, switch views with C and pick a new launch point with G.',
   karst: 'Walk with WASD and drag to look around. Press L to aim the flashlight with your mouse or T to follow the river.',
+  labyrinth: 'Walk with WASD and drag to look around. Aim the lantern with the pointer. Press 2–4 to mark your way and 5 to open the map.',
   'small-hours': 'Wind it up, then drive with WASD. Space gives it full spring. Press C and it drives itself.',
   'kuroshio': 'Walk with WASD. Drag to look around. Press 1–4 to change viewpoints and Space to pause.',
   'good-dog': 'Walk with WASD. Press Shift to run and Space to lie down. Drag to look around.',
