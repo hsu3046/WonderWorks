@@ -25,7 +25,7 @@ function details(project: Project, variant: Variant) {
     name: variant.name,
     description: project.description,
     specs: project.specs,
-    lang: ['studio-8277','marble-post','skyline','world-tree','gacha-yokocho', 'plush-parlor', 'pisa', 'reefbreak', 'parallax', 'kuroshio'].includes(project.id) ? 'ko' : 'en',
+    lang: ['studio-8277','marble-post','skyline','world-tree','gacha-yokocho', 'plush-parlor', 'pisa', 'reefbreak', 'parallax', 'kuroshio', 'paragliding'].includes(project.id) ? 'ko' : 'en',
   };
 }
 
