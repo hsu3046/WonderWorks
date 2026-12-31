@@ -20,7 +20,7 @@ def measure(scene, samples, count=86):
         dist = cast(scene, samples[:,:3], [r*np.sin(a), r*np.cos(a), z])
         np.minimum(closest, dist, out=closest)
     issues = []
-    for k, name in enumerate(['guide','notes','bats','fish','free'],1):
+    for k, name in enumerate(['guide','notes','bats','fish','free','bank','flyby'],1):
         selected = samples[:,3] == k
         d = closest[selected]
         pos = samples[selected][d.argmin(),:3]
