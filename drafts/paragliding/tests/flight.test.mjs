@@ -93,6 +93,14 @@ test('a held brake settles after the flare without blocking steering or release'
   assert.ok(f.roll>.35);
   fly(f,2);
   assert.ok(f.brakeHold<.01&&f.airspeed>9);
+  // Decaying input must converge to the same response as neutral.
+  const recover=bar=>{
+    const glider=new Flight(ground,1);
+    glider.airspeed=8;
+    glider.bar=bar;
+    return fly(glider,.5).airspeed;
+  };
+  assert.ok(Math.abs(recover(-1e-8)-recover(0))<1e-6);
 });
 
 test('the approach ends once and the wind cannot drag a grounded pilot', () => {

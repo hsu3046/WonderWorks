@@ -256,7 +256,8 @@ export class Flight {
     // loading increases both trim speed and the rate of descent.
     const load = 1 / Math.cos(this.roll);
     const trim = (TRIM + 4.2*bar - 4.35*brake)*Math.sqrt(load);
-    const acc = (trim - this.airspeed) * (brake ? 1.36 : .94);
+    // Smoothed input approaches zero asymptotically after release.
+    const acc = (trim - this.airspeed) * (.94 + .42*smooth(0,.25,brake));
     this.airspeed += acc * dt;
     this.turn += (9.81*Math.tan(this.roll)/this.airspeed-this.turn)*ease(4.2,dt);
     this.heading += this.turn*dt;

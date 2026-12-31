@@ -46,12 +46,19 @@ npm run check
 npm run dev
 ```
 
-**WonderWorks 작업 폴더**　저장소의 기본 의존성을 준비한 뒤 루트에서 실행합니다. 프로젝트는 비공개 초안이며 갤러리 등록이 필요 없습니다.
+**WonderWorks 작업 폴더**　Node.js 24에서 저장소를 처음 받은 경우 루트에서 아래 두 명령으로 준비합니다. 초안은 갤러리 설치 대상에서 빠지므로 공용 의존성을 한 번 연결합니다. 이미 연결된 작업 폴더에서는 이 단계를 건너뜁니다.
 
 ```sh
-npm run dev --prefix drafts/paragliding
+npm run setup
+ln -s ../../projects/fish/node_modules drafts/paragliding/node_modules
+```
+
+저장소 루트에서 검사와 빌드를 마친 뒤 개발 서버를 시작합니다.
+
+```sh
 npm run check --prefix drafts/paragliding
 npm run build --prefix drafts/paragliding
+npm run dev --prefix drafts/paragliding
 ```
 
 개발 서버가 알려 준 로컬 주소를 엽니다. 배포용 정적 파일은 초안의 dist에 생성됩니다. 단일 파일은 프로젝트 폴더에서 `npm run standalone -- /원하는/경로/Highline.html`로 만들 수 있습니다. `npm run build`는 dist의 기존 산출물을 교체하므로 보관할 파일은 그 밖에 두세요.
