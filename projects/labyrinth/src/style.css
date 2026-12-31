@@ -543,8 +543,12 @@ dialog[data-page=done] .ornament span{width:32px}
   .explain b{font-size:13px}
 }
 
-/* Keep the compass centred under the gallery toolbar on narrow screens. */
-body[data-ww-work=labyrinth] #hud header{top:calc(env(safe-area-inset-top) + 72px)}
+/* Reserve a row for the gallery toolbar above the game controls. */
+body[data-ww-work=labyrinth] #hud{--menu-top:calc(env(safe-area-inset-top) + 72px)}
+body[data-ww-work=labyrinth] #hud header{top:var(--menu-top)}
+@media(max-width:660px),(pointer:coarse) and (orientation:landscape){
+  body[data-ww-work=labyrinth] #hud .record{top:calc(var(--menu-top) + 46px)}
+}
 body[data-ww-work=labyrinth] #hud :is(#sound,#expand){display:none}
 @media(max-width:700px){
   body[data-ww-work=labyrinth] #hud .identity{visibility:hidden}

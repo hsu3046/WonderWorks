@@ -208,6 +208,7 @@ if(['foil','bloom','prism','cassette','origami','dearly'].includes(work)){
 // Keep the full illustrated help sheet of an authored work one step from
 // Settings. Use the work's own opener, including its playback and focus rules.
 const manuals={
+  labyrinth:['#pause','Maze settings and controls (Korean)','미궁 설정과 조작법','迷宮の設定と操作方法（韓国語）'],
   chameleon:['#guide-btn','Field guide and music','관찰 안내와 음악','観察ガイドと音楽'],
   'gacha-yokocho':['#help','Using the machines','가챠 사용법','カプセルトイの遊び方'],
   'plush-parlor':['#settings','Claw and sound settings','집게 조작과 소리 설정','クレーン操作と音の設定'],

@@ -270,6 +270,13 @@ async function verify({id,path},idle=false){
     await page.waitForSelector(settings+'[open]',{visible:true});
     await wait(180);
     assert.ok(await page.$eval(settings,g=>g.scrollWidth<=g.clientWidth+2),'Narrow settings overflow');
+    if(id==='labyrinth'){
+      await page.click('#ww-manual');
+      await page.waitForSelector('#panel[open] #paused',{visible:true});
+      assert.equal(await page.$('#ww-guide[open]'),null);
+      await page.keyboard.press('Escape');
+      await page.waitForSelector('#panel[open]',{hidden:true});
+    }
     if(manuals[id]){
       const selector=manuals[id]+'[open]';
       if(id==='chromatography'){
