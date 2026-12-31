@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-only
-"""Package this draft and the precise subset of the collection needed to rebuild it."""
+"""Package this work and the precise subset of the collection needed to rebuild it."""
 import argparse
 import hashlib
 from pathlib import Path
@@ -51,9 +51,9 @@ with ZipFile(args.output, 'w', compression=ZIP_DEFLATED, compresslevel=6) as arc
     archive.writestr(str(main/'README.md'),
         '# 물이 잠든 곳 · Where Water Sleeps\n\n'
         'Node 24에서 다음 명령으로 로컬 탐험을 시작합니다.\n\n'
-        '~~~sh\ncd drafts/karst\nnpm ci\nnpm run dev\n~~~\n\n'
-        '[조작법과 제작 방법](drafts/karst/README.md) · [원본 출처](drafts/karst/SOURCE_NOTICE.md) · '
-        '[GNU GPL v3](drafts/karst/LICENSE)\n')
+        '~~~sh\ncd projects/karst\nnpm ci\nnpm run dev\n~~~\n\n'
+        '[조작법과 제작 방법](projects/karst/README.md) · [원본 출처](projects/karst/SOURCE_NOTICE.md) · '
+        '[GNU GPL v3](projects/karst/LICENSE)\n')
 with ZipFile(args.output) as archive:
     if archive.testzip():
         raise RuntimeError('Archive damaged')

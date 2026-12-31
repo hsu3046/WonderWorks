@@ -26,10 +26,11 @@ if(!recording){
     const key=event instanceof KeyboardEvent ? event : null;
     if(key && (key.ctrlKey||key.metaKey||key.altKey||key.isComposing))return;
     const speaker=button('sound');
+    const onSpeaker=speaker.contains(event.target as Node) || document.getElementById('ww-sound')?.contains(event.target as Node);
     if(event instanceof PointerEvent && event.type==='pointerdown' && event.pointerType==='touch')return;
-    if(key && speaker.contains(key.target as Node) && (key.code==='Enter'||key.code==='Space'))return;
+    if(key && onSpeaker && (key.code==='Enter'||key.code==='Space'))return;
     once.abort();
-    if(!key && speaker.contains(event.target as Node))return;
+    if(!key && onSpeaker)return;
     if(key?.code==='KeyM' && document.body.dataset.wwMode==='live' && !suspended())return;
     if(speaker.getAttribute('aria-pressed')!=='true')speaker.click();
   };
@@ -74,7 +75,11 @@ function showFilm(){
     movie.setAttribute('aria-label',hud.t.title);
     byId('movie-title').textContent=hud.t.title;
   }
-  if(!hud.film.open)hud.film.showModal();
+  if(!hud.film.open){
+    // Keep the gallery's back link reachable when live rendering is unavailable.
+    if(failed && document.body.dataset.wwWork)hud.film.show();
+    else hud.film.showModal();
+  }
   hud.onDialog();
   if(filmed && (!failed || !reduced.matches))void movie.play().catch(()=>{});
 }
@@ -328,4 +333,5 @@ async function run(){
   });
 }
 
-run().catch(fallback);
+if(new URLSearchParams(location.search).get('renderer')==='recording')fallback('Requested recording');
+else run().catch(fallback);

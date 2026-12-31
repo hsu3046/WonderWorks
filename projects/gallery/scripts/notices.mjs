@@ -46,6 +46,7 @@ const records=[
   ['Good Dog','good-dog/SOURCE_NOTICE.md'],
   ['Kuroshio','kuroshio/SOURCE_NOTICE.md'],
   ['Small Hours','small-hours/SOURCE_NOTICE.md'],
+  ['Where Water Sleeps','karst/SOURCE_NOTICE.md'],
   ['Parallax','parallax/SOURCE_NOTICE.md'],
   ['Reefbreak','reefbreak/SOURCE_NOTICE.md'],
   ['Christmas Beneath the World Tree','world-tree/SOURCE_NOTICE.md'],

@@ -1,6 +1,6 @@
 {
-  "gallery": "2026-12-31",
-  "guides": "2026-12-31",
+  "gallery": "2027-01-01",
+  "guides": "2027-01-01",
   "works": {
     "gyeongbokgung": "2026-12-29",
     "golden-temple": "2026-12-27",
@@ -57,7 +57,8 @@
     "chameleon": "2026-12-29",
     "kuroshio": "2026-12-29",
     "good-dog": "2026-12-31",
-    "small-hours": "2026-12-31"
+    "small-hours": "2026-12-31",
+    "karst": "2027-01-01"
   },
   "films": {
     "/media/previews/gyeongbokgung.mp4": {
@@ -398,6 +399,12 @@
     },
     "/media/previews/small-hours.mp4": {
       "uploaded": "2026-12-31T08:50:00+09:00",
+      "seconds": 30,
+      "width": 1200,
+      "height": 800
+    },
+    "/media/previews/karst.mp4": {
+      "uploaded": "2026-12-31T15:13:45.122Z",
       "seconds": 30,
       "width": 1200,
       "height": 800

@@ -544,4 +544,13 @@ export const lessons: Record<string, Lesson> = {
     check: "Drive in a circle and cross your own tracks. The crossing should be no deeper than a single rut. Stop and look closely. The wheels should stand in the ruts, and the tracks should still be there a minute later.",
     files: [["src/tracks.ts", "Tracks"], ["src/drive.ts", "step"]],
   },
+  karst: {
+    question: 'How can each footstep leave a different ripple?',
+    principle: 'Each step leaves a position and a time on the water. The shader compares the distance from that spot with the distance the wave has travelled. A little noise bends the crest and breaks it into uneven arcs.',
+    build: 'Make a shallow pool in Three.js with a bright cave ceiling reflected in it. Save the position and time of the last eight steps. In a GLSL fragment shader, expand a ring from each footprint at 2.6 metres per second. Distort the reflection along each ring and fade it over two seconds.',
+    refine: 'Alternate the left and right foot. Vary the stride and strength slightly, then use drifting noise to bend the crest and leave gaps in it. Add a fainter wave just behind it.',
+    remix: 'Let the visitor tap the water. Make a smaller wave there and let it cross the footsteps without erasing them.',
+    check: 'Walk slowly, stop and turn around. The arcs should spread from where you stepped, stay in place as you turn and fade without leaving a pattern on the water.',
+    files: [['src/route.ts','stepSample'],['src/water.glsl','slopes']],
+  },
 };

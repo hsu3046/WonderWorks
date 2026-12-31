@@ -6,7 +6,7 @@ I believe anyone can use AI to create a masterpiece of their own. I share the co
 
 ## Explore the collection
 
-Search the 56 works by title, tag, technology or exhibition number. The language links are in the footer of the gallery and each guide. Open a work and use the top left to return to your place in the collection. Playback, sound, photos and settings are grouped at the top right where supported. Press **?** for [controls and shortcuts](docs/CONTROLS.md).
+Search the 57 works by title, tag, technology or exhibition number. The language links are in the footer of the gallery and each guide. Open a work and use the top left to return to your place in the collection. Playback, sound, photos and settings are grouped at the top right where supported. Press **?** for [controls and shortcuts](docs/CONTROLS.md).
 
 ## Make your first sketch
 
@@ -103,6 +103,7 @@ A beautiful animation often leaves you wondering how it works. Wonderworks turns
 | [Kuroshio](docs/kuroshio/README.md) | Walk along the Churaumi Aquarium window and watch two whale sharks pass | Three.js, WebGL 2, Web Audio |
 | [Good Dog](projects/good-dog/README.md) | Walk a fluffy dog through a meadow at low sun, past butterflies, sparrows and a pond | Three.js, Blender, GLSL, WebGL 2 |
 | [Small Hours](projects/small-hours/README.md) | Drive a wind-up car through flour, a rug and a flooded bathroom at night | Three.js, GLSL, Web Audio |
+| [Where Water Sleeps](projects/karst/README.md) | Wade through limestone chambers and dive beneath an underground waterfall | Three.js, GLSL, Web Audio |
 
 ## 🚀 Try It Now
 

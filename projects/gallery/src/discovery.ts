@@ -55,6 +55,7 @@ const instructions: Record<string,string> = {
   'gacha-yokocho': "Explore with WASD or tap the floor. Press E at a machine and turn the dial clockwise.",
   'plush-parlor': "Hold →, then ↑. Release to drop the claw. Press C to check the side view.",
   'pisa': "Press Space to drop the objects. Press F to follow the feather or 4 to walk across the square.",
+  karst: 'Walk with WASD and drag to look around. Press L to aim the flashlight with your mouse or T to follow the river.',
   'small-hours': 'Wind it up, then drive with WASD. Space gives it full spring. Press C and it drives itself.',
   'kuroshio': 'Walk with WASD. Drag to look around. Press 1–4 to change viewpoints and Space to pause.',
   'good-dog': 'Walk with WASD. Press Shift to run and Space to lie down. Drag to look around.',
