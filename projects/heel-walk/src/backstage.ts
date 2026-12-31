@@ -99,6 +99,7 @@ export class Backstage extends Group {
     const shadows = renderer.shadowMap.autoUpdate; renderer.shadowMap.autoUpdate = false; this.mirror.draw(renderer, scene, camera); renderer.shadowMap.autoUpdate = shadows;
   }
 }
+
 /** The cards on the board: one small drawing for every look, in the order in which they go out. */
 function looks(): CanvasTexture {
   const canvas = document.createElement('canvas'); canvas.width = 470; canvas.height = 610; const c = canvas.getContext('2d')!;

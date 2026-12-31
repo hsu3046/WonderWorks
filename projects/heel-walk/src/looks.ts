@@ -48,7 +48,7 @@ export const looks: readonly Look[] = [
   },
   {
     name: 'Leather and check', belt: {colour: 0x141215, rough: .36, metal: .12}, shoe: {colour: 0x7c0f1c, rough: .3, lacquer: 1}, thread: 0x4d0911, nails: 0x4d0a12, metal: SILVER, buttons: 0x141215,
-    cloth: {coat: {colour: 0x17151a, rough: .38, metal: .12, weave: 'leather'}, lining: 0x2a0f14, knit: {colour: 0xd8d6d2, rough: .92}, trousers: {colour: 0x1a1716, rough: .8}}, skirt: {cut: 'midi', colour: 0xc4c2be, dark: 0x29272b, line: 0x8c1d2a, rough: .82, weave: 'check', lining: 0x2a2226},
+    cloth: {coat: {colour: 0x17151a, rough: .38, metal: .12, weave: 'leather'}, lining: 0x2a0f14, knit: {colour: 0xd8d6d2, rough: .92}, trousers: {colour: 0x1a1716, rough: .8}}, skirt: {cut: 'midi', colour: 0x8e9096, dark: 0x1f2025, line: 0x3f7391, rough: .82, weave: 'check', lining: 0x2a2226},
   },
   {
     name: 'Lavender evening', belt: {colour: 0x8d7fa8, rough: .5, metal: .12}, shoe: {colour: 0xb9b4c4, rough: .27, metal: .92}, thread: 0x6f6a7c, nails: 0x6d4a63, metal: SILVER, buttons: 0x6f638a,
