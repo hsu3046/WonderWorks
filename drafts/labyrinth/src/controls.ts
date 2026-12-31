@@ -191,8 +191,15 @@ export function controls(canvas: HTMLCanvasElement, host: InputHost) {
     canvas.focus({preventScroll:true})
     wake()
   }
+  // Pointer lock supplies relative mouse motion, including between clicks.
+  // Keep its click threshold without applying the unlocked drag a second time.
+  canvas.addEventListener('mousemove',e=>{
+    if(!running() || !locked()) return
+    if(drag && !drag.touch) drag.travel+=Math.hypot(e.movementX,e.movementY)
+    aim(e.movementX,e.movementY,false)
+  })
   canvas.onpointermove=e=>{
-    if(!running()) return
+    if(!running() || (e.pointerType==='mouse' && locked())) return
     point(e)
     if(pad && e.pointerId===pad.id) {
       const x=e.clientX-pad.x, y=e.clientY-pad.y, d=Math.hypot(x,y)
@@ -202,7 +209,7 @@ export function controls(canvas: HTMLCanvasElement, host: InputHost) {
       wake()
     } else if(drag && e.pointerId===drag.id) {
       if(!drag.touch && !(e.buttons&1)) {release(e.pointerId);return}
-      const dx=locked()?e.movementX:e.clientX-drag.x, dy=locked()?e.movementY:e.clientY-drag.y
+      const dx=e.clientX-drag.x, dy=e.clientY-drag.y
       drag.travel+=Math.hypot(dx,dy)
       drag.x=e.clientX;drag.y=e.clientY
       if(drag.travel>=(drag.touch?7:4)) aim(dx,dy,drag.touch)

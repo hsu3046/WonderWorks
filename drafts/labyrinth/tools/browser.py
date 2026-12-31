@@ -465,6 +465,23 @@ def play(pw,kind):
             wait('!document.querySelector("#bob").checked')
             tap('#sound')
             wait('speaker.state==="suspended"')
+            # Only opt-in pointer lock follows unbuttoned mouse movements.
+            ev("document.querySelector('#lock').checked=true")
+            pg.mouse.click(300,200)
+            wait('document.pointerLockElement===document.querySelector("#view")')
+            yaw=ev('test.g.yaw')
+            pg.mouse.move(320,210)
+            pg.mouse.move(360,220)
+            assert ev('test.g.yaw')!=yaw
+            pg.mouse.down()
+            pg.mouse.move(420,240)
+            pg.mouse.up()
+            yaw=ev('test.g.yaw')
+            pg.mouse.move(490,240)
+            assert ev('test.g.yaw')!=yaw and ev('test.g.actions')==0
+            ev('document.exitPointerLock()')
+            until('paused')
+            print('Pointer lock OK')
         assert not errors,errors
         print(kind,'complete')
     finally:
