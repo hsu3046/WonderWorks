@@ -49,7 +49,7 @@ export async function direct(id,page,wait,now){
  }
  switch(id){
  case 'karst':
-   // The published five-shot film is captured by projects/karst/scripts/record.py.
+   // The published seven-shot film is captured by projects/karst/scripts/record.py.
    await page.waitForFunction(()=>document.body.dataset.wwMode==='live',{timeout:90000});
    await hide('#hud');
    at(0,press,'t');
