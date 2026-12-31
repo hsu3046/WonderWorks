@@ -110,7 +110,7 @@ async function start(): Promise<void> {
   const prepare = (): void => {
     const {cloth} = take(state.length), {soft} = cloth.get(cutNow()) ?? {}; if (!soft || soft.ready < soft.frames) return;
     const spare = matchMedia('(pointer: coarse)').matches ? 0 : 'deviceMemory' in navigator && Number(navigator.deviceMemory) >= 8 ? 6 : 2; for (const [cut, it] of cloth) if (cut !== cutNow() && cut !== cutNext() && cloth.size > spare + (cloth.has(cutNext()) ? 2 : 1)) { it.stop?.(); cloth.delete(cut); }
-    dress(state.length, cutNext());
+    dress(state.length, cutNext()); walker.ready(looks[nextOutfit(state.outfit)]!);
   };
   /** Whether the picture of the moment `t` can be drawn. */
   const ready = (t: number): boolean => { const {soft} = take(state.length).cloth.get(cutNow()) ?? {}; return !!soft && (soft.ready === soft.frames || soft.ready > t * soft.rate + 2); };
@@ -184,7 +184,8 @@ async function start(): Promise<void> {
   function draw(): void {
     if (!begun || !ready(state.t)) return;
     if (directed) direct();
-    shoot(canvas.clientWidth, canvas.clientHeight);
+    // A page that is folded away has no size, and nothing can be drawn into a picture without one.
+    if (canvas.clientWidth && canvas.clientHeight) shoot(canvas.clientWidth, canvas.clientHeight);
   }
   function frame(now: number): void {
     pending = 0;

@@ -227,7 +227,7 @@ export function dressShoe(material: MeshStandardMaterial): (shoe: Shoe) => void 
     dress: /* glsl */`
       // The nearest two of points strewn over a grid: how far a place is from the furrow between them, and a number for the one it belongs to.
       #define CELLS(p, loose, to) { vec2 at = floor(p); vec3 two = vec3(9., 9., 0.); for (int i = -1; i < 2; i++) for (int j = -1; j < 2; j++) { vec2 c = at + vec2(i, j), q = c + .5 + loose * (vec2(wearHash(c), wearHash(c + 57.)) - .5) - (p); float d = length(q); if (d < two.x) two = vec3(d, two.x, wearHash(c + 13.)); else if (d < two.y) two.y = d; } to = vec2(two.y - two.x, two.z); }
-      vec2 m = vec2(abs(vLay.x) - vLay.y, vLay.z), f; float fine = max(fwidth(m.x), fwidth(m.y)), near = 1. - smoothstep(.0006, .0022, fine), side = vLay.x < 0. ? -1. : 1.;
+      vec2 m = vec2(abs(vLay.x) - vLay.y, vLay.z), f; float fine = max(fwidth(m.x), fwidth(m.y)), near = 1. - smoothstep(.0006, .0022, fine);
       wearMask = 1.; wearNew = shoeMain; wearShine = shoeShine.xy; shoeLacquer = shoeShine.z;
       if (shoeHide > .5 && shoeHide < 1.5) {
         // Broad scales over the toes, in rows, and smaller round ones down the sides.
@@ -235,7 +235,7 @@ export function dressShoe(material: MeshStandardMaterial): (shoe: Shoe) => void 
         float dome = smoothstep(0., .34, f.x); wearNew *= mix(1., mix(.32, 1., dome) * (.86 + .28 * f.y), near); wearSlope = near * .0005 * vec2(smoothstep(0., .34, h.x) - dome, smoothstep(0., .34, v.x) - dome);
       } else if (shoeHide > 1.5 && shoeHide < 2.5) {
         vec2 p = mat2(.7071, .7071, -.7071, .7071) * m / .0031, e = abs(fract(p) - .5), dx = dFdx(p), dy = dFdy(p); float scale = smoothstep(.5, .36, max(e.x, e.y)); vec2 c = mat2(.7071, -.7071, .7071, .7071) * (floor(p) + .5) * .0031;
-// Blotches with a dark rim, tan inside, in two rows that take turns, none like the next; each scale has one colour.
+        // Blotches with a dark rim, tan inside, in two rows that take turns, none like the next; each scale has one colour.
         vec2 q = c + .009 * (vec2(wearNoise(c * 110.), wearNoise(c * 110. + 40.)) - .5), one = (fract(q / vec2(.027, .023)) - .5) * vec2(.027, .023), two = (fract(q / vec2(.027, .023) + .5) - .5) * vec2(.027, .023);
         float blot = min(length(one / vec2(.0072, .0082)), length(two / vec2(.0072, .0082))) + .35 * (wearHash(floor(p)) - .5);
         wearNew = mix(shoeLine, shoeMain, smoothstep(.98, 1.12, blot)); wearNew = mix(wearNew, shoeDark, .8 * smoothstep(.26, .1, abs(blot - .92)));
@@ -253,7 +253,7 @@ export function dressShoe(material: MeshStandardMaterial): (shoe: Shoe) => void 
         #define PLAIT(p, to) { vec2 q = fract(p) - .5; float over = mod(floor((p).x) + floor((p).y), 2.); vec2 g = over > .5 ? q : q.yx; to = sqrt(max(0., 1. - 4.2 * g.x * g.x)) * (1. - 1.4 * g.y * g.y); }
         float here, ha, hb; PLAIT(p, here) PLAIT(p + dFdx(p), ha) PLAIT(p + dFdy(p), hb) wearNew *= mix(.8, mix(.28, 1.08, here), near); wearSlope = near * .0009 * vec2(ha - here, hb - here);
       }
-      // The cap ends in a shallow curve with a row of stitches behind it.
+      // The cap ends in a shallow curve, with a dark seam.
       float cap = vLay.z - .1115 - 9. * vLay.x * vLay.x; if (shoeCapped > .5) { float on = smoothstep(-.0002, .0002, cap); wearNew = mix(wearNew, shoeCap, on) * (1. - .6 * smoothstep(.0005, .0001, abs(cap))); wearShine = mix(wearShine, shoeCapShine.xy, on); shoeLacquer = mix(shoeLacquer, shoeCapShine.z, on); wearSlope *= 1. - on; shoeTilt *= 1. - on; }`,
     then: source => source.replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize(normal + shoeTilt);')
       .replace('#include <clearcoat_normal_fragment_maps>', '#include <clearcoat_normal_fragment_maps>\nclearcoatNormal = normalize(mix(clearcoatNormal, normal, .75));')

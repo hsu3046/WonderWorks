@@ -211,6 +211,8 @@ export class Walker extends Group {
     const round = half / (Math.PI - first), shoulder = rest('upperArmL'), arm = rest('handL').sub(shoulder).normalize();
     return {middle, round, shoulder, arm, waist: middle.y, half, first: first * round, long: coat.down * coat.drop, flare: coat.cut};
   }
+  /** Begins with what the next outfit needs, while this one is still on her. */
+  ready(next: Look): void { this.feet.ready(next); }
   dress(look: Look): void {
     const {band, knot, horn, gold} = this.small, {belt} = look; wear(look);
     const below = look.skirt ? 'skirted' : 'all'; this.short = !!look.skirt || !!look.plain; this.skirt.dress(look); this.coat.show(look.plain ? 'head' : below); this.top.show(look.plain ? below : 'none'); this.belt.mesh.visible = !look.plain;

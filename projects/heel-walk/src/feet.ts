@@ -110,7 +110,9 @@ export class Feet extends Group {
       for (const mesh of [loop, sling, bar]) add(this, mesh, this.band); small.geometry = clasp; add(this, small, this.made.metal); this.add(foot);
     }
   }
-  /** One shoe of a cut. It is made when it is first worn. */
+  /** Makes a shoe that this outfit needs and that is not there yet, one at a time, so that no picture has to wait for two. */
+  ready({shoe: {cut, heel = 'slim'}}: Look): void { const side = this.sides.find(s => !s.models.has(`${cut} ${heel}`)); if (side) this.model(side, cut, heel).group.visible = false; }
+  /** One shoe of a cut. It is made when it is first worn, or a little before. */
   private model(side: Feet['sides'][number], cut: ShoeCut, heel: Heel): Model {
     const key = `${cut} ${heel}`, old = side.models.get(key); if (old) return old;
     const group = new Group(), bends: Bend[] = [], parts = makePump(side.right, cut, heel);
