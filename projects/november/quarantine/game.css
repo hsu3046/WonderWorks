@@ -65,6 +65,11 @@ body:not([data-ww-work]) {
   from { opacity: 0; }
   to { opacity: 1; }
 }
+/* Keep the result action centered at twice the original 128px width. */
+body[data-outcome] #ww-game-start {
+  box-sizing: border-box;
+  width: min(256px, calc(100vw - 32px));
+}
 /* Keep the five hits and the rounds in one glance, clear of the touch area. */
 #health,
 #rounds {

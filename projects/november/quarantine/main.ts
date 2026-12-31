@@ -38,9 +38,9 @@ import { assault, plan } from './waves';
 import { ARMS, BOX, cone, impulse, pattern, READY, shells, shove, spill, TUBE } from './shells.ts';
 import { doors, keepInside, keepPlayer, placeOf, rooms, route, sill, spaces, visible } from './ward.ts';
 import { fittings, loadFittings } from './fittings';
-import { AROUND, barrier, blocks as furnished, freeSpot, overturn, stepAround } from './furniture.ts';
+import { barrier, blocks as furnished, freeSpot, overturn, stepAround } from './furniture.ts';
 import { windUpDistance } from './hound';
-import { inReach, pursue, separateCrowd, turns, type Position } from './crowd';
+import { inReach, limitPlayerStep, pursue, separateCrowd, turns, type Position } from './crowd';
 import { swingDoors } from './flaps';
 import { loadCast } from './cast';
 import { infectedCrowd, settledBodies, type Infected } from './infected';
@@ -302,8 +302,8 @@ run(async () => {
   const footprints: T.Vector3[] = [],
     obstacles: Position[] = [];
   function spaceEnemies(first: ReadonlySet<Position>) {
-    footprints.length = obstacles.length = 0;
-    for (const e of enemies.values()) footprints.push(e.model.position);
+    // The footprints used for turns still point at the moving models.
+    obstacles.length = 0;
     // The next row gives way to a falling head until it is below knee height.
     for (const e of falling) {
       const head = e.skull();
@@ -1093,8 +1093,11 @@ run(async () => {
       const was = { x: oldX, z: oldZ };
       self.x += (s * Math.cos(self.angle) - f * Math.sin(self.angle)) * step;
       self.z += (-s * Math.sin(self.angle) - f * Math.cos(self.angle)) * step;
-      keepPlayer(self, was);
-      if (stepAround(self, AROUND.player)) keepPlayer(self, was);
+      if (step) {
+        footprints.length = 0;
+        for (const e of enemies.values()) footprints.push(e.model.position);
+        limitPlayerStep(self, was, footprints, step);
+      }
       // Only the closing shot follows elapsed screen time, so the landing stays with its sound.
       advance(hurt.fall ? elapsed : dt);
       // Holding a movement key against a wall should not produce footsteps.
