@@ -1,13 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 // The person who walks: the modelled body on the solved joints, and around it everything that follows late.
 import {
-  Bone, BufferAttribute, BufferGeometry, CanvasTexture, DoubleSide, DynamicDrawUsage, Group, LatheGeometry, Matrix4, Mesh,
+  Bone, BufferAttribute, BufferGeometry, CanvasTexture, DoubleSide, Group, LatheGeometry, Matrix4, Mesh,
   MeshStandardMaterial, Quaternion, RepeatWrapping, Skeleton, SkinnedMesh, SphereGeometry, SRGBColorSpace, LinearFilter, TextureLoader, TorusGeometry, Vector2, Vector3, type Material, type Texture,
 } from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 import {Feet} from './feet.ts';
 import {smaller, tailor} from './figure.ts';
+import {Band, Living} from './living.ts';
+import {sheets} from './sheets.ts';
+import {Skirt} from './skirt.ts';
 import {BOUND, FULL, Hair} from './hair.ts';
 import {Hands} from './hands.ts';
 import {type Walk} from './gait.ts';
@@ -15,25 +18,12 @@ import {dressBand, dressBody, dressSkirt, looks, paint, wear, type Cut, type Loo
 import {columns, pins, rest} from './rest.ts';
 import {boneIndex, Rig} from './rig.ts';
 import {clamp, mix, smooth} from './signal.ts';
-import {coat, COUNT, hair, lobes as EARS, readSoft, START, strap, type Soft} from './soft.ts';
+import {count, hair, lobes as EARS, readSoft, START, strap, type Soft} from './soft.ts';
 
+const coat = sheets.coat;
 /** The colours in which the pictures below are drawn. Other outfits replace them and keep the light and dark. */
 const NAVY = '#323a58', LINING = '#1a2038', FACING = '#2a3150', BELT = '#2f3754';
 type Triple = [number, number, number];
-
-/** A mesh whose points are written anew for every picture. */
-class Living extends Mesh<BufferGeometry, Material> {
-  readonly at: Float32Array;
-  readonly facing: Float32Array;
-  constructor(count: number, index: number[], uv: Float32Array | null, material: Material) {
-    super(new BufferGeometry(), material);
-    this.at = new Float32Array(count * 3); this.facing = new Float32Array(count * 3);
-    for (const [name, array] of [['position', this.at], ['normal', this.facing]] as const) { const a = new BufferAttribute(array, 3); a.setUsage(DynamicDrawUsage); this.geometry.setAttribute(name, a); }
-    if (uv) this.geometry.setAttribute('uv', new BufferAttribute(uv, 2));
-    this.geometry.setIndex(index); this.castShadow = this.receiveShadow = true; this.frustumCulled = false;
-  }
-  written(): void { this.geometry.getAttribute('position').needsUpdate = true; this.geometry.getAttribute('normal').needsUpdate = true; }
-}
 
 /** Cloth seen from close: weave, the folded edges with their stitches, and a welt pocket. One half of the skirt. */
 function clothPicture(front: 0 | 1): CanvasTexture {
@@ -106,7 +96,7 @@ class Panel {
     // Catmull–Rom midpoints, first along the rows and then down the columns.
     const between = (a: number, b: number, c: number, d: number): number => (9 * (b + c) - a - d) / 16;
     for (let r = 0; r < coat.down; r++) for (let c = 0; c < ACROSS; c++) for (let e = 0; e < 3; e++) {
-      const at = (k: number): number => x[(r * coat.across + start + clamp(k, 0, half - 1)) * 3 + e]!, k = c >> 1;
+      const at = (k: number): number => x[(START.sheet + r * coat.across + start + clamp(k, 0, half - 1)) * 3 + e]!, k = c >> 1;
       rows[(r * ACROSS + c) * 3 + e] = c % 2 ? between(at(k - 1), at(k), at(k + 1), at(k + 2)) : at(k);
     }
     for (let r = 0; r < DOWN; r++) for (let c = 0; c < ACROSS; c++) for (let e = 0; e < 3; e++) {
@@ -130,29 +120,6 @@ class Panel {
 
 /** Points with which the belt turns round the front edge of the coat, at each end. */
 const FOLD = 6;
-/** A flat band through a line of points: four corners at each, a little rounded by its normals. */
-class Band {
-  readonly mesh: Living;
-  constructor(private readonly count: number, private readonly high: number, private readonly thick: number, along: number, material: Material) {
-    const index: number[] = [];
-    for (let k = 1; k < count; k++) for (let e = 0; e < 4; e++) { const a = (k - 1) * 4 + e, b = (k - 1) * 4 + (e + 1) % 4; index.push(a, b, a + 4, b, b + 4, a + 4); }
-    index.push(0, 2, 1, 0, 3, 2); const e = (count - 1) * 4; index.push(e, e + 1, e + 2, e, e + 2, e + 3);
-    // The front and the back of the band both show the whole height of the picture.
-    const uv = new Float32Array(count * 8); for (let k = 0; k < count; k++) for (let e = 0; e < 4; e++) uv.set([k * along, e === 0 || e === 3 ? 1 : 0], (k * 4 + e) * 2);
-    this.mesh = new Living(count * 4, index, uv, material);
-  }
-  /** `up` runs across the band, `out` away from the body. */
-  put(k: number, p: Vector3, up: Vector3, out: Vector3): void {
-    const {at, facing} = this.mesh;
-    ([[1, 1], [-1, 1], [-1, -1], [1, -1]] as const).forEach(([u, o], e) => {
-      const i = (k * 4 + e) * 3, a = u * this.high / 2, b = o * this.thick / 2;
-      at[i] = p.x + up.x * a + out.x * b; at[i + 1] = p.y + up.y * a + out.y * b; at[i + 2] = p.z + up.z * a + out.z * b;
-      const s = .32 * u, l = Math.hypot(1, s); facing[i] = (out.x * o + up.x * s) / l; facing[i + 1] = (out.y * o + up.y * s) / l; facing[i + 2] = (out.z * o + up.z * s) / l;
-    });
-  }
-  get points(): number { return this.count; }
-}
-
 const ALONG = 24, SPAN = 12;
 /** The dark inside of the ponytail. Its strands lie around it (src/hair.ts), and it throws their shadow. */
 class Tail {
@@ -194,7 +161,10 @@ export class Walker extends Group {
   private readonly hair: Hair;
   private readonly drops: Group[];
   private readonly buttons: Mesh[];
-  private readonly x = new Float32Array(COUNT * 3);
+  private readonly x = new Float32Array(Math.max(...(['coat', 'midi', 'long'] as const).map(count)) * 3);
+  private readonly skirt = new Skirt();
+  private readonly body: SkinnedMesh; private readonly above: number;
+  private short = false;
   private readonly small: {band: ReturnType<typeof dressBand>; knot: MeshStandardMaterial; horn: MeshStandardMaterial; gold: MeshStandardMaterial};
   private readonly held = pins.map(pin => pin.w.map(([name, w]) => [boneIndex.get(name)!, w] as const));
 
@@ -216,6 +186,10 @@ export class Walker extends Group {
     for (const [name, array, size] of [['position', drawn, 3], ['lay', lay, 3], ['sleeve', sleeve, 1]] as const) body.geometry.setAttribute(name, new BufferAttribute(array, size));
     const skin = new SkinnedMesh(body.geometry, body.material); skin.frustumCulled = false; skin.castShadow = skin.receiveShadow = true;
     this.add(...this.bones, skin); skin.bind(new Skeleton(this.bones, inverses), new Matrix4());
+    // Trousers and the hem of the pullover go to the end of the list, so that a skirt can leave them out.
+    const list = [...body.geometry.index!.array], top_: number[] = [], low: number[] = [];
+    for (let i = 0; i < list.length; i += 3) { const t = list.slice(i, i + 3) as [number, number, number], below = t.every(v => sleeve[v]! < .5 && Math.abs(lay[v * 3]!) < .3) && t.some(v => lay[v * 3 + 1]! < .982); (below ? low : top_).push(...t); }
+    body.geometry.setIndex([...top_, ...low]); this.body = skin; this.above = top_.length;
     const flesh = skin.material as MeshStandardMaterial; flesh.side = DoubleSide; flesh.metalness = 0;
     const cut = Walker.cut();
     // Inside the trouser legs it is dark. One looks up into them when a foot is raised.
@@ -238,7 +212,7 @@ export class Walker extends Group {
       ring.position.y = -.0085; ring.rotation.y = Math.PI / 2; drop.position.y = -.0185; drop.scale.set(1, 1.35, 1); g.add(stud, ring, drop); return g;
     });
     this.buttons = [0, 1, 2].map(() => solid(new LatheGeometry([[.0092, 0], [.0092, .0018], [.0082, .0034], [.0066, .0036], [.0052, .0026], [0, .0026]].map(([r, y]) => new Vector2(r, y)), 28), horn));
-    this.add(this.feet, this.hands, ...this.panels.map(p => p.mesh), this.belt.mesh, this.end.mesh, this.buckle, this.knot, this.tail.mesh, this.hair, ...this.drops, ...this.buttons);
+    this.add(this.feet, this.hands, ...this.panels.map(p => p.mesh), this.belt.mesh, this.end.mesh, this.skirt, this.buckle, this.knot, this.tail.mesh, this.hair, ...this.drops, ...this.buttons);
   }
 
   static async load(url: string, hand: string, which: string): Promise<Walker> {
@@ -257,13 +231,15 @@ export class Walker extends Group {
   }
   dress(look: Look): void {
     const {band, knot, horn, gold} = this.small, {belt} = look; wear(look, this.parts);
+    this.short = !!look.skirt; this.skirt.dress(look.skirt); this.body.geometry.setDrawRange(0, this.short ? this.above : Infinity);
+    for (const part of [...this.panels.map(p => p.mesh), this.end.mesh, this.buckle, this.knot, ...this.buttons]) part.visible = !this.short;
     band.colour.set(belt.colour); band.shine.set(belt.rough, belt.metal ?? 0); paint(knot, belt); horn.color.set(look.buttons); gold.color.set(look.metal); this.feet.paint(look); this.hands.paint(look.nails);
   }
 
   show(walk: Walk, soft: Soft, t: number): void {
     const {rig, x} = this; rig.pose(walk, t); readSoft(soft, t, x);
     for (const b of this.bones) { const i = boneIndex.get(b.name)!; b.position.copy(rig.place[i]!); b.quaternion.copy(rig.turn[i]!); }
-    this.feet.show(walk, t); this.hands.show(rig); for (const p of this.panels) p.show(x);
+    this.feet.show(walk, t); this.hands.show(rig); if (this.short) this.skirt.show(rig, x); else for (const p of this.panels) p.show(x);
 
     const a: Triple = [0, 0, 0], n: Triple = [0, 0, 0], p = new Vector3(), out = new Vector3(), up = new Vector3(), q = new Quaternion(), way = new Vector3();
     const ring = (c: number): void => {
@@ -283,6 +259,18 @@ export class Walker extends Group {
     }
     this.belt.mesh.written();
     const basis = new Matrix4(), side = new Vector3();
+    if (!this.short) this.tie(ring, p, out, up, way, side, basis);
+    const head = boneIndex.get('head')!; q.copy(rig.turn[head]!); side.set(1, 0, 0).applyQuaternion(q); this.tail.show(x, side); this.hair.show(rig.place[head]!, rig.turn[head]!, x);
+    this.drops.forEach((g, i) => {
+      rig.carry(head, EARS[i]!, a, 0); g.position.fromArray(a); way.fromArray(x, (START.ear + i) * 3).sub(g.position).normalize(); g.quaternion.setFromUnitVectors(up.set(0, -1, 0), way);
+    });
+    // Buttons sit on the left half, beside its front edge.
+    if (!this.short) this.buttons.forEach((b, i) => {
+      const {mesh: {at}, normals} = this.panels[0], k = ((3 + i * 5) * FINE * ACROSS + 6) * 3; out.fromArray(normals, k); b.position.fromArray(at, k).addScaledVector(out, .0012); b.quaternion.setFromUnitVectors(up.set(0, 1, 0), out);
+    });
+  }  /** The knot of the belt, its loose end and the buckle on it. */
+  private tie(ring: (c: number) => void, p: Vector3, out: Vector3, up: Vector3, way: Vector3, side: Vector3, basis: Matrix4): void {
+    const {x} = this;
     ring(strap.column); this.knot.position.copy(p).addScaledVector(out, .015); side.crossVectors(up, out); this.knot.quaternion.setFromRotationMatrix(basis.makeBasis(side, up, out));
     // The loose end hangs from the knot. Its flat side follows the skirt it lies on.
     const node = (k: number, to: Vector3): Vector3 => to.fromArray(x, (START.strap + clamp(k, 0, strap.nodes - 1)) * 3), before = new Vector3(), after = new Vector3();
@@ -291,14 +279,5 @@ export class Walker extends Group {
       side.crossVectors(way, out).normalize(); before.crossVectors(side, way).normalize(); this.end.put(i, p, side.negate(), before);
     }
     this.end.mesh.written(); this.buckle.position.copy(p).addScaledVector(way, .008); this.buckle.quaternion.setFromRotationMatrix(basis.makeBasis(side, way.clone().negate(), before));
-
-    const head = boneIndex.get('head')!; q.copy(rig.turn[head]!); side.set(1, 0, 0).applyQuaternion(q); this.tail.show(x, side); this.hair.show(rig.place[head]!, rig.turn[head]!, x);
-    this.drops.forEach((g, i) => {
-      rig.carry(head, EARS[i]!, a, 0); g.position.fromArray(a); way.fromArray(x, (START.ear + i) * 3).sub(g.position).normalize(); g.quaternion.setFromUnitVectors(up.set(0, -1, 0), way);
-    });
-    // Buttons sit on the left half, beside its front edge.
-    this.buttons.forEach((b, i) => {
-      const {mesh: {at}, normals} = this.panels[0], k = ((3 + i * 5) * FINE * ACROSS + 6) * 3; out.fromArray(normals, k); b.position.fromArray(at, k).addScaledVector(out, .0012); b.quaternion.setFromUnitVectors(up.set(0, 1, 0), out);
-    });
   }
 }

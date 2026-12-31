@@ -6,9 +6,12 @@ import {ramp, smooth} from './signal.ts';
 
 /** The gate, in metres along the runway. */
 export const BEGIN = -4.4;
-/** How much light there is at all, from 0 to 1. A round begins and ends in the dark, so that nobody sees her go back to where she started. */
-export function glow({duration, turn}: Plan, t: number): number {
-  const [up, out] = turn ? [1.5, 2.6] : [1, 1.4]; return ramp(t, 0, up * BEAT) * (1 - ramp(t, duration - out * BEAT, duration - .3 * BEAT));
+/**
+ * How much light there is at all, from 0 to 1. A round begins and ends in the dark, so that nobody sees her change or go back to where she
+ * started. Between two rounds that is only a blink. `from` is where this round began.
+ */
+export function glow({duration, turn}: Plan, t: number, from = 0): number {
+  const [up, out, dark] = turn ? [from ? .9 : 1.5, 1, .1] : [1, 1.4, .3]; return ramp(t, from, from + up * BEAT) * (1 - ramp(t, duration - out * BEAT, duration - dark * BEAT));
 }
 
 /**

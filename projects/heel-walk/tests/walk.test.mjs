@@ -106,16 +106,16 @@ for (const walk of ['two', 'full']) test(`at the end of the runway she stands in
   const ways = [3, 7, 11.5, 19].map(beat => { const t = landed + beat * BEAT, chest = at('chest', t), back = q.clone().invert(); return [...['handL', 'handR'].map(name => at(name, t).sub(chest)), (at('head', t), new Vector3(0, 0, .3).applyQuaternion(q))].map(v => v.applyQuaternion(back)); });
   for (const [i, a] of ways.entries()) for (const b of ways.slice(i + 1)) assert.ok(Math.max(...a.map((v, k) => v.distanceTo(b[k]))) > .08, 'two poses look alike');
 });
-test('every step falls on a beat, and a round fills whole bars', () => {
+test('every step falls on a beat, and whole bars lie between two rounds', () => {
   const whole = value => Math.abs(value - Math.round(value)) < 1e-9;
   for (const walk of ['two', 'full']) {
     const {plan} = solve(tuned(walk));
     for (const {t} of plan.landings) assert.ok(whole(t / BEAT), `a foot lands at ${t / BEAT} beats`);
-    assert.ok(whole(plan.duration / BEAT / 4), `a round lasts ${plan.duration / BEAT} beats`);
+    assert.ok(whole((plan.duration - plan.again) / BEAT / 4), `${(plan.duration - plan.again) / BEAT} beats lie between two rounds`);
   }
 });
 test('front and back keep to her wherever she goes', () => {
-  const walk = solve(tuned('full')), {turn, duration} = walk.plan, round = a => Math.atan2(Math.sin(a), Math.cos(a));
+  const walk = solve(tuned('full')), {turn, duration, again} = walk.plan, round = a => Math.atan2(Math.sin(a), Math.cos(a));
   for (const half of [-1, 1]) {
     for (let t = 0; t < duration; t += .05) {
       // While she goes round a corner the camera may be a little behind her, and it needs a moment after her turn.
@@ -123,18 +123,21 @@ test('front and back keep to her wherever she goes', () => {
       if (!turning) assert.ok(off < .45, `the camera is ${off} beside her at ${t} s`);
       const step = Math.abs(around(walk, t + .02, half) - around(walk, t, half)) / .02; assert.ok(step < 4, `the camera flies round at ${step} at ${t} s`);
     }
-    assert.ok(Math.abs(round(around(walk, duration, half) - around(walk, 0, half))) < .02, 'the camera jumps when a round begins again');
+    // She goes in with her back to the hall and comes out with her face to it, and the camera changes sides with her.
+    assert.ok(Math.abs(Math.abs(round(around(walk, duration, half) - around(walk, again, half))) - Math.PI) < .25, 'the camera sees another side of her when a round begins again');
   }
   // Half way round it is on the side of the guests, and the side view never leaves it.
   const middle = (turn.from + turn.to) / 2 + .2; assert.ok(Math.sin(around(walk, middle, -1)) < -.8 && Math.sin(around(walk, middle, 1) + Math.PI) < -.8, 'the camera goes through the wall');
   for (let t = turn.leaves - 5; t < turn.to + 5; t += .1) assert.ok(Math.abs(round(around(walk, t, 0))) < .02, `the side view turns at ${t} s`);
 });
-test('she comes round a corner from backstage, turns at the end of the runway and leaves on the other side', () => {
-  const walk = solve(tuned('full')), {plan: {turn, stretches: [out], duration}} = walk, place = t => { const p = new Vector3(); read(walk, 'pelvis', t, p, new Quaternion()); return p; };
+test('she comes round a corner from backstage, turns at the end of the runway and goes back in through the gate', () => {
+  const walk = solve(tuned('full')), {plan: {turn, stretches: [out], duration, again}} = walk, place = t => { const p = new Vector3(); read(walk, 'pelvis', t, p, new Quaternion()); return p; };
   const first = place(0), last = place(duration), way = t => { const v = place(t + .02).sub(place(t - .02)); return Math.atan2(v.x, v.z); }, turned = t => readExtra(walk, 'turned', t);
-  assert.ok(first.x < -5 && first.z < BEGIN - 1.5, `she starts at ${first.x}, ${first.z}`); assert.ok(last.x > 5 && last.z < BEGIN - 1.5, `she ends at ${last.x}, ${last.z}`);
+  assert.ok(first.x < -5 && first.z < BEGIN - 1.5, `she starts at ${first.x}, ${first.z}`); assert.ok(Math.abs(last.x) < .1 && last.z < BEGIN - .4, `she ends at ${last.x}, ${last.z}`);
+  // Later rounds begin inside the gate, before the first step onto the runway, and not backstage.
+  const next = place(again); assert.ok(Math.abs(next.x) < .1 && next.z < BEGIN - 1 && next.z > BEGIN - 2, `the next round begins at ${next.x}, ${next.z}`);
   // Backstage she walks along the runway's end, and she faces where she goes, there, in the bend and on the straight.
-  assert.ok(Math.abs(turned(3 * BEAT) - Math.PI / 2) < .02 && Math.abs(turned(duration) + (turned(duration) < 0 ? 1.5 : -.5) * Math.PI) < .02, `she faces ${turned(3 * BEAT)} and ${turned(duration)}`);
+  assert.ok(Math.abs(turned(3 * BEAT) - Math.PI / 2) < .02 && Math.abs(Math.abs(turned(duration)) - Math.PI) < .02, `she faces ${turned(3 * BEAT)} and ${turned(duration)}`);
   for (let t = 3 * BEAT; t < duration - .1; t += .05) if (t < out.last - 1 || t > turn.to + 2) { const off = way(t) - turned(t); assert.ok(Math.abs(Math.atan2(Math.sin(off), Math.cos(off))) < .3, `she walks ${off} beside her nose at ${t} s`); }
   assert.ok(place(duration).distanceTo(place(duration - .1)) > .12, 'she stops before the round is over');
   assert.ok(place(out.last + 1).z > 10.5 && place(out.last + 1).z < 11.4, `she stops at ${place(out.last + 1).z} m`);
@@ -144,5 +147,5 @@ test('she comes round a corner from backstage, turns at the end of the runway an
   // Both feet turn with her, on the ball. The heel must be up for that.
   for (const tag of ['L', 'R']) for (let t = turn.from + .15; t < turn.to - .3; t += .02) assert.ok(sole(walk, tag, t).back.y > .01, `a heel drags over the floor at ${t} s`);
   // Nobody sees her go from the last picture to the first one.
-  assert.equal(glow(walk.plan, 0), 0); assert.equal(glow(walk.plan, duration), 0); assert.equal(glow(walk.plan, duration / 2), 1);
+  assert.equal(glow(walk.plan, 0), 0); assert.equal(glow(walk.plan, duration), 0); assert.equal(glow(walk.plan, duration / 2), 1); assert.equal(glow(walk.plan, again, again), 0); assert.equal(glow(walk.plan, again), 1);
 });

@@ -147,13 +147,14 @@ const poses: readonly Pose[] = [
   {from: 20.1, to: 21.5, ...plain},
 ];
 /**
- * The whole show takes twenty-one bars. She sets out backstage, comes round the corner and through the gate, stops at the end of the runway
- * on beat 32, turns round from beat 46 on, and goes off round the other corner. She is still walking when the round ends, and the next one starts on the beat.
+ * She sets out backstage, comes round the corner and through the gate, stops at the end of the runway on beat 32, turns round from beat 46 on, and is
+ * through the gate again when the round ends on beat 74. Backstage is seen only once: the next round begins on beat 10, just inside the gate. That leaves
+ * sixteen bars, so the song goes on without a jump.
  */
-const show = {out: [2, 32], step: 46, front: [46.2, 48.4], behind: [46.25, 48.7], back: [54, 86], bars: 21, start: -12.4, corner: {at: -5.5, long: 2.5}} as const;
+const show = {out: [2, 32], step: 46, front: [46.2, 48.4], behind: [46.25, 48.7], back: [54, 76], end: 74, again: 10, start: -12.4, corner: {at: -5.5, long: 2.5}} as const;
 const pair = ([a, b]: readonly [number, number]): readonly [number, number] => [a * BEAT, b * BEAT];
-const route: Pick<PlanOptions, 'landings' | 'duration' | 'start' | 'corner' | 'back'> = {
-  landings: beats(...show.out), duration: 4 * show.bars * BEAT, start: show.start, corner: show.corner,
+const route: Pick<PlanOptions, 'landings' | 'duration' | 'again' | 'start' | 'corner' | 'back'> = {
+  landings: beats(...show.out), duration: show.end * BEAT, again: show.again * BEAT, start: show.start, corner: show.corner,
   back: {step: show.step * BEAT, ahead: .29, front: pair(show.front), behind: pair(show.behind), landings: beats(...show.back)},
 };
 /** Two steps on the spot of a study, or the whole show. */

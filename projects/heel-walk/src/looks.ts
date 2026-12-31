@@ -1,16 +1,20 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 // Six outfits in one cut. The coat, the roll-neck, the trousers and the shoes keep their shape; their colour, their cloth and
 // how they shine change. All of it happens in the shaders, so that she can change in the dark between two pictures.
+import type {Cut as Hang} from './sheets.ts';
 import {Color, Vector2, Vector3, type IUniform, type MeshStandardMaterial, type Texture} from 'three';
 
 /** How light comes back from a surface. `metal` tints the shine with the colour below it, as satin and leather do. */
 export interface Finish {colour: number; rough: number; metal?: number; lacquer?: number}
 /** Smooth cloth, a glen check with a thin line over it, grained leather, or looped wool. */
 export type Weave = 'plain' | 'check' | 'leather' | 'looped';
+export type Cloth = Finish & {weave: Weave; dark?: number; line?: number};
 export interface Look {
   name: string;
   /** Undefined where everything stays as it was painted on the model. */
-  cloth?: {coat: Finish & {weave: Weave; dark?: number; line?: number}; lining: number; knit: Finish; trousers: Finish};
+  cloth?: {coat: Cloth; lining: number; knit: Finish; trousers: Finish};
+  /** A skirt that closes all round, instead of the skirt of the coat and the trousers. What is left of the coat is a short jacket. */
+  skirt?: Cloth & {cut: Exclude<Hang, 'coat'>; lining: number};
   belt: Finish; shoe: Finish; thread: number; nails: number; metal: number; buttons: number;
 }
 
@@ -37,6 +41,18 @@ export const looks: readonly Look[] = [
   {
     name: 'Royal purple', belt: {colour: 0x432175, rough: .85}, shoe: {colour: 0x0b5a60, rough: .38, metal: .3}, thread: 0x06383c, nails: 0x3a1742, metal: GOLD, buttons: 0x24103f,
     cloth: {coat: {colour: 0x51298a, rough: .95, weave: 'looped'}, lining: 0x0e5359, knit: {colour: 0x3b1a43, rough: .92}, trousers: {colour: 0x2a1330, rough: .8}},
+  },
+  {
+    name: 'Moss suit', belt: {colour: 0x4b4e36, rough: .88}, shoe: {colour: 0xd9cba8, rough: .34, lacquer: .6}, thread: 0x9c8c66, nails: 0x7a2a22, metal: GOLD, buttons: 0x3a4220,
+    cloth: {coat: {colour: 0x50533a, rough: .9, weave: 'plain'}, lining: 0x2e301f, knit: {colour: 0xe4dcc8, rough: .92}, trousers: {colour: 0x1a1716, rough: .8}}, skirt: {cut: 'midi', colour: 0x50533a, rough: .9, weave: 'plain', lining: 0x24261a},
+  },
+  {
+    name: 'Leather and check', belt: {colour: 0x141215, rough: .36, metal: .12}, shoe: {colour: 0x7c0f1c, rough: .3, lacquer: 1}, thread: 0x4d0911, nails: 0x4d0a12, metal: SILVER, buttons: 0x141215,
+    cloth: {coat: {colour: 0x17151a, rough: .38, metal: .12, weave: 'leather'}, lining: 0x2a0f14, knit: {colour: 0xd8d6d2, rough: .92}, trousers: {colour: 0x1a1716, rough: .8}}, skirt: {cut: 'midi', colour: 0xc4c2be, dark: 0x29272b, line: 0x8c1d2a, rough: .82, weave: 'check', lining: 0x2a2226},
+  },
+  {
+    name: 'Lavender evening', belt: {colour: 0x8d7fa8, rough: .5, metal: .12}, shoe: {colour: 0xb9b4c4, rough: .27, metal: .92}, thread: 0x6f6a7c, nails: 0x6d4a63, metal: SILVER, buttons: 0x6f638a,
+    cloth: {coat: {colour: 0x9386ae, rough: .55, metal: .12, weave: 'plain'}, lining: 0x5e5378, knit: {colour: 0xd9d3e0, rough: .92}, trousers: {colour: 0x1a1716, rough: .8}}, skirt: {cut: 'long', colour: 0x9e8fbd, rough: .36, metal: .18, weave: 'plain', lining: 0x5a4f73},
   },
 ];
 /** Coat, wool and shoes side by side, for the button that chooses an outfit. */
@@ -146,6 +162,20 @@ export function dressSkirt(material: MeshStandardMaterial, front: 0 | 1, inside:
     ? /* glsl */`${at} float facing = from < ${(190 / 1024).toFixed(4)} || down > ${(1 - 70 / 1024).toFixed(4)} ? 1. : 0.; vec3 cloth = wearCloth(m); wearSlope *= facing; wearMask = 1.; wearShine = mix(vec2(.62, 0.), wearCoatShine, facing);
         wearNew = mix(wearLining * wearTone(diffuseColor.rgb, ${whole(painted.lining!)}, vec3(0.), .12, 1.7), cloth * wearTone(diffuseColor.rgb, ${whole(painted.facing!)}, vec3(0.), .12, 1.4), facing);`
     : `${at} wearMask = 1.; wearShine = wearCoatShine; wearNew = wearCloth(m) * wearTone(diffuseColor.rgb, ${whole(painted.cloth)}, vec3(0.), .4, 1.35);`});
+}
+/** A skirt that closes all round, sewn of `gores` panels: in each the weave runs straight down, so it meets at an angle in the seams, as it does in a real one. */
+export function dressRound(material: MeshStandardMaterial, inside: boolean, gores: number, middle: {waist: Vector3; hem: Vector3}): (skirt: NonNullable<Look['skirt']>, round: number, long: number, wide: number) => void {
+  const own = {wearOn: one(1), wearWeave: one(0), wearCoat: one(new Color()), wearDark: one(new Color()), wearLine: one(new Color()), wearCoatShine: one(new Vector2()), wearLining: one(new Color()), wearSize: one(new Vector3()), wearWaist: one(middle.waist), wearHem: one(middle.hem)};
+  const right = /* glsl */`float down = 1. - vMapUv.y, gore = vMapUv.x * ${gores.toFixed(1)}, broad = wearSize.x / ${gores.toFixed(1)} * mix(1., wearSize.z, down); vec2 m = vec2((fract(gore) - .5) * broad + floor(gore) * 1.37, -down * wearSize.y);
+        float seam = smoothstep(.0035, .0012, (.5 - abs(fract(gore) - .5)) * broad), hem = smoothstep(.0016, .0006, abs((1. - down) * wearSize.y - .022));
+        wearMask = 1.; wearShine = wearCoatShine; wearNew = wearCloth(m) * (1. - .45 * seam) * (1. - .22 * hem);`;
+  // Little light gets in under a skirt. But where a fold is as narrow as the points are apart, its inside turns outwards, and there it looks like the outside.
+  tailor(material, `round${inside ? 'in' : 'out'}`, {declare: 'uniform vec3 wearSize, wearWaist, wearHem;', own, dress: inside ? /* glsl */`${right}
+        vec3 toCamera = transpose(mat3(viewMatrix)) * vViewPosition, outwards = cameraPosition - toCamera - mix(wearWaist, wearHem, down); float turned = smoothstep(-.42, -.12, dot(normalize(toCamera.xz), normalize(outwards.xz + 1e-5)));
+        wearNew = mix(wearLining * mix(.12, .9, down * down * down), wearNew, turned); wearShine = mix(vec2(.7, 0.), wearShine, turned);` : right});
+  return ({colour, rough, metal = 0, weave, dark = colour, line = colour, lining}, round, long, wide) => {
+    own.wearWeave.value = weaves.indexOf(weave); own.wearCoat.value.set(colour); own.wearDark.value.set(dark); own.wearLine.value.set(line); own.wearCoatShine.value.set(rough, metal); own.wearLining.value.set(lining); own.wearSize.value.set(round, long, wide);
+  };
 }
 /** A band whose picture only brings the stitches. */
 export function dressBand(material: MeshStandardMaterial, painted: string): {colour: Color; shine: Vector2} {

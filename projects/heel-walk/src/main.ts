@@ -13,14 +13,16 @@ import {inGallery, showRecording, wanted} from './recording.ts';
 import {Rig} from './rig.ts';
 import {makeRule, Trace} from './set.ts';
 import {around, BEGIN, glow} from './show.ts';
-import {COUNT, simulate, type Soft} from './soft.ts';
+import type {Cut} from './sheets.ts';
+import {simulate, type Soft} from './soft.ts';
 import {Stage} from './stage.ts';
 import {Walker} from './walker.ts';
 import './style.css';
 
 type Angle = 'front' | 'side' | 'back' | 'feet';
 type View = Angle | 'show';
-interface Take {walk: Walk; trace: Trace; soft?: Soft; begun?: boolean}
+/** A walk, and for every cut that hangs from her waist the cloth that goes with it. `stop` ends the work on it. */
+interface Take {walk: Walk; trace: Trace; cloth: Map<Cut, {soft?: Soft; stop?: () => void}>}
 const get = <T extends Element>(q: string): T => document.querySelector<T>(q)!;
 const canvas = get<HTMLCanvasElement>('#view'), note = get<HTMLOutputElement>('#note'), desk = get<HTMLElement>('.desk');
 const play = get<HTMLButtonElement>('#play'), lines = get<HTMLButtonElement>('#lines'), sound = get<HTMLButtonElement>('#sound');
@@ -57,15 +59,12 @@ const shots: Record<Length, readonly Shot[]> = {
     {until: 40.5, from: {yaw: .62, pitch: .02, height: 1.12, tall: 1.75}, to: {yaw: .4, pitch: .03, height: 1.16, tall: 1.4}},
     {until: 45.5, from: {yaw: -.34, pitch: -.02, height: .95, tall: 2.4}, to: {yaw: -.12, pitch: .01, height: .97, tall: 2.15}},
     {until: 49.5, from: {yaw: .2, pitch: .05, height: .97, tall: 2.45}, to: {yaw: .44, pitch: .04, height: .97, tall: 2.3}},
-    // One more look over the shoulder. Then back the way she came, past the guests, through the gate and off to the other side.
+    // One more look over the shoulder. Then back the way she came, past the guests and through the gate.
     {until: 54.5, from: {yaw: .7, pitch: .03, height: 1.08, tall: 1.75}, to: {yaw: .5, pitch: .03, height: 1.02, tall: 2.1}},
     {until: 58, from: {yaw: -1.15, pitch: .09, height: .17, tall: .6}, to: {yaw: -1.6, pitch: .08, height: .17, tall: .68}},
     {until: 64, from: {yaw: Math.PI + .3, pitch: .03, height: .97, tall: 2.6}, to: {yaw: Math.PI + .08, pitch: .02, height: .98, tall: 2.2}},
     {until: 68, from: {yaw: 1.72, pitch: .02, height: .97, tall: 2.4}, to: {yaw: 1.42, pitch: .02, height: .98, tall: 2.2}},
-    {until: 73, from: {yaw: -.26, pitch: .03, height: .98, tall: 2.35}, to: {yaw: 0, pitch: .01, height: 1.1, tall: 3}},
-    {until: 77, from: {yaw: 3.05, pitch: .03, height: 1, tall: 2.7}, to: {yaw: 2.74, pitch: .03, height: .98, tall: 2.35}},
-    {until: 81, from: {yaw: 1.6, pitch: .03, height: .99, tall: 2.5}, to: {yaw: 1.62, pitch: .02, height: .98, tall: 2.05}},
-    {until: 84, from: {yaw: -1.5, pitch: .04, height: 1, tall: 2.3}, to: {yaw: -1.62, pitch: .04, height: 1.02, tall: 2.6}},
+    {until: 74, from: {yaw: -.26, pitch: .03, height: .98, tall: 2.35}, to: {yaw: 0, pitch: .01, height: 1.1, tall: 3}},
   ],
 };
 
@@ -83,30 +82,38 @@ async function start(): Promise<void> {
     let found = solved.get(length);
     if (!found) {
       const walk = solve(tuned(length)), trace = new Trace(walk, 0xff3a2c);
-      scene.add(trace); solved.set(length, found = {walk, trace});
+      scene.add(trace); solved.set(length, found = {walk, trace, cloth: new Map()});
     }
     return found;
   };
   /** Cloth and hair take a few seconds. They are worked out beside the page, and she sets out as soon as the beginning is there. */
-  const dress = (length: Length): void => {
-    const it = take(length); if (it.begun) return; it.begun = true;
-    const worker = new Worker(new URL('./cloth.worker.ts', import.meta.url), {type: 'module'});
-    worker.onmessage = ({data: {rate, frames, from, data}}: MessageEvent<Piece>) => {
-      it.soft ??= {rate, frames, ready: 0, data: new Float32Array(frames * COUNT * 3)};
-      it.soft.data.set(data, from * COUNT * 3); it.soft.ready = from + data.length / COUNT / 3;
+  const dress = (length: Length, cut: Cut): void => {
+    const {walk, cloth} = take(length); if (cloth.has(cut)) return; const it: {soft?: Soft; stop?: () => void} = {}; cloth.set(cut, it);
+    const worker = new Worker(new URL('./cloth.worker.ts', import.meta.url), {type: 'module'}); let given = true; it.stop = () => { given = false; worker.terminate(); };
+    worker.onmessage = ({data: {rate, frames, from, count, data}}: MessageEvent<Piece>) => {
+      it.soft ??= {rate, frames, ready: 0, count, data: new Float32Array(frames * count * 3)};
+      it.soft.data.set(data, from * count * 3); it.soft.ready = from + data.length / count / 3;
       if (it.soft.ready === frames) worker.terminate();
       if (awaited) wake();
     };
     // Without a worker the page does it itself, in slices.
     worker.onerror = event => {
-      event.preventDefault(); worker.terminate(); const work = simulate(it.walk, new Rig());
-      const slice = (): void => { for (const from = performance.now(); performance.now() - from < 12;) { const step = work.next(); it.soft = step.value; if (step.done) { wake(); return; } } if (awaited) wake(); setTimeout(slice); };
+      event.preventDefault(); worker.terminate(); const work = simulate(walk, new Rig(), cut);
+      const slice = (): void => { if (!given) return; for (const from = performance.now(); performance.now() - from < 12;) { const step = work.next(); it.soft = step.value; if (step.done) { wake(); return; } } if (awaited) wake(); setTimeout(slice); };
       slice();
     };
-    worker.postMessage({length} satisfies Order);
+    worker.postMessage({length, cut} satisfies Order);
+  };
+  /** What hangs from her waist now, or in the round after this one. */
+  const cutNow = (later = 0): Cut => outfitAt(state.outfit, state.rounds + later).skirt?.cut ?? 'coat';
+  /** Once this outfit is worked out, begin with the next one, so that nobody waits between two rounds. One whole show of cloth takes some fifty megabytes, so the others go. */
+  const prepare = (): void => {
+    const {cloth} = take(state.length), {soft} = cloth.get(cutNow()) ?? {}; if (!soft || soft.ready < soft.frames) return;
+    for (const [cut, it] of cloth) if (cut !== cutNow() && cut !== cutNow(1)) { it.stop?.(); cloth.delete(cut); }
+    dress(state.length, cutNow(1));
   };
   /** Whether the picture of the moment `t` can be drawn. */
-  const ready = (t: number): boolean => { const {soft} = take(state.length); return !!soft && (soft.ready === soft.frames || soft.ready > t * soft.rate + 2); };
+  const ready = (t: number): boolean => { const {soft} = take(state.length).cloth.get(cutNow()) ?? {}; return !!soft && (soft.ready === soft.frames || soft.ready > t * soft.rate + 2); };
 
   const state = {
     // Whoever asked for less motion begins with a picture of her at the end of the runway.
@@ -114,10 +121,11 @@ async function start(): Promise<void> {
     paused: asked.has('t') || still, lines: asked.has('bones'),
     // `yaw` counts from her own direction once a view was chosen that keeps to her, and from the hall in the show.
     yaw: 0, pitch: 0, height: 0, tall: 0, zoom: 1, keeps: undefined as Angle | undefined,
-    // The rounds she has walked, and the outfit somebody chose for her. Without a choice she changes backstage, in the dark between two rounds.
-    rounds: 0, outfit: looks[Number(asked.get('look')) - 1] ? asked.get('look')! : 'all',
+    // The rounds she has walked, and the outfit somebody chose for her. Without a choice she changes in the dark between two rounds.
+    // `from` is where this round began: backstage the first time, and later just inside the gate.
+    rounds: 0, from: 0, outfit: looks[Number(asked.get('look')) - 1] ? asked.get('look')! : 'all',
   };
-  const change = (): void => walker.dress(outfitAt(state.outfit, state.rounds)); change();
+  const change = (): void => { walker.dress(outfitAt(state.outfit, state.rounds)); dress(state.length, cutNow()); }; change();
   let goal: (typeof angles)[Angle] = angles.front, travelling = false, directed = false, pending = 0, last = 0, awaited = true, begun = false;
   const round = (): number => take(state.length).walk.plan.duration;
   /** Where the camera's own angle starts to count. */
@@ -142,7 +150,7 @@ async function start(): Promise<void> {
     size.set(width, height); composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(width, height); stage.size(width * renderer.getPixelRatio(), height * renderer.getPixelRatio());
   }
   function shoot(width: number, height: number): void {
-    const {walk, trace, soft} = take(state.length), t = MathUtils.clamp(state.t, 0, walk.plan.duration);
+    const {walk, trace, cloth} = take(state.length), {soft} = cloth.get(cutNow())!, t = MathUtils.clamp(state.t, 0, walk.plan.duration);
     for (const [key, item] of solved) item.trace.visible = key === state.length;
     walker.show(walk, soft!, t); trace.show(t, state.lines, state.lines || tools.checked);
     // Shoes reach further ahead of the hips than behind them.
@@ -159,12 +167,13 @@ async function start(): Promise<void> {
     camera.position.set(Math.sin(yaw) * c, Math.sin(state.pitch), Math.cos(yaw) * c).multiplyScalar(far).add(target);
     camera.position.y = Math.max(.03, camera.position.y); camera.lookAt(target);
     camera.setViewOffset(width, height, 0, height * ((1 - free) / 2 - top), width, height);
-    rule.visible = state.lines; rule.position.z = walk.plan.bend ? BEGIN : walk.plan.plants[0][0]!.z; renderer.toneMappingExposure = 1.05 * glow(walk.plan, t); stage.light(walk, t, state.lines); fit(width, height); stage.draw(renderer, camera);
+    rule.visible = state.lines; rule.position.z = walk.plan.bend ? BEGIN : walk.plan.plants[0][0]!.z; renderer.toneMappingExposure = 1.05 * glow(walk.plan, t, state.from); stage.light(walk, t, state.lines); fit(width, height); stage.draw(renderer, camera);
     composer.render();
   }
   /** In the show the time alone decides where the camera is. */
   function direct(): void {
-    const list = shots[state.length], beat = state.t / BEAT, at = list.findIndex(shot => beat < shot.until), shot = list.at(at)!, begin = at > 0 ? list[at - 1]!.until : 0;
+    // A round that begins at the gate begins with the picture of the gate.
+    const first = state.from / BEAT, list = shots[state.length].filter(({until}) => until > first + 1), beat = state.t / BEAT, at = list.findIndex(shot => beat < shot.until), shot = list.at(at)!, begin = at > 0 ? list[at - 1]!.until : first;
     const k = MathUtils.smootherstep((beat - begin) / (shot.until - begin), -.35, 1.2);
     for (const key of ['yaw', 'pitch', 'height', 'tall'] as const) state[key] = MathUtils.lerp(shot.from[key], shot.to[key], k);
   }
@@ -179,13 +188,17 @@ async function start(): Promise<void> {
     let next = state.t;
     if (!state.paused) {
       next += dt * state.speed + music.lead(state.t, dt, state.speed);
-      // A round lasts whole bars, so the next one starts on the beat as well. Without a next one she waits backstage for her sign.
-      if (next >= round()) { next -= round(); if (state.length === 'full') { state.rounds++; change(); } if (!repeat.checked) { next = BEAT; state.paused = true; sync(); } }
+      // Whole bars lie between two rounds, so the next one starts on the beat as well. Without a next one she waits backstage for her sign.
+      if (next >= round()) {
+        const {again} = take(state.length).walk.plan; state.from = repeat.checked ? again : 0; next += state.from - round();
+        if (state.length === 'full') { state.rounds++; change(); }
+        if (!repeat.checked) { next = BEAT; state.paused = true; sync(); }
+      }
     }
     if (awaited === ready(next)) { awaited = !awaited; note.hidden = !awaited; note.textContent = 'Working out the cloth and hair…'; }
     music.update(!state.paused && !awaited);
     if (awaited) { last = 0; return; }
-    state.t = next;
+    state.t = next; prepare();
     if (travelling) {
       const k = 1 - Math.exp(-dt * 7);
       for (const key of ['yaw', 'pitch', 'height', 'tall'] as const) state[key] += (goal[key] - state[key]) * k;
@@ -220,7 +233,7 @@ async function start(): Promise<void> {
   function sync(): void {
     play.textContent = state.paused ? 'Play' : 'Pause';
     lines.setAttribute('aria-pressed', String(state.lines));
-    dress(state.length);
+    dress(state.length, cutNow());
     last = 0; wake();
   }
   /** What the settings switch. The figure has the picture to herself until somebody asks for the timeline. */
@@ -245,13 +258,13 @@ async function start(): Promise<void> {
   // Whoever puts the tools away puts away what they drew as well.
   tools.onchange = () => { if (!tools.checked && state.lines) { state.lines = false; sync(); } arrange(); };
   more.onclick = () => { settings.hidden = !settings.hidden; more.setAttribute('aria-expanded', String(!settings.hidden)); };
-  time.oninput = () => { state.t = time.valueAsNumber; state.paused = true; sync(); };
+  time.oninput = () => { state.from = 0; state.t = time.valueAsNumber; state.paused = true; sync(); };
   const first = (asked.get('view') ?? (still ? 'front' : 'show')) as View;
   choose('speed', [['1', '1×'], ['0.5', '½×'], ['0.25', '¼×']], String(state.speed), v => { state.speed = Number(v); });
   choose<View>('angle', [['show', 'Runway'], ['front', 'Front'], ['side', 'Side'], ['back', 'Back'], ['feet', 'Shoes']], first, v => face(v));
   choose('outfit', [['all', 'A new one each round'], ...looks.map(({name}, i) => [String(i + 1), name] as const)], state.outfit, v => { state.outfit = v; change(); draw(); wake(); });
   looks.forEach((look, i) => { get<HTMLElement>(`#outfit input[value="${i + 1}"]+span`).style.setProperty('--worn', sample(look)); });
-  choose('walk', [['two', 'Two steps'], ['full', 'Whole show']], state.length, v => { if (v !== state.length) { state.length = v; state.t = 0; drawChart(); sync(); } });
+  choose('walk', [['two', 'Two steps'], ['full', 'Whole show']], state.length, v => { if (v !== state.length) { state.length = v; state.from = state.t = 0; dress(v, cutNow()); drawChart(); sync(); } });
 
   // One finger or the mouse walks round the figure, two fingers or the wheel come closer.
   const held = new Map<number, {x: number; y: number}>();
@@ -270,7 +283,7 @@ async function start(): Promise<void> {
   window.addEventListener('keydown', e => {
     if (e.altKey || e.ctrlKey || e.metaKey) return;
     const typing = e.target instanceof HTMLInputElement, pressed = e.target instanceof HTMLButtonElement;
-    const frameStep = (d: number): void => { state.t = MathUtils.clamp(state.t + d / 60, 0, round()); state.paused = true; sync(); };
+    const frameStep = (d: number): void => { state.from = 0; state.t = MathUtils.clamp(state.t + d / 60, 0, round()); state.paused = true; sync(); };
     if (e.code === 'Space' && !pressed) { if (!e.repeat) toggle(); }
     else if (e.code === 'Comma') frameStep(-1); else if (e.code === 'Period') frameStep(1);
     else if (e.code === 'KeyB') lines.click(); else if (e.code === 'KeyM') sound.click(); else if (e.code === 'KeyT') tools.click();
@@ -303,9 +316,9 @@ async function start(): Promise<void> {
   if (first === 'show') Object.assign(state, angles.front);
   face(first, true);
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(canvas.clientWidth, canvas.clientHeight, false);
-  dress(state.length);
+  dress(state.length, cutNow());
   await new Promise<void>(resolve => { const look = (): void => { if (ready(state.t)) resolve(); else setTimeout(look, 30); }; look(); });
-  const opening = take(state.length); walker.show(opening.walk, opening.soft!, state.t); stage.light(opening.walk, state.t, state.lines);
+  const opening = take(state.length); walker.show(opening.walk, opening.cloth.get(cutNow())!.soft!, state.t); stage.light(opening.walk, state.t, state.lines);
   await warm(renderer, scene, camera, composer.renderTarget2);
   begun = true; sync();
   if (import.meta.env.DEV) Object.assign(window, {walkFace: face, walkState: state, walkWake: wake, walkScene: scene, walkCamera: camera, walkTake: take, walkDress: (n: number) => { state.outfit = String(n + 1); change(); draw(); }});

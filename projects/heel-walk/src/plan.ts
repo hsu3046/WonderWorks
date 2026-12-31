@@ -52,6 +52,8 @@ export class Bend {
 }
 export interface Plan {
   duration: number;
+  /** Where a round begins that follows another one. */
+  again: number;
   /** Where the feet land in the room, and the same feet on a way without corners, on which the weight is worked out. */
   plants: [Plant[], Plant[]]; flat: [Plant[], Plant[]]; bend?: Bend;
   landings: {t: number; side: Side}[]; shifts: Shift[];
@@ -65,6 +67,8 @@ export interface PlanOptions {
   landings: readonly number[];
   /** Seconds of one whole round, with the time in which she stands. */
   duration: number;
+  /** Where a round begins that follows another one. */
+  again?: number;
   length: number;
   /** Seconds with both feet down. */
   overlap: number;
@@ -96,10 +100,10 @@ export function stand({x, z, yaw, spin}: Plant, t: number, ball: number): {x: nu
   return {x: x + ball * (Math.sin(yaw) - Math.sin(now)), z: z + ball * (Math.cos(yaw) - Math.cos(now)), yaw: now};
 }
 
-export function makePlan({landings, duration, length, overlap, line, turnout, first, finish, stand: moves = [], start = 0, corner, back}: PlanOptions, ball: number): Plan {
+export function makePlan({landings, duration, again = 0, length, overlap, line, turnout, first, finish, stand: moves = [], start = 0, corner, back}: PlanOptions, ball: number): Plan {
   const wide = .052, usual = landings.length > 1 ? landings[1]! - landings[0]! : .95, into = .42;
   const plants = ([0, 1] as const).map(side => [{from: -Infinity, to: Infinity, x: out(side) * wide, z: start, yaw: out(side) * turnout * 1.5, reach: 0}]) as [Plant[], Plant[]];
-  const bend = corner && new Bend(corner), plan: Plan = {duration, plants, flat: plants, bend, landings: [], shifts: [], stretches: []}, {shifts} = plan;
+  const bend = corner && new Bend(corner), plan: Plan = {duration, again, plants, flat: plants, bend, landings: [], shifts: [], stretches: []}, {shifts} = plan;
   /** `way` is 1 on the way out and −1 on the way back, where a step to her left is one to −x. `facing` is the angle she has turned by. */
   let way = 1, facing = 0, side = first, z = start;
   const now = (of: Side): Plant => plants[of].at(-1)!;

@@ -27,6 +27,10 @@ const ankleRings: readonly (readonly [number, number, number, number, number])[]
   [.058, .02, .046, .018, .5], [.07, .0205, .0475, .0125, .46], [.084, .0212, .0515, .002, .4], [.1, .0222, .0495, -.003, .32], [.115, .0236, .047, -.0055, .24], [.13, .0248, .0437, -.0063, .17], [.146, .0262, .0398, -.0063, .11],
   [.165, .0268, .0357, -.0058, .07], [.19, .0275, .0338, -.006, .05], [.22, .0295, .0355, -.0075, .04], [.255, .0325, .039, -.01, .03], [.29, .036, .043, -.013, .02],
 ];
+/** What trousers hide: the calf up to the knee, where it is dark under the skirt. */
+const legRings: typeof ankleRings = [
+  [.325, .0398, .0468, -.0155, .015], [.36, .0432, .05, -.0175, .01], [.395, .0452, .0515, -.018, .005], [.43, .0456, .0512, -.0165, 0], [.465, .044, .0496, -.0135, 0], [.5, .0418, .0478, -.0095, 0], [.535, .0402, .0468, -.0055, 0], [.56, .0398, .0466, -.003, 0],
+], rings = [...ankleRings, ...legRings];
 const AROUND = 48;
 /** The strap lies this high on the ankle, a little lower at the back, where a loop holds it to the shoe. */
 const STRAP = {high: .1635, fall: .005, half: .0033, thick: .0014};
@@ -54,13 +58,13 @@ function makeBuckle(): BufferGeometry {
 export class Feet extends Group {
   private readonly sides = (['L', 'R'] as const).map((tag, side) => {
     const right = side ? 1 : -1, foot = new Group(), parts = makePump(right);
-    const points = new Float32Array(ankleRings.length * AROUND * 3), index: number[] = [];
-    for (let r = 0; r + 1 < ankleRings.length; r++) for (let a = 0; a < AROUND; a++) { const n = (a + 1) % AROUND, p = r * AROUND; index.push(p + a, p + AROUND + a, p + n, p + n, p + AROUND + a, p + AROUND + n); }
+    const points = new Float32Array(rings.length * AROUND * 3), index: number[] = [];
+    for (let r = 0; r + 1 < rings.length; r++) for (let a = 0; a < AROUND; a++) { const n = (a + 1) % AROUND, p = r * AROUND; index.push(p + a, p + AROUND + a, p + n, p + n, p + AROUND + a, p + AROUND + n); }
     const ankle = new BufferGeometry(), position = new BufferAttribute(points, 3); position.setUsage(DynamicDrawUsage);
     ankle.setAttribute('position', position); ankle.setIndex(index);
     // The lower end fades into the skin of the foot, so that no edge shows on the instep.
-    const veil = new Float32Array(ankleRings.length * AROUND * 4).fill(1);
-    ankleRings.forEach(([y], r) => { for (let a = 0; a < AROUND; a++) veil[(r * AROUND + a) * 4 + 3] = smooth((y - .068) / .05); });
+    const veil = new Float32Array(rings.length * AROUND * 4).fill(1);
+    rings.forEach(([y], r) => { for (let a = 0; a < AROUND; a++) { const i = (r * AROUND + a) * 4; veil[i] = veil[i + 1] = veil[i + 2] = 1 - .97 * smooth((y - .44) / .1); veil[i + 3] = smooth((y - .068) / .05); } });
     ankle.setAttribute('color', new BufferAttribute(veil, 4));
     return {tag, right, foot, parts, skin: makeFoot(right), bends: [] as Bend[], ankle, strap: band(AROUND, true), loop: band(7, false), keeper: band(9, false), buckle: new Mesh()};
   });
@@ -96,7 +100,9 @@ export class Feet extends Group {
       side.buckle = add(this, makeBuckle(), made.metal); this.add(foot);
     }
   }
-  paint({shoe: finish, thread}: Look): void { for (const m of this.upper) paint(m, finish); this.thread.color.set(thread); }
+  /** How far up the legs are drawn. */
+  bare(on: boolean): void { for (const {ankle} of this.sides) ankle.setDrawRange(0, ((on ? rings : ankleRings).length - 1) * AROUND * 6); }
+  paint({shoe: finish, thread, skirt}: Look): void { this.bare(!!skirt); for (const m of this.upper) paint(m, finish); this.thread.color.set(thread); }
   show(walk: Walk, t: number): void {
     const {p, q} = this, v = new Vector3(), low = new Vector3(), up = new Vector3(), out = new Vector3(), way = new Vector3(), basis = new Matrix4();
     for (const {tag, right, foot, bends, ankle, strap, loop, keeper, buckle} of this.sides) {
@@ -106,7 +112,7 @@ export class Feet extends Group {
       // The skin over the ankle joint turns with the foot below it and with the shin above it.
       read(walk, `shin${tag}`, t, p, q);
       const position = ankle.getAttribute('position') as BufferAttribute, skin = position.array as Float32Array;
-      ankleRings.forEach(([y, rx, rz, cz, slim], r) => {
+      rings.forEach(([y, rx, rz, cz, slim], r) => {
         const share = smooth((y - .1) / .1);
         for (let a = 0; a < AROUND; a++) {
           const angle = a / AROUND * Math.PI * 2, s = Math.sin(angle), x = Math.cos(angle) * rx * SIZE * (s > 0 ? 1 - slim * s * s : 1), deep = cz + s * rz, z = deep * SIZE;
@@ -121,8 +127,8 @@ export class Feet extends Group {
       // The strap is laid on that skin, so it goes wherever the ankle goes.
       const facing = ankle.getAttribute('normal');
       const on = (a: number, high: number, to: Vector3): Vector3 => { // a point on the skin, and where the skin faces there
-        const i = ((Math.floor(a) % AROUND) + AROUND) % AROUND, n = (i + 1) % AROUND, k = a - Math.floor(a); let r = 0; while (r + 2 < ankleRings.length && ankleRings[r + 1]![0] < high) r++;
-        const h = (high - ankleRings[r]![0]) / (ankleRings[r + 1]![0] - ankleRings[r]![0]), pick = (from: {getX(i: number): number; getY(i: number): number; getZ(i: number): number}, d: Vector3): Vector3 => {
+        const i = ((Math.floor(a) % AROUND) + AROUND) % AROUND, n = (i + 1) % AROUND, k = a - Math.floor(a); let r = 0; while (r + 2 < rings.length && rings[r + 1]![0] < high) r++;
+        const h = (high - rings[r]![0]) / (rings[r + 1]![0] - rings[r]![0]), pick = (from: {getX(i: number): number; getY(i: number): number; getZ(i: number): number}, d: Vector3): Vector3 => {
           const c = (row: number, col: number, w: number): void => { const j = (r + row) * AROUND + col; d.x += w * from.getX(j); d.y += w * from.getY(j); d.z += w * from.getZ(j); };
           d.set(0, 0, 0); c(0, i, (1 - h) * (1 - k)); c(0, n, (1 - h) * k); c(1, i, h * (1 - k)); c(1, n, h * k); return d;
         };
