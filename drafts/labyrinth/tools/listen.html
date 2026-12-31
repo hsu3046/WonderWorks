@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>미궁의 소리 · 미노스의 미궁</title>
+<link rel="icon" href="@ICON@">
+<style>
+@font-face{font-family:Lab;src:url('@SansCJK-Regular@') format('woff2');font-display:swap}
+@font-face{font-family:Minos;src:url('@SerifCJK-Bold@') format('woff2');font-weight:700;font-display:swap}
+:root{color-scheme:dark;--gold:#f2c982;--pale:#f9e9ca;--dim:#c1b39d;--teal:#9fded4;--line:#c5a67340}
+*{box-sizing:border-box}
+html{background:#0b1010;color:#fff5e0;font:15px/1.55 Lab,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;word-break:keep-all}
+body{margin:0;background:radial-gradient(ellipse at 55% -6%,#49362670,transparent 55%),linear-gradient(113deg,#1c1813,#0b1010 43%);min-height:100vh}
+button,a{border:0;font:inherit;color:inherit;text-decoration:none;background:none;cursor:pointer;touch-action:manipulation;display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:0;border-radius:6px}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--teal);outline-offset:3px}
+svg{width:19px;height:19px;flex:none;vertical-align:middle}
+main{width:min(100% - 64px,1032px);margin-inline:auto;padding-bottom:56px}
+header{position:relative;isolation:isolate;overflow:hidden;border-bottom:1px solid #ca9b5142}
+header:before{content:'';position:absolute;z-index:-1;inset:0;background:linear-gradient(to right,#14100b 0%,#100f0df2 max(15%,50% - 240px),#110e0926 77%,#090d0da8),linear-gradient(0deg,#0c100ef3,transparent 59%),url('@POSTER@') no-repeat calc(50% + 215px) 32% / max(1200px,100% + 430px) auto}
+.intro{padding:36px 0 32px;width:min(100% - 64px,1032px);margin:auto}
+.brand{display:flex;align-items:center;gap:11px;color:var(--gold);font:700 16px/1 Minos,serif;letter-spacing:.05em}
+.brand svg{width:40px;height:40px}
+h1,h2,p{margin:0}
+h1{font:700 clamp(36px,4vw,50px)/1.3 Minos,serif;margin:19px 0 9px;letter-spacing:.05em;text-shadow:0 2px 16px #0007}
+.intro p{font-size:14px;letter-spacing:.07em;color:var(--pale)}
+.player{position:sticky;top:max(8px,env(safe-area-inset-top));z-index:5;display:grid;align-items:center;grid-template-columns:54px 210px minmax(110px,1fr) auto auto;gap:19px;margin:23px 0 26px;padding:22px 26px;border-radius:9px;background:linear-gradient(112deg,#30251b,#171914 53%,#14211f);border:1px solid #d8ad6c99;box-shadow:0 9px 24px #0007}
+.player:before{content:'';position:absolute;inset:4px;pointer-events:none;border-radius:6px;border:1px solid #d0b98e29}
+#toggle{border-radius:100%;width:54px;height:54px;background:linear-gradient(#ffe4ac,#dcaa60);color:#291b11;border:1px solid #ffdda4;box-shadow:0 3px 17px #fac26c17}
+#toggle svg{width:26px;height:26px}
+#toggle .stop,#toggle[data-wait] .begin,#toggle[data-play] .begin{display:none}
+#toggle:is([data-play],[data-wait]) .stop{display:block}
+.track strong{font-size:17px;font-weight:400;white-space:nowrap}
+#state{font-size:12px;color:var(--teal);padding-left:8px}
+#file{font:13px Georgia,serif;letter-spacing:.04em;color:var(--dim);padding-top:6px}
+.seek{position:relative;height:52px;display:flex;align-items:center;justify-content:center}
+#wave{width:100%;height:50px}
+#scrub{width:100%;height:100%;position:absolute;inset:0;margin:0;cursor:pointer;opacity:0;touch-action:pan-y}
+.seek:has(:focus-visible){outline:1px solid var(--teal);outline-offset:5px}
+#save,#loop{min-height:42px;border-radius:5px;border:1px solid var(--line);font-size:14px}
+#save{color:var(--gold);padding-inline:16px}
+#loop{width:42px;color:var(--dim);margin-right:-8px}
+#loop[aria-pressed=true]{background:#62c8bb26;border-color:#88d9c582;color:var(--teal)}
+nav{display:flex;align-items:center;gap:9px;flex-wrap:wrap;border-bottom:1px solid var(--line);margin-top:16px;padding-bottom:16px}
+nav button{background:#ae8f5f0c;padding:8px 16px;border-radius:20px;border:1px solid transparent;color:#d5c6ae;font-size:14px}
+nav [aria-pressed=true]{background:#bd97511a;border:1px solid #d7ab62a6;color:var(--gold)}
+nav span{font-size:13px;color:var(--dim);margin-left:auto}
+section{margin-top:26px}
+h2{display:flex;align-items:center;gap:11px;font:700 20px/1.3 Minos,serif;margin:0 0 14px}
+h2 small{font:15px Georgia;color:var(--gold);letter-spacing:.08em}
+h2:before{content:'';display:inline-block;width:7px;height:7px;background:var(--gold);transform:rotate(45deg);margin:0 3px 0 2px}
+.rows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px 15px}
+article{border:1px solid #8d704937;display:flex;gap:11px;align-items:center;padding:10px 14px;border-radius:6px;min-height:70px;background:linear-gradient(110deg,#ffeca007,#ffeac303)}
+article.selected{border-color:#af87469e;background:#ab74351a}
+article .art{width:46px;display:grid;place-items:center;flex:none}
+.art img{width:100%;height:46px;object-fit:contain;filter:drop-shadow(0 2px 3px #0008)}
+.art svg{width:27px;height:27px;color:var(--gold)}
+article strong{font-size:15px;font-weight:400}
+article .keys{display:flex;gap:6px;margin-left:auto}
+.keys button{font:15px Georgia;width:36px;height:36px;color:var(--pale);border:1px solid #c3996045;background:#07070745;position:relative}
+.keys button[aria-pressed=true]{color:var(--gold);border-color:#ddac66d6;background:#bd97511f}
+.keys button.live{background:#94dacb;border-color:var(--teal);color:#0e211d}
+@media(hover:hover){button:hover,#save:hover,#loop:hover{border-color:#ffda9a;color:#ffeaca;background:#ae8f5f26}#toggle:hover{filter:brightness(1.09)}}
+footer{margin-top:36px;padding-top:20px;color:var(--dim);border-top:1px solid var(--line);font-size:13px;line-height:1.85}
+footer p+p{margin-top:6px}
+#credit{color:var(--teal)}
+@media(max-width:920px){
+ .player{grid-template-columns:50px 1fr 42px auto;gap:13px;padding:17px 22px}
+ .seek{grid-area:2/1/3/-1;height:33px}
+ #wave{height:33px}
+ #loop{margin:0}
+ .rows{grid-template-columns:1fr}
+ article{padding-inline:19px}
+ .keys button{width:44px;height:41px}
+ article strong{font-size:16px}
+ nav span{display:none}
+}
+@media(max-width:620px){
+ main,.intro{width:calc(100% - 32px)}
+ .intro{padding:24px 0 20px}
+ .intro p{font-size:12px}
+ .brand{font-size:14px;gap:8px}.brand svg{width:32px;height:32px}
+ header:before{background-position:center,center,64% 31%;background-size:cover,cover,740px auto}
+ h1{font-size:32px;margin-top:15px}
+ .player{grid-template-columns:40px 1fr 38px 38px;gap:9px;padding:16px 13px 12px;margin:15px 0 14px}
+ #toggle,#save,#loop{width:39px;height:39px;min-height:39px;padding:0}
+ #toggle svg{width:22px;height:22px}
+ #save span,#state:not([data-message]){display:none}
+ #state[data-message]{display:block;padding:0;color:var(--gold)}
+ #file{font-size:12px;padding-top:4px;letter-spacing:0}
+ .track strong{font-size:14px}
+ nav{gap:4px;margin:0;padding-bottom:10px;justify-content:space-between}
+ nav button{font-size:13px;padding:8px 7px;min-height:40px}
+ section{margin-top:21px}
+ h2{font-size:18px;gap:9px;margin-bottom:12px}
+ article{padding:7px 9px 7px 7px;gap:5px;min-height:60px}
+ .keys button{width:37px;height:40px}
+ article .keys{gap:5px}
+ article strong{font-size:14px}
+ article .art{width:36px}.art img{height:40px}
+ .art svg{width:25px;height:25px}
+}
+@media(max-width:375px){
+ .track strong{font-size:13px}
+ #file{font-size:11px}
+ article strong{font-size:13px}
+ nav button{font-size:12px;padding:7px 5px}
+ .keys button{width:34px}
+ article .keys{gap:3px}
+}
+@media(max-height:450px){.player{position:relative;top:0}}
+</style>
+</head>
+<body>
+<header>
+  <div class="intro">
+    <div class="brand">@BULL@ 미노스의 미궁</div>
+    <h1>미궁의 소리</h1>
+    <p>효과음 45개 · 48 kHz · 16비트 WAV</p>
+  </div>
+</header>
+<main>
+  <div class="player">
+    <button id="toggle" aria-label="재생" title="재생">
+      <svg class="begin" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 3 L22 12 6 21Z"/></svg>
+      <svg class="stop" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 4h4v16H6zm8 0h4v16h-4z"/></svg>
+    </button>
+    <div class="track">
+      <strong id="now"></strong><span id="state" aria-live="polite">준비</span>
+      <p id="file"></p>
+    </div>
+    <div class="seek">
+      <svg viewBox="0 0 520 76" preserveAspectRatio="none" id="wave" aria-hidden="true">
+        <defs>
+          <clipPath id="progress"><rect id="elapsed" width="0" height="76"/></clipPath>
+          <path id="shape" stroke-width="2.25" stroke-linecap="round"/>
+        </defs>
+        <use href="#shape" stroke="#937855"/>
+        <use href="#shape" clip-path="url(#progress)" stroke="#a5e9da"/>
+      </svg>
+      <input id="scrub" type="range" min="0" max="1" step=".001" value="0" aria-label="재생 위치">
+    </div>
+    <button id="loop" aria-pressed="false" aria-label="반복 재생" title="반복 재생">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" aria-hidden="true"><path d="M3 11V9q0-3 3-3h14m-4-4 4 4-4 4m5 3v2q0 3-3 3H4m4-4-4 4 4 4"/></svg>
+    </button>
+    <a id="save" aria-label="선택한 WAV 저장" title="선택한 WAV 저장">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>
+      <span>WAV 저장</span>
+    </a>
+    <audio id="player" preload="none"></audio>
+  </div>
+  <nav aria-label="소리 분류"></nav>
+  <div id="library"></div>
+  <footer>
+    <p>숫자를 누르면 같은 동작의 다른 소리를 들을 수 있습니다. 반복 버튼으로 야광석과 파도, 횃불이 이어지는 느낌을 확인해 보세요.</p>
+    <p>게임에서 더해지는 방향감과 잔향은 개별 파일에 들어 있지 않습니다. 선택한 소리의 출처는 <span id="credit"></span>입니다.</p>
+    <p>OpenAI Sound 생성 효과음 32개 · Joseph SARDIN, BigSoundBank 녹음 13개 (CC0)</p>
+  </footer>
+</main>
+@PCM@
+<script id="licenses" type="text/plain">@NOTICES@</script>
+<script>
+'use strict'
+const library=@LIBRARY@
+const icons=@ART@
+const $=id=>document.getElementById(id)
+const paths={
+  gem:'M5 10 9 3l6-1 4 9-4 10H9ZM9 3l1 8h5V2m-5 9 2 10 3-10m-9-1 4 1m5 0 4-2',
+  rock:'M2 16 6 6l6-3 7 4 3 10-7 4H7ZM6 6l4 5 9-4m-9 4-3 10m3-10 5 10',
+  wet:'M12 2C11 5 5 11 5 15a7 7 0 0 0 14 0C19 11 13 5 12 2ZM8 15q0 3 3 4',
+  walk:'M5 12Q1 1 7 2q4 2 2 9Zm.4 3 4-1q2 5-1 5-3 0-3-4ZM14 15q-2-8 3-10 5 1 2 11Zm-.3 2.8L18 19q-1 4-3 3-2 0-1.3-4.2Z',
+  torch:'M12 22c-5 0-8-3-8-8q0-4 4-8l.5 5Q13 7 11 2q6 3 5 10l3-5q5 13-7 15ZM12 21q-5-3 0-8 5 5 0 8Z',
+  surf:'M2 8q3 2 5 0t5 0t5 0t5 0M2 13q3 2 5 0t5 0t5 0t5 0M2 18q3 2 5 0t5 0t5 0t5 0',
+  gull:'M2 8q7-.5 10 5 3-5.5 10-5.5Q15 10 12 16 9 10 2 8Z'
+}
+const player=$('player'),toggle=$('toggle'),scrub=$('scrub')
+const sections=new Map(),buttons=[]
+let selected,request=0,frame=0,active=false
+function paint(){
+  const ratio=Math.min(1,player.currentTime/(player.duration||selected.seconds))
+  $('elapsed').setAttribute('width',String(ratio*520))
+  scrub.value=ratio
+  scrub.setAttribute('aria-valuetext',player.currentTime.toFixed(2)+'초')
+  if(active)frame=requestAnimationFrame(paint)
+}
+function status(label,playing=false,waiting=false){
+  active=playing
+  cancelAnimationFrame(frame)
+  toggle.toggleAttribute('data-play',playing)
+  toggle.toggleAttribute('data-wait',waiting)
+  toggle.title=playing||waiting?'일시 정지':'재생'
+  toggle.setAttribute('aria-label',toggle.title)
+  selected.button.classList.toggle('live',playing)
+  $('state').textContent=label
+  $('state').toggleAttribute('data-message',label==='재생 오류'||label==='재생 차단')
+  paint()
+}
+function halt(){
+  request++
+  player.pause()
+  status('일시 정지')
+}
+function start(){
+  const playingNow=++request
+  status('로딩 중',false,true)
+  player.play().catch(err=>{
+    if(playingNow!==request) return
+    status(err.name==='NotAllowedError'?'재생 차단':'재생 오류')
+  })
+}
+function choose(t,play=true) {
+  if(selected) {
+    halt()
+    selected.button.setAttribute('aria-pressed','false')
+    selected.row.classList.remove('selected')
+  }
+  selected=t
+  t.button.setAttribute('aria-pressed','true')
+  t.row.classList.add('selected')
+  const name=t.key+'.wav',url=$('wav-'+name)?.textContent||'sound/'+name
+  $('save').download=name
+  $('save').href=url
+  $('credit').textContent=t.source
+  $('now').textContent=t.title
+  $('file').textContent=name+'  ·  '+t.seconds.toFixed(2)+' s'
+  $('shape').setAttribute('d',t.shape.map((s,i)=>'M'+(i*4+2)+' '+(38-s*.35)+'v'+Math.max(2,s*.7)).join(''))
+  player.src=url
+  status('준비')
+  if(play) start()
+}
+player.onplaying=()=>{if(!player.paused)status('재생 중',true)}
+player.onwaiting=()=>{if(!player.paused)status('로딩 중',false,true)}
+player.onended=()=>{if(player.ended)status('재생 완료')}
+player.onpause=()=>{if(player.paused&&!player.ended&&!player.error&&active)status('일시 정지')}
+player.onerror=()=>{if(player.error)status('재생 오류')}
+player.onseeked=()=>{if(!active)paint()}
+toggle.onclick=()=>{if(!player.paused||toggle.hasAttribute('data-wait'))halt();else start()}
+$('loop').onclick=()=>{
+  player.loop=!player.loop
+  $('loop').setAttribute('aria-pressed',String(player.loop))
+}
+scrub.oninput=()=>{player.currentTime=scrub.valueAsNumber*selected.seconds;if(!active)paint()}
+document.onvisibilitychange=()=>{if(document.hidden && (!player.paused||toggle.hasAttribute('data-wait')))halt()}
+window.addEventListener('pagehide',()=>{halt()})
+for(const part of library){
+  if(!sections.has(part.group)){
+    const section=document.createElement('section')
+    section.innerHTML='<h2>'+part.group+'<small></small></h2><div class="rows"></div>'
+    $('library').append(section)
+    sections.set(part.group,section)
+  }
+  const section=sections.get(part.group)
+  const art=icons[part.icon]?'<img src="'+icons[part.icon]+'" alt="">':'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.4"><path d="'+paths[part.icon]+'"/></svg>'
+  const row=document.createElement('article')
+  row.innerHTML='<div class="art" aria-hidden="true">'+art+'</div><strong>'+part.name+'</strong><div class="keys"></div>'
+  for(const [i,t] of part.takes.entries()){
+    const b=document.createElement('button')
+    t.title=part.name+(part.takes.length>1?' '+(i+1):'')
+    t.row=row
+    t.button=b
+    b.textContent=i+1
+    b.setAttribute('aria-pressed','false')
+    b.title=t.title+' · '+t.seconds.toFixed(2)+'초'
+    b.setAttribute('aria-label',t.title+' 듣기')
+    b.onclick=()=>choose(t)
+    row.querySelector('.keys').append(b)
+  }
+  section.querySelector('.rows').append(row)
+  section.querySelector('small').textContent=section.querySelectorAll('button').length
+}
+const nav=document.querySelector('nav')
+for(const text of ['전체',...sections.keys()]){
+  const button=document.createElement('button')
+  button.textContent=text
+  buttons.push(button)
+  nav.append(button)
+  button.setAttribute('aria-pressed',String(text==='전체'))
+  button.onclick=()=>{
+    for(const b of buttons)b.setAttribute('aria-pressed',String(b===button))
+    for(const [name,section] of sections)section.hidden=text!=='전체'&&text!==name
+    if(text!=='전체' && !sections.get(text).contains(selected.button))choose(library.find(p=>p.group===text).takes[0],false)
+  }
+}
+nav.insertAdjacentHTML('beforeend','<span>번호를 눌러 소리를 들어 보세요</span>')
+choose(library[0].takes[0],false)
+</script>
+</body>
+</html>
