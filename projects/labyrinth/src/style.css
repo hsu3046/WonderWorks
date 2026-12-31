@@ -542,3 +542,11 @@ dialog[data-page=done] .ornament span{width:32px}
   .explain p{font-size:11px;line-height:1.3}
   .explain b{font-size:13px}
 }
+
+/* Keep the compass centred under the gallery toolbar on narrow screens. */
+body[data-ww-work=labyrinth] #hud header{top:calc(env(safe-area-inset-top) + 72px)}
+body[data-ww-work=labyrinth] #hud :is(#sound,#expand){display:none}
+@media(max-width:700px){
+  body[data-ww-work=labyrinth] #hud .identity{visibility:hidden}
+  body[data-ww-work=labyrinth] #hud #compass{top:0;left:0;margin:0;transform-origin:left top;transform:scale(.78)}
+}

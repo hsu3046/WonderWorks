@@ -58,7 +58,8 @@
     "kuroshio": "2026-12-29",
     "good-dog": "2026-12-31",
     "small-hours": "2026-12-31",
-    "paragliding": "2027-01-01"
+    "paragliding": "2027-01-01",
+    "labyrinth": "2027-01-01"
   },
   "films": {
     "/media/previews/gyeongbokgung.mp4": {
@@ -405,6 +406,12 @@
     },
     "/media/previews/paragliding.mp4": {
       "uploaded": "2026-12-31T15:13:18.661Z",
+      "seconds": 30,
+      "width": 1200,
+      "height": 800
+    },
+    "/media/previews/labyrinth.mp4": {
+      "uploaded": "2026-12-31T15:33:53.358Z",
       "seconds": 30,
       "width": 1200,
       "height": 800

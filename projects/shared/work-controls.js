@@ -24,7 +24,7 @@ if(document.referrer && history.length>1){
 const spoken = ['en','ko','ja'];
 const language = Math.max(0, spoken.indexOf(document.querySelector('#ww-signature').lang || document.documentElement.lang));
 const work = document.body.dataset.wwWork;
-const frameShortcut = standardMenu || ['afterglow','chameleon','kuroshio','reefbreak'].includes(work);
+const frameShortcut = standardMenu || ['afterglow','chameleon','kuroshio','reefbreak','labyrinth'].includes(work);
 guide.querySelector('#ww-actions').lang=spoken[language];
 if(['citrus','melon'].includes(work)){
   const section=document.createElement('div');
@@ -262,7 +262,7 @@ const compact = {
 const observed=new WeakSet();
 function bind(button) {
   if(['marble-post','world-tree','skyline','chromatography','motion-reel',
-    'gacha-yokocho','plush-parlor','pisa','reefbreak','parallax','handcraft','chameleon','kuroshio','small-hours','paragliding'].includes(work) &&
+    'gacha-yokocho','plush-parlor','pisa','reefbreak','parallax','handcraft','chameleon','kuroshio','small-hours','paragliding','labyrinth'].includes(work) &&
     !button.closest('#ww-tools,#ww-actions'))return;
   // Studio navigation and zoom already supply their own icons and labels.
   if(work==='studio-8277' && button.closest('#studio-toolbar'))return;

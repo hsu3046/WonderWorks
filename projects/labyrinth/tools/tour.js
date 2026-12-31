@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// Film path for the local, private draft. Run via record.py on a fixed plan.
+// Film path for the gallery preview. Run via record.py on a fixed plan.
 // Values are (film second, x, z, clockwise yaw, elevation). The three shots
 // walk through the actual scene. Nothing is drawn over the WebGL frame.
 (() => {
@@ -85,11 +85,11 @@
       if(d<.295) throw Error('Blocked by '+s.owner.kind+' at frame '+n+' ('+d+')')
     }
   }
-  window.exposeFrame=(n,render)=>{
+  window.exposeFrame=(n,render,encode=true)=>{
     for(let f=last+1;f<=n;f++) visit(f)
     if(!render) return
     pose()
     optics.draw()
-    return renderer.domElement.toDataURL('image/jpeg',.965).split(',')[1]
+    if(encode) return renderer.domElement.toDataURL('image/jpeg',.965).split(',')[1]
   }
 })()

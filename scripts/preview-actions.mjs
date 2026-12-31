@@ -60,6 +60,21 @@ export async function direct(id,page,wait,now){
    at(22,press,'l');
    break;
  }
+ case 'labyrinth': {
+   await page.waitForFunction(()=>window.test && !document.getElementById('ww-loading'),{timeout:90000});
+   await hide('#hud,#hud *');
+   await page.addScriptTag({path:import.meta.dirname+'/../projects/labyrinth/tools/tour.js'});
+   at(0,()=>page.evaluate(()=>{
+     const start=performance.now();
+     function draw(){
+       const frame=Math.min(1799,Math.round((performance.now()-start)*.06));
+       window.exposeFrame(frame,true,false);
+       if(frame<1799)requestAnimationFrame(draw);
+     }
+     draw();
+   }));
+   break;
+ }
  case 'small-hours': {
    await ready();
    await hide('#loading,#title,#stars,#tools,#message,#end');

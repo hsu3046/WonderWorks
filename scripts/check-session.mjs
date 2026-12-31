@@ -160,7 +160,7 @@ async function verify({id,path},idle=false){
       await page.waitForSelector('#ww-guide[open]',{hidden:true,timeout:2500});
     }
     await take();
-    if(['chameleon','kuroshio','reefbreak'].includes(id)){
+    if(['chameleon','kuroshio','reefbreak','labyrinth'].includes(id)){
       const expected=['ww-sound','ww-camera'];
       if(id==='reefbreak')expected.unshift('ww-view');
       if(await page.evaluate(()=>document.fullscreenEnabled))expected.push('ww-fullscreen');

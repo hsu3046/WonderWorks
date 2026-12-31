@@ -223,6 +223,7 @@ try{
           'chromatography':'#scene', 'world-tree':'#ui','commerce-globe':'#sk-launch',
           'gacha-yokocho':'#controls','plush-parlor':'#game',pisa:'#instruments',reefbreak:'#interface',handcraft:'main,header,.skip',chameleon:'#hud',parallax:'#cockpit,#hud,#show',
           paragliding:'#hud,#end',
+          labyrinth:'#hud',
           'small-hours':'#title,#tools,#hands,#end,#paused',
         };
         if(native[work] && node.closest(native[work]))continue;

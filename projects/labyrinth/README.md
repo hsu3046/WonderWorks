@@ -42,7 +42,7 @@
 
 Node.js 24와 npm을 사용합니다. 빌드에는 저장된 미디어를 사용하므로 Blender나 별도의 원본 소재가 필요하지 않습니다.
 
-- Git으로 받았다면 저장소 루트에서 `cd drafts/labyrinth`를 실행하세요. `runtime`과 `tests/support/mixer.mjs`는 `projects/shared`를 가리키므로 심볼릭 링크를 유지해야 합니다.
+- Git으로 받았다면 저장소 루트에서 `cd projects/labyrinth`를 실행하세요. `runtime`과 `tests/support/mixer.mjs`는 `projects/shared`를 가리키므로 심볼릭 링크를 유지해야 합니다.
 - 소스 ZIP을 받았다면 압축을 푼 뒤 `labyrinth` 디렉터리로 이동하세요. ZIP에는 필요한 공용 파일이 들어 있습니다.
 
 ```sh

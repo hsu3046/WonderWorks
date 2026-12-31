@@ -25,7 +25,8 @@ const defer=()=>new Promise<void>(ok=>requestAnimationFrame(()=>ok()))
 
 function recording() {
   const video=select('recording').querySelector('video')!
-  video.src=asset('labyrinth.mp4')
+  document.body.dataset.wwMode='recording'
+  video.src=document.body.dataset.wwWork?'/media/previews/labyrinth.mp4':asset('labyrinth.mp4')
   loader.hidden=hud.hidden=true
   select('recording').hidden=false
   ready('recording')
@@ -132,6 +133,9 @@ async function boot() {
       trip.optics.draw()
     })
   }
+  canvas.addEventListener('ww-redraw',()=>{
+    if(trip && !generating && !lost) trip.optics.draw()
+  })
   const ui=dialogs({
     stamp:maps.stamp.image,
     game:()=>trip.g,
@@ -172,7 +176,7 @@ async function boot() {
   function enableSound(event:Event) {
     if(!running() || !event.isTrusted) return
     if(event instanceof PointerEvent && event.type==='pointerdown' && event.pointerType!=='mouse') return
-    if(event.composedPath().includes(soundButton) &&
+    if(event.target instanceof Element && event.target.closest('#sound,#ww-sound') &&
       (!(event instanceof KeyboardEvent) || ['Enter','Space'].includes(event.code))) return
     soundButton.click()
   }
