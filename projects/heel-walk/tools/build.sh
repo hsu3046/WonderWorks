@@ -21,3 +21,7 @@ if [ -n "$SAMPLE" ]; then
   "${BLENDER:-/Applications/Blender.app/Contents/MacOS/Blender}" --background --factory-startup "$SAMPLE" --python tools/hand.py -- src/hand.json "$work/hand.glb"
   node "$skill/pack_glb.mjs" "$work/hand.glb" public/hand.glb
 fi
+# The room behind the gate comes out of numbers alone. Its light takes about a minute.
+for script in backstage surfaces; do "${BLENDER:-/Applications/Blender.app/Contents/MacOS/Blender}" --background --factory-startup --python "tools/$script.py" -- "$work/$([ $script = surfaces ] && echo surfaces.pgm || echo room)" $([ $script = backstage ] && echo 256); done
+node "$skill/pack_glb.mjs" "$work/room/room.glb" public/backstage.glb
+cwebp -quiet -q 45 -m 6 "$work/surfaces.pgm" -o public/surfaces.webp

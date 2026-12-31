@@ -36,9 +36,10 @@ export class Backstage extends Group {
   private readonly unseen: Object3D[];
   private ready = false;
   private readonly mirror: Mirror;
+  private readonly her: {value: Vector2};
 
   /** `her` is where she stands: her shadow falls on the floor. `beyond` is what the mirrors need not show. */
-  constructor(private readonly her: {value: Vector2}, beyond: readonly Object3D[]) { super(); this.add(this.front, this.rear, this.left, this.right); this.unseen = [...beyond]; this.mirror = new Mirror(this.unseen, 'z', GLASS); }
+  constructor(her: {value: Vector2}, beyond: readonly Object3D[]) { super(); this.her = her; this.add(this.front, this.rear, this.left, this.right); this.unseen = [...beyond]; this.mirror = new Mirror(this.unseen, 'z', GLASS); }
 
   async load(url: string, pictures: string): Promise<void> {
     const [{scene}, picture] = await Promise.all([new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(url), new ImageBitmapLoader().loadAsync(pictures)]);

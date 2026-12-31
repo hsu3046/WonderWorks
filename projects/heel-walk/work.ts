@@ -4,7 +4,7 @@ export default {
   "title": "Heel to Toe",
   "state": "published",
   "subtitle": "A walk in heels, worked out from the floor up",
-  "description": "A woman in a long coat walks past the clothes rails backstage, turns the corner and steps through a bright gate onto the runway. Every step of her high heels falls on the beat of the music, and her coat, ponytail and earrings follow a moment late. At the end she poses for the guests, with a hand on her hip, then at her collar, turns round for one more look over her shoulder, walks back in and leaves on the other side. The next round she wears another of six outfits. Pause or slow the walk and look at it from every side.",
+  "description": "A woman in a long coat walks past the clothes rails and lit mirrors backstage, turns the corner and steps through a bright gate onto the runway. Every step of her high heels falls on the beat of the music, and her coat, ponytail and earrings follow a moment late. At the end she poses for the guests, with a hand on her hip, then at her collar, turns round for one more look over her shoulder and walks back in. A blink later she is out again in another of nine outfits, from long coats to a skirt suit and lavender satin. Pause or slow the walk and look at it from every side.",
   "aliases": [
     "하이힐 걸음",
     "ハイヒールの歩き",
@@ -48,11 +48,11 @@ export default {
     ],
     [
       "Stage",
-      "From backstage round the corner, to the end of the runway and off on the other side, over and over · The lamps follow her · Light runs from every step over the wall and the floor · Guests watch her, blink and turn their heads"
+      "The first time from backstage round the corner, then straight out of the gate, over and over · The mirrors backstage show her as she passes · The lamps follow her · Light runs from every step over the wall and the floor · Guests watch her, blink and turn their heads"
     ],
     [
       "Outfits",
-      "Six, from midnight wool and oxblood leather to a glen check and royal purple · A new one each round, or pick one in the settings"
+      "Nine: six long coats, a moss green skirt suit, a leather jacket over a checked skirt and a long skirt of lavender satin · A new one each round, or pick one in the settings"
     ],
     [
       "Walk",

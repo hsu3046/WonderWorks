@@ -106,10 +106,10 @@ async function start(): Promise<void> {
   };
   /** What hangs from her waist now, or in the round after this one. */
   const cutNow = (later = 0): Cut => outfitAt(state.outfit, state.rounds + later).skirt?.cut ?? 'coat';
-  /** Once this outfit is worked out, begin with the next one, so that nobody waits between two rounds. One whole show of cloth takes some fifty megabytes, so the others go. */
+  /** Once this outfit is worked out, begin with the next one, so that nobody waits between two rounds. One whole show of cloth takes some fifty megabytes, so on a phone the others go. */
   const prepare = (): void => {
     const {cloth} = take(state.length), {soft} = cloth.get(cutNow()) ?? {}; if (!soft || soft.ready < soft.frames) return;
-    for (const [cut, it] of cloth) if (cut !== cutNow() && cut !== cutNow(1)) { it.stop?.(); cloth.delete(cut); }
+    if (matchMedia('(pointer: coarse)').matches) for (const [cut, it] of cloth) if (cut !== cutNow() && cut !== cutNow(1)) { it.stop?.(); cloth.delete(cut); }
     dress(state.length, cutNow(1));
   };
   /** Whether the picture of the moment `t` can be drawn. */

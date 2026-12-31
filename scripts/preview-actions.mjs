@@ -49,16 +49,20 @@ export async function direct(id,page,wait,now){
  }
  switch(id){
  case 'heel-walk': {
-   // One round lasts 40 seconds, a little longer than the film. It begins once she is lit backstage and ends as the lights go down.
+   // The first round lasts 35 seconds. The film begins once she is lit backstage and ends as the lights go down.
    await page.waitForFunction(()=>document.querySelector('#note').hidden,{timeout:90000});
    // The camera makes room for the desk, so take the desk out of the page as well.
    await page.addStyleTag({content:'.desk{display:none!important}'});
+   // Two of the skirts are worked out like the coat. Do that before the film begins: near the end of the round the note stays until all of it is there.
+   for(const look of [7,9,1]){
+     await click(`#outfit input[value="${look}"]`);await input('#time',34);await page.waitForFunction(()=>new Promise(done=>setTimeout(()=>done(document.querySelector('#note').hidden),400)),{timeout:60000});
+   }
    // A key would start the music, and the walk leans towards the beat it hears. The film keeps its own time, so press the button from the page.
    select(0,'#angle input[value=show]');at(.02,async()=>{
      await input('#time',.9);
-     // She shows all six outfits in one round. Each is picked in the settings as the camera cuts: this looks after the frame was drawn and draws it anew.
+     // She shows all nine outfits in one round. Each is picked in the settings as the camera cuts: this looks after the frame was drawn and draws it anew.
      await page.evaluate(()=>{
-       const next=[[14,2],[22,3],[36,4],[45.5,5],[54.5,6],[68,1]],time=document.querySelector('#time');
+       const next=[[14,3],[18,7],[26,2],[36,5],[45.5,8],[54.5,9],[64,4],[68,6]],time=document.querySelector('#time');
        const look=()=>{
          if(next.length&&Number(time.value)*126/60>=next[0][0]){document.querySelector(`#outfit input[value="${next.shift()[1]}"]`).click()}
          if(next.length)requestAnimationFrame(look);

@@ -19,11 +19,14 @@ used either.
 ## What is in here
 
 - Motion: calculated in `src/gait.ts` and `src/plan.ts`. No motion capture.
-- Coat skirt, belt, ponytail and earrings: simulated in `src/soft.ts`, drawn in
-  `src/walker.ts`. The picture of the cloth is painted by the code.
+- Coat skirt, skirts, belt, ponytail and earrings: simulated in `src/soft.ts`,
+  drawn in `src/walker.ts` and `src/skirt.ts`. The picture of the cloth is painted by the code.
 - Hands: from a free sample, see below.
 - Hair: built in code, in `src/hair.ts`. No hair model is used.
 - Guests: see below. Their chairs, eyes and longer hair are built in code.
+- The room behind the gate, `public/backstage.glb` and `public/surfaces.webp`:
+  built, lit and drawn by `tools/backstage.py` and `tools/surfaces.py`. No model,
+  photograph or texture of anybody else is used, and nothing in it shows a brand.
 - Shoes, ankles, runway and lamps: built in code. The beams of light
   and the soft floor reflection follow a method from earlier stage work by
   AIB Inc. No file, model or drawing from that work is included.
@@ -55,8 +58,9 @@ She is not based on a photograph or a real person and shows no brand.
    painted the inside of the coat and put a lining into the sleeves.
    `public/parts.webp` is their map of coat, wool and trousers.
 
-The six outfits are colours, weaves and gloss laid over that body by `src/looks.ts`.
-They follow colours and cloths reported from recent shows, but no garment, print or
+The nine outfits are colours, weaves and gloss laid over that body by `src/looks.ts`,
+three of them with a skirt made in code instead of the lower part of the coat.
+They follow colours, lengths and cloths reported from recent shows, but no garment, print or
 house check is copied.
 
 The terms of these services apply to the generated body. The code licence does

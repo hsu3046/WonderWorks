@@ -17,9 +17,12 @@ export class Mirror {
   private readonly look = new Vector3();
   private readonly cut = new Vector4();
   private readonly q = new Vector4();
+  private readonly hidden: readonly Object3D[];
+  private readonly axis: 'y' | 'z';
+  private readonly at: number;
 
   /** `hidden` is left out of the picture, first of all the mirror itself. The mirror is level at height `at`, or it stands across the runway at z = `at`. */
-  constructor(private readonly hidden: readonly Object3D[], private readonly axis: 'y' | 'z' = 'y', private readonly at = 0) {}
+  constructor(hidden: readonly Object3D[], axis: 'y' | 'z' = 'y', at = 0) { this.hidden = hidden; this.axis = axis; this.at = at; }
 
   size(width: number, height: number, most = 720): void {
     const k = Math.min(.5, most / height); this.target.setSize(Math.max(4, Math.round(width * k)), Math.max(4, Math.round(height * k)));
