@@ -1200,3 +1200,19 @@ html[data-focus] #world {
     top: calc(var(--top) + 47px);
   }
 }
+
+/* Translated labels can be several words long on a narrow phone. */
+#guide {
+  overflow-wrap: anywhere;
+}
+#guide :lang(ja) {
+  word-break: normal;
+}
+#guide .actions {
+  flex-wrap: wrap;
+}
+#guide .actions button {
+  flex: 1 1 max-content;
+  white-space: normal;
+  padding-block: 6px;
+}

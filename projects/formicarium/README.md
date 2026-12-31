@@ -125,7 +125,7 @@ OPENBLAS_NUM_THREADS=1 python tools/occlusion.py
 node tools/stills.cjs ../formicarium-photos
 DPR=1.4 CPU=1 node tools/film.cjs ../formicarium-frames
 node tools/encode.cjs ../formicarium-frames
-node ../gallery/scripts/encode-cards.mjs formicarium
+node ../gallery/scripts/encode-cards.mjs
 npm run standalone
 ```
 

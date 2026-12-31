@@ -66,6 +66,7 @@ export class Atlas {
   private g: CanvasRenderingContext2D
   private base?: HTMLCanvasElement
   private last = ''
+  private lastRoom = ''
   constructor(
     private element: HTMLButtonElement,
     private terrain: Terrain,
@@ -92,7 +93,11 @@ export class Atlas {
     if (next === this.last) return
     this.last = next
     const label = eye.mark ? names[eye.mark] : roomName(p)
-    if (this.label.textContent !== label) this.label.textContent = label
+    // Compare source labels since the gallery can translate the DOM text.
+    if (this.lastRoom !== label) {
+      this.lastRoom = label
+      this.label.textContent = label
+    }
     if (this.element.hidden) return
     const g = this.g
     if (!this.base) this.base = layout(this.terrain)

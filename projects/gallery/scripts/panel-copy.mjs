@@ -4,6 +4,16 @@
 // [English, Korean, Japanese]
 export const panelCopy = {
   formicarium: [
+    ["Photo saved as a PNG", "관찰 사진을 PNG로 저장했습니다", "写真をPNGで保存しました"],
+    ["Could not save. Check your browser’s download settings.", "사진을 저장하지 못했습니다. 브라우저의 다운로드 설정을 확인해 주세요.", "保存できませんでした。ブラウザのダウンロード設定をご確認ください。"],
+    ["Fullscreen is unavailable here.", "이 환경에서는 전체 화면을 사용할 수 없습니다.", "全画面表示は利用できません。"],
+    ["There are no carriers right now.", "지금은 짐을 나르는 개미가 없습니다.", "今は運搬中のアリがいません。"],
+    ["Move closer to a wall to climb it.", "근처에 오를 만한 벽이 없습니다. 조금 이동해 보세요.", "壁に近づいてから登ってください。"],
+    ["You’re already nearby. Choose another point on the map.", "목적지와 가깝습니다. 지도에서 다른 곳을 골라 보세요.", "目的地の近くです。地図で別の場所を選んでください。"],
+    ["Walking to the granary", "씨앗 창고까지 걸어갑니다", "種子庫へ移動中"],
+    ["Walking to the queen", "여왕방까지 걸어갑니다", "女王の部屋へ移動中"],
+    ["Walking to the nursery", "육아실까지 걸어갑니다", "育児室へ移動中"],
+    ["Walking to the pantry", "먹이방까지 걸어갑니다", "食料庫へ移動中"],
     ["Glass", "사람 시점", "観察"],
     ["Ant view", "개미 시점", "アリ視点"],
     ["Viewpoint", "관찰 시점", "視点"],
