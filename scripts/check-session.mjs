@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
 import {findChrome} from '../projects/golden-temple/tools/lib/chrome.mjs';
 import {projects} from '../projects/gallery/src/catalog.ts';
+import {menuWorks} from '../projects/shared/work-menu.js';
 
 const require=createRequire(new URL('../projects/golden-temple/package.json',import.meta.url));
 const {default:puppeteer}=await import(require.resolve('puppeteer-core'));
@@ -63,10 +64,12 @@ async function verify({id,path},idle=false){
     await wait(450);
     const label=selector=>page.$eval(selector,el=>el.ariaLabel);
     if(id==='quarantine'){
-      assert.equal(await page.$('#ww-guide,#ww-open:not([hidden])'),null);
+      assert.equal(await page.$('#pause,#ww-description,#halt'),null);
+      assert.ok(await page.$('#ww-guide #ward-menu .keys'));
       assert.equal(await page.$eval('#ww-game-start',b=>b.offsetWidth),194);
       assert.ok(await page.$('#swap'));
-    }else assert.equal(await label('#ww-open'),'設定');
+    }
+    assert.equal(await label('#ww-open'),'設定');
     assert.equal(!!await page.$('#ww-camera'),!noPhoto.has(id),'Camera availability');
     assert.equal(!!await page.$('#ww-play'),player.has(id),'Playback availability');
     assert.equal(!!await page.$('#ww-sound'),!silent.has(id),'Audio availability');
@@ -96,12 +99,27 @@ async function verify({id,path},idle=false){
       return;
     }
     assert.equal(await page.$('#ww-guide :is(#ww-travel,.ww-step)'),null);
-    if(['ocean','commerce-globe','tension','quarantine'].includes(id)){
+    if(menuWorks.has(id)){
       const bar=await page.evaluate(()=>Array.from(document.querySelectorAll('#ww-tools button:not([hidden])'),b=>b.id));
       const full=await page.evaluate(()=>document.fullscreenEnabled);
-      assert.deepEqual(bar,['ww-sound','ww-camera',...(full?['ww-fullscreen']:[]),...(id==='quarantine'?[]:['ww-open'])]);
+      assert.deepEqual(bar,['ww-sound','ww-camera',...(full?['ww-fullscreen']:[]),'ww-open']);
       if(full)assert.equal(await page.$eval('#ww-fullscreen',b=>b.dataset.wwIcon),'frame-out');
       assert.equal(await page.$('#ww-guide #ww-fullscreen'),null);
+      const guide=await page.$('#ww-guide');
+      const readMenu=async()=>{
+        await page.waitForSelector('#ww-guide[open]',{visible:true,timeout:3500});
+        assert.ok(await guide.evaluate(g=>g.open && document.querySelectorAll('dialog[open]').length===1));
+        assert.equal(await label('#ww-open'),'設定');
+        return guide.evaluate(g=>g.innerText);
+      };
+      await page.keyboard.press('Escape');
+      const viaKey=await readMenu();
+      await page.keyboard.press('Escape');
+      await page.waitForSelector('#ww-guide[open]',{hidden:true,timeout:3500});
+      await page.click('#ww-open');
+      assert.equal(await readMenu(),viaKey);
+      await page.click('[data-ww-close]');
+      await page.waitForSelector('#ww-guide[open]',{hidden:true,timeout:3500});
     }
     if(id==='tension'){
       assert.equal(await page.$('#ww-guide :is(#ww-description,#readout)'),null);
@@ -120,6 +138,10 @@ async function verify({id,path},idle=false){
     if(id==='ocean'){
       assert.equal(await page.$('#ww-guide :is(#ww-description,#pause)'),null);
       assert.equal((await page.$$('#ww-guide input[type=range]')).length,5);
+      await page.keyboard.press('h');
+      await page.waitForSelector('#ww-guide[open]',{timeout:2500});
+      await page.keyboard.press('h');
+      await page.waitForSelector('#ww-guide[open]',{hidden:true,timeout:2500});
     }
     await take();
     if(['chameleon','kuroshio','reefbreak'].includes(id)){
@@ -179,7 +201,8 @@ async function verify({id,path},idle=false){
       const initial=await label('#ww-sound');
       if(id==='quarantine'){
         await page.keyboard.press('?');
-        assert.equal(await page.$('dialog[open]'),null);
+        await page.waitForSelector('#ww-guide[open]',{timeout:3500});
+        await page.keyboard.press('Escape');
         assert.equal(await label('#ww-sound'),initial);
         assert.equal(await page.$eval('#controls #sound',b=>b.ariaPressed),String(initial==='音を消す'));
       }
@@ -208,11 +231,6 @@ async function verify({id,path},idle=false){
         return blocked;
       });
       assert.deepEqual(missing,[],width+'px toolbar '+missing.join(', '));
-    }
-    if(id==='quarantine'){
-      totals.works++;
-      console.log(id,'session OK');
-      return;
     }
     if(id==='studio-8277'){
       // Number keys select a view directly, even when the floor plan is closed.

@@ -27,7 +27,7 @@ try{
      if(id==='golden-temple')await page.waitForFunction(()=>window.__READY&&document.querySelector('#controls button'),{timeout:180000});
      if(['harbor','shabon','skyglider','ocean'].includes(id))await page.waitForFunction(()=>document.getElementById('loading')?.hidden||!!document.querySelector('[data-ww-mode=recording] video'),{timeout:60000});
      await page.waitForFunction(()=>document.body.dataset.wwMode==='recording' ||
-       (!document.getElementById('ww-loading') && document.querySelector(document.body.dataset.wwWork==='chromatography'?'.sheet-fullscreen':document.body.dataset.wwWork==='quarantine'?'#ww-camera':'#ww-open')?.getClientRects().length),
+       (!document.getElementById('ww-loading') && document.querySelector(document.body.dataset.wwWork==='chromatography'?'.sheet-fullscreen':'#ww-open')?.getClientRects().length),
        {timeout:90000});
     }
     await new Promise(r=>setTimeout(r,width===390?330:780));
@@ -186,13 +186,11 @@ try{
     }
     const errors=await page.evaluate(()=>{
       const ink=document.body.dataset.wwWork==='chromatography';
-      const ward=document.body.dataset.wwWork==='quarantine';
-      const opener=ward ? document.querySelector('#ww-fullscreen') || document.querySelector('#ww-camera')
-        : document.querySelector(ink?'.sheet-fullscreen':'#ww-open');
+      const opener=document.querySelector(ink?'.sheet-fullscreen':'#ww-open');
       const list=[],r=opener.getBoundingClientRect();
       if(document.body.dataset.wwWork==='golden-temple'&&!document.querySelector('#controls [data-ww-icon]'))list.push('missing dynamic icon');
       if(document.documentElement.scrollWidth>innerWidth)list.push('horizontal overflow');
-      if(!ward&&!ink&&opener.dataset.wwIcon!=='gear-six')list.push('missing settings gear');
+      if(!ink&&opener.dataset.wwIcon!=='gear-six')list.push('missing settings gear');
       if(getComputedStyle(document.querySelector('#ww-brand')).fontSize!=='13px')list.push('brand size');
       if(ink?!opener.querySelector('svg'):!getComputedStyle(opener,'::before').maskImage.includes('svg'))list.push('missing icon');
       if(document.querySelector('a[href*="x.com/"],a[href*="patch.gg"],.original-view'))list.push('outgoing original');
@@ -242,9 +240,8 @@ try{
     });
     if(errors.length)issues.push([id,width,errors]);
     if(id==='quarantine'){
-      assert.equal(await page.$('#ww-guide,#ww-open:not([hidden])'),null);
       assert.ok(await page.$('#swap'));
-      continue;
+      assert.equal(await page.$('#ward-menu .choices button:first-child:not([hidden])'),null);
     }
     if(id==='chromatography')await page.keyboard.press('?');
     else await page.click('#ww-open');
@@ -354,6 +351,25 @@ try{
       else await page.keyboard.press('Escape');
     }
     await page.waitForFunction(()=>!document.querySelector('#ww-guide').open&&document.activeElement.matches(({ 'commerce-globe':'#scene',chromatography:'.sheet-fullscreen' })[document.body.dataset.wwWork]||'#ww-open'),{timeout:1800});
+    if(id==='quarantine' && width===390){
+      await page.click('#ww-game-start');
+      await page.waitForSelector('#ww-game-start',{hidden:true,timeout:5000});
+      const locked=await page.evaluate(()=>!!document.pointerLockElement);
+      await page.keyboard.press('Escape');
+      await page.waitForSelector('#ww-guide[open] #ward-menu .status',{visible:true,timeout:4000});
+      assert.ok(await page.evaluate(()=>{
+        const guide=document.getElementById('ww-guide');
+        const bar=document.getElementById('ww-tools');
+        return !document.pointerLockElement && guide.getBoundingClientRect().top>bar.getBoundingClientRect().bottom &&
+          document.querySelectorAll('dialog[open]').length===1 && [...bar.children].every(b=>{
+            const r=b.getBoundingClientRect();
+            return b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)) && getComputedStyle(b).borderTopWidth==='0px';
+          });
+      }),'The same toolbar stays usable above the pause menu');
+      await page.click('#ward-menu .choices button:first-child');
+      await page.waitForFunction(wasLocked=>!document.querySelector('dialog[open]') &&
+        !document.querySelector('#ww-guide #ww-tools') && (!wasLocked || !!document.pointerLockElement),{timeout:5000},locked);
+    }
     if(id==='commerce-globe'){
       await page.keyboard.press('Space');
       assert.equal(await page.$eval('#ww-guide',el=>el.open),false);
@@ -378,6 +394,14 @@ try{
         await page.waitForSelector('.sk-timer',{visible:true});
         assert.equal(await page.$('#sk-launch'),null);
         assert.match(await page.$eval('.sk-timer',el=>el.textContent),/^(2:00|1:5\d)$/);
+        await page.keyboard.press('Escape');
+        await page.waitForSelector('#ww-guide[open]',{visible:true,timeout:3000});
+        const timer=()=>page.$eval('.sk-timer',el=>el.textContent);
+        const pausedAt=await timer();
+        await new Promise(resolve=>setTimeout(resolve,1150));
+        assert.equal(await timer(),pausedAt,'The challenge clock must stop in Settings');
+        await page.keyboard.press('Escape');
+        await page.waitForSelector('#ww-guide[open]',{hidden:true,timeout:3000});
         await page.keyboard.press('p');
         assert.ok(await page.$eval('#paused',el=>el.offsetWidth>0&&el.offsetWidth===el.offsetHeight));
         await page.keyboard.press('p');

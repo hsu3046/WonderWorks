@@ -18,6 +18,15 @@ body[data-ww-work] :is(#ww-signature,#ww-tools) {
 }
 body[data-ww-work] #ww-signature {left:var(--ww-left);max-width:calc(100vw - var(--ww-left) - var(--ww-right) - 192px)}
 body[data-ww-work] #ww-tools {right:var(--ww-right)}
+/* Keep the live toolbar in its normal location when a game releases the mouse. */
+body[data-ww-work] #ww-guide[data-ww-keep-tools] {
+  margin-top:var(--ww-row);
+  max-height:calc(100dvh - var(--ww-row));
+}
+body[data-ww-work] #ww-guide[open] > #ww-tools {
+  visibility:visible;
+  pointer-events:auto;
+}
 body[data-ww-work] #ww-tools:has(> :only-child[hidden]),
 body[data-ww-mode=recording] #ww-tools {display:none}
 /* Leave recovery actions in settings available without a rendered frame. */

@@ -42,7 +42,7 @@ export function keyboard(on: Actions & { pause: () => void }) {
     else if (['KeyW', 'KeyA', 'KeyS', 'KeyD'].includes(code)) arrows = false;
     down.add(code);
     if (e.repeat) return;
-    if (code === 'KeyP' || code === 'Escape') on.pause();
+    if (code === 'KeyP' || (code === 'Escape' && !document.getElementById('ww-guide'))) on.pause();
     else if (code === 'Space' && !button(e)) {
       space = { start: e.timeStamp, press: {} };
       on.jump(space.press);

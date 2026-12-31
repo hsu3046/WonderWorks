@@ -56,23 +56,33 @@ export interface PauseHandlers {
 export function pauseWindow({ resume, restart, leave, sound }: PauseHandlers) {
   let sensitivity = remembered(),
     opened = 0;
-  const dialog = add(document.body, 'dialog');
-  dialog.id = 'pause';
-  dialog.setAttribute('aria-labelledby', 'pause-title');
-  add(dialog, 'h2', 'Paused').id = 'pause-title';
-  const status = add(dialog, 'p', '', 'status');
+  // The gallery owns the modal and its close paths. Standalone keeps its own window.
+  const frame = document.querySelector<HTMLDialogElement>('#ww-guide');
+  const dialog = frame ?? add(document.body, 'dialog');
+  const body = frame ? add(frame, 'section') : dialog;
+  if (frame) {
+    body.id = 'ward-menu';
+    frame.querySelector('#ww-description')?.remove();
+    frame.removeAttribute('aria-describedby');
+  } else {
+    dialog.id = 'pause';
+    dialog.setAttribute('aria-labelledby', 'pause-title');
+    add(dialog, 'h2', 'Paused').id = 'pause-title';
+  }
+  const status = add(body, 'p', '', 'status');
   function choice(host: Element, label: string, act: () => void) {
     const button = add(host, 'button', label);
     button.type = 'button';
     button.addEventListener('click', act);
     return button;
   }
-  const choices = add(dialog, 'div', '', 'choices'),
-    first = choice(choices, 'Resume', resume);
-  choice(choices, 'Restart', restart);
+  const choices = add(body, 'div', '', 'choices'),
+    first = choice(choices, 'Resume', resume),
+    again = choice(choices, 'Restart', restart);
+  status.hidden = first.hidden = again.hidden = true;
   choice(choices, 'Exit to collection', leave);
 
-  const settings = add(dialog, 'div', '', 'settings');
+  const settings = add(body, 'div', '', 'settings');
   if (!matchMedia('(pointer: coarse)').matches) {
     const label = add(settings, 'label', 'Mouse speed'),
       range = add(label, 'input'),
@@ -95,49 +105,67 @@ export function pauseWindow({ resume, restart, leave, sound }: PauseHandlers) {
     });
     show();
   }
-  const switches = add(settings, 'div', '', 'switches');
-  /** A button that says and shows whether something is on. */
-  function toggle(label: string, on: () => boolean, act: () => unknown) {
-    const button = choice(switches, label, async () => {
-      await act();
-      sync();
-    });
-    const sync = () => {
-      button.ariaPressed = String(on());
-      button.textContent = `${label} ${on() ? 'on' : 'off'}`;
-    };
-    return sync;
+  const syncs: Array<() => void> = [];
+  if (!frame) {
+    const switches = add(settings, 'div', '', 'switches');
+    /** A button that says and shows whether something is on. */
+    function toggle(label: string, on: () => boolean, act: () => unknown) {
+      const button = choice(switches, label, async () => {
+        await act();
+        sync();
+      });
+      const sync = () => {
+        button.ariaPressed = String(on());
+        button.textContent = `${label} ${on() ? 'on' : 'off'}`;
+      };
+      return sync;
+    }
+    syncs.push(toggle('Sound', () => sound.on, sound.toggle));
+    if (document.fullscreenEnabled) {
+      const sync = toggle('Fullscreen', () => !!document.fullscreenElement, () =>
+        (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {}));
+      document.addEventListener('fullscreenchange', sync);
+      syncs.push(sync);
+    }
   }
-  const syncs = [toggle('Sound', () => sound.on, sound.toggle)];
-  if (document.fullscreenEnabled) {
-    const sync = toggle('Fullscreen', () => !!document.fullscreenElement, () =>
-      (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {}));
-    document.addEventListener('fullscreenchange', sync);
-    syncs.push(sync);
-  }
-  legend(dialog);
+  legend(body);
 
   // Escape goes on with the game where the browser allows it. Never close without the pointer.
-  dialog.addEventListener('cancel', (e) => e.preventDefault());
-  dialog.addEventListener('keydown', (e) => {
-    if (e.key !== 'Escape') return;
-    e.preventDefault();
-    e.stopPropagation();
-    // The press that opened the window may still be on its way.
-    if (!e.repeat && performance.now() - opened > 250) resume();
-  });
+  if (frame) {
+    frame.addEventListener('ww-menu-dismiss', (event) => {
+      if (first.hidden) return;
+      event.preventDefault();
+      // Ignore the native cancel that can follow the same Escape that freed the pointer.
+      if (event instanceof CustomEvent && event.detail === 'cancel' && performance.now() - opened < 250) return;
+      resume();
+    });
+  } else {
+    dialog.addEventListener('cancel', (e) => e.preventDefault());
+    dialog.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape') return;
+      e.preventDefault();
+      e.stopPropagation();
+      // The press that opened the window may still be on its way.
+      if (!e.repeat && performance.now() - opened > 250) resume();
+    });
+  }
   return {
     open(text: string) {
-      if (dialog.open) return;
+      if (!frame && dialog.open) return;
+      status.hidden = first.hidden = again.hidden = !text;
+      frame?.toggleAttribute('data-ww-keep-tools', !!text);
       opened = performance.now();
       status.textContent = text;
       for (const sync of syncs) sync();
-      dialog.showModal();
-      first.focus({ preventScroll: true });
+      if (!frame) dialog.showModal();
+      if (text) first.focus({ preventScroll: true });
     },
     close: () => dialog.close(),
     /** While the browser makes up its mind about the pointer. */
     wait: (on: boolean) => dialog.toggleAttribute('data-waiting', on),
+    get waiting() {
+      return dialog.hasAttribute('data-waiting');
+    },
     get shown() {
       return dialog.open;
     },

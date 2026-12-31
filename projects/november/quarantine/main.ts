@@ -591,9 +591,16 @@ run(async () => {
   if (document.body.dataset.wwWork) document.body.append(document.querySelector('#readout')!);
   const manual = legend(document.body);
   manual.hidden = true;
+  const settings = document.querySelector<HTMLDialogElement>('#ww-guide');
+  settings?.addEventListener('ww-menu-open', openMenu);
   /** The game and its sounds stop, and the pointer is free. */
   function pause() {
     if (!running || document.querySelector('dialog[open]')) return;
+    if (settings) document.getElementById('ww-open')!.click();
+    else openMenu();
+  }
+  function openMenu() {
+    if (!running) return menu.open('');
     keys.release();
     aiming = queued = eager = false;
     stickId = -1;
@@ -605,6 +612,7 @@ run(async () => {
   }
   /** Close the window once the mouse is back in the game. */
   async function resume(then?: () => void) {
+    if (!menu.shown || menu.waiting) return;
     menu.wait(true);
     const ready = await mouse.take();
     menu.wait(false);
@@ -654,8 +662,9 @@ run(async () => {
   halt.dataset.wwIcon = 'pause';
   halt.ariaLabel = halt.title = 'Pause';
   halt.hidden = true;
+  if (settings) halt.remove();
   window.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && !e.repeat) pause();
+    if (!settings && e.key === 'Escape' && !e.repeat) pause();
     if (e.repeat || e.metaKey || e.ctrlKey || e.altKey || document.querySelector('dialog[open]')) return;
     if (e.code === 'KeyR') reload();
     else if (e.code === 'Digit1') swap('pistol');

@@ -78,6 +78,7 @@ export class OceanControls {
     canvas.addEventListener('lostpointercapture',e=>{if(this.pointers.delete(e.pointerId))this.panning=false;},options);
     canvas.addEventListener('pointerleave',()=>{if(!this.pointers.size)this.lastPointerTime=-10000;},options);
     window.addEventListener('blur',()=>this.cancel(),options);
+    document.addEventListener('study-visibility',()=>this.cancel(),options);
     this.update(0);
   }
   private setPointer(e:PointerEvent){

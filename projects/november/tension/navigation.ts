@@ -26,6 +26,7 @@ export function navigation(canvas: HTMLCanvasElement, camera: PerspectiveCamera,
     canvas.classList.remove('is-panning');
   }
   window.addEventListener('blur', release);
+  document.addEventListener('study-visibility', release);
   document.addEventListener('visibilitychange', release);
   canvas.addEventListener('contextmenu', e => e.preventDefault());
   canvas.addEventListener('pointerdown', e => {

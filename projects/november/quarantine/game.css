@@ -492,6 +492,64 @@ body > .keys {
   grid-template-columns: 1fr 1fr;
   justify-items: start;
 }
+/* Gallery settings share the same heading, close button and spacing as other works. */
+#ww-guide #ward-menu .choices {
+  display: grid;
+  gap: 8px;
+}
+#ww-guide #ward-menu .choices button {
+  min-height: 44px;
+  font-size: 14px;
+}
+#ww-guide #ward-menu .choices button:first-child {
+  background: #ffe7d4;
+  color: #211916;
+}
+#ww-guide #ward-menu .choices button:first-child:hover {
+  background: #fff5e9;
+}
+#ww-guide[data-waiting] #ward-menu .choices {
+  opacity: .6;
+  pointer-events: none;
+}
+#ww-guide #ward-menu label,
+#ww-guide #ward-menu .keys {
+  display: grid;
+  align-items: center;
+  grid-template-columns: auto minmax(0, 1fr) 4em;
+  gap: 12px;
+  font-size: 13px;
+  border-top: 1px solid #ffffff30;
+  margin-top: 20px;
+  padding-top: 18px;
+}
+#ward-menu input {
+  width: 100%;
+  min-width: 0;
+}
+#ward-menu output {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+#ww-guide #ward-menu .keys {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+#ww-guide #ward-menu .keys div {
+  display: flex;
+  gap: 6px;
+  border: 0;
+  padding: 0;
+}
+#ww-guide #ward-menu dt {
+  white-space: nowrap;
+  color: inherit;
+  padding: 2px 6px;
+}
+@media (max-width: 379px) {
+  #ww-guide #ward-menu .keys {
+    grid-template-columns: 1fr;
+  }
+}
 /* Fingers have no Escape key. */
 #halt {
   display: none;

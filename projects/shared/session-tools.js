@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 // A work keeps its own clock and event handlers. The gallery only forwards
 // gestures and mirrors the accessible state of a button that actually exists.
+import {standardMenu,placeTool} from './work-menu.js';
 import {photograph} from './photo.js';
 const work = document.body.dataset.wwWork;
 const tools = document.getElementById('ww-tools');
@@ -39,7 +40,8 @@ function action(name, click) {
     if(event.detail)button.blur();
   });
   const frame=tools.querySelector('#ww-fullscreen[data-ww-icon^=frame-]');
-  if (name==='play') tools.prepend(button);
+  if (standardMenu && name==='camera') placeTool(button);
+  else if (name==='play') tools.prepend(button);
   else if (name==='camera' && frame) frame.before(button);
   else opener.before(button);
   return button;

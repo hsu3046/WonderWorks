@@ -20,7 +20,7 @@ const strips = {
   'soft-serve':'#tip,#tray,#bar,#card',
   'bukchon-alley':'#bar',
   harbor:'#harbor-cameras',
-  quarantine:'.keys,dialog#pause',
+  quarantine:'.keys,dialog#pause,#ward-menu',
   skyglider:'.touch-steer,#restore-ui',
   skyline:'#brand,#loader b,#sky-controls,#dock,#scene-picker,#zoom,#actions,#restore,#shelf,#guide,#recording,#featured',
   chromatography:'.top,.board-top,.tools,#desk,#speed,#flip,#zoom-controls,#back-flag,#zoom,#minus,#plus,#pan,#page-status,#dialog,#test-viewer,#retry,#focus,#film',
