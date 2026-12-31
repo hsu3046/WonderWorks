@@ -206,8 +206,8 @@ run(async () => {
     const group = new T.Group();
     group.scale.setScalar(i === 1 ? .90 : 1);
     scene.add(group);
-    const chitin = spiderBody(group, i === 1);
-    return { ...walker(group), poseLegs: createLegs(group,chitin,i===1) };
+    const body = spiderBody(group, i === 1);
+    return { ...walker(group), poseLegs: createLegs(group,body,i===1) };
   });
   // Each preset has a different web topology. Dissolve the last composite over
   // the live scene, so even a second click mid-transition starts at the visible frame.

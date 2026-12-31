@@ -45,7 +45,7 @@ function cuticle(abdomen: boolean, amber: boolean) {
 
 export function spiderBody(group:T.Group, amber:boolean) {
   const rand=random(amber?84:45);
-  const bristles:number[]=[];
+  const coat = spiderCoat(amber);
   const shell=material(amber?'#572e17':'#322822',.61);
   for(const abdomen of [true,false]){
     const geo=new T.SphereGeometry(1,80,56);
@@ -61,18 +61,8 @@ export function spiderBody(group:T.Group, amber:boolean) {
     }
     geo.computeVertexNormals();
     mesh(group,geo,cuticle(abdomen,amber),centre.x,centre.y,centre.z);
-    const normal=geo.getAttribute('normal');
-    for(let i=0;i<pos.count;i++){
-      if(rand()>.27)continue;
-      const root=new T.Vector3().fromBufferAttribute(pos,i).add(centre);
-      const tip=new T.Vector3().fromBufferAttribute(normal,i).multiplyScalar(.00045+rand()*.0011).add(root);
-      tip.y-=.0007+rand()*.0013;
-      bristles.push(...root.toArray(),...tip.toArray());
-    }
+    coat.body(geo, centre, abdomen);
   }
-  const hairs=new T.BufferGeometry();
-  hairs.setAttribute('position',new T.Float32BufferAttribute(bristles,3));
-  group.add(new T.LineSegments(hairs,new T.LineBasicMaterial({color:amber?0xd5a66b:0xcfc6af,transparent:true,opacity:.28,depthWrite:false})));
   const eyes=material('#100d0a',.13);
   for(const side of [-1,1]){
     for(const [x,y,z] of [[.0034,.035,.030],[.004,.031,.033],[.011,.031,.028],[.012,.028,.029]] as const)
@@ -93,5 +83,75 @@ export function spiderBody(group:T.Group, amber:boolean) {
       ctx.fillRect(x,y,1,1);
     }
   });
-  return new T.MeshStandardMaterial({map:bands,bumpMap:bands,bumpScale:.00035,roughness:.64});
+  const chitin = new T.MeshStandardMaterial({map:bands,bumpMap:bands,bumpScale:.00035,roughness:.64});
+  return { chitin, coat };
+}
+
+// Keep all the fine hairs in one draw per spider. Each leg segment supplies
+// its own local matrix, already updated by the walking pose.
+function spiderCoat(amber: boolean) {
+  const rand = random(amber ? 297 : 861);
+  const points: number[] = [], colors: number[] = [], links: number[] = [];
+  const poses = [new T.Matrix4()];
+  const dark = new T.Color(amber ? 0x6e381e : 0x514033);
+  const light = new T.Color(amber ? 0xe4af77 : 0xd9c7a8);
+  const root = new T.Vector3(), tip = new T.Vector3(), color = new T.Color();
+  function strand(link: number) {
+    points.push(root.x, root.y, root.z, tip.x, tip.y, tip.z);
+    links.push(link, link);
+    color.copy(dark).lerp(light, .12 + .88 * rand() ** 2);
+    colors.push(color.r, color.g, color.b, link ? .55 : .46, color.r, color.g, color.b, .11);
+  }
+  function body(geo: T.SphereGeometry, centre: T.Vector3, abdomen: boolean) {
+    // Sample the actual shell by area so the hairs never line up in rows.
+    const positions = geo.getAttribute('position'), index = geo.getIndex()!;
+    const face = new T.Triangle();
+    for (let i = 0; i < index.count; i += 3) {
+      face.setFromAttributeAndIndices(positions, index.getX(i), index.getX(i+1), index.getX(i+2));
+      if (rand() >= face.getArea() * (abdomen ? 195000 : 260000)) continue;
+      const u = Math.sqrt(rand()), v = rand();
+      root.copy(face.a).multiplyScalar(1-u).addScaledVector(face.b, u*(1-v)).addScaledVector(face.c, u*v);
+      if (!abdomen && root.y > .011 && root.z > 0) continue;
+      face.getNormal(tip);
+      const length = (.0007 + .00145 * rand()) * (abdomen ? 1 : .8);
+      root.add(centre);
+      tip.multiplyScalar(length).add(root);
+      tip.x += (rand() - .5) * .0012;
+      tip.y -= .0009 + rand() * .00165;
+      strand(0);
+    }
+  }
+  function leg(mesh: T.Mesh, base: number, end: number, height: number) {
+    const link = poses.push(mesh.matrix) - 1;
+    // Moving links use a unit cylinder scaled by poseLink; the hip is built to length.
+    const count = Math.round(48000 * base * Math.min(1, height / .065));
+    for (let i = 0; i < count; i++) {
+      const t = (i + rand()) / count, angle = rand() * Math.PI * 2;
+      const r = T.MathUtils.lerp(base, end, t);
+      const x = Math.cos(angle), z = Math.sin(angle);
+      // The octagonal leg tapers along local Y. Sink roots just under the facets.
+      root.set(x * r * .92, (t - .5) * height, z * r * .92);
+      const reach = r * (1.25 + rand() * .40 + (rand() < .07 ? .32 : 0));
+      tip.set(x * reach, root.y + (.012 + .036 * rand()) * height, z * reach);
+      strand(link);
+    }
+  }
+  function mount(group: T.Group) {
+    const hairs = new T.BufferGeometry();
+    hairs.setAttribute('position', new T.Float32BufferAttribute(points, 3));
+    hairs.setAttribute('color', new T.Float32BufferAttribute(colors, 4));
+    hairs.setAttribute('link', new T.Float32BufferAttribute(links, 1));
+    const mat = new T.LineBasicMaterial({vertexColors:true, transparent:true, depthWrite:false});
+    mat.onBeforeCompile = shader => {
+      shader.uniforms.poses = { value: poses };
+      shader.vertexShader = `attribute float link;
+        uniform mat4 poses[${poses.length}];
+      ` + shader.vertexShader.replace('#include <begin_vertex>',
+        'vec3 transformed = (poses[int(link)] * vec4(position, 1.)).xyz;')
+        .replace('#include <project_vertex>', `#include <project_vertex>
+          vColor.a *= 1. - smoothstep(.42, 2.4, -mvPosition.z);`);
+    };
+    group.add(new T.LineSegments(hairs, mat));
+  }
+  return { body, leg, mount };
 }
