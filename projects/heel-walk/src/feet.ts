@@ -5,6 +5,7 @@ import {BoxGeometry, BufferAttribute, BufferGeometry, Color, DoubleSide, Dynamic
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {read, readExtra, type Walk} from './gait.ts';
 import {makeFoot, makePump, under, type Part} from './pump.ts';
+import {paint, type Look} from './looks.ts';
 import {last, shoe, SIZE} from './shoe.ts';
 import {smooth} from './signal.ts';
 
@@ -65,6 +66,8 @@ export class Feet extends Group {
   });
   private readonly q = new Quaternion();
   private readonly p = new Vector3();
+  private readonly upper: MeshPhysicalMaterial[];
+  private readonly thread: MeshStandardMaterial;
 
   constructor() {
     super();
@@ -78,7 +81,7 @@ export class Feet extends Group {
       lining: new MeshStandardMaterial({color: 0xb98f74, roughness: .7}), sole: new MeshPhysicalMaterial({color: 0x17100f, roughness: .42, clearcoat: .35, clearcoatRoughness: .3}),
       metal: new MeshStandardMaterial({color: 0xf2c56e, metalness: .92, roughness: .27, envMapIntensity: 3.2}), rubber: new MeshStandardMaterial({color: 0x0d0b0b, roughness: .8}), thread: new MeshStandardMaterial({color: 0x5e0a0d, roughness: .75}),
     };
-    const band = (made.leather as MeshPhysicalMaterial).clone(); band.side = DoubleSide;
+    const band = (made.leather as MeshPhysicalMaterial).clone(); band.side = DoubleSide; this.upper = [made.leather as MeshPhysicalMaterial, band]; this.thread = made.thread as MeshStandardMaterial;
     const add = (to: Group, geometry: BufferGeometry, material: Material, shadow = true): Mesh => { const m = new Mesh(geometry, material); m.castShadow = shadow; m.receiveShadow = true; m.frustumCulled = false; to.add(m); return m; };
     for (const side of this.sides) {
       const {foot, parts, skin, ankle, strap, loop, keeper, bends} = side;
@@ -93,6 +96,7 @@ export class Feet extends Group {
       side.buckle = add(this, makeBuckle(), made.metal); this.add(foot);
     }
   }
+  paint({shoe: finish, thread}: Look): void { for (const m of this.upper) paint(m, finish); this.thread.color.set(thread); }
   show(walk: Walk, t: number): void {
     const {p, q} = this, v = new Vector3(), low = new Vector3(), up = new Vector3(), out = new Vector3(), way = new Vector3(), basis = new Matrix4();
     for (const {tag, right, foot, bends, ankle, strap, loop, keeper, buckle} of this.sides) {

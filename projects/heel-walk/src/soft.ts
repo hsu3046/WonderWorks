@@ -39,8 +39,8 @@ const trunk = [
   shape('spine', [-.04, .95, .012], [.04, .95, .012], .112),
 ];
 const legs = both((s, o) => [
-  shape(`thigh${s}`, [o * (.089 - CLOSER), .8, .002], [o * (.095 - CLOSER), longer(.405), 0], taken(.104, .74), taken(.08, .405)),
-  shape(`shin${s}`, [o * (.095 - CLOSER), longer(.405), -.002], [o * (.099 - CLOSER), longer(.01), -.038], taken(.08, .405), .068),
+  shape(`thigh${s}`, [o * (.089 - CLOSER), .8, .002], [o * (.095 - CLOSER), longer(.405), 0], taken(.104, .74), taken(.09, .405)),
+  shape(`shin${s}`, [o * (.095 - CLOSER), longer(.405), -.002], [o * (.099 - CLOSER), longer(.01), -.038], taken(.09, .405), .074),
 ]);
 const arms = both((s, o) => [
   shape(`lowerArm${s}`, [o * .4, 1.028, -.03], [o * .512, .951, 0], .05, .047),

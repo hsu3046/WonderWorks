@@ -2,7 +2,7 @@
 // The person who walks: the modelled body on the solved joints, and around it everything that follows late.
 import {
   Bone, BufferAttribute, BufferGeometry, CanvasTexture, DoubleSide, DynamicDrawUsage, Group, LatheGeometry, Matrix4, Mesh,
-  MeshStandardMaterial, Quaternion, RepeatWrapping, Skeleton, SkinnedMesh, SphereGeometry, SRGBColorSpace, TorusGeometry, Vector2, Vector3, type Material,
+  MeshStandardMaterial, Quaternion, RepeatWrapping, Skeleton, SkinnedMesh, SphereGeometry, SRGBColorSpace, LinearFilter, TextureLoader, TorusGeometry, Vector2, Vector3, type Material, type Texture,
 } from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
@@ -11,12 +11,14 @@ import {smaller, tailor} from './figure.ts';
 import {BOUND, FULL, Hair} from './hair.ts';
 import {Hands} from './hands.ts';
 import {type Walk} from './gait.ts';
-import {columns, pins} from './rest.ts';
+import {dressBand, dressBody, dressSkirt, looks, paint, wear, type Cut, type Look} from './looks.ts';
+import {columns, pins, rest} from './rest.ts';
 import {boneIndex, Rig} from './rig.ts';
 import {clamp, mix, smooth} from './signal.ts';
 import {coat, COUNT, hair, lobes as EARS, readSoft, START, strap, type Soft} from './soft.ts';
 
-const NAVY = '#323a58';
+/** The colours in which the pictures below are drawn. Other outfits replace them and keep the light and dark. */
+const NAVY = '#323a58', LINING = '#1a2038', FACING = '#2a3150', BELT = '#2f3754';
 type Triple = [number, number, number];
 
 /** A mesh whose points are written anew for every picture. */
@@ -54,16 +56,16 @@ function clothPicture(front: 0 | 1): CanvasTexture {
 /** The inside of one half of the skirt: a strip of the coat's own cloth along the front edge and the hem, and between them a darker lining that shines a little. */
 function insidePicture(front: 0 | 1): CanvasTexture {
   const w = 1024, h = 1024, canvas = document.createElement('canvas'); canvas.width = w; canvas.height = h;
-  const c = canvas.getContext('2d')!, edge = front ? w : 0, inward = front ? -1 : 1, FACING = 190, HEM = 70; let seed = 11; const random = (): number => (seed = seed * 16807 % 2147483647) / 2147483647;
-  c.fillStyle = '#1a2038'; c.fillRect(0, 0, w, h);
+  const c = canvas.getContext('2d')!, edge = front ? w : 0, inward = front ? -1 : 1, WIDE = 190, HEM = 70; let seed = 11; const random = (): number => (seed = seed * 16807 % 2147483647) / 2147483647;
+  c.fillStyle = LINING; c.fillRect(0, 0, w, h);
   // Lining falls in soft folds and has a fine twill.
   for (let i = 0; i < 46; i++) { const x = random() * w, wide = 14 + random() * 46, g = c.createLinearGradient(x - wide, 0, x + wide, 0), tone = random() > .5 ? '#46507a' : '#080a14'; g.addColorStop(0, `${tone}00`); g.addColorStop(.5, `${tone}4a`); g.addColorStop(1, `${tone}00`); c.fillStyle = g; c.fillRect(x - wide, 0, wide * 2, h); }
   c.strokeStyle = '#ffffff09'; c.lineWidth = 1; for (let i = -h; i < w; i += 5) { c.beginPath(); c.moveTo(i, h); c.lineTo(i + h, 0); c.stroke(); }
-  c.fillStyle = '#2a3150'; c.fillRect(Math.min(edge, edge + inward * FACING), 0, FACING, h); c.fillRect(0, h - HEM, w, HEM);
-  for (let i = 0; i < 9000; i++) { const x = random() * w, y = random() * h; if ((x - edge) * inward > FACING && y < h - HEM) continue; c.fillStyle = random() > .5 ? '#ffffff08' : '#00000012'; if (i % 2) c.fillRect(x, y, 1.5, 5 + random() * 9); else c.fillRect(x, y, 4 + random() * 7, 1.5); }
+  c.fillStyle = FACING; c.fillRect(Math.min(edge, edge + inward * WIDE), 0, WIDE, h); c.fillRect(0, h - HEM, w, HEM);
+  for (let i = 0; i < 9000; i++) { const x = random() * w, y = random() * h; if ((x - edge) * inward > WIDE && y < h - HEM) continue; c.fillStyle = random() > .5 ? '#ffffff08' : '#00000012'; if (i % 2) c.fillRect(x, y, 1.5, 5 + random() * 9); else c.fillRect(x, y, 4 + random() * 7, 1.5); }
   // The seam between them, and the stitches that come through from the outside.
   const line = (dash: number[], colour: string, size: number, ...p: [number, number][]): void => { c.setLineDash(dash); c.strokeStyle = colour; c.lineWidth = size; c.beginPath(); p.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.stroke(); };
-  const seam = edge + inward * FACING, low = h - HEM; for (const [d, colour, size] of [[0, '#0b0e1a', 5], [3, '#59648c66', 2]] as const) line([], colour, size, [seam + inward * d, 0], [seam + inward * d, low - d], [front ? 0 : w, low - d]);
+  const seam = edge + inward * WIDE, low = h - HEM; for (const [d, colour, size] of [[0, '#0b0e1a', 5], [3, '#59648c66', 2]] as const) line([], colour, size, [seam + inward * d, 0], [seam + inward * d, low - d], [front ? 0 : w, low - d]);
   line([9, 5], '#151a2d', 2.4, [edge + inward * 64, 0], [edge + inward * 64, h]);
   // Little light gets in under the belt and round to the back.
   const deep = c.createLinearGradient(0, 0, 0, h); deep.addColorStop(0, '#000000a0'); deep.addColorStop(.35, '#00000030'); deep.addColorStop(1, '#00000000'); c.fillStyle = deep; c.fillRect(0, 0, w, h);
@@ -72,7 +74,7 @@ function insidePicture(front: 0 | 1): CanvasTexture {
 }
 /** The belt: the same cloth, folded in and sewn near both edges. One picture is as long as it is high three times. */
 function beltPicture(): CanvasTexture {
-  const w = 384, h = 128, canvas = document.createElement('canvas'); canvas.width = w; canvas.height = h; const c = canvas.getContext('2d')!; c.fillStyle = '#2f3754'; c.fillRect(0, 0, w, h);
+  const w = 384, h = 128, canvas = document.createElement('canvas'); canvas.width = w; canvas.height = h; const c = canvas.getContext('2d')!; c.fillStyle = BELT; c.fillRect(0, 0, w, h);
   let seed = 5; const random = (): number => (seed = seed * 16807 % 2147483647) / 2147483647;
   for (let i = 0; i < 1500; i++) { c.fillStyle = random() > .5 ? '#ffffff09' : '#00000014'; const x = random() * w, y = random() * h; if (i % 2) c.fillRect(x, y, 1.5, 3 + random() * 6); else c.fillRect(x, y, 3 + random() * 6, 1.5); }
   for (const y of [18, h - 18]) for (const [d, colour, size] of [[0, '#181d31', 2.6], [2.4, '#8d97b840', 1.4]] as const) { c.setLineDash([7, 5]); c.strokeStyle = colour; c.lineWidth = size; c.beginPath(); c.moveTo(0, y + d); c.lineTo(w, y + d); c.stroke(); }
@@ -193,9 +195,10 @@ export class Walker extends Group {
   private readonly drops: Group[];
   private readonly buttons: Mesh[];
   private readonly x = new Float32Array(COUNT * 3);
+  private readonly small: {band: ReturnType<typeof dressBand>; knot: MeshStandardMaterial; horn: MeshStandardMaterial; gold: MeshStandardMaterial};
   private readonly held = pins.map(pin => pin.w.map(([name, w]) => [boneIndex.get(name)!, w] as const));
 
-  private constructor(body: SkinnedMesh, private readonly hands: Hands) {
+  private constructor(body: SkinnedMesh, private readonly hands: Hands, private readonly parts: Texture) {
     super();
     // The file's own skeleton is only read: every bone here stands by itself and is placed in the room.
     body.updateMatrixWorld(true); body.skeleton.bones.forEach(b => b.updateMatrixWorld(true));
@@ -205,19 +208,25 @@ export class Walker extends Group {
     const packed = body.geometry.getAttribute('position'), away = toRest.clone().invert(), drawn = new Float32Array(packed.count * 3), one = new Vector3();
     const joints = body.geometry.getAttribute('skinIndex'), weights = body.geometry.getAttribute('skinWeight'), top = this.bones.findIndex(b => b.name === 'head');
     const onHead = (i: number): number => { let share = 0; for (let k = 0; k < 4; k++) if (joints.getComponent(i, k) === top) share += weights.getComponent(i, k); return share; };
-    for (let i = 0; i < packed.count; i++) smaller(tailor(one.fromBufferAttribute(packed, i).applyMatrix4(toRest)), onHead(i)).applyMatrix4(away).toArray(drawn, i * 3);
-    body.geometry.setAttribute('position', new BufferAttribute(drawn, 3));
+    const lay = new Float32Array(packed.count * 3), sleeve = new Float32Array(packed.count), arms = this.bones.map(b => /^(upper|lower)Arm/.test(b.name));
+    for (let i = 0; i < packed.count; i++) {
+      smaller(tailor(one.fromBufferAttribute(packed, i).applyMatrix4(toRest)), onHead(i)).toArray(lay, i * 3); one.applyMatrix4(away).toArray(drawn, i * 3);
+      for (let k = 0; k < 4; k++) if (arms[joints.getComponent(i, k)]) sleeve[i]! += weights.getComponent(i, k);
+    }
+    for (const [name, array, size] of [['position', drawn, 3], ['lay', lay, 3], ['sleeve', sleeve, 1]] as const) body.geometry.setAttribute(name, new BufferAttribute(array, size));
     const skin = new SkinnedMesh(body.geometry, body.material); skin.frustumCulled = false; skin.castShadow = skin.receiveShadow = true;
     this.add(...this.bones, skin); skin.bind(new Skeleton(this.bones, inverses), new Matrix4());
     const flesh = skin.material as MeshStandardMaterial; flesh.side = DoubleSide; flesh.metalness = 0;
+    const cut = Walker.cut();
     // Inside the trouser legs it is dark. One looks up into them when a foot is raised.
-    flesh.onBeforeCompile = shader => { shader.fragmentShader = shader.fragmentShader.replace('#include <aomap_fragment>', '#include <aomap_fragment>\nif (!gl_FrontFacing) { reflectedLight.directDiffuse *= .12; reflectedLight.directSpecular *= 0.; reflectedLight.indirectDiffuse *= .3; reflectedLight.indirectSpecular *= .1; }'); };
+    dressBody(flesh, cut, source => source.replace('#include <aomap_fragment>', '#include <aomap_fragment>\nif (!gl_FrontFacing) { reflectedLight.directDiffuse *= .12; reflectedLight.directSpecular *= 0.; reflectedLight.indirectDiffuse *= .3; reflectedLight.indirectSpecular *= .1; }'));
 
-    const cloth = (front: 0 | 1): Material => new MeshStandardMaterial({map: clothPicture(front), roughness: .88});
-    const lining = (front: 0 | 1): Material => new MeshStandardMaterial({map: insidePicture(front), roughness: .62}), plain = new MeshStandardMaterial({color: 0x2c3450, roughness: .84}), belt = new MeshStandardMaterial({map: beltPicture(), roughness: .86});
-    this.panels = [new Panel(0, cloth(0), lining(0)), new Panel(1, cloth(1), lining(1))];
+    const half = (front: 0 | 1, inside: boolean): Material => { const m = new MeshStandardMaterial({map: inside ? insidePicture(front) : clothPicture(front), roughness: inside ? .62 : .88}); dressSkirt(m, front, inside, cut, {cloth: NAVY, lining: LINING, facing: FACING}); return m; };
+    const plain = new MeshStandardMaterial({color: 0x2c3450, roughness: .84}), belt = new MeshStandardMaterial({map: beltPicture(), roughness: .86});
+    this.panels = [new Panel(0, half(0, false), half(0, true)), new Panel(1, half(1, false), half(1, true))];
     this.belt = new Band(columns + 2 * FOLD, .043, .0036, .2, belt); this.end = new Band(strap.nodes * 2 - 1, .04, .0035, .2, belt);
     const metal = new MeshStandardMaterial({color: 0x8d8478, metalness: 1, roughness: .3}), horn = new MeshStandardMaterial({color: 0x2b211d, roughness: .38}), gold = new MeshStandardMaterial({color: 0xd9a441, metalness: 1, roughness: .22});
+    this.small = {band: dressBand(belt, BELT), knot: plain, horn, gold};
     const solid = (geometry: BufferGeometry, material: Material): Mesh => { const m = new Mesh(geometry, material); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; return m; };
     this.buckle = solid(new TorusGeometry(.028, .0036, 6, 4).rotateZ(Math.PI / 4).scale(1.22, .82, 1), metal); this.knot = solid(new SphereGeometry(.022, 20, 14), plain);
     this.knot.scale.set(1.05, 1.15, .62);
@@ -232,11 +241,23 @@ export class Walker extends Group {
     this.add(this.feet, this.hands, ...this.panels.map(p => p.mesh), this.belt.mesh, this.end.mesh, this.buckle, this.knot, this.tail.mesh, this.hair, ...this.drops, ...this.buttons);
   }
 
-  static async load(url: string, hand: string): Promise<Walker> {
-    const [{scene}, hands] = await Promise.all([new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(url), Hands.load(hand)]);
+  static async load(url: string, hand: string, which: string): Promise<Walker> {
+    const [{scene}, hands, parts] = await Promise.all([new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(url), Hands.load(hand), new TextureLoader().loadAsync(which)]); parts.flipY = parts.generateMipmaps = false; parts.minFilter = LinearFilter;
     let body: SkinnedMesh | undefined; scene.traverse(o => { if (o instanceof SkinnedMesh) body = o; });
     if (!body) throw new Error('The model has no skinned body');
-    return new Walker(body, hands);
+    const walker = new Walker(body, hands, parts); walker.dress(looks[0]!); return walker;
+  }
+
+  /** Where the cloth of the coat lies, measured on the body as it was modelled. */
+  private static cut(): Cut {
+    const ring = pins.slice(0, columns), middle = ring.reduce((sum, pin) => sum.add(pin.p), new Vector3()).divideScalar(columns), first = Math.atan2(ring[0]!.p.x - middle.x, ring[0]!.p.z - middle.z);
+    let half = 0; for (let c = 1; c < coat.half; c++) half += ring[c]!.p.distanceTo(ring[c - 1]!.p);
+    const round = half / (Math.PI - first), shoulder = rest('upperArmL'), arm = rest('handL').sub(shoulder).normalize();
+    return {middle, round, shoulder, arm, waist: middle.y, half, first: first * round, long: coat.down * coat.drop, flare: .5};
+  }
+  dress(look: Look): void {
+    const {band, knot, horn, gold} = this.small, {belt} = look; wear(look, this.parts);
+    band.colour.set(belt.colour); band.shine.set(belt.rough, belt.metal ?? 0); paint(knot, belt); horn.color.set(look.buttons); gold.color.set(look.metal); this.feet.paint(look); this.hands.paint(look.nails);
   }
 
   show(walk: Walk, soft: Soft, t: number): void {

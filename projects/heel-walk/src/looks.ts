@@ -1,0 +1,148 @@
+// SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
+// Six outfits in one cut. The coat, the roll-neck, the trousers and the shoes keep their shape; their colour, their cloth and
+// how they shine change. All of it happens in the shaders, so that she can change in the dark between two pictures.
+import {Color, Vector2, Vector3, type IUniform, type MeshStandardMaterial, type Texture} from 'three';
+
+/** How light comes back from a surface. `metal` tints the shine with the colour below it, as satin and leather do. */
+export interface Finish {colour: number; rough: number; metal?: number; lacquer?: number}
+/** Smooth cloth, a glen check with a thin line over it, grained leather, or looped wool. */
+export type Weave = 'plain' | 'check' | 'leather' | 'looped';
+export interface Look {
+  name: string;
+  /** Undefined where everything stays as it was painted on the model. */
+  cloth?: {coat: Finish & {weave: Weave; dark?: number; line?: number}; lining: number; knit: Finish; trousers: Finish};
+  belt: Finish; shoe: Finish; thread: number; nails: number; metal: number; buttons: number;
+}
+
+const GOLD = 0xd9a441, SILVER = 0xc9ced6;
+/** After what was shown for the winter of 2026/27 and the summer of 2027. README.md says what each one follows. */
+export const looks: readonly Look[] = [
+  {name: 'Midnight wool', belt: {colour: 0x2c3450, rough: .84}, shoe: {colour: 0x9c0c12, rough: .34, lacquer: 1}, thread: 0x5e0a0d, nails: 0xa80e14, metal: GOLD, buttons: 0x2b211d},
+  {
+    name: 'Oxblood leather', belt: {colour: 0x4a0c14, rough: .36, metal: .12}, shoe: {colour: 0xa50f22, rough: .4, metal: .3}, thread: 0x5a0812, nails: 0x5a0a14, metal: GOLD, buttons: 0x2a070b,
+    cloth: {coat: {colour: 0x5a0f19, rough: .4, metal: .1, weave: 'leather'}, lining: 0x2f0a10, knit: {colour: 0x74202b, rough: .92}, trousers: {colour: 0x2b0d12, rough: .8}},
+  },
+  {
+    name: 'Glen check', belt: {colour: 0x19181b, rough: .42}, shoe: {colour: 0x0d0c0e, rough: .3, lacquer: 1}, thread: 0x050505, nails: 0x3d0a12, metal: SILVER, buttons: 0x141315,
+    cloth: {coat: {colour: 0xbfbfc0, dark: 0x262529, line: 0x7c1f2c, rough: .9, weave: 'check'}, lining: 0x4a141d, knit: {colour: 0x1b1a1d, rough: .92}, trousers: {colour: 0x1a191c, rough: .82}},
+  },
+  {
+    name: 'Cobalt and white', belt: {colour: 0x10309c, rough: .8}, shoe: {colour: 0x1638bd, rough: .38, metal: .3}, thread: 0x0b1f78, nails: 0xe9e2dc, metal: SILVER, buttons: 0x0c2075,
+    cloth: {coat: {colour: 0x1233a4, rough: .82, weave: 'plain'}, lining: 0x0d2272, knit: {colour: 0xd9d8d5, rough: .92}, trousers: {colour: 0xd9d7d1, rough: .8}},
+  },
+  {
+    name: 'Buttercream satin', belt: {colour: 0xd6be82, rough: .44, metal: .15}, shoe: {colour: 0xd6a544, rough: .3, metal: .92}, thread: 0x8a6420, nails: 0xd8b98a, metal: GOLD, buttons: 0xc9a24e,
+    cloth: {coat: {colour: 0xdbc58a, rough: .5, metal: .12, weave: 'plain'}, lining: 0xc79a45, knit: {colour: 0xe2d8bf, rough: .92}, trousers: {colour: 0xd8caa2, rough: .74}},
+  },
+  {
+    name: 'Royal purple', belt: {colour: 0x432175, rough: .85}, shoe: {colour: 0x0b5a60, rough: .38, metal: .3}, thread: 0x06383c, nails: 0x3a1742, metal: GOLD, buttons: 0x24103f,
+    cloth: {coat: {colour: 0x51298a, rough: .95, weave: 'looped'}, lining: 0x0e5359, knit: {colour: 0x3b1a43, rough: .92}, trousers: {colour: 0x2a1330, rough: .8}},
+  },
+];
+
+const weaves: readonly Weave[] = ['plain', 'check', 'leather', 'looped'], one = <T>(value: T): IUniform<T> => ({value});
+/** One set of switches for every piece of her clothes. */
+const worn = {
+  wearOn: one(0), wearWeave: one(0), wearCoat: one(new Color()), wearDark: one(new Color()), wearLine: one(new Color()), wearLining: one(new Color()), wearKnit: one(new Color()), wearTrousers: one(new Color()),
+  wearCoatShine: one(new Vector2()), wearKnitShine: one(new Vector2()), wearTrouserShine: one(new Vector2()), wearParts: one<Texture | null>(null),
+};
+export function wear(look: Look, parts: Texture): void {
+  const {cloth} = look; worn.wearOn.value = cloth ? 1 : 0; worn.wearParts.value = parts; if (!cloth) return;
+  const {coat, knit, trousers} = cloth, shine = (to: IUniform<Vector2>, {rough, metal = 0}: Finish): void => { to.value.set(rough, metal); };
+  worn.wearWeave.value = weaves.indexOf(coat.weave); worn.wearCoat.value.set(coat.colour); worn.wearDark.value.set(coat.dark ?? coat.colour); worn.wearLine.value.set(coat.line ?? coat.colour);
+  worn.wearLining.value.set(cloth.lining); worn.wearKnit.value.set(knit.colour); worn.wearTrousers.value.set(trousers.colour); shine(worn.wearCoatShine, coat); shine(worn.wearKnitShine, knit); shine(worn.wearTrouserShine, trousers);
+}
+/** Something that is all of one material. Lacquer never goes quite away: a shader without it would be another shader, and she would have to wait for it. */
+export function paint(material: MeshStandardMaterial & {clearcoat?: number}, {colour, rough, metal = 0, lacquer = 0}: Finish): void {
+  material.color.set(colour); material.roughness = rough; material.metalness = metal; if (material.clearcoat !== undefined) material.clearcoat = Math.max(.001, lacquer);
+}
+
+/** How the coat lies on the body as it was modelled: round the waist, down the arms, and in the two halves of the skirt. Metres. */
+export interface Cut {middle: Vector3; round: number; shoulder: Vector3; arm: Vector3; waist: number; half: number; first: number; long: number; flare: number}
+
+const common = /* glsl */`
+uniform float wearOn, wearWeave; uniform vec3 wearCoat, wearDark, wearLine, wearLining, wearKnit, wearTrousers; uniform vec2 wearCoatShine, wearKnitShine, wearTrouserShine; uniform sampler2D wearParts;
+float wearMask = 0., wearRough = 0.; vec2 wearShine = vec2(1., 0.);
+float wearLight(vec3 c) { return dot(c, vec3(.2126, .7152, .0722)); }
+/** How much lighter or darker the painted cloth is here than on the whole. On pale cloth the deep creases of a dark one would look like dirt. */
+float wearTone(vec3 painted, float whole, vec3 cloth, float low, float high) { float pale = smoothstep(.05, .6, wearLight(cloth)); return mix(clamp(pow(wearLight(painted) / whole, .8), low, high), 1., pale * .72); }
+float wearHash(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+float wearNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f *= f * (3. - 2. * f); return mix(mix(wearHash(i), wearHash(i + vec2(1, 0)), f.x), mix(wearHash(i + vec2(0, 1)), wearHash(i + 1.), f.x), f.y); }
+/** A row of stripes, each \`duty\` of a period wide. Too fine to see, they are an even tone. */
+float wearStripe(float x, float period, float duty) { float f = fwidth(x) / period; return mix(clamp((duty * .5 - abs(fract(x / period) - .5)) / max(f, 1e-4) + .5, 0., 1.), duty, smoothstep(.4, 1., f)); }
+/** Looped wool: soft lumps that push each other out of line. */
+float wearLoop(vec2 m) { vec2 r = mat2(.8, .6, -.6, .8) * m; m += .004 * vec2(wearNoise(r * 170.), wearNoise(r * 170. + 31.)); r += .003 * vec2(wearNoise(m * 240. + 11.), wearNoise(m * 240.)); return .5 * (wearNoise(m * 300.) + wearNoise(r * 190.)); }
+/** How the grain of leather or the loops of the wool stand out, in metres. */
+float wearHeight(vec2 m) {
+  vec2 r = mat2(.8, .6, -.6, .8) * m;
+  if (wearWeave < 2.5) return .00009 * (abs(wearNoise(m * 420.) - .5) + abs(wearNoise(r * 260.) - .5)) + .0003 * wearNoise(r * 60.);
+  return .0016 * wearLoop(m);
+}
+vec2 wearSlope = vec2(0.);
+/** The cloth of the coat at a place in metres across and along it. */
+vec3 wearCloth(vec2 m) {
+  float fine = max(fwidth(m.x), fwidth(m.y)), near = 1. - smoothstep(.0008, .003, fine);
+  if (wearWeave > 1.5 && fine < .02) { float here = wearHeight(m); wearSlope = near * vec2(wearHeight(m + dFdx(m)) - here, wearHeight(m + dFdy(m)) - here); }
+  if (wearWeave < .5) return wearCoat;
+  if (wearWeave < 1.5) {
+    // Glen check: broad and fine stripes take turns both ways, and where broad ones cross they make the dark squares.
+    float bx = wearStripe(m.x, .092, .5), by = wearStripe(m.y, .092, .5);
+    float x = mix(wearStripe(m.x, .0077, .5), wearStripe(m.x, .0153, .5), bx), y = mix(wearStripe(m.y, .0077, .5), wearStripe(m.y, .0153, .5), by);
+    float dark = clamp(.5 * (x + y) * mix(.62, 1.3, bx * by) + .1 * (bx + by), 0., 1.), over = max(wearStripe(m.x + .023, .184, .02), wearStripe(m.y + .023, .184, .02));
+    return mix(mix(wearCoat, wearDark, dark), wearLine, over * .8);
+  }
+  if (wearWeave < 2.5) return wearCoat * (.92 + .16 * wearNoise(m * 26.));
+  return wearCoat * mix(1., .5 + wearLoop(m), near) * (.94 + .12 * wearNoise(mat2(.8, .6, -.6, .8) * m * 45.));
+}
+vec3 wearBump(vec3 at, vec3 n, float face) { vec3 x = dFdx(at), y = dFdy(at), r = cross(y, n), s = cross(n, x); float d = dot(x, r) * face; return normalize(abs(d) * n - sign(d) * (wearSlope.x * r + wearSlope.y * s)); }
+`;
+const set = 'diffuseColor.rgb = mix(diffuseColor.rgb, min(wearNew, vec3(.8)), wearMask);';
+interface Piece {declare: string; vertex?: [string, string]; dress: string; own?: Record<string, IUniform>; then?: (source: string) => string}
+function tailor(material: MeshStandardMaterial, key: string, {declare, vertex, dress, own = {}, then = s => s}: Piece): void {
+  material.onBeforeCompile = shader => {
+    Object.assign(shader.uniforms, worn, own);
+    if (vertex) shader.vertexShader = shader.vertexShader.replace('#include <common>', `#include <common>\n${vertex[0]}`).replace('#include <begin_vertex>', `#include <begin_vertex>\n${vertex[1]}`);
+    shader.fragmentShader = then(shader.fragmentShader).replace('#include <common>', `#include <common>\n${declare}\n${common}`)
+      .replace('#include <map_fragment>', `#include <map_fragment>\nif (wearOn > .5) { vec3 wearNew = vec3(0.); ${dress} ${set} }`)
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, wearShine.x, wearMask);')
+      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = mix(metalnessFactor, wearShine.y, wearMask);')
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nif (wearOn > .5 && wearWeave > 1.5) normal = wearBump(-vViewPosition, normal, faceDirection);');
+  };
+  material.customProgramCacheKey = () => `wear-${key}`;
+}
+const whole = (colour: string): string => { const c = new Color(colour); return (c.r * .2126 + c.g * .7152 + c.b * .0722).toFixed(5); }, metres = (v: number): string => v.toFixed(5);
+
+/** The modelled body. A small picture says which parts are coat, wool and trousers; `lay` and `sleeve` where each point lay before she moved. */
+export function dressBody(material: MeshStandardMaterial, {middle, round, shoulder, arm}: Cut, more: (source: string) => string): void {
+  // In the fold under the wool the relief of the model looks at the floor and stays black. Dark trousers hid that, pale ones do not.
+  const then = (source: string): string => more(source).replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize(mix(normal, normalize(vViewPosition), .4 * wearFold * (1. - smoothstep(.8, .985, mapN.z))));');
+  const v = (p: Vector3): string => `vec3(${p.toArray().map(metres).join(', ')})`;
+  tailor(material, 'body', {
+    vertex: ['attribute vec3 lay; attribute float sleeve; varying vec3 vLay; varying float vSleeve;', 'vLay = lay; vSleeve = sleeve;'], then,
+    declare: 'varying vec3 vLay; varying float vSleeve; float wearFold = 0.;',
+    dress: /* glsl */`
+      vec3 part = texture2D(wearParts, vMapUv).rgb; vec2 m;
+      if (vSleeve > .5) { vec3 p = vec3(abs(vLay.x), vLay.yz) - ${v(shoulder)}, way = ${v(arm)}; float along = dot(p, way); p -= way * along; m = vec2(atan(p.z, p.y) * .06, -along); }
+      else m = vec2(atan(vLay.x - ${metres(middle.x)}, vLay.z - ${metres(middle.z)}) * ${metres(round)}, vLay.y);
+      wearMask = min(1., part.r + part.g + part.b);
+      if (wearMask > .001) {
+        vec3 cloth = wearCloth(m); wearSlope *= part.r; wearFold = clamp(part.g + part.b, 0., 1.) * smoothstep(.05, .5, wearLight(wearTrousers)); float on = 1. / max(part.r + part.g + part.b, .001);
+        wearNew = on * (part.r * cloth * wearTone(diffuseColor.rgb, .0406, wearCoat, .4, 1.35) + part.g * wearKnit * wearTone(diffuseColor.rgb, .571, vec3(0.), .4, 1.12) + part.b * wearTrousers * wearTone(diffuseColor.rgb, .0314, wearTrousers, .4, 1.3));
+        wearShine = on * (part.r * wearCoatShine + part.g * wearKnitShine + part.b * wearTrouserShine);
+      }`,
+  });
+}
+/** Half of the skirt. Its pictures bring the stitches, the pocket and the seams; the cloth and the colour come from here. */
+export function dressSkirt(material: MeshStandardMaterial, front: 0 | 1, inside: boolean, {waist, half, first, long, flare}: Cut, painted: {cloth: string; lining?: string; facing?: string}): void {
+  const across = front ? '1. - vMapUv.x' : 'vMapUv.x', at = `float down = 1. - vMapUv.y, from = ${across}; vec2 m = vec2(${front ? '-1.' : '1.'} * ((from - .5) * ${metres(half)} * (1. + ${metres(flare)} * pow(down, .72)) + ${metres(half / 2 + first)}), ${metres(waist)} - down * ${metres(long)});`;
+  tailor(material, `skirt${front}${inside ? 'in' : 'out'}`, {declare: '', dress: inside
+    ? /* glsl */`${at} float facing = from < ${(190 / 1024).toFixed(4)} || down > ${(1 - 70 / 1024).toFixed(4)} ? 1. : 0.; vec3 cloth = wearCloth(m); wearSlope *= facing; wearMask = 1.; wearShine = mix(vec2(.62, 0.), wearCoatShine, facing);
+        wearNew = mix(wearLining * wearTone(diffuseColor.rgb, ${whole(painted.lining!)}, vec3(0.), .12, 1.7), cloth * wearTone(diffuseColor.rgb, ${whole(painted.facing!)}, vec3(0.), .12, 1.4), facing);`
+    : `${at} wearMask = 1.; wearShine = wearCoatShine; wearNew = wearCloth(m) * wearTone(diffuseColor.rgb, ${whole(painted.cloth)}, vec3(0.), .4, 1.35);`});
+}
+/** A band whose picture only brings the stitches. */
+export function dressBand(material: MeshStandardMaterial, painted: string): {colour: Color; shine: Vector2} {
+  const colour = new Color(), shine = new Vector2();
+  tailor(material, 'band', {declare: 'uniform vec3 wearBand; uniform vec2 wearBandShine;', own: {wearBand: one(colour), wearBandShine: one(shine)}, dress: `wearMask = 1.; wearShine = wearBandShine; wearNew = wearBand * wearTone(diffuseColor.rgb, ${whole(painted)}, vec3(0.), .4, 1.35);`});
+  return {colour, shine};
+}

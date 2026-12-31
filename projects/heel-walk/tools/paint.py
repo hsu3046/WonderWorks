@@ -1,12 +1,13 @@
 # SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 # Repairs the baked colours by place in space, so that a new bake can be repaired the same way.
-#   blender --background --python paint.py -- near.glb painted.glb
+#   blender --background --python paint.py -- near.glb painted.glb parts.png
+# The second picture says which texel is coat (red), wool (green) and trousers (blue), so that the page can dress her anew.
 import bmesh, bpy, heapq, sys
 import numpy as np
 from mathutils import Vector
 from mathutils.kdtree import KDTree
 
-source, target = sys.argv[sys.argv.index('--') + 1:]
+source, target, parts = sys.argv[sys.argv.index('--') + 1:]
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.gltf(filepath=source)
 body = next(o for o in bpy.data.objects if o.type == 'MESH'); me = body.data
@@ -145,6 +146,27 @@ for side in (-1, 1):
 w = np.clip(1 - ((x - MID) / .029) ** 2, 0, 1); dz = z - 1.4035
 lips = front * (1 - step(dz / np.maximum(1e-4, .0095 * w ** .7), .7, 1.1)) * (1 - step(-dz / np.maximum(1e-4, .0140 * w ** .7), .7, 1.1)) * (w > 0)
 blend(lips, np.array([.70, .355, .325]) * np.clip(light(C) / .5, .5, 1.2)[..., None], .62)
+
+# What each texel is, by its finished colour and its place. Crumbs go over to whatever lies around them.
+# The coat ends at 98 cm. Below it there is only the hem of the wool, which is pale, and the trousers, which are dark.
+k = kind(C); part = np.zeros((S, S), int); legs = inside & (abs(x) < .25) & (z < .935); up = inside & ~legs & (z < 1.4)
+part[legs] = np.where(light(C[legs]) > .45, 2, 3); part[up & (k == 1)] = 2; part[up & ((k == 2) | (k == 4) | (k == 3) & (z < 1.33))] = 1; bare = up & (part == 0) & (who > 0); part[bare] = np.where(who[bare] == 2, 1, 2)   # no skin shows on the chest
+def around(f, reach):
+    total = np.zeros(f.shape)
+    for a in range(-reach, reach + 1):
+        for b in range(-reach, reach + 1): total += np.roll(f, (a, b), (0, 1))
+    return total
+for _ in range(3):
+    votes = np.stack([around((inside & (part == i)).astype(np.float32), 3) for i in range(4)]); most = votes.argmax(0); turn = inside & (votes.max(0) > .6 * votes.sum(0)); part[turn] = most[turn]
+# At the neck the pale wool runs a little into the skin beside it. Dark wool would show that as a line.
+for _ in range(3): part[inside & (part == 0) & (z < 1.4) & (z > 1.2) & (around((inside & (part == 2)).astype(np.float32), 1) > 0)] = 2
+known = inside.copy()
+for _ in range(12):
+    votes = np.stack([around((known & (part == i)).astype(np.float32), 1) for i in range(4)]); grow = ~known & (votes.sum(0) > 0); part[grow] = votes.argmax(0)[grow]; known |= grow
+half = np.stack([part == 1, part == 2, part == 3], -1).astype(np.float32).reshape(S // 2, 2, S // 2, 2, 3).mean((1, 3)); sheet = np.ones((S // 2, S // 2, 4), np.float32); sheet[..., :3] = np.round(half * 2) / 2
+image = bpy.data.images.new('parts', S // 2, S // 2); image.colorspace_settings.name = 'Non-Color'; image.pixels.foreach_set(sheet.ravel()); image.filepath_raw = parts; image.file_format = 'PNG'; image.save(); bpy.data.images.remove(image)
+line = lambda c: np.where(c <= .04045, c / 12.92, ((np.clip(c, 0, 1) + .055) / 1.055) ** 2.4)
+print('middle light of coat, wool and trousers', [round(float(np.median(line(C[inside & (part == i)]) @ np.array([.2126, .7152, .0722]))), 4) for i in (1, 2, 3)])
 
 # Colours run on past the edges of the charts.
 filled = inside.copy()

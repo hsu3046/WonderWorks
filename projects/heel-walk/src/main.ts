@@ -7,6 +7,7 @@ import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
 import {smoothEdges, warm} from '../runtime/quality';
 import type {Order, Piece} from './cloth.worker.ts';
 import {BEAT, readExtra, solve, tuned, type Length, type Walk} from './gait.ts';
+import {looks} from './looks.ts';
 import {makeMusic} from './music.ts';
 import {inGallery, showRecording, wanted} from './recording.ts';
 import {Rig} from './rig.ts';
@@ -74,8 +75,8 @@ async function start(): Promise<void> {
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = PCFShadowMap; renderer.toneMapping = ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches, stage = new Stage(renderer, still), {scene} = stage, camera = new PerspectiveCamera(24, 1, .05, 60), rule = makeRule();
   stage.see(camera); scene.add(rule);
-  const from = (file: string): string => new URL(file, document.baseURI).href, [walker] = await Promise.all([Walker.load(from('./walker.glb'), from('./hand.glb')), stage.crowd.load(from('./guests.glb'))]);
-  scene.add(walker);
+  const from = (file: string): string => new URL(file, document.baseURI).href, [walker] = await Promise.all([Walker.load(from('./walker.glb'), from('./hand.glb'), from('./parts.webp')), stage.crowd.load(from('./guests.glb'))]);
+  scene.add(walker); walker.dress(looks[Number(asked.get('look')) - 1] ?? looks[0]!);
 
   const solved = new Map<Length, Take>();
   const take = (length: Length): Take => {
@@ -302,7 +303,7 @@ async function start(): Promise<void> {
   const opening = take(state.length); walker.show(opening.walk, opening.soft!, state.t); stage.light(opening.walk, state.t, state.lines);
   await warm(renderer, scene, camera, composer.renderTarget2);
   begun = true; sync();
-  if (import.meta.env.DEV) Object.assign(window, {walkFace: face, walkState: state, walkWake: wake, walkScene: scene, walkCamera: camera, walkTake: take});
+  if (import.meta.env.DEV) Object.assign(window, {walkFace: face, walkState: state, walkWake: wake, walkScene: scene, walkCamera: camera, walkTake: take, walkDress: (n: number) => { walker.dress(looks[n]!); draw(); }});
 }
 if (wanted) showRecording();
 else start().catch((error: unknown) => {

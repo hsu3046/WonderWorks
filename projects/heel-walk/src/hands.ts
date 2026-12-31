@@ -20,9 +20,10 @@ function lay(from: Mesh<BufferGeometry>, side: 0 | 1): BufferGeometry {
 
 export class Hands extends Group {
   private readonly bones: {bone: Bone; of: number}[] = [];
+  private readonly varnish: MeshPhysicalMaterial;
   private constructor(parts: Map<string, Mesh<BufferGeometry>>) {
     super();
-    const skin = new MeshStandardMaterial({vertexColors: true, roughness: .5}), varnish = new MeshPhysicalMaterial({color: 0xa80e14, roughness: .42, specularIntensity: .4, clearcoat: .22, clearcoatRoughness: .2});
+    const skin = new MeshStandardMaterial({vertexColors: true, roughness: .5}), varnish = new MeshPhysicalMaterial({color: 0xa80e14, roughness: .42, specularIntensity: .4, clearcoat: .22, clearcoatRoughness: .2}); this.varnish = varnish;
     for (const side of [0, 1] as const) {
       const tag = side ? 'R' : 'L', own = ['lowerArm', 'hand', ...names.flatMap(name => [name, `${name}Mid`, `${name}Last`])].map(name => { const bone = new Bone(); bone.name = name + tag; return {bone, of: boneIndex.get(name + tag)!}; });
       const skeleton = new Skeleton(own.map(({bone}) => bone), own.map(({of}) => { const p = Rig.pivots[of]!; return new Matrix4().makeTranslation(-p.x, -p.y, -p.z); }));
@@ -36,5 +37,6 @@ export class Hands extends Group {
     if (!parts.has('skin') || !parts.has('nails')) throw new Error('The hand has no skin or no nails');
     return new Hands(parts);
   }
+  paint(colour: number): void { this.varnish.color.set(colour); }
   show(rig: Rig): void { for (const {bone, of} of this.bones) { bone.position.copy(rig.place[of]!); bone.quaternion.copy(rig.turn[of]!); } }
 }
