@@ -132,17 +132,15 @@ const beats = (first: number, last: number): number[] => Array.from({length: las
 const onHip: Reach = {on: ['pelvis', 'waist'], wrist: [.1955, .912, -.022], fingers: [-.182, -.642, .744], palm: [-.982, .098, -.155], elbow: [.6, 0, -.8], curl: .395, thumb: .095};
 /** The right hand, laid on in the same way: her hips are turned another way then, and it goes a little higher. */
 const onHipToo: Reach = {...onHip, wrist: [.1962, .9148, -.022], fingers: [-.17, -.618, .767], palm: [-.984, .066, -.165], curl: .4, thumb: .09};
-/** The fingers go round the edge of the coat below the collar, the thumb stays in front of it. */
-const lapel: Reach = {on: ['waist', 'chest'], wrist: [.158, 1.104, .137], fingers: [-.81, .58, -.03], palm: [0, -.06, -1], elbow: [.7, -.6, .3], curl: .4, thumb: .45};
 /** Hanging arms, level shoulders: what is between the poses. */
 const plain = {hip: 0, drop: 0, tilt: 0, round: 0, turn: 0, knee: [0, 0], head: {turn: 0, tip: 0, chin: 0}, arms: [null, null]} as const;
 /**
- * Each pose stays for about a bar: a hand on the hip that carries her, then the weight on the leg in front and a hand at the collar, then both hands on
- * the hips. She turns round towards the guests, and then looks at them over her shoulder once more: on the other side there is only a wall.
+ * Each pose stays for about a bar: a hand on the hip that carries her, then the weight on the leg in front and the other hand on the other hip, then both
+ * hands on the hips. No hand goes higher than the belt. She turns round towards the guests, and then looks at them over her shoulder once more: on the other side there is only a wall.
  */
 const poses: readonly Pose[] = [
   {from: -.2, to: 1.6, right: .06, hip: .03, drop: 3, tilt: -1.2, round: 0, turn: -8, knee: [0, 16], head: {turn: -9, tip: 2.5, chin: 2.5}, arms: [onHip, null]},
-  {from: 4, to: 5.8, right: .74, hip: -.022, drop: -3, tilt: 4, round: 11, turn: 25, knee: [20, 0], head: {turn: 5, tip: -4, chin: 3}, arms: [null, lapel]},
+  {from: 4, to: 5.8, right: .74, hip: -.022, drop: -3, tilt: 4, round: 11, turn: 25, knee: [20, 0], head: {turn: 5, tip: -4, chin: 3}, arms: [null, onHipToo]},
   {from: 8.4, to: 10, right: .46, hip: 0, drop: 0, tilt: 0, round: 0, turn: -2, knee: [3, 6], head: {turn: 0, tip: 0, chin: 1}, arms: [onHip, onHipToo]},
   {from: 12.2, to: 14.2, ...plain},
   {from: 16.2, to: 18, hip: -.016, drop: -2, tilt: 1, round: 8, turn: 30, knee: [8, 0], head: {turn: 74, tip: -3, chin: 2}, arms: [null, onHipToo]},

@@ -43,8 +43,8 @@ For the turn the free foot steps ahead and lands on its ball, and both feet turn
 by way of the guests; on the other side there is only a wall. The walk is solved as she sees it, with herself in the middle and her way ahead, and then turned with her. So the way back is the same walk.
 
 At the end of the runway she poses, about a bar each time. First the hip that carries her goes out and up, the free knee falls in, and
-one beat after the last step her hand lies on that hip. Then the weight goes to the leg in front while the other hand takes hold of the
-coat below the collar, and at last both hands lie on the hips. When she has turned round she looks back over her shoulder. The list
+one beat after the last step her hand lies on that hip. Then the weight goes to the leg in front while the other hand lies on
+the other hip, and at last both hands lie on the hips. No hand goes higher than the belt. When she has turned round she looks back over her shoulder. The list
 is `poses` in `src/gait.ts`: beats, weight, hips, chest, knees, head, and for each hand a place on the coat (`Reach`). The arm is
 solved from the shoulder to that place, so the hand stays there while she breathes. The hips set out first, the elbow leads the
 hand, and the head comes last. An elbow open to about a right angle looks at ease; folded up tight it looks like a shrug.

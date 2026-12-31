@@ -97,6 +97,8 @@ for (const walk of ['two', 'full']) test(`at the end of the runway she stands in
       }
     });
   });
+  // A hand on her chest looks odd, and not decent. From the end of the walk until she turns round both stay below the joint at her lowest ribs, on the way from one pose to the next as well.
+  for (let t = landed + BEAT; t < landed + (walk === 'two' ? 5 : 13) * BEAT; t += .05) for (const tag of ['L', 'R']) { const low = at('chest', t).y - at('hand' + tag, t).y; assert.ok(low > .08, `the ${tag} hand is only ${low} m below the ribs at ${t}`); }
   // First the weight is on the leg behind, and that hip stands higher and out over its foot.
   const end = landed + 3 * BEAT; assert.ok(readExtra(w, 'load', end) < .2, 'the weight is not on the left foot');
   assert.ok(at('pelvis', end).x - at('footL', end).x > .01, 'the hip is not out over the foot'); assert.ok(at('thighL', end).y > at('thighR', end).y + .02, 'the hip that carries her is not the higher one');
