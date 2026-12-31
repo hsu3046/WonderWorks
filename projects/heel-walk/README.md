@@ -64,8 +64,9 @@ The 104 guests are four people in six ways to sit: hands in the lap, legs crosse
 hand. `src/guests.ts` bends the bodies once, gives half of them longer hair and puts chairs under them; `src/crowd.ts` draws all
 who are alike in one go and changes height, build, skin, hair and clothes from seat to seat. Their pictures are only 256 pixels wide,
 too few for a face, so the shader draws the eyes, lids, brows and lips. The eyes look at her, sometimes they blink, and the head turns after
-her with a little delay. Nobody may block the view: whoever sits in the aisle between the camera and her is left out. That aisle is as
-wide as the picture at her place, so a guest comes and goes outside the frame and never in front of your eyes.
+her with a little delay. Nobody may block the view: whoever sits between the camera and her is left out. The border of that rule runs
+through her, square to each side of the picture, where a guest is farthest outside the frame. So nobody comes or goes in front of your eyes;
+only in a very wide window, such as a phone held sideways, one may still fade at the edge.
 
 The music keeps its own time and the walk leans towards it, by a twelfth of its pace at most. After a pause or a jump the
 song moves to the nearest place that fits instead. In slow motion she steps on every second or fourth beat. A round lasts

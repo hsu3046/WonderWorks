@@ -22,7 +22,7 @@ export class Hands extends Group {
   private readonly bones: {bone: Bone; of: number}[] = [];
   private constructor(parts: Map<string, Mesh<BufferGeometry>>) {
     super();
-    const skin = new MeshStandardMaterial({vertexColors: true, roughness: .5}), varnish = new MeshPhysicalMaterial({color: 0xa80e14, roughness: .3, clearcoat: 1, clearcoatRoughness: .08});
+    const skin = new MeshStandardMaterial({vertexColors: true, roughness: .5}), varnish = new MeshPhysicalMaterial({color: 0xa80e14, roughness: .42, specularIntensity: .4, clearcoat: .22, clearcoatRoughness: .2});
     for (const side of [0, 1] as const) {
       const tag = side ? 'R' : 'L', own = ['lowerArm', 'hand', ...names.flatMap(name => [name, `${name}Mid`, `${name}Last`])].map(name => { const bone = new Bone(); bone.name = name + tag; return {bone, of: boneIndex.get(name + tag)!}; });
       const skeleton = new Skeleton(own.map(({bone}) => bone), own.map(({of}) => { const p = Rig.pivots[of]!; return new Matrix4().makeTranslation(-p.x, -p.y, -p.z); }));

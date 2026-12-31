@@ -24,11 +24,15 @@ export function frame(camera: PerspectiveCamera): void {
 /** How far along the runway she is, and the time. */
 const along = {value: 0}, now = {value: 0};
 /**
- * Who sits between the camera and her is left out. The border runs through her, square to each side of the picture: there a
- * guest is as far outside the picture as can be. So whoever comes or goes does it out of sight, however one turns.
+ * Who sits between the camera and her is left out. The border runs just behind her, square to each side of the picture: there
+ * a guest is as far outside the picture as can be. So whoever comes or goes does it out of sight, however one turns. Who sits
+ * well beside the line from the camera to her is in nobody's way and stays, also while she walks past.
  */
 export const shown = `uniform vec3 star; uniform vec4 sides;
-  float shown(vec3 spot) { vec2 to = spot.xz - star.xz; return smoothstep(-.12, .12, max(dot(to, sides.xy), dot(to, sides.zw))); }`;
+  float shown(vec3 spot) {
+    vec2 to = spot.xz - star.xz, way = normalize(star.xz - cameraPosition.xz);
+    return max(smoothstep(-.25, -.15, max(dot(to, sides.xy), dot(to, sides.zw))), smoothstep(2.3, 2.4, abs(to.x * way.y - to.y * way.x)));
+  }`;
 const lamp = 'vec3 warm = vec3(1., .8, .64);';
 const thin = 'float grain() { return fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))); } void part_(float seen) { if (grain() >= seen) discard; }';
 const shade = (map: Texture, relief: Texture, {tones, face}: Pick<Bones, 'tones' | 'face'>, pivot: Vector3, phone: boolean, cut: Cut): ShaderMaterial => new ShaderMaterial({
