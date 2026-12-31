@@ -24,7 +24,7 @@ Five works also play recorded sound effects. [Seaside Skate](../november/commerc
 
 The generated effects are separate recordings subject to the service terms. The code license does not extend to them. They are here to be played inside these works. Do not offer them as standalone files or use them to train AI models.
 
-For other soundtracks see [Before the Last Light Fades](../afterglow/README.md), [Under the Canopy](../canopy/README.md), [Dreaming of the Amazon](../watershed/SOURCE_NOTICE.md), [Midnight Rush over Kyoto](../kyoto/SOURCE_NOTICE.md) and [Santa’s Visit](../christmas/SOURCE_NOTICE.md). [Seeing Her Again](../november/koenji/SOURCE_NOTICE.md) uses an authorized excerpt of “Collision”. [Gyeongbokgung in 1889](../gyeongbokgung/SOURCE_NOTICE.md) includes National Gugak Center recordings under KOGL Type 1.
+For other soundtracks see [Heel to Toe](../heel-walk/SOURCE_NOTICE.md#the-music), [Before the Last Light Fades](../afterglow/README.md), [Under the Canopy](../canopy/README.md), [Dreaming of the Amazon](../watershed/SOURCE_NOTICE.md), [Midnight Rush over Kyoto](../kyoto/SOURCE_NOTICE.md) and [Santa’s Visit](../christmas/SOURCE_NOTICE.md). [Seeing Her Again](../november/koenji/SOURCE_NOTICE.md) uses an authorized excerpt of “Collision”. [Gyeongbokgung in 1889](../gyeongbokgung/SOURCE_NOTICE.md) includes National Gugak Center recordings under KOGL Type 1.
 
 ## Models and imagery
 

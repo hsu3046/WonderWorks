@@ -6,6 +6,7 @@ import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
 import {smoothEdges, warm} from '../runtime/quality';
 import {early, HOLD, readExtra, solve, tuned, type Walk} from './gait.ts';
+import {makeMusic} from './music.ts';
 import {inGallery, showRecording, wanted} from './recording.ts';
 import {Rig} from './rig.ts';
 import {makeRule, Trace} from './set.ts';
@@ -21,20 +22,20 @@ type View = Angle | 'show';
 interface Take {walk: Walk; trace: Trace; soft?: Soft; work?: Promise<void>}
 const get = <T extends Element>(q: string): T => document.querySelector<T>(q)!;
 const canvas = get<HTMLCanvasElement>('#view'), note = get<HTMLOutputElement>('#note'), desk = get<HTMLElement>('.desk'), tags = get<HTMLElement>('.tags');
-const play = get<HTMLButtonElement>('#play'), compare = get<HTMLButtonElement>('#compare'), lines = get<HTMLButtonElement>('#lines');
+const play = get<HTMLButtonElement>('#play'), compare = get<HTMLButtonElement>('#compare'), lines = get<HTMLButtonElement>('#lines'), sound = get<HTMLButtonElement>('#sound');
 const time = get<HTMLInputElement>('#time'), clock = get<HTMLOutputElement>('#clock'), chart = get<SVGSVGElement>('#steps');
 const asked = new URLSearchParams(location.search);
 
 const angles: Record<Angle, {yaw: number; pitch: number; height: number; tall: number}> = {
-  front: {yaw: 0, pitch: .05, height: .9, tall: 2.02}, side: {yaw: -Math.PI / 2, pitch: .04, height: .9, tall: 2.02}, back: {yaw: Math.PI - .5, pitch: .06, height: .9, tall: 2.02}, feet: {yaw: -1.32, pitch: .1, height: .19, tall: .72},
+  front: {yaw: 0, pitch: .05, height: .9, tall: 2.02}, side: {yaw: -Math.PI / 2, pitch: .04, height: .9, tall: 2.02}, back: {yaw: Math.PI - .5, pitch: .06, height: .9, tall: 2.02}, feet: {yaw: -1.32, pitch: .1, height: .17, tall: .62},
 };
 
-/** The cuts of the show, as parts of one walk: from where each picture starts to where it ends. */
+/** The cuts of the show, as parts of one round: from where each picture starts to where it ends. A round has twenty beats, and every cut falls on one. */
 const shots: readonly {until: number; from: (typeof angles)[Angle]; to: (typeof angles)[Angle]}[] = [
-  {until: .21, from: {yaw: 0, pitch: .02, height: 1.02, tall: 2.95}, to: {yaw: 0, pitch: .03, height: .96, tall: 2.35}},
-  {until: .37, from: {yaw: -1.5, pitch: .08, height: .2, tall: .84}, to: {yaw: -1.02, pitch: .1, height: .18, tall: .66}},
-  {until: .54, from: {yaw: -1.86, pitch: .02, height: .95, tall: 2.3}, to: {yaw: -1.42, pitch: .03, height: .94, tall: 2.05}},
-  {until: .68, from: {yaw: 2.5, pitch: .05, height: .98, tall: 2.35}, to: {yaw: 2.74, pitch: .07, height: .98, tall: 2.5}},
+  {until: .2, from: {yaw: 0, pitch: .02, height: 1.02, tall: 2.95}, to: {yaw: 0, pitch: .03, height: .96, tall: 2.35}},
+  {until: .4, from: {yaw: -1.5, pitch: .08, height: .18, tall: .72}, to: {yaw: -1.02, pitch: .1, height: .15, tall: .52}},
+  {until: .5, from: {yaw: -1.86, pitch: .02, height: .95, tall: 2.3}, to: {yaw: -1.42, pitch: .03, height: .94, tall: 2.05}},
+  {until: .6, from: {yaw: 2.5, pitch: .05, height: .98, tall: 2.35}, to: {yaw: 2.74, pitch: .07, height: .98, tall: 2.5}},
   {until: 1, from: {yaw: .34, pitch: .02, height: .92, tall: 2.5}, to: {yaw: 0, pitch: .03, height: .93, tall: 2.08}},
 ];
 
@@ -130,7 +131,9 @@ async function start(): Promise<void> {
     pending = 0;
     const dt = last ? Math.min(.05, (now - last) / 1000) : 0; last = now;
     if (!take('tuned', state.kind).soft) return;
-    if (!state.paused) { state.t += dt * state.speed; if (state.t > length() + HOLD) state.t = 0; }
+    music.update(!state.paused);
+    // A round lasts whole bars, so the next one starts on the beat as well.
+    if (!state.paused) { state.t += dt * state.speed + music.lead(state.t, dt, state.speed); const round = length() + HOLD; if (state.t > round) state.t -= round; }
     if (travelling) {
       const k = 1 - Math.exp(-dt * 7);
       for (const key of ['yaw', 'pitch', 'height', 'tall'] as const) state[key] += (goal[key] - state[key]) * k;
@@ -144,6 +147,9 @@ async function start(): Promise<void> {
   }
   // Nothing moves behind another tab or behind the settings of the gallery. A pause made by hand stays a pause.
   const resting = (): boolean => document.hidden || !!document.querySelector('dialog[open]');
+  const music = makeMusic(sound, new URL('./set-the-shape.m4a', document.baseURI).href, resting, () => {
+    note.hidden = false; note.textContent = 'The music could not be loaded. The walk goes on without it.'; setTimeout(() => { note.hidden = true; }, 5000);
+  });
   function wake(): void { if (!pending && !resting()) pending = requestAnimationFrame(frame); }
 
   function drawChart(): void {
@@ -211,7 +217,7 @@ async function start(): Promise<void> {
     const frameStep = (d: number): void => { state.t = MathUtils.clamp(state.t + d / 60, 0, length()); state.paused = true; sync(); };
     if (e.code === 'Space' && !pressed) { if (!e.repeat) toggle(); }
     else if (e.code === 'Comma') frameStep(-1); else if (e.code === 'Period') frameStep(1);
-    else if (e.code === 'KeyC') compare.click(); else if (e.code === 'KeyB') lines.click();
+    else if (e.code === 'KeyC') compare.click(); else if (e.code === 'KeyB') lines.click(); else if (e.code === 'KeyM') sound.click();
     else if (typing) return;
     else if (e.key === 'ArrowLeft') orbit(-.08, 0); else if (e.key === 'ArrowRight') orbit(.08, 0);
     else if (e.key === 'ArrowUp') orbit(0, .05); else if (e.key === 'ArrowDown') orbit(0, -.05);

@@ -21,7 +21,7 @@ const manuals={
   'world-tree':'#notes','studio-8277':'#manual','marble-post':'#guideSheet',
   'skyline':'#guide',chromatography:'#dialog',
 };
-const silent=new Set(['handcraft','parallax','crawler','bloom','foil','prism','origami','cassette','studio-8277','motion-reel','chromatography','skyline','heel-walk']);
+const silent=new Set(['handcraft','parallax','crawler','bloom','foil','prism','origami','cassette','studio-8277','motion-reel','chromatography','skyline']);
 const browser=await puppeteer.launch({executablePath:findChrome(),args:['--enable-gpu','--mute-audio']});
 const issues=[];
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));

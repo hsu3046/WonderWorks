@@ -24,7 +24,16 @@ used either.
 - Shoes, ankles, runway, lamps and guests: built in code. The beams of light
   and the soft floor reflection follow a method from earlier stage work by
   AIB Inc. No file, model or drawing from that work is included.
+- Music: see below.
 - Library: three.js 0.186.0 (MIT).
+
+## The music
+
+`public/set-the-shape.m4a` is “Set the Shape”. AIB Inc. generated the song on
+its paid Suno plan on 31 December 2026 and supplied it for this work. The file
+was cut to whole bars, so that it repeats on the beat, and transcoded to AAC.
+The song and the recording are separate from the code's GPL. No permission for
+separate redistribution of the track is asserted.
 
 ## The body
 

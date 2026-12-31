@@ -49,7 +49,7 @@ export async function direct(id,page,wait,now){
  }
  switch(id){
  case 'heel-walk': {
-   // A walk lasts 8 seconds and rests for 1.4. The film opens with one whole show and closes with the end of another.
+   // A walk lasts 8.1 seconds and rests for 1.4. The film opens with one whole show and closes with the end of another.
    await page.waitForFunction(()=>document.querySelector('#note').hidden,{timeout:90000});
    // The camera makes room for the desk, so take the desk out of the page as well.
    await page.addStyleTag({content:'.desk{display:none!important}'});

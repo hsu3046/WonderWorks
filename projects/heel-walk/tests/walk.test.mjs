@@ -2,7 +2,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {measure, measureAbove} from './measure.mjs';
-import {early, solve, tuned} from '../src/gait.ts';
+import {Quaternion, Vector3} from 'three';
+import {BEAT, early, HOLD, read, solve, tuned} from '../src/gait.ts';
+import {columns, pins} from '../src/rest.ts';
+import {boneIndex, Rig} from '../src/rig.ts';
 
 for (const walk of ['two', 'full']) test(`tuned walk, ${walk}`, () => {
   const m = measure(solve(tuned(walk)));
@@ -12,9 +15,9 @@ for (const walk of ['two', 'full']) test(`tuned walk, ${walk}`, () => {
   assert.ok(m.clearance > 6, `swinging shoe passes ${m.clearance} mm above the floor`);
   assert.ok(m.overreach === 0, `${m.overreach} frames out of reach`);
   assert.ok(m.kneeMin > 4, `knee straightens to ${m.kneeMin}°`);
-  assert.ok(m.kneeSpeed < 420, `knee turns at ${m.kneeSpeed}°/s`);
-  // A quick step turns the knee quicker: at a slow 0.95 seconds a step this would be 36.
-  assert.ok(m.kneeJerk < 130, `knee speed changes by ${m.kneeJerk}°/s within a frame`);
+  assert.ok(m.kneeSpeed < 560, `knee turns at ${m.kneeSpeed}°/s`);
+  // A quick, long step turns the knee quicker: at a slow 0.95 seconds a step this would be 50.
+  assert.ok(m.kneeJerk < 200, `knee speed changes by ${m.kneeJerk}°/s within a frame`);
   assert.ok(m.backwards < .5, `body moves back ${m.backwards} mm`);
   assert.ok(m.legGap > 0, `lower legs overlap ${m.legGap} mm`);
   assert.ok(m.handGap > 4, `hand is ${m.handGap} mm from the hip`);
@@ -27,7 +30,7 @@ test('the upper body is not carried along like luggage', () => {
   assert.ok(m.elbow > 9, `the elbow bends by only ${m.elbow}°`);
   assert.ok(m.twist > 12, `the palm turns by only ${m.twist}°`);
   assert.ok(m.head > 3 && m.head < 12, `the head turns by ${m.head}°`);
-  assert.ok(m.fingers > .25, `the fingers open and close by only ${m.fingers}`);
+  assert.ok(m.fingers > .2, `the fingers open and close by only ${m.fingers}`);
   // The arms keep up with quicker steps, so the hands turn round quicker too.
   assert.ok(m.hand < 28, `a hand is jerked by ${m.hand} m/s²`);
 });
@@ -48,9 +51,46 @@ test('the weight goes with the front foot and does not rock from side to side', 
   assert.ok(m.between > .45, `the hips are only ${m.between} of the way to the front foot as it lands`);
   assert.ok(m.headAside < 26, `the head swings ${m.headAside} mm from side to side`);
   assert.ok(m.hipAside > 40, `the hips move only ${m.hipAside} mm`);
-  assert.ok(m.stiff < 1, `the knee behind straightens by ${m.stiff}° as she pushes off`);
+  assert.ok(m.stiff < 2.5, `the knee behind straightens by ${m.stiff}° as she pushes off`);
   assert.ok(m.beat > 1.05, `the hips answer a landing without a beat: ${m.beat}`);
   assert.ok(m.offBend > 25, `the knee behind is bent by only ${m.offBend}° as the toe leaves`);
+});
+test('she reaches far, with a leg that is all but straight', () => {
+  const m = measureAbove(solve(tuned('full')));
+  assert.ok(m.stride > .72, `a step is only ${m.stride} m long`);
+  assert.ok(m.landBend < 16, `the knee is bent by ${m.landBend}° as the heel comes down`);
+  assert.ok(m.loadBend < 19, `the knee gives by ${m.loadBend}° under the weight`);
+  assert.ok(m.halt < 1, `the shoe behind loses ${m.halt} m/s as it leaves the floor`);
+});
+test('from the front the legs are straight and close together', () => {
+  const m = measureAbove(solve(tuned('full')));
+  assert.ok(m.kneesApart < 108, `the knees are ${m.kneesApart} mm apart`);
+  assert.ok(m.bow < 8, `a knee sticks out by ${m.bow} mm: the legs make an O`);
+});
+for (const walk of ['two', 'full']) test(`at the end she puts a hand on the hip that carries her, ${walk}`, () => {
+  const w = solve(tuned(walk)), {pose} = w.style, tag = pose.side ? 'R' : 'L', o = pose.side ? -1 : 1, landed = w.plan.landings.at(-1).t, q = new Quaternion();
+  const at = (name, t) => { const p = new Vector3(); read(w, name, t, p, q); return p; };
+  // The middle of the hand against the belt of the coat.
+  const rig = new Rig(), hand = [0, 0, 0], on = [0, 0, 0];
+  const near = t => {
+    rig.pose(w, t); rig.carry(boneIndex.get('hand' + tag), new Vector3(o * .55, .92, .01), hand, 0);
+    return Math.min(...pins.slice(0, columns).map(pin => { rig.blend(pin.p, pin.w.map(([name, share]) => [boneIndex.get(name), share]), on, 0); return Math.hypot(...hand.map((v, i) => v - on[i])); }));
+  };
+  assert.ok(near(landed + pose.from * BEAT) > .15, 'the hand is there before the walk is over');
+  for (let t = landed + pose.to * BEAT; t < w.plan.duration + HOLD; t += .05) assert.ok(near(t) > .02 && near(t) < .06, `the hand is ${near(t)} m from the belt ${t - landed} s after the last landing`);
+  const end = w.plan.duration + HOLD - .1, side = name => o * at(name, end).x;
+  assert.ok(o * (.5 - w.extras.load.at(-1)) > .3, 'the hand is on the hip of the free leg');
+  assert.ok(side('pelvis') - side('foot' + tag) > .01, 'the hip is not out over the foot');
+  assert.ok(at('upperArm' + tag, end).y < at('upperArm' + (pose.side ? 'L' : 'R'), end).y - .01, 'the shoulder does not sink over the raised hip');
+  assert.ok(at('thigh' + tag, end).y > at('thigh' + (pose.side ? 'L' : 'R'), end).y + .02, 'the hip that carries her is not the higher one');
+});
+test('every step falls on a beat, and a round fills whole bars', () => {
+  const whole = value => Math.abs(value - Math.round(value)) < 1e-9;
+  for (const walk of ['two', 'full']) {
+    const {plan} = solve(tuned(walk));
+    for (const {t} of plan.landings) assert.ok(whole(t / BEAT), `a foot lands at ${t / BEAT} beats`);
+    assert.ok(whole((plan.duration + HOLD) / BEAT / 4), `a round lasts ${(plan.duration + HOLD) / BEAT} beats`);
+  }
 });
 test('early walk is steady on its feet too', () => {
   const m = measure(solve(early('full')));

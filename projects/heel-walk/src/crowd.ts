@@ -72,12 +72,12 @@ export class Crowd extends Group {
     super();
     const seats: {p: Vector3; yaw: number}[] = [];
     // Three rows along the walk, and a stand for the press at its end.
-    for (let row = 0; row < 3; row++) for (let i = 0; i < 25; i++) {
+    for (let row = 0; row < 3; row++) for (let i = 0; i < 28; i++) {
       const n = row * 40 + i; if (wild(n + 5) < .07) continue;
       seats.push({p: new Vector3(-2.75 - row * .92 + (wild(n) - .5) * .06, -.3 + row * .24, -3.4 + i * .6 + (row % 2) * .3 + (wild(n + .5) - .5) * .08), yaw: Math.PI / 2 + (wild(n + .7) - .5) * .2});
     }
     for (let row = 0; row < 3; row++) for (let i = 0; i < 8; i++) {
-      const n = 300 + row * 40 + i, p = new Vector3(-2 + i * .58 + (row % 2) * .28 + (wild(n) - .5) * .07, -.3 + row * .32, 11.7 + row * .8); seats.push({p, yaw: Math.PI + (wild(n + .7) - .5) * .16});
+      const n = 300 + row * 40 + i, p = new Vector3(-2 + i * .58 + (row % 2) * .28 + (wild(n) - .5) * .07, -.3 + row * .32, 12.9 + row * .8); seats.push({p, yaw: Math.PI + (wild(n + .7) - .5) * .16});
       if ((i + row) % 2) this.lenses.push(p.clone().add(new Vector3((wild(n) - .5) * .1, 1.17, -.24)));
     }
     seats.filter((_, i) => i % 7 === 3).slice(0, 8).forEach(({p}) => this.lenses.push(p.clone().add(new Vector3(.25, 1.12, 0))));

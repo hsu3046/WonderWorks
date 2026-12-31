@@ -14,7 +14,7 @@ import {Mirror, UNSEEN} from './mirror.ts';
 import {mix, ramp} from './signal.ts';
 
 /** The runway is 3 m wide and runs from the gate to the press. */
-const WIDE = 3, BEGIN = -4.4, END = 10.7, HALL = -.3, WALL = 3.3, TALL = 4.4, STEPS = 14;
+const WIDE = 3, BEGIN = -4.4, END = 11.9, HALL = -.3, WALL = 3.3, TALL = 4.4, STEPS = 14;
 const light = {
   t: {value: 0}, her: {value: new Vector2()}, open: {value: 0}, last: {value: 0}, study: {value: 0},
   /** Where and how long ago each shoe came down: x, z, seconds, weight. */

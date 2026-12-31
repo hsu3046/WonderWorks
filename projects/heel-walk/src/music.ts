@@ -1,0 +1,63 @@
+// SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
+// The song and the walk share one beat. The song keeps its own time and the walk leans towards it, too little to be seen.
+import {createSound, recording} from '../runtime/sound.ts';
+import {BEAT} from './gait.ts';
+
+const BAR = 4 * BEAT;
+/** The file is cut to whole bars, so that its end meets its beginning on the beat. */
+export const SONG = 91 * BAR;
+
+/** What `value` lacks to the nearest multiple of `unit`, from -unit / 2 to unit / 2. */
+const short = (value: number, unit: number): number => Math.round(value / unit) * unit - value;
+/**
+ * Seconds by which a walk at `t` is behind the song, which is at `heard`. Slower walks step on every second or fourth beat,
+ * so in their own time the song runs slower too.
+ */
+export const behind = (heard: number, t: number, speed: number): number => -short(heard * speed - t, BEAT);
+/** The place in the song nearest to `heard` that fits a walk at `t`. At full speed whole bars fit as well. */
+export const fitting = (heard: number, t: number, speed: number): number => heard + short(heard * speed - t, speed === 1 ? BAR : BEAT) / speed;
+/** How far the walk is moved on in a frame of `dt` seconds: never more than a twelfth of its pace. */
+export const lean = (late: number, dt: number, speed: number): number => {
+  const most = dt * speed / 12, k = 1 - Math.exp(-dt * 4);
+  return Math.max(-most, Math.min(most, late * k));
+};
+
+export interface Music {
+  /** Call once a frame, and with `running` false when the walk stops. */
+  update(running: boolean): void;
+  /** Seconds to add to the walk so that it stays on the beat. */
+  lead(t: number, dt: number, speed: number): number;
+}
+export function makeMusic(button: HTMLButtonElement, url: string, quiet: () => boolean, missing: () => void): Music {
+  let context: AudioContext | undefined, output: AudioNode | undefined, song: AudioBuffer | undefined;
+  /** `zero` is the moment on the clock of the device at which the song would have begun. */
+  let playing: {source: AudioBufferSourceNode; gain: GainNode; zero: number} | undefined;
+  const sound = createSound<null>(button, () => () => undefined, {
+    volume: .75, toggleFade: .25, quiet,
+    connectMusic: (device, out) => {
+      context = device; output = out;
+      recording(device, url).then(found => { song = found; }).catch((cause: unknown) => { console.warn('The music is unavailable.', cause); missing(); });
+    },
+  });
+  /** Start the song at `from`. A song that is playing already moves there within a blink. */
+  function cue(device: AudioContext, out: AudioNode, buffer: AudioBuffer, from: number): void {
+    const now = device.currentTime, source = device.createBufferSource(), gain = device.createGain();
+    if (playing) { playing.gain.gain.setTargetAtTime(0, now, .012); playing.source.stop(now + .08); }
+    source.buffer = buffer; source.loop = true; source.loopEnd = Math.min(SONG, buffer.duration);
+    gain.gain.value = 0; gain.gain.setTargetAtTime(1, now, .012);
+    source.connect(gain).connect(out); source.onended = () => gain.disconnect();
+    source.start(now, (from % SONG + SONG) % SONG); playing = {source, gain, zero: now - from};
+  }
+  return {
+    update: running => sound.update(running, () => null),
+    lead(t, dt, speed) {
+      if (!context || !output || !song || context.state !== 'running' || button.ariaPressed !== 'true') return 0;
+      // What is heard now left the program a moment ago, much longer ago with wireless headphones.
+      const delay = Math.min(.4, context.outputLatency || context.baseLatency || 0), heard = playing ? context.currentTime - playing.zero - delay : 0;
+      const late = behind(heard, t, speed);
+      if (playing && Math.abs(late) < BEAT / 8) return lean(late, dt, speed);
+      const place = fitting(heard, t, speed); cue(context, output, song, (place < 0 ? place + BAR / speed : place) + delay);
+      return 0;
+    },
+  };
+}

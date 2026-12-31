@@ -3,9 +3,10 @@
 // Points with weight, held together by distances and kept outside the body. The whole walk is worked out once,
 // like the walk itself, so that every moment looks the same whether one plays up to it or jumps to it.
 import {Vector3} from 'three';
+import {taken} from './figure.ts';
 import type {Walk} from './gait.ts';
 import {boneIndex, type Rig} from './rig.ts';
-import {columns, pins} from './rest.ts';
+import {CLOSER, columns, pins} from './rest.ts';
 import {clamp, mix, smooth} from './signal.ts';
 
 /** The skirt is two panels that share a seam down the back. Below the vent the seam is open. */
@@ -35,8 +36,8 @@ const trunk = [
   shape('spine', [-.04, .95, .012], [.04, .95, .012], .112),
 ];
 const legs = both((s, o) => [
-  shape(`thigh${s}`, [o * .089, .8, .002], [o * .095, .405, 0], .104, .08),
-  shape(`shin${s}`, [o * .095, .405, -.002], [o * .099, .01, -.038], .08, .068),
+  shape(`thigh${s}`, [o * (.089 - CLOSER), .8, .002], [o * (.095 - CLOSER), .405, 0], taken(.104, .74), taken(.08, .405)),
+  shape(`shin${s}`, [o * (.095 - CLOSER), .405, -.002], [o * (.099 - CLOSER), .01, -.038], taken(.08, .405), .068),
 ]);
 const arms = both((s, o) => [
   shape(`lowerArm${s}`, [o * .4, 1.028, -.03], [o * .512, .951, 0], .05, .047),
@@ -44,7 +45,7 @@ const arms = both((s, o) => [
 ]);
 /** From leg to leg, so that no flap is caught between them. */
 const between = ([['thigh', .62, .075], ['thigh', .5, .07], ['shin', .37, .066], ['shin', .25, .06]] as const).map(([bone, y, r]) =>
-  shape(`${bone}L`, [.095, y, y < .4 ? -.01 : 0], [-.095, y, y < .4 ? -.01 : 0], r, r, `${bone}R`));
+  shape(`${bone}L`, [.095 - CLOSER, y, y < .4 ? -.01 : 0], [CLOSER - .095, y, y < .4 ? -.01 : 0], taken(r, y), taken(r, y), `${bone}R`));
 /** What the ponytail can lie on: the back of the coat, its collar and the head. */
 const back = [
   shape('chest', [-.09, 1.2, -.042], [.09, 1.2, -.042], .104), shape('spine', [-.075, 1.05, -.03], [.075, 1.05, -.03], .106),
@@ -151,10 +152,12 @@ export function* simulate(walk: Walk, rig: Rig): Generator<number, Soft> {
 
   const frames = Math.round((walk.frames - 1) / KEEP) + 1, data = new Float32Array(frames * COUNT * 3), before = Math.round(SETTLE / STEP), steps = before + (frames - 1) * KEEP + 1;
   const g = -9.81 * STEP * STEP, reach = drop * 1.012 * Math.hypot(1, .16), normal = new Float64Array(3);
+  const landed = walk.plan.landings.at(-1)!.t;
   for (let n = 0; n < steps; n++) {
     const t = Math.max(0, n - before) * STEP;
     if (n > before) { rig.pose(walk, t); placeShapes(); }
-    // Fall, drift and be held back by the air. Cloth only feels the air that it catches.
+    // Fall, drift and be held back by the air. Cloth only feels the air that it catches. Once she stands it comes to rest a little sooner than it would.
+    const calm = smooth((t - landed - .4) / 1.2), slack = .9982 - .004 * calm, loosely = .9972 - .004 * calm;
     for (let i = 0; i < COUNT; i++) if (!fixed[i]) {
       const p = i * 3; let vx = x[p]! - was[p]!, vy = x[p + 1]! - was[p + 1]!, vz = x[p + 2]! - was[p + 2]!;
       if (i < START.hair) {
@@ -163,8 +166,8 @@ export function* simulate(walk: Walk, rig: Rig): Generator<number, Soft> {
         normal[0] = ay * bz - az * by; normal[1] = az * bx - ax * bz; normal[2] = ax * by - ay * bx;
         const size = normal[0] ** 2 + normal[1] ** 2 + normal[2] ** 2 + 1e-14, hit = (vx * normal[0] + vy * normal[1] + vz * normal[2]) / size;
         const speed = Math.abs(hit) * Math.sqrt(size) / STEP, held = Math.min(.5, (1.1 + 4.2 * speed) * STEP);
-        vx = (vx - normal[0] * hit * held) * .9982; vy = (vy - normal[1] * hit * held) * .9982; vz = (vz - normal[2] * hit * held) * .9982;
-      } else { const k = i >= START.ear ? .996 : i >= START.strap ? .9935 : .9972; vx *= k; vy *= k; vz *= k; }
+        vx = (vx - normal[0] * hit * held) * slack; vy = (vy - normal[1] * hit * held) * slack; vz = (vz - normal[2] * hit * held) * slack;
+      } else { const k = i >= START.ear ? .996 : i >= START.strap ? .9935 : loosely; vx *= k; vy *= k; vz *= k; }
       next[p] = x[p]! + vx; next[p + 1] = x[p + 1]! + vy + g; next[p + 2] = x[p + 2]! + vz;
     }
     carry(next);

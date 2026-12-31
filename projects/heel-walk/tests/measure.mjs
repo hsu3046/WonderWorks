@@ -115,12 +115,28 @@ export function measureAbove(walk) {
   // The knee behind bends from the moment the other foot lands, and never straightens again before its own foot has left.
   const bend = (s, t) => deg * place('shin' + s, t).sub(place('thigh' + s, t)).angleTo(place('foot' + s, t).sub(place('shin' + s, t)));
   m.stiff = Math.max(...landings.map(({t, side}) => { let top = 0, back = 0; for (let k = 0; k <= 24; k++) { const now = bend(tag(1 - side), t + k * walk.style.plan.overlap / 24); top = Math.max(top, now); back = Math.max(back, top - now); } return back; }));
+  // The leg in front: how far its knee is bent as the heel comes down, and the most it gives while it takes the weight.
+  m.landBend = Math.max(...landings.map(({t, side}) => bend(tag(side), t)));
+  m.loadBend = Math.max(...landings.map(({t, side}, i) => { const long = (walk.plan.landings[i + 3].t - t) / 2; return Math.max(...Array.from({length: 21}, (_, k) => bend(tag(side), t + long * k / 20))); }));
+  m.stride = Math.min(...landings.map(({t, side}) => place('foot' + tag(side), t + .1).z - place('foot' + tag(1 - side), t - .06).z));
+  // As the toe leaves, the shoe must go on forwards. Metres a second lost before it speeds up again.
+  m.halt = Math.max(...landings.map(({t, side}) => {
+    const h = 1 / 240, off = t + walk.style.plan.overlap; let top = 0, lost = 0;
+    for (let k = t - .1; k < off + .08; k += h) { const v = (place('foot' + tag(1 - side), k + h).z - place('foot' + tag(1 - side), k).z) / h; top = Math.max(top, v); lost = Math.max(lost, top - v); }
+    return lost;
+  }));
   // The beat: soon after a landing the hips go a touch too far, then they hold. 1 is a plain wave without a beat.
   const tip = t => Math.abs(deg * Math.asin(new Vector3(1, 0, 0).applyQuaternion(joint(walk, 'pelvis', t).q).y));
   m.beat = Math.min(...landings.slice(0, -1).map(({t}, i) => {
     const long = landings[i + 1].t - t, some = (from, to) => Array.from({length: 13}, (_, k) => tip(t + (from + (to - from) * k / 12) * long));
     return Math.max(...some(.2, .5)) / (some(.6, .8).reduce((a, b) => a + b) / 13);
   }));
+  // From the front: how far apart the knees get, and how far a knee is outside the line from its hip to its ankle.
+  m.kneesApart = 1000 * Math.max(...times.map(t => place('shinL', t).x - place('shinR', t).x));
+  m.bow = 1000 * Math.max(...times.flatMap(t => ['L', 'R'].map(s => {
+    const [hip, knee, ankle] = ['thigh', 'shin', 'foot'].map(n => place(n + s, t));
+    return (s === 'L' ? 1 : -1) * (knee.x - ankle.x - (hip.x - ankle.x) * (knee.y - ankle.y) / (hip.y - ankle.y));
+  })));
   m.offBend = Math.min(...landings.map(({t, side}) => bend(tag(1 - side), t + walk.style.plan.overlap)));
   m.fingers = range(t => readExtra(walk, 'curlL', t));
   for (const name of ['handL', 'handR']) for (const t of times) {

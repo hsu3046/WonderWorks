@@ -22,6 +22,7 @@ const captions: Readonly<Record<string, readonly [string, string]>> = {
   'CC0 fish by Nachat Aquarium and tevy': ['물고기 모델 Nachat Aquarium과 tevy (CC0)', '魚のモデル Nachat Aquarium、tevy (CC0)'],
   'CC0 gravel by Dario Barresi': ['자갈 텍스처 Dario Barresi (CC0)', '砂利のテクスチャ Dario Barresi (CC0)'],
   'MIT libraries and icons': ['라이브러리와 아이콘 (MIT)', 'ライブラリとアイコン (MIT)'],
+  'Set the Shape supplied separately under the creator’s paid Suno plan': ['음악 Set the Shape는 제작자의 Suno 유료 플랜으로 별도 제공', '楽曲 Set the Shape は制作者のSuno有料プランで別途提供'],
   'Calm Currents supplied separately under the creator’s paid Suno plan': ['음악 Calm Currents는 제작자의 Suno 유료 플랜으로 별도 제공', '楽曲 Calm Currents は制作者のSuno有料プランで別途提供'],
   'Fish: Nachat Aquarium (CC0)': ['물고기 Nachat Aquarium (CC0)', '魚 Nachat Aquarium (CC0)'],
   'Frog: ffish.asia / floraZia.com (CC BY 4.0)': ['개구리 ffish.asia / floraZia.com (CC BY 4.0)', 'カエル ffish.asia / floraZia.com (CC BY 4.0)'],

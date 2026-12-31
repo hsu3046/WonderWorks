@@ -4,7 +4,7 @@ export default {
   "title": "Heel to Toe",
   "state": "published",
   "subtitle": "A walk in heels, worked out from the floor up",
-  "description": "A woman in a long coat walks down a runway in high heels. Her coat, ponytail and earrings follow a moment late. Pause or slow the walk, look at it from every side and compare it with the version before it was tuned.",
+  "description": "A woman in a long coat walks down a runway in high heels. Every step falls on the beat of the music, and her coat, ponytail and earrings follow a moment late. At the end she stops with a hand on her hip. Pause or slow the walk, look at it from every side and compare it with the version before it was tuned.",
   "aliases": [
     "하이힐 걸음",
     "ハイヒールの歩き",
@@ -15,7 +15,8 @@ export default {
   "tags": {
     "theme": [
       "Motion",
-      "Light"
+      "Light",
+      "Music"
     ],
     "experience": [
       "Observe",
@@ -29,7 +30,8 @@ export default {
       "PBD",
       "Skeletal animation",
       "glTF",
-      "Blender"
+      "Blender",
+      "Web Audio"
     ],
     "environment": [
       "WebGL 2"
@@ -54,7 +56,11 @@ export default {
     ],
     [
       "Walk",
-      "Solved 240 times a second · No motion capture"
+      "Steps of 76 cm on a leg that is all but straight · Solved 240 times a second · No motion capture"
+    ],
+    [
+      "Music",
+      "Set the Shape, 126 beats a minute · One step on every beat, and one on every second or fourth beat in slow motion · M turns it on and off"
     ],
     [
       "Requirements",
@@ -66,5 +72,5 @@ export default {
     "name": "@kayshen_xu",
     "url": "https://x.com/kayshen_xu"
   },
-  "license": "GNU GPL v3 · © 2026 AIB Inc. · https://www.aib.vote"
+  "license": "GNU GPL v3 · © 2026 AIB Inc. · https://www.aib.vote · Set the Shape supplied separately under the creator’s paid Suno plan"
 } as const;

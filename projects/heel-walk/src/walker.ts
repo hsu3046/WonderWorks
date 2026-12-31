@@ -7,6 +7,7 @@ import {
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 import {Feet} from './feet.ts';
+import {tailor} from './figure.ts';
 import {type Walk} from './gait.ts';
 import {columns, pins} from './rest.ts';
 import {boneIndex, Rig} from './rig.ts';
@@ -198,9 +199,14 @@ export class Walker extends Group {
     const first = body.skeleton.bones[0]!, toRest = first.matrixWorld.clone().multiply(body.skeleton.boneInverses[0]!);
     this.bones = body.skeleton.bones.map(old => { const b = new Bone(); b.name = old.name; if (!boneIndex.has(old.name)) throw new Error(`Unknown bone ${old.name}`); return b; });
     const inverses = this.bones.map(b => { const p = Rig.pivots[boneIndex.get(b.name)!]!; return new Matrix4().makeTranslation(-p.x, -p.y, -p.z).multiply(toRest); });
+    const packed = body.geometry.getAttribute('position'), away = toRest.clone().invert(), drawn = new Float32Array(packed.count * 3), one = new Vector3();
+    for (let i = 0; i < packed.count; i++) tailor(one.fromBufferAttribute(packed, i).applyMatrix4(toRest)).applyMatrix4(away).toArray(drawn, i * 3);
+    body.geometry.setAttribute('position', new BufferAttribute(drawn, 3));
     const skin = new SkinnedMesh(body.geometry, body.material); skin.frustumCulled = false; skin.castShadow = skin.receiveShadow = true;
     this.add(...this.bones, skin); skin.bind(new Skeleton(this.bones, inverses), new Matrix4());
     const flesh = skin.material as MeshStandardMaterial; flesh.side = DoubleSide; flesh.metalness = 0;
+    // Inside the trouser legs it is dark. One looks up into them when a foot is raised.
+    flesh.onBeforeCompile = shader => { shader.fragmentShader = shader.fragmentShader.replace('#include <aomap_fragment>', '#include <aomap_fragment>\nif (!gl_FrontFacing) { reflectedLight.directDiffuse *= .12; reflectedLight.directSpecular *= 0.; reflectedLight.indirectDiffuse *= .3; reflectedLight.indirectSpecular *= .1; }'); };
 
     const cloth = (front: 0 | 1): Material => new MeshStandardMaterial({map: clothPicture(front), roughness: .88});
     const lining = new MeshStandardMaterial({color: 0x232941, roughness: .85}), plain = new MeshStandardMaterial({color: 0x2c3450, roughness: .84});

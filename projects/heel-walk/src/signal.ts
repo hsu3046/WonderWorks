@@ -51,6 +51,19 @@ export function lowest(curve: Curve, reach: number): Curve {
   });
 }
 
+/**
+ * The highest curve below another one that never turns upwards harder than `pull` (per sample, twice). Where the limit
+ * dips it is touched, and on both sides the curve leaves the dip along a parabola, like a body that is caught and pushed up again.
+ */
+export function beneath(curve: Curve, pull: number): Curve {
+  const last = curve.length - 1, reach = Math.ceil(Math.sqrt(2 * (Math.max(...curve) - Math.min(...curve)) / pull));
+  return curve.map((v, i) => {
+    let low = v;
+    for (let k = Math.max(0, i - reach); k <= Math.min(last, i + reach); k++) low = Math.min(low, curve[k]! + pull / 2 * (k - i) ** 2);
+    return low;
+  });
+}
+
 /** Interpolate keys without overshooting them (Fritsch–Carlson slopes). */
 export function keyed(keys: readonly (readonly [number, number])[]): (t: number) => number {
   const n = keys.length, slope = new Array<number>(n).fill(0);

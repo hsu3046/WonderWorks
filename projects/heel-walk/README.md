@@ -1,28 +1,47 @@
 # Heel to Toe
 
 A woman in a long coat walks in high heels. Nothing here is recorded motion: the walk is calculated from the
-moments at which her shoes touch the floor.
+moments at which her shoes touch the floor, and those are the beats of the music.
 
 | Step | File |
 |---|---|
 | When and where each shoe lands | `src/plan.ts` |
 | Shoe, ankle, hips, knees, chest, head and arms, in that order | `src/gait.ts` |
 | Coat skirt, belt, ponytail and earrings | `src/soft.ts` |
+| Music that stays on her steps | `src/music.ts` |
 | Runway, wall of light, lamps, guests and the mirror in the floor | `src/stage.ts`, `src/beams.ts`, `src/crowd.ts`, `src/mirror.ts` |
-| The body that is moved, drawn with its shoes and cloth | `src/rig.ts`, `src/feet.ts`, `src/walker.ts` |
+| The shoe: leather, lining, stitches, sole and heel | `src/pump.ts`, worn in `src/feet.ts` |
+| Slimmer legs than the model came with | `src/figure.ts` |
+| The body that is moved, drawn with its cloth | `src/rig.ts`, `src/walker.ts` |
 
-She walks like a model on a runway: a step of 66 cm every half second, both feet on one line, the knee first, the hips
-tipping over a straight leg, and above them an open chest, long arms and a level head with its eyes straight ahead. At
-the end she stops with her weight on one leg. All of this is in `tuned` in `src/gait.ts`, her bearing in `poise`.
+She walks like a model on a runway: a step of 76 cm on every beat at 126 beats a minute, both feet on one line, the knee
+first, the hips tipping over a straight leg, and above them an open chest, long arms and a level head with its eyes straight ahead. All
+of this is in `tuned` in `src/gait.ts`, her bearing in `poise`.
+
+From the front her legs are straight and close together. They hang a little nearer to the middle than those of the model
+(`CLOSER` in `src/rest.ts`), the knees point in by a few degrees and brush past each other (`knees`), and the foot in the
+air passes right beside the ankle that stands (`around`).
+
+At the end she poses. The hip that carries her goes out and up, the shoulder above it sinks, the free knee falls in, and
+one beat after the last step her hand lies on that hip. The arm is solved from the shoulder to a place on the coat, so the
+hand stays there while she breathes. Then the head turns. All of it is in `pose` in `src/gait.ts`.
+
+The step is long because the leg in front is all but straight. Its foot reaches forward until it lands (`arrive`, `swing`),
+and the hips stay as close below the height that both legs allow as a body can that is caught and sent up again (`catch`,
+`beneath` in `src/signal.ts`). The knee is bent by about 14° as the heel comes down and by less than 20° under the weight.
 
 Her weight goes with the front foot. The neck stays right above the hips instead of behind them (`lean`, `ahead`), and
 the waist takes up the sway of the hips, so the head keeps to the middle line. The knee behind gives way before its foot
-leaves the floor (`ready`, `leave`); held straight, it would push her up and back. Every landing has a beat: the hips are
+leaves the floor (`ready`, `leave`), and the heel goes on rising so that the shoe never halts (`after`); held straight, it would push her up and back. Every landing has a beat: the hips are
 there at once, go a touch too far and hold until the next one (`beat`).
 
 The stage follows her as well. Each heel sends a ring of light over the floor and the wall, lamps wake as she comes, heads
 turn after her and cameras flash when she stops. In **Show** the time alone moves the camera (`shots` in `src/main.ts`);
 touching the picture takes it over. **Bones** brings up the light and lays a rule beside the walk.
+
+The music keeps its own time and the walk leans towards it, by a twelfth of its pace at most. After a pause or a jump the
+song moves to the nearest place that fits instead. In slow motion she steps on every second or fourth beat. A round lasts
+five bars, so the beat goes on when it starts again, and the cuts of the show fall on beats as well.
 
 Nothing above the hips is stiff. Chest, head, arms, wrists and fingers hang from the part below them like weights on
 springs: each sets off a little later, swings a little too far and settles. She also breathes, and no two swings of her
@@ -41,6 +60,7 @@ at an even pace, with a stiff upper body.
 | Space | Pause and play |
 | `,` `.` | One frame back or forward |
 | C, B | Compare the two versions, show the bones |
+| M | Music on and off |
 
 ## Work on it
 
@@ -51,6 +71,7 @@ npm run build --prefix projects/heel-walk
 ```
 
 The tests measure the walk: shoes that do not slide, legs that never overstretch and cloth that stays outside the
-legs. They also fail when the upper body goes stiff, a hand is
-jerked or she loses her bearing. `tools/build.sh` rebuilds `public/walker.glb` from the original mesh, which is not in the repository. See
+legs. They also fail when the step gets short, the front knee
+stays bent, a landing misses the beat, the drawn sole leaves the floor of the calculation, the upper body goes stiff or a
+hand is jerked. `tools/build.sh` rebuilds `public/walker.glb` from the original mesh, which is not in the repository. See
 [SOURCE_NOTICE.md](SOURCE_NOTICE.md) for the starting point and the rights to the body.

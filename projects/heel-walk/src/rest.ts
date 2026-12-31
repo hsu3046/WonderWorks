@@ -7,14 +7,17 @@ import {shoe} from './shoe.ts';
 
 type Triple = readonly [number, number, number];
 const joints = body.joints as unknown as Record<string, Triple>;
+/** The model stood with its legs apart. Seen from the front that looked bow-legged, so each leg hangs this much nearer to the middle. */
+export const CLOSER = .018;
 export const rest = (name: string): Vector3 => {
   const p = joints[name]; if (!p) throw new Error(`The body has no joint ${name}`);
-  return new Vector3(...p);
+  const at = new Vector3(...p); if (/^(thigh|shin|foot|toe)/.test(name)) at.x -= Math.sign(at.x) * CLOSER;
+  return at;
 };
 /** The model was cut off above the shoes and stands on its hems. The floor lies this far below them. */
 const FLOOR = -.1935;
 /** The ankle joint is inside the shoe, so the model does not have it. */
-export const ankle = (tag: 'L' | 'R'): Vector3 => new Vector3(tag === 'L' ? .099 : -.099, FLOOR + shoe.ankle, -.04);
+export const ankle = (tag: 'L' | 'R'): Vector3 => new Vector3((tag === 'L' ? 1 : -1) * (.099 - CLOSER), FLOOR + shoe.ankle, -.04);
 
 const far = (a: Vector3, b: Vector3): number => a.distanceTo(b);
 const [hips, spine, chest, neck, head, shoulder] = ['hips', 'spine', 'chest', 'neck', 'head', 'upperArmL'].map(rest) as [Vector3, Vector3, Vector3, Vector3, Vector3, Vector3];
