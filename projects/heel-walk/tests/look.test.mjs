@@ -7,7 +7,7 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 import {tailor} from '../src/figure.ts';
 import {chains, SCALE} from '../src/hand.ts';
-import {looks, outfitAt, sample} from '../src/looks.ts';
+import {askedOutfit, looks, nextOutfit, sample} from '../src/looks.ts';
 import {makePump} from '../src/pump.ts';
 import {CLOSER, rest} from '../src/rest.ts';
 import {Rig} from '../src/rig.ts';
@@ -64,10 +64,10 @@ test('the scalp is smooth and strands lie side by side on it', () => {
   for (let far = 0; far < 150; far += 10) for (let turn = 0; turn < 179; turn++) assert.ok(combed(turn + 1, far) > combed(turn, far), `strands cross at ${turn}, ${far}`);
   assert.ok(towards(0, 90, d).multiplyScalar(high(0, 90)).add(middle).y < 1.6);
 });
-test('nine outfits take turns, one can be kept, and each has its button', () => {
+test('every time she comes out she wears another outfit, and each has its button', () => {
   assert.equal(looks.length, 9); assert.equal(new Set(looks.map(look => look.name)).size, 9);
-  for (let i = 0; i < 20; i++) { assert.equal(outfitAt('all', i), looks[i % 9]); assert.equal(outfitAt('3', i), looks[2]); }
-  for (const nonsense of ['0', '10', '', 'x']) assert.equal(outfitAt(nonsense, 1), looks[1]);
+  for (const first of looks.keys()) { const seen = new Set(); for (let worn = first, i = 0; i < looks.length; i++, worn = nextOutfit(worn)) { assert.notEqual(nextOutfit(worn), worn); seen.add(worn); } assert.equal(seen.size, looks.length); }
+  assert.equal(askedOutfit('3'), 2); for (const nonsense of ['0', '99', '', 'x', null]) assert.equal(askedOutfit(nonsense), 0);
   // A finish out of these bounds shines like glass or makes the shader start again while she walks.
   for (const {cloth, skirt, belt, shoe} of looks) for (const {colour, rough, metal = 0} of [belt, shoe, ...skirt ? [skirt] : [], ...cloth ? [cloth.coat, cloth.knit, cloth.trousers] : []]) assert.ok(colour >= 0 && colour <= 0xffffff && rough >= .25 && rough <= 1 && metal >= 0 && metal < 1);
   for (const look of looks) assert.match(sample(look), /^linear-gradient\(90deg(,#[\da-f]{6} \d+% \d+%){3}\)$/);

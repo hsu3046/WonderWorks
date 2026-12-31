@@ -26,7 +26,11 @@ export class Hands extends Group {
     const skin = new MeshStandardMaterial({vertexColors: true, roughness: .5}), varnish = new MeshPhysicalMaterial({color: 0xa80e14, roughness: .42, specularIntensity: .4, clearcoat: .22, clearcoatRoughness: .2}); this.varnish = varnish;
     for (const side of [0, 1] as const) {
       const tag = side ? 'R' : 'L', own = ['lowerArm', 'hand', ...names.flatMap(name => [name, `${name}Mid`, `${name}Last`])].map(name => { const bone = new Bone(); bone.name = name + tag; return {bone, of: boneIndex.get(name + tag)!}; });
-      const skeleton = new Skeleton(own.map(({bone}) => bone), own.map(({of}) => { const p = Rig.pivots[of]!; return new Matrix4().makeTranslation(-p.x, -p.y, -p.z); }));
+      const skeleton = new Skeleton(own.map(({bone}) => bone), own.map(({of}, i) => {
+        const p = Rig.pivots[of]!, bind = new Matrix4().makeTranslation(-p.x, -p.y, -p.z); if (i) return bind;
+        // The sample brings a piece of forearm in one line with the hand. Here the forearm came at another angle, and that would show as a bent wrist.
+        const {wrist, straight} = Rig.hands[side]!; return bind.multiply(new Matrix4().makeTranslation(wrist)).multiply(new Matrix4().makeRotationFromQuaternion(straight)).multiply(new Matrix4().makeTranslation(wrist.clone().negate()));
+      }));
       this.bones.push(...own); this.add(...own.map(({bone}) => bone));
       for (const [name, material] of [['skin', skin], ['nails', varnish]] as const) { const mesh = new SkinnedMesh(lay(parts.get(name)!, side), material); mesh.frustumCulled = false; mesh.castShadow = mesh.receiveShadow = true; mesh.bind(skeleton, new Matrix4()); this.add(mesh); }
     }

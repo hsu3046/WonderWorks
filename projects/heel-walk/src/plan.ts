@@ -115,15 +115,18 @@ export function makePlan({landings, duration, again = 0, length, overlap, line, 
     left.to = leaves; next.reach = Math.abs(next.z - stand(left, leaves, ball).z) / (2 * length); z = next.z;
     plants[side].push(next); plan.landings.push({t, side}); side = other(side); return next;
   }
-  /** From standing to standing. She may set out beside the middle of the runway and comes back to it within a few steps. */
+  /** From standing to standing. She may set out beside the middle of the runway and is back on it after four steps. */
   function walk(times: readonly number[], beside: number, standing: boolean): void {
     plan.stretches.push({first: times[0]!, slow: times.at(-3)!, last: times.at(-1)!});
+    let off = beside;
     times.forEach((t, i) => {
+      // Only the foot on the side of the middle steps over to it. With the other one her legs would cross.
+      if (off * out(side) < 0) off = i < 2 ? off / 2 : 0;
       const closing = i === times.length - 1, settling = i === times.length - 2;
       // The last two feet open the line a little, or the figure would have to stop on a rope. So does the first one out of the turn, where the hips still come round.
-      const half = closing ? finish.apart : settling ? line + .018 : i === 0 && !standing ? line + .016 : line + .022 * (bend?.near(z + way * length) ?? 0), middle = closing ? way * now(other(side)).x + out(side) * wide : beside * Math.max(0, 1 - i / 9);
+      const half = closing ? finish.apart : settling ? line + .018 : i === 0 && !standing ? line + .016 : line + .022 * (bend?.near(z + way * length) ?? 0), middle = closing ? way * now(other(side)).x + out(side) * wide : off;
       shifts.push(closing ? {from: t, to: t + .55} : {from: t, to: t + overlap, right: side});
-      put(t, (i ? times[i - 1]! : t - usual) + overlap, closing ? finish.ahead : i === 0 ? length * .84 : length, middle + out(side) * half, out(side) * (closing ? finish.turnout : turnout));
+      put(t, (i ? times[i - 1]! : t - usual) + overlap, closing ? finish.ahead : i === 0 ? length * (standing ? .84 : .96) : length, middle + out(side) * half, out(side) * (closing ? finish.turnout : turnout));
     });
   }
   // Onto the standing foot, before the first one may leave.
@@ -132,12 +135,12 @@ export function makePlan({landings, duration, again = 0, length, overlap, line, 
   const landed = landings.at(-1)!; shifts.push(...moves.map(({from, to, right}) => ({from: landed + from, to: landed + to, right})));
   if (!back) return inRoom();
 
-  // The foot that landed last carries nothing. It steps on ahead and lands pointing into the turn, which goes towards the foot behind.
-  const {step, ahead, front, behind} = back, stays = side, goes = other(side), round = out(stays), leaves = step - usual * .9, off = back.landings[0]! - usual + overlap;
-  shifts.push({from: leaves - .3, to: leaves, right: stays}, {from: step, to: step + .3, right: goes ? .55 : .45}, {from: mix(behind[0], behind[1], .45), to: Math.min(off, behind[1] + .1), right: stays});
+  // The foot that landed last takes the weight. The other one steps past it and lands pointing into the turn, which goes towards the foot behind.
+  const {step, ahead, front, behind} = back, goes = side, stays = other(side), round = out(stays), leaves = step - usual * .9, off = back.landings[0]! - usual + overlap;
+  shifts.push({from: leaves - .4, to: leaves, right: stays}, {from: step, to: step + .3, right: goes ? .55 : .45}, {from: mix(behind[0], behind[1], .45), to: Math.min(off, behind[1] + .1), right: stays});
   const keep = now(stays); side = goes; z = keep.z;
-  // A little across the other foot, so that it is on its own side again when she has turned and can pass.
-  const placed = put(step, leaves, ahead, keep.x - out(goes) * .035, round * into);
+  // Across the other foot, so that it is on its own side again when she has turned and can pass. The more the other one points outwards, the further its heel comes round.
+  const placed = put(step, leaves, ahead, keep.x - out(goes) * (.035 + ball * Math.sin(Math.abs(keep.yaw))), round * into);
   facing = round * Math.PI; way = -1;
   placed.spin = {from: front[0], to: front[1], by: facing + out(goes) * turnout - placed.yaw}; keep.spin = {from: behind[0], to: behind[1], by: facing + out(stays) * turnout - keep.yaw};
   plan.turn = {leaves, step, from: Math.min(front[0], behind[0]) - .06, to: behind[1] + .1, by: facing};

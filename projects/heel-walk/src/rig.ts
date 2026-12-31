@@ -32,8 +32,9 @@ const limb = sides.map(s => {
   // The palm looks at the floor in the modelled pose, and the thumb ahead. The right hand is the left one in a mirror.
   const palm = down.clone().addScaledVector(along, -down.dot(along)).normalize(), ahead = palm.clone().cross(along).multiplyScalar(s === 'L' ? 1 : -1);
   const inRoom = (p: Vector3): Vector3 => wrist.clone().addScaledVector(along, p.x * SCALE).addScaledVector(ahead, p.y * SCALE).addScaledVector(palm, p.z * SCALE);
+  const elbow = rest(`lowerArm${s}`);
   return {
-    upperArm: settle(rest(`upperArm${s}`), rest(`lowerArm${s}`)), lowerArm: settle(rest(`lowerArm${s}`), wrist), hand: settle(wrist, rest(`handEnd${s}`)),
+    elbow, upperArm: settle(rest(`upperArm${s}`), rest(`lowerArm${s}`)), lowerArm: settle(rest(`lowerArm${s}`), wrist), hand: settle(wrist, rest(`handEnd${s}`)),
     thigh: settle(rest(`thigh${s}`), rest(`shin${s}`)), shin: settle(rest(`shin${s}`), ankle(s)),
     wrist, along, ahead, palm,
     digits: chains.map(({points}, i) => {
@@ -65,7 +66,7 @@ export class Rig {
   readonly move = new Float64Array(BONES.length * 12);
   static readonly pivots: readonly Vector3[] = pivots;
   /** Where the hands were in the modelled pose, and which way they lay: along the fingers, towards the thumb and out of the palm. */
-  static readonly hands = limb.map(({wrist, along, ahead, palm}) => ({wrist, along, ahead, palm}));
+  static readonly hands = limb.map(({wrist, along, ahead, palm, elbow}) => ({wrist, along, ahead, palm, /** Turns the hand's own piece of forearm into the line of the modelled one. */ straight: new Quaternion().setFromUnitVectors(along, wrist.clone().sub(elbow).normalize())}));
   private readonly p = new Vector3();
   private readonly q = new Quaternion();
 

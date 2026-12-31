@@ -16,7 +16,6 @@ export const panelCopy = {
     ["Timeline and tools", "타임라인과 도구 표시", "タイムラインとツールを表示"],
     ["Repeat the show", "쇼 반복", "ショーを繰り返す"],
     ["Outfit", "의상", "衣装"],
-    ["A new one each round", "한 바퀴마다 갈아입기", "1周ごとに着替える"],
     ["Midnight wool", "미드나잇 울", "ミッドナイトウール"],
     ["Oxblood leather", "옥스블러드 가죽", "ボルドーレザー"],
     ["Glen check", "글렌 체크", "グレンチェック"],

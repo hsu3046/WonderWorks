@@ -64,7 +64,9 @@ export interface Style {
   settle: number;
   sway: number; hipYaw: number; hipDrop: number; chestYaw: number; chestDrop: number; lean: number;
   /** Degrees. `beside` is the room the arm makes as it passes the hip, and `yield` what it adds when the hip comes out towards it. `plumb` brings the forearm back under the elbow. */
-  arm: {forward: number; back: number; bias: number; away: number; beside: number; yield: number; elbow: number; bend: number; plumb: number};
+  arm: {forward: number; back: number; bias: number; away: number; beside: number; yield: number; elbow: number; bend: number; plumb: number;
+    /** The forearm hangs from the elbow like a weight on a spring: how fast it would swing alone and how soon it stops, the angle at which a stretched elbow throws it back, and how far a landing shakes it open. */
+    loose: {hz: number; damping: number; stop: number; sink: number}};
   /** Bearing. Degrees by which the chin points down and the neck leans, share of the shoulders' tilt the head keeps, metres the shoulders are drawn back and down. */
   poise: {chin: number; neck: number; tip: number; back: number; down: number};
   /** How far the fingers are closed: 1 is a hand at rest. */
@@ -126,24 +128,24 @@ export interface Give {
 const step = BEAT;
 /** Beats on which a foot lands, from the first to the last. */
 const beats = (first: number, last: number): number[] => Array.from({length: last - first + 1}, (_, i) => BEAT * (first + i));
-/** On the hip, just below the belt: the elbow is open and the fingers lie forward. */
-const onHip: Reach = {on: ['pelvis', 'waist'], wrist: [.224, .888, -.04], fingers: [-.2, -.5, .84], palm: [-.95, -.1, -.3], elbow: [.86, 0, -.5], curl: .85, thumb: -.8};
+/** On the hip, just below the belt: the elbow is open and lies a little behind her, so that the hand goes on where the forearm points. */
+const onHip: Reach = {on: ['pelvis', 'waist'], wrist: [.235, .899, -.03], fingers: [-.34, -.62, .71], palm: [-.92, .1, -.36], elbow: [.6, 0, -.8], curl: .85, thumb: -.8};
 /** With both hands there the coat lies closer on the right, so that hand stays a little further out. */
-const onHipToo: Reach = {...onHip, wrist: [.232, .888, -.04], fingers: [-.1, -.5, .86], curl: .65};
+const onHipToo: Reach = {...onHip, wrist: [.241, .899, -.032], fingers: [-.27, -.62, .74], curl: .65};
 /** The fingers go round the edge of the coat below the collar, the thumb stays in front of it. */
-const lapel: Reach = {on: ['waist', 'chest'], wrist: [.15, 1.118, .172], fingers: [-.68, .56, -.48], palm: [.2, -.3, -.93], elbow: [.8, -.5, -.3], curl: 1, thumb: .5};
+const lapel: Reach = {on: ['waist', 'chest'], wrist: [.16, 1.104, .148], fingers: [-.81, .58, -.05], palm: [.02, -.06, -1], elbow: [.7, -.6, .3], curl: 1, thumb: .5};
 /** Hanging arms, level shoulders: what is between the poses. */
 const plain = {hip: 0, drop: 0, tilt: 0, round: 0, turn: 0, knee: [0, 0], head: {turn: 0, tip: 0, chin: 0}, arms: [null, null]} as const;
 /**
  * Each pose stays for about a bar: a hand on the hip that carries her, then the weight on the leg in front and a hand at the collar, then both hands on
- * the hips. When she has turned round she looks back over her shoulder once more.
+ * the hips. She turns round towards the guests, and then looks at them over her shoulder once more: on the other side there is only a wall.
  */
 const poses: readonly Pose[] = [
   {from: -.2, to: 1.6, right: .06, hip: .03, drop: 3, tilt: -1.2, round: 0, turn: -8, knee: [0, 16], head: {turn: -9, tip: 2.5, chin: 2.5}, arms: [onHip, null]},
   {from: 4, to: 5.8, right: .74, hip: -.022, drop: -3, tilt: 4, round: 11, turn: 25, knee: [20, 0], head: {turn: 5, tip: -4, chin: 3}, arms: [null, lapel]},
-  {from: 8.6, to: 10.4, right: .16, hip: .014, drop: 1.5, tilt: 0, round: 0, turn: -2, knee: [0, 10], head: {turn: 0, tip: 0, chin: 1}, arms: [onHip, onHipToo]},
-  {from: 12.8, to: 14.6, ...plain},
-  {from: 16.2, to: 18, hip: .016, drop: 2, tilt: -1, round: -8, turn: -30, knee: [0, 8], head: {turn: -74, tip: 3, chin: 2}, arms: [onHip, null]},
+  {from: 8.4, to: 10, right: .46, hip: 0, drop: 0, tilt: 0, round: 0, turn: -2, knee: [3, 6], head: {turn: 0, tip: 0, chin: 1}, arms: [onHip, onHipToo]},
+  {from: 12.2, to: 14.2, ...plain},
+  {from: 16.2, to: 18, hip: -.016, drop: -2, tilt: 1, round: 8, turn: 30, knee: [8, 0], head: {turn: 74, tip: -3, chin: 2}, arms: [null, onHipToo]},
   {from: 20.1, to: 21.5, ...plain},
 ];
 /**
@@ -151,7 +153,7 @@ const poses: readonly Pose[] = [
  * through the gate again when the round ends on beat 74. Backstage is seen only once: the next round begins on beat 10, just inside the gate. That leaves
  * sixteen bars, so the song goes on without a jump.
  */
-const show = {out: [2, 32], step: 46, front: [46.2, 48.4], behind: [46.25, 48.7], back: [54, 76], end: 74, again: 10, start: -12.4, corner: {at: -5.5, long: 2.5}} as const;
+const show = {out: [2, 32], step: 46, front: [46.2, 48.4], behind: [46.25, 48.7], back: [54, 76], end: 74, again: 10, start: -12.45, corner: {at: -5.5, long: 2.5}} as const;
 const pair = ([a, b]: readonly [number, number]): readonly [number, number] => [a * BEAT, b * BEAT];
 const route: Pick<PlanOptions, 'landings' | 'duration' | 'again' | 'start' | 'corner' | 'back'> = {
   landings: beats(...show.out), duration: show.end * BEAT, again: show.again * BEAT, start: show.start, corner: show.corner,
@@ -169,7 +171,7 @@ export const tuned = (walk: Length): Style => ({
   strike: 12, push: 49, roll: .075, rise: .13, ready: .48, after: 1.38, tip: 17, lift: .09, around: .044, knees: 4, soon: .37, arrive: 30, kick: .87,
   pendulum: .2, ahead: .024, extension: .9992, swing: .9995, leave: .977, yield: .1, catch: 8, beat: .7, pace: step / .957, settle: .06,
   sway: .026, hipYaw: 12.3, hipDrop: 9, chestYaw: 8, chestDrop: 1.8, lean: .6,
-  arm: {forward: 22, back: 19, bias: 0, away: 14, beside: 2, yield: 2, elbow: 8, bend: 13, plumb: 5},
+  arm: {forward: 22, back: 19, bias: 0, away: 14, beside: 2, yield: 2, elbow: 9, bend: 21, plumb: 5, loose: {hz: 1.6, damping: .25, stop: 5, sink: 1}},
   poise: {chin: 1, neck: 1, tip: .15, back: .006, down: .006},
   curl: 1, give: {nod: .9, look: .7, shoulder: .012, twist: 20, wrist: 18, fingers: .35, breath: .0035, uneven: .06}, lead: {chest: .06, head: .13}, bank: {in: .05, tip: 3},
   poses: held(walk),
@@ -336,7 +338,7 @@ export function solve(style: Style): Walk {
   const [evenX, evenZ, swungX, swungZ] = [even(supportX), even(supportZ), swung(supportX), swung(supportZ)];
   // Both reach past the end of a stretch, so after its last landing the body is led to rest over its two feet, until she turns.
   const landed = stretches[0]!.last, until = about ? about.leaves - .3 : whole;
-  const stops = stretches.map(({last}, k) => ({at: Math.min(frames - 1, Math.round((k ? whole : until) * RATE)), still: (t: number): number => ramp(t, last + .15, last + 1.13) * (k || !about ? 1 : 1 - ramp(t, until, until + .6))}));
+  const stops = stretches.map(({last}, k) => ({at: Math.min(frames - 1, Math.round((k ? whole : until + .6) * RATE)), still: (t: number): number => ramp(t, last + .15, last + 1.13) * (k || !about ? 1 : 1 - ramp(t, until, until + .6))}));
   const settled = (t: number): number => Math.max(...stops.map(({still}) => still(t)));
   const carry = (smoothed: Curve, swinging: Curve, support: Curve): Curve =>
     { const eased = blur(support, sec(.12)); return curve((t, i) => stops.reduce((now, {at, still}) => mix(now, eased[Math.min(i, at)]!, still(t)), mix(smoothed[i]!, swinging[i]!, style.pendulum))); };
@@ -404,6 +406,13 @@ export function solve(style: Style): Walk {
   // Down the arm every part hangs from the one above it and arrives later.
   const elbows = swings.map(s => spring(s, 2.2, .42)) as [Curve, Curve], wrists = elbows.map(s => spring(s, 2.5, .36)) as [Curve, Curve], tips = wrists.map(s => spring(s, 2.9, .4)) as [Curve, Curve];
 
+  /** The angle in the elbow. The forearm is late, swings on when the upper arm turns back, and springs off the stretched joint behind the body. */
+  const bends = elbows.map(e => {
+    const {elbow, bend, loose: {hz, damping, stop, sink}} = style.arm, w = 2 * Math.PI * hz / style.pace, dt = 1 / RATE, wish = (i: number): number => elbow + bend * clamp(e[i]! * .5 + .5, 0, 1.3) ** 1.6 - sink * nodded[i]!;
+    let x = wish(0), v = 0;
+    return curve((_, i) => { const hard = Math.max(0, stop - x); v += (w * w * (wish(i) - x + 5 * hard) - 2 * damping * w * v) * dt; x += v * dt; return x; });
+  }) as [Curve, Curve];
+
   const joints = new Float64Array(frames * JOINTS.length * 7);
   const extras = Object.fromEntries(EXTRAS.map(name => [name, new Float64Array(frames)])) as Record<Extra, Curve>;
   const down: [Uint8Array, Uint8Array] = [new Uint8Array(frames), new Uint8Array(frames)];
@@ -462,12 +471,12 @@ export function solve(style: Style): Walk {
       const shoulder = new Vector3(o * build.shoulder.x, build.shoulder.y, build.shoulder.z).add(loose).applyQuaternion(chestQ).add(chest);
       const inward = -o * (3 + 9 * smooth(e * .8 + .2)) * rad;
       const upperQ = hang.clone().multiply(turn(Z, o * away)).multiply(turn(X, -flex)).multiply(turn(Y, inward));
-      const bend = (arm.elbow + arm.bend * clamp(e * .5 + .5, 0, 1.3) ** 1.6) * rad;
+      const bend = bends[side][i]! * rad;
       // The palm looks at the thigh behind the body and turns back in front of it: half of that in the sleeve, half in the wrist.
       const palm = -o * give.twist * smooth(w * .55 + .45) * rad;
       const foreQ = upperQ.clone().multiply(turn(Z, -o * arm.plumb * rad)).multiply(turn(X, -bend)).multiply(turn(Y, palm * .45));
       const drag = e - w, trail = w - tips[side][i]!;
-      const handQ = foreQ.clone().multiply(turn(Y, o * 2 * rad + palm * .55)).multiply(pose(0, (5 + give.wrist * drag) * rad, o * (2 + .3 * give.wrist * trail) * rad));
+      const handQ = foreQ.clone().multiply(turn(Y, o * 2 * rad + palm * .55)).multiply(pose(0, (1 + give.wrist * drag) * rad, o * (1 + .3 * give.wrist * trail) * rad));
       let held = style.curl * (1 + give.fingers * (trail - .25 * w)), thumb = held;
       if (now > landed - BEAT && (poses.at(-1)!.arms.some(Boolean) || now < landed + (poses.at(-1)!.to + 1) * BEAT)) {
         // Every part goes to its place against the one above it: the elbow leads, the hand arrives last.

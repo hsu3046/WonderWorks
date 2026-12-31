@@ -45,7 +45,7 @@ test('she carries herself like a model on a runway', () => {
   // The feet land on one line, and at the end the weight rests on one leg.
   const {stretches: [out, home], turn} = walk.plan, straight = ({from: t, z}) => z > -4.5 && (t < out.last || t > home.first + 2 * BEAT);
   for (const list of plants) for (const plant of list.slice(1)) if (straight(plant)) assert.ok(Math.abs(plant.x) < .03, `a foot lands ${plant.x} m beside the line`);
-  assert.ok(Math.abs(readExtra(walk, 'load', turn.leaves - 1) - .5) > .3);
+  assert.ok(readExtra(walk, 'load', out.last + 3 * BEAT) < .2); assert.ok(readExtra(walk, 'load', turn.leaves) > .9, 'the foot she turns on does not carry her');
 });
 test('the weight goes with the front foot and does not rock from side to side', () => {
   const m = measureAbove(solve(tuned('full')));
@@ -101,8 +101,8 @@ for (const walk of ['two', 'full']) test(`at the end of the runway she stands in
   const end = landed + 3 * BEAT; assert.ok(readExtra(w, 'load', end) < .2, 'the weight is not on the left foot');
   assert.ok(at('pelvis', end).x - at('footL', end).x > .01, 'the hip is not out over the foot'); assert.ok(at('thighL', end).y > at('thighR', end).y + .02, 'the hip that carries her is not the higher one');
   if (walk === 'two') return;
-  // Then it goes to the leg in front and comes back before she turns. The poses must not look alike.
-  assert.ok(readExtra(w, 'load', landed + 7 * BEAT) > .6 && readExtra(w, 'load', landed + 11.5 * BEAT) < .25, 'the weight stays where it was');
+  // Then it goes to the leg in front, and after that to both. The poses must not look alike.
+  assert.ok(readExtra(w, 'load', landed + 7 * BEAT) > .6 && Math.abs(readExtra(w, 'load', landed + 11.5 * BEAT) - .5) < .1, 'the weight stays where it was');
   const ways = [3, 7, 11.5, 19].map(beat => { const t = landed + beat * BEAT, chest = at('chest', t), back = q.clone().invert(); return [...['handL', 'handR'].map(name => at(name, t).sub(chest)), (at('head', t), new Vector3(0, 0, .3).applyQuaternion(q))].map(v => v.applyQuaternion(back)); });
   for (const [i, a] of ways.entries()) for (const b of ways.slice(i + 1)) assert.ok(Math.max(...a.map((v, k) => v.distanceTo(b[k]))) > .08, 'two poses look alike');
 });
@@ -144,6 +144,11 @@ test('she comes round a corner from backstage, turns at the end of the runway an
   // On the runway she keeps to the middle, and no part of her touches the gate.
   for (let t = 0; t < duration; t += .05) { const p = place(t); if (p.z > BEGIN) assert.ok(Math.abs(p.x) < .16, `she is ${p.x} m beside the middle at ${t} s`); else if (p.z > BEGIN - 1) assert.ok(Math.abs(p.x) < OPEN - .4, `she is ${p.x} m beside the middle of the gate at ${t} s`); }
   assert.ok(GATE > 2.2); assert.equal(turned(turn.leaves), 0); assert.ok(Math.abs(Math.abs(turned(turn.to)) - Math.PI) < .02, 'she does not turn round');
+  // She turns her face past the guests and not past the wall, and looks back at them once more. They sit on the side of −x.
+  const looks = t => { const q = new Quaternion(); read(walk, 'head', t, new Vector3(), q); return new Vector3(0, 0, 1).applyQuaternion(q); };
+  for (let t = turn.from; t < turn.to; t += .05) assert.ok(looks(t).x < .1, `she looks at the wall at ${t} s`);
+  const {poses} = walk.style, back = out.last + (poses[4].to + .5) * BEAT; assert.ok(looks(back).x < -.6, `she looks back to ${looks(back).x}`);
+  assert.ok(looks(back).z > -.75, 'she does not look over her shoulder');
   // Both feet turn with her, on the ball. The heel must be up for that.
   for (const tag of ['L', 'R']) for (let t = turn.from + .15; t < turn.to - .3; t += .02) assert.ok(sole(walk, tag, t).back.y > .01, `a heel drags over the floor at ${t} s`);
   // Nobody sees her go from the last picture to the first one.

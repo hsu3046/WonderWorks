@@ -60,8 +60,10 @@ export function sample({cloth, shoe}: Look): string {
   const three = [cloth?.coat.colour ?? 0x323a58, cloth?.knit.colour ?? 0xd8cfc0, shoe.colour].map(c => `#${c.toString(16).padStart(6, '0')}`);
   return `linear-gradient(90deg,${three.map((c, i) => `${c} ${[0, 50, 75][i]}% ${[50, 75, 100][i]}%`).join(',')})`;
 }
-/** `chosen` counts from one. Whoever chose nothing sees them one after the other. */
-export const outfitAt = (chosen: string, rounds: number): Look => looks[Number(chosen) - 1] ?? looks[rounds % looks.length]!;
+/** What she comes out in after this outfit. */
+export const nextOutfit = (worn: number): number => (worn + 1) % looks.length;
+/** The outfit that an address asks for, counted from one, or else the first. */
+export const askedOutfit = (look: string | null): number => looks[Number(look) - 1] ? Number(look) - 1 : 0;
 
 const weaves: readonly Weave[] = ['plain', 'check', 'leather', 'looped'], one = <T>(value: T): IUniform<T> => ({value});
 /** One set of switches for every piece of her clothes. */

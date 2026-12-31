@@ -7,7 +7,7 @@ import {
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 import {Feet} from './feet.ts';
-import {smaller, tailor} from './figure.ts';
+import {cuff, smaller, tailor, type Sleeve} from './figure.ts';
 import {Band, Living} from './living.ts';
 import {sheets} from './sheets.ts';
 import {Skirt} from './skirt.ts';
@@ -179,9 +179,11 @@ export class Walker extends Group {
     const joints = body.geometry.getAttribute('skinIndex'), weights = body.geometry.getAttribute('skinWeight'), top = this.bones.findIndex(b => b.name === 'head');
     const onHead = (i: number): number => { let share = 0; for (let k = 0; k < 4; k++) if (joints.getComponent(i, k) === top) share += weights.getComponent(i, k); return share; };
     const lay = new Float32Array(packed.count * 3), sleeve = new Float32Array(packed.count), arms = this.bones.map(b => /^(upper|lower)Arm/.test(b.name));
+    for (let i = 0; i < packed.count; i++) for (let k = 0; k < 4; k++) if (arms[joints.getComponent(i, k)]) sleeve[i]! += weights.getComponent(i, k);
+    const sleeves = Walker.sleeves(i => sleeve[i]! > .5 ? one.fromBufferAttribute(packed, i).applyMatrix4(toRest) : null, packed.count);
     for (let i = 0; i < packed.count; i++) {
-      smaller(tailor(one.fromBufferAttribute(packed, i).applyMatrix4(toRest)), onHead(i)).toArray(lay, i * 3); one.applyMatrix4(away).toArray(drawn, i * 3);
-      for (let k = 0; k < 4; k++) if (arms[joints.getComponent(i, k)]) sleeve[i]! += weights.getComponent(i, k);
+      one.fromBufferAttribute(packed, i).applyMatrix4(toRest); if (sleeve[i]! > .5) cuff(one, 1, sleeves[one.x > 0 ? 0 : 1]!); else smaller(tailor(one), onHead(i));
+      one.toArray(lay, i * 3); one.applyMatrix4(away).toArray(drawn, i * 3);
     }
     for (const [name, array, size] of [['position', drawn, 3], ['lay', lay, 3], ['sleeve', sleeve, 1]] as const) body.geometry.setAttribute(name, new BufferAttribute(array, size));
     const skin = new SkinnedMesh(body.geometry, body.material); skin.frustumCulled = false; skin.castShadow = skin.receiveShadow = true;
@@ -222,6 +224,17 @@ export class Walker extends Group {
     const walker = new Walker(body, hands, parts); walker.dress(looks[0]!); return walker;
   }
 
+  /** How far beside the bones the ends of the modelled sleeves lie. */
+  private static sleeves(point: (i: number) => Vector3 | null, count: number): Sleeve[] {
+    return (['L', 'R'] as const).map((s, side) => {
+      const wrist = rest('hand' + s), way = wrist.clone().sub(rest('lowerArm' + s)).normalize(), across = new Vector3(0, 1, 0).addScaledVector(way, -way.y).normalize(), axes = [across, way.clone().cross(across)], box = axes.map(() => [9, -9] as [number, number]);
+      for (let i = 0; i < count; i++) {
+        const p = point(i); if (!p || p.x > 0 === !!side) continue; const s = p.sub(wrist).dot(way); if (s < -.025 || s > .02) continue;
+        axes.forEach((a, k) => { const v = p.dot(a); box[k] = [Math.min(box[k]![0], v), Math.max(box[k]![1], v)]; });
+      }
+      return {wrist, way, middle: axes.reduce((sum, a, k) => sum.addScaledVector(a, (box[k]![0] + box[k]![1]) / 2), new Vector3())};
+    });
+  }
   /** Where the cloth of the coat lies, measured on the body as it was modelled. */
   private static cut(): Cut {
     const ring = pins.slice(0, columns), middle = ring.reduce((sum, pin) => sum.add(pin.p), new Vector3()).divideScalar(columns), first = Math.atan2(ring[0]!.p.x - middle.x, ring[0]!.p.z - middle.z);
