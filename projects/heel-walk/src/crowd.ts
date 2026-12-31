@@ -33,6 +33,8 @@ export const shown = `uniform vec3 star; uniform vec4 sides;
     vec2 to = spot.xz - star.xz, way = normalize(star.xz - cameraPosition.xz);
     return max(smoothstep(-.25, -.15, max(dot(to, sides.xy), dot(to, sides.zw))), smoothstep(2.3, 2.4, abs(to.x * way.y - to.y * way.x)));
   }`;
+/** The hall stays dark: one feels that it is full, and looks at her. */
+const DIM = .2;
 const lamp = 'vec3 warm = vec3(1., .8, .64);';
 const thin = 'float grain() { return fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))); } void part_(float seen) { if (grain() >= seen) discard; }';
 const shade = (map: Texture, relief: Texture, {tones, face}: Pick<Bones, 'tones' | 'face'>, pivot: Vector3, phone: boolean, cut: Cut): ShaderMaterial => new ShaderMaterial({
@@ -68,7 +70,7 @@ const shade = (map: Texture, relief: Texture, {tones, face}: Pick<Bones, 'tones'
       }
       vec3 eye = normalize(cameraPosition - vPoint), wall = normalize(vec3(3.3 - vPoint.x, .9, along * .5 - vPoint.z * .5));
       float lit = smoothstep(-.15, 1., dot(n, wall)), edge = 1. - max(dot(n, eye), 0.), near = .35 + .65 * exp(-pow((vPoint.z - along) / 3., 2.)), top = smoothstep(-.1, 1., n.y), low = smoothstep(-.35, .75, vPoint.y);
-      gl_FragColor = vec4(base * (.03 + warm * .23 * lit * lit * near * mix(.35, 1., low) + vec3(.8, .9, 1.) * .1 * top * top * low + vec3(.7, .84, 1.) * vGlow * .12) + warm * pow(edge, 4.) * (.09 * top + .05 * lit) * near * low, 1.);
+      gl_FragColor = vec4(${DIM} * (base * (.03 + warm * .23 * lit * lit * near * mix(.35, 1., low) + vec3(.8, .9, 1.) * .1 * top * top * low + vec3(.7, .84, 1.) * vGlow * .12) + warm * pow(edge, 4.) * (.09 * top + .05 * lit) * near * low), 1.);
     }`,
 });
 const screen = new ShaderMaterial({

@@ -40,7 +40,7 @@ export default {
   "specs": [
     [
       "View",
-      "Show changes the picture by itself · Drag or use arrow keys to look around her · Scroll or pinch to come closer · Front, side, back and shoes"
+      "Runway changes the picture by itself · Front and back stay with her when she turns · Side and shoes · Drag or use arrow keys to look around her · Scroll or pinch to come closer"
     ],
     [
       "Time",
@@ -56,7 +56,7 @@ export default {
     ],
     [
       "Music",
-      "Set the Shape, 126 beats a minute · One step on every beat, and one on every second or fourth beat in slow motion · M turns it on and off"
+      "Set the Shape, 126 beats a minute · One step on every beat, and one on every second or fourth beat in slow motion · Starts with your first key or click · M turns it on and off"
     ],
     [
       "Requirements",

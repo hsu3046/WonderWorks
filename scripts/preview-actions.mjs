@@ -53,7 +53,8 @@ export async function direct(id,page,wait,now){
    await page.waitForFunction(()=>document.querySelector('#note').hidden,{timeout:90000});
    // The camera makes room for the desk, so take the desk out of the page as well.
    await page.addStyleTag({content:'.desk{display:none!important}'});
-   select(0,'#angle input[value=show]');at(.02,async()=>{await input('#time',.9);await press('Space')});
+   // A key would start the music, and the walk leans towards the beat it hears. The film keeps its own time, so press the button from the page.
+   select(0,'#angle input[value=show]');at(.02,async()=>{await input('#time',.9);await page.$eval('#play',b=>b.click())});
    break;
  }
  case 'kuroshio': {

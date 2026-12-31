@@ -7,7 +7,7 @@ export const panelCopy = {
     ["A woman in a long coat walking in heels. Drag or use the arrow keys to look around her.", "긴 코트를 입고 하이힐로 걷는 여성. 드래그하거나 방향키를 눌러 주위를 돌아보세요.", "ロングコートを着てハイヒールで歩く女性。ドラッグまたは矢印キーで周りを回れます。"],
     ["Walk controls", "걸음 조작", "歩きの操作"],
     ["View", "시점", "視点"],
-    ["Show", "쇼", "ショー"],
+    ["Runway", "런웨이", "ランウェイ"],
     ["Side", "옆", "横"],
     ["Shoes", "구두", "靴"],
     ["Length", "걷는 길이", "歩く長さ"],

@@ -6,7 +6,7 @@ import {Quaternion, Vector3} from 'three';
 import {BEAT, read, readExtra, solve, tuned} from '../src/gait.ts';
 import {columns, pins} from '../src/rest.ts';
 import {boneIndex, Rig} from '../src/rig.ts';
-import {BEGIN, glow} from '../src/show.ts';
+import {around, BEGIN, glow} from '../src/show.ts';
 import {GATE, OPEN} from '../src/backstage.ts';
 
 for (const walk of ['two', 'full']) test(`tuned walk, ${walk}`, () => {
@@ -113,6 +113,21 @@ test('every step falls on a beat, and a round fills whole bars', () => {
     for (const {t} of plan.landings) assert.ok(whole(t / BEAT), `a foot lands at ${t / BEAT} beats`);
     assert.ok(whole(plan.duration / BEAT / 4), `a round lasts ${plan.duration / BEAT} beats`);
   }
+});
+test('front and back keep to her wherever she goes', () => {
+  const walk = solve(tuned('full')), {turn, duration} = walk.plan, round = a => Math.atan2(Math.sin(a), Math.cos(a));
+  for (const half of [-1, 1]) {
+    for (let t = 0; t < duration; t += .05) {
+      // While she goes round a corner the camera may be a little behind her, and it needs a moment after her turn.
+      const off = Math.abs(round(around(walk, t, half) - readExtra(walk, 'turned', t))), turning = t > turn.from - .6 && t < turn.to + 1;
+      if (!turning) assert.ok(off < .45, `the camera is ${off} beside her at ${t} s`);
+      const step = Math.abs(around(walk, t + .02, half) - around(walk, t, half)) / .02; assert.ok(step < 4, `the camera flies round at ${step} at ${t} s`);
+    }
+    assert.ok(Math.abs(round(around(walk, duration, half) - around(walk, 0, half))) < .02, 'the camera jumps when a round begins again');
+  }
+  // Half way round it is on the side of the guests, and the side view never leaves it.
+  const middle = (turn.from + turn.to) / 2 + .2; assert.ok(Math.sin(around(walk, middle, -1)) < -.8 && Math.sin(around(walk, middle, 1) + Math.PI) < -.8, 'the camera goes through the wall');
+  for (let t = turn.leaves - 5; t < turn.to + 5; t += .1) assert.ok(Math.abs(round(around(walk, t, 0))) < .02, `the side view turns at ${t} s`);
 });
 test('she comes round a corner from backstage, turns at the end of the runway and leaves on the other side', () => {
   const walk = solve(tuned('full')), {plan: {turn, stretches: [out], duration}} = walk, place = t => { const p = new Vector3(); read(walk, 'pelvis', t, p, new Quaternion()); return p; };

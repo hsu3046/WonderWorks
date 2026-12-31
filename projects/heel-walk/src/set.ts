@@ -75,9 +75,10 @@ export class Trace extends Group {
     this.drawing.add(bones, this.path, this.support, ...this.dots); this.add(this.drawing);
   }
 
-  show(t: number, drawing: boolean): void {
+  /** `drawing` shows her bones, `marks` where each shoe came down. */
+  show(t: number, drawing: boolean, marks: boolean): void {
     for (const {from, flat, parts: [heel, ball]} of this.prints) {
-      heel.visible = t >= from; ball.visible = t >= flat;
+      heel.visible = marks && t >= from; ball.visible = marks && t >= flat;
       // The marks fade, or on her way back she would walk over all of them.
       const fresh = 1 - ramp(t - from, 3, 6); (heel.material as MeshBasicMaterial).opacity = .8 * fresh; (ball.material as MeshBasicMaterial).opacity = .22 * fresh;
     }

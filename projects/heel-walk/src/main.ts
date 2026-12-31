@@ -11,7 +11,7 @@ import {makeMusic} from './music.ts';
 import {inGallery, showRecording, wanted} from './recording.ts';
 import {Rig} from './rig.ts';
 import {makeRule, Trace} from './set.ts';
-import {BEGIN, glow} from './show.ts';
+import {around, BEGIN, glow} from './show.ts';
 import {COUNT, simulate, type Soft} from './soft.ts';
 import {Stage} from './stage.ts';
 import {Walker} from './walker.ts';
@@ -28,8 +28,11 @@ const time = get<HTMLInputElement>('#time'), clock = get<HTMLOutputElement>('#cl
 const asked = new URLSearchParams(location.search);
 
 const angles: Record<Angle, {yaw: number; pitch: number; height: number; tall: number}> = {
-  front: {yaw: 0, pitch: .05, height: .9, tall: 2.02}, side: {yaw: -Math.PI / 2, pitch: .04, height: .9, tall: 2.02}, back: {yaw: Math.PI - .5, pitch: .06, height: .9, tall: 2.02}, feet: {yaw: -1.32, pitch: .1, height: .17, tall: .62},
+  front: {yaw: 0, pitch: .05, height: .9, tall: 2.02}, side: {yaw: -Math.PI / 2, pitch: .04, height: .9, tall: 2.02}, back: {yaw: Math.PI - .12, pitch: .06, height: .9, tall: 2.02}, feet: {yaw: -1.32, pitch: .1, height: .17, tall: .62},
 };
+
+/** Front and back go round with her when she turns. The side view stays where the guests sit, for on the other side is a wall. */
+const halves: Record<Angle, -1 | 0 | 1> = {front: -1, side: 0, back: 1, feet: 0};
 
 /** The cuts of the show, in beats: where each picture ends, and from where to where the camera goes in it. Every cut falls on a beat. */
 type Place = (typeof angles)[Angle];
@@ -108,14 +111,17 @@ async function start(): Promise<void> {
     // Whoever asked for less motion begins with a picture of her at the end of the runway.
     t: Number(asked.get('t')) || (still ? 34 * BEAT : 0), speed: Number(asked.get('speed')) || 1, length: (asked.get('walk') === 'two' ? 'two' : 'full') as Length,
     paused: asked.has('t') || still, lines: asked.has('bones'),
-    yaw: 0, pitch: 0, height: 0, tall: 0, zoom: 1,
+    // `yaw` counts from her own direction once a view was chosen that keeps to her, and from the hall in the show.
+    yaw: 0, pitch: 0, height: 0, tall: 0, zoom: 1, keeps: undefined as Angle | undefined,
   };
   let goal: (typeof angles)[Angle] = angles.front, travelling = false, directed = false, pending = 0, last = 0, awaited = true, begun = false;
   const round = (): number => take(state.length).walk.plan.duration;
+  /** Where the camera's own angle starts to count. */
+  const base = (): number => state.keeps ? around(take(state.length).walk, state.t, halves[state.keeps]) : 0;
 
   function face(view: View, now = false): void {
-    directed = view === 'show'; if (directed) { travelling = false; state.zoom = 1; wake(); return; }
-    const angle = view as Angle;
+    directed = view === 'show'; if (directed) { travelling = false; state.keeps = undefined; state.zoom = 1; wake(); return; }
+    const angle = view as Angle, before = base(); state.keeps = angle; state.yaw += before - base();
     // Take the short way round.
     const {yaw} = angles[angle];
     goal = {...angles[angle], yaw: state.yaw + MathUtils.euclideanModulo(yaw - state.yaw + Math.PI, Math.PI * 2) - Math.PI};
@@ -134,7 +140,7 @@ async function start(): Promise<void> {
   function shoot(width: number, height: number): void {
     const {walk, trace, soft} = take(state.length), t = MathUtils.clamp(state.t, 0, walk.plan.duration);
     for (const [key, item] of solved) item.trace.visible = key === state.length;
-    walker.show(walk, soft!, t); trace.show(t, state.lines);
+    walker.show(walk, soft!, t); trace.show(t, state.lines, state.lines || tools.checked);
     // Shoes reach further ahead of the hips than behind them.
     const ahead = .1 * MathUtils.clamp((.5 - state.height) / .3, 0, 1), turned = readExtra(walk, 'turned', t);
     // On the runway the camera does not sway along with her hips. Backstage it goes with her.
@@ -145,7 +151,8 @@ async function start(): Promise<void> {
     const free = Math.max(.45, 1 - (desk.offsetHeight + 24) / height), top = state.height > .5 ? .03 : 0;
     const tall = Math.max(state.tall / free, state.tall > 1 ? .8 / camera.aspect : Math.max(.72 / camera.aspect, Math.min(.98 / camera.aspect, 1.3))) / state.zoom;
     const far = tall / 2 / Math.tan(MathUtils.degToRad(camera.fov / 2)), c = Math.cos(state.pitch);
-    camera.position.set(Math.sin(state.yaw) * c, Math.sin(state.pitch), Math.cos(state.yaw) * c).multiplyScalar(far).add(target);
+    const yaw = state.yaw + base();
+    camera.position.set(Math.sin(yaw) * c, Math.sin(state.pitch), Math.cos(yaw) * c).multiplyScalar(far).add(target);
     camera.position.y = Math.max(.03, camera.position.y); camera.lookAt(target);
     camera.setViewOffset(width, height, 0, height * ((1 - free) / 2 - top), width, height);
     rule.visible = state.lines; rule.position.z = walk.plan.bend ? BEGIN : walk.plan.plants[0][0]!.z; renderer.toneMappingExposure = 1.05 * glow(walk.plan, t); stage.light(walk, t, state.lines); fit(width, height); stage.draw(renderer, camera);
@@ -231,12 +238,13 @@ async function start(): Promise<void> {
   const toggle = (): void => { state.paused = !state.paused; sync(); };
   play.onclick = toggle;
   lines.onclick = () => { state.lines = !state.lines; sync(); };
-  tools.onchange = arrange;
+  // Whoever puts the tools away puts away what they drew as well.
+  tools.onchange = () => { if (!tools.checked && state.lines) { state.lines = false; sync(); } arrange(); };
   more.onclick = () => { settings.hidden = !settings.hidden; more.setAttribute('aria-expanded', String(!settings.hidden)); };
   time.oninput = () => { state.t = time.valueAsNumber; state.paused = true; sync(); };
   const first = (asked.get('view') ?? (still ? 'front' : 'show')) as View;
   choose('speed', [['1', '1×'], ['0.5', '½×'], ['0.25', '¼×']], String(state.speed), v => { state.speed = Number(v); });
-  choose<View>('angle', [['show', 'Show'], ['front', 'Front'], ['side', 'Side'], ['back', 'Back'], ['feet', 'Shoes']], first, v => face(v));
+  choose<View>('angle', [['show', 'Runway'], ['front', 'Front'], ['side', 'Side'], ['back', 'Back'], ['feet', 'Shoes']], first, v => face(v));
   choose('walk', [['two', 'Two steps'], ['full', 'Whole show']], state.length, v => { if (v !== state.length) { state.length = v; state.t = 0; drawChart(); sync(); } });
 
   // One finger or the mouse walks round the figure, two fingers or the wheel come closer.
@@ -266,6 +274,15 @@ async function start(): Promise<void> {
     else return;
     e.preventDefault();
   });
+  // A page may only make a sound once somebody has touched it, so the first key or click starts the music. Who reaches for the
+  // sound button first has it their way.
+  const firstTouch = (e: Event): void => {
+    if (e instanceof KeyboardEvent && (e.altKey || e.ctrlKey || e.metaKey || ['Escape', 'Alt', 'Control', 'Meta', 'Shift'].includes(e.key))) return;
+    for (const kind of ['pointerup', 'keydown']) window.removeEventListener(kind, firstTouch, true);
+    const own = e instanceof KeyboardEvent && e.code === 'KeyM' || e.target instanceof Element && !!e.target.closest('#sound, #ww-sound');
+    if (!own && sound.ariaPressed !== 'true') sound.click();
+  };
+  for (const kind of ['pointerup', 'keydown']) window.addEventListener(kind, firstTouch, true);
   const rest = (): void => { last = 0; if (resting()) { cancelAnimationFrame(pending); pending = 0; } else wake(); };
   document.addEventListener('visibilitychange', rest); document.addEventListener('study-visibility', rest);
   // The gallery asks for a fresh picture before it saves a photo.

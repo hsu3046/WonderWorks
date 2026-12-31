@@ -57,10 +57,13 @@ there at once, go a touch too far and hold until the next one (`beat`).
 
 The stage follows her as well. The lamps along both sides turn to her feet, only those near her are lit, and one more goes with her
 right above, so she always walks in a pool of light. Each heel sends a ring of light over the floor and the wall, heads
-turn after her and cameras flash when she stops. In **Show** the time alone moves the camera (`shots` in `src/main.ts`);
-touching the picture takes it over. **Bones** brings up the light and lays a rule beside the walk.
+turn after her and cameras flash when she stops. In **Runway** the time alone moves the camera (`shots` in `src/main.ts`);
+touching the picture takes it over. **Front** and **Back** keep to her: they go round the corners with her, and when she turns at the end
+they pass on the side of the guests to the other side of her (`around` in `src/show.ts`). **Bones** brings up the light and lays a rule
+beside the walk. The marks of her shoes show only with the tools or the bones.
 
-The 104 guests are four people in six ways to sit: hands in the lap, legs crossed, filming, leaning forward, arms folded, chin in the
+The hall is dark, so that one feels it is full and looks at her (`DIM` in `src/crowd.ts`). The 104 guests are four people in six ways to
+sit: hands in the lap, legs crossed, filming, leaning forward, arms folded, chin in the
 hand. `src/guests.ts` bends the bodies once, gives half of them longer hair and puts chairs under them; `src/crowd.ts` draws all
 who are alike in one go and changes height, build, skin, hair and clothes from seat to seat. Their pictures are only 256 pixels wide,
 too few for a face, so the shader draws the eyes, lids, brows and lips. The eyes look at her, sometimes they blink, and the head turns after
@@ -68,7 +71,8 @@ her with a little delay. Nobody may block the view: whoever sits between the cam
 through her, square to each side of the picture, where a guest is farthest outside the frame. So nobody comes or goes in front of your eyes;
 only in a very wide window, such as a phone held sideways, one may still fade at the edge.
 
-The music keeps its own time and the walk leans towards it, by a twelfth of its pace at most. After a pause or a jump the
+A browser stays silent until somebody touches the page, so the first key or click starts the music, unless it was meant for the sound
+itself. The music keeps its own time and the walk leans towards it, by a twelfth of its pace at most. After a pause or a jump the
 song moves to the nearest place that fits instead. In slow motion she steps on every second or fourth beat. A round lasts
 whole bars, so the beat goes on when it starts again, and the cuts of the show fall on beats as well.
 
@@ -104,7 +108,7 @@ the same, whether you play up to it or jump to it.
 | Space | Pause and play |
 | `,` `.` | One frame back or forward |
 | B | Show the bones and where each shoe lands |
-| M | Music on and off |
+| M | Music on and off. The first key or click starts it |
 | T | Timeline and tools on and off |
 
 The settings hold the same switch and one that ends the show after one round. Until the tools are on, only the views are on the
