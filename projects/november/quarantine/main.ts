@@ -891,14 +891,14 @@ run(async () => {
       audio.handle('pocket');
       if (kind === 'shotgun') {
         swap('shotgun');
-        counted.say(matchMedia('(pointer: coarse)').matches ? 'Shotgun · Tap its name to change weapons' : 'Shotgun · 1 and 2 change weapons', clock, 4);
+        counted.say(matchMedia('(pointer: coarse)').matches ? 'Shotgun · Tap its name to change weapons' : 'Shotgun · [1] and [2] change weapons', clock, 4);
       }
       // A pickup near the carry limit can add less than there is in it.
       else if (kind === 'kit') {
         if (health.left > beforeHealth) recovered(health.left - beforeHealth);
         else counted.say(matchMedia('(pointer: coarse)').matches
           ? message('Medkit saved · Tap + to use', '구급약 보관 · + 눌러 사용', '救急キットを保管 · ＋で使用')
-          : message('Medkit saved · 3 to use', '구급약 보관 · 3번 키로 사용', '救急キットを保管 · 3で使用'), clock, 2.5);
+          : message('Medkit saved · [3] to use', '구급약 보관 · [3]번 키로 사용', '救急キットを保管 · [3]で使用'), clock, 2.5);
       }
       else counted.say(kind === 'shells' ? `+${tube.spare - shot} shells` : `+${gun.spare - before} to reserve`, clock);
     }

@@ -119,12 +119,12 @@ export function roundsCounter(host: Element, change: () => void, swap: () => voi
       }
       button.toggleAttribute('data-busy', gun.changing);
       if (button.hidden === running) button.hidden = !running;
-      const how = touch ? 'Tap ammo to reload' : 'R to reload';
+      const how = touch ? 'Tap ammo to reload' : '[R] to reload';
       let text = '';
       if (running) {
         if (time < until) text = notice;
         else if (!gun.left) {
-          const next = !left ? 'Find a magazine' : touch ? 'Tap the weapon to change' : long ? '1 for the pistol' : '2 for the shotgun';
+          const next = !left ? 'Find a magazine' : touch ? 'Tap the weapon to change' : long ? '[1] for the pistol' : '[2] for the shotgun';
           text = `Out of ${long ? 'shells' : 'rounds'}. ${next}`;
         }
         else if (gun.changing) text = 'Reloading';
@@ -133,7 +133,13 @@ export function roundsCounter(host: Element, change: () => void, swap: () => voi
       if (text === said) return;
       said = text;
       line.hidden = !text;
-      line.textContent = text;
+      // Only bracketed shortcuts are keys. Pickup quantities remain ordinary text.
+      line.replaceChildren(...text.split(/\[([R123])\]/).map((part, index) => {
+        if (index % 2 === 0) return part;
+        const key = document.createElement('kbd');
+        key.textContent = part;
+        return key;
+      }));
       line.toggleAttribute('data-urgent', !gun.loaded && !gun.changing);
     },
   };

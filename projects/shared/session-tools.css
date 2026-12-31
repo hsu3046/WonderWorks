@@ -99,6 +99,10 @@ body[data-ww-work] #ww-guide #ww-settings-title {
   clip-path:polygon(0 50%,41% 9%,48% 16%,19% 45%,100% 45%,100% 55%,19% 55%,48% 84%,41% 91%);
 }
 #ww-guide #ww-main:is(:hover,:focus-visible) {color:var(--ww-accent)}
+#ww-guide #ww-actions:has(#ww-main) [data-ww-close] {
+  border:0;border-radius:0;background:transparent;box-shadow:none;color:var(--ww-ink);
+}
+#ww-guide #ww-actions:has(#ww-main) [data-ww-close]:is(:hover,:focus-visible) {color:var(--ww-accent)}
 #ww-guide > #ww-volume-row {margin-bottom:16px}
 #ww-guide #ww-volume-row, #ww-guide #ward-menu .settings > label {
   display:grid;grid-template-columns:6em minmax(0,1fr) 4em;align-items:center;

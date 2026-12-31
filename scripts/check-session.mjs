@@ -118,6 +118,11 @@ async function verify({id,path},idle=false){
       await page.waitForSelector('#ww-guide[open]',{hidden:true,timeout:3500});
       await page.click('#ww-open');
       assert.equal(await readMenu(),viaKey);
+      assert.ok(await page.$eval('#ww-actions [data-ww-close]',button=>{
+        const style=getComputedStyle(button);
+        return button.offsetWidth>=44 && button.offsetHeight>=44 &&
+          style.borderWidth==='0px' && style.backgroundColor==='rgba(0, 0, 0, 0)';
+      }),'Close should show only the X while keeping a 44px target');
       assert.equal(await page.$eval('#ww-main',a=>a.textContent),'メイン');
       assert.ok(await page.evaluate(()=>document.getElementById('ww-main').href===document.getElementById('ww-back').href));
       assert.equal((await page.$$('#ww-guide #ww-volume')).length,1);

@@ -326,6 +326,20 @@ body[data-outcome] #ww-game-start {
   font: 600 16px/1.4 var(--ww-type, system-ui, sans-serif);
   text-shadow: 0 1px 3px #000d, 0 0 14px #000c;
 }
+#prompt kbd {
+  display: inline-grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 1.5em;
+  height: 1.5em;
+  border: 1px solid currentColor;
+  border-radius: 4px;
+  background: #16120dc9;
+  font: inherit;
+  line-height: 1;
+  text-shadow: none;
+  vertical-align: middle;
+}
 #prompt[data-urgent] {
   color: #ff8a62;
 }
