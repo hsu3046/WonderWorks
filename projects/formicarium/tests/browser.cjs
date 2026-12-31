@@ -131,7 +131,16 @@ async function interaction() {
   const key = (k) => p.keyboard.press(k),
     click = (id) => p.click('#' + id)
   await p.waitForFunction(() => window.formicarium.time > 0.35)
-  await click('pause')
+  assert.equal(await p.locator('#pause').count(), 0)
+  // The first press anywhere turns the sound on. Silence it for the rest of this pass.
+  assert.equal(await p.getAttribute('#sound', 'aria-pressed'), 'false')
+  await click('human')
+  assert.equal(await p.getAttribute('#sound', 'aria-pressed'), 'true')
+  await click('sound')
+  assert.equal(await p.getAttribute('#sound', 'aria-pressed'), 'false')
+  await p.evaluate(() => {
+    window.formicarium.ui.paused = true
+  })
   const a = await state()
   assert(a.paused)
   await click('help')
@@ -164,7 +173,7 @@ async function interaction() {
   assert(b.calm && b.paused && b.time === a.time)
   await p.waitForTimeout(650)
   assert((await state()).frames <= b.frames + 2)
-  console.log('guide and manual pause passed')
+  console.log('first press sound, guide and held clock passed')
   await p.mouse.move(560, 342)
   await p.mouse.wheel(0, -230)
   await p.waitForFunction((h) => window.formicarium.eye.current.height < h * 0.85, a.h)
@@ -274,7 +283,10 @@ async function interaction() {
   assert(await p.isVisible('#chart'))
   await key('KeyV')
   await key('Digit0')
-  await key('Space')
+  await p.evaluate(() => {
+    window.formicarium.ui.paused = false
+  })
+  await key('Digit0')
   await p.waitForFunction((t) => window.formicarium.time > t + 0.2, a.time)
   console.log('photograph, fullscreen, view change, walk and map passed')
   await click('sound')

@@ -6,12 +6,13 @@
 
 ## 공통 메뉴 연결
 
-[work-menu.js](../projects/shared/work-menu.js)의 `menuWorks`에 등록한 작품에 적용한다. 현재 대상은 좀비 병동(`quarantine`), Seaside Skate(`commerce-globe`), Silver Current(`ocean`), Silk and Spiders(`tension`), 미노스의 미궁(`labyrinth`), Good Dog(`good-dog`), Small Hours(`small-hours`), Highline(`paragliding`), Where Water Sleeps(`karst`), Formicarium(`formicarium`)이다. Highline, Where Water Sleeps, Formicarium은 화면을 둘러보면서 멈출 수 있도록 재생 버튼을 맨 앞에 둔다. 독립 실행 페이지에서는 각 작품의 조작을 유지한다.
+[work-menu.js](../projects/shared/work-menu.js)의 `menuWorks`에 등록한 작품에 적용한다. 현재 대상은 좀비 병동(`quarantine`), Seaside Skate(`commerce-globe`), Silver Current(`ocean`), Silk and Spiders(`tension`), 미노스의 미궁(`labyrinth`), Good Dog(`good-dog`), Small Hours(`small-hours`), Highline(`paragliding`), Where Water Sleeps(`karst`), Formicarium(`formicarium`)이다. Where Water Sleeps는 화면을 둘러보면서 멈출 수 있도록 재생 버튼을 맨 앞에 둔다. Highline은 화면의 노란 버튼과 스페이스로 멈추고, Formicarium은 멈추지 않는다. 독립 실행 페이지에서는 각 작품의 조작을 유지한다.
 
 1. [work-controls.js](../projects/shared/work-controls.js)가 `mountWorkMenu`를 한 번 호출한다. 소리, 촬영, 전체 화면 버튼은 `placeTool`로 원본 노드를 배치한다. 설정 내용은 `#ww-guide` 한 곳에 넣고 별도의 Esc 창을 만들지 않는다. 닫기 버튼은 배경과 테두리 없이 X만 표시하고, 누를 수 있는 영역은 44×44px 이상으로 유지한다.
 2. `study-visibility`에서 눌린 키와 드래그를 해제한다. 작품별로 필요한 경우 `ww-menu-open`에서 게임을 멈추고 상태를 갱신한다. 스케이트의 P는 독립적인 일시 정지이고 바다의 H는 같은 설정창 단축키다. 소리가 없는 작품은 `silentWorks`에도 등록해 스피커와 볼륨을 생략한다. 화면 정리 상태나 작품 자체의 선택 화면에서 Esc를 먼저 써야 하면 `mountWorkMenu`의 `yields`에 선택자를 넣는다.
 3. 포인터 잠금이 필요한 게임은 `ww-menu-dismiss`에서 `preventDefault()`로 닫기를 보류하고 잠금을 되찾은 뒤 `close()`한다. 마우스를 놓는 동안 상단 조작이 필요하면 열 때 `data-ww-keep-tools`를 설정한다. 브라우저가 모달 외부의 클릭을 막으므로 원래 툴바를 잠시 모달에 연결하고 화면에서는 설정창 위에 분리해 둔다. 창이 닫히면 원래 자리에 돌려놓는다.
-4. `scripts/check-session.mjs`가 같은 목록을 읽어 검사한다. Esc와 톱니바퀴가 동일한 DOM과 내용을 사용하는지, 320px에서도 모든 버튼을 누를 수 있는지 확인한다.
+4. 작품에 고유한 설정, 조작법, 자료가 있으면 두 번째 창을 띄우지 않고 같은 `#ww-guide` 안에 보여 준다. [work-sheet.js](../projects/shared/work-sheet.js)의 표에 작품의 원래 노드를 등록하면 노드를 옮기고, 내용이 여러 갈래면 탭을 만든다. 현재 Highline은 탭 없이 한 화면, Where Water Sleeps(설정·조작법·동굴 수첩), Formicarium(설정·조작법·작품 정보), 미노스의 미궁(설정·조작법·새 미궁)은 탭 세 개를 쓴다. Esc와 톱니바퀴는 첫 탭, 물음표 키는 조작법 탭을 연다. 작품에서 특정 탭을 열 때는 `ww-menu` 이벤트의 `detail`에 탭 ID를 넣는다.
+5. `scripts/check-session.mjs`가 같은 목록을 읽어 검사한다. Esc와 톱니바퀴가 동일한 DOM과 내용을 사용하는지, 320px에서도 모든 버튼을 누를 수 있는지 확인한다.
 
 ## 조작 기준
 
@@ -44,7 +45,7 @@
 - The Train That Came Back Empty, The Abduction, Under the Canopy는 재생 중이나 일시정지 중 화면을 드래그해 시선을 바꾼다. R은 현재 시점에서 카메라 방향만 복원한다. 재생 막대는 시간만 바꾼다.
 - Snowbound Pursuit와 Zombie Ward는 종료 시 중앙에 결과와 RESTART를 표시한다. Flying Squirrel은 중앙 START로 이륙하고, 땅에 내린 뒤에는 그 자리에서 다시 날아오른다. 밤, 달리기, 속도, 조작 안내는 설정에 있다. Christmas는 하단 지구본으로 자막 언어를 바꾼다.
 - Dusk in a Bukchon Alley는 산책 재생, 이전·다음 시점, 시간 조절을 하단 막대에 두고, 시점 12개는 설정에서 고른다.
-- Small Hours는 태엽을 감는 버튼으로 출발한다. WASD로 운전하고 스페이스로 힘껏 달리며, 화살표 키와 드래그로 둘러본다. C는 자동 주행이다. Esc로 설정을 열고, 위쪽의 문 버튼으로 다른 방을 고른다. 소리는 처음부터 켜져 있고, 설정을 여는 동안에는 장면도 멈춘다.
+- Small Hours는 태엽을 감는 버튼으로 출발하고, 아무것도 누르지 않아도 앞으로 달린다. 태엽이 다 풀리면 서서히 멈추고, E나 오른쪽 아래 태엽 버튼으로 다시 감는다. 버튼의 고리가 남은 태엽을 보여 준다. WASD로 운전하고 스페이스로 힘껏 달리며, 화살표 키와 드래그로 둘러본다. C는 자동 주행이다. Esc로 설정을 열고, 위쪽의 문 버튼으로 다른 방을 고른다. 소리는 처음부터 켜져 있고, 설정을 여는 동안에는 장면도 멈춘다.
 - Twenty Ways to Move는 영상 스무 편을 한 벽에 걸고, 고른 한 편을 소리와 함께 크게 튼다. 재생, 이전·다음 영상, 소리, 전체 화면은 영상 아래에 둔다. 벽의 작은 영상은 화면에 보일 때만 소리 없이 움직인다.
 - Koi Pond, Moonlit River, Mountain Fog, Snowbound Pursuit, When the Maples Burn, Silk Lanterns, The Listening Shelf, Cell Under Pressure, Chroma in Motion, Fruit Jelly, Dusk in a Bukchon Alley의 효과음은 코드로 만들고 처음에는 꺼져 있다. 날씨, 속도, 당기는 정도 같은 화면 상태에 따라 바뀌며, 일시정지하거나 탭을 숨기면 멈춘다. The Listening Shelf와 Fruit Jelly는 만질 때만 소리가 난다.
 - Silk and Spiders는 사진과 설정 사이에 프레임형 전체 화면 버튼을 둔다. 설정은 날씨 네 가지만 표시한다. 장면 위에서는 열린 손, 드래그 중에는 쥔 손을 표시한다. WASD로 이동하고 방향키로 시선을 회전한다. 오른쪽 버튼을 누르고 끌면 화면과 평행하게 이동한다. 빈 곳을 끌면 회전하고 휠로 거리를 바꾼다. Home으로 정면에 돌아온다. 실을 당기면 거미가 다가오고 세게 당기면 끊어진다. 첫 조작부터 날씨별 음악과 바람, 새, 풀벌레 소리가 들린다. 날씨를 바꾸면 새 곡이 준비된 뒤 2.4초 동안 두 곡이 교차한다. 폭풍에서는 화면 전체에 비가 내린다. 스피커 버튼으로 전체 소리를 끄고 켠다.

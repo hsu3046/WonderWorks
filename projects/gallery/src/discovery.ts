@@ -59,7 +59,7 @@ const instructions: Record<string,string> = {
   paragliding: 'Press Space to fly. Steer with the arrow keys, switch views with C and pick a new launch point with G.',
   karst: 'Walk with WASD and drag to look around. Press L to aim the flashlight with your mouse or T to follow the river.',
   labyrinth: 'Walk with WASD and drag to look around. Aim the lantern with the pointer. Press 2–4 to mark your way and 5 to open the map.',
-  'small-hours': 'Wind it up, then drive with WASD. Space gives it full spring. Press C and it drives itself.',
+  'small-hours': 'Wind it up and it runs by itself. Steer with WASD. When the spring runs down, press E to wind it again.',
   'kuroshio': 'Walk with WASD. Drag to look around. Press 1–4 to change viewpoints and Space to pause.',
   'good-dog': 'Walk with WASD. Press Shift to run and Space to lie down. Drag to look around.',
   'chameleon': 'Brush the flank or click open air to release a moth. Right-drag or use WASD to pan. Use arrow keys to orbit.',

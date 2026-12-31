@@ -86,7 +86,7 @@ const variants = projects.flatMap(p => p.variants);
 assert.doesNotMatch(html,/preview-hint|preview-label/);
 assert.ok(variants.every(v=>v.movie?.endsWith('.mp4')),'Every published variant has its own recording');
 assert.equal(new Set(variants.map(v=>v.movie)).size,variants.length);
-for(const asset of ['work-controls.js','work-menu.js','work-controls.css','ranges.css'])await access(resolve(root,'experiments/shared',asset));
+for(const asset of ['work-controls.js','work-menu.js','work-sheet.js','work-controls.css','ranges.css'])await access(resolve(root,'experiments/shared',asset));
 
 for (const path of [
  '/media/og-wonderworks-v3.jpg', '/404.html', ...projects.map(p => p.image),

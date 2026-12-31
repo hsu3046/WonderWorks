@@ -4,6 +4,7 @@
 import {standardMenu,placeTool,mountWorkMenu} from './work-menu.js';
 import {localizePanel} from './panel-labels.js';
 import {mountTools,label as frameLabel} from './session-tools.js';
+import {mountSheet} from './work-sheet.js';
 import {mountPanel,mountActions} from './scene-panel.js';
 const guide = document.querySelector('#ww-guide');
 const opener = document.querySelector('#ww-open');
@@ -59,6 +60,7 @@ const menu = standardMenu ? mountWorkMenu({
   }[work],
 }) : null;
 mountPanel(work,guide);
+if(menu)mountSheet(work,guide,language,menu.open);
 window.addEventListener('load',collectHints,{once:true});
 if(work==='ocean' && document.body.dataset.wwMode!=='recording'){
   const settings=document.querySelector('details#settings');
@@ -68,7 +70,7 @@ if(work==='ocean' && document.body.dataset.wwMode!=='recording'){
   }
 }
 // A single disclosure per work. Keep the original elements and their listeners.
-for(const details of guide.querySelectorAll('details')){
+for(const details of guide.querySelectorAll('details:not(.ww-own *)')){
   details.open=true;
   const summary=details.querySelector('summary');
   if(summary && details.id!=='settings'){
@@ -212,9 +214,6 @@ if(['foil','bloom','prism','cassette','origami','dearly'].includes(work)){
 // Keep the full illustrated help sheet of an authored work one step from
 // Settings. Use the work's own opener, including its playback and focus rules.
 const manuals={
-  paragliding:['#guide','Flight controls and settings','조작법과 비행 설정','操作方法と飛行設定'],
-  karst:['#settings','Exploration settings and field notes','탐험 설정과 동굴 수첩','探検設定と探検ノート'],
-  formicarium:['#help','Observation guide and sound','관찰 안내와 소리','観察ガイドと音'],
   chameleon:['#guide-btn','Field guide and music','관찰 안내와 음악','観察ガイドと音楽'],
   'gacha-yokocho':['#help','Using the machines','가챠 사용법','カプセルトイの遊び方'],
   'plush-parlor':['#settings','Claw and sound settings','집게 조작과 소리 설정','クレーン操作と音の設定'],

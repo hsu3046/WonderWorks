@@ -17,11 +17,7 @@
     <path fill="currentColor" stroke="none" d="m19.5 28.3 15-11.7-9.4 14.9-2.2-4.1z"/>
   </symbol>
   <symbol id="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
-  <symbol id="pin" viewBox="0 0 24 24"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.7"/></symbol>
-  <symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.3"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4.2 4.2l1.6 1.6m12.4 12.4 1.6 1.6m0-15.6-1.6 1.6M5.8 18.2l-1.6 1.6"/></symbol>
-  <symbol id="dawn" viewBox="0 0 24 24"><path d="M2 17h20M5 21h14M6 17a6 6 0 0 1 12 0M12 1v6m-3-3 3-3 3 3M2 8l2 2m18-2-2 2"/></symbol>
-  <symbol id="dusk" viewBox="0 0 24 24"><path d="M2 17h20M5 21h14M6 17a6 6 0 0 1 12 0M12 1v6m-3-3 3 3 3-3M2 8l2 2m18-2-2 2"/></symbol>
-  <symbol id="cam" viewBox="0 0 24 24"><rect x="2" y="5" width="14" height="14" rx="3"/><path d="m16 10 6-4v12l-6-4Z"/></symbol>
+  <symbol id="chartIcon" viewBox="0 0 24 24"><path d="m2 6 6.5-3 7 3L22 3v15l-6.5 3-7-3L2 21ZM8.5 3v15m7-12v15"/></symbol>
   <symbol id="land" viewBox="0 0 24 24"><path d="M2 20 10.5 4l5.5 10 2.5-3L23 20H2Zm5.2-9.7L10 12l2-2 3 2"/></symbol>
   <symbol id="soundOn" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 9q3 3 0 6m3-9q6 6 0 12"/></symbol>
   <symbol id="soundOff" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zm14 .5 5 5m0-5-5 5"/></symbol>
@@ -39,7 +35,6 @@
   <symbol id="speed" viewBox="0 0 24 24"><path d="M4 19a10 10 0 1 1 16 0M12 14l5-6"/><circle cx="12" cy="14" r="1.4"/></symbol>
   <symbol id="vario" viewBox="0 0 24 24"><path d="m6 8 6-6 6 6M6 16l6 6 6-6M12 2v20"/></symbol>
   <symbol id="north" viewBox="0 0 24 24"><path d="m12 2 8 19-8-5.5L4 21Z" fill="currentColor"/></symbol>
-  <symbol id="center" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.5"/><path d="M12 1v5m0 12v5M1 12h5m12 0h5"/><circle cx="12" cy="12" r="1"/></symbol>
 </svg>
 <main id="app">
   <div id="scene" tabindex="-1" role="application" aria-label="알프스 패러글라이딩 비행 화면" aria-describedby="flyHint"></div>
@@ -52,14 +47,9 @@
     <header>
       <div class="origin">
         <div class="identity"><svg><use href="#wing"/></svg><span>HIGHLINE</span></div>
-        <button id="locations" aria-label="비행 지점 선택" aria-haspopup="dialog" title="비행 지점 선택 (G)">
-          <svg class="pin"><use href="#pin"/></svg><span id="locationName">브리엔츠호</span><svg class="chevron"><use href="#down"/></svg>
-        </button>
       </div>
       <div id="heading"><canvas width="600" height="72" id="tape" aria-hidden="true"></canvas><output id="bearing" aria-label="기수 방위">178°</output></div>
       <nav aria-label="비행 설정">
-        <button id="perspective" class="glass" title="시점 전환 (C)"><svg><use href="#cam"/></svg><span>3인칭</span></button>
-        <button id="light" class="glass" aria-label="햇빛 전환" title="햇빛 전환 (L)"><svg><use href="#sun"/></svg></button>
         <button id="sound" class="glass" aria-label="소리" aria-pressed="false" title="소리 (M)"><svg><use class="on" href="#soundOn"/><use class="off" href="#soundOff"/></svg></button>
         <button id="fullscreen" class="glass" aria-label="전체 화면" aria-pressed="false" title="전체 화면 (F)"><svg><use href="#expand"/></svg></button>
         <button id="guide" class="glass" aria-label="조작법과 설정" aria-haspopup="dialog" title="조작법과 설정 (?)"><svg><use href="#help"/></svg></button>
@@ -68,6 +58,9 @@
     </header>
 
     <div class="readings" aria-label="비행 계기">
+      <button id="locations" aria-label="비행 지점 선택" aria-haspopup="dialog" title="비행 지점 선택 (G)">
+        <svg><use href="#chartIcon"/></svg><span id="locationName">브리엔츠호</span><svg class="chevron"><use href="#down"/></svg>
+      </button>
       <div class="gauges">
         <div><p><svg><use href="#land"/></svg>해발 고도</p><strong id="alt">2,076</strong><small>m</small></div>
         <div><p><svg><use href="#speed"/></svg>지상 속도</p><strong id="speedValue">32</strong><small>km/h</small></div>
@@ -84,7 +77,6 @@
         <canvas width="392" height="392" id="mini" aria-hidden="true"></canvas>
         <i>N</i>
       </button>
-      <button id="recenter" class="glass" aria-label="시선 초기화" title="시선 초기화 (Esc)" hidden><svg><use href="#center"/></svg></button>
     </div>
 
     <div id="launch">
@@ -135,6 +127,12 @@
   <dialog id="helpPanel" aria-labelledby="helpTitle">
     <div class="modalHead"><h2 id="helpTitle">조작법과 설정</h2><button class="close" aria-label="닫기"><svg><use href="#close"/></svg></button></div>
     <div class="guideBody">
+      <div class="setting"><b>시점</b><div class="options" id="views"><button data-first="1">1인칭</button><button data-first="0">3인칭</button></div></div>
+      <div class="setting"><b>햇빛</b><div class="options" id="suns"><button data-sun="0">한낮</button><button data-sun="1">아침</button><button data-sun="2">해 질 녘</button></div></div>
+      <div class="setting"><b>비행 속도 배율</b><div class="options" id="rates"><button data-rate="1" aria-pressed="true">1×</button><button data-rate="2" aria-pressed="false">2×</button><button data-rate="4" aria-pressed="false">4×</button></div></div>
+      <div class="setting"><label><input id="calm" type="checkbox">카메라 흔들림 줄이기</label><label><input id="beeps" type="checkbox" checked>상승 계기음</label></div>
+      <div class="actions"><button id="capture"><svg><use href="#photoIcon"/></svg>사진 저장</button><button id="minimal"><svg><use href="#hide"/></svg>계기 숨기기</button><button id="restart"><svg><use href="#retry"/></svg>다시 시작</button></div>
+      <h3 class="how">조작법</h3>
       <p>지도에서 산악 지점을 선택하고 출발하면 자동으로 달려 이륙하거나 공중에서 비행을 시작합니다. 독수리 근처에서 상승률이 양수가 되면 천천히 선회해 고도를 높여 보세요.</p>
       <div class="keys">
         <div><b>좌우 선회</b><span>← → 또는 A D</span></div><div><b>가속 · 제동</b><span>↑ ↓ 또는 W S</span></div>
@@ -144,10 +142,6 @@
         <div><b>전체 화면 · 다시 시작</b><span>F · R</span></div><div><b>배속 전환 · 조작법</b><span>X · ?</span></div>
       </div>
       <p class="touch">왼쪽 스틱을 좌우로 밀어 선회하고, 위로 밀어 가속하거나 아래로 당겨 제동하세요. 다른 곳을 밀면 시선을 돌리고 두 손가락으로 확대합니다. 두 번 탭하면 정면을 봅니다.</p>
-      <div class="setting"><b>비행 속도 배율</b><div class="options" id="rates"><button data-rate="1" aria-pressed="true">1×</button><button data-rate="2" aria-pressed="false">2×</button><button data-rate="4" aria-pressed="false">4×</button></div></div>
-      <div class="setting"><b>햇빛</b><div class="options" id="suns"><button data-sun="0">한낮</button><button data-sun="1">아침</button><button data-sun="2">해 질 녘</button></div></div>
-      <div class="setting"><label><input id="calm" type="checkbox">카메라 흔들림 줄이기</label><label><input id="beeps" type="checkbox" checked>상승 계기음</label></div>
-      <div class="actions"><button id="capture"><svg><use href="#photoIcon"/></svg>사진 저장</button><button id="minimal"><svg><use href="#hide"/></svg>계기 숨기기</button><button id="restart"><svg><use href="#retry"/></svg>다시 시작</button></div>
       <details id="credits"><summary>작품과 자료 출처</summary>
         <p>Highline · © 2026 AIB Inc. · GPL v3<br>오락용으로 단순화한 비행 모델입니다. 실제 비행 계획이나 훈련에는 사용할 수 없습니다.</p>
         <p>Mountain Fog · Moonlit River · Dreaming of the Amazon · Skyglider · World Tree · Three.js · Poly Haven</p>

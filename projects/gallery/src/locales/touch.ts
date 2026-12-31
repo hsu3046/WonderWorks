@@ -158,9 +158,9 @@ export const touchHints: Partial<Record<string,Hint>> = {
     ja: '左の親指で歩き、右の親指で見回します。道具を選び、画面中央で狙って右側をタップしましょう。',
   },
   'small-hours': {
-    en: 'Slide your left thumb to steer and press the pedals on the right. The wheel at the top lets the car drive itself.',
-    ko: '왼쪽을 엄지로 밀어 방향을 잡고 오른쪽 페달로 달리세요. 위쪽 운전대를 누르면 자동차가 알아서 달립니다.',
-    ja: '左側を親指でなぞって曲がり、右側のペダルで走ります。上のハンドルを押すと、車が自分で走ります。',
+    en: 'Once wound, the car runs by itself. Slide your left thumb to steer. When it stops, press the round key button to wind it again.',
+    ko: '태엽을 감으면 저절로 달립니다. 왼쪽을 엄지로 밀어 방향을 잡고, 멈추면 둥근 열쇠 버튼을 눌러 다시 감으세요.',
+    ja: '巻けばひとりでに走ります。左側を親指でなぞって曲がり、止まったら丸い鍵のボタンで巻き直しましょう。',
   },
   karst: {
     en: 'Slide on the left to walk and on the right to look around. Hold the down arrow to dive.',

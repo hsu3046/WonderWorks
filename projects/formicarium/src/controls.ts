@@ -131,6 +131,23 @@ export function controls(
     syncAudio()
     hooks.wake()
   })
+  // Any first press starts the ambience. The speaker keeps its own click, and
+  // a visitor who has turned the sound off is never overruled.
+  if (!new URLSearchParams(location.search).has('studio')) {
+    const first = new AbortController()
+    const enable = (e: Event) => {
+      if (!e.isTrusted || root.dataset.unavailable) return
+      const key = e instanceof KeyboardEvent ? e : null
+      if (key && (key.ctrlKey || key.metaKey || key.altKey || key.isComposing || key.key === 'Escape')) return
+      const speaker = [sounds, document.getElementById('ww-sound')].some((b) => b?.contains(e.target as Node))
+      if (key && speaker && (key.code === 'Enter' || key.code === 'Space')) return
+      first.abort()
+      if (speaker || key?.code === 'KeyM') return
+      if (sounds.getAttribute('aria-pressed') !== 'true') sounds.click()
+    }
+    for (const type of ['pointerup', 'click', 'keydown'])
+      window.addEventListener(type, enable, { capture: true, signal: first.signal })
+  }
   new MutationObserver(syncAudio).observe(sounds, { attributes: true, attributeFilter: ['aria-pressed'] })
   function motion() {
     eye.calm = calm.checked
@@ -161,7 +178,16 @@ export function controls(
   gain.addEventListener('input', () => {
     eye.sensitivity = gain.valueAsNumber
   })
+  // The gallery shows the same guide inside its own settings window.
+  const sheet = document.querySelector<HTMLDialogElement>('#ww-guide')
+  const shut = () => {
+    for (const dialog of [guide, sheet]) if (dialog?.open) dialog.close()
+  }
   function enterModal() {
+    if (sheet) {
+      document.dispatchEvent(new CustomEvent('ww-menu', { detail: 'help' }))
+      return
+    }
     returnTo = document.activeElement as HTMLElement
     hands.reset()
     hooks.modal(true)
@@ -211,13 +237,6 @@ export function controls(
     if (eye.surface.active) dip()
     if (eye.guide(visits[id], id)) notice(names[id] + '까지 걸어갑니다')
     else notice('목적지와 가깝습니다. 지도에서 다른 곳을 골라 보세요.')
-  }
-  function pause() {
-    state.paused = !state.paused
-    btn('pause').setAttribute('aria-pressed', String(state.paused))
-    tip('pause', state.paused ? '다시 재생' : '움직임 일시 정지', state.paused ? 'play' : 'pause')
-    if (state.paused) eye.stop()
-    hands.reset()
   }
   function clean(on: boolean) {
     state.focused = on
@@ -286,9 +305,6 @@ export function controls(
         case 'human':
           transition(false)
           break
-        case 'pause':
-          pause()
-          break
         case 'sound':
           sounds.click()
           break
@@ -311,12 +327,12 @@ export function controls(
           page(false)
           return
         case 'download':
-          guide.close()
+          shut()
           takePhoto()
           break
         case 'hide':
         case 'reveal':
-          if (guide.open) guide.close()
+          shut()
           clean(!state.focused)
           break
         case 'escape':
@@ -331,14 +347,14 @@ export function controls(
           eye.follow = undefined
           break
         case 'eggs': {
-          if (guide.open) guide.close()
+          shut()
           if (eye.ant) dip()
           else transition(true)
           eye.broodCloseup()
           break
         }
         case 'haul': {
-          if (guide.open) guide.close()
+          shut()
           if (eye.ant) transition(false)
           colony.haul.call()
           eye.track(colony.haul.team[2])
@@ -347,7 +363,7 @@ export function controls(
           break
         }
         case 'carrier': {
-          if (guide.open) guide.close()
+          shut()
           if (eye.ant) transition(false)
           const after = eye.follow?.id ?? 0
           const carriers = colony.all.filter((w) => w.cargo && !w.dropping)
@@ -371,7 +387,7 @@ export function controls(
         case 'next':
         case 'browse':
           if (id === 'browse') {
-            guide.close()
+            shut()
             if (eye.ant) transition(false)
           }
           if (!eye.ant) {
@@ -434,13 +450,12 @@ export function controls(
     nav.append(choice)
     bind(id)
   }
-  for (const id of ['pause', 'sound', 'capture', 'expand', 'help', 'less', 'reset', 'more']) tip(id)
+  for (const id of ['sound', 'capture', 'expand', 'help', 'less', 'reset', 'more']) tip(id)
   for (const id of [
     'human',
     'ant',
     'help',
     'expand',
-    'pause',
     'capture',
     'less',
     'reset',

@@ -38,7 +38,7 @@ try{
   assert.equal(await p.$eval('#sound',b=>b.getAttribute('aria-pressed')),'true');
   for(const [key,label] of [['Digit1','1인칭'],['KeyC','3인칭']]){
     await p.keyboard.press(key);
-    assert.equal(await p.$eval('#perspective span',s=>s.textContent),label);
+    assert.equal(await p.$eval('#views [aria-pressed=true]',s=>s.textContent),label);
   }
   await p.waitForFunction(()=>document.getElementById('hold').offsetHeight>0);
   await p.click('#hold');

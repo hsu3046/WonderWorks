@@ -134,14 +134,9 @@ function chalkPicker(atlas: HTMLCanvasElement) {
 export function instrumentPanel(g:Game,atlas:HTMLCanvasElement) {
   const preview=chalkPicker(atlas)
   let previous=-10,last=-1,lastClock='',lastTool=''
-  let lastRoom=-1
   const remaining=select('remaining'),reel=select('wind'),action=reel.querySelector('span')!
   let lastCutting=false,lastLength='',winding=false,previouslyEmpty=false,wasAttached=false
   function update() {
-    if (g.room!==lastRoom) {
-      lastRoom=g.room
-      select('objective').textContent=g.room===g.plan.finish?'빛이 드는 계단을 오르세요':'빛이 드는 출구를 찾으세요'
-    }
     if(previous!==g.yaw) {
       previous=g.yaw
       const amount=(g.yaw*36/Math.PI%72+72)%72

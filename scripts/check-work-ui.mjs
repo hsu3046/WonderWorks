@@ -226,7 +226,7 @@ try{
           paragliding:'#hud,#end',
           karst:'#hud footer,#depth-keys,#unhide',
           labyrinth:'#hud',
-          'small-hours':'#title,#tools,#hands,#end,#paused',
+          'small-hours':'#title,#tools,#hands,#wind,#end,#paused',
         };
         if(native[work] && node.closest(native[work]))continue;
         if(document.body.dataset.wwWork==='afterglow'&&node.closest('#start,#dash'))continue;

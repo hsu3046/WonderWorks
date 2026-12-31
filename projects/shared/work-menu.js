@@ -74,13 +74,13 @@ export function mountWorkMenu({guide, opener, language, back, onVisibility, prep
   const available = () => !opener.hidden && !document.getElementById('ww-loading') &&
     document.body.dataset.wwMode !== 'recording';
 
-  function open() {
+  function open(part) {
     if (!available() || document.querySelector('dialog[open]')) return;
     prepare();
     guide.showModal();
     guide.scrollTop = 0;
     opener.ariaExpanded = 'true';
-    guide.dispatchEvent(new Event('ww-menu-open'));
+    guide.dispatchEvent(new CustomEvent('ww-menu-open', {detail:part}));
     // Native modals make the rest of the document inert. A pointer-locked
     // game can keep the original toolbar usable above its paused view.
     if (guide.hasAttribute('data-ww-keep-tools')) guide.append(bar);
@@ -113,7 +113,8 @@ export function mountWorkMenu({guide, opener, language, back, onVisibility, prep
   });
 
   window.addEventListener('keydown', event => {
-    const shortcut = toggleCode && event.code === toggleCode && !event.altKey && !event.metaKey && !event.ctrlKey;
+    const typing = event.target instanceof Element && event.target.closest('input:not([type=range],[type=checkbox]), textarea, [contenteditable]');
+    const shortcut = toggleCode && event.code === toggleCode && !typing && !event.altKey && !event.metaKey && !event.ctrlKey;
     if (guide.open) {
       event.stopImmediatePropagation();
       if (event.key === 'Escape' || shortcut) {
@@ -131,7 +132,7 @@ export function mountWorkMenu({guide, opener, language, back, onVisibility, prep
         event.target.closest('input, textarea, select, [contenteditable]')) return;
     event.preventDefault();
     event.stopImmediatePropagation();
-    if (!event.repeat) open();
+    if (!event.repeat) open(event.key === '?' ? 'help' : undefined);
   }, true);
   return {open, dismiss};
 }

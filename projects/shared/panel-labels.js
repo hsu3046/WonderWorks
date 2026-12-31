@@ -5,8 +5,8 @@ import {controls} from './control-labels.js';
 // Never translate the whole document. It can contain letters, user-supplied
 // URLs, a web page, archive material or a collection of album titles.
 const strips = {
-  formicarium:'#hud,#guide,#loading,#directions',
-  paragliding:'#hud,#atlas,#helpPanel,#toast,#end,#loading,#fallback,#scene',
+  formicarium:'#hud,#loading,#directions',
+  paragliding:'#hud,#atlas,#toast,#end,#loading,#fallback,#scene',
   kuroshio:'#scene,#recording,#notice',
   'good-dog':'#view,#keys,#acts,#load',
   chameleon:'#chameleon-guide,#hud,#compass-hint',
@@ -29,7 +29,8 @@ const strips = {
 };
 const korean = new Set(['formicarium','paragliding','kuroshio','parallax','gacha-yokocho','plush-parlor','pisa','reefbreak','skyline','world-tree','marble-post','studio-8277']);
 // The ink studio's #brand is a maker's name. The skyline button names the work.
-const exclude = 'body[data-ww-work=handcraft] #loaded,svg,script,style,kbd,textarea,[contenteditable],#ww-actions,#ww-description,#ww-content,.ww-variants,[data-ww-delegated],#sound,#pause:not(dialog),#ww-start-over,#card-name,#letterbox,#ink-name,body:not([data-ww-work=skyline]) #brand';
+// The cave has its own language menu.
+const exclude = 'body[data-ww-work=karst] .ww-own,.ww-tabs,body[data-ww-work=handcraft] #loaded,svg,script,style,kbd,textarea,[contenteditable],#ww-actions,#ww-description,#ww-content,.ww-variants,[data-ww-delegated],#sound,#pause:not(dialog),#ww-start-over,#card-name,#letterbox,#ink-name,body:not([data-ww-work=skyline]) #brand';
 const fields = ['aria-label','title','placeholder'];
 
 export function localizePanel(work, guide, lang) {

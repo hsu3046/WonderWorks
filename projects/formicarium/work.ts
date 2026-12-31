@@ -24,7 +24,7 @@ export default {
     ],
     ['Tunnel', 'V to change view · WASD or thumbstick to walk · Drag to turn · E to climb a wall or return to the floor'],
     ['Observation', '1–4 to visit chambers · Select a specimen or use [ and ] to browse all 11'],
-    ['Controls', 'Space to pause · M for sound · C for a photograph · H to hide controls · ? for help'],
+    ['Controls', 'Sound from your first press · M for sound · C for a photograph · H to hide controls · ? for help'],
   ],
   attribution: { label: 'Selected models via', name: 'Antscan', url: 'https://www.antscan.info/' },
   license: 'GNU GPL v3 · © 2026 AIB Inc. · https://www.aib.vote',
