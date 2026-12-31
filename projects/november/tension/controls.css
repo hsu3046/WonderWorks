@@ -1,4 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
+#scene {cursor:grab}
+#scene:active, #scene.is-panning {cursor:grabbing}
 #scene-tools {display:flex;gap:8px}
 #scene-tools button, #controls button.weather {
   display:inline-flex;align-items:center;justify-content:center;gap:8px;

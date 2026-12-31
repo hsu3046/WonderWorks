@@ -1,0 +1,181 @@
+/* SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc. */
+#sk-launch {
+  position: fixed;
+  z-index: 5;
+  bottom: max(12px, 8vh - 44px, env(safe-area-inset-bottom));
+  margin-inline: auto;
+  left: 0;
+  right: 0;
+  width: min(400px, calc(100vw - 28px));
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px 12px;
+}
+#sk-launch .sk-options {
+  --knob: 16px;
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: subgrid;
+  color: #102747;
+  text-shadow: 0 1px 3px #fff;
+  font: 700 13px/1.2 system-ui, sans-serif;
+}
+.sk-options label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  gap: 12px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+@media (max-width: 420px) {
+  #sk-launch { column-gap: 6px }
+  #sk-launch .sk-options { --knob: 14px; font-size: 12px }
+  .sk-options label { gap: 8px }
+  .sk-options:lang(ja) label { font-size: 11px }
+}
+@media (max-height: 720px) {
+  #sk-launch { row-gap: 6px }
+  #sk-launch button:is(.sk-free, .sk-challenge) { min-height: 46px }
+}
+@media (max-height: 600px) {
+  #sk-launch .sk-options {
+    position: fixed;
+    top: max(68px, var(--ww-row, 68px));
+    inset-inline: 0;
+    margin-inline: auto;
+    width: min(400px, calc(100vw - 28px));
+    grid-template-columns: 1fr 1fr;
+  }
+}
+body:not([data-state=ready]) #sk-launch, body:has(#ww-loading, dialog[open]) #sk-launch { display: none }
+body:has(#sk-launch) #minimap { visibility: hidden }
+#sk-launch button, :is(#ww-guide, #help) #moves .sk-modes button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+}
+#sk-launch svg, :is(#ww-guide, #help) #moves .sk-modes svg {
+  width: 1.45em;
+  height: 1.45em;
+  flex: none;
+}
+#sk-launch button {
+  flex: 1;
+  min-width: 0;
+  min-height: 54px;
+  border: 1px solid #ffffff85;
+  border-radius: 32px;
+  background: #ffe6d4;
+  color: #211c19;
+  font: 750 clamp(13px, 3.8vw, 16px)/1.25 system-ui, sans-serif;
+  box-shadow: 0 4px 16px #07193242, 0 2px 4px #07193225;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+#sk-launch .sk-challenge { background: #102747; color: white }
+#sk-launch .sk-challenge svg { color: #ffce72 }
+@media (hover: hover) {
+  #sk-launch .sk-free:hover { filter: brightness(1.1) }
+  #sk-launch .sk-challenge:hover {
+    background: #235ba1;
+    border-color: #fff;
+    box-shadow: 0 6px 16px #07193252;
+  }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  #sk-launch .sk-challenge { transition: background-color .15s, translate .15s, box-shadow .15s }
+  #sk-launch .sk-challenge:hover:not(:active) { translate: 0 -2px }
+}
+#sk-launch button:active { scale: .97 }
+#sk-launch button:focus-visible { outline: 3px solid #ff925a; outline-offset: 3px }
+@media (max-height: 480px) {
+  #sk-launch { bottom: max(12px, env(safe-area-inset-bottom)) }
+  #sk-launch button { min-height: 46px }
+}
+:is(#ww-guide, #help) #moves .sk-modes {
+  display: flex;
+  padding: 3px;
+  background: #0c1018;
+  border: 1px solid #ffffff26;
+  border-radius: 28px;
+  margin: 0 0 12px;
+}
+:is(#ww-guide, #help) #moves .sk-modes button, :is(#ww-guide, #help) #moves .sk-start, dialog.sk-result button {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: 8px 6px;
+  border-radius: 24px;
+  border: none;
+  font-size: 13px;
+  line-height: 1.25;
+  font-family: inherit;
+  font-weight: 700;
+  background: transparent;
+  color: #f5f6fa;
+  cursor: pointer;
+  white-space: normal;
+}
+:is(#ww-guide, #help) #moves .sk-modes button[aria-pressed=true] { background: #ffe6d4; color: #251f1b }
+:is(#ww-guide, #help) #moves .sk-modes button[aria-pressed=false]:hover { background: #262e3b; color: white }
+@media (max-width: 380px) {
+  :is(#ww-guide, #help) #moves .sk-modes button, #sk-launch button { padding-inline: 2px; gap: 4px; font-size: 12px }
+}
+:is(#ww-guide, #help) #moves .sk-preview { margin: 12px 0 16px }
+:is(#ww-guide, #help) #moves .sk-tip { display: block; color: #c0c8d5; font-size: 12px; margin: 10px 0 }
+:is(#ww-guide, #help) #moves .sk-start, dialog.sk-result .sk-retry { background: #ffb180; color: #171d2e; width: 100% }
+:is(#ww-guide, #help) #moves .sk-start:hover, dialog.sk-result .sk-retry:hover { background: #ffd2ae; color: #171d2e }
+.sk-hud:not([hidden]) {
+  position: absolute;
+  bottom: max(18px, env(safe-area-inset-bottom));
+  left: max(18px, env(safe-area-inset-left));
+  border-radius: 14px;
+  background: #0a1e3eee;
+  border: 1px solid #ffffff70;
+  color: white;
+  padding: 10px 15px 12px;
+  font: 700 13px/1.25 system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 4px 14px #04152b2b;
+  pointer-events: none;
+}
+.sk-row, .sk-goals { display: flex; align-items: center; gap: 14px; justify-content: space-between }
+.sk-timer { font-size: 22px; font-weight: 900; letter-spacing: -.03em }
+.sk-timer.urgent, .sk-hearts { color: #ff826d }
+.sk-hearts { font-size: 19px; letter-spacing: 2px; margin-right: auto }
+.sk-progress, .sk-goal.done { color: #83f7d3 }
+.sk-goals { gap: 12px; font-size: 12px; line-height: 1.4; font-weight: 650; margin-top: 7px }
+.sk-goal::before { content: '○'; color: #b0bdd1; margin-right: 4px }
+.sk-goal.done::before { content: '✓'; color: inherit }
+.sk-bonus { position: absolute; right: 8px; bottom: calc(100% + 6px); border-radius: 16px; background: #103859; color: #ffdc75; padding: 5px 12px }
+dialog.sk-result {
+  box-sizing: border-box;
+  color: #fff;
+  border-radius: 22px;
+  border: 1px solid #ffffff63;
+  background: linear-gradient(145deg, #193961, #091932 90%);
+  width: min(348px, calc(100vw - 32px));
+  padding: 25px 22px 13px;
+  text-align: center;
+  font-family: system-ui, sans-serif;
+  box-shadow: 0 16px 60px #07192d55;
+}
+dialog.sk-result::backdrop { background: #07142757 }
+.sk-result h2 { font-size: 25px; margin: 12px 0 4px; letter-spacing: -.04em }
+.sk-result p { margin: 0; font-size: 13px; color: #8ff7e2; font-weight: 600 }
+.sk-result .sk-total { display: block; font-size: clamp(34px, 7vw, 46px); color: #ffdd85; font-weight: 900; letter-spacing: -.04em }
+.sk-result .sk-record { margin: 5px 0 22px; color: #dbe8ff }
+.sk-result .sk-exit { margin-top: 4px; width: 100% }
+.sk-result .sk-exit:hover { background: #ffffff13 }
+@media (max-width: 480px) {
+  .sk-hud:not([hidden]) { left: 50%; transform: translateX(-50%); width: min(320px, calc(100vw - 24px)); padding: 8px 12px 10px }
+  .sk-goals { font-size: 11px; gap: 5px }
+}
+@media (max-height: 450px) {
+  .sk-hud:not([hidden]) { bottom: 6px; padding: 5px 10px }
+  .sk-hud .sk-goals { margin-top: 1px }
+  .sk-timer { font-size: 17px }
+}

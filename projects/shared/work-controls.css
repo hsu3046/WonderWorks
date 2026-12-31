@@ -260,6 +260,7 @@ body[data-ww-work] #ww-game-start,body[data-ww-work=afterglow] #start {
   box-shadow:0 3px 18px #0003;cursor:pointer;white-space:nowrap;
 }
 body[data-ww-work] #ww-game-start:hover,body[data-ww-work=afterglow] #start:hover {background:#fff6ea}
+body[data-ww-work=quarantine]:not([data-outcome]) #ww-game-start {width:min(194px,calc(100vw - 32px));box-sizing:border-box}
 #ww-game-start::before {content:"";display:inline-block;width:12px;height:14px;vertical-align:-2px;clip-path:polygon(0 0,100% 50%,0 100%);background:currentColor;margin-right:10px}
 #ww-game-start[hidden],body[data-ww-work=quarantine] > #readout:empty {display:none!important}
 body[data-ww-work=quarantine] > #readout {position:fixed;bottom:20px;left:50%;transform:translateX(-50%);color:white;text-shadow:0 1px 4px black;white-space:nowrap;pointer-events:none}

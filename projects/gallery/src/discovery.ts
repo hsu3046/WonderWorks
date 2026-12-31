@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc. https://www.aib.vote
 import type { Work as Project, Variant } from './catalog.ts';
-import { projects as published, sourceURL } from './catalog.ts';
+import { sourceURL } from './catalog.ts';
 import { exercise, guidePath, skillsRepo, workshopIndex, workshopPage } from './workshop.ts';
 import {flatten} from './tags.ts';
 import {touchHints} from './locales/touch.ts';
@@ -63,10 +63,8 @@ const instructions: Record<string,string> = {
   'parallax': "Drag to look around, choose a target with N and press G to approach. Press X to stop.",
   'reefbreak': "Hold ↓ through the barrel. Release and jump with Space on the open face, then follow the trick prompt.",
   'world-tree': 'Walk with WASD. Drag to look around. Press B to find the animals or V to see your footprints.',
-  ocean: 'Move to scatter the school. Tap for ripples.',
   pendulum: 'Drag or use the arrow keys to look. Walk with WASD. R restarts the tour.',
   aquarium: 'Tap a fish to follow it. Pinch or scroll to zoom.',
-  tension: 'Pluck silk to call the spiders. Pull harder to break it. WASD moves, arrows turn, right drag pans and Home resets the view.',
   'golden-temple': 'Drag to orbit. Press 1–9 or 0 to switch views.',
   harbor: '', // Drift shows its instructions above the camera cards.
   skyglider: '', // The squirrel puts its own list of keys here.
@@ -87,45 +85,27 @@ const instructions: Record<string,string> = {
   cassette: 'Drag to turn the cassette. Play or rewind to watch the reels turn.',
   'bukchon-alley': 'Drag or use the arrow keys to look. Walk with WASD or a tap on the ground. Press Shift to speed up.',
   'cd-collection': 'Select an album to inspect its case. Drag to rotate it.',
-  'commerce-globe': 'Steer with WASD, arrow keys or a drag. Press Space or tap on mobile to jump.',
 };
-
-// Works follow the gallery's own order, and the last one leads back to the first.
-export function neighbours(project: Project, works: readonly Project[] = published) {
-  const at = works.findIndex(work => work.id === project.id);
-  if (at < 0) throw new Error(`${project.id} is not in the collection`);
-  return {
-    previous: works[(at + works.length - 1) % works.length]!,
-    next: works[(at + 1) % works.length]!,
-  };
-}
 
 // The page itself is English. This rewrites the frame for visitors who came
 // from the Korean or Japanese collection, before the work has painted.
 function translateFrame(project: Project, variant: Variant) {
   const at = project.variants.indexOf(variant);
-  const { previous, next } = neighbours(project);
   const words = Object.fromEntries(languages.filter(language => language !== 'en').map(language => {
     const { frame, text, works } = locales[language];
     const work = translate(project, language), hint = works?.[project.id]?.hint;
     const several = work.variants.length > 1;
-    const before = translate(previous, language), after = translate(next, language);
     return [language, {
       home: homePath(language) + '#project-' + project.id,
       text: {
         '#ww-title': several ? work.title + ' · ' + work.variants[at]!.name : work.title,
         '#ww-settings-title': frame.settings,
-        '.ww-step[rel=prev]': frame.previous,
-        '.ww-step[rel=next]': frame.next,
         ...(hint ? { '#ww-description': typeof hint === 'string' ? hint : hint[at] } : {}),
         ...Object.fromEntries(several ? work.variants.map((v, i) => [`.ww-variants>:nth-child(${i + 1})`, v.name]) : []),
       },
       // An accessible name, then a tooltip where there is one.
       label: {
         '#ww-back': [frame.back],
-        '#ww-travel': [frame.works],
-        '.ww-step[rel=prev]': [put(frame.previousWork, before), before.title],
-        '.ww-step[rel=next]': [put(frame.nextWork, after), after.title],
         '#ww-guide': [frame.settings],
         ...(several ? { '.ww-variants': [put(text.variations, work)] } : {}),
         '#ww-open': [frame.settings, frame.settings + ' (?)'],
@@ -135,7 +115,7 @@ function translateFrame(project: Project, variant: Variant) {
   }));
   return `<script id="ww-words">(all=>{
 // Another tab can change the saved preference. Follow the collection that
-// opened this work and carry its language along the previous/next links.
+// opened this work and carry its language between variants.
 let lang=new URL(location.href).searchParams.get('ww-lang');
 if(lang!=='en'&&!Object.hasOwn(all,lang))lang=null;
 if(!lang && document.referrer) {
@@ -148,7 +128,7 @@ if(!lang && document.referrer) {
 }
 if(!lang)try{lang=localStorage.getItem('ww-language')}catch{}
 if(lang==='en'||Object.hasOwn(all,lang)) {
-  for(const link of document.querySelectorAll('a.ww-step,.ww-variants a')){
+  for(const link of document.querySelectorAll('.ww-variants a')){
     const url=new URL(link.href);
     url.searchParams.set('ww-lang',lang);
     link.href=url.href;
@@ -170,15 +150,8 @@ document.getElementById('ww-back').href=words.home;
 })(${JSON.stringify(words).replaceAll('<', '\\u003c')})</script>`;
 }
 
-function step(rel: 'prev' | 'next', work: Project) {
-  const text = rel === 'prev' ? 'Previous' : 'Next';
-  const label = text + ' work · ' + work.title;
-  return `<a class="ww-step" rel="${rel}" href="${escape(work.variants[0]!.path)}" data-ww-icon="caret-${rel==='prev'?'left':'right'}" title="${escape(work.title)}" aria-label="${escape(label)}">${text}</a>`;
-}
-
 export function renderGuide(project: Project, variant: Variant) {
   const { name } = details(project, variant);
-  const { previous, next } = neighbours(project);
   const instruction = instructions[variant.id];
   const variants = project.variants.length > 1 ? '<nav class="ww-variants" aria-label="Fruit">' +
     project.variants.map(v=>v.path===variant.path ? `<span aria-current="page">${escape(v.name)}</span>` :
@@ -192,10 +165,6 @@ export function renderGuide(project: Project, variant: Variant) {
     ${variants}
     ${instruction ? `<p id="ww-description">${escape(instruction)}</p>` : ''}
     <div id="ww-content"></div>
-    <div id="ww-travel" role="navigation" aria-label="Works">
-      ${step('prev', previous)}
-      ${step('next', next)}
-    </div>
   </dialog>${translateFrame(project, variant)}`;
 }
 

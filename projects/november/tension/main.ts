@@ -10,7 +10,6 @@ import {
   point,
   pointerRay,
   random,
-  setReadout,
   run,
   smooth,
   webgl,
@@ -475,6 +474,5 @@ run(async () => {
         steps: spiders.map((s) => ({ speed: s.speed, pan: side(s.group.position) })),
       };
     });
-    setReadout(damage ? damage + ' threads broken' : '');
   });
 });

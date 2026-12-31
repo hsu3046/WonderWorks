@@ -23,7 +23,7 @@ if(document.referrer && history.length>1){
 const spoken = ['en','ko','ja'];
 const language = Math.max(0, spoken.indexOf(document.querySelector('#ww-signature').lang || document.documentElement.lang));
 const work = document.body.dataset.wwWork;
-const frameShortcut = ['afterglow','chameleon','kuroshio','reefbreak'].includes(work);
+const frameShortcut = ['afterglow','chameleon','kuroshio','reefbreak','quarantine','ocean','commerce-globe','tension'].includes(work);
 guide.querySelector('#ww-actions').lang=spoken[language];
 if(['citrus','melon'].includes(work)){
   const section=document.createElement('div');
@@ -117,7 +117,7 @@ window.addEventListener('keydown', event => {
     event.stopImmediatePropagation();
     return;
   }
-  if (event.key === '?' && !document.querySelector('dialog[open]') && !event.target.closest('input, textarea, [contenteditable]')) {
+  if (!opener.hidden && event.key === '?' && !document.querySelector('dialog[open]') && !event.target.closest('input, textarea, [contenteditable]')) {
     event.preventDefault();
     event.stopImmediatePropagation();
     showGuide();
@@ -136,7 +136,8 @@ if (document.fullscreenEnabled) {
       ? (full ? 'frame-in' : 'frame-out')
       : (full ? 'arrows-in' : 'arrows-out');
   };
-  toggle.addEventListener('click', async () => {
+  toggle.addEventListener('click', async event => {
+    if (frameShortcut && event.detail) toggle.blur();
     try {
       if (document.fullscreenElement) await document.exitFullscreen();
       else await document.documentElement.requestFullscreen();
@@ -148,7 +149,7 @@ if (document.fullscreenEnabled) {
   });
   document.addEventListener('fullscreenchange',update);
   update();
-  if (work === 'tension') document.querySelector('#ww-tools').prepend(toggle);
+  if (frameShortcut) opener.before(toggle);
   else guide.querySelector('#ww-actions').prepend(toggle);
 }
 
@@ -326,6 +327,12 @@ if(work==='golden-temple'&&!document.querySelector('#controls')){
 
 if (['canopy','watershed','christmas','kyoto','abduction','last-train','koenji','gyeongbokgung'].includes(work)) {
   import('./film-controls.js');
+}
+
+// Zombie Ward has its own instructions and pause menu. Late tools insert before this anchor.
+if (work === 'quarantine') {
+  opener.hidden = true;
+  guide.remove();
 }
 
 // In fullscreen the signature, sound and transport share one visibility clock.

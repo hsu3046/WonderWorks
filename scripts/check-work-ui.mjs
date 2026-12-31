@@ -27,7 +27,7 @@ try{
      if(id==='golden-temple')await page.waitForFunction(()=>window.__READY&&document.querySelector('#controls button'),{timeout:180000});
      if(['harbor','shabon','skyglider','ocean'].includes(id))await page.waitForFunction(()=>document.getElementById('loading')?.hidden||!!document.querySelector('[data-ww-mode=recording] video'),{timeout:60000});
      await page.waitForFunction(()=>document.body.dataset.wwMode==='recording' ||
-       (!document.getElementById('ww-loading') && document.querySelector(document.body.dataset.wwWork==='chromatography'?'.sheet-fullscreen':'#ww-open')?.getClientRects().length),
+       (!document.getElementById('ww-loading') && document.querySelector(document.body.dataset.wwWork==='chromatography'?'.sheet-fullscreen':document.body.dataset.wwWork==='quarantine'?'#ww-camera':'#ww-open')?.getClientRects().length),
        {timeout:90000});
     }
     await new Promise(r=>setTimeout(r,width===390?330:780));
@@ -186,10 +186,13 @@ try{
     }
     const errors=await page.evaluate(()=>{
       const ink=document.body.dataset.wwWork==='chromatography';
-      const list=[],opener=document.querySelector(ink?'.sheet-fullscreen':'#ww-open'),r=opener.getBoundingClientRect();
+      const ward=document.body.dataset.wwWork==='quarantine';
+      const opener=ward ? document.querySelector('#ww-fullscreen') || document.querySelector('#ww-camera')
+        : document.querySelector(ink?'.sheet-fullscreen':'#ww-open');
+      const list=[],r=opener.getBoundingClientRect();
       if(document.body.dataset.wwWork==='golden-temple'&&!document.querySelector('#controls [data-ww-icon]'))list.push('missing dynamic icon');
       if(document.documentElement.scrollWidth>innerWidth)list.push('horizontal overflow');
-      if(!ink&&opener.dataset.wwIcon!=='gear-six')list.push('missing settings gear');
+      if(!ward&&!ink&&opener.dataset.wwIcon!=='gear-six')list.push('missing settings gear');
       if(getComputedStyle(document.querySelector('#ww-brand')).fontSize!=='13px')list.push('brand size');
       if(ink?!opener.querySelector('svg'):!getComputedStyle(opener,'::before').maskImage.includes('svg'))list.push('missing icon');
       if(document.querySelector('a[href*="x.com/"],a[href*="patch.gg"],.original-view'))list.push('outgoing original');
@@ -219,7 +222,7 @@ try{
           'gyeongbokgung':'#palace-archive', 'christmas':'#language',
           'studio-8277':'#studio-toolbar', 'quarks-to-cosmos':'#stage', 'soft-serve':'#stage,#bar,#card',
           'motion-reel':'#intro,#wall', 'marble-post':'#interface', 'skyline':'#hud',
-          'chromatography':'#scene', 'world-tree':'#ui',
+          'chromatography':'#scene', 'world-tree':'#ui','commerce-globe':'#sk-launch',
           'gacha-yokocho':'#controls','plush-parlor':'#game',pisa:'#instruments',reefbreak:'#interface',handcraft:'main,header,.skip',chameleon:'#hud',parallax:'#cockpit,#hud,#show',
           'small-hours':'#title,#tools,#hands,#end,#paused',
         };
@@ -238,6 +241,11 @@ try{
       return list;
     });
     if(errors.length)issues.push([id,width,errors]);
+    if(id==='quarantine'){
+      assert.equal(await page.$('#ww-guide,#ww-open:not([hidden])'),null);
+      assert.ok(await page.$('#swap'));
+      continue;
+    }
     if(id==='chromatography')await page.keyboard.press('?');
     else await page.click('#ww-open');
     if(id==='reefbreak'){
@@ -265,6 +273,13 @@ try{
     }
     if(['pond','aquarium','lightning','commerce-globe','foliage','harbor'].includes(id)){
       assert.equal(await page.$('#ww-actions [data-action]'),null,'Unexpected utility action');
+    }
+    if(id==='commerce-globe'){
+      assert.equal(await page.$('#ww-description'),null);
+      assert.ok(await page.$('#moves > label:last-of-type ~ .sk-preview ~ .typed'));
+      assert.equal((await page.$$('#moves .typed table')).length,7);
+      assert.equal((await page.$$('#moves .typed tbody tr')).length,25);
+      assert.ok(await page.$$eval('#moves .typed td',cells=>cells.every(cell=>cell.scrollWidth<=cell.clientWidth+1)));
     }
     if(id==='lightning'){
       assert.equal(await page.$('[data-ground],[data-time]'),null);
@@ -342,6 +357,31 @@ try{
     if(id==='commerce-globe'){
       await page.keyboard.press('Space');
       assert.equal(await page.$eval('#ww-guide',el=>el.open),false);
+      await page.waitForSelector('#sk-launch',{visible:true});
+      const options=await page.$$eval('#sk-launch input[role=switch]',nodes=>nodes.map(n=>{
+        const r=n.getBoundingClientRect();
+        return [n.id,r.y,n.checked===document.getElementById(n.id.slice('launch-'.length)).checked];
+      }));
+      assert.deepEqual(options.map(([id])=>id),['launch-jump-slow','launch-jump-tutorial']);
+      assert.ok(options.every(([,y,synced])=>y===options[0][1]&&synced),'Both start switches share one row and match settings');
+      for(const mode of ['free','challenge']){
+        const selector='.sk-'+mode;
+        const label=await page.$eval('#sk-launch '+selector,b=>{
+          const r=b.getBoundingClientRect();
+          return b.querySelector('svg') && r.height>=44 && b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)) && b.textContent;
+        });
+        assert.ok(label,'Start mode must have an icon and be reachable');
+        assert.equal(await page.$eval('#moves '+selector,b=>b.querySelector('svg') && b.textContent),label);
+      }
+      if(width===390){
+        await page.click('#sk-launch .sk-challenge');
+        await page.waitForSelector('.sk-timer',{visible:true});
+        assert.equal(await page.$('#sk-launch'),null);
+        assert.match(await page.$eval('.sk-timer',el=>el.textContent),/^(2:00|1:5\d)$/);
+        await page.keyboard.press('p');
+        assert.ok(await page.$eval('#paused',el=>el.offsetWidth>0&&el.offsetWidth===el.offsetHeight));
+        await page.keyboard.press('p');
+      }
     }
    }
   }catch(e){issues.push([id,e.message])}

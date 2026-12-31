@@ -5,7 +5,8 @@ import {createSound, createTrack} from '../runtime/sound.ts';
 
 // A stand-in audio device. It records what the module asks for and plays nothing.
 function param(value = 0) {
-  return {value, targets: [], events: [], setTargetAtTime(v) { this.targets.push(v); this.value = v; }, setValueAtTime(...event) { this.events.push(event); }, linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {}};
+  return {value, targets: [], events: [], curves: [], setValueCurveAtTime(...curve) { this.curves.push(curve); },
+    setTargetAtTime(v) { this.targets.push(v); this.value = v; }, setValueAtTime(...event) { this.events.push(event); }, linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {}};
 }
 function node() {
   const params = Object.fromEntries(['gain', 'frequency', 'Q', 'pan', 'threshold', 'knee', 'ratio', 'attack', 'release', 'playbackRate'].map(name => [name, param(name === 'gain' || name === 'playbackRate' ? 1 : 0)]));
@@ -203,11 +204,48 @@ async function recorded(t, {status = 200} = {}, use) {
   t.mock.method(globalThis, 'fetch', async url => ({ok: status === 200, status, statusText: '', arrayBuffer: async () => url}));
   let mixer;
   const {contexts, press, settle} = setup(t, {room: 1}, made => { mixer = made; return () => {}; });
-  globalThis.AudioContext.prototype.decodeAudioData = async bytes => ({name: bytes});
+  globalThis.AudioContext.prototype.decodeAudioData = async bytes => ({name: bytes, duration: 100});
   await press();
   const made = use(mixer), from = contexts[0].nodes.length;
-  return {made, loaded: async () => { await settle(); await settle(); }, played: () => contexts[0].nodes.slice(from).filter(n => n.started !== undefined), nodes: contexts[0].nodes};
+  return {made, context: contexts[0], loaded: async () => { await settle(); await settle(); }, played: () => contexts[0].nodes.slice(from).filter(n => n.started !== undefined), nodes: contexts[0].nodes};
 }
+test('a shuffled playlist crossfades once per song on the audio clock, including between rounds', async t => {
+  const urls = ['a', 'b', 'c', 'd'];
+  const {made, context, loaded, played, nodes} = await recorded(t, {}, mixer => mixer.playlist(urls));
+  made.play();
+  await loaded();
+  context.currentTime = 89;
+  made.play();
+  await loaded();
+  assert.equal(played().length, 1);
+  for (let i = 0; i < 11; i++) {
+    context.currentTime = 90 + 96 * i;
+    made.play();
+    made.play();
+    await loaded();
+  }
+  const songs = played().map(n => n.buffer.name);
+  assert.equal(songs.length, 12);
+  for (let i = 0; i < songs.length; i += 4) assert.deepEqual(songs.slice(i, i + 4).sort(), urls);
+  assert.ok(songs.every((name, i) => name !== songs[i - 1]));
+  const curves = nodes.flatMap(n => n.gain.curves);
+  for (let i = 1; i < songs.length; i++) {
+    const start = i * 96;
+    assert.equal(played()[i].started, start);
+    const pair = curves.filter(([, at, duration]) => at === start && duration === 4);
+    assert.equal(pair.length, 2);
+    const [[out], [into]] = pair;
+    assert.deepEqual([out[0], out.at(-1), into[0], into.at(-1)], [1, 0, 0, 1]);
+    assert.ok(out.every((v, j) => Math.abs(v ** 2 + into[j] ** 2 - 1) < 1e-6));
+  }
+});
+test('a playlist skips unavailable recordings and stops fetching when none remain', async t => {
+  const warned = t.mock.method(console, 'warn', () => {});
+  const {made, loaded, played} = await recorded(t, {status: 404}, mixer => mixer.playlist(['a', 'b']));
+  for (let i = 0; i < 6; i++) { made.play(); await loaded(); }
+  assert.equal(warned.mock.callCount(), 2);
+  assert.equal(played().length, 0);
+});
 test('a recorded loop is ready once it has loaded, and repeats at the length it was given', async t => {
   const {made, loaded, nodes} = await recorded(t, {}, mixer => mixer.loop('wheels.m4a', 6.5));
   assert.equal(made.ready, false);

@@ -23,6 +23,7 @@ export function navigation(canvas: HTMLCanvasElement, camera: PerspectiveCamera,
   function release() {
     keys.clear();
     pan = undefined;
+    canvas.classList.remove('is-panning');
   }
   window.addEventListener('blur', release);
   document.addEventListener('visibilitychange', release);
@@ -31,6 +32,7 @@ export function navigation(canvas: HTMLCanvasElement, camera: PerspectiveCamera,
     if (e.button !== 2) return;
     takeControl();
     canvas.setPointerCapture(e.pointerId);
+    canvas.classList.add('is-panning');
     pan = { id: e.pointerId, x: e.clientX, y: e.clientY };
   });
   canvas.addEventListener('pointermove', e => {
@@ -42,7 +44,11 @@ export function navigation(canvas: HTMLCanvasElement, camera: PerspectiveCamera,
     pan.y = e.clientY;
   });
   for (const event of ['pointercancel', 'lostpointercapture', 'pointerup'] as const)
-    canvas.addEventListener(event, e => { if (pan?.id === e.pointerId) pan = undefined; });
+    canvas.addEventListener(event, e => {
+      if (pan?.id !== e.pointerId) return;
+      pan = undefined;
+      canvas.classList.remove('is-panning');
+    });
   canvas.addEventListener('wheel', e => {
     e.preventDefault();
     takeControl();

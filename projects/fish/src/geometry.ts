@@ -3,7 +3,7 @@ import { BufferGeometry, Float32BufferAttribute, SphereGeometry, Vector3 } from 
 
 type V3 = readonly [number, number, number];
 
-/** One small, fully modeled fish. All 6144 instances share this geometry. */
+/** One small, fully modeled fish. All instances share this geometry. */
 export function fishGeometry(): BufferGeometry {
   const positions: number[] = [], colors: number[] = [], indices: number[] = [];
   const skinUV: number[] = [], parts: number[] = [];

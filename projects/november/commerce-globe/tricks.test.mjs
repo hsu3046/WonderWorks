@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { plazaRails } from './rails.ts';
 import { advance, parkHeight, railTop, spawn } from './physics.ts';
 import { fingers, keyboard, swipe } from './hands.ts';
-import { coach, course, paceFor } from './lesson.ts';
+import { coach, course, paceFor, timing, windowLeft } from './lesson.ts';
 import { languages, touched, typed } from './moves.ts';
 import { listen } from '../../shared/tests/mixer.mjs';
 import { cheers, compose, hear } from './sound.ts';
@@ -41,7 +42,7 @@ const table = [
 for (const [name, names, flip, shove] of table)
   test(`${name}: the board turns all the way round and is caught in the air`, () => {
     let most = 0, around = 0, caught = -1, last = 0;
-    const b = play(level(), 1.2, [[0, tap(...names)]], coast, (r, t) => {
+    const b = play(level(), 1.2, [[0, jump], [0.1, tap(...names)]], coast, (r, t) => {
       if (r.trick) {
         // The board never turns back on itself.
         assert.ok(Math.abs(r.flip) >= last - 1e-9);
@@ -56,17 +57,48 @@ for (const [name, names, flip, shove] of table)
     });
     near(most, flip, 0.35);
     near(around, shove, 0.35);
-    assert.ok(caught > 0.35 && caught < 0.8);
+    assert.ok(caught > 0.35 && caught < 1.02);
     assert.deepEqual([b.award.name, b.award.mark, b.catches, b.pops, b.flip], [name, 'clean', 1, 1, 0]);
     assert.ok(b.score > 0 && b.grounded && !b.bail);
     near(Math.abs(Math.sin(b.shove)), 0);
   });
 
-test('two keys a few frames apart make one trick, and further apart they do not', () => {
-  assert.equal(play(level(), 1.2, [[0, tap('kick')], [0.05, tap('shove')]]).award.name, '360 Flip');
-  const apart = play(level(), 1.2, [[0, tap('kick')], [0.13, tap('shove')]]);
-  assert.equal(apart.award.name, 'Kickflip');
-  assert.equal(apart.catches, 1);
+test('a chord is one flick, but overlapping tricks or mashing all keys breaks the landing', () => {
+  const together = play(level(), 1.2, [[0, jump], [0.15, tap('kick')], [0.2, tap('shove')]]);
+  assert.equal(together.award.name, '360 Flip');
+  for (const script of [
+    [[0, jump], [0.15, tap('kick')], [0.28, tap('shove')]],
+    [[0, jump], [0.15, tap('kick', 'shove', 'heel')]],
+  ]) {
+    const b = play(level(), 1.2, script);
+    assert.deepEqual([b.award.miss, b.score, b.combo, b.landedFlips], ['sequence', 0, 0, 0]);
+  }
+});
+
+test('a short pop supports a single flick, but a two-key flip needs a jump first', () => {
+  for (const [, names] of table) {
+    const b = play(level(), 1.25, [[0, tap(...names)]]);
+    if (names.length === 1) assert.equal(b.award.mark, 'clean');
+    else {
+      assert.equal(b.award.miss, 'height');
+      assert.equal(b.landedFlips, 0);
+      const high = play(level(), 1.25, [[0, jump], [0.25, tap(...names)]]);
+      assert.equal(high.award.mark, 'clean');
+    }
+  }
+});
+
+test('same timing on a tap and a held jump gives different results, even with a slow clock', () => {
+  for (const pace of [1, 0.5]) for (const duration of [50, 300]) {
+    const b = level();
+    jump(b);
+    b.pendingJump = { duration };
+    for (let tick = 0; tick < 150 / pace; tick++) {
+      if (tick === 42 / pace) tap('kick')(b);
+      advance(b, coast, step, [], pace);
+    }
+    assert.equal(b.award.mark, duration === 50 ? 'bail' : 'clean');
+  }
 });
 
 test('a flip key before Space, with it or in the air gives the same trick', () => {
@@ -80,20 +112,18 @@ test('a flip key before Space, with it or in the air gives the same trick', () =
   }
 });
 
-test('a key just above the ground is kept for the next pop', () => {
-  const b = play(level(), 1.25, [[0, jump], [1.03, tap('kick')]]);
-  assert.deepEqual([b.pops, b.trick, b.grounded], [2, 'kickflip', false]);
-  play(b, 1.2);
-  assert.deepEqual([b.award.name, b.award.mark], ['Kickflip', 'clean']);
-  // Without a landing in reach the key is forgotten.
-  const late = { ...level(), y: 8, grounded: false, reach: 1, grab: 'indy' };
-  play(late, 0.5, [[0, tap('kick')]], { ...coast, grab: true });
-  assert.equal(late.chord, 0);
+test('a late flick fails this jump and never starts another one', () => {
+  for (const time of [1.03, 1.12]) {
+    const b = play(level(), 1.25, [[0, jump], [time, tap('kick')]]);
+    assert.deepEqual([b.pops, b.chord, b.award.miss, b.landedFlips], [1, 0, 'late', 0]);
+    play(b, 2);
+    assert.ok(b.grounded && !b.bail && b.pops === 1);
+  }
 });
 
 test('landing before the catch wobbles when it is close and falls when it is not', () => {
   const marks = [];
-  for (let t = 0.65; t < 0.94; t += 0.01) {
+  for (let t = 0.45; t < 0.94; t += 0.01) {
     let mark, top = 0;
     const b = play(level(), 1.35, [[0, jump], [t, tap('kick')]], coast, (r) => {
       if (r.award && !mark) mark = r.award.mark;
@@ -108,7 +138,7 @@ test('landing before the catch wobbles when it is close and falls when it is not
       near(b.flip, 0);
     }
   }
-  assert.deepEqual([...new Set(marks)], ['clean', 'sketchy', 'bail', 'clean'].slice(0, new Set(marks).size));
+  assert.deepEqual([...new Set(marks)], ['clean', 'sketchy', 'bail']);
   assert.ok(marks.indexOf('sketchy') < marks.indexOf('bail') && marks.includes('sketchy'));
 });
 
@@ -122,9 +152,9 @@ test('a low hop turns the board faster and a high one slower', () => {
     });
     return end - start;
   };
-  const low = turn(0.5, 1.5), high = turn(4, 3);
+  const low = turn(1.6, 1.5), high = turn(4, 3);
   assert.ok(low < flips.kickflip.time && high > flips.kickflip.time);
-  assert.ok(low > flips.kickflip.time / 1.4 && high < flips.kickflip.time / 0.75);
+  assert.ok(low > flips.kickflip.time / 1.08 && high < flips.kickflip.time / 0.75);
 });
 
 test('holding a direction spins half a turn, and longer a full one, and then rides on', () => {
@@ -221,9 +251,26 @@ test('grabs follow the direction, let go before the ground, and score with the h
   assert.ok(grab({}).points > grab({}, 0.45).points);
 });
 
+test('a last-moment grab leaves too little time to let go before impact', () => {
+  for (const start of [0.35, 0.77]) {
+    const input = { ...coast };
+    const b = play(level(), 1.2, [[0, jump], [start, (_, i) => { i.grab = true; }]], input);
+    if (start === 0.35) assert.equal(b.award.name, 'Indy');
+    else assert.deepEqual([b.award.miss, b.score], ['late', 0]);
+  }
+});
+
+test('a catch followed by a bail does not complete the lesson or the flip mission', () => {
+  const teacher = coach();
+  const b = play(level(), 1.3, [[0, jump], [0.1, tap('kick')], [0.32, tap('heel')]], coast, r => teacher.watch(r, step));
+  assert.equal(b.catches, 1);
+  assert.equal(b.landedFlips, 0);
+  assert.equal(teacher.learned.size, 0);
+});
+
 function dropOnRail(extra = {}, input = coast, seconds = 0.12, angle = 0) {
   const heading = Math.PI / 2 + angle;
-  const b = level(6.4, 6.9 + 0.12 * Math.sin(angle), heading);
+  const b = level(6.4, plazaRails[1].points[0].z + 0.12 * Math.sin(angle), heading);
   Object.assign(b, { grounded: false, jumped: true, y: 1.03, vx: 4.5 * Math.cos(angle), vz: -4.5 * Math.sin(angle), vy: -2.5 }, extra);
   play(b, seconds, [], input);
   return b;
@@ -245,8 +292,11 @@ test('an upside-down board does not lock on to the rail', () => {
   const b = dropOnRail({ trick: 'kickflip', phase: 0.3 });
   assert.ok(!b.grinding && !b.grind);
   const nearly = dropOnRail({ trick: 'kickflip', phase: 0.93 });
-  assert.equal(nearly.grind, 'fifty');
-  assert.equal(nearly.award.name, 'Kickflip');
+  assert.equal(nearly.grind, '');
+  assert.equal(nearly.landedFlips, 0);
+  const caught = dropOnRail({ done: ['Kickflip'], worth: 100 });
+  assert.equal(caught.grind, 'fifty');
+  assert.equal(caught.landedFlips, 1);
 });
 test('a flip out of a grind keeps the combo', () => {
   const b = dropOnRail({}, coast, 0.3);
@@ -388,7 +438,7 @@ test('a jump from a ramp ends in the park, and one from the edge of the pier in 
   assert.ok(off.splash > 0);
 });
 
-test('a flip up the quarter-pipe has room to turn, wherever and however fast it is popped', () => {
+test('a rising quarter-pipe allows a basic flick but cannot rescue a low 360 Flip', () => {
   const push = { ...coast, push: true };
   for (const speed of [5, 9, 13])
     for (const names of [['kick'], ['shove'], ['kick', 'shove']])
@@ -398,8 +448,11 @@ test('a flip up the quarter-pipe has room to turn, wherever and however fast it 
         tap(...names)(b);
         for (let i = 0; i < 260 && !b.award; i++) advance(b, push, step);
         const where = `${names} at ${from.toFixed(1)} m, ${speed} m/s`;
-        assert.match(b.award?.name ?? 'nothing', /Kickflip|Shove-it|360 Flip/, where);
-        assert.equal(b.award.mark, 'clean', where);
+        if (names.length === 2) assert.equal(b.award.miss, 'height', where);
+        else {
+          assert.match(b.award.name, /Kickflip|Shove-it/, where);
+          assert.equal(b.award.mark, 'clean', where);
+        }
       }
 });
 
@@ -598,6 +651,82 @@ test('someone who falls sits on the slope, not in it', () => {
       assert.ok(above(s.hips) > 0.09, `Hips at ${above(s.hips)}`);
       for (const { foot, knee } of s.legs) assert.ok(above(foot) > 0.09 && above(knee) > 0.05, `Foot at ${above(foot)}, knee at ${above(knee)}`);
     }
+});
+
+test('each tutorial window counts down to the last safe input for its trick', () => {
+  const lessons = course(languages.ko, false, false, 1);
+  const kick = lessons.find(l => l.name === 'Kickflip');
+  const tre = lessons.find(l => l.name === '360 Flip');
+  const b = { ...level(), grounded: false, eta: 1.1 };
+  assert.equal(windowLeft(kick, b), 1);
+  for (const lesson of [kick, tre]) assert.equal(timing(lesson, b), 'now');
+  b.eta = 0.72;
+  b.air = 0.38;
+  assert.equal(timing(kick, b), 'now');
+  assert.ok(windowLeft(kick, b) > 0 && windowLeft(kick, b) < 0.5);
+  assert.equal(timing(tre, b), 'land');
+  assert.equal(windowLeft(tre, b), 0);
+  b.air = 0.05;
+  assert.equal(timing(tre, b), 'higher');
+  b.grounded = true;
+  assert.equal(timing(kick, b), 'land');
+});
+
+test('following the mint cue on short and held jumps gives a clean landing', () => {
+  for (const duration of [50, 300]) for (const pace of [0.4, 1]) {
+    for (const [name, names] of table) {
+      const lesson = course(languages.en, false, false, 1).find(l => l.name === name);
+      const b = level();
+      b.pendingJump = { duration };
+      jump(b);
+      let last;
+      for (let i = 0; i < 400 && !b.award; i++) {
+        advance(b, coast, step, [], pace);
+        if (timing(lesson, b) === 'now') last = { ...b };
+      }
+      if (duration === 300 || names.length === 1) assert.ok(last, name);
+      if (!last) continue;
+      tap(...names)(last);
+      assert.equal(timing(lesson, last), 'wait');
+      for (let i = 0; i < 400 && !last.award; i++) advance(last, coast, step, [], pace);
+      assert.deepEqual([last.award.name, last.award.mark], [name, 'clean']);
+    }
+  }
+});
+
+test('a touch grab changes from swipe to hold, release and landing', () => {
+  const lesson = course(languages.ko, true, false, 1).find(l => l.name === 'Indy');
+  const b = level();
+  const states = new Set();
+  play(b, 1.25, [[0, jump], [0.22, (_, input) => { input.grab = true; }]], { ...coast }, r => {
+    states.add(timing(lesson, r));
+  });
+  assert.deepEqual([...states], ['now', 'hold', 'release', 'land']);
+});
+
+test('releasing Space early keeps a readable slow-motion window without extending the trick deadline', () => {
+  const measure = (ms, slow, hz) => {
+    const b = level(), teacher = coach(), frame = 1 / hz, key = {};
+    jump(b);
+    b.pendingJump = key;
+    const lessons = course(languages.ko, false, false, 1);
+    for (let i = 0; i < hz * 3; i++) {
+      if (i * frame * 1000 >= ms) key.duration = ms;
+      advance(b, coast, frame, [], teacher.watch(b, frame, slow));
+      if (!i) teacher.ask(lessons, b.eta);
+      if (timing(lessons[0], b) !== 'now') {
+        assert.equal(windowLeft(lessons[0], b), 0);
+        return i * frame;
+      }
+    }
+    assert.fail('cue did not close');
+  };
+  for (const hz of [30, 60, 120]) {
+    for (const ms of [40, 150, 300]) {
+      near(measure(ms, true, hz), 1.6, 0.09);
+      assert.ok(measure(ms, false, hz) < 0.6);
+    }
+  }
 });
 
 test('the slow-motion switch restores full speed mid-lesson without losing the prompt', () => {

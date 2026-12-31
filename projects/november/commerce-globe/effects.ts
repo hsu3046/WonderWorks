@@ -3,6 +3,7 @@ import * as T from 'three';
 import { funbox, funboxHeight, paintDepth } from './lines.ts';
 import { pathAt } from './connections.ts';
 import {
+  bankPad,
   bankHeight,
   launchHeight,
   onDeck,
@@ -20,8 +21,9 @@ export function surfaceHeight(x: number, z: number) {
   if (z >= -16.6 && z <= -13) y = 0.031;
   if (x >= -1.5 && x <= 17.5 && z >= -10 && z <= -4.6) y = 0.034;
   if (x >= 12.11 && x <= 12.99 && Math.abs(z + 0.7) <= 10.2) y = 0.028;
-  if (x >= -23 && x <= -9 && Math.abs(z - 6.4) <= 4) y = Math.max(y, launchHeight(x, z) + 0.045);
-  if (Math.abs(x + 6) <= 4.65 && Math.abs(z - 8.6) <= 5.4) y = Math.max(y, bankHeight(x, z) + 0.035);
+  const drop = launchHeight(x, z);
+  if (drop > 0) y = Math.max(y, drop + 0.045);
+  if (Math.abs(x - bankPad.x) <= bankPad.halfX && Math.abs(z - bankPad.z) <= bankPad.halfZ) y = Math.max(y, bankHeight(x, z) + 0.035);
   const roller = rollerHeight(x, z);
   if (roller > 0) y = Math.max(y, roller + 0.025);
   if (Math.abs(x - funbox.x) <= funbox.half && Math.abs(z - funbox.z) <= funbox.width)
@@ -260,9 +262,13 @@ export function celebration(scene: T.Scene) {
   scene.add(bits);
   let seen = 0, age = 2, dx = 0, dz = 0;
   const piece = new T.Object3D();
-  return (b: Rider, dt: number) => {
-    if (b.award?.challenge && b.award.id !== seen) {
-      seen = b.award.id;
+  return (b: Rider, dt: number, mission = false) => {
+    if (!b.award && !mission) {
+      seen = 0;
+      age = 2;
+    }
+    if (mission || (b.award?.challenge && b.award.id !== seen)) {
+      seen = b.award?.id ?? 0;
       age = 0;
       dx = Math.sin(b.heading);
       dz = Math.cos(b.heading);

@@ -1,10 +1,10 @@
 import { nativeShader } from './native-shader';
 // SPDX-License-Identifier: GPL-3.0-only — Copyright 2026 AIB Inc.
-import { BackSide, DataTexture, LinearFilter, RedFormat, DoubleSide, IcosahedronGeometry, InstancedMesh, Mesh, MeshBasicNodeMaterial, Object3D, PlaneGeometry, Scene, SphereGeometry } from 'three/webgpu';
-import { Fn, float, instanceIndex, normalWorld, positionLocal, positionWorld, sin, smoothstep, texture, uv, vec3 } from 'three/tsl';
+import { type Node, TextureLoader, RepeatWrapping, BackSide, DataTexture, LinearFilter, RedFormat, DoubleSide, IcosahedronGeometry, InstancedMesh, Mesh, MeshBasicNodeMaterial, Object3D, PlaneGeometry, Scene, SphereGeometry } from 'three/webgpu';
+import { Fn, float, instanceIndex, normalWorld, positionLocal, positionWorld, sin, smoothstep, texture, triplanarTexture, uv, vec3 } from 'three/tsl';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { grassGeometry, seabedHeight } from './geometry';
-import { randomGenerator, type OceanUniforms } from './shared';
+import { WHALE_SCALE, randomGenerator, type OceanUniforms } from './shared';
 import { oceanShade, rockShade, terrainShade, waterFog } from './shaders';
 
 const grassShade=nativeShader<'vec3'>(`
@@ -13,7 +13,7 @@ fn grassShade(p: vec3<f32>, eye: vec3<f32>, height: f32, fog: f32) -> vec3<f32> 
   return waterFog(color,p,eye,fog);
 }`, [waterFog]);
 
-export function createEnvironment(scene:Scene,u:OceanUniforms) {
+export async function createEnvironment(scene:Scene,u:OceanUniforms) {
   const random=randomGenerator(2671), dummy=new Object3D();
   const skyMaterial=new MeshBasicNodeMaterial({side:BackSide,depthWrite:false});
   skyMaterial.colorNode=oceanShade({p:positionWorld,eye:u.eye,t:u.time,strength:u.rays});
@@ -39,12 +39,25 @@ export function createEnvironment(scene:Scene,u:OceanUniforms) {
   }
   const shadowMap=new DataTexture(occlusion,side,side,RedFormat);
   shadowMap.minFilter=shadowMap.magFilter=LinearFilter;
+  const [gravel,relief,stoneMap,stoneNormal]=await Promise.all(['gravel','gravel-normal','stone','stone-normal'].map(async name=>{
+    const map=await new TextureLoader().loadAsync('./marine/'+name+'.webp');
+    map.wrapS=map.wrapT=RepeatWrapping;map.anisotropy=4;
+    return map;
+  }));
+  const bedUV=positionWorld.xz.mul(.22);
   const floorMaterial=new MeshBasicNodeMaterial();
-  floorMaterial.colorNode=terrainShade({p:positionWorld,normal:normalWorld,eye:u.eye,t:u.time,strength:u.caustics,fog:u.fog,shadow:texture(shadowMap,positionWorld.xz.div(80).add(.5)).r});
+  floorMaterial.colorNode=terrainShade({size:float(WHALE_SCALE),whale:u.whale,heading:u.heading,gravel:texture(gravel,bedUV).rgb,relief:texture(relief,bedUV).rgb,p:positionWorld,normal:normalWorld,eye:u.eye,t:u.time,strength:u.caustics,fog:u.fog,shadow:texture(shadowMap,positionWorld.xz.div(80).add(.5)).r});
   scene.add(new Mesh(floorGeometry,floorMaterial));
 
   const stoneMaterial=new MeshBasicNodeMaterial();
-  stoneMaterial.colorNode=rockShade({p:positionWorld,normal:normalWorld,eye:u.eye,t:u.time,strength:u.caustics,fog:u.fog});
+  const texel=triplanarTexture(texture(stoneMap),null,null,float(.46),positionWorld,normalWorld);
+  // Blend the three tangent planes in world space so steep faces retain their grain.
+  const weights=normalWorld.abs().pow(4);
+  const w=weights.div(weights.dot(vec3(1)));
+  const slope=(coord:Node<'vec2'>)=>texture(stoneNormal,coord.mul(.46)).xy.mul(2).sub(1);
+  const xMap=slope(positionWorld.yz),yMap=slope(positionWorld.zx),zMap=slope(positionWorld.xy);
+  const bump=vec3(0,xMap.x,xMap.y).mul(w.x).add(vec3(yMap.y,0,yMap.x).mul(w.y)).add(vec3(zMap,0).mul(w.z));
+  stoneMaterial.colorNode=rockShade({rock:texel.rgb,bump,p:positionWorld,normal:normalWorld,eye:u.eye,t:u.time,strength:u.caustics,fog:u.fog});
   const rocks:Array<{x:number;z:number;size:number}>=[];
   for(let i=0;i<32;i++){
     const x=i===0?6:i===1?10:(random()-.5)*65;
@@ -70,6 +83,51 @@ export function createEnvironment(scene:Scene,u:OceanUniforms) {
     shadeBed(x+size*.13,z+size*.065,size*1.34,stone.scale.z*1.34,stone.rotation.y,1);
   }
 
+  // Broken volcanic ledges frame the open channel, with a second ridge in the haze.
+  const cliff=stoneMaterial.clone();
+  // Keep the orbit clear when zooming through the outer shelf.
+  const separation=positionLocal.xz.sub(u.eye.xz).length();
+  cliff.positionNode=positionLocal.sub(vec3(0,float(1).sub(smoothstep(4,14,separation)).mul(28),0));
+  const ledges=new InstancedMesh(rocksGeometry(),cliff,168);
+  function rocksGeometry(){
+    const raw=new IcosahedronGeometry(1,3);
+    raw.deleteAttribute('normal');raw.deleteAttribute('uv');
+    const g=mergeVertices(raw);raw.dispose();
+    const v=g.getAttribute('position');
+    for(let j=0;j<v.count;j++){
+      const x=v.getX(j),y=v.getY(j),z=v.getZ(j);
+      const r=1+.19*Math.sin(x*5+y*2)*Math.cos(z*6)+.075*Math.sin(14*y+z*8+x*9);
+      v.setXYZ(j,x*r+.17*y,Math.sign(y)*Math.pow(Math.abs(y),.68)*r,z*r);
+    }
+    g.computeVertexNormals();return g;
+  }
+  const ridge=randomGenerator(781);
+  for(let i=0;i<ledges.count;i++){
+    const a=i*2.39996, dist=36+ridge()*16;
+    const x=dist*Math.cos(a),z=dist*Math.sin(a);
+    const crest=(.5+.5*Math.sin(a*4+.7))**2;
+    const h=1.4+(3+crest*11)*(.32+.68*ridge())*(dist/40);
+    dummy.position.set(x,-1,z);
+    dummy.rotation.set(ridge()*.36,a,ridge()*.33);
+    dummy.scale.set(3+ridge()*4,h,2+ridge()*4);
+    dummy.updateMatrix();ledges.setMatrixAt(i,dummy.matrix);
+    shadeBed(x,z,5,5,a,.88);
+  }
+  scene.add(ledges);
+  // Scatter broken stones at the foot of each outcrop, sharing their contact map.
+  const rubble=new InstancedMesh(ledges.geometry,stoneMaterial,rocks.length*28);
+  for(let i=0;i<rubble.count;i++){
+    const rock=rocks[Math.floor(i/28)],angle=ridge()*Math.PI*2;
+    const radius=rock.size*(.86+ridge()**2*1.6);
+    const x=rock.x+Math.cos(angle)*radius,z=rock.z+Math.sin(angle)*radius;
+    const r=.065+ridge()**3*.56*rock.size/radius;
+    dummy.position.set(x,seabedHeight(x,z),z);
+    dummy.rotation.set(.2,angle,.13);
+    dummy.scale.set(r,r*(.37+.58*ridge()),r*.72);
+    dummy.updateMatrix();rubble.setMatrixAt(i,dummy.matrix);
+    shadeBed(x,z,r*1.5,r*1.3,angle,.85);
+  }
+  scene.add(rubble);
   const grassMaterial=new MeshBasicNodeMaterial({side:DoubleSide});
   grassMaterial.positionNode=Fn(()=>{
     const p=positionLocal.toVar();
@@ -79,6 +137,7 @@ export function createEnvironment(scene:Scene,u:OceanUniforms) {
     const current=sin(u.time.mul(.67).add(p.z.mul(.32)).add(p.x.mul(.21)).sub(p.y.mul(.29)));
     p.x.addAssign(current.add(.66).add(sin(phase).mul(.32)).mul(bend));
     p.z.addAssign(sin(u.time.mul(.5).add(phase)).mul(bend).mul(.6));
+    p.x.addAssign(sin(uv().y.mul(7).add(phase).add(u.time.mul(.53))).mul(uv().y).mul(.17));
     return p;
   })();
   grassMaterial.colorNode=grassShade({p:positionWorld,eye:u.eye,height:uv().y,fog:u.fog});
@@ -101,7 +160,7 @@ export function createEnvironment(scene:Scene,u:OceanUniforms) {
     if(i<5)shadeBed(cx,cz,1.21,1.18,0,.65);
     const x=cx+(random()-.5)*1.4,z=cz+(random()-.5)*1.5;
     dummy.position.set(x,seabedHeight(x,z),z);dummy.rotation.set(0,random()*6.28,(random()-.5)*.16);
-    dummy.scale.set(.92+random()*.6,2.5+random()**3*8.5,1);dummy.updateMatrix();grass.setMatrixAt(planted++,dummy.matrix);
+    dummy.scale.set(.92+random()*.6,1.7+random()**3*5.1,1);dummy.updateMatrix();grass.setMatrixAt(planted++,dummy.matrix);
   }
   grass.count=planted;grass.instanceMatrix.needsUpdate=true;scene.add(grass);
 
@@ -123,5 +182,5 @@ export function createEnvironment(scene:Scene,u:OceanUniforms) {
   dust.instanceMatrix.needsUpdate=true;scene.add(dust);
 
   shadowMap.needsUpdate=true;
-  return {grassCount:planted,dispose:()=>shadowMap.dispose()};
+  return {grassCount:planted,dispose:()=>{shadowMap.dispose();gravel.dispose();relief.dispose();stoneMap.dispose();stoneNormal.dispose();}};
 }

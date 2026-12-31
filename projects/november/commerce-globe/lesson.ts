@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 // Teaches one trick per jump, with optional slow motion.
 import { caps, touched, typed, words, type Row, type Text, type Way } from './moves.ts';
-import { airFor, dip, flips, grabs, type FlipKind, type Tricks } from './tricks.ts';
+import { airFor, dip, flips, grabs, gripTime, type FlipKind, type Tricks } from './tricks.ts';
 
 export interface Lesson {
   name: string;
@@ -14,10 +14,9 @@ export interface Lesson {
 const spin = '180 Spin',
   tilt = 'Board Tilt';
 /** A hand needs this long to reach the board, and the hips a little longer to turn. */
-const holdAir = 0.42,
+const holdAir = 0.48,
   turnAir = 0.48;
 const flipKinds = Object.keys(flips) as FlipKind[];
-const grabNames: readonly string[] = Object.values(grabs).map((g) => g.name);
 
 /** The tricks of a plain jump, from one key to two. The keys beside the arrows are the second column. */
 export function course(t: Text, touch: boolean, arrows: boolean, lead: number): Lesson[] {
@@ -48,6 +47,7 @@ export function course(t: Text, touch: boolean, arrows: boolean, lead: number): 
 
 /** Seconds a rider gets to read the card and find the keys. */
 const reading = 1.6;
+const leadTime = 0.04;
 /** Slow enough to read on a low jump, and hardly slower than life on a high one. */
 export const paceFor = (air: number, needs: number) => Math.min(0.7, Math.max(0.2, (air - needs) / reading));
 
@@ -56,8 +56,9 @@ export function coach() {
   let last = '',
     asked: Lesson | undefined,
     needs: number | undefined,
-    flick: Tricks['trick'] = '',
+    lastLanding: Tricks['lastTricks'] | undefined,
     slow = 1,
+    readingLeft = 0,
     pace = 1;
   return {
     /** A new trick for each jump with so much `air`. One that was missed comes round again, until all are learned. */
@@ -70,6 +71,7 @@ export function coach() {
       }
       // Free practice keeps slow motion available without advancing the tutorial.
       needs = lessons ? asked?.needs : holdAir;
+      readingLeft = reading;
       if (needs !== undefined) slow = paceFor(air, needs);
       return asked;
     },
@@ -83,16 +85,14 @@ export function coach() {
         turned = flying && asked?.name === spin && b.aim !== b.spinFrom,
         tipped = flying && asked?.name === tilt && Math.abs(b.nose) > dip / 2;
       if (flying) {
-        // A trick that nobody asked for counts as well.
-        for (const name of b.done) if (!grabNames.includes(name)) learned.add(name);
-        if (b.grab && b.reach === 1) learned.add(grabs[b.grab].name);
         if (turned) learned.add(spin);
         if (tipped) learned.add(tilt);
-        flick = b.trick;
       } else {
-        // The feet found the board just as it came down.
-        if (flick && b.grounded && !b.bail) learned.add(flips[flick].name);
-        flick = '';
+        // Only award a flip or grab lesson once the wheels or trucks land safely.
+        if (lastLanding !== b.lastTricks) {
+          for (const name of b.lastTricks) learned.add(name);
+          lastLanding = b.lastTricks;
+        }
         asked = undefined;
         needs = undefined;
       }
@@ -103,7 +103,18 @@ export function coach() {
       }
       const waiting =
         needs !== undefined && !b.trick && !b.grab && !turned && !tipped && !b.done.length && b.eta > needs;
-      const target = waiting ? slow : 1;
+      // A quick release shortens the jump after takeoff. Match the remaining
+      // physics time to the remaining reading time, without extending the catch.
+      if (waiting && asked && !b.chord) {
+        const remaining = b.eta - asked.needs - leadTime;
+        if (remaining > 0 && readingLeft > 0) {
+          // At 30 Hz a tap can leave just 0.14 s of usable air after the first frame.
+          pace = Math.min(0.7, Math.max(0.09, remaining / readingLeft));
+          readingLeft = Math.max(0, readingLeft - seconds);
+          return pace;
+        }
+      }
+      const target = waiting && !asked ? slow : 1;
       pace += (target - pace) * (1 - Math.exp(-(waiting ? 18 : 10) * seconds));
       if (Math.abs(target - pace) < 0.01) pace = target;
       return pace;
@@ -112,6 +123,27 @@ export function coach() {
     asked: () => asked,
     learned: learned as ReadonlySet<string>,
   };
+}
+
+type Flight = Tricks & { air: number; grounded: boolean };
+type Cue = keyof Text['timing'];
+
+// Use the physics prediction, including approaching ramps and rails. Allow a frame
+// for input and the fixed-step rounding of the chord, rotation and catch.
+export function timing(lesson: Lesson, rider: Flight): Cue {
+  if (rider.grounded || rider.crossedKeys || rider.done.length) return 'land';
+  if (rider.chord || rider.trick) return 'wait';
+  if (rider.grab) return rider.held >= gripTime || rider.eta <= 0.17 ? 'release' : 'hold';
+  if (lesson.name === spin && rider.aim !== rider.spinFrom) return 'release';
+  if (lesson.name === tilt && Math.abs(rider.nose) > dip / 2) return 'release';
+  if (rider.eta > lesson.needs + leadTime) return 'now';
+  return rider.eta + rider.air < lesson.needs + leadTime + 0.1 ? 'higher' : 'land';
+}
+
+/** Fraction of this jump's usable input window still open. */
+export function windowLeft(lesson: Lesson, rider: Flight) {
+  const remaining = rider.eta - lesson.needs - leadTime;
+  return remaining > 0 ? remaining / (remaining + rider.air) : 0;
 }
 
 /** The card that names the trick and shows its keys. */
@@ -125,28 +157,45 @@ export function blackboard() {
     title = find('lesson-title'),
     count = find('lesson-count'),
     name = find('lesson-name'),
-    way = find('lesson-way');
+    way = find('lesson-way'),
+    verb = document.createElement('span'),
+    labels = words().timing;
   let left = 0,
     shown: Lesson | undefined;
+  function hide() {
+    if (!shown) return;
+    left = 0;
+    shown = undefined;
+    card.hidden = true;
+  }
   return {
+    hide,
     show(lesson: Lesson, total: number, learned: ReadonlySet<string>) {
       shown = lesson;
       name.textContent = lesson.name;
-      way.replaceChildren(...caps(lesson.way), ...(lesson.verb ? [` ${lesson.verb}`] : []));
+      verb.textContent = lesson.verb;
+      way.replaceChildren(...caps(lesson.way), verb);
       count.textContent = `${learned.size + 1} / ${total}`;
-      title.textContent = words().ask;
-      card.classList.remove('done', 'asking');
-      void card.offsetWidth;
-      card.classList.add('asking');
     },
-    /** `asking` holds the card up. After that it stays for a moment, so that it can still be read. */
-    update(asking: boolean, learned: ReadonlySet<string>, away: boolean, seconds: number) {
-      left = away ? 0 : asking ? 1.1 : Math.max(0, left - seconds);
-      if (shown && learned.has(shown.name) && !card.classList.contains('done')) {
-        card.classList.add('done');
-        title.textContent = words().done;
+    update(rider: Flight, learned: ReadonlySet<string>, seconds: number) {
+      if (!shown) return;
+      left = rider.grounded ? Math.max(0, left - seconds) : 1.1;
+      if (!left) return hide();
+      let cue = timing(shown, rider);
+      if (rider.grounded) {
+        // The landing is available a frame before the coach records it.
+        if (learned.has(shown.name) || rider.lastTricks.includes(shown.name)) cue = 'done';
+        else if (rider.lastTricks.length) return hide();
+        else cue = card.dataset.cue === 'higher' ? 'higher' : 'earlier';
+      } else if (cue === 'now' && learned.has(shown.name)) cue = 'land';
+      if (card.dataset.cue !== cue) {
+        card.dataset.cue = cue;
+        title.textContent = labels[cue];
       }
-      card.hidden = !left;
+      const hideVerb = cue !== 'now' || !shown.verb;
+      if (verb.hidden !== hideVerb) verb.hidden = hideVerb;
+      if (cue === 'now') card.style.setProperty('--window-left', windowLeft(shown, rider).toFixed(3));
+      if (card.hidden) card.hidden = false;
     },
   };
 }

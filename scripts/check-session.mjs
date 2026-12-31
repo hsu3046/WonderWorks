@@ -13,7 +13,7 @@ const queue=projects.flatMap(p=>p.variants).filter(v=>!ids.length||ids.includes(
 assert.ok(queue.length,'No matching works');
 const noPhoto=new Set(['dearly','motion-reel','crawler']);
 const player=new Set(['gyeongbokgung','harbor','koenji','golden-temple','canopy','lightning',
-  'abduction','last-train','watershed','ocean','kyoto','christmas','pendulum','foliage','cocoon','membrane',
+  'abduction','last-train','watershed','kyoto','christmas','pendulum','foliage','cocoon','membrane',
   'crawler','chroma','origami','cassette','quarks-to-cosmos','moonlit-river','fog-mountain','bukchon-alley',
   'marble-post','world-tree','skyline','gacha-yokocho','plush-parlor','parallax','handcraft','good-dog']);
 const manuals={
@@ -62,7 +62,11 @@ async function verify({id,path},idle=false){
     }
     await wait(450);
     const label=selector=>page.$eval(selector,el=>el.ariaLabel);
-    assert.equal(await label('#ww-open'),'設定');
+    if(id==='quarantine'){
+      assert.equal(await page.$('#ww-guide,#ww-open:not([hidden])'),null);
+      assert.equal(await page.$eval('#ww-game-start',b=>b.offsetWidth),194);
+      assert.ok(await page.$('#swap'));
+    }else assert.equal(await label('#ww-open'),'設定');
     assert.equal(!!await page.$('#ww-camera'),!noPhoto.has(id),'Camera availability');
     assert.equal(!!await page.$('#ww-play'),player.has(id),'Playback availability');
     assert.equal(!!await page.$('#ww-sound'),!silent.has(id),'Audio availability');
@@ -90,6 +94,32 @@ async function verify({id,path},idle=false){
       await take();
       console.log(id,'idle PNG OK');
       return;
+    }
+    assert.equal(await page.$('#ww-guide :is(#ww-travel,.ww-step)'),null);
+    if(['ocean','commerce-globe','tension','quarantine'].includes(id)){
+      const bar=await page.evaluate(()=>Array.from(document.querySelectorAll('#ww-tools button:not([hidden])'),b=>b.id));
+      const full=await page.evaluate(()=>document.fullscreenEnabled);
+      assert.deepEqual(bar,['ww-sound','ww-camera',...(full?['ww-fullscreen']:[]),...(id==='quarantine'?[]:['ww-open'])]);
+      if(full)assert.equal(await page.$eval('#ww-fullscreen',b=>b.dataset.wwIcon),'frame-out');
+      assert.equal(await page.$('#ww-guide #ww-fullscreen'),null);
+    }
+    if(id==='tension'){
+      assert.equal(await page.$('#ww-guide :is(#ww-description,#readout)'),null);
+      assert.equal((await page.$$('#ww-guide button.weather')).length,4);
+      const cursor=()=>page.$eval('#scene',canvas=>getComputedStyle(canvas).cursor);
+      await page.mouse.move(512,336);
+      assert.equal(await cursor(),'grab');
+      for(const button of ['left','right']){
+        await page.mouse.down({button});
+        await page.mouse.move(517,338);
+        assert.equal(await cursor(),'grabbing');
+        await page.mouse.up({button});
+        assert.equal(await cursor(),'grab');
+      }
+    }
+    if(id==='ocean'){
+      assert.equal(await page.$('#ww-guide :is(#ww-description,#pause)'),null);
+      assert.equal((await page.$$('#ww-guide input[type=range]')).length,5);
     }
     await take();
     if(['chameleon','kuroshio','reefbreak'].includes(id)){
@@ -148,11 +178,8 @@ async function verify({id,path},idle=false){
     if(!silent.has(id)){
       const initial=await label('#ww-sound');
       if(id==='quarantine'){
-        // Opening translated settings must not change the actual audio state.
-        await page.click('#ww-open');
-        await page.waitForSelector('#ww-guide[open]',{visible:true});
-        await page.keyboard.press('Escape');
-        await page.waitForSelector('#ww-guide[open]',{hidden:true});
+        await page.keyboard.press('?');
+        assert.equal(await page.$('dialog[open]'),null);
         assert.equal(await label('#ww-sound'),initial);
         assert.equal(await page.$eval('#controls #sound',b=>b.ariaPressed),String(initial==='音を消す'));
       }
@@ -181,6 +208,11 @@ async function verify({id,path},idle=false){
         return blocked;
       });
       assert.deepEqual(missing,[],width+'px toolbar '+missing.join(', '));
+    }
+    if(id==='quarantine'){
+      totals.works++;
+      console.log(id,'session OK');
+      return;
     }
     if(id==='studio-8277'){
       // Number keys select a view directly, even when the floor plan is closed.

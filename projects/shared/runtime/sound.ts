@@ -60,6 +60,8 @@ export interface Mixer {
   noise(options: {filter?: BiquadFilterType; hz: number; q?: number}): Layer;
   drone(options: {wave: OscillatorType; hz: number; cutoff?: number}): Layer;
   track(url: string): Track;
+  /** Call play each frame to queue full recordings in shuffled order on the audio clock. */
+  playlist(urls: readonly string[]): Pick<Track, 'level' | 'tone'> & { play(): void };
   /** `seconds` is the length that repeats. Some browsers add silence to the end of a file. */
   loop(url: string, seconds: number): Loop;
   /** Recordings of one event. Each call plays one of them, a little different every time, and returns false if none has loaded. */
@@ -202,6 +204,59 @@ export function createTrack(context: BaseAudioContext, output: AudioNode, url: s
   };
 }
 
+function createPlaylist(context: BaseAudioContext, output: AudioNode, urls: readonly string[]) {
+  const shape = context.createBiquadFilter(), gain = context.createGain();
+  shape.frequency.value = CLEAR;
+  gain.gain.value = 0;
+  shape.connect(gain).connect(output);
+  const available = new Set(urls);
+  // Equal-power curves keep two unrelated recordings at a steady combined level.
+  const fadeIn = Float32Array.from({length: 129}, (_, i) => Math.sin(i * Math.PI / 256));
+  const fadeOut = fadeIn.slice().reverse();
+  let remaining: string[] = [], last = '', loading = false;
+  let previous: {level: AudioParam; end: number; overlap: number} | undefined;
+
+  async function queue() {
+    if (!remaining.length) remaining = [...available];
+    const choices = remaining.length > 1 ? remaining.filter(url => url !== last) : remaining;
+    const url = choices[Math.floor(Math.random() * choices.length)]!;
+    remaining.splice(remaining.indexOf(url), 1);
+    loading = true;
+    try {
+      const buffer = await recording(context, url);
+      const source = context.createBufferSource(), voice = context.createGain();
+      source.buffer = buffer;
+      source.connect(voice).connect(shape);
+      source.onended = () => voice.disconnect();
+      // Start fading the old voice only once its replacement has decoded.
+      const overlap = Math.min(4, buffer.duration / 2);
+      const start = Math.max(context.currentTime, previous ? previous.end - Math.min(previous.overlap, overlap) : 0);
+      if (previous && previous.end > start) {
+        previous.level.setValueCurveAtTime(fadeOut, start, previous.end - start);
+        voice.gain.setValueCurveAtTime(fadeIn, start, previous.end - start);
+      } else {
+        voice.gain.setValueCurveAtTime(fadeIn, start, Math.min(.3, overlap));
+      }
+      source.start(start);
+      previous = {level: voice.gain, end: start + buffer.duration, overlap};
+      last = url;
+    } catch (cause) {
+      available.delete(url);
+      missing(cause);
+    } finally {
+      loading = false;
+    }
+  }
+  return {
+    play() {
+      // Keep only the current song and, near its end, the next one in decoded memory.
+      if (available.size && !loading && (!previous || context.currentTime >= previous.end - 10)) void queue();
+    },
+    level: glide(context, gain.gain),
+    tone: glide(context, shape.frequency),
+  };
+}
+
 function createMixer(context: BaseAudioContext, output: AudioNode, room: number) {
   const lid = context.createBiquadFilter(), floor = context.createBiquadFilter();
   const layers = context.createGain(), hits = context.createGain(), music = context.createGain();
@@ -279,6 +334,7 @@ function createMixer(context: BaseAudioContext, output: AudioNode, room: number)
       return layer(shape, source.frequency);
     },
     track: url => createTrack(context, music, url),
+    playlist: urls => createPlaylist(context, music, urls),
     loop(url, seconds) {
       const source = context.createBufferSource(), shape = context.createBiquadFilter();
       let ready = false;

@@ -26,7 +26,7 @@ const players = {
   'gacha-yokocho':'#pause','plush-parlor':'#pause',parallax:'#pause',handcraft:'#play','good-dog':'#pause',
   skyline:'#orbit', 'marble-post':'#play', 'world-tree':'#pause', 'bukchon-alley':'#play',
   'quarks-to-cosmos':'#tour', origami:'#play', cassette:'#play',
-  harbor:'#pause', foliage:'#pause', ocean:'#pause', chroma:'#pause', crawler:'#pause',
+  harbor:'#pause', foliage:'#pause', chroma:'#pause', crawler:'#pause',
   'moonlit-river':'#pause', 'fog-mountain':'#pause',
   'golden-temple':'#controls button', cocoon:'#controls button', membrane:'#controls button',
 };
@@ -38,9 +38,9 @@ function action(name, click) {
     click();
     if(event.detail)button.blur();
   });
+  const frame=tools.querySelector('#ww-fullscreen[data-ww-icon^=frame-]');
   if (name==='play') tools.prepend(button);
-  // Reefbreak's camera becomes available after the first rendered frame.
-  else if (name==='camera' && work==='reefbreak') (tools.querySelector('#ww-fullscreen')||opener).before(button);
+  else if (name==='camera' && frame) frame.before(button);
   else opener.before(button);
   return button;
 }

@@ -12,8 +12,12 @@ const WHEELS = 0.75,
   LANDING = 1.4;
 const wheelbase = 0.57,
   slab = 2.4;
-/** Twenty-four bars at 92 beats a minute, after one bar that is heard once. */
-const session: Part = { from: 0, loop: [2.6207, 65.2294] };
+const soundtrack = [
+  new URL('./sounds/pier-pressure-1.mp3', import.meta.url).href,
+  new URL('./sounds/pier-pressure-2.mp3', import.meta.url).href,
+  new URL('./sounds/concrete-relay-1.mp3', import.meta.url).href,
+  new URL('./sounds/concrete-relay-2.mp3', import.meta.url).href,
+];
 /** Shouts of four friends in one recording. After each one the silence behind it repeats, so it is heard once. */
 export const cheers: readonly Part[] = [
   [0.08, 0.992], // Great!
@@ -71,7 +75,7 @@ export function hear(rider: Rider, input: Inputs, time: number, gull = { distanc
 export type Moment = ReturnType<typeof hear>;
 
 export function compose(mixer: Mixer): Score<Moment> {
-  const speaker = mixer.track(new URL('./session.mp3', import.meta.url).href),
+  const speaker = mixer.playlist(soundtrack),
     friends = mixer.track(new URL('./cheers.mp3', import.meta.url).href);
   const wheels = mixer.loop(new URL('./sounds/wheels.m4a', import.meta.url).href, 6.5),
     trucks = mixer.loop(new URL('./sounds/grind.m4a', import.meta.url).href, 4),
@@ -100,7 +104,7 @@ export function compose(mixer: Mixer): Score<Moment> {
     mixer.burst({ filter: 'lowpass', hz: 1500, to: 320, length: 0.055, level, delay });
 
   return (now, before, seconds) => {
-    speaker.play(session);
+    speaker.play();
     friends.level(1);
     since += seconds;
     if (now.landed > before.landed && since > breath) {
@@ -229,21 +233,15 @@ export function compose(mixer: Mixer): Score<Moment> {
   };
 }
 
-/** Keys that are not for the game. Browsers do not count Escape as a wish to hear anything either. */
-const elsewhere = /^(Escape|Tab|CapsLock|F\d+|(Shift|Control|Alt|Meta)(Left|Right))$/;
-
-/**
- * Browsers keep a page silent until the visitor does something. The first key of the ride
- * is enough, so it turns the sound on. Once the speaker has been pressed, only it decides.
- */
+/** The mode button is a user gesture on both touch and desktop. Respect an earlier mute. */
 export function createSkateSound(button: HTMLButtonElement) {
   const sound = createSound(button, compose, { room: 0.9, quiet: studyHidden });
-  const first = (e: KeyboardEvent) => {
-    const typed = e.target instanceof Element && e.target.closest('button, a, input, dialog');
-    if (e.ctrlKey || e.metaKey || e.altKey || elsewhere.test(e.code) || typed) return;
-    if (document.body.dataset.state === 'ready') button.click();
+  let untouched = true;
+  button.addEventListener('click', () => { untouched = false; }, { once: true });
+  return {
+    ...sound,
+    startRide() {
+      if (untouched) button.click();
+    },
   };
-  window.addEventListener('keydown', first);
-  button.addEventListener('click', () => window.removeEventListener('keydown', first), { once: true });
-  return sound;
 }

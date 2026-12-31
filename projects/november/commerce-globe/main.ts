@@ -18,11 +18,11 @@ import { WebGPURenderer } from 'three/webgpu';
 import { batchPark, pavement, rampMaterial } from './surfaces';
 import { pipe, weathered } from './finish';
 import { flock } from './gulls';
+import { contactShade } from './contact';
+import { keepPace } from './pace';
 import { buildPiers } from './piers';
 import { grindRail } from './rail';
 import { coastalBackdrop } from './coast';
-import { contactShade } from './contact';
-import { keepPace } from './pace';
 import { plantPalms } from './palms';
 import { celebration, skidMarks, splashEffect } from './effects';
 import { skater } from './skater';
@@ -33,6 +33,9 @@ import { blackboard, coach, course } from './lesson';
 import { explain, words } from './moves';
 import { minimap } from './minimap';
 import { readout } from './readout';
+import { scoreboard } from './scoreboard';
+import type { Challenge } from './challenge';
+import { challengeUI } from './challenge-ui';
 import { press } from './tricks';
 import './style.css';
 import {
@@ -46,9 +49,17 @@ import {
   rollerZ,
   rollerHeight,
   parkHeight,
+  bankPad,
+  dropPad,
+  dropRun,
   bankHeight,
   launchHeight,
   rampHeight,
+  copingHeight,
+  copingX,
+  rampFoot,
+  rampBack,
+  copingRun,
   grade,
 } from './physics';
 
@@ -88,43 +99,55 @@ run(async () => {
   for (let j = 0; j < 3; j++)
     for (let i = 0; i < 15; i++)
       box(scene, (i + j) % 2 ? coral : cream, -22 + i * 3.1, 0.023, -16 + j * 1.2, 3.1, 0.015, 1.2);
-  // Wrap the two quarter-pipes over their lips onto the outer deck.
+  // Sample at equal angles for extra resolution at the vertical end.
   for (const side of [-1, 1]) {
-    const ramp = new T.PlaneGeometry(10, 29, 80, 58).rotateX(-Math.PI / 2);
-    const v = ramp.attributes.position!,
-      uv = ramp.attributes.uv!;
+    const ramp = new T.PlaneGeometry(1, 29, 144, 116).rotateX(-Math.PI / 2);
+    const v = ramp.attributes.position!, uv = ramp.attributes.uv!;
     for (let i = 0; i < v.count; i++) {
-      const x = v.getX(i),
-        z = v.getZ(i) - 0.5;
-      v.setY(i, rampHeight(side * 18 + x, z));
-      uv.setXY(i, 1 - Math.abs(x) / 5, (z + 15) / 29);
+      const j = side > 0 ? i % 145 : 144 - i % 145;
+      const z = v.getZ(i) - 0.5;
+      const angle = Math.min(j / 108, 1) * Math.PI / 2;
+      const r = j <= 108 ? rampFoot + (copingX - rampFoot) * Math.sin(angle)
+        : copingX + (rampBack - copingX) * (j - 108) / 36;
+      v.setXYZ(i, side * r, rampHeight(side * r, z), z);
+      uv.setXY(i, j <= 108 ? j / 108 : (144 - j) / 36, (z + 15) / 29);
     }
     ramp.computeVertexNormals();
-    mesh(scene, ramp, rampMaterial(side > 0 ? '#f1cbb9' : '#b8c1e5'), side * 18, 0, -0.5);
-    rod(scene, coping, point(side * 18, 2.89, -12), point(side * 18, 2.89, 11), 0.09, 0.09, 24);
+    mesh(scene, ramp, rampMaterial(side > 0 ? '#f1cbb9' : '#b8c1e5'), 0, 0, 0);
+    const [from, to] = copingRun(side);
+    const top = copingHeight + 0.04;
+    rod(scene, coping, point(side * copingX, top, from), point(side * copingX, top, to), 0.13, 0.13, 24);
   }
   const palms = plantPalms(scene);
   buildPiers(scene);
   for (const rail of rails) grindRail(scene, rail);
-  const launch = new T.PlaneGeometry(14, 8, 84, 48).rotateX(-Math.PI / 2);
+  // Orient the painted arrows down the actual run to the Sky Ring.
+  const pad = dropPad;
+  const launch = new T.PlaneGeometry(1, 1, 92, 64).rotateX(-Math.PI / 2);
   const verts = launch.attributes.position!;
-  for (let i = 0; i < verts.count; i++)
-    verts.setY(i, launchHeight(verts.getX(i) - 16, verts.getZ(i) + 6.4) + 0.045);
+  for (let i = 0; i < verts.count; i++) {
+    const across = verts.getZ(i) * 2 * pad.width;
+    const dist = (verts.getX(i) + .5) * (pad.run + pad.back) - pad.back;
+    const along = dist < 0 ? dist : dist * dropRun(across) / pad.run;
+    const x = pad.x + along * pad.dx - across * pad.dz;
+    const z = pad.z + along * pad.dz + across * pad.dx;
+    verts.setXYZ(i, x, launchHeight(x, z) + .045, z);
+  }
   launch.computeVertexNormals();
   const launchPaint = tex(1592, 1024, (c) => {
     c.scale(2, 2);
     c.fillStyle = '#f3dfcc';
     c.fillRect(0, 0, 796, 512);
-    c.translate(284, 0);
+    c.translate(230, 0);
     c.fillStyle = '#414ba1';
     c.save();
-    c.translate(63, 256);
+    c.translate(0, 256);
     c.rotate(Math.PI / 2);
     c.textAlign = 'center';
     c.font = '900 37px Helvetica, sans-serif';
     c.fillText('DROP IN', 0, 0);
     c.restore();
-    for (const y of [69, 433]) c.fillRect(-284, y, 796, 8);
+    for (const y of [69, 433]) c.fillRect(-230, y, 796, 8);
     for (let j = 0; j < 5; j++) {
       const x = 100 + j * 72;
       c.beginPath();
@@ -137,7 +160,7 @@ run(async () => {
     }
   });
   launchPaint.anisotropy = 4;
-  mesh(scene, launch, weathered({ map: launchPaint }, { bald: 0.2 }), -16, 0, 6.4);
+  mesh(scene, launch, weathered({ map: launchPaint }, { bald: 0.2 }));
   const checker = tex(256, 256, (c) => {
     c.fillStyle = '#5ca435';
     c.fillRect(0, 0, 256, 256);
@@ -147,13 +170,13 @@ run(async () => {
   });
   checker.wrapS = checker.wrapT = T.RepeatWrapping;
   checker.repeat.set(5, 6);
-  const bank = new T.PlaneGeometry(9.3, 10.8, 28, 32).rotateX(-Math.PI / 2);
+  const bank = new T.PlaneGeometry(bankPad.halfX * 2, bankPad.halfZ * 2, 48, 48).rotateX(-Math.PI / 2);
   const bankVertices = bank.attributes.position!;
   for (let i = 0; i < bankVertices.count; i++) {
-    bankVertices.setY(i, bankHeight(bankVertices.getX(i) - 6, bankVertices.getZ(i) + 8.6) + 0.035);
+    bankVertices.setY(i, bankHeight(bankVertices.getX(i) + bankPad.x, bankVertices.getZ(i) + bankPad.z) + 0.035);
   }
   bank.computeVertexNormals();
-  mesh(scene, bank, weathered({ map: checker }, { bald: 0.12, grit: 1.25 }), -6, 0, 8.6);
+  mesh(scene, bank, weathered({ map: checker }, { bald: 0.12, grit: 1.25 }), bankPad.x, 0, bankPad.z);
   const flowerTile = tex(768, 768, (c) => {
     c.scale(2, 2);
     c.fillStyle = '#ec937c';
@@ -224,6 +247,7 @@ run(async () => {
   for (const texture of [checker, flowerTile]) texture.anisotropy = 4;
   const skateShade = mesh(scene, horizontal, shade, 0, 0.064, 0);
   skateShade.scale.set(1.8, 1, 1.25);
+  const showScore = scoreboard(scene);
   batchPark(scene);
   const [coast, figure] = await assets;
   const glide = flock(scene);
@@ -235,7 +259,9 @@ run(async () => {
   const rider = spawn();
   const input = { steer: 0, brake: false, push: false, grab: false, manual: false };
   const chase = point(0, 0, 0);
-  let paused = false,
+  let round: Challenge | undefined;
+  let choosing = true,
+    paused = true,
     time = 0;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let chaseYaw = rider.viewYaw,
@@ -244,13 +270,18 @@ run(async () => {
     // Fall back a little and let the skater rise in the picture, or a high jump looks like a low one.
     const gap = rider.grounded || !onDeck(rider.x, rider.z) ? 0 : rider.y - parkHeight(rider.x, rider.z);
     lift = dt === undefined ? 0 : T.MathUtils.damp(lift, Math.min(gap, 2.6), 6, dt);
-    const length = 4.55 + 0.4 * lift;
+
     // Orbit around the skater at a constant distance, even on a kickturn.
     const delta = rider.viewYaw - chaseYaw;
     chaseYaw +=
       Math.atan2(Math.sin(delta), Math.cos(delta)) * (dt === undefined ? 1 : 1 - Math.exp(-10 * dt));
     const dx = Math.sin(chaseYaw),
       dz = Math.cos(chaseYaw);
+    // Leave room to see the lip above the rider before the kickturn.
+    const face = T.MathUtils.smoothstep(rider.x * dx, 3, 10) *
+      (1 - T.MathUtils.smoothstep(Math.abs(rider.x), 16, 19)) *
+      (1 - T.MathUtils.smoothstep(Math.abs(rider.z), 4, 8));
+    const length = 4.55 + 0.4 * lift + 1.8 * face;
     chase.set(rider.x - length * dx, rider.y + 2.4, rider.z - length * dz);
     for (let i = 1; i <= 8; i++) {
       const t = i / 8;
@@ -267,7 +298,7 @@ run(async () => {
       chase.z,
     );
     const lead = 1.45;
-    camera.lookAt(rider.x + lead * dx, rider.y + 0.94 - 0.13 * lift, rider.z + lead * dz);
+    camera.lookAt(rider.x + lead * dx, rider.y + 0.94 - 0.13 * lift + .86 * face, rider.z + lead * dz);
   }
   const act = {
     jump: (press: JumpPress) => {
@@ -289,12 +320,14 @@ run(async () => {
     rider.pendingJump = undefined;
   }
   function pause(value: boolean) {
+    if (choosing || round?.ended) return;
     paused = value;
     document.getElementById('paused')!.hidden = !paused;
     release();
     canvas.focus({ preventScroll: true });
     invalidate();
   }
+  document.addEventListener('study-visibility', release);
   window.addEventListener('blur', release);
   document.addEventListener('visibilitychange', release);
   const touch = matchMedia('(pointer: coarse)');
@@ -317,13 +350,12 @@ run(async () => {
     </g>
   </svg>`;
   const sound = createSkateSound(speaker);
-  const tell = readout();
-  const teacher = coach(),
-    board = blackboard();
+  let tell = readout(), teacher = coach();
+  const board = blackboard();
   tutorial.addEventListener('change', () => {
     if (!tutorial.checked) {
       teacher.dismiss();
-      board.update(false, teacher.learned, true, 0);
+      board.hide();
     }
   });
   let resume = true;
@@ -334,6 +366,24 @@ run(async () => {
   const markPosition = minimap();
   markPosition(rider);
   aimChase();
+  // Frame the start without advancing the rider, tutorial or challenge clock.
+  pose(rider, 0, 0, input);
+  coast.update(camera.position, 0, rider);
+  glide(0, camera.position, chaseYaw);
+  placeShadow();
+  function placeShadow() {
+    skateShade.visible = onDeck(rider.x, rider.z);
+    const floor = parkHeight(rider.x, rider.z);
+    const gap = Math.max(0, rider.y - floor);
+    skateShade.material.opacity = 0.55 / (1 + gap * 3);
+    skateShade.position.set(rider.x, floor + 0.073, rider.z);
+    skateShade.rotation.set(
+      -Math.atan(grade(rider.x, rider.z, 0, 1)),
+      0,
+      Math.atan(grade(rider.x, rider.z, 1, 0)),
+      'ZXY',
+    );
+  }
   const view = contactShade(renderer, scene, camera);
   const pacing = keepPace([view.drop, () => coast.reflect(false)]);
   /** Translate the shaders before the first frame, also of what is out of view, so that riding never stalls. */
@@ -354,6 +404,21 @@ run(async () => {
       for (const o of culled) o.frustumCulled = true;
     }
   }
+  const ui = challengeUI(next => {
+    sound.startRide();
+    choosing = false;
+    round = next;
+    Object.assign(rider, spawn());
+    tracks.clear();
+    time = 0;
+    tell = readout();
+    teacher = coach();
+    board.hide();
+    markPosition(rider);
+    aimChase();
+    resume = true;
+    pause(false);
+  });
   const invalidate = animate(
     {
       setDrawingBufferSize: (w, h, ratio) => renderer.setDrawingBufferSize(w, h, ratio),
@@ -376,7 +441,15 @@ run(async () => {
         // Only the jump key asks for a lesson. A rider who pops with a flip key knows one already.
         const leaping = rider.buffer > 0,
           { pops } = rider;
-        const reset = advance(rider, input, seconds, palms, pace);
+        const elapsed = round ? Math.min(round.remaining, seconds) : seconds;
+        const reset = advance(rider, input, elapsed, palms, pace);
+        const bonus = round?.update(rider, elapsed) ?? 0;
+        ui.update(rider, bonus, elapsed);
+        showScore(rider.score, round, ui.best);
+        if (round?.ended) {
+          paused = true;
+          release();
+        }
         if (leaping && rider.pops > pops && !rider.trick && !rider.chord) {
           const lessons = tutorial.checked ? course(words(), touch.matches, keys.arrows(), rider.lead) : undefined;
           const lesson = teacher.ask(lessons, rider.eta);
@@ -394,22 +467,14 @@ run(async () => {
         sun.shadow.needsUpdate = true;
         const asking = !rider.grinding && !!teacher.asked();
         tell(rider, dt, asking);
-        board.update(asking, teacher.learned, rider.grinding || rider.manual || rider.splash > 0, dt);
+        const interrupted = rider.grinding || rider.manual || rider.splash > 0 || rider.bail > 0;
+        if (!tutorial.checked || interrupted || (!asking && !rider.grounded)) board.hide();
+        else board.update(rider, teacher.learned, dt);
         markPosition(rider);
         tracks.update(rider, wheels, input.brake, time);
         splash(rider);
-        if (!reduced) celebrate(rider, slowed);
-        skateShade.visible = onDeck(rider.x, rider.z);
-        const floor = parkHeight(rider.x, rider.z);
-        const gap = Math.max(0, rider.y - floor);
-        skateShade.material.opacity = 0.55 / (1 + gap * 3);
-        skateShade.position.set(rider.x, floor + 0.073, rider.z);
-        skateShade.rotation.set(
-          -Math.atan(grade(rider.x, rider.z, 0, 1)),
-          0,
-          Math.atan(grade(rider.x, rider.z, 1, 0)),
-          'ZXY',
-        );
+        if (!reduced) celebrate(rider, slowed, bonus > 0);
+        placeShadow();
       }
       sound.update(!paused, () => hear(rider, input, time, gull));
     },

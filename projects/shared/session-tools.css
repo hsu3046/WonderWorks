@@ -67,21 +67,6 @@ body[data-ww-work] #ww-signature #ww-brand {
   width:44px;height:44px;flex:none;pointer-events:none;color:white;font-size:13px;
 }
 body[data-ww-work] #ww-signature #ww-brand::before {width:22px;height:22px}
-body[data-ww-work] #ww-guide #ww-travel {
-  all:initial;display:flex;justify-content:space-between;gap:8px;
-  border-top:1px solid var(--ww-line);margin-top:16px;padding-top:8px;
-}
-body[data-ww-work] #ww-guide .ww-step {
-  all:initial;display:inline-flex;align-items:center;gap:6px;min-height:44px;
-  font:550 13px/1 var(--ww-type);color:var(--ww-ink);cursor:pointer;
-}
-#ww-guide .ww-step::before {
-  content:'';width:16px;height:16px;background:currentColor;
-  mask:var(--ww-icon) center / contain no-repeat;
-}
-#ww-guide .ww-step[rel=next]::before {order:1}
-body[data-ww-work] #ww-guide .ww-step:is(:hover,:focus-visible) {color:var(--ww-accent)}
-body[data-ww-work] #ww-guide .ww-step:focus-visible {outline:2px solid currentColor}
 body[data-ww-work] #ww-tools > button::before {width:21px;height:21px;margin:0}
 body[data-ww-work] #ww-tools > button:disabled {opacity:.43}
 body[data-ww-work] #ww-tools :is(#ww-play,#ww-view) {order:-2}

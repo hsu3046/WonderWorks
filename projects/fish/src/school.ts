@@ -20,10 +20,10 @@ export function createSchool(sim: Simulation,u: OceanUniforms) {
     // A travelling body wave grows through the waist, rather than flexing only the tail.
     const tail=p.x.negate().add(.42).max(0);
     const effort=sin(u.time.mul(.9).add(phase)).mul(.18).add(.95);
-    const amplitude=tail.mul(tail).mul(.22).add(tail.mul(.08)).add(.012).mul(effort);
-    const stroke=u.time.mul(sin(phase).mul(1.5).add(12)).add(phase).sub(p.x.mul(7.8));
-    const slopeZ=sin(stroke).mul(tail.mul(-.44).sub(.08)).mul(effort).sub(cos(stroke).mul(amplitude).mul(7.8));
-    const slopeY=cos(stroke.mul(.65)).mul(-.012*7.8*.65);
+    const amplitude=tail.mul(tail).mul(.135).add(tail.mul(.055)).add(.012).mul(effort);
+    const stroke=u.time.mul(sin(phase).mul(1.5).add(12)).add(phase).add(p.x.mul(6.1));
+    const slopeZ=sin(stroke).mul(tail.mul(-.27).sub(.055)).mul(effort).add(cos(stroke).mul(amplitude).mul(6.1));
+    const slopeY=cos(stroke.mul(.65)).mul(.012*6.1*.65);
     p.z.addAssign(sin(stroke).mul(amplitude));
     p.y.addAssign(sin(stroke.mul(.65)).mul(.012));
     // Inverse-transpose of the bend keeps scale reflections attached to the flexing body.
