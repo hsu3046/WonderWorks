@@ -9,13 +9,18 @@ type Triple = readonly [number, number, number];
 const joints = body.joints as unknown as Record<string, Triple>;
 /** The model stood with its legs apart. Seen from the front that looked bow-legged, so each leg hangs this much nearer to the middle. */
 export const CLOSER = .018;
+/** Legs of somebody who walks for a living: from the hip joint down they are this much longer than they were modelled. */
+export const LONG = 1.06;
+const fork = joints.thighL![1];
+/** A height on the modelled body, and where it lies on the longer legs. */
+export const longer = (y: number): number => y < fork ? fork + (y - fork) * LONG : y;
 export const rest = (name: string): Vector3 => {
   const p = joints[name]; if (!p) throw new Error(`The body has no joint ${name}`);
-  const at = new Vector3(...p); if (/^(thigh|shin|foot|toe)/.test(name)) at.x -= Math.sign(at.x) * CLOSER;
+  const at = new Vector3(...p); if (/^(thigh|shin|foot|toe)/.test(name)) { at.x -= Math.sign(at.x) * CLOSER; at.y = longer(at.y); }
   return at;
 };
 /** The model was cut off above the shoes and stands on its hems. The floor lies this far below them. */
-const FLOOR = -.1935;
+const FLOOR = longer(0) - .1935;
 /** The ankle joint is inside the shoe, so the model does not have it. */
 export const ankle = (tag: 'L' | 'R'): Vector3 => new Vector3((tag === 'L' ? 1 : -1) * (.099 - CLOSER), FLOOR + shoe.ankle, -.04);
 

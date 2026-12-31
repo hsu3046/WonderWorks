@@ -4,7 +4,7 @@ export default {
   "title": "Heel to Toe",
   "state": "published",
   "subtitle": "A walk in heels, worked out from the floor up",
-  "description": "A woman in a long coat walks down a runway in high heels. Every step falls on the beat of the music, and her coat, ponytail and earrings follow a moment late. At the end she stops with a hand on her hip. Pause or slow the walk, look at it from every side and compare it with the version before it was tuned.",
+  "description": "A woman in a long coat steps out of a bright gate and walks down a runway in high heels. Every step falls on the beat of the music, and her coat, ponytail and earrings follow a moment late. At the end she stops with a hand on her hip, turns round and walks back in. Pause or slow the walk, look at it from every side and compare it with the version before it was tuned.",
   "aliases": [
     "하이힐 걸음",
     "ハイヒールの歩き",
@@ -44,7 +44,7 @@ export default {
     ],
     [
       "Time",
-      "Space to pause · Comma and period to step one frame · Drag the chart of her steps to any moment · Down to ¼ speed"
+      "Space to pause · Comma and period to step one frame · T or the settings bring up the chart of her steps, slow motion and more"
     ],
     [
       "Compare",
@@ -52,11 +52,11 @@ export default {
     ],
     [
       "Stage",
-      "Light runs from every step over the wall and the floor · Lamps wake as she comes and guests turn their heads"
+      "Out of the gate, to the end and back in, over and over · Light runs from every step over the wall and the floor · Lamps wake as she comes and guests turn their heads"
     ],
     [
       "Walk",
-      "Steps of 76 cm on a leg that is all but straight · Solved 240 times a second · No motion capture"
+      "Steps of 78 cm on a leg that is all but straight · Solved 240 times a second · No motion capture"
     ],
     [
       "Music",

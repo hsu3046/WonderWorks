@@ -23,13 +23,18 @@
     <div class="row">
       <button id="play" type="button" class="main">Pause</button>
       <button id="sound" type="button" aria-pressed="false">Music</button>
-      <fieldset id="speed"><legend>Speed</legend></fieldset>
       <fieldset id="angle"><legend>View</legend></fieldset>
-      <fieldset id="walk"><legend>Length</legend></fieldset>
-      <button id="compare" type="button" aria-pressed="false">Compare</button>
-      <button id="lines" type="button" aria-pressed="false">Bones</button>
+      <fieldset id="speed" class="tool"><legend>Speed</legend></fieldset>
+      <fieldset id="walk" class="tool"><legend>Length</legend></fieldset>
+      <button id="compare" type="button" class="tool" aria-pressed="false">Compare</button>
+      <button id="lines" type="button" class="tool" aria-pressed="false">Bones</button>
+      <button id="more" type="button" aria-expanded="false" aria-controls="settings">Settings</button>
     </div>
   </section>
+  <aside id="settings" hidden aria-label="Settings">
+    <label><span>Timeline and tools</span><input id="tools" type="checkbox"></label>
+    <label><span>Repeat the show</span><input id="repeat" type="checkbox" checked></label>
+  </aside>
 </main>
 <script type="module" src="/src/main.ts"></script>
 </body>

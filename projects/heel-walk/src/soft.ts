@@ -6,7 +6,7 @@ import {Vector3} from 'three';
 import {taken} from './figure.ts';
 import type {Walk} from './gait.ts';
 import {boneIndex, type Rig} from './rig.ts';
-import {CLOSER, columns, pins} from './rest.ts';
+import {CLOSER, columns, longer, pins} from './rest.ts';
 import {clamp, mix, smooth} from './signal.ts';
 
 /** The skirt is two panels that share a seam down the back. Below the vent the seam is open. */
@@ -21,9 +21,12 @@ const pinOf = (column: number): number => column < coat.half ? column : column -
 export const lobes = [new Vector3(.0745, 1.4225, -.002), new Vector3(-.0755, 1.4225, -.002)] as const;
 export const tail = {root: new Vector3(0, 1.437, -.09), way: new Vector3(0, .05, -.985).normalize(), length: .43};
 
-export interface Soft {rate: number; frames: number; data: Float32Array}
+/** `ready` frames of all the `frames` are there already. */
+export interface Soft {rate: number; frames: number; ready: number; data: Float32Array}
 
 const STEP = 1 / 240, KEEP = 3, SETTLE = 2;
+/** Where cloth hits a sleeve a point can jump. The blow is spread evenly over these frames before and after it, so nothing lags. */
+const SPREAD = [1, 12, 66, 220, 495, 792, 924, 792, 495, 220, 66, 12, 1].map(k => k / 4096), SIDE = 6;
 
 /** A thick line on a bone, in the modelled pose. */
 interface Shape {bone: number; other: number; a: Vector3; b: Vector3; ra: number; rb: number}
@@ -36,8 +39,8 @@ const trunk = [
   shape('spine', [-.04, .95, .012], [.04, .95, .012], .112),
 ];
 const legs = both((s, o) => [
-  shape(`thigh${s}`, [o * (.089 - CLOSER), .8, .002], [o * (.095 - CLOSER), .405, 0], taken(.104, .74), taken(.08, .405)),
-  shape(`shin${s}`, [o * (.095 - CLOSER), .405, -.002], [o * (.099 - CLOSER), .01, -.038], taken(.08, .405), .068),
+  shape(`thigh${s}`, [o * (.089 - CLOSER), .8, .002], [o * (.095 - CLOSER), longer(.405), 0], taken(.104, .74), taken(.08, .405)),
+  shape(`shin${s}`, [o * (.095 - CLOSER), longer(.405), -.002], [o * (.099 - CLOSER), longer(.01), -.038], taken(.08, .405), .068),
 ]);
 const arms = both((s, o) => [
   shape(`lowerArm${s}`, [o * .4, 1.028, -.03], [o * .512, .951, 0], .05, .047),
@@ -45,7 +48,7 @@ const arms = both((s, o) => [
 ]);
 /** From leg to leg, so that no flap is caught between them. */
 const between = ([['thigh', .62, .075], ['thigh', .5, .07], ['shin', .37, .066], ['shin', .25, .06]] as const).map(([bone, y, r]) =>
-  shape(`${bone}L`, [.095 - CLOSER, y, y < .4 ? -.01 : 0], [CLOSER - .095, y, y < .4 ? -.01 : 0], taken(r, y), taken(r, y), `${bone}R`));
+  shape(`${bone}L`, [.095 - CLOSER, longer(y), y < .4 ? -.01 : 0], [CLOSER - .095, longer(y), y < .4 ? -.01 : 0], taken(r, y), taken(r, y), `${bone}R`));
 /** What the ponytail can lie on: the back of the coat, its collar and the head. */
 const back = [
   shape('chest', [-.09, 1.2, -.042], [.09, 1.2, -.042], .104), shape('spine', [-.075, 1.05, -.03], [.075, 1.05, -.03], .106),
@@ -53,7 +56,8 @@ const back = [
   ...both((s, o) => [shape(`shoulder${s}`, [o * .1, 1.27, -.045], [o * .15, 1.25, -.045], .08)]),
 ];
 
-export function* simulate(walk: Walk, rig: Rig): Generator<number, Soft> {
+/** Works out the whole walk. The same object comes back again and again with more frames ready. */
+export function* simulate(walk: Walk, rig: Rig): Generator<Soft, Soft> {
   const x = new Float64Array(COUNT * 3), was = new Float64Array(COUNT * 3), next = new Float64Array(COUNT * 3), fixed = new Uint8Array(COUNT);
   const links: {i: number; j: number; long: number; soft: number}[] = [];
   const link = (i: number, j: number, long: number, soft: number): void => { links.push({i, j, long, soft}); };
@@ -150,14 +154,25 @@ export function* simulate(walk: Walk, rig: Rig): Generator<number, Soft> {
   for (const side of [0, 1]) { const p = (START.ear + side) * 3; rig.carry(head, lobes[side]!, x, p); x[p + 1] = x[p + 1]! - hang; }
   was.set(x); next.set(x);
 
-  const frames = Math.round((walk.frames - 1) / KEEP) + 1, data = new Float32Array(frames * COUNT * 3), before = Math.round(SETTLE / STEP), steps = before + (frames - 1) * KEEP + 1;
+  const frames = Math.round((walk.frames - 1) / KEEP) + 1, row = COUNT * 3, cloth: Soft = {rate: 1 / STEP / KEEP, frames, ready: 0, data: new Float32Array(frames * row)}, before = Math.round(SETTLE / STEP), steps = before + (frames - 1) * KEEP + 1;
   const g = -9.81 * STEP * STEP, reach = drop * 1.012 * Math.hypot(1, .16), normal = new Float64Array(3);
-  const landed = walk.plan.landings.at(-1)!.t;
+  /** 1 while she stands. */
+  const {stretches, turn} = walk.plan, standing = (t: number): number => Math.max(...stretches.map(({last}, k) => smooth((t - last - .4) / 1.2) * (k || !turn ? 1 : 1 - smooth((t - turn.leaves) / .3))));
+  const recent = Array.from({length: SPREAD.length}, () => new Float32Array(row)), recentAt = (f: number): Float32Array => recent[f % SPREAD.length]!;
+  /** Frame `f` is ready once the frames after it are known. Before the first and behind the last one nothing changes. */
+  const finish = (f: number, newest: number): void => {
+    const near = SPREAD.map((_, k) => recentAt(clamp(f + k - SIDE, 0, newest))), at = f * row;
+    for (let i = 0; i < row; i++) {
+      let sum = 0; if (fixed[Math.floor(i / 3)]) sum = near[SIDE]![i]!; else for (let k = 0; k < near.length; k++) sum += near[k]![i]! * SPREAD[k]!;
+      cloth.data[at + i] = sum;
+    }
+    cloth.ready = f + 1;
+  };
   for (let n = 0; n < steps; n++) {
     const t = Math.max(0, n - before) * STEP;
     if (n > before) { rig.pose(walk, t); placeShapes(); }
     // Fall, drift and be held back by the air. Cloth only feels the air that it catches. Once she stands it comes to rest a little sooner than it would.
-    const calm = smooth((t - landed - .4) / 1.2), slack = .9982 - .004 * calm, loosely = .9972 - .004 * calm;
+    const calm = standing(t), slack = .9982 - .004 * calm, loosely = .9972 - .004 * calm;
     for (let i = 0; i < COUNT; i++) if (!fixed[i]) {
       const p = i * 3; let vx = x[p]! - was[p]!, vy = x[p + 1]! - was[p + 1]!, vz = x[p + 2]! - was[p + 2]!;
       if (i < START.hair) {
@@ -211,23 +226,11 @@ export function* simulate(walk: Walk, rig: Rig): Generator<number, Soft> {
     }
     was.set(x); x.set(next);
     const kept = n - before;
-    if (kept >= 0 && kept % KEEP === 0) data.set(x, kept / KEEP * COUNT * 3);
-    if (n % 24 === 23) yield n / steps;
+    if (kept >= 0 && kept % KEEP === 0) { const f = kept / KEEP; recentAt(f).set(x); if (f >= SIDE) finish(f - SIDE, f); }
+    if (n % 24 === 23) yield cloth;
   }
-  settle(data, frames, fixed);
-  return {rate: 1 / STEP / KEEP, frames, data};
-}
-
-/** Where cloth hits a sleeve a point can jump. The whole walk is known, so the blow is spread evenly before and after it: nothing lags. */
-function settle(data: Float32Array, frames: number, fixed: Uint8Array): void {
-  const row = COUNT * 3, line = new Float32Array(frames), at = (f: number): number => line[f < 0 ? 0 : f >= frames ? frames - 1 : f]!;
-  for (let i = 0; i < row; i++) {
-    if (fixed[Math.floor(i / 3)]) continue;
-    for (let round = 0; round < 3; round++) {
-      for (let f = 0; f < frames; f++) line[f] = data[f * row + i]!;
-      for (let f = 0; f < frames; f++) data[f * row + i] = (at(f - 2) + at(f + 2) + 4 * (at(f - 1) + at(f + 1)) + 6 * at(f)) / 16;
-    }
-  }
+  for (let f = Math.max(0, frames - SIDE); f < frames; f++) finish(f, frames - 1);
+  return cloth;
 }
 
 /** All points at any time, between the kept frames too. */

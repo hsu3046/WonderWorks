@@ -2,7 +2,7 @@
 // The trouser legs of the model came out sturdy: the thighs were 19 cm wide and touched each other. Here they are taken
 // in to the proportions of somebody who walks for a living, on the points of the model, before anything moves.
 import {Vector3} from 'three';
-import {CLOSER, rest} from './rest.ts';
+import {CLOSER, longer, rest} from './rest.ts';
 import {clamp, keyed, mix, smooth} from './signal.ts';
 
 const hip = rest('thighL');
@@ -23,7 +23,7 @@ export function tailor(p: Vector3): Vector3 {
   const axis = (hip.x + CLOSER) * fork * free, z = hip.z + middle(y);
   // Then both legs move in, all of the leg below the fork and nothing on the seam or above the hips.
   const inward = CLOSER * smooth((.1 - y) / .16) * mix(smooth(x / .07), 1, fork);
-  p.x = side * (axis + (x - axis) * width(y) - inward); p.z = z + (p.z - z) * depth(y);
+  p.x = side * (axis + (x - axis) * width(y) - inward); p.z = z + (p.z - z) * depth(y); p.y = longer(p.y);
   return p;
 }
 /** The same for how thick a leg is, as the coat feels it. */

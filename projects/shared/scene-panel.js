@@ -11,6 +11,7 @@ const layouts={
   'fog-mountain':['nav[aria-label="Camera viewpoints"]','#settings'],
   aquarium:['#tank-controls'],
   'bukchon-alley':['#settings'],
+  'heel-walk':['#settings'],
   foliage:['.botanical nav','.console'],
   'golden-temple':['#controls'],
   'cd-collection':['#browse','#controls'],

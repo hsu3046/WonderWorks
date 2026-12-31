@@ -5,24 +5,26 @@ import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
 import {smoothEdges, warm} from '../runtime/quality';
-import {early, HOLD, readExtra, solve, tuned, type Walk} from './gait.ts';
+import type {Order, Piece} from './cloth.worker.ts';
+import {BEAT, early, readExtra, solve, tuned, type Length, type Walk} from './gait.ts';
 import {makeMusic} from './music.ts';
 import {inGallery, showRecording, wanted} from './recording.ts';
 import {Rig} from './rig.ts';
 import {makeRule, Trace} from './set.ts';
-import {simulate, type Soft} from './soft.ts';
+import {glow} from './show.ts';
+import {COUNT, simulate, type Soft} from './soft.ts';
 import {Stage} from './stage.ts';
 import {Walker} from './walker.ts';
 import './style.css';
 
-type Kind = 'two' | 'full';
 type Who = 'tuned' | 'early';
 type Angle = 'front' | 'side' | 'back' | 'feet';
 type View = Angle | 'show';
-interface Take {walk: Walk; trace: Trace; soft?: Soft; work?: Promise<void>}
+interface Take {walk: Walk; trace: Trace; soft?: Soft; begun?: boolean}
 const get = <T extends Element>(q: string): T => document.querySelector<T>(q)!;
 const canvas = get<HTMLCanvasElement>('#view'), note = get<HTMLOutputElement>('#note'), desk = get<HTMLElement>('.desk'), tags = get<HTMLElement>('.tags');
 const play = get<HTMLButtonElement>('#play'), compare = get<HTMLButtonElement>('#compare'), lines = get<HTMLButtonElement>('#lines'), sound = get<HTMLButtonElement>('#sound');
+const settings = get<HTMLElement>('#settings'), more = get<HTMLButtonElement>('#more'), tools = get<HTMLInputElement>('#tools'), repeat = get<HTMLInputElement>('#repeat');
 const time = get<HTMLInputElement>('#time'), clock = get<HTMLOutputElement>('#clock'), chart = get<SVGSVGElement>('#steps');
 const asked = new URLSearchParams(location.search);
 
@@ -30,14 +32,30 @@ const angles: Record<Angle, {yaw: number; pitch: number; height: number; tall: n
   front: {yaw: 0, pitch: .05, height: .9, tall: 2.02}, side: {yaw: -Math.PI / 2, pitch: .04, height: .9, tall: 2.02}, back: {yaw: Math.PI - .5, pitch: .06, height: .9, tall: 2.02}, feet: {yaw: -1.32, pitch: .1, height: .17, tall: .62},
 };
 
-/** The cuts of the show, as parts of one round: from where each picture starts to where it ends. A round has twenty beats, and every cut falls on one. */
-const shots: readonly {until: number; from: (typeof angles)[Angle]; to: (typeof angles)[Angle]}[] = [
-  {until: .2, from: {yaw: 0, pitch: .02, height: 1.02, tall: 2.95}, to: {yaw: 0, pitch: .03, height: .96, tall: 2.35}},
-  {until: .4, from: {yaw: -1.5, pitch: .08, height: .18, tall: .72}, to: {yaw: -1.02, pitch: .1, height: .15, tall: .52}},
-  {until: .5, from: {yaw: -1.86, pitch: .02, height: .95, tall: 2.3}, to: {yaw: -1.42, pitch: .03, height: .94, tall: 2.05}},
-  {until: .6, from: {yaw: 2.5, pitch: .05, height: .98, tall: 2.35}, to: {yaw: 2.74, pitch: .07, height: .98, tall: 2.5}},
-  {until: 1, from: {yaw: .34, pitch: .02, height: .92, tall: 2.5}, to: {yaw: 0, pitch: .03, height: .93, tall: 2.08}},
-];
+/** The cuts of the show, in beats: where each picture ends, and from where to where the camera goes in it. Every cut falls on a beat. */
+type Place = (typeof angles)[Angle];
+interface Shot {until: number; from: Place; to: Place}
+const shots: Record<Length, readonly Shot[]> = {
+  two: [
+    {until: 5, from: {yaw: -1.5, pitch: .08, height: .18, tall: .72}, to: {yaw: -1.02, pitch: .1, height: .15, tall: .56}},
+    {until: 12, from: {yaw: .34, pitch: .02, height: .92, tall: 2.5}, to: {yaw: 0, pitch: .03, height: .93, tall: 2.12}},
+  ],
+  full: [
+    // Out: a shape in the gate, the shoes, the whole figure, the guests, and up to the end of the runway.
+    {until: 9, from: {yaw: 0, pitch: .01, height: 1.12, tall: 3.3}, to: {yaw: 0, pitch: .03, height: 1, tall: 2.6}},
+    {until: 13, from: {yaw: -1.3, pitch: .08, height: .18, tall: .72}, to: {yaw: -1.05, pitch: .1, height: .15, tall: .54}},
+    {until: 17, from: {yaw: -1.8, pitch: .02, height: .96, tall: 2.35}, to: {yaw: -1.42, pitch: .03, height: .95, tall: 2.1}},
+    {until: 21, from: {yaw: 2.5, pitch: .05, height: .99, tall: 2.4}, to: {yaw: 2.74, pitch: .07, height: .99, tall: 2.55}},
+    {until: 28, from: {yaw: .3, pitch: .02, height: .95, tall: 2.6}, to: {yaw: .06, pitch: .03, height: .95, tall: 2.25}},
+    {until: 33, from: {yaw: .06, pitch: .03, height: .95, tall: 2.25}, to: {yaw: -.2, pitch: .02, height: 1.05, tall: 1.75}},
+    // Round, and back the way she came.
+    {until: 38, from: {yaw: .36, pitch: .05, height: .97, tall: 2.5}, to: {yaw: .16, pitch: .05, height: .97, tall: 2.35}},
+    {until: 42, from: {yaw: .16, pitch: .05, height: .97, tall: 2.35}, to: {yaw: -.14, pitch: .03, height: .98, tall: 2.6}},
+    {until: 46, from: {yaw: -1.15, pitch: .09, height: .17, tall: .6}, to: {yaw: -1.6, pitch: .08, height: .17, tall: .68}},
+    {until: 53, from: {yaw: Math.PI + .3, pitch: .03, height: .97, tall: 2.6}, to: {yaw: Math.PI + .08, pitch: .02, height: .98, tall: 2.2}},
+    {until: 64, from: {yaw: -.26, pitch: .03, height: .98, tall: 2.35}, to: {yaw: 0, pitch: .01, height: 1.12, tall: 3.4}},
+  ],
+};
 
 let drawing = false;
 async function start(): Promise<void> {
@@ -49,34 +67,45 @@ async function start(): Promise<void> {
   scene.add(walker);
 
   const solved = new Map<string, Take>();
-  const take = (who: Who, kind: Kind): Take => {
-    const key = who + kind; let found = solved.get(key);
+  const take = (who: Who, length: Length): Take => {
+    const key = who + length; let found = solved.get(key);
     if (!found) {
-      const walk = solve((who === 'tuned' ? tuned : early)(kind)), trace = new Trace(walk, who === 'tuned' ? 0xff3a2c : 0xc9d2da);
+      const walk = solve((who === 'tuned' ? tuned : early)(length)), trace = new Trace(walk, who === 'tuned' ? 0xff3a2c : 0xc9d2da);
       scene.add(trace); solved.set(key, found = {walk, trace});
     }
     return found;
   };
-  // Cloth and hair take about a second. The work is cut into slices so that the page stays alive, one walk after the other.
-  let queue = Promise.resolve();
-  const dress = (who: Who, kind: Kind, tell?: (done: number) => void): Promise<void> => {
-    const it = take(who, kind);
-    return it.work ??= queue = queue.then(async () => {
-      const work = simulate(it.walk, new Rig());
-      for (let from = performance.now(), step = work.next(); ; step = work.next()) {
-        if (step.done) { it.soft = step.value; return; }
-        if (performance.now() - from > 12) { tell?.(step.value); await new Promise(next => { setTimeout(next); }); from = performance.now(); }
-      }
-    });
+  /** Cloth and hair take a few seconds. They are worked out beside the page, and she sets out as soon as the beginning is there. */
+  const dress = (who: Who, length: Length): void => {
+    const it = take(who, length); if (it.begun) return; it.begun = true;
+    const worker = new Worker(new URL('./cloth.worker.ts', import.meta.url), {type: 'module'});
+    worker.onmessage = ({data: {rate, frames, from, data}}: MessageEvent<Piece>) => {
+      it.soft ??= {rate, frames, ready: 0, data: new Float32Array(frames * COUNT * 3)};
+      it.soft.data.set(data, from * COUNT * 3); it.soft.ready = from + data.length / COUNT / 3;
+      if (it.soft.ready === frames) worker.terminate();
+      if (awaited) wake();
+    };
+    // Without a worker the page does it itself, in slices.
+    worker.onerror = event => {
+      event.preventDefault(); worker.terminate(); const work = simulate(it.walk, new Rig());
+      const slice = (): void => { for (const from = performance.now(); performance.now() - from < 12;) { const step = work.next(); it.soft = step.value; if (step.done) { wake(); return; } } if (awaited) wake(); setTimeout(slice); };
+      slice();
+    };
+    worker.postMessage({who, length} satisfies Order);
   };
+  /** Whether the picture of the moment `t` can be drawn. */
+  const ready = (t: number): boolean => ([...(state.compare ? ['early'] : []), 'tuned'] as Who[]).every(who => {
+    const {soft} = take(who, state.length); return !!soft && (soft.ready === soft.frames || soft.ready > t * soft.rate + 2);
+  });
 
   const state = {
-    t: Number(asked.get('t')) || 0, speed: Number(asked.get('speed')) || 1, kind: (asked.get('walk') === 'two' ? 'two' : 'full') as Kind,
+    // Whoever asked for less motion begins with a picture of her at the end of the runway.
+    t: Number(asked.get('t')) || (still ? 30 * BEAT : 0), speed: Number(asked.get('speed')) || 1, length: (asked.get('walk') === 'two' ? 'two' : 'full') as Length,
     paused: asked.has('t') || still, compare: asked.has('compare'), lines: asked.has('bones'),
     yaw: 0, pitch: 0, height: 0, tall: 0, zoom: 1,
   };
-  let goal: (typeof angles)[Angle] = angles.front, travelling = false, directed = false, pending = 0, last = 0;
-  const length = (): number => take('tuned', state.kind).walk.plan.duration;
+  let goal: (typeof angles)[Angle] = angles.front, travelling = false, directed = false, pending = 0, last = 0, awaited = true, begun = false;
+  const round = (): number => take('tuned', state.length).walk.plan.duration;
 
   function face(view: View, now = false): void {
     directed = view === 'show'; if (directed) { travelling = false; state.zoom = 1; wake(); return; }
@@ -97,12 +126,12 @@ async function start(): Promise<void> {
     size.set(width, height); composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(width, height); stage.size(width * renderer.getPixelRatio(), height * renderer.getPixelRatio());
   }
   function shoot(who: Who, x: number, width: number, height: number): void {
-    const {walk, trace, soft} = take(who, state.kind); if (!soft) return;
-    for (const [key, item] of solved) item.trace.visible = key === who + state.kind;
-    walker.show(walk, soft, state.t); trace.show(state.t, state.lines);
+    const {walk, trace, soft} = take(who, state.length), t = MathUtils.clamp(state.t, 0, walk.plan.duration);
+    for (const [key, item] of solved) item.trace.visible = key === who + state.length;
+    walker.show(walk, soft!, t); trace.show(t, state.lines);
     // Shoes reach further ahead of the hips than behind them.
-    const ahead = .1 * MathUtils.clamp((.5 - state.height) / .3, 0, 1);
-    target.set(readExtra(walk, 'followX', state.t) * .4, state.height, readExtra(walk, 'followZ', state.t) + ahead);
+    const ahead = .1 * MathUtils.clamp((.5 - state.height) / .3, 0, 1) * Math.cos(readExtra(walk, 'turned', t));
+    target.set(readExtra(walk, 'followX', t) * .4, state.height, readExtra(walk, 'followZ', t) + ahead);
     camera.aspect = width / height;
     // The desk covers the bottom, so aim a little lower than the middle of the free part.
     const free = Math.max(.45, 1 - (desk.offsetHeight + 24) / height), top = state.height > .5 ? .03 : 0;
@@ -111,38 +140,44 @@ async function start(): Promise<void> {
     camera.position.set(Math.sin(state.yaw) * c, Math.sin(state.pitch), Math.cos(state.yaw) * c).multiplyScalar(far).add(target);
     camera.position.y = Math.max(.03, camera.position.y); camera.lookAt(target);
     camera.setViewOffset(width, height, 0, height * ((1 - free) / 2 - top), width, height);
-    rule.visible = state.lines; stage.light(walk, state.t, state.lines); fit(width, height); stage.draw(renderer, camera, far);
+    rule.visible = state.lines; rule.position.z = walk.plan.plants[0][0]!.z; renderer.toneMappingExposure = 1.05 * glow(walk.plan, t); stage.light(walk, t, state.lines); fit(width, height); stage.draw(renderer, camera, far);
     renderer.setViewport(x, 0, width, height); renderer.setScissor(x, 0, width, height); composer.render();
   }
   /** In the show the time alone decides where the camera is. */
   function direct(): void {
-    const part = state.t / (length() + HOLD), at = shots.findIndex(shot => part < shot.until), shot = shots.at(at)!, begin = at > 0 ? shots[at - 1]!.until : 0;
-    const k = MathUtils.smootherstep((part - begin) / (shot.until - begin), -.35, 1.2);
+    const list = shots[state.length], beat = state.t / BEAT, at = list.findIndex(shot => beat < shot.until), shot = list.at(at)!, begin = at > 0 ? list[at - 1]!.until : 0;
+    const k = MathUtils.smootherstep((beat - begin) / (shot.until - begin), -.35, 1.2);
     for (const key of ['yaw', 'pitch', 'height', 'tall'] as const) state[key] = MathUtils.lerp(shot.from[key], shot.to[key], k);
   }
   function draw(): void {
+    if (!begun || !ready(state.t)) return;
     if (directed) direct();
     const w = canvas.clientWidth, h = canvas.clientHeight;
-    const both = state.compare && !!take('early', state.kind).soft; tags.hidden = !both;
+    const both = state.compare; tags.hidden = !both;
     renderer.setScissorTest(both);
     if (both) { const half = Math.floor(w / 2); shoot('early', 0, half, h); shoot('tuned', w - half, half, h); } else shoot('tuned', 0, w, h);
   }
   function frame(now: number): void {
     pending = 0;
     const dt = last ? Math.min(.05, (now - last) / 1000) : 0; last = now;
-    if (!take('tuned', state.kind).soft) return;
-    music.update(!state.paused);
-    // A round lasts whole bars, so the next one starts on the beat as well.
-    if (!state.paused) { state.t += dt * state.speed + music.lead(state.t, dt, state.speed); const round = length() + HOLD; if (state.t > round) state.t -= round; }
+    let next = state.t;
+    if (!state.paused) {
+      next += dt * state.speed + music.lead(state.t, dt, state.speed);
+      // A round lasts whole bars, so the next one starts on the beat as well. Without a next one she waits in the gate.
+      if (next >= round()) { next -= round(); if (!repeat.checked) { next = 2.8 * BEAT; state.paused = true; sync(); } }
+    }
+    if (awaited === ready(next)) { awaited = !awaited; note.hidden = !awaited; note.textContent = 'Working out the cloth and hair…'; }
+    music.update(!state.paused && !awaited);
+    if (awaited) { last = 0; return; }
+    state.t = next;
     if (travelling) {
       const k = 1 - Math.exp(-dt * 7);
       for (const key of ['yaw', 'pitch', 'height', 'tall'] as const) state[key] += (goal[key] - state[key]) * k;
       if (Math.abs(goal.yaw - state.yaw) + Math.abs(goal.tall - state.tall) + Math.abs(goal.pitch - state.pitch) < .002) { Object.assign(state, goal); travelling = false; }
     }
     draw();
-    const shown = Math.min(state.t, length());
-    if (document.activeElement !== time || !state.paused) time.value = String(shown);
-    clock.textContent = `${shown.toFixed(2)} s`;
+    if (document.activeElement !== time || !state.paused) time.value = String(state.t);
+    clock.textContent = `${state.t.toFixed(2)} s`;
     if (!state.paused || travelling) wake(); else last = 0;
   }
   // Nothing moves behind another tab or behind the settings of the gallery. A pause made by hand stays a pause.
@@ -150,10 +185,10 @@ async function start(): Promise<void> {
   const music = makeMusic(sound, new URL('./set-the-shape.m4a', document.baseURI).href, resting, () => {
     note.hidden = false; note.textContent = 'The music could not be loaded. The walk goes on without it.'; setTimeout(() => { note.hidden = true; }, 5000);
   });
-  function wake(): void { if (!pending && !resting()) pending = requestAnimationFrame(frame); }
+  function wake(): void { if (begun && !pending && !resting()) pending = requestAnimationFrame(frame); }
 
   function drawChart(): void {
-    const {walk} = take('tuned', state.kind), {duration, plants} = walk.plan, {roll, rise: early, plan} = walk.style;
+    const {walk} = take('tuned', state.length), {duration, plants} = walk.plan, {roll, rise: early, plan} = walk.style;
     time.max = String(duration); chart.setAttribute('viewBox', `0 0 ${duration} 44`);
     const bar = (name: string, a: number, b: number, y: number): string => {
       const from = Math.max(0, a), to = Math.min(duration, b); return to > from ? `<rect class="${name}" x="${from.toFixed(3)}" width="${(to - from).toFixed(3)}" y="${y}" height="14"/>` : '';
@@ -169,13 +204,14 @@ async function start(): Promise<void> {
   function sync(): void {
     play.textContent = state.paused ? 'Play' : 'Pause';
     compare.setAttribute('aria-pressed', String(state.compare)); lines.setAttribute('aria-pressed', String(state.lines));
-    void ready(); last = 0; wake();
+    dress('tuned', state.length); if (state.compare) dress('early', state.length);
+    last = 0; wake();
   }
-  /** Work out what the present choice needs, and say so while it takes time. */
-  async function ready(): Promise<void> {
-    const {kind} = state, needed: Who[] = state.compare ? ['tuned', 'early'] : ['tuned'];
-    for (const who of needed) if (!take(who, kind).soft) { note.hidden = false; note.textContent = 'Working out the cloth and hair…'; await dress(who, kind); }
-    if (kind === state.kind) { draw(); note.hidden = true; last = 0; wake(); }
+  /** What the settings switch. The figure has the picture to herself until somebody asks for the timeline. */
+  function arrange(): void {
+    desk.classList.toggle('plain', !tools.checked);
+    // The settings of the gallery lie over a picture at rest, so draw it anew by hand.
+    draw(); wake();
   }
   function choose<T extends string>(id: string, options: readonly (readonly [T, string])[], first: T, pick: (value: T) => void): void {
     const set = get<HTMLFieldSetElement>('#' + id);
@@ -187,15 +223,17 @@ async function start(): Promise<void> {
       label.append(input, span); set.append(label);
     }
   }
-  const toggle = (): void => { if (state.paused && state.t >= length()) state.t = 0; state.paused = !state.paused; sync(); };
+  const toggle = (): void => { state.paused = !state.paused; sync(); };
   play.onclick = toggle;
   compare.onclick = () => { state.compare = !state.compare; sync(); };
   lines.onclick = () => { state.lines = !state.lines; sync(); };
+  tools.onchange = arrange;
+  more.onclick = () => { settings.hidden = !settings.hidden; more.setAttribute('aria-expanded', String(!settings.hidden)); };
   time.oninput = () => { state.t = time.valueAsNumber; state.paused = true; sync(); };
   const first = (asked.get('view') ?? (still ? 'front' : 'show')) as View;
   choose('speed', [['1', '1×'], ['0.5', '½×'], ['0.25', '¼×']], String(state.speed), v => { state.speed = Number(v); });
   choose<View>('angle', [['show', 'Show'], ['front', 'Front'], ['side', 'Side'], ['back', 'Back'], ['feet', 'Shoes']], first, v => face(v));
-  choose('walk', [['two', 'Two steps'], ['full', '8 seconds']], state.kind, v => { if (v !== state.kind) { state.kind = v; state.t = 0; drawChart(); sync(); } });
+  choose('walk', [['two', 'Two steps'], ['full', 'Whole show']], state.length, v => { if (v !== state.length) { state.length = v; state.t = 0; drawChart(); sync(); } });
 
   // One finger or the mouse walks round the figure, two fingers or the wheel come closer.
   const held = new Map<number, {x: number; y: number}>();
@@ -214,10 +252,10 @@ async function start(): Promise<void> {
   window.addEventListener('keydown', e => {
     if (e.altKey || e.ctrlKey || e.metaKey) return;
     const typing = e.target instanceof HTMLInputElement, pressed = e.target instanceof HTMLButtonElement;
-    const frameStep = (d: number): void => { state.t = MathUtils.clamp(state.t + d / 60, 0, length()); state.paused = true; sync(); };
+    const frameStep = (d: number): void => { state.t = MathUtils.clamp(state.t + d / 60, 0, round()); state.paused = true; sync(); };
     if (e.code === 'Space' && !pressed) { if (!e.repeat) toggle(); }
     else if (e.code === 'Comma') frameStep(-1); else if (e.code === 'Period') frameStep(1);
-    else if (e.code === 'KeyC') compare.click(); else if (e.code === 'KeyB') lines.click(); else if (e.code === 'KeyM') sound.click();
+    else if (e.code === 'KeyC') compare.click(); else if (e.code === 'KeyB') lines.click(); else if (e.code === 'KeyM') sound.click(); else if (e.code === 'KeyT') tools.click();
     else if (typing) return;
     else if (e.key === 'ArrowLeft') orbit(-.08, 0); else if (e.key === 'ArrowRight') orbit(.08, 0);
     else if (e.key === 'ArrowUp') orbit(0, .05); else if (e.key === 'ArrowDown') orbit(0, -.05);
@@ -233,16 +271,16 @@ async function start(): Promise<void> {
     renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(canvas.clientWidth, canvas.clientHeight, false); size.set(0, 0); draw(); wake();
   }).observe(get('#scene'));
 
-  desk.hidden = false; drawChart();
+  // The gallery takes the switches into its own window and has its own button for that.
+  more.hidden = inGallery; desk.hidden = false; drawChart(); tools.checked = asked.has('tools'); arrange();
   if (first === 'show') Object.assign(state, angles.front);
   face(first, true);
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(canvas.clientWidth, canvas.clientHeight, false);
-  await dress('tuned', state.kind, done => { note.textContent = `Working out the cloth and hair… (${Math.round(done * 100)}%)`; });
-  const opening = take('tuned', state.kind); walker.show(opening.walk, opening.soft!, state.t); stage.light(opening.walk, state.t, state.lines);
+  dress('tuned', state.length); if (state.compare) dress('early', state.length);
+  await new Promise<void>(resolve => { const look = (): void => { if (ready(state.t)) resolve(); else setTimeout(look, 30); }; look(); });
+  const opening = take('tuned', state.length); walker.show(opening.walk, opening.soft!, state.t); stage.light(opening.walk, state.t, state.lines);
   await warm(renderer, scene, camera, composer.renderTarget2);
-  sync();
-  // The other version is worked out quietly, so that Compare answers at once.
-  void ready().then(() => dress('early', state.kind)).then(wake);
+  begun = true; sync();
   if (import.meta.env.DEV) Object.assign(window, {walkFace: face, walkState: state, walkWake: wake, walkScene: scene, walkTake: take});
 }
 if (wanted) showRecording();

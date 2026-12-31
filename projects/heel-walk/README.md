@@ -14,7 +14,7 @@ moments at which her shoes touch the floor, and those are the beats of the music
 | Slimmer legs than the model came with | `src/figure.ts` |
 | The body that is moved, drawn with its cloth | `src/rig.ts`, `src/walker.ts` |
 
-She walks like a model on a runway: a step of 76 cm on every beat at 126 beats a minute, both feet on one line, the knee
+She walks like a model on a runway: a step of 78 cm on every beat at 126 beats a minute, both feet on one line, the knee
 first, the hips tipping over a straight leg, and above them an open chest, long arms and a level head with its eyes straight ahead. All
 of this is in `tuned` in `src/gait.ts`, her bearing in `poise`.
 
@@ -22,13 +22,20 @@ From the front her legs are straight and close together. They hang a little near
 (`CLOSER` in `src/rest.ts`), the knees point in by a few degrees and brush past each other (`knees`), and the foot in the
 air passes right beside the ankle that stands (`around`).
 
-At the end she poses. The hip that carries her goes out and up, the shoulder above it sinks, the free knee falls in, and
+A round takes sixteen bars. She comes out of the gate, walks to the end of the runway, poses, turns round and goes back in. The
+lights go down before the round is over and come up with the next one, so nobody sees her jump back to the start. The beats of
+all that are in `show` in `src/gait.ts`, the lights in `glow` in `src/show.ts`.
+
+For the turn the free foot steps ahead and lands on its ball, and both feet turn on their balls (`spin` in `src/plan.ts`). The walk
+is solved as she sees it, with herself in the middle and her way ahead, and then turned with her. So the way back is the same walk.
+
+At the end of the runway she poses. The hip that carries her goes out and up, the shoulder above it sinks, the free knee falls in, and
 one beat after the last step her hand lies on that hip. The arm is solved from the shoulder to a place on the coat, so the
 hand stays there while she breathes. Then the head turns. All of it is in `pose` in `src/gait.ts`.
 
 The step is long because the leg in front is all but straight. Its foot reaches forward until it lands (`arrive`, `swing`),
 and the hips stay as close below the height that both legs allow as a body can that is caught and sent up again (`catch`,
-`beneath` in `src/signal.ts`). The knee is bent by about 14° as the heel comes down and by less than 20° under the weight.
+`beneath` in `src/signal.ts`). Her legs are 6 % longer than those of the model (`LONG` in `src/rest.ts`), her hands a quarter smaller (`HAND` in `src/rig.ts`). The knee is bent by about 14° as the heel comes down and by less than 20° under the weight.
 
 Her weight goes with the front foot. The neck stays right above the hips instead of behind them (`lean`, `ahead`), and
 the waist takes up the sway of the hips, so the head keeps to the middle line. The knee behind gives way before its foot
@@ -41,13 +48,14 @@ touching the picture takes it over. **Bones** brings up the light and lays a rul
 
 The music keeps its own time and the walk leans towards it, by a twelfth of its pace at most. After a pause or a jump the
 song moves to the nearest place that fits instead. In slow motion she steps on every second or fourth beat. A round lasts
-five bars, so the beat goes on when it starts again, and the cuts of the show fall on beats as well.
+whole bars, so the beat goes on when it starts again, and the cuts of the show fall on beats as well.
 
 Nothing above the hips is stiff. Chest, head, arms, wrists and fingers hang from the part below them like weights on
 springs: each sets off a little later, swings a little too far and settles. She also breathes, and no two swings of her
 arms are quite alike. The amounts are in `give` in `src/gait.ts`, a hand at rest is in `src/rig.ts`.
 
-The walk and the cloth are worked out once at 240 steps a second and then read back. Any moment therefore looks
+The walk and the cloth are worked out once at 240 steps a second and then read back. The cloth of a whole round takes a few seconds, so a
+worker does it beside the page (`src/cloth.worker.ts`) and she sets out as soon as the beginning is there. Any moment therefore looks
 the same, whether you play up to it or jump to it. **Compare** shows the first version of the walk: short steps
 at an even pace, with a stiff upper body.
 
@@ -61,6 +69,10 @@ at an even pace, with a stiff upper body.
 | `,` `.` | One frame back or forward |
 | C, B | Compare the two versions, show the bones |
 | M | Music on and off |
+| T | Timeline and tools on and off |
+
+The settings hold the same switch and one that ends the show after one round. Until the tools are on, only the views are on the
+picture; the shortcuts work all the same.
 
 ## Work on it
 

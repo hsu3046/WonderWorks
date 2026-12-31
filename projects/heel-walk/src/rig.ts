@@ -18,7 +18,7 @@ const BONES = ['hips', 'spine', 'chest', 'neck', 'head', ...sides.flatMap(s =>
   ['shoulder', 'upperArm', 'lowerArm', 'hand', ...digits.flatMap(({name}) => [name, `${name}Tip`]), 'thigh', 'shin', 'foot', 'toe'].map(n => n + s).concat(`lowerArm${s}Half`, `shin${s}Half`))] as const;
 export const boneIndex = new Map(BONES.map((name, i) => [name as string, i]));
 
-const down = new Vector3(0, -1, 0);
+const down = new Vector3(0, -1, 0), up = new Vector3(0, 1, 0);
 /** Turns a limb from the direction it was modelled in to hanging straight down, where the solver starts. */
 const settle = (from: Vector3, to: Vector3): Quaternion => new Quaternion().setFromUnitVectors(to.clone().sub(from).normalize(), down);
 const limb = sides.map(s => {
@@ -43,8 +43,10 @@ const pivots = BONES.map(name => {
   // The collar bone turns about the shoulder joint, and nothing of the model is left below the hem.
   return rest(base.replace('shoulder', 'upperArm').replace(/foot|toe/, 'shin'));
 });
-/** The hands of the model came out a little large for her arms. Everything beyond the wrist is drawn at this share of its size. */
-const HAND = .8;
+/** The hands of the model came out large for her arms. Everything beyond the wrist is drawn at this share of its size. */
+const HAND = .74;
+/** Metres by which the smaller hand sits deeper in its sleeve, so that the cuff still covers the wrist. */
+const TUCK = .013;
 const size = BONES.map(name => name.startsWith('hand') || digits.some(d => name.startsWith(d.name)) ? HAND : 1);
 const degrees = (axis: Vector3, angle: number): Quaternion => new Quaternion().setFromAxisAngle(axis, angle * Math.PI / 180);
 const lean = new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), -9 * Math.PI / 180);
@@ -53,6 +55,8 @@ export class Rig {
   /** For every bone the place of its joint and its turn from the modelled pose. */
   readonly place = BONES.map(() => new Vector3());
   readonly turn = BONES.map(() => new Quaternion());
+  /** How large it is drawn. */
+  static readonly size: readonly number[] = size;
   /** The same as rows of a 3 × 4 matrix that moves a modelled point to where it is now. */
   readonly move = new Float64Array(BONES.length * 12);
   static readonly pivots: readonly Vector3[] = pivots;
@@ -75,9 +79,9 @@ export class Rig {
       const set = limb[side]!;
       this.joint(walk, `upperArm${s}`, t); const upper = this.put(`upperArm${s}`, p, q.multiply(set.upperArm));
       this.put(`shoulder${s}`, p, new Quaternion().slerpQuaternions(chest, upper, .35));
-      this.joint(walk, `forearm${s}`, t); const lower = this.put(`lowerArm${s}`, p, q.multiply(set.lowerArm));
+      this.joint(walk, `forearm${s}`, t); const tuck = up.clone().applyQuaternion(q).multiplyScalar(TUCK), lower = this.put(`lowerArm${s}`, p, q.multiply(set.lowerArm));
       this.put(`lowerArm${s}Half`, p, new Quaternion().slerpQuaternions(upper, lower, .5));
-      this.joint(walk, `hand${s}`, t); const hand = this.put(`hand${s}`, p, q.multiply(set.hand));
+      this.joint(walk, `hand${s}`, t); p.add(tuck); const hand = this.put(`hand${s}`, p, q.multiply(set.hand));
       digits.forEach(({name, bend, tip, side: aside, late}, i) => {
         const d = set.digits[i]!, curl = readExtra(walk, `curl${s}`, Math.max(0, t - late));
         const knuckle = d.knuckle.clone().multiplyScalar(HAND).applyQuaternion(hand).add(p);

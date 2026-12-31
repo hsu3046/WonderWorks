@@ -7,6 +7,7 @@ import {
 import {JOINTS, RATE, read, readExtra, type Joint, type Walk} from './gait.ts';
 import {UNSEEN} from './mirror.ts';
 import {shoe} from './shoe.ts';
+import {ramp} from './signal.ts';
 
 const ink = '#efe6dc';
 
@@ -16,13 +17,13 @@ function write(text: string): CanvasTexture {
   const texture = new CanvasTexture(canvas); texture.colorSpace = SRGBColorSpace; texture.anisotropy = 8; return texture;
 }
 
-/** A rule beside the walk: every 10 cm, longer at half metres, numbered at whole ones. Shown with the bones. */
+/** A rule beside the walk, from where she sets out: every 10 cm, longer at half metres, numbered at whole ones. Shown with the bones. */
 export function makeRule(): Group {
   const rule = new Group(), lines: number[] = [], x = .42;
-  for (let i = -10; i <= 70; i++) lines.push(x, .002, i / 10, x + (i % 10 === 0 ? .16 : i % 5 === 0 ? .1 : .05), .002, i / 10);
+  for (let i = 0; i <= 200; i++) lines.push(x, .002, i / 10, x + (i % 10 === 0 ? .16 : i % 5 === 0 ? .1 : .05), .002, i / 10);
   const ticks = new BufferGeometry(); ticks.setAttribute('position', new BufferAttribute(new Float32Array(lines), 3));
   rule.add(new LineSegments(ticks, new LineBasicMaterial({color: ink, transparent: true, opacity: .7})));
-  for (let m = 0; m <= 6; m++) {
+  for (let m = 0; m <= 19; m++) {
     const label = new Mesh(new PlaneGeometry(.24, .09), new MeshBasicMaterial({map: write(`${m} m`), transparent: true, opacity: .85, depthWrite: false}));
     label.rotation.set(-Math.PI / 2, 0, -Math.PI / 2); label.position.set(x + .22, .003, m + .11); rule.add(label);
   }
@@ -77,7 +78,8 @@ export class Trace extends Group {
   show(t: number, drawing: boolean): void {
     for (const {from, flat, parts: [heel, ball]} of this.prints) {
       heel.visible = t >= from; ball.visible = t >= flat;
-      (heel.material as MeshBasicMaterial).opacity = .8; (ball.material as MeshBasicMaterial).opacity = .22;
+      // The marks fade, or on her way back she would walk over all of them.
+      const fresh = 1 - ramp(t - from, 3, 6); (heel.material as MeshBasicMaterial).opacity = .8 * fresh; (ball.material as MeshBasicMaterial).opacity = .22 * fresh;
     }
     this.drawing.visible = drawing;
     if (!drawing) return;
@@ -85,7 +87,7 @@ export class Trace extends Group {
     STICKS.forEach(([a, b], i) => { jointAt(this.walk, a, t, p).toArray(this.bones.array, i * 6); jointAt(this.walk, b, t, p).toArray(this.bones.array, i * 6 + 3); });
     this.bones.needsUpdate = true;
     JOINTS.forEach((name, i) => jointAt(this.walk, name, t, this.dots[i]!.position));
-    this.path.geometry.setDrawRange(0, Math.max(0, Math.floor(t * 60)) * 2);
+    const now = Math.max(0, Math.floor(t * 60)), since = Math.max(0, now - 240); this.path.geometry.setDrawRange(since * 2, (now - since) * 2);
     this.support.position.set(readExtra(this.walk, 'supportX', t), .01, readExtra(this.walk, 'supportZ', t));
   }
   dispose(): void { this.traverse(o => { if (o instanceof Mesh || o instanceof LineSegments) { o.geometry.dispose(); (o.material as MeshBasicMaterial).dispose(); } }); }

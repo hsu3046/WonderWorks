@@ -49,18 +49,11 @@ export async function direct(id,page,wait,now){
  }
  switch(id){
  case 'heel-walk': {
-   // A walk lasts 8.1 seconds and rests for 1.4. The film opens with one whole show and closes with the end of another.
+   // One round lasts 30.5 seconds, a little longer than the film. It begins once she is lit in the gate and ends as the lights go down.
    await page.waitForFunction(()=>document.querySelector('#note').hidden,{timeout:90000});
    // The camera makes room for the desk, so take the desk out of the page as well.
    await page.addStyleTag({content:'.desk{display:none!important}'});
-   const from=async t=>{await input('#time',t);await press('Space')};
-   const view=(s,name)=>select(s,`#angle input[value=${name}]`);
-   const speed=(s,value)=>select(s,`#speed input[value="${value}"]`);
-   view(0,'show');at(.02,from,0);
-   view(9.3,'side');at(9.32,from,0);select(11.2,'#lines');select(13.7,'#lines');
-   view(14,'feet');at(14.02,from,1.5);speed(14.04,.5);
-   speed(19.2,1);view(19.22,'front');at(19.24,from,0);select(19.26,'#compare');
-   select(24.6,'#compare');view(24.62,'show');
+   select(0,'#angle input[value=show]');at(.02,async()=>{await input('#time',.5);await press('Space')});
    break;
  }
  case 'kuroshio': {

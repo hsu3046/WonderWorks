@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {measure, measureAbove} from './measure.mjs';
+import {measure, measureAbove, sole} from './measure.mjs';
 import {Quaternion, Vector3} from 'three';
-import {BEAT, early, HOLD, read, solve, tuned} from '../src/gait.ts';
+import {BEAT, early, read, readExtra, solve, tuned} from '../src/gait.ts';
 import {columns, pins} from '../src/rest.ts';
 import {boneIndex, Rig} from '../src/rig.ts';
+import {BEGIN, glow} from '../src/show.ts';
 
 for (const walk of ['two', 'full']) test(`tuned walk, ${walk}`, () => {
   const m = measure(solve(tuned(walk)));
@@ -24,8 +25,8 @@ for (const walk of ['two', 'full']) test(`tuned walk, ${walk}`, () => {
   assert.ok(m.rest < 1, `still moving at ${m.rest} mm/s at the end`);
   assert.ok(m.restAbove < 6, `hands or head still move at ${m.restAbove} mm/s at the end`);
 });
-test('the upper body is not carried along like luggage', () => {
-  const m = measureAbove(solve(tuned('full')));
+for (const back of [false, true]) test(`the upper body is not carried along like luggage, ${back ? 'back' : 'out'}`, () => {
+  const m = measureAbove(solve(tuned('full')), back);
   assert.ok(m.shoulder > 15, `the shoulder goes only ${m.shoulder} mm to and fro in the chest`);
   assert.ok(m.elbow > 9, `the elbow bends by only ${m.elbow}°`);
   assert.ok(m.twist > 12, `the palm turns by only ${m.twist}°`);
@@ -41,8 +42,9 @@ test('she carries herself like a model on a runway', () => {
   assert.ok(m.hipTip > 10, `the hips tip by only ${m.hipTip}°`);
   assert.ok(landings[4].t - landings[3].t < .53, 'the step has no drive');
   // The feet land on one line, and at the end the weight rests on one leg.
-  for (const list of plants) for (const plant of list.slice(1, -1)) assert.ok(Math.abs(plant.x) < .03, `a foot lands ${plant.x} m beside the line`);
-  assert.ok(Math.abs(walk.extras.load.at(-1) - .5) > .3);
+  const {stretches: [out, home], turn} = walk.plan, straight = t => t < out.last || t > home.first + 2 * BEAT && t < home.last;
+  for (const list of plants) for (const plant of list.slice(1)) if (straight(plant.from)) assert.ok(Math.abs(plant.x) < .03, `a foot lands ${plant.x} m beside the line`);
+  assert.ok(Math.abs(readExtra(walk, 'load', turn.leaves - 1) - .5) > .3);
 });
 test('the weight goes with the front foot and does not rock from side to side', () => {
   const m = measureAbove(solve(tuned('full')));
@@ -68,7 +70,7 @@ test('from the front the legs are straight and close together', () => {
   assert.ok(m.bow < 8, `a knee sticks out by ${m.bow} mm: the legs make an O`);
 });
 for (const walk of ['two', 'full']) test(`at the end she puts a hand on the hip that carries her, ${walk}`, () => {
-  const w = solve(tuned(walk)), {pose} = w.style, tag = pose.side ? 'R' : 'L', o = pose.side ? -1 : 1, landed = w.plan.landings.at(-1).t, q = new Quaternion();
+  const w = solve(tuned(walk)), {pose} = w.style, tag = pose.side ? 'R' : 'L', o = pose.side ? -1 : 1, {stretches: [{last: landed}], turn, duration} = w.plan, until = turn ? turn.leaves - .35 : duration, q = new Quaternion();
   const at = (name, t) => { const p = new Vector3(); read(w, name, t, p, q); return p; };
   // The middle of the hand against the belt of the coat.
   const rig = new Rig(), hand = [0, 0, 0], on = [0, 0, 0];
@@ -77,9 +79,9 @@ for (const walk of ['two', 'full']) test(`at the end she puts a hand on the hip 
     return Math.min(...pins.slice(0, columns).map(pin => { rig.blend(pin.p, pin.w.map(([name, share]) => [boneIndex.get(name), share]), on, 0); return Math.hypot(...hand.map((v, i) => v - on[i])); }));
   };
   assert.ok(near(landed + pose.from * BEAT) > .15, 'the hand is there before the walk is over');
-  for (let t = landed + pose.to * BEAT; t < w.plan.duration + HOLD; t += .05) assert.ok(near(t) > .02 && near(t) < .06, `the hand is ${near(t)} m from the belt ${t - landed} s after the last landing`);
-  const end = w.plan.duration + HOLD - .1, side = name => o * at(name, end).x;
-  assert.ok(o * (.5 - w.extras.load.at(-1)) > .3, 'the hand is on the hip of the free leg');
+  for (let t = landed + pose.to * BEAT; t < until; t += .05) assert.ok(near(t) > .02 && near(t) < .06, `the hand is ${near(t)} m from the belt ${t - landed} s after the last landing`);
+  const end = until - .1, side = name => o * at(name, end).x;
+  assert.ok(o * (.5 - readExtra(w, 'load', end)) > .3, 'the hand is on the hip of the free leg');
   assert.ok(side('pelvis') - side('foot' + tag) > .01, 'the hip is not out over the foot');
   assert.ok(at('upperArm' + tag, end).y < at('upperArm' + (pose.side ? 'L' : 'R'), end).y - .01, 'the shoulder does not sink over the raised hip');
   assert.ok(at('thigh' + tag, end).y > at('thigh' + (pose.side ? 'L' : 'R'), end).y + .02, 'the hip that carries her is not the higher one');
@@ -89,8 +91,23 @@ test('every step falls on a beat, and a round fills whole bars', () => {
   for (const walk of ['two', 'full']) {
     const {plan} = solve(tuned(walk));
     for (const {t} of plan.landings) assert.ok(whole(t / BEAT), `a foot lands at ${t / BEAT} beats`);
-    assert.ok(whole((plan.duration + HOLD) / BEAT / 4), `a round lasts ${(plan.duration + HOLD) / BEAT} beats`);
+    assert.ok(whole(plan.duration / BEAT / 4), `a round lasts ${plan.duration / BEAT} beats`);
   }
+});
+test('she comes out of the gate, turns at the end of the runway and goes back in', () => {
+  const walk = solve(tuned('full')), {plan: {turn, stretches: [out], duration}} = walk, place = t => { const p = new Vector3(); read(walk, 'pelvis', t, p, new Quaternion()); return p; };
+  assert.ok(place(0).z < BEGIN - 3, 'she does not start inside the gate'); assert.ok(place(duration).z < BEGIN - 3, 'she does not go back into the gate');
+  assert.ok(place(out.last + 1).z > 10.5 && place(out.last + 1).z < 11.4, `she stops at ${place(out.last + 1).z} m`);
+  for (let t = 0; t < duration; t += .1) assert.ok(Math.abs(place(t).x) < .16, `she is ${place(t).x} m beside the middle at ${t} s`);
+  const turned = t => readExtra(walk, 'turned', t);
+  assert.equal(turned(turn.leaves), 0); assert.ok(Math.abs(Math.abs(turned(duration)) - Math.PI) < 1e-9, 'she does not turn round');
+  // Both feet turn with her, on the ball. The heel must be up for that.
+  for (const tag of ['L', 'R']) for (let t = turn.from + .15; t < turn.to - .3; t += .02) assert.ok(sole(walk, tag, t).back.y > .01, `a heel drags over the floor at ${t} s`);
+  // Nobody sees her go from the last picture to the first one.
+  assert.equal(glow(walk.plan, 0), 0); assert.equal(glow(walk.plan, duration), 0); assert.equal(glow(walk.plan, duration / 2), 1);
+});
+test('the hands are drawn as small as they are worked out', () => {
+  for (const tag of ['L', 'R']) assert.ok(Rig.size[boneIndex.get('hand' + tag)] < .8);
 });
 test('early walk is steady on its feet too', () => {
   const m = measure(solve(early('full')));

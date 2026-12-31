@@ -11,10 +11,11 @@ import {Beams} from './beams.ts';
 import {Crowd, veil} from './crowd.ts';
 import {readExtra, type Walk} from './gait.ts';
 import {Mirror, UNSEEN} from './mirror.ts';
+import {BEGIN} from './show.ts';
 import {mix, ramp} from './signal.ts';
 
 /** The runway is 3 m wide and runs from the gate to the press. */
-const WIDE = 3, BEGIN = -4.4, END = 11.9, HALL = -.3, WALL = 3.3, TALL = 4.4, STEPS = 14;
+const WIDE = 3, END = 11.9, HALL = -.3, WALL = 3.3, TALL = 4.4, STEPS = 14;
 const light = {
   t: {value: 0}, her: {value: new Vector2()}, open: {value: 0}, last: {value: 0}, study: {value: 0},
   /** Where and how long ago each shoe came down: x, z, seconds, weight. */
@@ -84,6 +85,8 @@ export class Stage {
   private readonly mirror: Mirror;
   private readonly beams: Beams;
   private readonly crowd = new Crowd();
+  private readonly front: Mesh[] = [];
+  private readonly her = new Vector3();
   private readonly warm = new Color(1, .84, .68);
   private readonly cool = new Color(.86, .92, 1);
 
@@ -114,7 +117,7 @@ export class Stage {
       c *= smoothstep(${HALL.toFixed(1)}, ${(HALL + .25).toFixed(2)}, vRoom.y) * .85 + .15; gl_FragColor = vec4(c, 1.); }`), WALL, (TALL + HALL) / 2, middle + .7);
 
     // The gate she came through: a dark front with a tall opening, and frames of light that step back behind it.
-    const open = .82, high = 2.7, front = (w: number, h: number, x: number, y: number): void => { add(new PlaneGeometry(w, h), dark, x, y, BEGIN); };
+    const open = .82, high = 2.7, front = (w: number, h: number, x: number, y: number): void => { this.front.push(add(new PlaneGeometry(w, h), dark, x, y, BEGIN)); };
     front(WALL - open, TALL - HALL, (WALL + open) / 2, (TALL + HALL) / 2); front(8 - open, TALL - HALL, -(8 + open) / 2, (TALL + HALL) / 2); front(open * 2, TALL - high, 0, (TALL + high) / 2);
     const frames: BufferGeometry[] = [], bar = (w: number, h: number, x: number, y: number, z: number): void => { const g = new BoxGeometry(w, h, .03); g.translate(x, y, z); frames.push(g); };
     for (let i = 0; i < 5; i++) { const z = BEGIN - i * .95 + .01, w = i ? .017 : .026; for (const s of [-1, 1]) bar(w, high, s * open, high / 2, z); bar(open * 2 + w, w, 0, high, z); }
@@ -163,11 +166,14 @@ export class Stage {
 
   /** Set every lamp for one moment of one walk. */
   light(walk: Walk, t: number, study: boolean): void {
-    const {plan} = walk, x = readExtra(walk, 'followX', t), z = readExtra(walk, 'followZ', t), stop = plan.landings.at(-1)!.t, open = ramp(t, -.35, 1.5), last = ramp(t, stop + .1, stop + 1.1);
+    const {landings, plants, stretches, turn} = walk.plan, x = readExtra(walk, 'followX', t), z = readExtra(walk, 'followZ', t), stop = stretches[0]!.last;
+    // In the gate she is a shape against the light. The runway wakes as she steps out, and the cameras flash while she stands at its end.
+    const open = ramp(z, BEGIN - 1.2, BEGIN + 1.9), last = ramp(t, stop + .1, stop + 1.1) * (turn ? 1 - ramp(t, turn.step, turn.to) : 1), walked = landings.filter(step => t >= step.t);
+    this.her.set(x, 1, z);
     light.t.value = t; light.her.value.set(x, z); light.open.value = open; light.last.value = last; light.study.value = study ? 1 : 0;
     light.steps.value.forEach((v, i) => {
-      const step = plan.landings[i]; if (!step || t < step.t) { v.set(0, 0, 99, 0); return; }
-      const plant = plan.plants[step.side].find(p => p.from === step.t)!; v.set(plant.x, plant.z, t - step.t, 1);
+      const step = walked.at(-1 - i); if (!step) { v.set(0, 0, 99, 0); return; }
+      const plant = plants[step.side].find(p => p.from === step.t)!; v.set(plant.x, plant.z, t - step.t, 1);
     });
     this.key.position.set(x - 1.5, 4.5, z + 3.5); this.key.target.position.set(x, .85, z); this.key.intensity = mix(1.5, 3.7, open) + (study ? .6 : 0);
     ([[-2.5, 3.1, -3.8], [2.3, 2.7, -3.6]] as const).forEach((p, i) => { this.rims[i]!.position.set(x + p[0], p[1], z + p[2]); this.rims[i]!.target.position.set(x, 1, z); });
@@ -184,6 +190,12 @@ export class Stage {
     beams.written(); this.crowd.watch(x, z);
   }
 
-  draw(renderer: WebGLRenderer, camera: PerspectiveCamera, distance: number): void { veil.value = distance - 1.35; this.mirror.draw(renderer, this.scene, camera); }
+  draw(renderer: WebGLRenderer, camera: PerspectiveCamera, distance: number): void {
+    veil.value = distance - 1.35;
+    // While she is inside, the front of the gate must not stand between her and a camera that looks from the side.
+    const {position: eye} = camera, {her} = this, k = (BEGIN - her.z) / (eye.z - her.z), between = her.z < BEGIN && eye.z > BEGIN && Math.abs(mix(her.x, eye.x, k)) > .5;
+    for (const wall of this.front) wall.visible = !between;
+    this.mirror.draw(renderer, this.scene, camera);
+  }
   see(camera: Camera): void { camera.layers.enable(UNSEEN); }
 }

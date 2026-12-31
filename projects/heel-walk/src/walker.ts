@@ -197,7 +197,7 @@ export class Walker extends Group {
     // The file's own skeleton is only read: every bone here stands by itself and is placed in the room.
     body.updateMatrixWorld(true); body.skeleton.bones.forEach(b => b.updateMatrixWorld(true));
     const first = body.skeleton.bones[0]!, toRest = first.matrixWorld.clone().multiply(body.skeleton.boneInverses[0]!);
-    this.bones = body.skeleton.bones.map(old => { const b = new Bone(); b.name = old.name; if (!boneIndex.has(old.name)) throw new Error(`Unknown bone ${old.name}`); return b; });
+    this.bones = body.skeleton.bones.map(old => { const b = new Bone(); b.name = old.name; const i = boneIndex.get(old.name); if (i === undefined) throw new Error(`Unknown bone ${old.name}`); b.scale.setScalar(Rig.size[i]!); return b; });
     const inverses = this.bones.map(b => { const p = Rig.pivots[boneIndex.get(b.name)!]!; return new Matrix4().makeTranslation(-p.x, -p.y, -p.z).multiply(toRest); });
     const packed = body.geometry.getAttribute('position'), away = toRest.clone().invert(), drawn = new Float32Array(packed.count * 3), one = new Vector3();
     for (let i = 0; i < packed.count; i++) tailor(one.fromBufferAttribute(packed, i).applyMatrix4(toRest)).applyMatrix4(away).toArray(drawn, i * 3);
