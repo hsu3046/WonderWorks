@@ -18,6 +18,7 @@ const player=new Set(['gyeongbokgung','harbor','koenji','golden-temple','canopy'
   'crawler','chroma','origami','cassette','quarks-to-cosmos','moonlit-river','fog-mountain','bukchon-alley',
   'marble-post','world-tree','skyline','gacha-yokocho','plush-parlor','parallax','handcraft','paragliding','karst','formicarium']);
 const manuals={
+  paragliding:'#helpPanel',
   karst:'#panel',
   formicarium:'#guide',
   'gacha-yokocho':'#sheet','plush-parlor':'#guide',handcraft:'#dialog',chameleon:'#chameleon-guide',parallax:'#panel',pisa:'#sheet',reefbreak:'#guideSheet',
@@ -104,7 +105,7 @@ async function verify({id,path},idle=false){
     if(menuWorks.has(id)){
       const bar=await page.evaluate(()=>Array.from(document.querySelectorAll('#ww-tools button:not([hidden])'),b=>b.id));
       const full=await page.evaluate(()=>document.fullscreenEnabled);
-      assert.deepEqual(bar,[...(silentWorks.has(id)?[]:['ww-sound']),'ww-camera',...(full?['ww-fullscreen']:[]),'ww-open']);
+      assert.deepEqual(bar,[...(player.has(id)?['ww-play']:[]),...(silentWorks.has(id)?[]:['ww-sound']),'ww-camera',...(full?['ww-fullscreen']:[]),'ww-open']);
       if(full)assert.equal(await page.$eval('#ww-fullscreen',b=>b.dataset.wwIcon),'frame-out');
       assert.equal(await page.$('#ww-guide #ww-fullscreen'),null);
       const guide=await page.$('#ww-guide');

@@ -24,7 +24,7 @@ if(document.referrer && history.length>1){
 const spoken = ['en','ko','ja'];
 const language = Math.max(0, spoken.indexOf(document.querySelector('#ww-signature').lang || document.documentElement.lang));
 const work = document.body.dataset.wwWork;
-const frameShortcut = standardMenu || ['afterglow','chameleon','kuroshio','reefbreak','karst','formicarium'].includes(work);
+const frameShortcut = standardMenu || ['afterglow','chameleon','kuroshio','reefbreak'].includes(work);
 guide.querySelector('#ww-actions').lang=spoken[language];
 if(['citrus','melon'].includes(work)){
   const section=document.createElement('div');
@@ -49,7 +49,14 @@ collectHints();
 const menu = standardMenu ? mountWorkMenu({
   guide, opener, language, back, onVisibility:hidden, prepare:collectHints,
   toggleCode:work === 'ocean' ? 'KeyH' : work === 'labyrinth' ? 'KeyP' : undefined,
-  returnFocus:work === 'commerce-globe' ? () => document.querySelector('#scene') : undefined,
+  // Space belongs to these scenes. Do not leave it on the settings button.
+  returnFocus:['commerce-globe','small-hours','paragliding','formicarium'].includes(work) ? () => document.querySelector('#world,#scene:not(main)') : undefined,
+  yields:{
+    'small-hours':'#paused:not([hidden])',
+    paragliding:'#hud[hidden]',
+    karst:'body.quiet',
+    formicarium:'html[data-focus]',
+  }[work],
 }) : null;
 mountPanel(work,guide);
 window.addEventListener('load',collectHints,{once:true});
@@ -119,11 +126,7 @@ if (!menu) window.addEventListener('keydown', event => {
     event.stopImmediatePropagation();
     return;
   }
-  // Highline keeps its own transport. Let Escape suspend flight through
-  // the gallery dialog, leaving native maps and standalone shortcuts alone.
-  const flightMenu = work === 'paragliding' && event.key === 'Escape';
-  const antMenu = work === 'formicarium' && event.key === 'Escape' && !document.documentElement.hasAttribute('data-focus');
-  if (!opener.hidden && (event.key === '?' || flightMenu || antMenu) && !document.querySelector('dialog[open]') && !event.target.closest('input, textarea, [contenteditable]')) {
+  if (!opener.hidden && event.key === '?' && !document.querySelector('dialog[open]') && !event.target.closest('input, textarea, [contenteditable]')) {
     event.preventDefault();
     event.stopImmediatePropagation();
     if(!event.repeat)showGuide();
@@ -209,6 +212,7 @@ if(['foil','bloom','prism','cassette','origami','dearly'].includes(work)){
 // Keep the full illustrated help sheet of an authored work one step from
 // Settings. Use the work's own opener, including its playback and focus rules.
 const manuals={
+  paragliding:['#guide','Flight controls and settings','조작법과 비행 설정','操作方法と飛行設定'],
   karst:['#settings','Exploration settings and field notes','탐험 설정과 동굴 수첩','探検設定と探検ノート'],
   formicarium:['#help','Observation guide and sound','관찰 안내와 소리','観察ガイドと音'],
   chameleon:['#guide-btn','Field guide and music','관찰 안내와 음악','観察ガイドと音楽'],

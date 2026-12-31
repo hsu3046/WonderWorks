@@ -1216,3 +1216,11 @@ html[data-focus] #world {
   white-space: normal;
   padding-block: 6px;
 }
+
+/* The rows of the guide have a rule above them. The gallery's volume is not one of them. */
+#ww-volume-row label {
+  border: 0;
+  min-height: 0;
+  padding: 0;
+  margin: 0;
+}

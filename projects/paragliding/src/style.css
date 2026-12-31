@@ -428,7 +428,7 @@ summary{font-size:13px;color:#aec3d6;padding:10px 0}
 
 /* Keep the flight instruments below the collection's fixed navigation. */
 body[data-ww-work=paragliding] #hud header{top:var(--ww-row)}
-body[data-ww-work=paragliding] :is(#hold,#photo,#sound){display:none!important}
+body[data-ww-work=paragliding] :is(#hold,#photo,#sound,#fullscreen,#guide){display:none!important}
 body[data-ww-work=paragliding] #hud .origin .identity,
 body[data-ww-work=paragliding] #locations:before{display:none}
 @media(min-width:850px){
@@ -444,3 +444,5 @@ body[data-ww-work=paragliding] .setting{flex-wrap:wrap}
   body[data-ww-work=paragliding] .gauges p{font-size:11px}
   body[data-ww-work=paragliding] #flyHint{white-space:normal;max-width:90vw}
 }
+/* Focus returns here from the gallery settings, so that Space flies again. */
+#scene:focus{outline:none}

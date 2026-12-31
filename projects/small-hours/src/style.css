@@ -117,7 +117,7 @@ main[data-state=drive] #stars { opacity: 1; }
 body[data-ww-work] #tools :is(#help, #language, #photo, #sound) { display: none; }
 /* Its start screen is a title card. Elsewhere the frame hides such headings. */
 body[data-ww-work] main[data-state] #title h1 { display: block !important; }
-body[data-ww-work] #tools { top: calc(var(--ww-top) + 1px); right: calc(var(--ww-right) + 142px); }
+body[data-ww-work] #tools { top: calc(var(--ww-top) + 1px); right: calc(var(--ww-right) + 186px); }
 body[data-ww-work] #stars { top: calc(var(--ww-top) + 13px); left: calc(var(--ww-left) + 62px); }
 body[data-ww-work] #message { top: calc(var(--ww-top) + 58px); }
 @media (max-width: 760px) {

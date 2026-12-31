@@ -25,6 +25,30 @@ const back = (x: number, z = 0) => {
   const {w, lo, hi} = rib(x), mid = (lo + hi) / 2;
   return mid + (hi - mid) * Math.max(0, 1 - Math.abs(z / w) ** 2.7) ** (1 / 2.7);
 };
+/** A round plate pressed to the shape of the back. The profile runs outwards, each height above the tin. */
+function plate(x0: number, profile: readonly (readonly [r: number, h: number])[], sides = 48) {
+  const position: number[] = [], index: number[] = [], n = profile.length;
+  for (let j = 0; j <= sides; j++) for (const [r, h] of profile) {
+    const a = TAU * j / sides, x = x0 + r * Math.cos(a), z = r * Math.sin(a);
+    position.push(x, back(x, z) + h, z);
+  }
+  for (let j = 0; j < sides; j++) for (let i = 0; i < n - 1; i++) {
+    const k = j * n + i;
+    index.push(k, k + n, k + 1, k + 1, k + n, k + n + 1);
+  }
+  const g = new T.BufferGeometry();
+  g.setAttribute('position', new T.Float32BufferAttribute(position, 3));
+  g.setIndex(index);
+  g.computeVertexNormals();
+  // The first and the last ray are one, so their light has to agree.
+  const normal = g.getAttribute('normal');
+  for (let i = 0; i < n; i++) {
+    const k = sides * n + i;
+    tmp.set(normal.getX(i) + normal.getX(k), normal.getY(i) + normal.getY(k), normal.getZ(i) + normal.getZ(k)).normalize();
+    normal.setXYZ(i, tmp.x, tmp.y, tmp.z); normal.setXYZ(k, tmp.x, tmp.y, tmp.z);
+  }
+  return g;
+}
 function hull() {
   const rows = 64, sides = 56, position: number[] = [], uv: number[] = [], index: number[] = [];
   for (let i = 0; i <= rows; i++) {
@@ -195,21 +219,31 @@ export class Car {
     }
     // Tin tabs that hold the halves together.
     for (let i = 0; i < 5; i++) for (const s of [-1, 1]) kit.add(steel, new T.BoxGeometry(.15, .05, .02), {x: -1.7 + i * .8, y: .60, z: s * (rib(-1.7 + i * .8).w + .002)}, 0xffffff, free);
+    // The socket of the key belongs to the tin: a gasket, a plate with four rivets, and a collar along the shaft.
+    const tail = -1.62, tilt = .52, seatX = tail - .035;
+    kit.add(rubber, plate(seatX, [[.20, .012], [.300, .012], [.314, .008], [.320, -.012]]), {}, 0xffffff, free);
+    kit.add(brass, plate(seatX, [[.06, .040], [.232, .040], [.262, .036], [.280, .026], [.286, .004]]), {}, 0xffffff, free);
+    for (let i = 0; i < 4; i++) {
+      const a = (i + .5) / 4 * TAU, x = seatX + .218 * Math.cos(a), z = .218 * Math.sin(a);
+      kit.add(steel, new T.SphereGeometry(.021, 10, 6), {x, y: back(x, z) + .040, z, s: [1, .6, 1]}, 0xffffff, free);
+    }
+    const mount = new T.Vector3(tail, back(tail) - .06, 0);
+    kit.add(brass, lathe([[.165, 0], [.165, .125], [.150, .145], [.150, .185], [.138, .200], [.100, .200], [.096, .185]], 28), {x: mount.x, y: mount.y, rz: tilt}, 0xffffff, free);
     kit.build(this.body);
 
     // The key: two loops on a shaft that leans back out of the tail.
     const keyKit = new Kit();
     keyKit.add(brass, new T.CylinderGeometry(.085, .085, .95, 14), {y: .30}, 0xffffff, free);
-    keyKit.add(brass, lathe([[.10, 0], [.21, .03], [.21, .10], [.12, .15]], 20), {y: .0}, 0xffffff, free);
     keyKit.add(brass, new T.CylinderGeometry(.13, .13, .36, 14), {y: .80}, 0xffffff, free);
     const wing = new T.Shape();
     wing.absellipse(.50, 0, .46, .37, 0, TAU);
     const eye = new T.Path(); eye.absellipse(.53, 0, .25, .19, 0, TAU, true); wing.holes.push(eye);
     for (const s of [0, Math.PI]) keyKit.add(brass, extrude(wing, .12, .035, 3, 28), matrix({y: .92, ry: s}).multiply(matrix({z: -.06})), 0xffffff, free);
     keyKit.build(this.key);
-    this.key.position.set(-1.62, back(-1.62) - .06, 0);
-    this.key.rotation.z = .52;
-    this.body.add(this.key);
+    // It leans once and turns within that, so that the shaft stays where it is.
+    const socket = new T.Group();
+    socket.position.copy(mount); socket.rotation.z = tilt;
+    socket.add(this.key); this.body.add(socket);
 
     // The driver.
     const dollKit = new Kit();

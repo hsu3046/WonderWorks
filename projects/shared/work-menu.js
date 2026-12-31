@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 // Opt in only after the scene has handed Escape and its settings to the gallery.
-export const menuWorks = new Set(['quarantine', 'commerce-globe', 'ocean', 'tension', 'labyrinth', 'good-dog']);
+export const menuWorks = new Set(['quarantine', 'commerce-globe', 'ocean', 'tension', 'labyrinth', 'good-dog',
+  'small-hours', 'paragliding', 'karst', 'formicarium']);
 // These works make no sound, so their menu has neither a speaker nor a volume.
 export const silentWorks = new Set(['good-dog']);
 const order = ['ww-sound', 'ww-camera', 'ww-fullscreen', 'ww-open'];
@@ -64,7 +65,7 @@ function mountVolume(guide, language) {
   });
 }
 
-export function mountWorkMenu({guide, opener, language, back, onVisibility, prepare, toggleCode, returnFocus}) {
+export function mountWorkMenu({guide, opener, language, back, onVisibility, prepare, toggleCode, returnFocus, yields}) {
   menuHeader(guide, language, back);
   if (document.body.dataset.wwMode !== 'recording' && !silentWorks.has(document.body.dataset.wwWork)) mountVolume(guide, language);
   const bar = opener.parentElement;
@@ -123,6 +124,8 @@ export function mountWorkMenu({guide, opener, language, back, onVisibility, prep
     }
     if (event.defaultPrevented || event.ctrlKey || event.altKey || event.metaKey ||
         !available() || document.querySelector('dialog[open]')) return;
+    // A work without its interface, or with its own choice on screen, leaves that first.
+    if (yields && document.querySelector(yields)) return;
     if (!shortcut && event.key !== 'Escape' && event.key !== '?') return;
     if (event.key !== 'Escape' && event.target instanceof Element &&
         event.target.closest('input, textarea, select, [contenteditable]')) return;

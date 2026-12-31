@@ -10,7 +10,7 @@ description: Wonderworks 작품을 만들거나 상단 메뉴, Esc 일시 정지
 ## 공통 컴포넌트 적용
 
 - 새 작품과 메뉴를 통일할 작품은 projects/shared/work-menu.js의 menuWorks에 ID를 등록한다. projects/shared/work-controls.js에서 mountWorkMenu를 한 번만 호출하며 원본 버튼을 placeTool로 배치한다. CSS 순서만 바꾸거나 아이콘과 버튼을 따로 복사하지 않는다.
-- 적용 사례는 quarantine, commerce-globe, ocean, tension, labyrinth, good-dog이다. 소리가 없는 작품은 silentWorks에도 등록해 소리 버튼과 볼륨을 생략한다. 새 대상은 scripts/check-session.mjs의 공통 메뉴 검사에 자동으로 포함된다. 갤러리 프레임 없이 독립 실행하는 경로를 함께 확인한다.
+- 적용 사례는 quarantine, commerce-globe, ocean, tension, labyrinth, good-dog, small-hours, paragliding, karst, formicarium이다. 소리가 없는 작품은 silentWorks에도 등록해 소리 버튼과 볼륨을 생략한다. 새 대상은 scripts/check-session.mjs의 공통 메뉴 검사에 자동으로 포함된다. 갤러리 프레임 없이 독립 실행하는 경로를 함께 확인한다.
 
 ## 상단 버튼
 
@@ -21,7 +21,7 @@ description: Wonderworks 작품을 만들거나 상단 메뉴, Esc 일시 정지
 
 ## 설정창
 
-- Esc와 #ww-open은 동일한 #ww-guide를 연다. 별도 일시 정지 창을 겹쳐 만들지 않는다. 닫기, Esc, 배경 클릭은 같은 경로로 처리한다. 다른 모달이 열려 있으면 해당 모달에 Esc를 맡긴다.
+- Esc와 #ww-open은 동일한 #ww-guide를 연다. 별도 일시 정지 창을 겹쳐 만들지 않는다. 닫기, Esc, 배경 클릭은 같은 경로로 처리한다. 다른 모달이 열려 있으면 해당 모달에 Esc를 맡긴다. 화면 정리 상태처럼 모달이 아닌 화면은 mountWorkMenu의 yields 선택자로 맡긴다.
 - 계속하기와 다시 시작은 플레이 중에만 아이콘과 함께 표시한다. 게임 상태는 설정창에 반복하지 않는다. study-visibility로 입력을 해제하고 필요하면 ww-menu-open과 취소 가능한 ww-menu-dismiss를 사용한다. 포인터 잠금 복귀가 실패하면 게임은 멈춘 채 유지한다. 일시 정지 중 상단 조작이 필요하면 data-ww-keep-tools로 원본 툴바를 유지한다.
 
 - 모든 작품에서 이전·다음 작품 링크와 전용 하단 구분선을 만들지 않는다. 창 상단의 제목 자리에 공통 로고와 같은 경로로 연결되는 왼쪽 화살표와 ‘메인 화면’(Main, メイン)을 둔다. 별도의 작품 목록 버튼과 장식용 구분선은 생략한다. 작품 자체의 시점이나 장면 선택은 유지한다.

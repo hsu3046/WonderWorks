@@ -354,7 +354,7 @@ try{
       if(box.left>2)await page.mouse.click(1,Math.round(height/2));
       else await page.keyboard.press('Escape');
     }
-    await page.waitForFunction(()=>!document.querySelector('#ww-guide').open&&document.activeElement.matches(({ 'commerce-globe':'#scene',chromatography:'.sheet-fullscreen' })[document.body.dataset.wwWork]||'#ww-open'),{timeout:1800});
+    await page.waitForFunction(()=>!document.querySelector('#ww-guide').open&&document.activeElement.matches(({ 'commerce-globe':'#scene','small-hours':'#scene',paragliding:'#scene',formicarium:'#world',chromatography:'.sheet-fullscreen' })[document.body.dataset.wwWork]||'#ww-open'),{timeout:1800});
     if(id==='quarantine' && width===390){
       await page.click('#ww-game-start');
       await page.waitForSelector('#ww-game-start',{hidden:true,timeout:5000});
