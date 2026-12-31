@@ -39,6 +39,13 @@ export const looks: readonly Look[] = [
     cloth: {coat: {colour: 0x51298a, rough: .95, weave: 'looped'}, lining: 0x0e5359, knit: {colour: 0x3b1a43, rough: .92}, trousers: {colour: 0x2a1330, rough: .8}},
   },
 ];
+/** Coat, wool and shoes side by side, for the button that chooses an outfit. */
+export function sample({cloth, shoe}: Look): string {
+  const three = [cloth?.coat.colour ?? 0x323a58, cloth?.knit.colour ?? 0xd8cfc0, shoe.colour].map(c => `#${c.toString(16).padStart(6, '0')}`);
+  return `linear-gradient(90deg,${three.map((c, i) => `${c} ${[0, 50, 75][i]}% ${[50, 75, 100][i]}%`).join(',')})`;
+}
+/** `chosen` counts from one. Whoever chose nothing sees them one after the other. */
+export const outfitAt = (chosen: string, rounds: number): Look => looks[Number(chosen) - 1] ?? looks[rounds % looks.length]!;
 
 const weaves: readonly Weave[] = ['plain', 'check', 'leather', 'looped'], one = <T>(value: T): IUniform<T> => ({value});
 /** One set of switches for every piece of her clothes. */
@@ -114,8 +121,8 @@ const whole = (colour: string): string => { const c = new Color(colour); return 
 
 /** The modelled body. A small picture says which parts are coat, wool and trousers; `lay` and `sleeve` where each point lay before she moved. */
 export function dressBody(material: MeshStandardMaterial, {middle, round, shoulder, arm}: Cut, more: (source: string) => string): void {
-  // In the fold under the wool the relief of the model looks at the floor and stays black. Dark trousers hid that, pale ones do not.
-  const then = (source: string): string => more(source).replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize(mix(normal, normalize(vViewPosition), .4 * wearFold * (1. - smoothstep(.8, .985, mapN.z))));');
+  // Under the hem of the wool the cloth turns towards the floor and stays black. Dark trousers hide that, on pale ones it looks like a drawn line.
+  const then = (source: string): string => more(source).replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize(mix(normal, normalize(vViewPosition), .42 * wearFold * smoothstep(-.1, .5, -dot(normalize(vNormal), (viewMatrix * vec4(0., 1., 0., 0.)).xyz))));');
   const v = (p: Vector3): string => `vec3(${p.toArray().map(metres).join(', ')})`;
   tailor(material, 'body', {
     vertex: ['attribute vec3 lay; attribute float sleeve; varying vec3 vLay; varying float vSleeve;', 'vLay = lay; vSleeve = sleeve;'], then,
@@ -126,7 +133,7 @@ export function dressBody(material: MeshStandardMaterial, {middle, round, should
       else m = vec2(atan(vLay.x - ${metres(middle.x)}, vLay.z - ${metres(middle.z)}) * ${metres(round)}, vLay.y);
       wearMask = min(1., part.r + part.g + part.b);
       if (wearMask > .001) {
-        vec3 cloth = wearCloth(m); wearSlope *= part.r; wearFold = clamp(part.g + part.b, 0., 1.) * smoothstep(.05, .5, wearLight(wearTrousers)); float on = 1. / max(part.r + part.g + part.b, .001);
+        vec3 cloth = wearCloth(m); wearSlope *= part.r; wearFold = clamp(part.g + part.b, 0., 1.) * smoothstep(.05, .5, wearLight(wearTrousers)) * step(.82, vLay.y) * step(vLay.y, .95); float on = 1. / max(part.r + part.g + part.b, .001);
         wearNew = on * (part.r * cloth * wearTone(diffuseColor.rgb, .0406, wearCoat, .4, 1.35) + part.g * wearKnit * wearTone(diffuseColor.rgb, .571, vec3(0.), .4, 1.12) + part.b * wearTrousers * wearTone(diffuseColor.rgb, .0314, wearTrousers, .4, 1.3));
         wearShine = on * (part.r * wearCoatShine + part.g * wearKnitShine + part.b * wearTrouserShine);
       }`,

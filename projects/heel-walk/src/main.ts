@@ -7,7 +7,7 @@ import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
 import {smoothEdges, warm} from '../runtime/quality';
 import type {Order, Piece} from './cloth.worker.ts';
 import {BEAT, readExtra, solve, tuned, type Length, type Walk} from './gait.ts';
-import {looks} from './looks.ts';
+import {looks, outfitAt, sample} from './looks.ts';
 import {makeMusic} from './music.ts';
 import {inGallery, showRecording, wanted} from './recording.ts';
 import {Rig} from './rig.ts';
@@ -76,7 +76,7 @@ async function start(): Promise<void> {
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches, stage = new Stage(renderer, still), {scene} = stage, camera = new PerspectiveCamera(24, 1, .05, 60), rule = makeRule();
   stage.see(camera); scene.add(rule);
   const from = (file: string): string => new URL(file, document.baseURI).href, [walker] = await Promise.all([Walker.load(from('./walker.glb'), from('./hand.glb'), from('./parts.webp')), stage.crowd.load(from('./guests.glb'))]);
-  scene.add(walker); walker.dress(looks[Number(asked.get('look')) - 1] ?? looks[0]!);
+  scene.add(walker);
 
   const solved = new Map<Length, Take>();
   const take = (length: Length): Take => {
@@ -114,7 +114,10 @@ async function start(): Promise<void> {
     paused: asked.has('t') || still, lines: asked.has('bones'),
     // `yaw` counts from her own direction once a view was chosen that keeps to her, and from the hall in the show.
     yaw: 0, pitch: 0, height: 0, tall: 0, zoom: 1, keeps: undefined as Angle | undefined,
+    // The rounds she has walked, and the outfit somebody chose for her. Without a choice she changes backstage, in the dark between two rounds.
+    rounds: 0, outfit: looks[Number(asked.get('look')) - 1] ? asked.get('look')! : 'all',
   };
+  const change = (): void => walker.dress(outfitAt(state.outfit, state.rounds)); change();
   let goal: (typeof angles)[Angle] = angles.front, travelling = false, directed = false, pending = 0, last = 0, awaited = true, begun = false;
   const round = (): number => take(state.length).walk.plan.duration;
   /** Where the camera's own angle starts to count. */
@@ -177,7 +180,7 @@ async function start(): Promise<void> {
     if (!state.paused) {
       next += dt * state.speed + music.lead(state.t, dt, state.speed);
       // A round lasts whole bars, so the next one starts on the beat as well. Without a next one she waits backstage for her sign.
-      if (next >= round()) { next -= round(); if (!repeat.checked) { next = BEAT; state.paused = true; sync(); } }
+      if (next >= round()) { next -= round(); if (state.length === 'full') { state.rounds++; change(); } if (!repeat.checked) { next = BEAT; state.paused = true; sync(); } }
     }
     if (awaited === ready(next)) { awaited = !awaited; note.hidden = !awaited; note.textContent = 'Working out the cloth and hair…'; }
     music.update(!state.paused && !awaited);
@@ -246,6 +249,8 @@ async function start(): Promise<void> {
   const first = (asked.get('view') ?? (still ? 'front' : 'show')) as View;
   choose('speed', [['1', '1×'], ['0.5', '½×'], ['0.25', '¼×']], String(state.speed), v => { state.speed = Number(v); });
   choose<View>('angle', [['show', 'Runway'], ['front', 'Front'], ['side', 'Side'], ['back', 'Back'], ['feet', 'Shoes']], first, v => face(v));
+  choose('outfit', [['all', 'A new one each round'], ...looks.map(({name}, i) => [String(i + 1), name] as const)], state.outfit, v => { state.outfit = v; change(); draw(); wake(); });
+  looks.forEach((look, i) => { get<HTMLElement>(`#outfit input[value="${i + 1}"]+span`).style.setProperty('--worn', sample(look)); });
   choose('walk', [['two', 'Two steps'], ['full', 'Whole show']], state.length, v => { if (v !== state.length) { state.length = v; state.t = 0; drawChart(); sync(); } });
 
   // One finger or the mouse walks round the figure, two fingers or the wheel come closer.
@@ -303,7 +308,7 @@ async function start(): Promise<void> {
   const opening = take(state.length); walker.show(opening.walk, opening.soft!, state.t); stage.light(opening.walk, state.t, state.lines);
   await warm(renderer, scene, camera, composer.renderTarget2);
   begun = true; sync();
-  if (import.meta.env.DEV) Object.assign(window, {walkFace: face, walkState: state, walkWake: wake, walkScene: scene, walkCamera: camera, walkTake: take, walkDress: (n: number) => { walker.dress(looks[n]!); draw(); }});
+  if (import.meta.env.DEV) Object.assign(window, {walkFace: face, walkState: state, walkWake: wake, walkScene: scene, walkCamera: camera, walkTake: take, walkDress: (n: number) => { state.outfit = String(n + 1); change(); draw(); }});
 }
 if (wanted) showRecording();
 else start().catch((error: unknown) => {

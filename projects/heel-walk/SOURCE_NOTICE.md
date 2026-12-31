@@ -40,7 +40,7 @@ separate redistribution of the track is asserted.
 
 ## The body
 
-`public/walker.glb` (434,304 bytes, 27,404 triangles, 23 bones) is an original
+`public/walker.glb` (432,904 bytes, 27,404 triangles, 23 bones) is an original
 character made for this work with generative tools on paid accounts of AIB Inc.
 She is not based on a photograph or a real person and shows no brand.
 
@@ -53,6 +53,11 @@ She is not based on a photograph or a real person and shows no brand.
    hair, reduced and baked the mesh, repaired its colours, gave it a skeleton,
    pressed the hair on the head flat and softened its painted edge. They also
    painted the inside of the coat and put a lining into the sleeves.
+   `public/parts.webp` is their map of coat, wool and trousers.
+
+The six outfits are colours, weaves and gloss laid over that body by `src/looks.ts`.
+They follow colours and cloths reported from recent shows, but no garment, print or
+house check is copied.
 
 The terms of these services apply to the generated body. The code licence does
 not extend to it. The concept pictures and the original mesh are not included.

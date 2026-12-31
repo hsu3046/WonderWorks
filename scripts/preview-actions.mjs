@@ -54,7 +54,18 @@ export async function direct(id,page,wait,now){
    // The camera makes room for the desk, so take the desk out of the page as well.
    await page.addStyleTag({content:'.desk{display:none!important}'});
    // A key would start the music, and the walk leans towards the beat it hears. The film keeps its own time, so press the button from the page.
-   select(0,'#angle input[value=show]');at(.02,async()=>{await input('#time',.9);await page.$eval('#play',b=>b.click())});
+   select(0,'#angle input[value=show]');at(.02,async()=>{
+     await input('#time',.9);
+     // She shows all six outfits in one round. Each is picked in the settings as the camera cuts: this looks after the frame was drawn and draws it anew.
+     await page.evaluate(()=>{
+       const next=[[14,2],[22,3],[36,4],[45.5,5],[54.5,6],[68,1]],time=document.querySelector('#time');
+       const look=()=>{
+         if(next.length&&Number(time.value)*126/60>=next[0][0]){document.querySelector(`#outfit input[value="${next.shift()[1]}"]`).click()}
+         if(next.length)requestAnimationFrame(look);
+       };
+       document.querySelector('#play').click();requestAnimationFrame(look);
+     });
+   });
    break;
  }
  case 'kuroshio': {

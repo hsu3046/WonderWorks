@@ -24,7 +24,13 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--paper);color:var
 .desk.plain{width:max-content;max-width:calc(100vw - 24px);padding:6px}.desk.plain :is(.chart,.tool){display:none}.desk.plain .row{margin:0}
 #scene>#settings{position:absolute;right:max(16px,env(safe-area-inset-right));bottom:84px;padding:6px 14px;background:#141416e6;border-radius:14px}
 #settings label{display:flex;align-items:center;justify-content:space-between;gap:18px;min-height:44px;cursor:pointer}
-#settings input{width:20px;height:20px;margin:0;accent-color:var(--red);color-scheme:dark}
+#settings>label input{width:20px;height:20px;margin:0;accent-color:var(--red);color-scheme:dark}
+#outfit{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;margin:6px 0 4px;border-radius:0;background:none}
+#outfit legend{position:static;width:auto;height:auto;margin-bottom:6px;padding:0;overflow:visible;clip-path:none}
+#outfit label{min-height:40px;gap:0}#outfit label:first-of-type{grid-column:1/-1}
+#outfit label span{justify-content:flex-start;gap:8px;padding:0 9px;background:#ffffff12;text-align:left;white-space:normal}
+#outfit input:checked+span{background:var(--ink)}
+#outfit span::before{content:'';flex:none;width:22px;height:14px;border-radius:7px;background:var(--worn,conic-gradient(#323a58 0 17%,#61101b 0 33%,#bfbfc0 0 50%,#1233a4 0 67%,#dbc58a 0 83%,#51298a 0));box-shadow:0 0 0 1px #ffffff40}
 .row{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-top:10px}
 /* With the timeline the buttons fill the whole width. Each choice takes the same share of what is left over. */
 .row>*{flex:1 1 auto}.row>#angle{flex-grow:5}.row>#speed{flex-grow:3}.row>#walk{flex-grow:2}

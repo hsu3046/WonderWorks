@@ -165,6 +165,11 @@ for _ in range(12):
     votes = np.stack([around((known & (part == i)).astype(np.float32), 1) for i in range(4)]); grow = ~known & (votes.sum(0) > 0); part[grow] = votes.argmax(0)[grow]; known |= grow
 half = np.stack([part == 1, part == 2, part == 3], -1).astype(np.float32).reshape(S // 2, 2, S // 2, 2, 3).mean((1, 3)); sheet = np.ones((S // 2, S // 2, 4), np.float32); sheet[..., :3] = np.round(half * 2) / 2
 image = bpy.data.images.new('parts', S // 2, S // 2); image.colorspace_settings.name = 'Non-Color'; image.pixels.foreach_set(sheet.ravel()); image.filepath_raw = parts; image.file_format = 'PNG'; image.save(); bpy.data.images.remove(image)
+# The bake looked up under the hem of the wool, so there the relief faces the floor and stays black. Pale trousers show that.
+fold = inside & (abs(x) < .25) & (z > .84) & (z < .935) & (around((inside & (part == 2)).astype(np.float32), 9) > 0) & (around((inside & (part == 3)).astype(np.float32), 9) > 0)
+def smooth_fold(px, small): m = small(fold); px[m, :3] = [.5, .5, 1]; return m
+def light_fold(px, small): m = small(fold); px[m, 0] = np.maximum(px[m, 0], .75); px[m, 1] = np.maximum(px[m, 1], .85); return m
+repair('NORMAL_MAP', smooth_fold); repair('SEPARATE_COLOR', light_fold); print('texels in the fold under the wool', fold.sum())
 line = lambda c: np.where(c <= .04045, c / 12.92, ((np.clip(c, 0, 1) + .055) / 1.055) ** 2.4)
 print('middle light of coat, wool and trousers', [round(float(np.median(line(C[inside & (part == i)]) @ np.array([.2126, .7152, .0722]))), 4) for i in (1, 2, 3)])
 

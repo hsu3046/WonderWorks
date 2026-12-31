@@ -15,6 +15,7 @@ moments at which her shoes touch the floor, and those are the beats of the music
 | The shoe: leather, lining, stitches, sole and heel | `src/pump.ts`, worn in `src/feet.ts` |
 | Slimmer legs and a slightly smaller head than the model came with | `src/figure.ts` |
 | Hands with three joints in every finger, and their nails | `tools/hand.py`, joints in `src/hand.ts`, moved in `src/hands.ts` |
+| Six outfits: colours, cloth, belt, shoes, nails | `src/looks.ts`, parts told apart by `tools/paint.py` |
 | Hair, strand by strand, on the measured scalp | `src/hair.ts`, `src/scalp.ts` |
 | The body that is moved, drawn with its cloth | `src/rig.ts`, `src/walker.ts` |
 
@@ -90,6 +91,26 @@ A coat that hangs open shows its inside. `tools/paint.py` decides for every tria
 sweater or to the coat, and paints the back of the front edges in the colour of the wool. `tools/cut.mjs` takes the old hands off, puts a dark lining and
 a turned hem into each sleeve, and `src/walker.ts` lines the skirt.
 
+## Six outfits
+
+She changes backstage while the lights are down, so every round shows another outfit; the settings keep her in one. The cut stays the same.
+`public/parts.webp` says which part of the picture is coat, wool or trousers, and `src/looks.ts` lays colour, weave and gloss over it in
+the shader. No picture is loaded for a change, so nothing halts. The pattern is measured on her body at rest: it crosses from the chest to the skirt and stays in the cloth
+as she moves. The checks are our own, no house pattern is copied.
+
+The colours and cloths follow what was reported from the shows for winter 2026/27 and summer 2027:
+
+| Outfit | What it follows |
+|---|---|
+| Midnight wool | [Midnight blue as the winter colour of several houses](https://graziamagazine.com/us/articles/chanel-dior-prada-gucci-and-valentino-are-all-betting-on-the-same-color-this-winter-and-its-not-black-not-gray-and-not-navy-25497/) |
+| Oxblood leather | [Burgundy, the most counted colour besides the neutrals](https://www.lesswrong.com/posts/MCHFTeCzr757bkduf/fw26-color-stats) |
+| Glen check | [Checks among the trends for winter](https://fashionunited.com/news/fashion/fall-winter-2026-fashion-trends-what-will-be-a-hit-in-stores/2026080673889) |
+| Cobalt and white | [Cobalt for 2027](https://www.whowhatwear.com/fashion/fashion-color-trends-2027) |
+| Buttercream satin | [Butter yellow](https://www.whowhatwear.com/fashion/fall-fashion-color-trends-2026) and [satin shoes](https://www.whowhatwear.com/fashion/fall/satin-shoe-trend-fall-2026) |
+| Royal purple | [Coats in royal purple](https://www.whowhatwear.com/fashion/fall-winter-coat-trends-2026) |
+
+## Hair and cloth
+
 Her hair is drawn as strands: about 6,000 combed back over the head and 1,900 in the ponytail, which follow the chains of `src/soft.ts`.
 Light runs along a strand in two bands instead of making a spot. At the hairline every strand begins thin and in the colour of the
 skin. For that `tools/hair.mjs` measures the head from where the hair is tied, presses the hair of the model flat and lets the
@@ -111,7 +132,7 @@ the same, whether you play up to it or jump to it.
 | M | Music on and off. The first key or click starts it |
 | T | Timeline and tools on and off |
 
-The settings hold the same switch and one that ends the show after one round. Until the tools are on, only the views are on the
+The settings hold the same switch, one that ends the show after one round, and the outfits. `?look=3` in the address starts with the third. Until the tools are on, only the views are on the
 picture; the shortcuts work all the same.
 
 ## Work on it
