@@ -138,6 +138,7 @@ export const attribution: Locale['attribution'] = {
   'Sound effects from': '効果音提供',
   'Created by': '制作',
   'Ink and paper observations': 'インクと紙の参考資料',
+  Geodata: '地理データの出典',
   'Selected models via': '3Dモデルの出典',
   'Textures': 'テクスチャ',
   'Inspired by': '着想元',
