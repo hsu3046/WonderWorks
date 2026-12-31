@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
-// Six outfits in one cut. The coat, the roll-neck, the trousers and the shoes keep their shape; their colour, their cloth and
-// how they shine change. All of it happens in the shaders, so that she can change in the dark between two pictures.
+// Twelve outfits from two bodies, one in a coat and one in a plain top, and from the skirts that hang on either. Colour, cloth and
+// how they shine change in the shaders, so that she can change in the dark between two pictures.
 import type {Cut as Hang} from './sheets.ts';
 import {Color, Vector2, Vector3, type IUniform, type MeshStandardMaterial} from 'three';
 

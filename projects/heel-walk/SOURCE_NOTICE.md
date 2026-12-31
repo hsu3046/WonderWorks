@@ -58,13 +58,20 @@ She is not based on a photograph or a real person and shows no brand.
    painted the inside of the coat and put a lining into the sleeves.
    `public/parts.webp` is their map of coat, wool and trousers.
 
-The nine outfits are colours, weaves and gloss laid over that body by `src/looks.ts`,
-three of them with a skirt made in code instead of the lower part of the coat.
-They follow colours, lengths and cloths reported from recent shows, but no garment, print or
+`public/dress.glb` (251,060 bytes, 17,034 triangles, 23 bones) is a second body of
+the same character in a plain top with long sleeves. Nano Banana Pro on Higgsfield
+drew her that way from the first body's sheet, and Tripo Studio (HD v3.5) turned those views into a
+mesh. The scripts removed its head, feet and hands, fitted its neck to the first
+body and painted `public/dress-parts.webp`, the map of top and trousers. The head
+that is drawn on it is the one of `public/walker.glb`.
+
+The twelve outfits are colours, weaves and gloss laid over these bodies by `src/looks.ts`,
+five of them with a skirt made in code.
+Most of them follow colours, lengths and cloths reported from recent shows, but no garment, print or
 house check is copied.
 
-The terms of these services apply to the generated body. The code licence does
-not extend to it. The concept pictures and the original mesh are not included.
+The terms of these services apply to the generated bodies. The code licence does
+not extend to them. The concept pictures and the original meshes are not included.
 
 ## The hands
 

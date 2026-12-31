@@ -2,7 +2,7 @@
 # What the page has to know about the body before it draws it: the joints, and where the coat skirt hangs on the jacket.
 #   blender --background --python pins.py -- rigged.glb joints.json ../src/body.json [waist]
 # With `waist` it is the second body, which has no coat to open: one ring all round, added to the file that is there.
-import bpy, json, sys
+import bpy, json, os, sys
 import numpy as np
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
@@ -76,5 +76,7 @@ for n, p in list(J['joints'].items()) + [(e['name'], e['head']) for e in J['extr
     rest[n] = axes(p)
     if n.endswith('L') and n[:-1] + 'R' not in rest: rest[n[:-1] + 'R'] = axes([-p[0], p[1], p[2]])
 rest = {n: [round(v, 5) + 0. for v in p] for n, p in rest.items()}
-json.dump({'joints': rest, 'columns': COLUMNS, 'pins': pins}, open(target, 'w'), separators=(',', ':'))
+# The waist of the second body stays until that one is made again.
+waist = json.load(open(target)).get('waist') if os.path.exists(target) else None
+json.dump({'joints': rest, 'columns': COLUMNS, 'pins': pins, **({'waist': waist} if waist else {})}, open(target, 'w'), separators=(',', ':'))
 print('wrote', target, len(pins), 'pins; bones used', sorted({b for q in pins for b, _ in q['w']}))

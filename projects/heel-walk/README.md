@@ -1,13 +1,13 @@
 # Heel to Toe
 
-A woman walks in high heels, in a long coat and eight other outfits. Nothing here is recorded motion: the walk is calculated from the
+A woman walks in high heels, in a long coat and eleven other outfits. Nothing here is recorded motion: the walk is calculated from the
 moments at which her shoes touch the floor, and those are the beats of the music.
 
 | Step | File |
 |---|---|
 | When and where each shoe lands | `src/plan.ts` |
 | Shoe, ankle, hips, knees, chest, head and arms, in that order | `src/gait.ts` |
-| Coat skirt, two other skirts, belt, ponytail and earrings | `src/soft.ts`, cut in `src/sheets.ts`, drawn in `src/skirt.ts` |
+| Coat skirt, four other skirts, belt, ponytail and earrings | `src/soft.ts`, cut in `src/sheets.ts`, drawn in `src/skirt.ts` |
 | Music that stays on her steps | `src/music.ts` |
 | Runway, wall of light, lamps and the mirror in the floor | `src/stage.ts`, `src/beams.ts`, `src/mirror.ts` |
 | Guests: how they sit, and how they are drawn | `src/guests.ts`, `src/crowd.ts`, packed by `tools/guests.mjs` |
@@ -15,9 +15,10 @@ moments at which her shoes touch the floor, and those are the beats of the music
 | The shoe: leather, lining, stitches, sole and heel | `src/pump.ts`, worn in `src/feet.ts` |
 | Slimmer legs and a slightly smaller head than the model came with | `src/figure.ts` |
 | Hands with three joints in every finger, and their nails | `tools/hand.py`, joints in `src/hand.ts`, moved in `src/hands.ts` |
-| Nine outfits: colours, cloth, belt, shoes, nails | `src/looks.ts`, parts told apart by `tools/paint.py` |
+| Twelve outfits: colours, cloth, belt, shoes, nails | `src/looks.ts`, parts told apart by `tools/paint.py` and `tools/plain.py` |
 | Hair, strand by strand, on the measured scalp | `src/hair.ts`, `src/scalp.ts` |
 | The body that is moved, drawn with its cloth | `src/rig.ts`, `src/walker.ts` |
+| One head on two bodies: the coat and a plain top | `src/dressed.ts`, fitted by `tools/join.mjs` |
 
 She walks like a model on a runway: a step of 79 cm on every beat at 126 beats a minute, both feet on one line, the knee
 first, the hips tipping over a straight leg, and above them an open chest, long arms and a level head with its eyes straight ahead. All
@@ -37,8 +38,8 @@ The corners are bent into the walk last (`Bend` in `src/plan.ts`). Her weight is
 the whole way is laid round the corner, she with it. There she takes shorter steps, sets her feet a little further apart, leads
 with the head and leans in, and the foot in the air follows the bend instead of cutting through the other leg.
 
-For the turn the free foot steps ahead and lands on its ball, and both feet turn on their balls (`spin` in `src/plan.ts`). The walk
-is solved as she sees it, with herself in the middle and her way ahead, and then turned with her. So the way back is the same walk.
+For the turn the free foot steps ahead and lands on its ball, and both feet turn on their balls (`spin` in `src/plan.ts`). She goes round
+by way of the guests; on the other side there is only a wall. The walk is solved as she sees it, with herself in the middle and her way ahead, and then turned with her. So the way back is the same walk.
 
 At the end of the runway she poses, about a bar each time. First the hip that carries her goes out and up, the free knee falls in, and
 one beat after the last step her hand lies on that hip. Then the weight goes to the leg in front while the other hand takes hold of the
@@ -95,21 +96,21 @@ a turned hem into each sleeve, and `src/walker.ts` lines the skirt.
 ## Behind the gate
 
 `tools/backstage.py` builds the room in Blender from numbers: rails with 43 pieces of clothing on hangers, shoes, dressing tables with mirrors and bulbs, cases, a dress form, and the
-plywood and timber at the back of the wall. The first rail holds the outfits of this show. Its lamps never move, so Cycles works out once how much light reaches each point,
+plywood and timber at the back of the wall. The first rail holds coats and skirts of this show. Its lamps never move, so Cycles works out once how much light reaches each point,
 and that is kept in the colour of the point, together with the number of its surface. `tools/surfaces.py` draws those surfaces, fourteen grey
 pictures that repeat: plywood, timber, painted wall, velvet, twill, knit, two checks, leather, satin, canvas and so on.
 
 Light on the floor is a sheet of its own that is added to what the lacquer mirrors, and she keeps some of it off. The three mirrors lie in
 one plane, so the room is drawn once more for all of them, and only while a camera backstage can see them (`reflect` in `src/backstage.ts`).
 
-## Nine outfits
+## Twelve outfits
 
-She changes while the lights are down, so every round shows another outfit; the settings keep her in one. Six are the coat in other cloths.
+She changes while the lights are down, so every round shows another outfit. One picked in the settings is on her at once, and the next round goes on from there. Six are the coat in other cloths.
 `public/parts.webp` says which part of the picture is coat, wool or trousers, and `src/looks.ts` lays colour, weave and gloss over it in
 the shader. No picture is loaded for a change, so nothing halts. The pattern is measured on her body at rest: it crosses from the chest to the skirt and stays in the cloth
 as she moves. The checks are our own, no house pattern is copied.
 
-The colours and cloths follow what was reported from the shows for winter 2026/27 and summer 2027:
+Most colours and cloths follow what was reported from the shows for winter 2026/27 and summer 2027:
 
 | Outfit | What it follows |
 |---|---|
@@ -122,9 +123,17 @@ The colours and cloths follow what was reported from the shows for winter 2026/2
 | Moss suit | [Skirt suits](https://fashionunited.com/news/fashion/ss27-womenswear-trends-the-key-looks-from-new-york-london-milan-and-paris-fashion-weeks/2026100775061) and [olive and moss green for summer 2027](https://www.whowhatwear.com/fashion/trends/spring-summer-2027-fashion-trends) |
 | Leather and check | [Trim leather jackets](https://www.whowhatwear.com/fashion/trends/spring-summer-2027-fashion-trends) and [grids and checks](https://theimpression.com/the-spring-2027-collections-trend-forecast/) |
 | Lavender evening | [Fluid satin](https://www.whowhatwear.com/fashion/runway/new-york-fashion-week-trends-spring-summer-2027), [skirts down to the floor](https://www.whowhatwear.com/fashion/trends/spring-summer-2027-fashion-trends) and [lavender among the colours of the season](https://fashionunited.com/news/fashion/pantone-nyfw-spring-summer-2027-color-trend-report-the-top-10-colors/2026092174743), put together by us |
+| Scarlet satin dress | [Fluid satin that ends below the knee](https://www.whowhatwear.com/fashion/runway/new-york-fashion-week-trends-spring-summer-2027) |
+| Ivory and long leather | [Skirts down to the floor, and leather](https://www.whowhatwear.com/fashion/trends/spring-summer-2027-fashion-trends) |
+| Emerald and black | Our own, after no report |
 
-For the last three the coat ends at the waist and a skirt takes over: a closed ring of cloth in one of two lengths (`src/sheets.ts`), worked out like the coat. Every
+From the seventh to the ninth the coat ends at the waist and a skirt takes over: a closed ring of cloth (`src/sheets.ts`), worked out like the coat. Every
 column of it is held off her legs in its own direction, or a fast shin would slip through between two threads. The upper part keeps the cut of the coat.
+
+The last three need another top, without a collar. For them there is a second body, `public/dress.glb`, in a plain top with long sleeves and trousers and
+without a head of its own. Both bodies hang on the same bones. Of the first one only the head is drawn, of the second only what lies below a sloping plane
+from under the chin to the hair at the back of the neck (`SEAM` in `src/rest.ts`). There `tools/join.mjs` lays the points of the second neck on the surface of the first
+and gives them its shading and weights, and `tools/plain.py` takes over its colour, so nothing shows where they meet. A test measures the gap.
 
 ## Hair and cloth
 
@@ -161,8 +170,8 @@ npm run build --prefix projects/heel-walk
 ```
 
 The tests measure the walk: shoes that do not slide, legs that never overstretch and cloth that stays outside the
-legs. They also fail when the step gets short, the front knee
+legs. They also fail when the two necks come apart, the step gets short, the front knee
 stays bent, a landing misses the beat, she faces another way than she goes, the drawn sole leaves the floor of the calculation, the upper body goes stiff or a
-hand is jerked. `tools/build.sh` rebuilds `public/walker.glb` from the original mesh, and `public/hand.glb` from the free sample when you
-name its file. Neither source is in the repository. The room behind the gate needs no source: the last lines of `tools/build.sh` make it again. See
+hand is jerked. `tools/build.sh` rebuilds `public/walker.glb` from the original mesh, and `public/dress.glb` and `public/hand.glb` when you
+name their sources as well. None of the sources is in the repository. The room behind the gate needs no source: the last lines of `tools/build.sh` make it again. See
 [SOURCE_NOTICE.md](SOURCE_NOTICE.md) for the starting point and the rights to the body.

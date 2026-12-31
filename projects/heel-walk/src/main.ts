@@ -106,10 +106,10 @@ async function start(): Promise<void> {
   };
   /** What hangs from her waist now, or in the round after this one. */
   const cutOf = (outfit: number): Cut => looks[outfit]!.skirt?.cut ?? (looks[outfit]!.plain ? 'none' : 'coat'), cutNow = (): Cut => cutOf(state.outfit), cutNext = (): Cut => cutOf(nextOutfit(state.outfit));
-  /** Once this outfit is worked out, begin with the next one, so that nobody waits between two rounds. One whole show of cloth takes some fifty megabytes, so only a few are kept, and on a phone no others. */
+  /** Once this outfit is worked out, begin with the next one, so that nobody waits between two rounds. One whole show of cloth takes some fifty megabytes, so all six cuts are kept only where memory is plenty, and on a phone none but these two. */
   const prepare = (): void => {
     const {cloth} = take(state.length), {soft} = cloth.get(cutNow()) ?? {}; if (!soft || soft.ready < soft.frames) return;
-    const spare = matchMedia('(pointer: coarse)').matches ? 0 : 2; for (const [cut, it] of cloth) if (cut !== cutNow() && cut !== cutNext() && cloth.size > spare + (cloth.has(cutNext()) ? 2 : 1)) { it.stop?.(); cloth.delete(cut); }
+    const spare = matchMedia('(pointer: coarse)').matches ? 0 : 'deviceMemory' in navigator && Number(navigator.deviceMemory) >= 8 ? 6 : 2; for (const [cut, it] of cloth) if (cut !== cutNow() && cut !== cutNext() && cloth.size > spare + (cloth.has(cutNext()) ? 2 : 1)) { it.stop?.(); cloth.delete(cut); }
     dress(state.length, cutNext());
   };
   /** Whether the picture of the moment `t` can be drawn. */
