@@ -78,7 +78,20 @@ export function dialogs(host:Host) {
     focus?.focus({preventScroll:true})
     panel.scrollTop=0
   }
+  const gallery=document.querySelector<HTMLDialogElement>('#ww-guide')
+  if(gallery) {
+    // Reuse the actual inputs so the renderer, mixer and shortcuts share state.
+    const settings=select('paused').querySelector<HTMLElement>('.settings')!
+    const label=select('paused').querySelector<HTMLElement>('.code')!
+    gallery.querySelector('#ww-content')!.append(label,settings)
+    gallery.addEventListener('ww-menu-open',()=>{label.textContent=code()})
+    gallery.addEventListener('close',host.render)
+  }
   function show(next:Page) {
+    if(next==='paused' && gallery) {
+      if(!gallery.open) select('ww-open').click()
+      return
+    }
     if(page()===next) return
     stack.push(next)
     refresh()

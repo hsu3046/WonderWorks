@@ -14,7 +14,7 @@ await writeFile(path.join(output,'licenses.txt'),await notices());
 const standalone=new Set(['Studio-8277.html','Studio-8277-Heating.html','Watershed.html','Under-the-Canopy.html','The-Night-Before-Christmas.html']);
 for(const [source,destination] of [['shabon','shabon'],['jelly','jelly'],['fish/dist','ocean'],['chroma/dist','chroma'],['harbor/dist','harbor'],['foliage/dist','foliage'],['pond/dist','pond'],['lightning/dist','lightning'],['crawler/dist','crawler'],['skyglider/dist','skyglider'],['foil/dist','foil'],['bloom/dist','bloom'],['prism/dist','prism'],['dearly/dist','dearly'],['cassette/dist','cassette'],['golden-temple/dist','golden-temple'],['origami/dist','origami'],['november/dist','november'],
  ...['afterglow','watershed','canopy','christmas','kyoto',...additions.map(work=>work.id)].map(id=>[id+'/dist',id]) ]){
-  await cp(path.join(root,source),path.join(output,destination),{recursive:true,filter:p=>!(destination==='paragliding'&&path.basename(p)==='preview.mp4')&&!standalone.has(path.basename(p))&&!p.includes('node_modules')&&!p.endsWith('.DS_Store')});
+  await cp(path.join(root,source),path.join(output,destination),{recursive:true,filter:p=>!(destination==='paragliding'&&path.basename(p)==='preview.mp4')&&!(destination==='labyrinth'&&path.basename(p)==='labyrinth.mp4')&&!standalone.has(path.basename(p))&&!p.includes('node_modules')&&!p.endsWith('.DS_Store')});
 }
 // Share the original archival research with the gallery transport.
 const palace=path.join(output,'gyeongbokgung');
@@ -105,7 +105,7 @@ const loads=JSON.parse(await readFile(new URL('../src/loads.json',import.meta.ur
 function withLoader(html,project,variant){
  const {id,image}=variant;
  const title=project.variants.length>1?project.title+' · '+variant.name:project.title;
- const native={kuroshio:'arrival','good-dog':'load',handcraft:'message',skyline:'loader','world-tree':'load','quarks-to-cosmos':'load',canopy:'opening',
+ const native={labyrinth:'loader',kuroshio:'arrival','good-dog':'load',handcraft:'message',skyline:'loader','world-tree':'load','quarks-to-cosmos':'load',canopy:'opening',
    chroma:'loading',foliage:'status',afterglow:'status',crawler:'scene-loader',pendulum:'frame',
    'motion-reel':'',dearly:''}[id]??(html.includes('id="loading"')?'loading':html.includes('id="status"')?'status':null);
  if(native===null)throw Error('Set a first-frame signal for '+id);

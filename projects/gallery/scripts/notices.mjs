@@ -48,6 +48,7 @@ const records=[
   ['Highline','paragliding/SOURCE_NOTICE.md'],
   ['Small Hours','small-hours/SOURCE_NOTICE.md'],
   ['Where Water Sleeps','karst/SOURCE_NOTICE.md'],
+  ['The Labyrinth of Minos','labyrinth/SOURCE_NOTICE.md'],
   ['Parallax','parallax/SOURCE_NOTICE.md'],
   ['Reefbreak','reefbreak/SOURCE_NOTICE.md'],
   ['Christmas Beneath the World Tree','world-tree/SOURCE_NOTICE.md'],

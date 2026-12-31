@@ -38,6 +38,7 @@ try{
     'good-dog':['강아지','子犬'],
     paragliding:['패러글라이딩','パラグライダー'],
     karst:['종유동굴','鍾乳洞'],
+    labyrinth:['미노스의 미궁','ミノスの迷宮'],
     'small-hours':['태엽 자동차','ぜんまいの車'],
     'marble-post':['AIB POST','구슬 우체국','ビー玉郵便局'],
     chromatography:['Chromatography','크로마토그래피','クロマトグラフィー'],
