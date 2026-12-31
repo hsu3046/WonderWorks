@@ -358,7 +358,7 @@ run(async () => {
     groans.clear();
   }
   let marker = 0;
-  function impact(id: number, down: boolean, head: boolean, from: Sight, power = 1) {
+  function impact(id: number, down: boolean, head: boolean, from: Sight, shotgunPower?: number) {
     const target = enemies.get(id)!,
       away = target.model.position.distanceTo(camera.position);
     // A headshot should not lose its marker to another pellet in the same blast.
@@ -386,8 +386,8 @@ run(async () => {
       contact.set(at.x - x, 0, at.z - z).clampLength(0, 0.22);
       contact.add(new T.Vector3(x, Math.max(0.12, at.y), z)).addScaledVector(way, -0.13);
     }
-    if (!target.dog) target.wound(contact, head, power);
-    dust.burst(contact, way, head, down, power, reduced.matches);
+    if (!target.dog) target.wound(contact, head, shotgunPower);
+    dust.burst(contact, way, head, down, shotgunPower, reduced.matches);
     if (!down) return;
     enemies.delete(id);
     groans.get(id)?.hush();
@@ -396,7 +396,7 @@ run(async () => {
     else audio.cry(...heading(target.model.position.x - self.x, target.model.position.z - self.z), voices[target.kind]!);
     falling.add(target);
     // One bullet in the head lets a body collapse. A load of shot throws it back all the same.
-    target.drop(at, way.multiplyScalar(power), head && power === 1);
+    target.drop(at, way.multiplyScalar(shotgunPower ?? (head ? 1 : 0.65)), head && shotgunPower === undefined);
     if (rng() < luck(gun.left + magazines.count('magazine') * MAGAZINE)) magazines.drop(x, z, self);
     else if (tube.owned && rng() < spill(tube.left + magazines.count('shells') * BOX)) magazines.drop(x, z, self, 'shells');
   }

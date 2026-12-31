@@ -253,13 +253,17 @@ export function dress(
           float throat = max(bib, abs(p.z - .419) / .132);
           float edge = min(jaw, throat) + 2.22 * (.52 - soil.x);
           blood = (1. - smoothstep(.55, 1.07, edge)) * (1. - smoothstep(.27, .61, lightness));
-          vec3 stain = vec3(.096, .038, .017) * (.72 + lightness) * (.59 + .76 * soil.x);
+          vec3 stain = mix(vec3(.046, .008, .009), vec3(.17, .039, .016), soil.x) * (.72 + lightness);
           clothColor = mix(clothColor, stain, .79 * blood);
         }
         diffuseColor.rgb = clothColor * mix(vec3(1.), vec3(.42, .34, .26), dirt * (.3 + .6 * soil.y));
         if (injury > 0.) {
-          float crust = smoothstep(.08, .83, injury + (soil.x - .5) * .27);
-          vec3 stain = vec3(.093, .032, .013) * (.48 + soil.x) * (1. - .77 * smoothstep(.65, .94, injury));
+          // Bind-space mottling keeps the uneven, dried edge attached to the skin.
+          vec3 grain = sin(restPoint * vec3(147., 206., 189.) + soil.x * 9.);
+          float patchiness = dot(grain, vec3(.15, .12, .11)) + .34 * (soil.x - .5);
+          float crust = smoothstep(.06, .72, injury + patchiness * .53);
+          float rim = smoothstep(.08, .97, 1. - injury + patchiness);
+          vec3 stain = mix(vec3(.037, .005, .007), vec3(.185, .042, .016), rim);
           diffuseColor.rgb = mix(diffuseColor.rgb, stain, crust);
           blood = max(blood, crust);
         }

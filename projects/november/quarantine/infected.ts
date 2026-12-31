@@ -586,18 +586,22 @@ export function infectedCrowd(scene: T.Scene, view: T.PerspectiveCamera, cast: P
         reaction = 1;
       },
       // Keep the mark in bind space so it follows the skeleton and both levels of detail.
-      wound(hit: T.Vector3, face: boolean, power: number) {
+      wound(hit: T.Vector3, face: boolean, shotgunPower?: number) {
         const bone = face ? head : chest;
         const local = bone.worldToLocal(hit.clone());
         struckSide = Math.abs(local.x) < 0.035 ? hand : Math.sign(local.x);
-        if (face) {
+        // Positive radii mark the surface. Only a shotgun tears the silhouette.
+        let radius = face ? 0.055 : 0.078;
+        if (shotgunPower !== undefined && face) {
           // Break out one side of the crown, leaving the jaw attached.
           local.lerp(frame.centre, 0.52);
           local.x += struckSide * 0.03;
           local.y += frame.radii.y * 0.34;
-        }
+          radius = -frame.radii.y * (0.99 + 0.23 * (shotgunPower - 1));
+        } else if (shotgunPower !== undefined) radius = 0.145 * shotgunPower;
+        else if (face) local.lerp(frame.centre, 0.16);
         local.add(point(rig.head[face ? 'head' : 'chest']!));
-        injury.set(local.x, local.y, local.z, face ? -frame.radii.y * (0.99 + 0.23 * (power - 1)) : 0.145 * power);
+        injury.set(local.x, local.y, local.z, radius);
       },
       /** Which outfit rack to use. */
       kind,

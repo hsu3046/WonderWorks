@@ -30,8 +30,9 @@ export function debris(scene: T.Scene) {
     const x = vertices.getX(i), y = vertices.getY(i), z = vertices.getZ(i);
     const radius = 0.84 + 0.25 * Math.sin(15 * x + 11 * y + 7 * z);
     vertices.setXYZ(i, x * radius * (1 - y * 0.38), y * radius, z * radius + y * y * 0.33);
-    const tone = 0.63 + x * 0.31 - y * 0.18;
-    tones.push(tone, tone * (0.8 + x * 0.18), tone * (0.7 + x * 0.24));
+    const grain = Math.sin(8 * x - 5 * y + 9 * z);
+    const tone = 0.62 + x * 0.24 - y * 0.16 + grain * 0.19;
+    tones.push(tone, tone * (0.75 + grain * 0.21), tone * (0.72 - grain * 0.13));
   }
   tissue.setAttribute('color', new T.Float32BufferAttribute(tones, 3));
   tissue.computeVertexNormals();
@@ -56,7 +57,8 @@ export function debris(scene: T.Scene) {
     return { sprite, life: 0 };
   });
   let cloudIndex = 0;
-  const flesh = [0xa0785e, 0x684632, 0x977c64, 0x79513b, 0xb09a7f];
+  const flesh = [0xa66049, 0x682629, 0x924434, 0x78312a, 0xb3775e];
+  const flecks = [0x642825, 0x42191d, 0x853e2a];
   const plaster = [0x756554, 0xe9d6bd, 0x473e35, 0xb4a492];
   const steel = [0xb0ada5, 0x5c5346, 0xf7c577, 0x383530];
   scene.add(dust);
@@ -64,9 +66,13 @@ export function debris(scene: T.Scene) {
   // Reuse a small set of floor marks even in long waves.
   const stains = new T.InstancedMesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({
     map: tex(128, 128, (c) => {
-      c.fillStyle = '#382117';
+      const dry = c.createRadialGradient(57, 61, 1, 65, 65, 63);
+      dry.addColorStop(0, '#33131a');
+      dry.addColorStop(0.36, '#60211b');
+      dry.addColorStop(1, '#803b29');
       for (let i = 0; i < 85; i++) {
         const a = rng() * Math.PI * 2, r = rng() ** 2 * 58;
+        c.fillStyle = i % 3 ? dry : rng() < 0.5 ? '#44121782' : '#9b482b6b';
         c.beginPath();
         c.arc(64 + r * Math.cos(a), 64 + r * Math.sin(a), (1 - r / 64) * (1 + 10 * rng()), 0, Math.PI * 2);
         c.fill();
@@ -83,20 +89,23 @@ export function debris(scene: T.Scene) {
     for (const p of particles) if (p.organic) p.life = 0;
     fragments.visible = false;
   }
-  function burst(point: T.Vector3, direction: T.Vector3, head: boolean, down: boolean, power: number, calm: boolean) {
-    const force = (calm ? 0.48 : 1) * Math.sqrt(power);
-    const count = calm ? 5 : head ? 26 : down ? 16 : 9;
+  function burst(point: T.Vector3, direction: T.Vector3, head: boolean, down: boolean, shotgunPower: number | undefined, calm: boolean) {
+    const shotgun = shotgunPower !== undefined;
+    const scale = shotgun ? Math.sqrt(shotgunPower) : 0.67;
+    const force = (calm ? 0.48 : 1) * scale;
+    const count = shotgun ? (calm ? 5 : head ? 26 : down ? 16 : 9) : (calm ? 2 : head ? 7 : down ? 5 : 3);
     for (let j = 0; j < count; j++) {
       const p = particles[cursor]!;
       cursor = (cursor + 1) % particles.length;
       p.organic = true;
-      p.stain = j === 0 || (head && j === 1);
+      p.stain = shotgun ? j === 0 || (head && j === 1) : down && j === 0;
       p.life = 1.15;
-      const large = j < (calm ? 1 : head ? 9 : down ? 5 : 3);
-      p.size = (large ? 0.021 + 0.022 * rng() : 0.005 + 0.012 * rng()) * Math.sqrt(power);
+      const large = shotgun && j < (calm ? 1 : head ? 9 : down ? 5 : 3);
+      p.size = (large ? 0.021 + 0.022 * rng() : 0.005 + 0.012 * rng()) * scale;
       p.width = 0.36 + 0.59 * rng();
       p.spin = (rng() < 0.5 ? -1 : 1) * (6 + 16 * rng());
-      p.color.setHex(large ? flesh[j % flesh.length]! : 0x503021);
+      const palette = large ? flesh : flecks;
+      p.color.setHex(palette[Math.floor(rng() * palette.length)]!);
       // Heavier pieces separate slowly from the impact and fall close to the body.
       const speed = (j % 3 === 0 ? -1 : 1) * (0.45 + rng() * 2.5);
       p.velocity.set(rng() * 4.2 - 2.1, rng() * 3.8 - 1.15, rng() * 3 - 1.5);
@@ -153,7 +162,7 @@ export function debris(scene: T.Scene) {
           if (p.stain) {
             transform.position.set(p.position.x, 0.006, p.position.z);
             transform.rotation.set(-Math.PI / 2, 0, rng() * Math.PI);
-            transform.scale.set(0.12 + rng() * 0.15, 0.09 + rng() * 0.12, 1);
+            transform.scale.set(0.12 + rng() * 0.15, 0.09 + rng() * 0.12, 1).multiplyScalar(Math.min(1, p.size / 0.02));
             transform.updateMatrix();
             stains.setMatrixAt(nextStain, transform.matrix);
             nextStain = (nextStain + 1) % stains.instanceMatrix.count;
