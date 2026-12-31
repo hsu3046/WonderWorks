@@ -190,6 +190,27 @@ test('the picture goes fully dark before results even at low frame rates and wit
   }
 });
 
+test('full health stacks kits, using one never wastes a kit and a restart clears them', () => {
+  const player = vitals();
+  assert.ok(!player.useKit());
+  assert.ok(player.takeKit() && player.takeKit());
+  assert.equal(player.kits, 2);
+  assert.ok(!player.useKit());
+  assert.equal(player.kits, 2);
+  for (let i = 0; i < 3; i++) assert.ok(player.step(2, 1));
+  assert.ok(player.useKit());
+  assert.deepEqual([player.left, player.kits], [SEGMENTS - 3 + KIT, 1]);
+  assert.ok(player.takeKit());
+  assert.deepEqual([player.left, player.kits], [SEGMENTS, 1]);
+  assert.ok(player.step(2, 1) && player.useKit());
+  assert.deepEqual([player.left, player.kits], [SEGMENTS, 0]);
+  assert.ok(player.takeKit());
+  for (let i = 0; i < SEGMENTS; i++) player.step(2, 1);
+  assert.ok(!player.takeKit() && !player.useKit());
+  assert.deepEqual([player.left, player.kits], [0, 1]);
+  assert.equal(vitals().kits, 0);
+});
+
 test('a first-aid kit helps whoever is hurt, and nobody else', () => {
   const player = vitals(),
     hurt = (count) => {

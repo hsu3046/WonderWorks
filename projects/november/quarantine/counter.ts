@@ -3,7 +3,7 @@
 import { SEGMENTS } from './vitals.ts';
 
 /** Health stays beside the magazine even when the gallery hides its own controls. */
-export function healthMeter(host: Element) {
+export function healthMeter(host: Element, useKit: () => void) {
   const meter = document.createElement('div'),
     bars = Array.from({ length: SEGMENTS }, () => document.createElement('span'));
   meter.id = 'health';
@@ -13,9 +13,27 @@ export function healthMeter(host: Element) {
   meter.setAttribute('aria-valuemin', '0');
   meter.setAttribute('aria-valuemax', String(SEGMENTS));
   meter.append(...bars);
-  host.append(meter);
-  let previous = -1;
-  return (left: number, playing: boolean) => {
+  const kit = document.createElement('button'),
+    count = document.createElement('strong'),
+    key = document.createElement('kbd');
+  kit.id = 'kits';
+  kit.type = 'button';
+  kit.hidden = true;
+  kit.tabIndex = -1;
+  key.textContent = '3';
+  kit.append(key, count);
+  kit.addEventListener('click', useKit);
+  host.append(meter, kit);
+  const lang = document.querySelector<HTMLElement>('#ww-signature')?.lang ?? document.documentElement.lang;
+  let previous = -1, saved = -1;
+  return (left: number, kits: number, playing: boolean) => {
+    if (kit.hidden === (playing && kits > 0)) kit.hidden = !(playing && kits > 0);
+    if (kits !== saved) {
+      saved = kits;
+      count.textContent = String(kits);
+      kit.ariaLabel = lang === 'ko' ? `구급약 사용, ${kits}개 보유`
+        : lang === 'ja' ? `救急キットを使用、残り${kits}個` : `Use medkit, ${kits} available`;
+    }
     if (meter.hidden === playing) meter.hidden = !playing;
     if (left === previous) return;
     previous = left;

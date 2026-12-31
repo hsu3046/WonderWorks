@@ -354,6 +354,9 @@ try{
     if(id==='quarantine' && width===390){
       await page.click('#ww-game-start');
       await page.waitForSelector('#ww-game-start',{hidden:true,timeout:5000});
+      await page.waitForFunction(()=>/^Wave 1 · 0 pts$/.test(document.getElementById('readout').textContent),{timeout:4000});
+      assert.ok(await page.$('#kits[hidden]'));
+      assert.ok(await page.$$eval('#ward-menu .keys dt',keys=>keys.some(k=>k.textContent==='3')));
       const locked=await page.evaluate(()=>!!document.pointerLockElement);
       await page.keyboard.press('Escape');
       await page.waitForSelector('#ww-guide[open] #ward-menu .choices button',{visible:true,timeout:4000});

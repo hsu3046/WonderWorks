@@ -256,7 +256,7 @@ export function infectedCrowd(scene: T.Scene, view: T.PerspectiveCamera, cast: P
     spot = new T.Vector3(),
     swivel = new T.Quaternion();
   function writePose(slot: number, nodes: T.Object3D[], wear: readonly number[], seed: number, trim: number,
-    inverse: T.Matrix4[], raise = 0) {
+    inverse: T.Matrix4[], raise = 0, injury?: T.Vector4) {
     let out = slot * rowTexels * 4;
     bones.value.addUpdateRange(out, rowTexels * 4);
     bones.value.needsUpdate = true;
@@ -273,6 +273,9 @@ export function infectedCrowd(scene: T.Scene, view: T.PerspectiveCamera, cast: P
     rows.set(wear, out);
     rows[out + 6] = seed;
     rows[out + 7] = trim;
+    // A new occupant of a recycled slot always starts with an intact skin.
+    if (injury) injury.toArray(rows, out + 8);
+    else rows.fill(0, out + 8, out + 12);
   }
   function create(id: number, { x, z, speed, lane, bulk = 1 }: Arrival) {
     const { kind, outfit } = outfits.next();
@@ -336,6 +339,8 @@ export function infectedCrowd(scene: T.Scene, view: T.PerspectiveCamera, cast: P
       worn = 0.84 + 0.32 * chance(3),
       wear = [red * worn, green * worn, blue * worn, 0.72 + 0.5 * chance(5)];
     const seed = chance(6);
+    const injury = new T.Vector4(0, 0, 0, 0);
+    let struckSide = 0;
     let reaction = 0,
       time = id * 1.78,
       stride = time;
@@ -370,7 +375,7 @@ export function infectedCrowd(scene: T.Scene, view: T.PerspectiveCamera, cast: P
       const rocking = 0.055 * Math.sin(stride * 2),
         // In a hurry they lean into it.
         bowed = 0.14 + way.bow + 0.2 * smooth(1, 2, speed) + lean * 0.06 + rocking - 0.27 * stagger,
-        turned = 0.16 * way.twist * sway + hand * 0.31 * stagger,
+        turned = 0.16 * way.twist * sway + struckSide * 0.38 * stagger,
         rolled = 0.084 * way.roll * gait + 0.04 * hand - 0.16 * hand * stagger - 0.17 * hand * favour;
       // The back bends along its length instead of at one hinge.
       waist.rotation.set(bowed * 0.45, turned * 0.4, rolled * 0.45);
@@ -486,11 +491,11 @@ export function infectedCrowd(scene: T.Scene, view: T.PerspectiveCamera, cast: P
     }
     /** Hand the bones to the GPU, all of them `raise` metres higher than their nodes. */
     function write(raise: number) {
-      writePose(figure.slot, nodes, wear, seed, trim, frame.inverse, raise);
+      writePose(figure.slot, nodes, wear, seed, trim, frame.inverse, raise, injury);
     }
     /** Where the eyes look, sideways and up. */
     function look(x: number, y: number) {
-      const at = (figure.slot + 1) * rowTexels * 4 - 4;
+      const at = (figure.slot + 1) * rowTexels * 4 - 8;
       rows[at] = x;
       rows[at + 1] = y;
     }
@@ -580,6 +585,20 @@ export function infectedCrowd(scene: T.Scene, view: T.PerspectiveCamera, cast: P
       flinch: () => {
         reaction = 1;
       },
+      // Keep the mark in bind space so it follows the skeleton and both levels of detail.
+      wound(hit: T.Vector3, face: boolean, power: number) {
+        const bone = face ? head : chest;
+        const local = bone.worldToLocal(hit.clone());
+        struckSide = Math.abs(local.x) < 0.035 ? hand : Math.sign(local.x);
+        if (face) {
+          // Break out one side of the crown, leaving the jaw attached.
+          local.lerp(frame.centre, 0.52);
+          local.x += struckSide * 0.03;
+          local.y += frame.radii.y * 0.34;
+        }
+        local.add(point(rig.head[face ? 'head' : 'chest']!));
+        injury.set(local.x, local.y, local.z, face ? -frame.radii.y * (0.99 + 0.23 * (power - 1)) : 0.145 * power);
+      },
       /** Which outfit rack to use. */
       kind,
       dog: false as const,
@@ -654,7 +673,7 @@ export function infectedCrowd(scene: T.Scene, view: T.PerspectiveCamera, cast: P
 }
 export type Infected = ReturnType<ReturnType<typeof infectedCrowd>['create']>;
 
-/** The fallen keep their last pose for the rest of the game. */
+/** The fallen keep their last pose until the final fall of this wave has settled. */
 export function settledBodies() {
   const remains: (() => void)[] = [];
   return {

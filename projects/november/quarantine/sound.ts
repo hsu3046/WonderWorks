@@ -266,6 +266,7 @@ export function mixingDesk(ctx: BaseAudioContext, takes: ReturnType<typeof foley
     play(pick(kind), { ...contact, level: (kind === 'body' ? 0.62 : 0.5) * near * some(0.12) * (loud[kind] ?? 1) });
     if (kind === 'body' && buffers.blow.length) {
       play(pick(head ? 'snap' : 'blow'), { ...contact, level: (head ? 0.84 : 0.65) * near });
+      if (head) play(pick('blow'), { ...contact, at: contact.at + 0.032, speed: 0.83, level: 0.4 * near });
     }
   }
   function fall(at: number, away: number, bus = effects) {

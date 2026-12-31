@@ -45,7 +45,7 @@ test('shells go in one by one, and a pull on the trigger ends that after the one
     gun.fire();
     pass(gun, 1, dt);
     gun.change();
-    pass(gun, 0.4, dt);
+    pass(gun, REACH + CLICK / 2, dt);
     assert.ok(!gun.fire(), 'the hand is still at the port');
     assert.equal(pass(gun, 0.8, dt).filter((one) => one === 'insert').length, 1);
     assert.ok(!gun.changing && gun.fire());
@@ -98,6 +98,40 @@ test('a pull right after a shell clicks in does not wait for another one', () =>
   gun.step(BACKHAND);
   assert.ok(!gun.changing && gun.loaded === TUBE - 1 && gun.fire());
 });
+test('a full reload takes 1.65 seconds and pressing R mid-pump starts it as soon as possible', () => {
+  const gun = shells();
+  gun.find();
+  gun.take();
+  gun.take();
+  for (let i = 0; i < TUBE; i++) {
+    assert.ok(gun.fire());
+    if (i < TUBE - 1) gun.step(.41);
+  }
+  assert.ok(gun.change() && !gun.change());
+  const first = gun.step(READY - .01);
+  assert.deepEqual(first, ['back', 'forth']);
+  assert.ok(!gun.changing);
+  gun.step(.02);
+  assert.ok(gun.changing);
+  assert.deepEqual(gun.step(1.63), Array(TUBE).fill('insert'));
+  assert.ok(gun.changing);
+  gun.step(.02);
+  assert.ok(!gun.changing && gun.loaded === TUBE);
+  assert.equal(pattern(dice(3), 0).length, 18);
+});
+
+test('putting the shotgun away cancels a pending reload', () => {
+  const gun = shells();
+  gun.find();
+  gun.take();
+  gun.fire();
+  assert.ok(gun.change());
+  gun.stop();
+  gun.draw();
+  gun.step(2);
+  assert.deepEqual([gun.loaded, gun.spare, gun.changing], [TUBE - 1, BOX, false]);
+});
+
 test('changing weapons does not save the pump', () => {
   const gun = shells();
   gun.find();
