@@ -1,6 +1,6 @@
 {
-  "gallery": "2026-12-31",
-  "guides": "2026-12-31",
+  "gallery": "2027-01-01",
+  "guides": "2027-01-01",
   "works": {
     "gyeongbokgung": "2026-12-29",
     "golden-temple": "2026-12-27",
@@ -56,7 +56,7 @@
     "handcraft": "2026-12-28",
     "chameleon": "2026-12-29",
     "kuroshio": "2026-12-29",
-    "heel-walk": "2026-12-31"
+    "heel-walk": "2027-01-01"
   },
   "films": {
     "/media/previews/gyeongbokgung.mp4": {
@@ -391,7 +391,7 @@
     },
     "/media/previews/heel-walk.mp4": {
       "uploaded": "2026-12-31T01:25:24+09:00",
-      "seconds": 38,
+      "seconds": 34,
       "width": 1200,
       "height": 800
     }
