@@ -40,7 +40,7 @@ export const looks: readonly Look[] = [
     cloth: {coat: {colour: 0x5a0f19, rough: .4, metal: .1, weave: 'leather'}, lining: 0x2f0a10, knit: {colour: 0x74202b, rough: .92}, trousers: {colour: 0x2b0d12, rough: .8}},
   },
   {
-    name: 'Glen check', belt: {colour: 0x19181b, rough: .42}, shoe: {cut: 'pump', strap: 'ankle', hide: 'check', colour: 0xbfbfc0, dark: 0x262529, line: 0x7c1f2c, rough: .9, cap: BLACK, heelOf: BLACK, strapOf: BLACK}, thread: 0x1a191c, nails: 0x3d0a12, metal: SILVER, buttons: 0x141315,
+    name: 'Glen check', belt: {colour: 0x19181b, rough: .42}, shoe: {cut: 'pump', strap: 'ankle', hide: 'check', colour: 0xb4b9c0, dark: 0x262529, line: 0x6d737c, rough: .9, cap: BLACK, heelOf: BLACK, strapOf: BLACK}, thread: 0x1a191c, nails: 0x3d0a12, metal: SILVER, buttons: 0x141315,
     cloth: {coat: {colour: 0xbfbfc0, dark: 0x262529, line: 0x7c1f2c, rough: .9, weave: 'check'}, lining: 0x4a141d, knit: {colour: 0x1b1a1d, rough: .92}, trousers: {colour: 0x1a191c, rough: .82}},
   },
   {

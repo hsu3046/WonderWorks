@@ -155,7 +155,7 @@ The walk is solved for one last, so the height of the heel and the length of the
 |---|---|---|
 | Midnight wool | Red patent pump with a strap | Our own |
 | Oxblood leather | High vamp, pressed into scales | [High vamps](https://www.whowhatwear.com/fashion/runway/fall-winter-shoe-trends-2026) |
-| Glen check | The check of the coat, black toe and heel | [Toes in another colour](https://www.whowhatwear.com/fashion/runway/spring-summer-shoe-trends-2027) |
+| Glen check | The check of the coat in black, white and grey, without its red line, black toe and heel | [Toes in another colour](https://www.whowhatwear.com/fashion/runway/spring-summer-shoe-trends-2027) |
 | Cobalt and white | White slingback, cobalt toe, heel and strap | [Two tones](https://www.marieclaire.com/fashion/fall-2026-shoe-trends/) |
 | Buttercream satin | Satin, cut away at the sides, gold strap and heel | [Satin](https://www.whowhatwear.com/fashion/runway/fall-winter-shoe-trends-2026) |
 | Royal purple | Petrol suede with a T-strap, purple toe and heel | [T-straps](https://www.marieclaire.com/fashion/fall-2026-shoe-trends/) |
