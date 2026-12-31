@@ -7,6 +7,7 @@ import {
   type BufferGeometry, type Camera, type Material, type PerspectiveCamera, type WebGLRenderer,
 } from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import {Backstage, DEEP, GATE, OPEN, PANEL, REACH, SIDE} from './backstage.ts';
 import {Beams} from './beams.ts';
 import {Crowd, veil} from './crowd.ts';
 import {readExtra, type Walk} from './gait.ts';
@@ -70,7 +71,7 @@ function polish(mirror: Mirror): MeshLambertMaterial {
         outgoingLight += min(image, vec3(3.)) * fresnel / (1. + fresnel * .9) * (1.08 - .3 * wear) * mix(1., .6, study);
         float rings = 0.;
         for (int i = 0; i < ${STEPS}; i++) { float age = steps[i].z, gap = (length(vRoom.xz - steps[i].xy) - .06 - age * .95) / (.018 + age * .07); rings += exp(-gap * gap) * exp(-age * 3.4) * steps[i].w; }
-        outgoingLight += vec3(1., .74, .56) * rings * .13 * smoothstep(1.5, 1.35, abs(vRoom.x)) + vec3(.03, .03, .032) * study;
+        outgoingLight += vec3(1., .74, .56) * rings * .13 * smoothstep(1.5, 1.35, vRoom.z < ${BEGIN.toFixed(1)} ? 0. : abs(vRoom.x)) + vec3(.03, .03, .032) * study;
         #include <opaque_fragment>`);
   };
   return m;
@@ -79,12 +80,15 @@ function polish(mirror: Mirror): MeshLambertMaterial {
 export class Stage {
   readonly scene = new Scene();
   private readonly key = new SpotLight(0xfff1e2, 3.6, 0, .36, .85, 0);
+  /** Straight down on her, wherever she is on the runway. */
+  private readonly top = new SpotLight(0xffecd8, 0, 0, .17, .8, 0);
   private readonly rims: DirectionalLight[];
   private readonly side = new DirectionalLight(0xffdcc0, .8);
   private readonly sky = new HemisphereLight(0xdfe6f2, 0x4a4038, .3);
   private readonly mirror: Mirror;
   private readonly beams: Beams;
   private readonly crowd = new Crowd();
+  private readonly backstage = new Backstage();
   private readonly front: Mesh[] = [];
   private readonly her = new Vector3();
   private readonly warm = new Color(1, .84, .68);
@@ -99,8 +103,8 @@ export class Stage {
     const dark = new MeshLambertMaterial({color: 0x08080a}), long = END - BEGIN, middle = (END + BEGIN) / 2;
 
     // The runway, its lit edges, and the floor of the hall below.
-    const runway = new Mesh(new PlaneGeometry(WIDE, long + 6).rotateX(-Math.PI / 2)); runway.position.set(0, 0, middle - 3); runway.receiveShadow = true;
-    this.mirror = new Mirror([runway]); runway.material = polish(this.mirror); scene.add(runway);
+    const floors = ([[WIDE, long, middle], [SIDE * 2, BEGIN - DEEP, (BEGIN + DEEP) / 2]] as const).map(([w, l, z]) => { const m = new Mesh(new PlaneGeometry(w, l).rotateX(-Math.PI / 2)); m.position.z = z; m.receiveShadow = true; scene.add(m); return m; });
+    this.mirror = new Mirror(floors); const lacquer = polish(this.mirror); for (const floor of floors) floor.material = lacquer;
     add(new PlaneGeometry(40, 40).rotateX(-Math.PI / 2), dark, 0, HALL, 2, true);
     for (const s of [-1, 1]) {
       add(new BoxGeometry(.05, -HALL, long), dark, s * (WIDE / 2 - .03), HALL / 2 - .012, middle, true);
@@ -116,28 +120,29 @@ export class Stage {
       vec3 c = wall(vRoom.z, vRoom.y); float seam = abs(fract(vRoom.z / 1.2) - .5) * 1.2, edge = fwidth(vRoom.z) * 1.2 + .002; c *= 1. - .16 * smoothstep(edge, 0., .6 - seam);
       c *= smoothstep(${HALL.toFixed(1)}, ${(HALL + .25).toFixed(2)}, vRoom.y) * .85 + .15; gl_FragColor = vec4(c, 1.); }`), WALL, (TALL + HALL) / 2, middle + .7);
 
-    // The gate she came through: a dark front with a tall opening, and frames of light that step back behind it.
-    const open = .82, high = 2.7, front = (w: number, h: number, x: number, y: number): void => { this.front.push(add(new PlaneGeometry(w, h), dark, x, y, BEGIN)); };
-    front(WALL - open, TALL - HALL, (WALL + open) / 2, (TALL + HALL) / 2); front(8 - open, TALL - HALL, -(8 + open) / 2, (TALL + HALL) / 2); front(open * 2, TALL - high, 0, (TALL + high) / 2);
+    // The gate she came through: a dark front with a tall opening, frames of light that step back behind it, and a bright wall across the passage.
+    const open = OPEN, high = GATE, front = (w: number, h: number, x: number, y: number): void => { this.front.push(add(new PlaneGeometry(w, h), dark, x, y, BEGIN)); };
+    for (const s of [-1, 1]) front(9 - open, TALL - HALL, s * (9 + open) / 2, (TALL + HALL) / 2); front(open * 2, TALL - high, 0, (TALL + high) / 2);
     const frames: BufferGeometry[] = [], bar = (w: number, h: number, x: number, y: number, z: number): void => { const g = new BoxGeometry(w, h, .03); g.translate(x, y, z); frames.push(g); };
-    for (let i = 0; i < 5; i++) { const z = BEGIN - i * .95 + .01, w = i ? .017 : .026; for (const s of [-1, 1]) bar(w, high, s * open, high / 2, z); bar(open * 2 + w, w, 0, high, z); }
-    add(mergeGeometries(frames), shine(`void main() { float deep = (${BEGIN.toFixed(1)} - vRoom.z) / 4., run = .5 + .5 * sin(deep * 5. - t * 1.5); gl_FragColor = vec4(vec3(1., .88, .76) * mix(2.5, 1.2, deep) * mix(1., .55 + .7 * run, .6), 1.); }`), 0, 0, 0);
-    add(new PlaneGeometry(open * 2, high), shine(`void main() { float y = vRoom.y / 2.7, x = vRoom.x / .82; gl_FragColor = vec4(mix(vec3(1., .86, .72), vec3(.5, .34, .26), y) * (1. - .45 * x * x) * (1.05 - .4 * y), 1.); }`), 0, high / 2, BEGIN - 4.5);
+    for (let i = 0; i < 3; i++) { const z = BEGIN - i * (REACH - .03) / 2 + .01, w = i ? .017 : .026; for (const s of [-1, 1]) bar(w, high, s * open, high / 2, z); bar(open * 2 + w, w, 0, high, z); }
+    add(mergeGeometries(frames), shine(`void main() { float deep = ${BEGIN.toFixed(1)} - vRoom.z, run = .5 + .5 * sin(deep * 5. - t * 1.5); gl_FragColor = vec4(vec3(1., .88, .76) * mix(2.5, 1.2, deep) * mix(1., .55 + .7 * run, .6), 1.); }`), 0, 0, 0);
+    add(new PlaneGeometry(PANEL.half * 2, PANEL.high), shine(`void main() { float y = vRoom.y / 2.7, x = vRoom.x / ${PANEL.half.toFixed(2)}, seam = smoothstep(.006, .012, abs(abs(vRoom.x) - .64)); gl_FragColor = vec4(mix(vec3(1., .86, .72), vec3(.5, .34, .26), y) * (1. - .55 * x * x) * (1.05 - .4 * y) * mix(.72, 1., seam), 1.); }`), 0, PANEL.high / 2, DEEP + .006);
     const inside = new MeshStandardMaterial({color: 0x17130f, roughness: .8, emissive: 0x3a2517, emissiveIntensity: .32});
-    for (const s of [-1, 1]) add(new PlaneGeometry(4.5, high).rotateY(-s * Math.PI / 2), inside, s * open, high / 2, BEGIN - 2.25);
-    add(new PlaneGeometry(open * 2, 4.5).rotateX(Math.PI / 2), inside, 0, high, BEGIN - 2.25);
+    for (const s of [-1, 1]) add(new PlaneGeometry(REACH, high).rotateY(-s * Math.PI / 2), inside, s * open, high / 2, BEGIN - REACH / 2);
+    add(new PlaneGeometry(open * 2, REACH).rotateX(Math.PI / 2), inside, 0, high, BEGIN - REACH / 2);
+    scene.add(this.backstage);
     // Air that glows in front of the opening.
     add(new PlaneGeometry(5, 4.6), shine(`void main() { vec2 p = vec2(max(abs(vRoom.x) - .7, 0.), vRoom.y > 1.35 ? max(vRoom.y - 2.6, 0.) : 0.); gl_FragColor = vec4(vec3(1., .8, .64) * .05 * exp(-length(p) * 2.1), 1.); }`, {transparent: true, depthWrite: false, blending: AdditiveBlending}), 0, 2, BEGIN + .3, true);
 
     // Two trusses along the walk and one across the gate, with the lamps that hang from them.
     const lamps: {at: Vector3; slope: number}[] = [];
     for (let i = 0; i < 9; i++) lamps.push({at: new Vector3(-2.4 + i * .6, 3.62, BEGIN + .5), slope: .042});
-    for (let i = 0; i < 8; i++) for (const s of [-1, 1]) lamps.push({at: new Vector3(s * 1.95, 4.35, -2.6 + i * 1.35), slope: .07});
+    for (let i = 0; i < 12; i++) for (const s of [-1, 1]) lamps.push({at: new Vector3(s * 1.95, 4.35, -3.3 + i * 1.36), slope: .082});
     this.beams = new Beams(lamps); scene.add(this.beams, this.truss(), this.crowd);
 
     this.key.castShadow = true; this.key.shadow.mapSize.set(2048, 2048); this.key.shadow.bias = -.0004; this.key.shadow.normalBias = .014; this.key.shadow.radius = 4; this.key.shadow.camera.near = 2; this.key.shadow.camera.far = 9;
     this.rims = [new DirectionalLight(0xe3ecff, 1.9), new DirectionalLight(0xffe2c6, 1.5)];
-    scene.add(this.key, this.key.target, this.sky); for (const l of [...this.rims, this.side]) scene.add(l, l.target);
+    scene.add(this.key, this.key.target, this.top, this.top.target, this.sky); for (const l of [...this.rims, this.side]) scene.add(l, l.target);
 
     const flash = shine('varying float vPop; varying vec2 vAcross; void main() { float r = dot(vAcross, vAcross); gl_FragColor = vec4(vec3(.9, .95, 1.) * (exp(-40. * r) * 16. + exp(-5. * r) * (1. - smoothstep(.5, 1., r)) + exp(-300. * vAcross.y * vAcross.y - 5. * vAcross.x * vAcross.x) * .8) * vPop, 1.); }', {transparent: true, depthWrite: false, blending: AdditiveBlending});
     flash.vertexShader = `uniform float t, last, veil; attribute float phase; varying float vPop; varying vec2 vAcross;
@@ -168,23 +173,24 @@ export class Stage {
   light(walk: Walk, t: number, study: boolean): void {
     const {landings, plants, stretches, turn} = walk.plan, x = readExtra(walk, 'followX', t), z = readExtra(walk, 'followZ', t), stop = stretches[0]!.last;
     // In the gate she is a shape against the light. The runway wakes as she steps out, and the cameras flash while she stands at its end.
-    const open = ramp(z, BEGIN - 1.2, BEGIN + 1.9), last = ramp(t, stop + .1, stop + 1.1) * (turn ? 1 - ramp(t, turn.step, turn.to) : 1), walked = landings.filter(step => t >= step.t);
+    const open = ramp(z, BEGIN - 1.2, BEGIN + 1.9), last = ramp(t, stop + .1, stop + 1.1) * (turn ? 1 - ramp(t, turn.step, turn.to) : 1), walked = landings.filter(step => t >= step.t), behind = ramp(z, BEGIN - 1, BEGIN - 2.4);
     this.her.set(x, 1, z);
     light.t.value = t; light.her.value.set(x, z); light.open.value = open; light.last.value = last; light.study.value = study ? 1 : 0;
     light.steps.value.forEach((v, i) => {
       const step = walked.at(-1 - i); if (!step) { v.set(0, 0, 99, 0); return; }
       const plant = plants[step.side].find(p => p.from === step.t)!; v.set(plant.x, plant.z, t - step.t, 1);
     });
-    this.key.position.set(x - 1.5, 4.5, z + 3.5); this.key.target.position.set(x, .85, z); this.key.intensity = mix(1.5, 3.7, open) + (study ? .6 : 0);
+    this.key.position.set(x - 1.5, 4.5, z + 3.5); this.key.target.position.set(x, .85, z); this.key.intensity = mix(1.5, 3.4, open) + 1.2 * behind + (study ? .6 : 0);
+    this.top.position.set(x, 5.2, z + .25); this.top.target.position.set(x, 0, z); this.top.intensity = 2.6 * open * (study ? .4 : 1);
     ([[-2.5, 3.1, -3.8], [2.3, 2.7, -3.6]] as const).forEach((p, i) => { this.rims[i]!.position.set(x + p[0], p[1], z + p[2]); this.rims[i]!.target.position.set(x, 1, z); });
-    this.side.position.set(x + 4, 1.9, z + .7); this.side.target.position.set(x, 1, z); this.side.intensity = mix(.45, .95, open); this.sky.intensity = study ? 1.1 : mix(.22, .34, open);
+    this.side.position.set(x + 4, 1.9, z + .7); this.side.target.position.set(x, 1, z); this.side.intensity = mix(.45, .95, open); this.sky.intensity = study ? 1.1 : mix(.22, .34, open) + .5 * behind;
 
     const {beams, warm, cool} = this;
     beams.lamps.forEach(({at}, i) => {
-      if (i < 9) { // From behind her: a fan that slowly closes on the place where she will stop.
-        const s = i - 4, sweep = Math.sin(t * .55 + i * .9) * .35; beams.turn(i, s * mix(.62, .36, last) + sweep * (1 - last), 0, z - mix(1.1, .8, last) - Math.abs(s) * .12, cool, (.035 + .05 * open) * (i % 2 ? .7 : 1));
-      } else { // From above: each pair wakes when she comes and rests when she has gone.
-        const ahead = at.z - z, near = Math.exp(-(((ahead - .5) / 1.5) ** 2)), s = Math.sign(at.x); beams.turn(i, s * mix(1.15, .82, near), 0, at.z - ahead * .22, warm, (.022 + .1 * near + .035 * last) * open);
+      if (i < 9) { // From behind her: a fan that closes on her back wherever she goes. While she is inside it waits at the gate.
+        const s = i - 4; beams.turn(i, x * open + s * .1 + Math.sin(t * .55 + i * .9) * .07, 0, Math.max(z, BEGIN + 1.3) - .45, cool, (.02 + .06 * open) * (i % 2 ? .7 : 1));
+      } else { // From above: the lamps on both sides of her look down on her and hand her on to the next ones.
+        const near = Math.exp(-(((at.z - z) / 1.75) ** 2)); beams.turn(i, x, 0, z, warm, near < .02 ? 0 : (.17 + .03 * last) * near * open);
       }
     });
     beams.written(); this.crowd.watch(x, z);
@@ -195,6 +201,7 @@ export class Stage {
     // While she is inside, the front of the gate must not stand between her and a camera that looks from the side.
     const {position: eye} = camera, {her} = this, k = (BEGIN - her.z) / (eye.z - her.z), between = her.z < BEGIN && eye.z > BEGIN && Math.abs(mix(her.x, eye.x, k)) > .5;
     for (const wall of this.front) wall.visible = !between;
+    this.backstage.seen(eye.z);
     this.mirror.draw(renderer, this.scene, camera);
   }
   see(camera: Camera): void { camera.layers.enable(UNSEEN); }

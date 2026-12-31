@@ -94,10 +94,10 @@ export function measure(walk) {
   m.rest = speed(['pelvis', 'thighL', 'footL', 'footR']); m.restAbove = speed(['handL', 'handR', 'head']);
   return m;
 }
-/** How much the upper body gives way between the second landing and the last but one, and how smoothly. Degrees, mm, m/s². */
+/** How much the upper body gives way on the runway, between the second landing and the last but one, and how smoothly. Degrees, mm, m/s². */
 export function measureAbove(walk, back = false) {
   // Out and back are the same walk: seen from herself they have to measure the same.
-  const {first, last} = walk.plan.stretches[back ? 1 : 0], steps = walk.plan.landings.filter(({t}) => t >= first && t <= last), from = steps[1].t, to = steps.at(-2).t, dt = 1 / 120, times = Array.from({length: Math.round((to - from) / dt)}, (_, i) => from + i * dt);
+  const {first, last} = walk.plan.stretches[back ? 1 : 0], {bend: corner, flat} = walk.plan, steps = walk.plan.landings.filter(({t, side}) => t >= first && t <= last && (!corner || flat[side].find(p => p.from === t).z > -4)), from = steps[1].t, to = steps.at(-2).t, dt = 1 / 120, times = Array.from({length: Math.round((to - from) / dt)}, (_, i) => from + i * dt);
   const here = (name, t) => { const {p, q} = joint(walk, name, t), a = -(back ? walk.plan.turn.by : 0); return {p: p.applyAxisAngle(up, a), q: q.premultiply(new Quaternion().setFromAxisAngle(up, a))}; };
   const range = f => { const all = times.map(f); return Math.max(...all) - Math.min(...all); };
   const against = (name, parent, t) => new Euler().setFromQuaternion(here(parent, t).q.invert().multiply(here(name, t).q), 'YXZ');
@@ -122,6 +122,8 @@ export function measureAbove(walk, back = false) {
   // The leg in front: how far its knee is bent as the heel comes down, and the most it gives while it takes the weight.
   m.landBend = Math.max(...landings.map(({t, side}) => bend(tag(side), t)));
   m.loadBend = Math.max(...landings.map(({t, side}, i) => { const long = (steps[i + 3].t - t) / 2; return Math.max(...Array.from({length: 21}, (_, k) => bend(tag(side), t + long * k / 20))); }));
+  // The leg that swings to the front is straight well before its heel comes down: how far its knee is bent 0.05 seconds earlier.
+  m.reachBend = Math.max(...landings.map(({t, side}) => bend(tag(side), t - .05)));
   m.stride = Math.min(...landings.map(({t, side}) => place('foot' + tag(side), t + .1).z - place('foot' + tag(1 - side), t - .06).z));
   // As the toe leaves, the shoe must go on forwards. Metres a second lost before it speeds up again.
   m.halt = Math.max(...landings.map(({t, side}) => {
@@ -149,8 +151,8 @@ export function measureAbove(walk, back = false) {
   return m;
 }
 if (process.argv[1] === import.meta.filename) {
-  const {early, solve, tuned} = await import('../src/gait.ts');
+  const {solve, tuned} = await import('../src/gait.ts');
   const show = m => Object.fromEntries(Object.entries(m).map(([k, v]) => [k, +v.toFixed(3)]));
-  const full = solve(tuned('full')); console.table({out: show(measureAbove(full)), back: show(measureAbove(full, true)), early: show(measureAbove(solve(early('full'))))});
-  console.table({two: show(measure(solve(tuned('two')))), full: show(measure(full)), early: show(measure(solve(early('full'))))});
+  const full = solve(tuned('full')); console.table({out: show(measureAbove(full)), back: show(measureAbove(full, true))});
+  console.table({two: show(measure(solve(tuned('two')))), full: show(measure(full))});
 }

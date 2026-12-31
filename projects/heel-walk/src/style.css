@@ -10,9 +10,6 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--paper);color:var
 #scene.recording{display:grid;place-content:center;justify-items:center;gap:12px;padding:72px 12px 12px;background:#0b0c0e;color:#eef1f3}
 .recording video{max-width:100%;max-height:calc(100vh - 150px)}
 .recording p{margin:0;text-align:center}
-.tags{position:absolute;inset:max(76px,calc(env(safe-area-inset-top) + 64px)) 0 auto;display:grid;grid-template-columns:1fr 1fr;text-align:center;font-size:15px;pointer-events:none}
-.tags span{justify-self:center;padding:5px 12px;border-radius:9px;background:#141416cc}
-.tags span:first-child{color:var(--soft)}
 .desk{position:absolute;left:50%;transform:translateX(-50%);bottom:max(16px,env(safe-area-inset-bottom));width:min(1040px,calc(100vw - 24px));padding:12px 14px;background:#141416e6;border-radius:14px}
 .chart{display:grid;grid-template:1fr 1fr/16px 1fr 58px;column-gap:8px;height:44px;align-items:center}
 .foot{grid-column:1;font-size:11px;color:var(--soft)}
@@ -29,15 +26,22 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--paper);color:var
 #settings label{display:flex;align-items:center;justify-content:space-between;gap:18px;min-height:44px;cursor:pointer}
 #settings input{width:20px;height:20px;margin:0;accent-color:var(--red);color-scheme:dark}
 .row{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-top:10px}
+/* With the timeline the buttons fill the whole width. Each choice takes the same share of what is left over. */
+.row>*{flex:1 1 auto}.row>#angle{flex-grow:5}.row>#speed{flex-grow:3}.row>#walk{flex-grow:2}
 fieldset{display:flex;border:0;margin:0;padding:0;min-width:0;border-radius:9px;background:#ffffff12}
 legend{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-button,fieldset label span{font:inherit;color:inherit;min-height:40px;padding:0 13px;border:0;border-radius:9px;background:#ffffff12;cursor:pointer;display:flex;align-items:center;white-space:nowrap}
-fieldset label{position:relative;display:flex}
-fieldset label span{background:none}
+button,fieldset label span{font:inherit;color:inherit;min-height:40px;padding:0 13px;border:0;border-radius:9px;background:#ffffff12;cursor:pointer;display:flex;align-items:center;justify-content:center;white-space:nowrap}
+fieldset label{position:relative;display:flex;flex:1 1 auto}
+fieldset label span{flex:1;background:none}
 fieldset input{position:absolute;inset:0;opacity:0;margin:0;width:100%;height:100%;cursor:pointer}
 fieldset input:checked+span,button[aria-pressed=true]{background:var(--ink);color:#141416}
-button.main{min-width:72px;justify-content:center;background:var(--red);color:#fff}
+button.main{min-width:72px;background:var(--red);color:#fff}
 @media(hover:hover){button:not([aria-pressed=true]):not(.main):hover,fieldset input:not(:checked)+span:hover,fieldset label:hover input:not(:checked)+span{background:#ffffff24}button.main:hover{background:#ad1917}}
 :focus-visible,fieldset input:focus-visible+span{outline:2px solid var(--ink);outline-offset:2px}
+@media(min-width:561px){.desk.plain .row>*{flex:0 1 auto}}
 @media(max-width:1000px){button,fieldset label span{padding:0 10px}.row{gap:8px}}
+@media(min-width:801px) and (max-width:1000px){.desk:not(.plain) :is(button,fieldset label span){padding:0 6px}.desk:not(.plain) .row{gap:6px}}
+/* Where they need more than one line, the last two share one instead of leaving a button alone. */
+@media(max-width:800px){.desk:not(.plain) .row>:is(#lines,#more){flex-basis:40%}}
 @media(max-width:700px){.desk{padding:10px}.row{gap:6px}}
+@media(min-width:440px) and (max-width:767px){.desk:not(.plain) #speed{flex-basis:42%}.desk:not(.plain) #walk{flex-basis:50%}}

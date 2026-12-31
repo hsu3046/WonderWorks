@@ -12,10 +12,10 @@ export const names = ['thumb', 'index', 'middle', 'ring', 'little'] as const;
 /** Where each digit starts, the way it points, the lengths of its three bones, and its thickness at the start, at both joints and at the tip. */
 const plan: Record<(typeof names)[number], {from: P; way: P; long: P; thick: readonly [number, number, number, number]}> = {
   thumb: {from: [15, 15, 9], way: [.74, .58, .34], long: [44, 33, 27], thick: [12.5, 9.1, 8.1, 5.7]},
-  index: {from: [87, 23, 0], way: [1, .06, 0], long: [41.5, 24.5, 21.5], thick: [8.3, 7, 6, 4.3]},
-  middle: {from: [90, 4, -2], way: [1, .008, 0], long: [45.5, 28, 22.5], thick: [8.4, 7.1, 6.1, 4.4]},
-  ring: {from: [85, -14, -1], way: [1, -.055, 0], long: [42.5, 26.5, 22], thick: [7.9, 6.7, 5.8, 4.2]},
-  little: {from: [76, -30.5, 2], way: [1, -.15, .01], long: [34, 20.5, 19.5], thick: [6.9, 5.8, 5, 3.6]},
+  index: {from: [87, 23, 0], way: [1, .06, 0], long: [41.5, 24.5, 21.5], thick: [8, 6.5, 5.6, 4.6]},
+  middle: {from: [90, 4, -2], way: [1, .008, 0], long: [45.5, 28, 22.5], thick: [8.1, 6.6, 5.7, 4.7]},
+  ring: {from: [85, -14, -1], way: [1, -.055, 0], long: [42.5, 26.5, 22], thick: [7.6, 6.2, 5.4, 4.5]},
+  little: {from: [76, -30.5, 2], way: [1, -.15, .01], long: [34, 20.5, 19.5], thick: [6.6, 5.4, 4.7, 3.9]},
 };
 const at = (p: P, q: Vector3, k: number): Vector3 => new Vector3(...p).addScaledVector(q, k);
 /** The joints of a digit and its tip. The thumb turns a little towards the others at each joint. */
@@ -40,20 +40,24 @@ const lump = ([a, b, c]: P, [rx, ry, rz]: P): Shape => (x, y, z) => {
 };
 
 const digits = chains.map(({points: [a, b, c, d], thick: [ra, rb, rc, rd]}, i): Shape => {
+  // Bones of the same thickness at a joint meet without a seam. Anything added there would show as a ring around the finger. Only the thumb has a bend to round off.
   // The bulge of a fingertip lies on the side of the palm; the side of the nail is flat.
-  const parts: [Shape, number][] = [[bone(b!, c!, rb, rc), 1.2], [bone(c!, d!, rc, rd), 1.2], [ball(c!.clone().lerp(d!, .62).add(i ? V(0, 0, 1.1) : V(-.3, -.5, 1)), rd * 1.13), 4]], first = bone(a!, b!, ra, rb);
+  const first = bone(a!, b!, ra, rb), second = bone(b!, c!, rb, rc), third = bone(c!, d!, rc, rd), pad = ball(c!.clone().lerp(d!, .66).add(i ? V(0, 0, 1.2) : V(-.3, -.5, 1)), rd * 1.02);
   // Far away one look at a ball around the whole digit is enough.
   const middle = a!.clone().add(d!).multiplyScalar(.5), reach = a!.distanceTo(d!) / 2 + ra + 4, round = ball(middle, reach);
-  return (x, y, z) => { const far = round(x, y, z); if (far > 16) return far; let s = first(x, y, z); for (const [part, k] of parts) s = melt(s, part(x, y, z), k); return s; };
+  return (x, y, z) => { const far = round(x, y, z); if (far > 16) return far; return melt(i ? Math.min(first(x, y, z), second(x, y, z), third(x, y, z)) : melt(melt(first(x, y, z), second(x, y, z), 1.5), third(x, y, z), 1.5), pad(x, y, z), 2); };
 });
 const knuckles = chains.slice(1).map(({points: [p]}) => p!);
 const inPalm: [Shape, number][] = [
   // Bones from the wrist to each knuckle, and the outer edge of the hand.
   ...knuckles.map((p, i): [Shape, number] => [bone(V(6, [9, 3, -4, -9][i]!, 0), V(p.x - 3, p.y, p.z + 1.6), [11.5, 12.5, 12.5, 11][i]!, [9.9, 10.1, 9.7, 8.9][i]!), 14]),
   [lump([40, -21, 6], [36, 12, 11]), 14],
+  // Flesh from knuckle to knuckle. Without it every one of them would stand alone.
+  ...knuckles.slice(1).map((p, i): [Shape, number] => { const q = knuckles[i]!; return [bone(V(q.x - 7, q.y, q.z + 1.9), V(p.x - 7, p.y, p.z + 1.9), 9.6 - i * .4, 9.2 - i * .4), 9]; }),
 ];
+/** The skin between the fingers, which part a good way in front of the knuckles. */
+const webs = knuckles.slice(1).map((p, i) => { const q = knuckles[i]!; return bone(V(q.x + 9, q.y, q.z + .8), V(p.x + 9, p.y, p.z + .8), 6, 5.6); });
 const hollow = lump([60, 3, 27], [34, 19, 15]), thenar = lump([33, 21, 12], [29, 14, 11.5]);
-const humps = knuckles.map(p => ball(V(p.x - 2, p.y, p.z - 2.6), 5));
 /** Distance to the skin. Negative inside. */
 export function skin(x: number, y: number, z: number): number {
   // The wrist is wider than it is thick, and slimmer than the arm behind it.
@@ -61,10 +65,10 @@ export function skin(x: number, y: number, z: number): number {
   for (const [part, k] of inPalm) s = melt(s, part(x, y, z), k);
   s = -melt(-s, hollow(x, y, z), 12);
   let fingers = digits[1]!(x, y, z); for (let i = 2; i < 5; i++) fingers = melt(fingers, digits[i]!(x, y, z), 1.6);
+  for (const web of webs) fingers = melt(fingers, web(x, y, z), 5);
   s = melt(s, fingers, 9);
   // The ball of the thumb, and the skin that spans from the thumb to the first finger.
   s = melt(s, melt(digits[0]!(x, y, z), thenar(x, y, z), 12), 17);
-  for (const hump of humps) s = melt(s, hump(x, y, z), 9);
   return s;
 }
 
@@ -113,7 +117,7 @@ function hold(p: Vector3): Float64Array {
   chains.forEach(({points}, i) => {
     const along = (k: number): number => { const a = points[k]!, b = points[k + 1]!, d = b.clone().sub(a); return p.clone().sub(a).dot(d) / d.length(); };
     // Neighbours share the skin between them. The ball of the thumb gives way slowly.
-    const own = i ? smooth((along(0) + 11) / 24) * smooth(1 - (near[i]! - least) / 5) * smooth(1 - (near[i]! - 5) / 7) : smooth((along(0) - 4) / 30) * smooth(1 - near[0]! / 11), second = smooth((along(1) + 8) / 16), third = smooth((along(2) + 6) / 12);
+    const own = i ? smooth((along(0) + 21) / 42) * smooth(1 - (near[i]! - least) / 5) * smooth(1 - (near[i]! - 5) / 7) : smooth((along(0) - 4) / 30) * smooth(1 - near[0]! / 11), second = smooth((along(1) + 12) / 24), third = smooth((along(2) + 9) / 18);
     w[2 + i * 3] = own * (1 - second); w[3 + i * 3] = own * second * (1 - third); w[4 + i * 3] = own * second * third; left -= own;
   });
   const sum = w.reduce((a, b) => a + b); if (left < 0) { for (let k = 0; k < BONES; k++) w[k] = w[k]! / sum; left = 0; }
@@ -135,24 +139,24 @@ export function makeSkin(): Drawn {
   points.forEach((p, i) => { p.addScaledVector(slope(p, normals[i]!), -skin(p.x, p.y, p.z)); slope(p, normals[i]!); });
   const tone = new Color(0xa8705a), pale = new Color(0xb98570), warm = new Color(0xa85f4c), colours = points.map((p, i) => {
     const c = tone.clone().lerp(pale, .7 * smooth((normals[i]!.z - .1) / .7));
-    // Blood shows at the joints and in the tips.
-    let red = 0; chains.forEach(({points: q}, k) => { red = Math.max(red, .55 * smooth(1 - p.distanceTo(q[1]!) / 11), .4 * smooth(1 - p.distanceTo(q[2]!) / 9), .75 * smooth(1 - p.distanceTo(q[3]!) / 13), k ? .4 * smooth(1 - p.distanceTo(q[0]!) / 14) : 0); });
+    // Blood shows a little at the joints and more in the tips.
+    let red = 0; chains.forEach(({points: q}, k) => { red = Math.max(red, .2 * smooth(1 - p.distanceTo(q[1]!) / 14), .16 * smooth(1 - p.distanceTo(q[2]!) / 12), .75 * smooth(1 - p.distanceTo(q[3]!) / 13), k ? .14 * smooth(1 - p.distanceTo(q[0]!) / 18) : 0); });
     return c.lerp(warm, red);
   });
   return pack(points, normals, colours, index, points.map(hold));
 }
-/** Five nails, cut long and round and varnished in the colour of the shoes. */
+/** Five nails, round and varnished in the colour of the shoes. Those of the fingers are cut long, that of the thumb is short. */
 export function makeNails(): Drawn {
   const ACROSS = 10, ALONG = 14, points: Vector3[] = [], normals: Vector3[] = [], index: number[] = [], holds: Float64Array[] = [];
   chains.forEach(({points: q, thick}, i) => {
     const from = q[2]!, tip = q[3]!, way = tip.clone().sub(from), long = way.length(); way.normalize();
     // The nail looks away from the palm. That of the thumb is turned towards the side.
-    const back = (i ? V(0, 0, -1) : V(-.35, .52, -.78)); back.addScaledVector(way, -back.dot(way)).normalize(); const side = way.clone().cross(back), r = mix(thick[2], thick[3], .7), free = i ? 5 : 4.5, start = points.length;
+    const back = (i ? V(0, 0, -1) : V(-.35, .52, -.78)); back.addScaledVector(way, -back.dot(way)).normalize(); const side = way.clone().cross(back), r = mix(thick[2], thick[3], .7), free = i ? 4.6 : .2, start = points.length;
     // The nail lies on the skin of the last joint and goes straight on from there.
     const height = (x: number, y: number): number => { let low = 0, high = 14; for (let k = 0; k < 14; k++) { const h = (low + high) / 2, p = from.clone().addScaledVector(way, x).addScaledVector(side, y).addScaledVector(back, h); if (skin(p.x, p.y, p.z) < 0) low = h; else high = h; } return low; };
     const grid: Vector3[] = [], last = long * .86;
     for (let a = 0; a <= ALONG; a++) for (let c = 0; c <= ACROSS; c++) {
-      const u = c / ACROSS * 2 - 1, end = long + thick[3] * .72 + free, first = long * .44 + 2.2 * u * u, k = a / ALONG, x = mix(first, end - 5.2 * u * u * (i ? 1 : .8), k), beyond = clamp((x - long) / (end - long), 0, 1);
+      const u = c / ACROSS * 2 - 1, end = long + thick[3] * .72 + free, first = long * (i ? .46 : .58) + 2.2 * u * u, k = a / ALONG, x = mix(first, end - 5.2 * u * u * (i ? 1 : .8), k), beyond = clamp((x - long) / (end - long), 0, 1);
       const y = u * r * .84 * mix(1, .84, beyond * beyond), on = Math.min(x, last), fall = height(last, y) - height(last - 3, y);
       grid.push(new Vector3(x, y, height(on, y) + .42 * smooth(k * 6 + .25) + (x - on) * clamp(fall / 3, -.16, 0)));
     }

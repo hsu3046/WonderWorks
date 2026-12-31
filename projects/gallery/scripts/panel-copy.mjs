@@ -18,8 +18,6 @@ export const panelCopy = {
     ["Bones", "뼈대", "骨格"],
     ["L", "왼", "左"],
     ["R", "오", "右"],
-    ["Early version", "다듬기 전", "手直し前"],
-    ["Tuned", "다듬은 뒤", "手直し後"],
     ["The music could not be loaded. The walk goes on without it.", "음악을 불러올 수 없어 소리 없이 이어집니다.", "音楽を読み込めないため、音なしで続けます。"],
     ["Working out the walk…", "걸음을 계산하는 중…", "歩きを計算しています…"],
     ["Working out the cloth and hair…", "옷자락과 머리카락을 계산하는 중…", "服と髪の動きを計算しています…"],

@@ -12,8 +12,8 @@ const sides = ['L', 'R'] as const;
  * neighbours. The little finger bends most, the first finger stays the longest. `late` is by how many seconds it trails the hand.
  */
 const digits = [
-  {name: 'thumb', bend: [9, 10, 16], side: 13, late: 0}, {name: 'index', bend: [15, 20, 9], side: 2.6, late: .012}, {name: 'middle', bend: [20, 26, 13], side: .3, late: .03},
-  {name: 'ring', bend: [24, 30, 15], side: -2.2, late: .046}, {name: 'little', bend: [26, 29, 14], side: -6, late: .062},
+  {name: 'thumb', bend: [9, 10, 16], side: 13, late: 0}, {name: 'index', bend: [11, 16, 9], side: 2.6, late: .012}, {name: 'middle', bend: [14, 21, 13], side: .3, late: .03},
+  {name: 'ring', bend: [17, 25, 15], side: -2.2, late: .046}, {name: 'little', bend: [19, 25, 14], side: -6, late: .062},
 ] as const;
 /** How far the thumb opens away from the palm, in degrees, when the hand lies flat. */
 const FLAT = 24;

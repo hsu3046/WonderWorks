@@ -49,11 +49,11 @@ export async function direct(id,page,wait,now){
  }
  switch(id){
  case 'heel-walk': {
-   // One round lasts 30.5 seconds, a little longer than the film. It begins once she is lit in the gate and ends as the lights go down.
+   // One round lasts 34.3 seconds, a little longer than the film. It begins once she is lit backstage and ends as the lights go down.
    await page.waitForFunction(()=>document.querySelector('#note').hidden,{timeout:90000});
    // The camera makes room for the desk, so take the desk out of the page as well.
    await page.addStyleTag({content:'.desk{display:none!important}'});
-   select(0,'#angle input[value=show]');at(.02,async()=>{await input('#time',.5);await press('Space')});
+   select(0,'#angle input[value=show]');at(.02,async()=>{await input('#time',.9);await press('Space')});
    break;
  }
  case 'kuroshio': {

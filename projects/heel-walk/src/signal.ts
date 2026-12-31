@@ -42,15 +42,6 @@ export function follow(goal: Curve, step: number, hz: number, damping: number): 
   return goal.map(to => { v += (w * w * (to - x) - 2 * damping * w * v) * step; x += v * step; return x; });
 }
 
-/** The lowest value within `reach` samples on either side. */
-export function lowest(curve: Curve, reach: number): Curve {
-  return curve.map((_, i) => {
-    let low = Infinity;
-    for (let k = Math.max(0, i - reach); k <= Math.min(curve.length - 1, i + reach); k++) low = Math.min(low, curve[k]!);
-    return low;
-  });
-}
-
 /**
  * The highest curve below another one that never turns upwards harder than `pull` (per sample, twice). Where the limit
  * dips it is touched, and on both sides the curve leaves the dip along a parabola, like a body that is caught and pushed up again.

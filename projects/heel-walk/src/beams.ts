@@ -70,13 +70,13 @@ export class Beams extends Group {
       void main() {
         float down = max(-lampWay.y, .05), far = lampAt.y / down, r = (far * lampCone.x + ${LENS}) * 1.15;
         vec3 p = vec3(lampAt.x + lampWay.x * far, .0008, lampAt.z + lampWay.z * far); vec2 along = normalize(lampWay.xz + vec2(1e-4, 0.));
-        p.xz += along * position.z * r / down * 1.15 + vec2(-along.y, along.x) * position.x * r;
+        p.xz += along * position.z * r / down * 1.15 + vec2(along.y, -along.x) * position.x * r;
         tell(p); gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.);
       }`, `
       void main() {
         if (abs(vPoint.x) > 1.5) discard;
         vec3 w = vPoint - vAt; float s = dot(w, vWay), r = s * vCone.x + ${LENS}, f = 1. - (dot(w, w) - s * s) / (r * r); if (s < 0. || f < 0.) discard;
-        gl_FragColor = vec4(vColour * f * f * (2. - f) * 3.4 / s, 1.);
+        gl_FragColor = vec4(vColour * f * f * (2. - f) * 1.5 / s, 1.);
       }`), 2);
 
     const can = new CylinderGeometry(.085, .11, .3, 14); can.translate(0, .13, 0);

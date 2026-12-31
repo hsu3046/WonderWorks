@@ -17,13 +17,13 @@ function write(text: string): CanvasTexture {
   const texture = new CanvasTexture(canvas); texture.colorSpace = SRGBColorSpace; texture.anisotropy = 8; return texture;
 }
 
-/** A rule beside the walk, from where she sets out: every 10 cm, longer at half metres, numbered at whole ones. Shown with the bones. */
+/** A rule beside the runway, from the gate on: every 10 cm, longer at half metres, numbered at whole ones. Shown with the bones. */
 export function makeRule(): Group {
   const rule = new Group(), lines: number[] = [], x = .42;
-  for (let i = 0; i <= 200; i++) lines.push(x, .002, i / 10, x + (i % 10 === 0 ? .16 : i % 5 === 0 ? .1 : .05), .002, i / 10);
+  for (let i = 0; i <= 160; i++) lines.push(x, .002, i / 10, x + (i % 10 === 0 ? .16 : i % 5 === 0 ? .1 : .05), .002, i / 10);
   const ticks = new BufferGeometry(); ticks.setAttribute('position', new BufferAttribute(new Float32Array(lines), 3));
   rule.add(new LineSegments(ticks, new LineBasicMaterial({color: ink, transparent: true, opacity: .7})));
-  for (let m = 0; m <= 19; m++) {
+  for (let m = 0; m <= 15; m++) {
     const label = new Mesh(new PlaneGeometry(.24, .09), new MeshBasicMaterial({map: write(`${m} m`), transparent: true, opacity: .85, depthWrite: false}));
     label.rotation.set(-Math.PI / 2, 0, -Math.PI / 2); label.position.set(x + .22, .003, m + .11); rule.add(label);
   }

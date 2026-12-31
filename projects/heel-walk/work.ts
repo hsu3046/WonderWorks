@@ -4,7 +4,7 @@ export default {
   "title": "Heel to Toe",
   "state": "published",
   "subtitle": "A walk in heels, worked out from the floor up",
-  "description": "A woman in a long coat steps out of a bright gate and walks down a runway in high heels. Every step falls on the beat of the music, and her coat, ponytail and earrings follow a moment late. At the end she stops with a hand on her hip, turns round and walks back in. Pause or slow the walk, look at it from every side and compare it with the version before it was tuned.",
+  "description": "A woman in a long coat walks past the clothes rails backstage, turns the corner and steps through a bright gate onto the runway. Every step of her high heels falls on the beat of the music, and her coat, ponytail and earrings follow a moment late. At the end she stops with a hand on her hip, turns round, walks back in and leaves on the other side. Pause or slow the walk and look at it from every side.",
   "aliases": [
     "하이힐 걸음",
     "ハイヒールの歩き",
@@ -44,19 +44,15 @@ export default {
     ],
     [
       "Time",
-      "Space to pause · Comma and period to step one frame · T or the settings bring up the chart of her steps, slow motion and more"
-    ],
-    [
-      "Compare",
-      "C places the early version beside the tuned one · B shows the bones and where each shoe lands"
+      "Space to pause · Comma and period to step one frame · T or the settings bring up the chart of her steps, slow motion and more · B shows the bones and where each shoe lands"
     ],
     [
       "Stage",
-      "Out of the gate, to the end and back in, over and over · Light runs from every step over the wall and the floor · Lamps wake as she comes and guests turn their heads"
+      "From backstage round the corner, to the end of the runway and off on the other side, over and over · The lamps follow her · Light runs from every step over the wall and the floor · Guests turn their heads"
     ],
     [
       "Walk",
-      "Steps of 78 cm on a leg that is all but straight · Solved 240 times a second · No motion capture"
+      "Steps of 79 cm on a leg that is all but straight · Solved 240 times a second · No motion capture"
     ],
     [
       "Music",
