@@ -21,12 +21,14 @@
 | 가속, 양손 제동 | ↑ ↓ 또는 W S |
 | 시간 배율 전환 (1×, 2×, 4×) | X |
 | 1인칭과 3인칭 | 1 또는 3으로 지정, C로 전환 |
-| 둘러보기, 확대와 축소, 정면 복귀 | 드래그, 휠, 더블 클릭 또는 Esc |
+| 둘러보기, 확대와 축소, 정면 복귀 | 드래그, 휠, 더블 클릭 (독립 실행판은 Esc도 지원) |
 | 비행 지도와 출발 지점 | G |
 | 한낮, 이른 아침, 해 질 녘 | L |
 | 바람, 물소리, 여객선과 상승 계기음 | M |
 | 사진 저장, 계기 감추기 | P, H |
 | 처음부터, 전체 화면(소리 버튼 오른쪽), 조작법과 설정 | R, F, ? |
+
+갤러리에서 Esc 또는 ?를 누르면 비행이 잠시 멈추고 갤러리 설정이 열립니다. 비행 조작법은 화면의 물음표 버튼으로 열 수 있습니다.
 
 터치 화면에서는 왼쪽 스틱을 밀어 조종합니다. 다른 손으로 풍경을 밀거나 두 손가락 간격을 바꿔 시선과 확대 비율을 조절할 수 있습니다. 두 번 탭하면 정면으로 돌아옵니다. 숨긴 계기는 화면을 한 번 누르면 돌아옵니다. 사진은 계기가 없는 PNG로 저장됩니다.
 
@@ -46,22 +48,21 @@ npm run check
 npm run dev
 ```
 
-**WonderWorks 작업 폴더**　Node.js 24에서 저장소를 처음 받은 경우 루트에서 아래 두 명령으로 준비합니다. 초안은 갤러리 설치 대상에서 빠지므로 공용 의존성을 한 번 연결합니다. 이미 연결된 작업 폴더에서는 이 단계를 건너뜁니다.
+**WonderWorks 작업 폴더**　Node.js 24에서 저장소를 처음 받은 경우 루트에서 공용 의존성을 설치합니다.
 
 ```sh
 npm run setup
-ln -s ../../projects/fish/node_modules drafts/paragliding/node_modules
 ```
 
 저장소 루트에서 검사와 빌드를 마친 뒤 개발 서버를 시작합니다.
 
 ```sh
-npm run check --prefix drafts/paragliding
-npm run build --prefix drafts/paragliding
-npm run dev --prefix drafts/paragliding
+npm run check --prefix projects/paragliding
+npm run build --prefix projects/paragliding
+npm run dev --prefix projects/paragliding
 ```
 
-개발 서버가 알려 준 로컬 주소를 엽니다. 배포용 정적 파일은 초안의 dist에 생성됩니다. 단일 파일은 프로젝트 폴더에서 `npm run standalone -- /원하는/경로/Highline.html`로 만들 수 있습니다. `npm run build`는 dist의 기존 산출물을 교체하므로 보관할 파일은 그 밖에 두세요.
+개발 서버가 알려 준 로컬 주소를 엽니다. 배포용 정적 파일은 projects/paragliding/dist에 생성됩니다. 단일 파일은 프로젝트 폴더에서 `npm run standalone -- /원하는/경로/Highline.html`로 만들 수 있습니다. `npm run build`는 dist의 기존 산출물을 교체하므로 보관할 파일은 그 밖에 두세요.
 
 ## 공간과 렌더링
 

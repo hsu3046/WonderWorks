@@ -18,12 +18,13 @@ tools.lang = lang;
 tools.setAttribute('role','group');
 tools.ariaLabel = label('Controls','작품 조작','作品の操作');
 const originals = {
-  chameleon:'#photo',kuroshio:'#photo','small-hours':'#photo',
+  chameleon:'#photo',kuroshio:'#photo','small-hours':'#photo',paragliding:'#photo',
   'plush-parlor':'#photo', pisa:'#photo',
   chroma:'#snapshot', foliage:'#save', prism:'#save', foil:'#save', cassette:'#save',
   origami:'#capture', skyglider:'#capture', skyline:'#shot', chromatography:'#save',
 };
 const players = {
+  paragliding:'#hold',
   'gacha-yokocho':'#pause','plush-parlor':'#pause',parallax:'#pause',handcraft:'#play','good-dog':'#pause',
   skyline:'#orbit', 'marble-post':'#play', 'world-tree':'#pause', 'bukchon-alley':'#play',
   'quarks-to-cosmos':'#tour', origami:'#play', cassette:'#play',

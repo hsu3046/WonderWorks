@@ -48,6 +48,18 @@ export async function direct(id,page,wait,now){
    await wait(420);
  }
  switch(id){
+ case 'paragliding': {
+   await ready();
+   await click('#go');
+   await press('h');
+   at(6,press,'1');
+   hold(8,'ArrowRight',1.1);
+   at(13,press,'3');
+   hold(15,'ArrowLeft',1.5);
+   at(20,press,'l');
+   at(22,press,'l');
+   break;
+ }
  case 'small-hours': {
    await ready();
    await hide('#loading,#title,#stars,#tools,#message,#end');

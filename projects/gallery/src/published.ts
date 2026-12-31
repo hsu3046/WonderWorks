@@ -20,6 +20,7 @@ import parallax from '../../parallax/work.ts';
 import chameleon from '../../chameleon/work.ts';
 import handcraft from '../../handcraft/work.ts';
 import reefbreak from '../../reefbreak/work.ts';
+import paragliding from '../../paragliding/work.ts';
 import smallHours from '../../small-hours/work.ts';
 import type {Work} from './catalog.ts';
 import type {Group} from './tags.ts';
@@ -34,7 +35,7 @@ type Entry = Pick<Work,'id'|'title'|'description'|'subtitle'|'color'|'year'|'lic
 
 // Import a reviewed project's work.ts here and append it to this ordered list.
 // Draft folders are never globbed by the browser, bundler or source exporter.
-const entries:Entry[]=[aquarium,studio8277,quarksToCosmos,softServe,moonlitRiver,fogMountain,bukchonAlley,motionReel,marblePost,chromatography,skyline,worldTree,gachaYokocho,plushParlor,pisa,reefbreak,parallax,handcraft,chameleon,kuroshio,goodDog,smallHours];
+const entries:Entry[]=[aquarium,studio8277,quarksToCosmos,softServe,moonlitRiver,fogMountain,bukchonAlley,motionReel,marblePost,chromatography,skyline,worldTree,gachaYokocho,plushParlor,pisa,reefbreak,parallax,handcraft,chameleon,kuroshio,goodDog,smallHours,paragliding];
 
 export function published(offset:number):Work[]{
   // Numbers may be reserved by a work that has not opened yet.

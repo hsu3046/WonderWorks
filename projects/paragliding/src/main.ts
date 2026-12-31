@@ -13,7 +13,9 @@ const query=new URLSearchParams(location.search);
 const manual=query.has('manual');
 const button=(id:string)=>element<HTMLButtonElement>(id);
 const atlas=element<HTMLDialogElement>('atlas'),help=element<HTMLDialogElement>('helpPanel');
-const dialog=()=>[atlas,help].find(d=>d.open);
+const gallery=document.body.dataset.wwWork==='paragliding';
+const settings=document.querySelector<HTMLDialogElement>('#ww-guide');
+const dialog=()=>[atlas,help,settings].find(d=>d?.open)??undefined;
 const slot=(key:string,count:number)=>clamp(Math.floor(Number(query.get(key))||0),0,count-1);
 const hud=element('hud');
 let failed=false;
@@ -25,6 +27,7 @@ function fallback(message:string){
   halt();
   dialog()?.close();
   document.body.dataset.state='unsupported';
+  if(gallery)document.body.dataset.wwMode='recording';
   for(const name of ['loading','hud','end','scene'])element(name).hidden=true;
   element('fallback').hidden=false;
   label('errorText',message+' 아래는 실제 시뮬레이터에서 녹화한 비행 영상입니다.');
@@ -33,7 +36,17 @@ function fallback(message:string){
     video.hidden=true;
     label('errorText',message+' WebGL 2와 하드웨어 가속을 지원하는 브라우저에서 다시 열어 주세요.');
   };
-  video.src=video.dataset.url||import.meta.env.BASE_URL+'preview.mp4';
+  if(gallery){
+    const lang=document.getElementById('ww-signature')?.lang;
+    if(lang!=='ko'){
+      const ja=lang==='ja';
+      label('errorText',ja?'録画映像 · 操作にはWebGL 2が必要です。':'Recorded flight · Live controls require WebGL 2.');
+      label('reload',ja?'もう一度試す':'Retry');
+      video.ariaLabel=ja?'飛行の録画':'Recorded flight';
+    }
+    video.poster='/media/previews/paragliding.jpg';
+  }
+  video.src=video.dataset.url||(gallery?'/media/previews/paragliding.mp4':import.meta.env.BASE_URL+'preview.mp4');
   let resume=!matchMedia('(prefers-reduced-motion: reduce)').matches;
   const play=()=>{if(resume&&!document.hidden)video.play().catch(()=>{})};
   document.addEventListener('visibilitychange',()=>{
@@ -50,6 +63,7 @@ const progress=(fraction:number,text:string)=>{
 };
 
 async function start(){
+  if(gallery&&query.get('renderer')==='recording')return fallback('녹화 영상 모드입니다.');
   const canvas=document.createElement('canvas');
   const context=canvas.getContext('webgl2',{alpha:false,antialias:false,powerPreference:'high-performance'});
   if(!context)return fallback('실시간 비행에는 WebGL 2가 필요합니다.');
@@ -128,8 +142,12 @@ async function start(){
     }
     element('end').hidden=!ended;
     element('launch').hidden=active||ended;
-    element('reset').hidden=element('photo').hidden=!paused;
-    element('stick').hidden=element('hold').hidden=!active;
+    element('reset').hidden=!paused;
+    element('stick').hidden=!active;
+    element('photo').hidden=!gallery&&!paused;
+    const hold=button('hold');
+    hold.hidden=gallery?ended:!active;
+    hold.ariaLabel=active?'일시정지':'비행 시작';
     button('go').querySelector('span')!.textContent=paused?'계속 비행':f.onFoot?'달려서 이륙':'비행 시작';
     instrumentsUI.update(f,playing(),true);
     audio();
@@ -243,6 +261,16 @@ async function start(){
       notify('비행 시간 '+rate+'배속');
     }});
   halt=stop;
+  // Reading gallery settings suspends the clock without changing a manual pause.
+  if(settings){
+    element('resetShortcut').hidden=true;
+    element('recenter').title='시선 초기화';
+    button('guide').title='조작법과 설정';
+    document.addEventListener('study-visibility',()=>{
+      if(settings.open)stop();
+      else if(playing())redraw();
+    });
+  }
   button('go').onclick=button('hold').onclick=toggle;
   button('reset').onclick=button('restart').onclick=()=>reset();
   button('guide').onclick=()=>open(help);

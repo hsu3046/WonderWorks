@@ -535,6 +535,15 @@ export const lessons: Record<string, Lesson> = {
     remix: "Reward crouching under the lip. When the sky opens, show one trick the rider has enough time to land.",
     check: "Ride through a crest and a low shoulder. Only water reaching above the board should count as a barrel. The board should stay on the lower face.",
   },
+  paragliding: {
+    question: 'How can a mountain stay in place while its reflection shimmers?',
+    principle: 'A second camera looks up from the same distance below the lake as the pilot is above it. Its picture lines up with the shore. Tiny changes in the slope of the water shift which part of that picture each ripple shows.',
+    files: [['src/water.ts', 'reflect'], ['src/graphics.ts', 'draw']],
+    build: 'In Three.js, fly a camera along a lake with a snowy peak and a rocky shore. Mirror the camera position, gaze and up vector across the water plane. Hide the water, render that view to a texture, then project it onto the lake. Start with calm water and let me move the camera.',
+    refine: 'Layer two fields of ripples moving in different directions. Use their combined slope to offset the reflected image. Make the water clearer when I look down and more reflective as I look towards the horizon. Soften the smallest ripples in the distance.',
+    remix: 'Give me a sunset switch. Use the ripple normals to break the path of sunlight into individual glints. Send a ferry across the lake and bend the reflection along its widening wake.',
+    check: 'Fly sideways and watch where the mountain meets the lake. The reflection should meet the same point on shore. Pause the flight and check that the glints stop moving.',
+  },
   'small-hours': {
     question: "How do I make tyre tracks that stay?",
     principle: "One picture lies over the ground like a map. Each wheel paints a short strip into it as it rolls. The ground reads that picture and sinks wherever a strip was painted, so the ruts stay for as long as the picture does.",

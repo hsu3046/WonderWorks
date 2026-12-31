@@ -10,6 +10,7 @@ const types=[...builds,'shared'].filter(name=>name!=='golden-temple')
 const suites=[
  ['skyline assets','npm','run','verify:assets','--prefix','projects/skyline'],
  ...['pond','lightning','skyglider'].map(name=>node(name,tests(`${name}/tests`,'.test.ts'))),
+ node('paragliding',tests('paragliding/tests')),
  node('harbor',['projects/harbor/tests/environment.test.mjs']),
  node('afterglow',tests('afterglow/tests')),
  node('november',['koenji/walk','abduction/flight','last-train/timing','whiteout/physics','cd-collection/framing','cd-collection/catalog',
