@@ -1,40 +1,45 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 // A modelled body on the bones of the page. There are two: one in coat, roll-neck and trousers with her head on it, and one in a plain
 // close top without a head. In a dress the first one shows its head only, and both end at one plane under the chin.
-import {BufferAttribute, DoubleSide, Matrix4, Skeleton, SkinnedMesh, Vector3, type Bone, type MeshStandardMaterial, type Texture} from 'three';
+import {BufferAttribute, DoubleSide, type InterleavedBufferAttribute, Matrix4, Skeleton, SkinnedMesh, Vector3, type Bone, type MeshStandardMaterial, type Texture} from 'three';
 import {cuff, smaller, tailor, type Sleeve} from './figure.ts';
 import {dressBody, type Cut, type Painted} from './looks.ts';
 import {overSeam, rest, SEAM} from './rest.ts';
 import {boneIndex, Rig} from './rig.ts';
+import {clamp, smooth} from './signal.ts';
+import {tucked, waisted, type Worn} from './trunk.ts';
 
 /** How light the cloth was painted on each model on the whole: coat or top, roll-neck and trousers. */
-const PAINTED: Record<Kind, Painted> = {coat: [.0406, .571, .0314], top: [.1148, .571, .039]};
+const PAINTED: Record<Worn, Painted> = {coat: [.0406, .571, .0314], top: [.1148, .571, .039]};
 /** Trousers and the hem of what hangs over them lie below this height. A skirt leaves them out. The second body has larger triangles. */
-const LOW: Record<Kind, number> = {coat: .982, top: .94};
+const LOW: Record<Worn, number> = {coat: .982, top: .94};
 /** A top that goes into a skirt ends behind its waistband. Below that the cloth of both would come through each other. */
 const TUCKED = .994;
-type Kind = 'coat' | 'top';
 
+type Points = BufferAttribute | InterleavedBufferAttribute;
 export class Dressed {
   readonly skin: SkinnedMesh;
   private readonly head: number; private readonly above: number; private readonly only = {value: 0}; private readonly tucked = {value: 0};
 
-  constructor(body: SkinnedMesh, bone: (name: string) => Bone, kind: Kind, parts: Texture, cut: Cut) {
+  constructor(body: SkinnedMesh, bone: (name: string) => Bone, kind: Worn, parts: Texture, cut: Cut) {
     // The file's own skeleton is only read: every bone of the page stands by itself and is placed in the room.
     body.updateMatrixWorld(true); body.skeleton.bones.forEach(b => b.updateMatrixWorld(true));
     const first = body.skeleton.bones[0]!, toRest = first.matrixWorld.clone().multiply(body.skeleton.boneInverses[0]!), away = toRest.clone().invert(), bones = body.skeleton.bones.map(b => bone(b.name));
     const inverses = bones.map(b => { const p = Rig.pivots[boneIndex.get(b.name)!]!; return new Matrix4().makeTranslation(-p.x, -p.y, -p.z).multiply(toRest); });
     const {geometry} = body, packed = geometry.getAttribute('position'), drawn = new Float32Array(packed.count * 3), one = new Vector3();
-    const joints = geometry.getAttribute('skinIndex'), weights = geometry.getAttribute('skinWeight'), top = bones.findIndex(b => b.name === 'head');
+    const joints = geometry.getAttribute('skinIndex'), weights = Dressed.settled(packed, joints, geometry.getAttribute('skinWeight'), toRest, bones.map(b => b.name)), top = bones.findIndex(b => b.name === 'head');
     const onHead = (i: number): number => { let share = 0; for (let k = 0; k < 4; k++) if (joints.getComponent(i, k) === top) share += weights.getComponent(i, k); return share; };
+    geometry.setAttribute('skinWeight', weights);
     const lay = new Float32Array(packed.count * 3), sleeve = new Float32Array(packed.count), arms = bones.map(b => /^(upper|lower)Arm/.test(b.name));
     for (let i = 0; i < packed.count; i++) for (let k = 0; k < 4; k++) if (arms[joints.getComponent(i, k)]) sleeve[i]! += weights.getComponent(i, k);
     const sleeves = Dressed.sleeves(i => sleeve[i]! > .5 ? one.fromBufferAttribute(packed, i).applyMatrix4(toRest) : null, packed.count);
+    const looked = geometry.getAttribute('normal'), looks = new Float32Array(packed.count * 3), way = new Vector3();
     for (let i = 0; i < packed.count; i++) {
-      one.fromBufferAttribute(packed, i).applyMatrix4(toRest); if (sleeve[i]! > .5) cuff(one, 1, sleeves[one.x > 0 ? 0 : 1]!); else smaller(tailor(one), onHead(i));
-      one.toArray(lay, i * 3); one.applyMatrix4(away).toArray(drawn, i * 3);
+      one.fromBufferAttribute(packed, i).applyMatrix4(toRest); way.fromBufferAttribute(looked, i).transformDirection(toRest);
+      if (sleeve[i]! > .5) cuff(one, 1, sleeves[one.x > 0 ? 0 : 1]!); else { const trunk = 1 - clamp(sleeve[i]! * 2, 0, 1); tailor(waisted(one, kind, trunk, way)); if (kind === 'coat') tucked(one, trunk); smaller(one, onHead(i)); }
+      one.toArray(lay, i * 3); one.applyMatrix4(away).toArray(drawn, i * 3); way.transformDirection(away).toArray(looks, i * 3);
     }
-    for (const [name, array, size] of [['position', drawn, 3], ['lay', lay, 3], ['sleeve', sleeve, 1]] as const) geometry.setAttribute(name, new BufferAttribute(array, size));
+    for (const [name, array, size] of [['position', drawn, 3], ['normal', looks, 3], ['lay', lay, 3], ['sleeve', sleeve, 1]] as const) geometry.setAttribute(name, new BufferAttribute(array, size));
     this.skin = new SkinnedMesh(geometry, body.material); this.skin.frustumCulled = false; this.skin.castShadow = this.skin.receiveShadow = true; this.skin.bind(new Skeleton(bones, inverses), new Matrix4());
     // In the list the head comes first and what a skirt hides last, so that one stretch of it can be drawn.
     const list = geometry.index!.array, order: [number[], number[], number[]] = [[], [], []];
@@ -53,6 +58,20 @@ export class Dressed {
   /** Everything, without what a skirt hides, or the head alone. */
   show(part: 'all' | 'skirted' | 'head' | 'none'): void {
     this.skin.visible = part !== 'none'; this.only.value = part === 'head' ? 1 : 0; this.tucked.value = part === 'skirted' ? TUCKED : -9; this.skin.geometry.setDrawRange(0, {all: Infinity, skirted: this.above, head: this.head, none: 0}[part]);
+  }
+  /**
+   * The shares of the bones. The heat of the thighs had risen far above the hip joints, and a step then pushed the wool out through the coat, so above her hips it
+   * stays with them. The shares add up to one exactly: she walks metres away from the middle, and a rounded sum would move a point by that part of the way.
+   */
+  private static settled(at: Points, joints: Points, weights: Points, toRest: Matrix4, names: readonly string[]): BufferAttribute {
+    const hips = names.indexOf('hips'), thighs = names.map(name => name.startsWith('thigh')), p = new Vector3(), out = new Float32Array(at.count * 4);
+    for (let i = 0; i < at.count; i++) {
+      const still = smooth((p.fromBufferAttribute(at, i).applyMatrix4(toRest).y - .85) / .07), all = [0, 1, 2, 3].map(k => ({bone: joints.getComponent(i, k), share: weights.getComponent(i, k)})); let to = 0;
+      if (still > 0) for (const part of all) if (thighs[part.bone]) { to += part.share * still; part.share *= 1 - still; }
+      if (to) { const on = all.find(part => part.bone === hips && part.share > 0) ?? all.reduce((a, b) => b.share < a.share ? b : a); if (on.bone !== hips) { to += on.share; on.share = 0; on.bone = hips; } on.share += to; }
+      const sum = all.reduce((s, part) => s + part.share, 0); all.forEach(({bone, share}, k) => { joints.setComponent(i, k, bone); out[i * 4 + k] = share / sum; });
+    }
+    return new BufferAttribute(out, 4);
   }
   /** How far beside the bones the ends of the modelled sleeves lie. */
   private static sleeves(point: (i: number) => Vector3 | null, count: number): Sleeve[] {

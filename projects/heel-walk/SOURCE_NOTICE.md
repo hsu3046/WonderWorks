@@ -66,8 +66,8 @@ body and painted `public/dress-parts.webp`, the map of top and trousers. The hea
 that is drawn on it is the one of `public/walker.glb`.
 
 The twelve outfits are colours, weaves and gloss laid over these bodies by `src/looks.ts`,
-five of them with a skirt made in code.
-Most of them follow colours, lengths and cloths reported from recent shows, but no garment, print or
+five of them with a skirt made in code, each with shoes of its own.
+Most of them follow colours, lengths, cloths and shoes reported from recent shows, but no garment, shoe, print or
 house check is copied.
 
 The terms of these services apply to the generated bodies. The code licence does
@@ -85,6 +85,32 @@ them off, makes them smaller and slimmer and adds joints, weights, colours and
 varnished nails. The bundle is not included. The SHA-256 of the downloaded file
 `human-base-meshes-bundle-v1.4.1.zip` is
 `811f43accbb31a88266d932f8f5563b2d13586fca0ba2693aad1f5fe582b3515`.
+
+How far each finger is bent when a hand hangs and when it lies on something (`shapes` in `src/hand.ts`) was worked out from
+the joint angles of “Rest” and “Cup” in Handcraft by Kevin Ngo and then fitted to this hand:
+https://github.com/kevintngo/handcraft. No model, code or animation file of it is included. Its licence:
+
+> MIT License
+>
+> Copyright (c) 2026 Kevin Ngo
+>
+> Permission is hereby granted, free of charge, to any person obtaining a copy
+> of this software and associated documentation files (the "Software"), to deal
+> in the Software without restriction, including without limitation the rights
+> to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+> copies of the Software, and to permit persons to whom the Software is
+> furnished to do so, subject to the following conditions:
+>
+> The above copyright notice and this permission notice shall be included in
+> all copies or substantial portions of the Software.
+>
+> THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+> IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+> FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+> AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+> LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+> OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+> THE SOFTWARE.
 
 ## The guests
 

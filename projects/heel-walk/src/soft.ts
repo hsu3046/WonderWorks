@@ -7,8 +7,9 @@ import {HEAD, smaller, taken} from './figure.ts';
 import {read, type Walk} from './gait.ts';
 import {boneIndex, type Rig} from './rig.ts';
 import {CLOSER, longer, pins} from './rest.ts';
-import {sheets, type Cut} from './sheets.ts';
+import {ROOM, sheets, type Cut} from './sheets.ts';
 import {shoe} from './shoe.ts';
+import {hips, lifted} from './trunk.ts';
 import {clamp, mix, smooth} from './signal.ts';
 
 export const hair = {chains: 3, nodes: 12};
@@ -34,11 +35,6 @@ interface Shape {bone: number; other: number; a: Vector3; b: Vector3; ra: number
 const shape = (bone: string, a: readonly number[], b: readonly number[], ra: number, rb = ra, other = bone): Shape =>
   ({bone: boneIndex.get(bone)!, other: boneIndex.get(other)!, a: new Vector3(...a), b: new Vector3(...b), ra, rb});
 const both = (make: (s: 'L' | 'R', o: number) => Shape[]): Shape[] => [...make('L', 1), ...make('R', -1)];
-const trunk = [
-  shape('hips', [-.083, .795, -.033], [.083, .795, -.033], .104),
-  shape('hips', [-.055, .87, .01], [.055, .87, .01], .115),
-  shape('spine', [-.04, .95, .012], [.04, .95, .012], .112),
-];
 const legs = both((s, o) => [
   shape(`thigh${s}`, [o * (.089 - CLOSER), .8, .002], [o * (.095 - CLOSER), longer(.405), 0], taken(.104, .74), taken(.09, .405)),
   shape(`shin${s}`, [o * (.095 - CLOSER), longer(.405), -.002], [o * (.099 - CLOSER), longer(.01), -.038], taken(.09, .405), .074),
@@ -47,15 +43,11 @@ const arms = both((s, o) => [
   shape(`lowerArm${s}`, [o * .4, 1.028, -.03], [o * .512, .951, 0], .05, .047),
   shape(`hand${s}`, [o * .53, .937, .002], [o * .615, .866, .018], .03, .02),
 ]);
-/** Without a coat and trousers between them the skirt lies closer. */
-const waist = [
-  shape('hips', [-.088, .8, -.036], [.088, .8, -.036], .096), shape('hips', [-.06, .87, -.004], [.06, .87, -.004], .106), shape('spine', [-.045, .95, .002], [.045, .95, .002], .104),
-];
 /** Legs in stockings under a skirt: thigh, calf and what is below it. */
 const bare = both((s, o) => {
   const knee = longer(.405), calf = longer(.21), low = longer(.02), x = (k: number): number => o * (.095 + .004 * k - CLOSER);
   return [
-    shape(`thigh${s}`, [o * (.089 - CLOSER), .8, .002], [x(0), knee, 0], .09, .055),
+    shape(`thigh${s}`, [o * (.089 - CLOSER), .8, .002], [x(0), knee, 0], .078, .055),
     shape(`shin${s}`, [x(0), knee, -.004], [x(.45), calf, -.032], .055, .056), shape(`shin${s}`, [x(.45), calf, -.032], [x(1), low, -.04], .056, .04),
   ];
 });
@@ -66,7 +58,7 @@ const between = ([['thigh', .62, .075], ['thigh', .5, .07], ['shin', .37, .066],
   shape(`${bone}L`, [.095 - CLOSER, longer(y), y < .4 ? -.01 : 0], [CLOSER - .095, longer(y), y < .4 ? -.01 : 0], taken(r, y), taken(r, y), `${bone}R`));
 /** What the ponytail can lie on: the back of the coat, its collar and the head. */
 const back = [
-  shape('chest', [-.09, 1.2, -.042], [.09, 1.2, -.042], .104), shape('spine', [-.075, 1.05, -.03], [.075, 1.05, -.03], .106),
+  shape('chest', [-.09, 1.2, -.042], [.09, 1.2, -.042], .104), shape('spine', [-.055, 1.05, -.022], [.055, 1.05, -.022], .087),
   shape('chest', [-.045, 1.31, -.04], [.045, 1.31, -.04], .071), shape('head', [0, 1.485, -.0115], [0, 1.466, .019], .098 * HEAD),
   ...both((s, o) => [shape(`shoulder${s}`, [o * .1, 1.27, -.045], [o * .15, 1.25, -.045], .08)]),
 ];
@@ -81,11 +73,12 @@ export function* simulate(walk: Walk, rig: Rig, cut: Cut = 'coat'): Generator<So
   // 1. The skirt, cut as an A-line. Every point knows how far below its pin it may be at most.
   const {across, half, down, drop, vent, closed, flare, bend} = sheet, at = (r: number, c: number): number => START.sheet + r * across + c;
   const middle = sheet.pins.slice(0, across).reduce((a, pin) => a.add(pin.p), new Vector3()).divideScalar(across);
-  const gap = Array.from({length: across}, (_, c) => !closed && (c === 0 || c === half) ? 0 : sheet.pins[c]!.p.distanceTo(sheet.pins[(c + across - 1) % across]!.p));
   for (let r = 0; r < down; r++) for (let c = 0; c < across; c++) {
+    // Over the hips a skirt is lined and lies smoothly. Folds begin below them.
+    const loose = closed ? mix(.08, 1, smooth((r * drop - .12) / .24)) : 1;
     // `k` columns further back, or -1 beyond the edge of the panel.
     const panel = c < half ? 0 : half, back = (k: number): number => closed ? (c - k + across) % across : c - k < panel ? -1 : c - k;
-    const wide = (k: number): number => { let sum = 0; for (let i = 0; i < k; i++) sum += gap[back(i)]! * flare(r); return sum; };
+    const wide = (k: number): number => { let sum = 0; for (let i = 0; i < k; i++) sum += sheet.wide(r, back(i)); return sum; };
     if (r > 1) {
       link(at(r, c), at(r - 1, c), drop, 0);
       // Pressed cloth keeps its shape downwards. It bends more easily round the body.
@@ -93,10 +86,10 @@ export function* simulate(walk: Walk, rig: Rig, cut: Cut = 'coat'): Generator<So
     }
     if (back(1) >= 0 && r > 1) {
       link(at(r, c), at(r, back(1)), wide(1), 0);
-      const slant = Math.hypot(drop, (wide(1) + gap[c]! * flare(r - 1)) / 2);
+      const slant = Math.hypot(drop, (wide(1) + sheet.wide(r - 1, c)) / 2);
       link(at(r, c), at(r - 1, back(1)), slant, 2.5); link(at(r, back(1)), at(r - 1, c), slant, 2.5);
-      if (back(2) >= 0) link(at(r, c), at(r, back(2)), wide(2), bend[1]);
-      if (back(4) >= 0) link(at(r, c), at(r, back(4)), wide(4), bend[2]);
+      if (back(2) >= 0) link(at(r, c), at(r, back(2)), wide(2), bend[1] * loose);
+      if (back(4) >= 0) link(at(r, c), at(r, back(4)), wide(4), bend[2] * loose);
     }
     // The seam down the back, above the vent.
     if (!closed && c === half && r > 1 && r < vent) link(at(r, c), at(r, c - 1), 0, 0);
@@ -137,7 +130,7 @@ export function* simulate(walk: Walk, rig: Rig, cut: Cut = 'coat'): Generator<So
 
   // A long hem slides over the shoes as well. They turn at the ankle, so they are placed by the walk itself.
   const shoes = sheet.shoes ? (['L', 'R'] as const).flatMap(tag => SHOES.map(([a, b, ra, rb]) => ({tag, bone: 0, other: 0, a: new Vector3(...a), b: new Vector3(...b), ra, rb}))) : [];
-  const shapes: Shape[] = [...arms, ...closed ? waist : trunk, ...closed ? bare : [...between, ...legs], ...shoes], ends = new Float64Array((shapes.length + back.length) * 6);
+  const shapes: Shape[] = [...arms, ...closed ? bare : [...between, ...legs], ...shoes], ends = new Float64Array((shapes.length + back.length) * 6);
   const middleNow = new Vector3(), foot = new Vector3(), turn_ = new Quaternion(), spot = new Vector3();
   const placeShapes = (t: number): void => {
     if (closed) face();
@@ -145,14 +138,14 @@ export function* simulate(walk: Walk, rig: Rig, cut: Cut = 'coat'): Generator<So
     shoes.forEach((s, i) => { read(walk, `foot${s.tag}`, t, foot, turn_); const e = (shapes.length - shoes.length + i) * 6; spot.copy(s.a).applyQuaternion(turn_).add(foot).toArray(ends, e); spot.copy(s.b).applyQuaternion(turn_).add(foot).toArray(ends, e + 3); });
   };
   /** An arm hangs outside the coat, however deep the cloth would have to give way: push towards the body, never past the arm. */
-  function keepInside(p: number, k: number, s: Shape, thick: number): void {
+  function keepInside(p: number, k: number, s: Shape, thick: number): boolean {
     const e = k * 6, ax = ends[e]!, ay = ends[e + 1]!, az = ends[e + 2]!, bx = ends[e + 3]! - ax, by = ends[e + 4]! - ay, bz = ends[e + 5]! - az;
     const u = clamp(((next[p]! - ax) * bx + (next[p + 1]! - ay) * by + (next[p + 2]! - az) * bz) / (bx * bx + by * by + bz * bz), 0, 1);
     const cx = ax + bx * u, cy = ay + by * u, cz = az + bz * u, size = Math.sqrt((cx - middleNow.x) ** 2 + (cz - middleNow.z) ** 2) + 1e-9, ox = (cx - middleNow.x) / size, oz = (cz - middleNow.z) / size;
     const dx = next[p]! - cx, dy = next[p + 1]! - cy, dz = next[p + 2]! - cz, out = dx * ox + dz * oz, r = s.ra + (s.rb - s.ra) * u + thick, across2 = dx * dx + dy * dy + dz * dz - out * out;
-    if (across2 >= r * r || out > .2) return;
-    const limit = -Math.sqrt(r * r - across2); if (out <= limit) return;
-    next[p] = next[p]! + ox * (limit - out); next[p + 2] = next[p + 2]! + oz * (limit - out);
+    if (across2 >= r * r || out > .2) return false;
+    const limit = -Math.sqrt(r * r - across2); if (out <= limit) return false;
+    next[p] = next[p]! + ox * (limit - out); next[p + 2] = next[p + 2]! + oz * (limit - out); return true;
   }
   /** A closed skirt goes all round the legs, so every column has a side on which it belongs: push it that way, also when a leg has already passed it. */
   const ways = new Float64Array(across * 2), facing = new Vector3();
@@ -167,6 +160,16 @@ export function* simulate(walk: Walk, rig: Rig, cut: Cut = 'coat'): Generator<So
     // At the edge of a leg a point would jump to its front. Afterwards nothing would catch that, so there it only gives way.
     const push = (limit - out) * (gently ? smooth((r * r - aside) / (.45 * r * r)) * (1 - smooth((limit - out - .03) / .03)) : 1);
     on[p] = on[p]! + ox * push; on[p + 2] = on[p + 2]! + oz * push; return true;
+  }
+  const [below, above] = [boneIndex.get('hips')! * 12, boneIndex.get('spine')! * 12];
+  /** Push a point level out of her hips, which turn a little against her waist. Returns true when it touched. */
+  function keepOnHips(p: number, room: number): boolean {
+    const m = rig.move, local = (k: number, e: number): number => m[k + e]! * (next[p]! - m[k + 3]!) + m[k + 4 + e]! * (next[p + 1]! - m[k + 7]!) + m[k + 8 + e]! * (next[p + 2]! - m[k + 11]!);
+    let y = local(below, 1); if (y < .6 || y > 1.06) return false;
+    const s = lifted(y); y = mix(y, local(above, 1), s); const lx = mix(local(below, 0), local(above, 0), s), lz = mix(local(below, 2), local(above, 2), s), far = hips(lx, y, lz, room); if (far >= 1) return false;
+    const push = Math.min(3, 1 / Math.max(far, 1e-3)) - 1, dx = lx * push, dz = (lz - hips.middle) * push;
+    for (let e = 0; e < 3; e++) next[p + e] = next[p + e]! + dx * mix(m[below + e * 4]!, m[above + e * 4]!, s) + dz * mix(m[below + e * 4 + 2]!, m[above + e * 4 + 2]!, s);
+    return true;
   }
   /** Push a point out of one shape. Returns true when it touched. */
   function keepOut(p: number, k: number, s: Shape, thick: number): boolean {
@@ -208,7 +211,7 @@ export function* simulate(walk: Walk, rig: Rig, cut: Cut = 'coat'): Generator<So
     if (!closed) { cloth.ready = f + 1; return; }
     // Smoothing lets a quick shin get ahead of the cloth. Lay it on the legs once more, and spread that over a few frames, or it would twitch.
     const t = f * KEEP * STEP, to = moves[f % EASE.length]!, start = START.sheet * 3; rig.pose(walk, t); placeShapes(t); to.set(cloth.data.subarray(at + start, at + row));
-    for (let r = 2; r < down; r++) for (let c = 0; c < across; c++) for (let k = arms.length + trunk.length; k < shapes.length; k++) keepAround(to, (r * across + c) * 3, k, shapes[k]!, .007, c, true);
+    for (let r = 2; r < down; r++) for (let c = 0; c < across; c++) for (let k = arms.length; k < shapes.length; k++) keepAround(to, (r * across + c) * 3, k, shapes[k]!, .007, c, true);
     for (let i = 0; i < to.length; i++) to[i] = to[i]! - cloth.data[at + start + i]!;
     const lay = (frame: number, newest: number): void => {
       const near = EASE.map((_, k) => moves[clamp(frame + k - 3, 0, newest) % EASE.length]!), at = frame * row + start;
@@ -222,7 +225,7 @@ export function* simulate(walk: Walk, rig: Rig, cut: Cut = 'coat'): Generator<So
     const t = Math.max(0, n - before) * STEP;
     if (n > before) { rig.pose(walk, t); placeShapes(t); }
     // Fall, drift and be held back by the air. Cloth only feels the air that it catches. Once she stands it comes to rest a little sooner than it would.
-    const calm = standing(t), slack = .9982 - .004 * calm, loosely = .9972 - .005 * calm;
+    const calm = standing(t), slack = .9982 - .013 * calm, loosely = .9972 - .005 * calm;
     for (let i = 0; i < COUNT; i++) if (!fixed[i]) {
       const p = i * 3; let vx = x[p]! - was[p]!, vy = x[p + 1]! - was[p + 1]!, vz = x[p + 2]! - was[p + 2]!;
       if (i >= START.sheet) {
@@ -247,12 +250,13 @@ export function* simulate(walk: Walk, rig: Rig, cut: Cut = 'coat'): Generator<So
     for (let r = 2; r < down; r++) for (let c = 0; c < across; c++) {
       const p = at(r, c) * 3, q = at(1, c) * 3, most = reach * (r - 1), dx = next[p]! - next[q]!, dy = next[p + 1]! - next[q + 1]!, dz = next[p + 2]! - next[q + 2]!, d = Math.sqrt(dx * dx + dy * dy + dz * dz);
       if (d > most) { const k = most / d; next[p] = next[q]! + dx * k; next[p + 1] = next[q + 1]! + dy * k; next[p + 2] = next[q + 2]! + dz * k; }
-      // The arms first: the body has the last word.
-      if (r * drop < .46) for (let k = 0; k < arms.length; k++) keepInside(p, k, arms[k]!, .006);
-      for (let k = r * drop > .4 ? arms.length + trunk.length : arms.length; k < shapes.length; k++) {
-        const s = shapes[k]!;
+      // The arms first: the body has the last word. A hand on the hip presses the coat flat.
+      let pressed = closed; if (r * drop < .46) for (let k = 0; k < arms.length; k++) if (keepInside(p, k, arms[k]!, .006)) pressed = true;
+      let touched = r * drop < .4 && keepOnHips(p, pressed ? ROOM.skirt : ROOM.coat);
+      for (let k = arms.length; k <= shapes.length; k++) {
         // Cloth clings a little to the cloth it slides on.
-        if (closed && k >= arms.length + trunk.length ? keepAround(next, p, k, s, .007, c) : keepOut(p, k, s, .008)) for (let e = 0; e < 3; e++) next[p + e] = x[p + e]! + (next[p + e]! - x[p + e]!) * .97;
+        if (touched) for (let e = 0; e < 3; e++) next[p + e] = x[p + e]! + (next[p + e]! - x[p + e]!) * .97;
+        const s = shapes[k]; if (s) touched = closed ? keepAround(next, p, k, s, .007, c) : keepOut(p, k, s, .008);
       }
       if (next[p + 1]! < .012) next[p + 1] = .012;
     }

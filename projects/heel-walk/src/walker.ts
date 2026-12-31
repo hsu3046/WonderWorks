@@ -209,7 +209,7 @@ export class Walker extends Group {
     const ring = pins.slice(0, columns), middle = ring.reduce((sum, pin) => sum.add(pin.p), new Vector3()).divideScalar(columns), first = Math.atan2(ring[0]!.p.x - middle.x, ring[0]!.p.z - middle.z);
     let half = 0; for (let c = 1; c < coat.half; c++) half += ring[c]!.p.distanceTo(ring[c - 1]!.p);
     const round = half / (Math.PI - first), shoulder = rest('upperArmL'), arm = rest('handL').sub(shoulder).normalize();
-    return {middle, round, shoulder, arm, waist: middle.y, half, first: first * round, long: coat.down * coat.drop, flare: .5};
+    return {middle, round, shoulder, arm, waist: middle.y, half, first: first * round, long: coat.down * coat.drop, flare: coat.cut};
   }
   dress(look: Look): void {
     const {band, knot, horn, gold} = this.small, {belt} = look; wear(look);

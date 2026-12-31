@@ -3,27 +3,20 @@
 // it has turned from the pose in which the body was modelled. The smallest such turn never twists a limb.
 import {Quaternion, Vector3} from 'three';
 import {read, readExtra, type Joint, type Walk} from './gait.ts';
-import {chains, SCALE, THUMB} from './hand.ts';
+import {chains, SCALE, shapes, THUMB, type Shape} from './hand.ts';
+import {mix} from './signal.ts';
 import {ankle, rest} from './rest.ts';
 
 const sides = ['L', 'R'] as const;
-/**
- * A hand at rest, in degrees: how far each joint of a digit is bent, counted from a flat hand with straight fingers, and
- * which way the digit points from the middle finger's line, towards the thumb. From finger to finger the hand closes a little
- * more, as hands do when nobody thinks of them. `late` is by how many seconds a digit trails the hand.
- */
-const digits = [
-  {name: 'thumb', bend: [0, 13, 14], side: 0, late: 0}, {name: 'index', bend: [14, 21, 10], side: -2.5, late: .012}, {name: 'middle', bend: [17, 26, 13], side: -.5, late: .03},
-  {name: 'ring', bend: [20, 30, 15], side: 1, late: .046}, {name: 'little', bend: [23, 32, 15], side: 1, late: .062},
-] as const;
-/** Where the first bone of the thumb points when the hand rests: along the hand, to its side and out of the palm. In the sample it stood away from it. */
-const RESTING = [.821, .366, .438] as const;
+/** By how many seconds each digit trails the hand. */
+const digits = [{name: 'thumb', late: 0}, {name: 'index', late: .016}, {name: 'middle', late: .04}, {name: 'ring', late: .062}, {name: 'little', late: .084}] as const;
 /** The three bones of a digit, from the palm to the tip. */
 const PARTS = ['', 'Mid', 'Last'] as const;
 const BONES = ['hips', 'spine', 'chest', 'neck', 'head', ...sides.flatMap(s =>
   ['shoulder', 'upperArm', 'lowerArm', 'hand', ...digits.flatMap(({name}) => PARTS.map(part => name + part)), 'thigh', 'shin', 'foot', 'toe'].map(n => n + s).concat(`lowerArm${s}Half`, `shin${s}Half`))] as const;
 export const boneIndex = new Map(BONES.map((name, i) => [name as string, i]));
 
+const bends = ({thumb, fingers}: Shape, digit: number): readonly number[] => (digit ? fingers[digit - 1]! : thumb).bend;
 const down = new Vector3(0, -1, 0);
 /** Turns a limb from the direction it was modelled in to hanging straight down, where the solver starts. */
 const settle = (from: Vector3, to: Vector3): Quaternion => new Quaternion().setFromUnitVectors(to.clone().sub(from).normalize(), down);
@@ -44,8 +37,8 @@ const limb = sides.map(s => {
       const mirrored = s === 'L' ? 1 : -1, hinge = (i ? first.clone().cross(second) : second.clone().cross(inHand(THUMB.x, THUMB.y, THUMB.z))).normalize();
       const angle = (a: Vector3, b: Vector3): number => Math.atan2(a.clone().cross(b).dot(hinge), a.dot(b)) * 180 / Math.PI;
       const had = [i ? Math.asin(first.dot(palm)) * 180 / Math.PI : 0, angle(first, second), angle(second, third)] as const;
-      const to = inHand(...RESTING).normalize(), aside = i ? palm.clone().multiplyScalar(mirrored) : first.clone().cross(to).normalize();
-      return {steps, joints, knuckle, hinge, had, aside, splay: i ? Math.atan2(first.dot(ahead), first.dot(along)) * 180 / Math.PI : 0, close: first.angleTo(to) * 180 / Math.PI};
+      const opened = ({way}: {way: readonly [number, number, number]}): {axis: Vector3; angle: number} => { const to = inHand(...way).normalize(); return {axis: first.clone().cross(to).normalize(), angle: first.angleTo(to) * 180 / Math.PI}; };
+      return {steps, joints, knuckle, hinge, had, aside: palm.clone().multiplyScalar(mirrored), easy: opened(shapes.easy.thumb), cup: opened(shapes.cup.thumb), splay: i ? Math.atan2(first.dot(ahead), first.dot(along)) * 180 / Math.PI : 0};
     }),
   };
 });
@@ -89,10 +82,12 @@ export class Rig {
       this.joint(walk, `forearm${s}`, t); const lower = this.put(`lowerArm${s}`, p, q.multiply(set.lowerArm));
       this.put(`lowerArm${s}Half`, p, new Quaternion().slerpQuaternions(upper, lower, .5));
       this.joint(walk, `hand${s}`, t); const hand = this.put(`hand${s}`, p, q.multiply(set.hand));
-      digits.forEach(({name, bend, side: wish, late}, i) => {
-        const d = set.digits[i]!, curl = readExtra(walk, `${i ? 'curl' : 'thumb'}${s}`, Math.max(0, t - late)), at = d.knuckle.clone().applyQuaternion(hand).add(p);
-        const turned = hand.clone().multiply(degrees(d.aside, i ? wish - d.splay : d.close * curl));
-        PARTS.forEach((part, k) => { if (i || k) turned.multiply(degrees(d.hinge, bend[k]! * Math.max(0, curl) - d.had[k]!)); this.put(name + part + s, at, turned); at.add(d.steps[k]!.clone().applyQuaternion(turned)); });
+      digits.forEach(({name, late}, i) => {
+        const d = set.digits[i]!, then = Math.max(0, t - late), curl = Math.max(0, readExtra(walk, `curl${s}`, then)), cup = readExtra(walk, `cup${s}`, then), at = d.knuckle.clone().applyQuaternion(hand).add(p), turned = hand.clone();
+        if (i) turned.multiply(degrees(d.aside, mix(shapes.easy.fingers[i - 1]!.side, shapes.cup.fingers[i - 1]!.side, cup) - d.splay));
+        else { const close = readExtra(walk, `thumb${s}`, then); turned.multiply(degrees(d.easy.axis, d.easy.angle * close).slerp(degrees(d.cup.axis, d.cup.angle * close), cup)); }
+        const easy = bends(shapes.easy, i), round = bends(shapes.cup, i);
+        PARTS.forEach((part, k) => { if (i || k) turned.multiply(degrees(d.hinge, mix(easy[k]!, round[k]!, cup) * curl - d.had[k]!)); this.put(name + part + s, at, turned); at.add(d.steps[k]!.clone().applyQuaternion(turned)); });
       });
       this.joint(walk, `thigh${s}`, t); const thigh = this.put(`thigh${s}`, p, q.multiply(set.thigh));
       this.joint(walk, `shin${s}`, t); const shin = this.put(`shin${s}`, p, q.multiply(set.shin));

@@ -89,9 +89,9 @@ for (const walk of ['two', 'full']) test(`at the end of the runway she stands in
     arms.forEach((reach, side) => {
       const tag = side ? 'R' : 'L'; if (!reach) return;
       for (let t = from; t < until; t += .1) {
-        // An elbow on the hip is about square and hangs well below the shoulder. Folded up tight it looks like a shrug.
+        // An elbow on the hip is about square, a little less where that hip is pushed up, and hangs well below the shoulder. Folded up tight it looks like a shrug.
         const hip = reach.on[0] === 'pelvis', bend = open(tag, t), low = at('upperArm' + tag, t).y - at('forearm' + tag, t).y;
-        if (hip) { assert.ok(bend > 76 && bend < 118, `the ${tag} elbow is open by ${bend}° in pose ${n}`); assert.ok(near(tag, t) > .1 && near(tag, t) < .18, `the ${tag} hand is ${near(tag, t)} m from the belt in pose ${n}`); }
+        if (hip) { assert.ok(bend > 72 && bend < 118, `the ${tag} elbow is open by ${bend}° in pose ${n}`); assert.ok(near(tag, t) > .1 && near(tag, t) < .18, `the ${tag} hand is ${near(tag, t)} m from the belt in pose ${n}`); }
         assert.ok(low > .105, `the ${tag} elbow is only ${low} m below the shoulder in pose ${n}`);
         for (const part of ['hand' + tag, 'pelvis']) assert.ok(at(part, t).distanceTo(at(part, t - .05)) < .001, `${part} drifts in pose ${n}`);
       }

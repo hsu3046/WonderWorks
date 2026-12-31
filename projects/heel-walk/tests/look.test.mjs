@@ -6,14 +6,16 @@ import {Vector3} from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 import {tailor} from '../src/figure.ts';
-import {chains, SCALE} from '../src/hand.ts';
+import {solve, tuned} from '../src/gait.ts';
+import {chains, names, SCALE, shapes} from '../src/hand.ts';
 import {askedOutfit, looks, nextOutfit, sample} from '../src/looks.ts';
-import {makePump} from '../src/pump.ts';
-import {CLOSER, overSeam, rest, SEAM} from '../src/rest.ts';
-import {Rig} from '../src/rig.ts';
+import {lines, makePump} from '../src/pump.ts';
+import {CLOSER, columns, overSeam, pins, rest, SEAM, waist} from '../src/rest.ts';
+import {boneIndex, Rig} from '../src/rig.ts';
 import scalp from '../src/scalp.json' with {type: 'json'};
 import {combed, middle, reader, towards, whereIs} from '../src/scalp.ts';
 import {shoe} from '../src/shoe.ts';
+import {hips, lifted, round} from '../src/trunk.ts';
 
 test('the legs are slim, close together and keep their hems', () => {
   // The leg as it was modelled, further out than the joint it hangs from now.
@@ -26,8 +28,8 @@ test('the legs are slim, close together and keep their hems', () => {
   const l = tailor(new Vector3(.02, hip.y - .2, .03)), r = tailor(new Vector3(-.02, hip.y - .2, .03));
   assert.ok(Math.abs(l.x + r.x) < 1e-9 && l.x > 0);
 });
-for (const right of [1, -1]) test(`the ${right > 0 ? 'right' : 'left'} shoe stands on the floor that the walk was solved for`, () => {
-  const parts = makePump(right), point = new Vector3(), floor = -shoe.ankle; let low = Infinity, ball = false, heel = false, tip = -Infinity;
+for (const cut of Object.keys(lines)) for (const right of [1, -1]) for (const kind of ['slim', 'block']) test(`the ${right > 0 ? 'right' : 'left'} ${cut} shoe on a ${kind} heel stands on the floor that the walk was solved for`, () => {
+  const parts = makePump(right, cut, kind), point = new Vector3(), floor = -shoe.ankle; let low = Infinity, ball = false, heel = false, tip = -Infinity;
   for (const {geometry} of parts) {
     const at = geometry.getAttribute('position');
     for (let i = 0; i < at.count; i++) {
@@ -39,7 +41,7 @@ for (const right of [1, -1]) test(`the ${right > 0 ? 'right' : 'left'} shoe stan
   assert.ok(Math.abs(low - floor) < 2e-4, `the sole is ${(low - floor) * 1000} mm off the floor`);
   assert.ok(ball && heel, 'the ball or the heel does not touch the floor');
   assert.ok(Math.abs(tip - shoe.toe) < .004, `the toe ends at ${tip} m`);
-  for (const of of ['leather', 'lining', 'sole', 'metal', 'rubber', 'thread']) assert.ok(parts.some(part => part.of === of), `no ${of}`);
+  for (const of of ['leather', 'heel', 'lining', 'sole', 'metal', 'rubber', 'thread']) assert.ok(parts.some(part => part.of === of), `no ${of}`);
 });
 test('the hands are small, with slim fingers no longer than the palm', async () => {
   const file = readFileSync(new URL('../public/hand.glb', import.meta.url)), {scene} = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength), '');
@@ -52,6 +54,33 @@ test('the hands are small, with slim fingers no longer than the palm', async () 
   // Nails lie on the fingers.
   for (let i = 0; i < nails.all.length; i += 23) { const near = Math.min(...skin.all.map(q => q.distanceTo(nails.all[i]))); assert.ok(near < .0045, `a nail is ${near * 1000} mm from the skin`); }
   const [l, r] = Rig.hands; for (const name of ['along', 'ahead', 'palm']) assert.ok(Math.abs(l[name].x + r[name].x) + Math.abs(l[name].y - r[name].y) + Math.abs(l[name].z - r[name].z) < 1e-3, `${name} is not the same on both sides`);
+});
+test('a hand that hangs is loose, and one on her hip lies on it', async () => {
+  // Stiff fingers are all bent alike. From the forefinger on, each closes more than the one before, and the middle joint does the most.
+  const {easy, cup} = shapes; easy.fingers.forEach(({bend: [root, middle, tip], side}, i) => { assert.ok(middle > root && middle > tip); const before = easy.fingers[i - 1]; if (before) assert.ok(root + middle + tip > before.bend[0] + before.bend[1] + before.bend[2] + 5 && side < before.side); });
+  easy.fingers.forEach(({bend}, i) => assert.ok(cup.fingers[i].bend[1] > bend[1] + 20, 'a hand on something is no more bent than one that hangs'));
+  const file = readFileSync(new URL('../public/hand.glb', import.meta.url)), {scene} = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength), ''); scene.updateMatrixWorld();
+  const mesh = scene.getObjectByName('skin'), at = mesh.geometry.getAttribute('position'), joint = mesh.geometry.getAttribute('skinIndex'), share = mesh.geometry.getAttribute('skinWeight'), own = ['lowerArm', 'hand', ...names.flatMap(n => [n, `${n}Mid`, `${n}Last`])];
+  const walk = solve(tuned('full')), rig = new Rig(), landed = walk.plan.stretches[0].last, v = new Vector3(), p = new Vector3(), on = [0, 0, 0];
+  for (const [beat, side] of [[3, 0], [11, 0], [11, 1], [19, 1]]) {
+    const {wrist, along, ahead, palm} = Rig.hands[side], tag = side ? 'R' : 'L', near = {palm: 9, fingers: 9, thumb: 9}; rig.pose(walk, landed + beat * 60 / 126);
+    for (let i = 0; i < at.count; i += 3) {
+      v.fromBufferAttribute(at, i).applyMatrix4(mesh.matrixWorld).multiplyScalar(SCALE); p.copy(wrist).addScaledVector(along, v.x).addScaledVector(ahead, v.y).addScaledVector(palm, v.z);
+      const held = [0, 1, 2, 3].map(k => [own[joint.getComponent(i, k)], share.getComponent(i, k)]).filter(([, s]) => s > 0), main = held.reduce((a, b) => b[1] > a[1] ? b : a)[0]; if (main === 'lowerArm') continue;
+      rig.blend(p, held.map(([name, s]) => [boneIndex.get(name + tag), s]), on, 0);
+      // Where that is for her hips, which bend into the waist, and how far outside them.
+      const seen = name => { const m = rig.move, b = boneIndex.get(name) * 12, d = [0, 1, 2].map(e => on[e] - m[b + 3 + e * 4]); return [0, 1, 2].map(e => m[b + e] * d[0] + m[b + 4 + e] * d[1] + m[b + 8 + e] * d[2]); };
+      const a = seen('hips'), b = seen('spine'), s = lifted(a[1]), [x, y, z] = a.map((q, e) => q + (b[e] - q) * s), f = hips(x, y, z, 0); if (f === 9) continue;
+      const part = main === 'hand' ? 'palm' : main.startsWith('thumb') ? 'thumb' : 'fingers'; near[part] = Math.min(near[part], Math.hypot(x, z - hips.middle) * (1 - 1 / f));
+    }
+    for (const [part, far] of Object.entries(near)) assert.ok(far > -.001 && far < .023, `on beat ${beat} the ${part} of the ${tag} hand is ${far * 1000} mm from her hip`);
+  }
+});
+test('her waist is slim, and the coat has another line than what she wears under it', () => {
+  const girth = ring => ring.reduce((sum, {p}, i) => sum + p.distanceTo(ring[(i + 1) % ring.length].p), 0), over = girth(pins.slice(0, columns)), under = girth(waist.slice(0, waist.length / 2));
+  assert.ok(over < .84, `the coat is ${over} m round the waist`); assert.ok(under < .66, `what is under it is ${under} m round the waist`); assert.ok(over - under > .12, 'the coat lies on her like a skirt');
+  // From the waist to the hips it goes out by a third, and the seat goes in again below, smoothly down to where the two legs part.
+  const line = Array.from({length: 29}, (_, i) => round(1.02 - i * .01, 0)), wide = Math.max(...line); assert.ok(wide > under * 1.3, `${wide} m round the hips`); for (let i = 1; i + 1 < line.length; i++) assert.ok(Math.abs(line[i - 1] - 2 * line[i] + line[i + 1]) < .012, `her line has a corner ${1.02 - i * .01} m up`);
 });
 test('the scalp is smooth and strands lie side by side on it', () => {
   const {line, high} = reader(scalp), d = new Vector3();
@@ -68,8 +97,10 @@ test('every time she comes out she wears another outfit, and each has its button
   assert.equal(looks.length, 12); assert.equal(new Set(looks.map(look => look.name)).size, 12);
   for (const first of looks.keys()) { const seen = new Set(); for (let worn = first, i = 0; i < looks.length; i++, worn = nextOutfit(worn)) { assert.notEqual(nextOutfit(worn), worn); seen.add(worn); } assert.equal(seen.size, looks.length); }
   assert.equal(askedOutfit('3'), 2); for (const nonsense of ['0', '99', '', 'x', null]) assert.equal(askedOutfit(nonsense), 0);
+  // No two pairs of shoes are alike, whatever their colour.
+  assert.equal(new Set(looks.map(({shoe: {cut, strap, heel, hide, cap}}) => [cut, strap, heel, hide, !!cap].join())).size, looks.length); for (const {shoe: {cut, strap}} of looks) assert.ok(!strap || cut !== 'boot' && cut !== 'sling');
   // A finish out of these bounds shines like glass or makes the shader start again while she walks.
-  for (const {cloth, skirt, belt, shoe} of looks) for (const {colour, rough, metal = 0} of [belt, shoe, ...skirt ? [skirt] : [], ...cloth ? [cloth.coat, cloth.knit, cloth.trousers] : []]) assert.ok(colour >= 0 && colour <= 0xffffff && rough >= .25 && rough <= 1 && metal >= 0 && metal < 1);
+  for (const {cloth, skirt, belt, shoe} of looks) for (const {colour, rough, metal = 0} of [belt, shoe, ...[shoe.cap, shoe.heelOf, shoe.strapOf].filter(Boolean), ...skirt ? [skirt] : [], ...cloth ? [cloth.coat, cloth.knit, cloth.trousers] : []]) assert.ok(colour >= 0 && colour <= 0xffffff && rough >= .25 && rough <= 1 && metal >= 0 && metal < 1);
   for (const look of looks) assert.match(sample(look), /^linear-gradient\(90deg(,#[\da-f]{6} \d+% \d+%){3}\)$/);
 });
 /** The points of a packed body as it was modelled, without its pictures, which only a browser can read. */

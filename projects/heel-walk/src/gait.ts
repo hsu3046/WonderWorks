@@ -18,7 +18,7 @@ export const JOINTS = ['pelvis', 'waist', 'chest', 'neck', 'head',
 export type Joint = typeof JOINTS[number];
 const at = Object.fromEntries(JOINTS.map((name, i) => [name, i])) as Record<Joint, number>;
 /** Scalars kept beside the joints. `load` is the share of the weight on the right foot. */
-const EXTRAS = ['toeL', 'toeR', 'curlL', 'curlR', 'thumbL', 'thumbR', 'load', 'supportX', 'supportZ', 'followX', 'followZ', 'turned'] as const;
+const EXTRAS = ['toeL', 'toeR', 'curlL', 'curlR', 'thumbL', 'thumbR', 'cupL', 'cupR', 'load', 'supportX', 'supportZ', 'followX', 'followZ', 'turned'] as const;
 export type Extra = typeof EXTRAS[number];
 
 export interface Style {
@@ -86,7 +86,7 @@ export interface Reach {
   on: readonly ['pelvis' | 'waist', 'waist' | 'chest'];
   /** Where the wrist rests, where the fingers point, what the palm lies against and where the elbow goes. */
   wrist: Triple; fingers: Triple; palm: Triple; elbow: Triple;
-  /** How far the fingers and the thumb are closed: 1 is a hand at rest, and a thumb at 0 stands away from the palm. */
+  /** The hand goes from the easy shape into the cupped one. How far it closes there: 1 is round a ball, and a thumb at 0 stands away from the palm. */
   curl: number; thumb: number;
 }
 /** One way to stand at the end of the runway. Degrees and metres. What has a side is positive towards her left. */
@@ -129,11 +129,11 @@ const step = BEAT;
 /** Beats on which a foot lands, from the first to the last. */
 const beats = (first: number, last: number): number[] => Array.from({length: last - first + 1}, (_, i) => BEAT * (first + i));
 /** On the hip, just below the belt: the elbow is open and lies a little behind her, so that the hand goes on where the forearm points. */
-const onHip: Reach = {on: ['pelvis', 'waist'], wrist: [.235, .899, -.03], fingers: [-.34, -.62, .71], palm: [-.92, .1, -.36], elbow: [.6, 0, -.8], curl: .85, thumb: -.8};
-/** With both hands there the coat lies closer on the right, so that hand stays a little further out. */
-const onHipToo: Reach = {...onHip, wrist: [.241, .899, -.032], fingers: [-.27, -.62, .74], curl: .65};
+const onHip: Reach = {on: ['pelvis', 'waist'], wrist: [.1955, .912, -.022], fingers: [-.182, -.642, .744], palm: [-.982, .098, -.155], elbow: [.6, 0, -.8], curl: .395, thumb: .095};
+/** The right hand, laid on in the same way: her hips are turned another way then, and it goes a little higher. */
+const onHipToo: Reach = {...onHip, wrist: [.1962, .9148, -.022], fingers: [-.17, -.618, .767], palm: [-.984, .066, -.165], curl: .4, thumb: .09};
 /** The fingers go round the edge of the coat below the collar, the thumb stays in front of it. */
-const lapel: Reach = {on: ['waist', 'chest'], wrist: [.16, 1.104, .148], fingers: [-.81, .58, -.05], palm: [.02, -.06, -1], elbow: [.7, -.6, .3], curl: 1, thumb: .5};
+const lapel: Reach = {on: ['waist', 'chest'], wrist: [.158, 1.104, .137], fingers: [-.81, .58, -.03], palm: [0, -.06, -1], elbow: [.7, -.6, .3], curl: .4, thumb: .45};
 /** Hanging arms, level shoulders: what is between the poses. */
 const plain = {hip: 0, drop: 0, tilt: 0, round: 0, turn: 0, knee: [0, 0], head: {turn: 0, tip: 0, chin: 0}, arms: [null, null]} as const;
 /**
@@ -284,14 +284,14 @@ function hanging(from: Vector3, to: Vector3, front: Vector3): Quaternion {
 }
 
 /** An arm with its hand at a place on the body: the upper arm in the room, the forearm and the hand against the part above them. */
-function reached({on, wrist, fingers, palm, elbow, curl, thumb}: Reach, side: Side, shoulder: Vector3, parts: Record<'pelvis' | 'waist' | 'chest', readonly [Vector3, Quaternion]>): {upper: Quaternion; fore: Quaternion; hand: Quaternion; curl: number; thumb: number} {
+export function reached({on, wrist, fingers, palm, elbow, curl, thumb}: Reach, side: Side, shoulder: Vector3, parts: Record<'pelvis' | 'waist' | 'chest', readonly [Vector3, Quaternion]>): {upper: Quaternion; fore: Quaternion; hand: Quaternion; curl: number; thumb: number; cup: number} {
   const of = ([x, y, z]: Triple): Vector3 => new Vector3(out(side) * x, y, z), bone = {pelvis: 'hips', waist: 'spine', chest: 'chest'} as const;
   const carried = (part: keyof typeof bone): Vector3 => { const [p, q] = parts[part]; return of(wrist).sub(rest(bone[part])).applyQuaternion(q).add(p); };
   const goal = carried(on[0]).lerp(carried(on[1]), .5), body = parts[on[0]][1].clone().slerp(parts[on[1]][1], .5);
   const {knee: bent} = solveLeg(shoulder, goal, of(elbow).applyQuaternion(body), build.upperArm, build.forearm);
   const upper = hanging(shoulder, bent, goal.clone().sub(bent)), fore = hanging(bent, goal, shoulder.clone().sub(bent));
   const along = of(fingers).normalize().applyQuaternion(body), hand = hanging(new Vector3(), along, of(palm).applyQuaternion(body).cross(along).multiplyScalar(out(side)));
-  return {upper, fore: upper.clone().invert().multiply(fore), hand: fore.clone().invert().multiply(hand), curl, thumb};
+  return {upper, fore: upper.clone().invert().multiply(fore), hand: fore.clone().invert().multiply(hand), curl, thumb, cup: 1};
 }
 
 export function solve(style: Style): Walk {
@@ -477,11 +477,11 @@ export function solve(style: Style): Walk {
       const foreQ = upperQ.clone().multiply(turn(Z, -o * arm.plumb * rad)).multiply(turn(X, -bend)).multiply(turn(Y, palm * .45));
       const drag = e - w, trail = w - tips[side][i]!;
       const handQ = foreQ.clone().multiply(turn(Y, o * 2 * rad + palm * .55)).multiply(pose(0, (1 + give.wrist * drag) * rad, o * (1 + .3 * give.wrist * trail) * rad));
-      let held = style.curl * (1 + give.fingers * (trail - .25 * w)), thumb = held;
+      let held = style.curl * (1 + give.fingers * (trail - .25 * w)), thumb = held, cup = 0;
       if (now > landed - BEAT && (poses.at(-1)!.arms.some(Boolean) || now < landed + (poses.at(-1)!.to + 1) * BEAT)) {
         // Every part goes to its place against the one above it: the elbow leads, the hand arrives last.
-        const against = (a: Quaternion, above: Quaternion): Quaternion => above.clone().invert().multiply(a), free = {upper: upperQ.clone(), fore: against(foreQ, upperQ), hand: against(handQ, foreQ), curl: held, thumb: held};
-        const arm = {upper: upperQ.clone(), fore: free.fore.clone(), hand: free.hand.clone(), curl: held, thumb: held}, go = (to: typeof arm, lead: number, k: number): void => { arm.upper.slerp(to.upper, lead); arm.fore.slerp(to.fore, k); arm.hand.slerp(to.hand, k); arm.curl = mix(arm.curl, to.curl, k); arm.thumb = mix(arm.thumb, to.thumb, k); };
+        const against = (a: Quaternion, above: Quaternion): Quaternion => above.clone().invert().multiply(a), free = {upper: upperQ.clone(), fore: against(foreQ, upperQ), hand: against(handQ, foreQ), curl: held, thumb: held, cup: 0};
+        const arm = {upper: upperQ.clone(), fore: free.fore.clone(), hand: free.hand.clone(), curl: held, thumb: held, cup: 0}, go = (to: typeof arm, lead: number, k: number): void => { arm.upper.slerp(to.upper, lead); arm.fore.slerp(to.fore, k); arm.hand.slerp(to.hand, k); arm.curl = mix(arm.curl, to.curl, k); arm.thumb = mix(arm.thumb, to.thumb, k); arm.cup = mix(arm.cup, to.cup, k); };
         const lead = into(now, -.2, -.8), follow = into(now, -.2, -.6); let apart = 0;
         poses.forEach(({arms}, n) => {
           const reach = arms[side], k = follow[n]!; if (k === 0) return;
@@ -489,12 +489,12 @@ export function solve(style: Style): Walk {
           // Between two places the arm makes a small way round the body.
           if (n && (reach || poses[n - 1]!.arms[side])) apart += 4 * k * (1 - k) * 10;
         });
-        held = arm.curl; thumb = arm.thumb;
+        held = arm.curl; thumb = arm.thumb; cup = arm.cup;
         upperQ.copy(arm.upper).premultiply(chestQ.clone().multiply(turn(Z, o * (apart + 5 * clear(now)) * rad)).multiply(chestQ.clone().invert())); foreQ.copy(upperQ).multiply(arm.fore); handQ.copy(foreQ).multiply(arm.hand);
       }
       const elbow = new Vector3(0, -build.upperArm, 0).applyQuaternion(upperQ).add(shoulder), wrist = new Vector3(0, -build.forearm, 0).applyQuaternion(foreQ).add(elbow);
       put(`upperArm${tag}`, shoulder, upperQ); put(`forearm${tag}`, elbow, foreQ); put(`hand${tag}`, wrist, handQ);
-      extras[`curl${tag}`][i] = held; extras[`thumb${tag}`][i] = thumb;
+      extras[`curl${tag}`][i] = held; extras[`thumb${tag}`][i] = thumb; extras[`cup${tag}`][i] = cup;
     }
     const pressed = inRoom(supportX[i]!, supportZ[i]!, now); extras.load[i] = load[i]!; extras.supportX[i] = pressed.x; extras.supportZ[i] = pressed.z;
     extras.followX[i] = followX[i]!; extras.followZ[i] = followZ[i]!; extras.turned[i] = facing[i]!;

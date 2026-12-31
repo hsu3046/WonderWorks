@@ -64,8 +64,8 @@ export class Skirt extends Group {
   dress({skirt, plain, belt}: Look): void {
     this.visible = !!skirt || !!plain; const cut: Cut = skirt?.cut ?? 'none'; for (const [key, {mesh}] of this.made) mesh.visible = key === cut;
     if (!this.visible) { this.now = undefined; return; }
-    const sheet = sheets[cut], {pins, across, down, drop, flare} = sheet; let long = 0; for (let c = 0; c < across; c++) long += pins[c]!.p.distanceTo(pins[(c + 1) % across]!.p);
-    if (skirt) for (const lay of this.paints) lay(skirt, long, drop * (down - 1), flare(down - 1));
+    const sheet = sheets[cut], {pins, across} = sheet; let long = 0; for (let c = 0; c < across; c++) long += pins[c]!.p.distanceTo(pins[(c + 1) % across]!.p);
+    if (skirt) for (const lay of this.paints) lay(skirt, long, sheet.cut);
     paint(this.girdle, plain || !skirt ? belt : skirt); this.now = {sheet, round: this.made.get(cut), held: pins.map(pin => pin.w.map(([name, w]) => [boneIndex.get(name)!, w] as const))};
   }
   show(rig: Rig, x: Float32Array): void {

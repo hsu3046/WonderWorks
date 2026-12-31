@@ -12,8 +12,9 @@ moments at which her shoes touch the floor, and those are the beats of the music
 | Runway, wall of light, lamps and the mirror in the floor | `src/stage.ts`, `src/beams.ts`, `src/mirror.ts` |
 | Guests: how they sit, and how they are drawn | `src/guests.ts`, `src/crowd.ts`, packed by `tools/guests.mjs` |
 | Backstage: rails, mirrors, flight cases and the back of the set | built by `tools/backstage.py` and `tools/surfaces.py`, shown by `src/backstage.ts` |
-| The shoe: leather, lining, stitches, sole and heel | `src/pump.ts`, worn in `src/feet.ts` |
+| Twelve pairs of shoes over one last: five cuts, two heels, straps, lining, stitches and sole | `src/pump.ts`, worn in `src/feet.ts`, their leather in `dressShoe` in `src/looks.ts` |
 | Slimmer legs and a slightly smaller head than the model came with | `src/figure.ts` |
+| A slim waist, the hips under the cloth, and how a skirt or a coat widens over them | `src/trunk.ts` |
 | Hands with three joints in every finger, and their nails | `tools/hand.py`, joints in `src/hand.ts`, moved in `src/hands.ts` |
 | Twelve outfits: colours, cloth, belt, shoes, nails | `src/looks.ts`, parts told apart by `tools/paint.py` and `tools/plain.py` |
 | Hair, strand by strand, on the measured scalp | `src/hair.ts`, `src/scalp.ts` |
@@ -134,6 +135,36 @@ The last three need another top, without a collar. For them there is a second bo
 without a head of its own. Both bodies hang on the same bones. Of the first one only the head is drawn, of the second only what lies below a sloping plane
 from under the chin to the hair at the back of the neck (`SEAM` in `src/rest.ts`). There `tools/join.mjs` lays the points of the second neck on the surface of the first
 and gives them its shading and weights, and `tools/plain.py` takes over its colour, so nothing shows where they meet. A test measures the gap.
+
+## Waist, hips and two lines
+
+The models came with a straight trunk. `waisted` in `src/trunk.ts` takes the waist in on both of them, and every pin of the cloth goes with it. The coat and
+what is under it do not get the same line: the coat is worn over everything and keeps some air, 80 cm round the waist, while a skirt, trousers and the plain
+top lie on her at 61 cm. Below the waist the cloth lies on hips that are given by a small table of widths and depths. Each column of a skirt is cut
+along the slope of the hips where it hangs, so the seat stays smooth and the folds begin below it.
+
+Her hands lie on those same hips. They have two shapes, one that hangs and one that is laid round something (`shapes` in `src/hand.ts`), and every finger has angles
+of its own. A test measures the skin of the hand against her hips in each pose.
+
+## Shoes
+
+The walk is solved for one last, so the height of the heel and the length of the foot are the same in all outfits. Everything else changes: how the leather is cut (`lines` in
+`src/pump.ts`), the heel, the straps, and the leather itself, which the shader draws on the flat last, so it stays in its place as the toes bend.
+
+| Outfit | Shoe | What it follows |
+|---|---|---|
+| Midnight wool | Red patent pump with a strap | Our own |
+| Oxblood leather | High vamp, pressed into scales | [High vamps](https://www.whowhatwear.com/fashion/runway/fall-winter-shoe-trends-2026) |
+| Glen check | The check of the coat, black toe and heel | [Toes in another colour](https://www.whowhatwear.com/fashion/runway/spring-summer-shoe-trends-2027) |
+| Cobalt and white | White slingback, cobalt toe, heel and strap | [Two tones](https://www.marieclaire.com/fashion/fall-2026-shoe-trends/) |
+| Buttercream satin | Satin, cut away at the sides, gold strap and heel | [Satin](https://www.whowhatwear.com/fashion/runway/fall-winter-shoe-trends-2026) |
+| Royal purple | Petrol suede with a T-strap, purple toe and heel | [T-straps](https://www.marieclaire.com/fashion/fall-2026-shoe-trends/) |
+| Moss suit | Snake print slingback on a block heel | [Animal prints](https://www.whowhatwear.com/fashion/runway/fall-winter-shoe-trends-2026) |
+| Leather and check | Oxblood ankle boot on a block heel | Our own |
+| Lavender evening | Covered with sparks, silver strap | [Jewels](https://www.whowhatwear.com/fashion/runway/spring-summer-shoe-trends-2027) |
+| Scarlet satin dress | Silver, cut away at the sides, two straps | [Metal](https://www.whowhatwear.com/fashion/runway/spring-summer-shoe-trends-2027) |
+| Ivory and long leather | High vamp, woven from strips | [Woven leather](https://www.whowhatwear.com/fashion/runway/spring-summer-shoe-trends-2027) |
+| Emerald and black | Black suede, cut away at the sides, gold toe and heel | [Toes in another colour](https://www.whowhatwear.com/fashion/runway/spring-summer-shoe-trends-2027) |
 
 ## Hair and cloth
 
