@@ -22,6 +22,7 @@ for n in range(1800):
 assert Path(sys.argv[2]).stat().st_size==48000*30*8
 PY
 temp=$(mktemp -d)
+trap 'rm -rf -- "$temp"' EXIT
 ffmpeg -v error -nostdin -y -threads 3 -framerate 60 -i "$shots/%04d.jpg" -frames:v 1800 -an \
   -vf 'scale=in_color_matrix=bt601:in_range=full:out_color_matrix=bt709:out_range=tv,format=yuv420p,setparams=colorspace=bt709:color_primaries=bt709:color_trc=bt709' \
   -c:v libx264 -preset slow -threads 4 -crf 20 -maxrate 5M -bufsize 8M -movflags +faststart "$temp/labyrinth.mp4"

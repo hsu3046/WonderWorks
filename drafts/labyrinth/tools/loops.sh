@@ -6,8 +6,13 @@ set -euo pipefail
 takes=${1:?Sound WAV folder}
 cc0=${2:?BigSoundBank WAV folder}
 destination=${3:?Output WAV folder}
-scripts=${4:-/workspace/wonderworks-skills/skills/wonder-music-sfx/scripts}
+scripts="${4:-${WONDER_MUSIC_SFX_SCRIPTS:-}}"
+if [[ ! -f "$scripts/cut_audio.mjs" || ! -f "$scripts/measure_audio.mjs" ]]; then
+  echo 'Set WONDER_MUSIC_SFX_SCRIPTS to the wonder-music-sfx scripts directory.' >&2
+  exit 1
+fi
 stage=$(mktemp -d)
+trap 'rm -rf -- "$stage"' EXIT
 mkdir -p "$destination"
 ffmpeg -v error -nostdin -i "$takes/stone.wav" -af 'highpass=f=62,highshelf=f=219:g=12' -c:a pcm_f32le "$stage/stone.wav"
 ffmpeg -v error -nostdin -i "$takes/coast.wav" -af 'highpass=f=186,highshelf=g=5:f=2700,lowpass=f=9500' -c:a pcm_f32le "$stage/coast.wav"

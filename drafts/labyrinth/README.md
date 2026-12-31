@@ -40,7 +40,10 @@
 
 ## 소스에서 실행하기
 
-Node.js 24와 npm을 사용합니다. 소스 묶음을 풀고 `labyrinth` 디렉터리에서 실행하세요. 완성된 미디어와 필요한 공용 모듈을 포함하므로 별도의 소재 다운로드, 생성 서비스, Blender는 빌드에 필요하지 않습니다.
+Node.js 24와 npm을 사용합니다. 빌드에는 저장된 미디어를 사용하므로 Blender나 별도의 원본 소재가 필요하지 않습니다.
+
+- Git으로 받았다면 저장소 루트에서 `cd drafts/labyrinth`를 실행하세요. `runtime`과 `tests/support/mixer.mjs`는 `projects/shared`를 가리키므로 심볼릭 링크를 유지해야 합니다.
+- 소스 ZIP을 받았다면 압축을 푼 뒤 `labyrinth` 디렉터리로 이동하세요. ZIP에는 필요한 공용 파일이 들어 있습니다.
 
 ```sh
 npm ci
@@ -76,4 +79,4 @@ bash tools/finish.sh /tmp/minos-frames /tmp/minos.f32le dist-media
 
 자동 검사는 Linux Chromium 소프트웨어 렌더러와 휴대폰 화면 및 터치 모사 환경에서 진행했습니다. 실물 휴대폰, Safari, 실제 GPU 성능과 사람의 청취 평가는 검증 범위에 포함되지 않습니다. 관리형 브라우저의 로컬 파일 직접 열기가 제한되어 단일 HTML 동작은 오프라인 메모리 응답 방식으로 확인했습니다.
 
-소재의 원본과 권리는 [출처 안내](SOURCE_NOTICE.md), 음향 구성과 측정 결과는 [소리 안내](SOUND.md)에 있습니다. 일부 소재를 처음부터 다시 만드는 보조 스크립트는 원본 녹음이나 별도 제작 도구를 요구합니다. 게임과 재생 화면의 소스는 [GPL-3.0-only](LICENSE)입니다.
+소재의 원본과 권리는 [출처 안내](SOURCE_NOTICE.md), 음향 구성과 측정 결과는 [소리 안내](SOUND.md)에 있습니다. 음향을 다시 제작하는 경우에만 원본 녹음, FFmpeg, [Wonderworks Skills](https://github.com/hsu3046/wonderworks-skills)의 `skills/wonder-music-sfx/scripts` 폴더가 필요합니다. `tools/audio.sh`, `tools/foley.sh`, `tools/loops.sh`를 실행하기 전에 해당 폴더의 절대 경로를 환경 변수 `WONDER_MUSIC_SFX_SCRIPTS`에 지정하세요. 게임과 재생 화면의 소스는 [GPL-3.0-only](LICENSE)입니다.

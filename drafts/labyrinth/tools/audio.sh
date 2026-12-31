@@ -4,7 +4,11 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 cache="${1:-../../local-assets/labyrinth}"
-scripts="${2:-/workspace/wonderworks-skills/skills/wonder-music-sfx/scripts}"
+scripts="${2:-${WONDER_MUSIC_SFX_SCRIPTS:-}}"
+if [[ ! -f "$scripts/cut_audio.mjs" || ! -f "$scripts/measure_audio.mjs" ]]; then
+  echo 'Set WONDER_MUSIC_SFX_SCRIPTS to the wonder-music-sfx scripts directory.' >&2
+  exit 1
+fi
 mkdir -p "$cache" public/sound
 for id in 0514 0541 1318 1387 2856; do
   if [[ ! -s "$cache/$id.wav" ]]; then

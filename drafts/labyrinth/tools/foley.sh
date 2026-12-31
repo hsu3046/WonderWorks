@@ -4,8 +4,13 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 takes=${1:?Supply the private WAV folder}
-scripts=${2:-/workspace/wonderworks-skills/skills/wonder-music-sfx/scripts}
+scripts="${2:-${WONDER_MUSIC_SFX_SCRIPTS:-}}"
+if [[ ! -f "$scripts/cut_audio.mjs" || ! -f "$scripts/measure_audio.mjs" ]]; then
+  echo 'Set WONDER_MUSIC_SFX_SCRIPTS to the wonder-music-sfx scripts directory.' >&2
+  exit 1
+fi
 stage=$(mktemp -d)
+trap 'rm -rf -- "$stage"' EXIT
 mkdir -p public/sound
 for name in gull hands steps crumbs spool ruin coast resonate stone; do
   case "$name" in
