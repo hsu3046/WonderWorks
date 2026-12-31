@@ -253,15 +253,15 @@ export function dress(
           float throat = max(bib, abs(p.z - .419) / .132);
           float edge = min(jaw, throat) + 2.22 * (.52 - soil.x);
           blood = (1. - smoothstep(.55, 1.07, edge)) * (1. - smoothstep(.27, .61, lightness));
-          vec3 stain = vec3(.107 + .38 * lightness, .003, .004) * (.59 + .76 * soil.x);
+          vec3 stain = vec3(.096, .038, .017) * (.72 + lightness) * (.59 + .76 * soil.x);
           clothColor = mix(clothColor, stain, .79 * blood);
         }
         diffuseColor.rgb = clothColor * mix(vec3(1.), vec3(.42, .34, .26), dirt * (.3 + .6 * soil.y));
         if (injury > 0.) {
-          float wet = smoothstep(.08, .83, injury + (soil.x - .5) * .27);
-          vec3 stain = vec3(.185, .008, .003) * (.48 + soil.x) * (1. - .77 * smoothstep(.65, .94, injury));
-          diffuseColor.rgb = mix(diffuseColor.rgb, stain, wet);
-          blood = max(blood, wet);
+          float crust = smoothstep(.08, .83, injury + (soil.x - .5) * .27);
+          vec3 stain = vec3(.093, .032, .013) * (.48 + soil.x) * (1. - .77 * smoothstep(.65, .94, injury));
+          diffuseColor.rgb = mix(diffuseColor.rgb, stain, crust);
+          blood = max(blood, crust);
         }
         float wetEye = 0.;
         ${
@@ -284,7 +284,7 @@ export function dress(
         `// Hair and the open mouth must not shine like skin.
         float pale = smoothstep(.015, .07, dot(diffuseColor.rgb, vec3(.3, .59, .11)));
         float roughnessFactor = mix(mix(mix(.92, .56, pale), .9, soil.y), .16, wetEye);
-        roughnessFactor = mix(roughnessFactor, .48, blood);`,
+        roughnessFactor = mix(roughnessFactor, .97, blood);`,
       )
       .replace(
         '#include <lights_fragment_end>',

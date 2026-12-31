@@ -14,14 +14,12 @@ export function healthMeter(host: Element, useKit: () => void) {
   meter.setAttribute('aria-valuemax', String(SEGMENTS));
   meter.append(...bars);
   const kit = document.createElement('button'),
-    count = document.createElement('strong'),
-    key = document.createElement('kbd');
+    count = document.createElement('strong');
   kit.id = 'kits';
   kit.type = 'button';
   kit.hidden = true;
   kit.tabIndex = -1;
-  key.textContent = '3';
-  kit.append(key, count);
+  kit.append(count);
   kit.addEventListener('click', useKit);
   host.append(meter, kit);
   const lang = document.querySelector<HTMLElement>('#ww-signature')?.lang ?? document.documentElement.lang;

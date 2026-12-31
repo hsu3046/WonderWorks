@@ -356,6 +356,7 @@ try{
       await page.waitForSelector('#ww-game-start',{hidden:true,timeout:5000});
       await page.waitForFunction(()=>/^Wave 1 · 0 pts$/.test(document.getElementById('readout').textContent),{timeout:4000});
       assert.ok(await page.$('#kits[hidden]'));
+      assert.equal(await page.$('#kits kbd'),null);
       assert.ok(await page.$$eval('#ward-menu .keys dt',keys=>keys.some(k=>k.textContent==='3')));
       const locked=await page.evaluate(()=>!!document.pointerLockElement);
       await page.keyboard.press('Escape');
