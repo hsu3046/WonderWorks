@@ -2,10 +2,10 @@
 // A skirt that closes all round, drawn through the points that src/soft.ts has worked out, and its waistband.
 import {CanvasTexture, Group, MeshStandardMaterial, Vector3} from 'three';
 import {Band, Living} from './living.ts';
-import {dressRound, type Look} from './looks.ts';
+import {dressRound, paint, type Look} from './looks.ts';
 import type {Rig} from './rig.ts';
 import {boneIndex} from './rig.ts';
-import {sheets, type Sheet} from './sheets.ts';
+import {sheets, type Cut, type Sheet} from './sheets.ts';
 import {START} from './soft.ts';
 
 const FINE = 3, GORES = 8, THICK = .0012;
@@ -52,30 +52,29 @@ export class Skirt extends Group {
   private readonly cloth = [new MeshStandardMaterial({map: blank()}), new MeshStandardMaterial({map: blank()})] as [MeshStandardMaterial, MeshStandardMaterial];
   /** Where the middle of the waist and of the hem are now. */
   private readonly middle = {waist: new Vector3(), hem: new Vector3()};
-  private readonly paint = this.cloth.map((m, i) => dressRound(m, !!i, GORES, this.middle));
+  private readonly paints = this.cloth.map((m, i) => dressRound(m, !!i, GORES, this.middle));
   private readonly waist: Band; private readonly girdle = new MeshStandardMaterial();
-  private readonly made = new Map<Sheet, Round>(); private now: Round | undefined;
-  private readonly held = sheets.midi.pins.map(pin => pin.w.map(([name, w]) => [boneIndex.get(name)!, w] as const));
+  private readonly made = new Map<Cut, Round>(); private now: {sheet: Sheet; round?: Round; held: (readonly (readonly [number, number])[])[]} | undefined;
   constructor() {
     super(); this.waist = new Band(sheets.midi.across + 1, .036, .003, 0, this.girdle); this.add(this.waist.mesh); this.visible = false;
     // Made at once, or the picture would stop for a moment when she first comes out in a skirt.
-    for (const sheet of [sheets.midi, sheets.long]) { const round = new Round(sheet, this.cloth); this.made.set(sheet, round); this.add(round.mesh); }
+    for (const cut of ['midi', 'long', 'slip', 'column'] as const) { const round = new Round(sheets[cut], this.cloth); this.made.set(cut, round); this.add(round.mesh); }
   }
-  dress(skirt: Look['skirt']): void {
-    this.visible = !!skirt; if (!skirt) { this.now = undefined; return; }
-    const sheet = sheets[skirt.cut], round = this.made.get(sheet)!;
-    for (const [key, {mesh}] of this.made) mesh.visible = key === sheet;
-    const {pins, across, down, drop, flare} = sheet; let long = 0; for (let c = 0; c < across; c++) long += pins[c]!.p.distanceTo(pins[(c + 1) % across]!.p);
-    for (const paint of this.paint) paint(skirt, long, drop * (down - 1), flare(down - 1));
-    this.girdle.color.set(skirt.colour); this.girdle.roughness = skirt.rough; this.girdle.metalness = skirt.metal ?? 0; this.now = round;
+  /** A skirt has a waistband of its own cloth. On the plain top there is a belt in its place, over trousers as well. */
+  dress({skirt, plain, belt}: Look): void {
+    this.visible = !!skirt || !!plain; const cut: Cut = skirt?.cut ?? 'none'; for (const [key, {mesh}] of this.made) mesh.visible = key === cut;
+    if (!this.visible) { this.now = undefined; return; }
+    const sheet = sheets[cut], {pins, across, down, drop, flare} = sheet; let long = 0; for (let c = 0; c < across; c++) long += pins[c]!.p.distanceTo(pins[(c + 1) % across]!.p);
+    if (skirt) for (const lay of this.paints) lay(skirt, long, drop * (down - 1), flare(down - 1));
+    paint(this.girdle, plain || !skirt ? belt : skirt); this.now = {sheet, round: this.made.get(cut), held: pins.map(pin => pin.w.map(([name, w]) => [boneIndex.get(name)!, w] as const))};
   }
   show(rig: Rig, x: Float32Array): void {
-    if (!this.now) return; this.now.show(x);
-    const {pins, across, down} = this.now.sheet, a = [0, 0, 0], b = [0, 0, 0], p = new Vector3(), up = new Vector3(), out = new Vector3();
+    if (!this.now) return; this.now.round?.show(x);
+    const {held, sheet: {pins, across, down}} = this.now, a = [0, 0, 0], b = [0, 0, 0], p = new Vector3(), up = new Vector3(), out = new Vector3();
     for (const [to, r] of [[this.middle.waist, 1], [this.middle.hem, down - 1]] as const) { to.set(0, 0, 0); for (let c = 0; c < across; c++) { p.fromArray(x, (START.sheet + r * across + c) * 3); to.addScaledVector(p, 1 / across); } }
     for (let c = 0; c <= across; c++) {
-      const k = c % across; rig.blend(pins[k]!.p, this.held[k]!, a, 0); rig.blend(pins[k + across]!.p, this.held[k + across]!, b, 0); p.fromArray(a); up.fromArray(b).sub(p).negate().normalize();
-      rig.blend(pins[k]!.n, this.held[k]!, b, 0, true); out.fromArray(b).normalize(); this.waist.put(c, p.addScaledVector(up, -.012).addScaledVector(out, .0022), up, out);
+      const k = c % across; rig.blend(pins[k]!.p, held[k]!, a, 0); rig.blend(pins[k + across]!.p, held[k + across]!, b, 0); p.fromArray(a); up.fromArray(b).sub(p).negate().normalize();
+      rig.blend(pins[k]!.n, held[k]!, b, 0, true); out.fromArray(b).normalize(); this.waist.put(c, p.addScaledVector(up, -.012).addScaledVector(out, .0022), up, out);
     }
     this.waist.mesh.written();
   }

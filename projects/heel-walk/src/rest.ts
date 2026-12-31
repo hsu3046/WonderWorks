@@ -37,4 +37,10 @@ export const build = {
 export interface Pin {p: Vector3; n: Vector3; w: readonly (readonly [string, number])[]}
 /** Two rows of points on the jacket, from its left front edge round the back to the right one. The coat skirt hangs from them. */
 export const columns = body.columns;
-export const pins: readonly Pin[] = body.pins.map(({p, n, w}) => ({p: new Vector3(...(p as unknown as Triple)), n: new Vector3(...(n as unknown as Triple)), w: w as unknown as [string, number][]}));
+const read = (list: readonly {p: number[]; n: number[]; w: unknown[][]}[]): readonly Pin[] => list.map(({p, n, w}) => ({p: new Vector3(...(p as unknown as Triple)), n: new Vector3(...(n as unknown as Triple)), w: w as unknown as [string, number][]}));
+export const pins = read(body.pins);
+/** Two rows all round the waist of the second body, which wears a plain top instead of the coat. */
+export const waist = read(body.waist);
+/** Where the head of the first body goes on the second one: metres above a plane that rises from the throat to the hair. tools/seam.py has the same. */
+export const SEAM = [1.352, .53, .045] as const;
+export const overSeam = (p: Vector3): number => p.y - SEAM[0] + SEAM[1] * (p.z - SEAM[2]);

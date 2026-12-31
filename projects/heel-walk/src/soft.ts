@@ -136,7 +136,7 @@ export function* simulate(walk: Walk, rig: Rig, cut: Cut = 'coat'): Generator<So
   }
 
   // A long hem slides over the shoes as well. They turn at the ankle, so they are placed by the walk itself.
-  const shoes = cut === 'long' ? (['L', 'R'] as const).flatMap(tag => SHOES.map(([a, b, ra, rb]) => ({tag, bone: 0, other: 0, a: new Vector3(...a), b: new Vector3(...b), ra, rb}))) : [];
+  const shoes = sheet.shoes ? (['L', 'R'] as const).flatMap(tag => SHOES.map(([a, b, ra, rb]) => ({tag, bone: 0, other: 0, a: new Vector3(...a), b: new Vector3(...b), ra, rb}))) : [];
   const shapes: Shape[] = [...arms, ...closed ? waist : trunk, ...closed ? bare : [...between, ...legs], ...shoes], ends = new Float64Array((shapes.length + back.length) * 6);
   const middleNow = new Vector3(), foot = new Vector3(), turn_ = new Quaternion(), spot = new Vector3();
   const placeShapes = (t: number): void => {

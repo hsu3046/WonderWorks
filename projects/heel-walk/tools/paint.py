@@ -2,10 +2,12 @@
 # Repairs the baked colours by place in space, so that a new bake can be repaired the same way.
 #   blender --background --python paint.py -- near.glb painted.glb parts.png
 # The second picture says which texel is coat (red), wool (green) and trousers (blue), so that the page can dress her anew.
-import bmesh, bpy, heapq, sys
+import bmesh, bpy, heapq, os, sys
 import numpy as np
 from mathutils import Vector
 from mathutils.kdtree import KDTree
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from texels import around, bleed, texels
 
 source, target, parts = sys.argv[sys.argv.index('--') + 1:]
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -17,21 +19,7 @@ raw = np.empty(S * S * 4, np.float32); picture.pixels.foreach_get(raw)
 C = raw.reshape(S, S, 4)[..., :3].astype(np.float64).copy()   # row 0 is the bottom, as uv is
 
 # Where every texel sits on the body.
-me.calc_loop_triangles()
-co = np.array([body.matrix_world @ v.co for v in me.vertices]); uv = np.empty(len(me.loops) * 2, np.float32)
-me.uv_layers.active.data.foreach_get('uv', uv); uv = uv.reshape(-1, 2) * S - .5
-P, N, inside, OF = np.zeros((S, S, 3)), np.zeros((S, S, 3)), np.zeros((S, S), bool), np.full((S, S), -1)
-for number, t in enumerate(me.loop_triangles):
-    a, b, c = uv[list(t.loops)]; q = co[list(t.vertices)]
-    x0, y0 = np.floor(np.minimum(np.minimum(a, b), c)).astype(int); x1, y1 = np.ceil(np.maximum(np.maximum(a, b), c)).astype(int)
-    d = (b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1])
-    if abs(d) < 1e-9: continue
-    X, Y = np.meshgrid(np.arange(max(0, x0), min(S, x1 + 1)), np.arange(max(0, y0), min(S, y1 + 1)))
-    v = ((X - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (Y - a[1])) / d; w = ((b[0] - a[0]) * (Y - a[1]) - (X - a[0]) * (b[1] - a[1])) / d
-    k = (v > -.02) & (w > -.02) & (v + w < 1.02)
-    X, Y, v, w = X[k], Y[k], v[k, None], w[k, None]
-    P[Y, X] = q[0] * (1 - v - w) + q[1] * v + q[2] * w
-    N[Y, X] = t.normal; inside[Y, X] = True; OF[Y, X] = number
+P, N, inside, OF, co = texels(body, S)
 x, y, z = P[..., 0], P[..., 1], P[..., 2]
 print('texels on the body', inside.sum())
 
@@ -151,11 +139,6 @@ blend(lips, np.array([.70, .355, .325]) * np.clip(light(C) / .5, .5, 1.2)[..., N
 # The coat ends at 98 cm. Below it there is only the hem of the wool, which is pale, and the trousers, which are dark.
 k = kind(C); part = np.zeros((S, S), int); legs = inside & (abs(x) < .25) & (z < .935); up = inside & ~legs & (z < 1.4)
 part[legs] = np.where(light(C[legs]) > .45, 2, 3); part[up & (k == 1)] = 2; part[up & ((k == 2) | (k == 4) | (k == 3) & (z < 1.33))] = 1; bare = up & (part == 0) & (who > 0); part[bare] = np.where(who[bare] == 2, 1, 2)   # no skin shows on the chest
-def around(f, reach):
-    total = np.zeros(f.shape)
-    for a in range(-reach, reach + 1):
-        for b in range(-reach, reach + 1): total += np.roll(f, (a, b), (0, 1))
-    return total
 for _ in range(3):
     votes = np.stack([around((inside & (part == i)).astype(np.float32), 3) for i in range(4)]); most = votes.argmax(0); turn = inside & (votes.max(0) > .6 * votes.sum(0)); part[turn] = most[turn]
 # At the neck the pale wool runs a little into the skin beside it. Dark wool would show that as a line.
@@ -173,13 +156,7 @@ repair('NORMAL_MAP', smooth_fold); repair('SEPARATE_COLOR', light_fold); print('
 line = lambda c: np.where(c <= .04045, c / 12.92, ((np.clip(c, 0, 1) + .055) / 1.055) ** 2.4)
 print('middle light of coat, wool and trousers', [round(float(np.median(line(C[inside & (part == i)]) @ np.array([.2126, .7152, .0722]))), 4) for i in (1, 2, 3)])
 
-# Colours run on past the edges of the charts.
-filled = inside.copy()
-for _ in range(10):
-    total, count = np.zeros_like(C), np.zeros((S, S))
-    for ax, d in ((0, 1), (0, -1), (1, 1), (1, -1)):
-        f = np.roll(filled, d, ax); total += np.roll(C, d, ax) * f[..., None]; count += f
-    grow = ~filled & (count > 0); C[grow] = total[grow] / count[grow][:, None]; filled |= grow
+C = bleed(C, inside)
 raw = raw.reshape(S, S, 4); raw[..., :3] = np.clip(C, 0, 1); picture.pixels.foreach_set(raw.ravel()); picture.update(); picture.pack()
 # Scraps of the ankles stick to the inside of the hems. A straight cut just above them leaves clean trouser legs.
 bm = bmesh.new(); bm.from_mesh(me)

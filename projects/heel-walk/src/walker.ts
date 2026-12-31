@@ -1,20 +1,20 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 // The person who walks: the modelled body on the solved joints, and around it everything that follows late.
 import {
-  Bone, BufferAttribute, BufferGeometry, CanvasTexture, DoubleSide, Group, LatheGeometry, Matrix4, Mesh,
-  MeshStandardMaterial, Quaternion, RepeatWrapping, Skeleton, SkinnedMesh, SphereGeometry, SRGBColorSpace, LinearFilter, TextureLoader, TorusGeometry, Vector2, Vector3, type Material, type Texture,
+  Bone, BufferGeometry, CanvasTexture, DoubleSide, Group, LatheGeometry, Matrix4, Mesh,
+  MeshStandardMaterial, Quaternion, RepeatWrapping, SkinnedMesh, SphereGeometry, SRGBColorSpace, LinearFilter, TextureLoader, TorusGeometry, Vector2, Vector3, type Material, type Texture,
 } from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 import {Feet} from './feet.ts';
-import {cuff, smaller, tailor, type Sleeve} from './figure.ts';
+import {Dressed} from './dressed.ts';
 import {Band, Living} from './living.ts';
 import {sheets} from './sheets.ts';
 import {Skirt} from './skirt.ts';
 import {BOUND, FULL, Hair} from './hair.ts';
 import {Hands} from './hands.ts';
 import {type Walk} from './gait.ts';
-import {dressBand, dressBody, dressSkirt, looks, paint, wear, type Cut, type Look} from './looks.ts';
+import {dressBand, dressSkirt, looks, paint, wear, type Cut, type Look} from './looks.ts';
 import {columns, pins, rest} from './rest.ts';
 import {boneIndex, Rig} from './rig.ts';
 import {clamp, mix, smooth} from './signal.ts';
@@ -148,9 +148,10 @@ class Tail {
   }
 }
 
+interface Model {body: SkinnedMesh; parts: Texture}
 export class Walker extends Group {
   private readonly rig = new Rig();
-  private readonly bones: Bone[];
+  private readonly bones: Bone[] = [];
   private readonly feet = new Feet();
   private readonly panels: [Panel, Panel];
   private readonly belt: Band;
@@ -163,39 +164,15 @@ export class Walker extends Group {
   private readonly buttons: Mesh[];
   private readonly x = new Float32Array(Math.max(...(['coat', 'midi', 'long'] as const).map(count)) * 3);
   private readonly skirt = new Skirt();
-  private readonly body: SkinnedMesh; private readonly above: number;
+  private readonly coat: Dressed; private readonly top: Dressed;
   private short = false;
   private readonly small: {band: ReturnType<typeof dressBand>; knot: MeshStandardMaterial; horn: MeshStandardMaterial; gold: MeshStandardMaterial};
   private readonly held = pins.map(pin => pin.w.map(([name, w]) => [boneIndex.get(name)!, w] as const));
 
-  private constructor(body: SkinnedMesh, private readonly hands: Hands, private readonly parts: Texture) {
+  private constructor(coat: Model, top: Model, private readonly hands: Hands) {
     super();
-    // The file's own skeleton is only read: every bone here stands by itself and is placed in the room.
-    body.updateMatrixWorld(true); body.skeleton.bones.forEach(b => b.updateMatrixWorld(true));
-    const first = body.skeleton.bones[0]!, toRest = first.matrixWorld.clone().multiply(body.skeleton.boneInverses[0]!);
-    this.bones = body.skeleton.bones.map(old => { const b = new Bone(); b.name = old.name; if (!boneIndex.has(old.name)) throw new Error(`Unknown bone ${old.name}`); return b; });
-    const inverses = this.bones.map(b => { const p = Rig.pivots[boneIndex.get(b.name)!]!; return new Matrix4().makeTranslation(-p.x, -p.y, -p.z).multiply(toRest); });
-    const packed = body.geometry.getAttribute('position'), away = toRest.clone().invert(), drawn = new Float32Array(packed.count * 3), one = new Vector3();
-    const joints = body.geometry.getAttribute('skinIndex'), weights = body.geometry.getAttribute('skinWeight'), top = this.bones.findIndex(b => b.name === 'head');
-    const onHead = (i: number): number => { let share = 0; for (let k = 0; k < 4; k++) if (joints.getComponent(i, k) === top) share += weights.getComponent(i, k); return share; };
-    const lay = new Float32Array(packed.count * 3), sleeve = new Float32Array(packed.count), arms = this.bones.map(b => /^(upper|lower)Arm/.test(b.name));
-    for (let i = 0; i < packed.count; i++) for (let k = 0; k < 4; k++) if (arms[joints.getComponent(i, k)]) sleeve[i]! += weights.getComponent(i, k);
-    const sleeves = Walker.sleeves(i => sleeve[i]! > .5 ? one.fromBufferAttribute(packed, i).applyMatrix4(toRest) : null, packed.count);
-    for (let i = 0; i < packed.count; i++) {
-      one.fromBufferAttribute(packed, i).applyMatrix4(toRest); if (sleeve[i]! > .5) cuff(one, 1, sleeves[one.x > 0 ? 0 : 1]!); else smaller(tailor(one), onHead(i));
-      one.toArray(lay, i * 3); one.applyMatrix4(away).toArray(drawn, i * 3);
-    }
-    for (const [name, array, size] of [['position', drawn, 3], ['lay', lay, 3], ['sleeve', sleeve, 1]] as const) body.geometry.setAttribute(name, new BufferAttribute(array, size));
-    const skin = new SkinnedMesh(body.geometry, body.material); skin.frustumCulled = false; skin.castShadow = skin.receiveShadow = true;
-    this.add(...this.bones, skin); skin.bind(new Skeleton(this.bones, inverses), new Matrix4());
-    // Trousers and the hem of the pullover go to the end of the list, so that a skirt can leave them out.
-    const list = [...body.geometry.index!.array], top_: number[] = [], low: number[] = [];
-    for (let i = 0; i < list.length; i += 3) { const t = list.slice(i, i + 3) as [number, number, number], below = t.every(v => sleeve[v]! < .5 && Math.abs(lay[v * 3]!) < .3) && t.some(v => lay[v * 3 + 1]! < .982); (below ? low : top_).push(...t); }
-    body.geometry.setIndex([...top_, ...low]); this.body = skin; this.above = top_.length;
-    const flesh = skin.material as MeshStandardMaterial; flesh.side = DoubleSide; flesh.metalness = 0;
-    const cut = Walker.cut();
-    // Inside the trouser legs it is dark. One looks up into them when a foot is raised.
-    dressBody(flesh, cut, source => source.replace('#include <aomap_fragment>', '#include <aomap_fragment>\nif (!gl_FrontFacing) { reflectedLight.directDiffuse *= .12; reflectedLight.directSpecular *= 0.; reflectedLight.indirectDiffuse *= .3; reflectedLight.indirectSpecular *= .1; }'));
+    const bone = (name: string): Bone => { let b = this.bones.find(b => b.name === name); if (!b) { if (!boneIndex.has(name)) throw new Error(`Unknown bone ${name}`); b = new Bone(); b.name = name; this.bones.push(b); } return b; }, cut = Walker.cut();
+    this.coat = new Dressed(coat.body, bone, 'coat', coat.parts, cut); this.top = new Dressed(top.body, bone, 'top', top.parts, cut); this.add(...this.bones, this.coat.skin, this.top.skin);
 
     const half = (front: 0 | 1, inside: boolean): Material => { const m = new MeshStandardMaterial({map: inside ? insidePicture(front) : clothPicture(front), roughness: inside ? .62 : .88}); dressSkirt(m, front, inside, cut, {cloth: NAVY, lining: LINING, facing: FACING}); return m; };
     const plain = new MeshStandardMaterial({color: 0x2c3450, roughness: .84}), belt = new MeshStandardMaterial({map: beltPicture(), roughness: .86});
@@ -217,24 +194,16 @@ export class Walker extends Group {
     this.add(this.feet, this.hands, ...this.panels.map(p => p.mesh), this.belt.mesh, this.end.mesh, this.skirt, this.buckle, this.knot, this.tail.mesh, this.hair, ...this.drops, ...this.buttons);
   }
 
-  static async load(url: string, hand: string, which: string): Promise<Walker> {
-    const [{scene}, hands, parts] = await Promise.all([new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(url), Hands.load(hand), new TextureLoader().loadAsync(which)]); parts.flipY = parts.generateMipmaps = false; parts.minFilter = LinearFilter;
-    let body: SkinnedMesh | undefined; scene.traverse(o => { if (o instanceof SkinnedMesh) body = o; });
-    if (!body) throw new Error('The model has no skinned body');
-    const walker = new Walker(body, hands, parts); walker.dress(looks[0]!); return walker;
+  /** `coat` and `top` are the two bodies, each with the picture that says which part of it is which cloth. */
+  static async load({coat, top, hand}: {coat: [string, string]; top: [string, string]; hand: string}): Promise<Walker> {
+    const read = async ([url, which]: [string, string]): Promise<Model> => {
+      const [{scene}, parts] = await Promise.all([new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(url), new TextureLoader().loadAsync(which)]); parts.flipY = parts.generateMipmaps = false; parts.minFilter = LinearFilter;
+      let body: SkinnedMesh | undefined; scene.traverse(o => { if (o instanceof SkinnedMesh) body = o; }); if (!body) throw new Error('The model has no skinned body');
+      return {body, parts};
+    };
+    const [hands, ...both] = await Promise.all([Hands.load(hand), read(coat), read(top)]), walker = new Walker(...both, hands); walker.dress(looks[0]!); return walker;
   }
 
-  /** How far beside the bones the ends of the modelled sleeves lie. */
-  private static sleeves(point: (i: number) => Vector3 | null, count: number): Sleeve[] {
-    return (['L', 'R'] as const).map((s, side) => {
-      const wrist = rest('hand' + s), way = wrist.clone().sub(rest('lowerArm' + s)).normalize(), across = new Vector3(0, 1, 0).addScaledVector(way, -way.y).normalize(), axes = [across, way.clone().cross(across)], box = axes.map(() => [9, -9] as [number, number]);
-      for (let i = 0; i < count; i++) {
-        const p = point(i); if (!p || p.x > 0 === !!side) continue; const s = p.sub(wrist).dot(way); if (s < -.025 || s > .02) continue;
-        axes.forEach((a, k) => { const v = p.dot(a); box[k] = [Math.min(box[k]![0], v), Math.max(box[k]![1], v)]; });
-      }
-      return {wrist, way, middle: axes.reduce((sum, a, k) => sum.addScaledVector(a, (box[k]![0] + box[k]![1]) / 2), new Vector3())};
-    });
-  }
   /** Where the cloth of the coat lies, measured on the body as it was modelled. */
   private static cut(): Cut {
     const ring = pins.slice(0, columns), middle = ring.reduce((sum, pin) => sum.add(pin.p), new Vector3()).divideScalar(columns), first = Math.atan2(ring[0]!.p.x - middle.x, ring[0]!.p.z - middle.z);
@@ -243,8 +212,8 @@ export class Walker extends Group {
     return {middle, round, shoulder, arm, waist: middle.y, half, first: first * round, long: coat.down * coat.drop, flare: .5};
   }
   dress(look: Look): void {
-    const {band, knot, horn, gold} = this.small, {belt} = look; wear(look, this.parts);
-    this.short = !!look.skirt; this.skirt.dress(look.skirt); this.body.geometry.setDrawRange(0, this.short ? this.above : Infinity);
+    const {band, knot, horn, gold} = this.small, {belt} = look; wear(look);
+    const below = look.skirt ? 'skirted' : 'all'; this.short = !!look.skirt || !!look.plain; this.skirt.dress(look); this.coat.show(look.plain ? 'head' : below); this.top.show(look.plain ? below : 'none'); this.belt.mesh.visible = !look.plain;
     for (const part of [...this.panels.map(p => p.mesh), this.end.mesh, this.buckle, this.knot, ...this.buttons]) part.visible = !this.short;
     band.colour.set(belt.colour); band.shine.set(belt.rough, belt.metal ?? 0); paint(knot, belt); horn.color.set(look.buttons); gold.color.set(look.metal); this.feet.paint(look); this.hands.paint(look.nails);
   }

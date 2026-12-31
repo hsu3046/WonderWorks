@@ -74,7 +74,7 @@ async function start(): Promise<void> {
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = PCFShadowMap; renderer.toneMapping = ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches, stage = new Stage(renderer, still), {scene} = stage, camera = new PerspectiveCamera(24, 1, .05, 60), rule = makeRule();
   stage.see(camera); scene.add(rule);
-  const from = (file: string): string => new URL(file, document.baseURI).href, [walker] = await Promise.all([Walker.load(from('./walker.glb'), from('./hand.glb'), from('./parts.webp')), stage.crowd.load(from('./guests.glb')), stage.backstage.load(from('./backstage.glb'), from('./surfaces.webp'))]);
+  const from = (file: string): string => new URL(file, document.baseURI).href, [walker] = await Promise.all([Walker.load({coat: [from('./walker.glb'), from('./parts.webp')], top: [from('./dress.glb'), from('./dress-parts.webp')], hand: from('./hand.glb')}), stage.crowd.load(from('./guests.glb')), stage.backstage.load(from('./backstage.glb'), from('./surfaces.webp'))]);
   scene.add(walker);
 
   const solved = new Map<Length, Take>();
@@ -105,11 +105,11 @@ async function start(): Promise<void> {
     worker.postMessage({length, cut} satisfies Order);
   };
   /** What hangs from her waist now, or in the round after this one. */
-  const cutOf = (outfit: number): Cut => looks[outfit]!.skirt?.cut ?? 'coat', cutNow = (): Cut => cutOf(state.outfit), cutNext = (): Cut => cutOf(nextOutfit(state.outfit));
-  /** Once this outfit is worked out, begin with the next one, so that nobody waits between two rounds. One whole show of cloth takes some fifty megabytes, so on a phone the others go. */
+  const cutOf = (outfit: number): Cut => looks[outfit]!.skirt?.cut ?? (looks[outfit]!.plain ? 'none' : 'coat'), cutNow = (): Cut => cutOf(state.outfit), cutNext = (): Cut => cutOf(nextOutfit(state.outfit));
+  /** Once this outfit is worked out, begin with the next one, so that nobody waits between two rounds. One whole show of cloth takes some fifty megabytes, so only a few are kept, and on a phone no others. */
   const prepare = (): void => {
     const {cloth} = take(state.length), {soft} = cloth.get(cutNow()) ?? {}; if (!soft || soft.ready < soft.frames) return;
-    if (matchMedia('(pointer: coarse)').matches) for (const [cut, it] of cloth) if (cut !== cutNow() && cut !== cutNext()) { it.stop?.(); cloth.delete(cut); }
+    const spare = matchMedia('(pointer: coarse)').matches ? 0 : 2; for (const [cut, it] of cloth) if (cut !== cutNow() && cut !== cutNext() && cloth.size > spare + (cloth.has(cutNext()) ? 2 : 1)) { it.stop?.(); cloth.delete(cut); }
     dress(state.length, cutNext());
   };
   /** Whether the picture of the moment `t` can be drawn. */

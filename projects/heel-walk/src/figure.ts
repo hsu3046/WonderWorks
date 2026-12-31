@@ -34,7 +34,7 @@ export function cuff(p: Vector3, share: number, {wrist, way, middle}: Sleeve): V
   const s = scratch.copy(p).sub(wrist).dot(way), k = share * smooth((s + .19) / .14); if (k <= 0) return p;
   scratch.addScaledVector(way, -s); return p.addScaledVector(scratch.sub(middle), (TAKEN - 1) * k).addScaledVector(middle, -k);
 }
-export interface Sleeve {wrist: Vector3; way: Vector3; middle: Vector3}
+export interface Sleeve {wrist: Vector3; way: Vector3; middle: Vector3; /** From edge to edge. */ wide: number}
 const TAKEN = .56, scratch = new Vector3();
 
 /** Next to a body of these proportions the head looked a little large. It is made smaller about its joint, with everything that sits on it. */

@@ -9,7 +9,7 @@ import {tailor} from '../src/figure.ts';
 import {chains, SCALE} from '../src/hand.ts';
 import {askedOutfit, looks, nextOutfit, sample} from '../src/looks.ts';
 import {makePump} from '../src/pump.ts';
-import {CLOSER, rest} from '../src/rest.ts';
+import {CLOSER, overSeam, rest, SEAM} from '../src/rest.ts';
 import {Rig} from '../src/rig.ts';
 import scalp from '../src/scalp.json' with {type: 'json'};
 import {combed, middle, reader, towards, whereIs} from '../src/scalp.ts';
@@ -65,10 +65,32 @@ test('the scalp is smooth and strands lie side by side on it', () => {
   assert.ok(towards(0, 90, d).multiplyScalar(high(0, 90)).add(middle).y < 1.6);
 });
 test('every time she comes out she wears another outfit, and each has its button', () => {
-  assert.equal(looks.length, 9); assert.equal(new Set(looks.map(look => look.name)).size, 9);
+  assert.equal(looks.length, 12); assert.equal(new Set(looks.map(look => look.name)).size, 12);
   for (const first of looks.keys()) { const seen = new Set(); for (let worn = first, i = 0; i < looks.length; i++, worn = nextOutfit(worn)) { assert.notEqual(nextOutfit(worn), worn); seen.add(worn); } assert.equal(seen.size, looks.length); }
   assert.equal(askedOutfit('3'), 2); for (const nonsense of ['0', '99', '', 'x', null]) assert.equal(askedOutfit(nonsense), 0);
   // A finish out of these bounds shines like glass or makes the shader start again while she walks.
   for (const {cloth, skirt, belt, shoe} of looks) for (const {colour, rough, metal = 0} of [belt, shoe, ...skirt ? [skirt] : [], ...cloth ? [cloth.coat, cloth.knit, cloth.trousers] : []]) assert.ok(colour >= 0 && colour <= 0xffffff && rough >= .25 && rough <= 1 && metal >= 0 && metal < 1);
   for (const look of looks) assert.match(sample(look), /^linear-gradient\(90deg(,#[\da-f]{6} \d+% \d+%){3}\)$/);
+});
+/** The points of a packed body as it was modelled, without its pictures, which only a browser can read. */
+const bare = async name => {
+  const file = readFileSync(new URL(`../public/${name}`, import.meta.url)), long = file.readUInt32LE(12), gltf = JSON.parse(file.subarray(20, 20 + long)); for (const key of ['materials', 'textures', 'images', 'samplers']) delete gltf[key];
+  for (const {primitives} of gltf.meshes) for (const p of primitives) delete p.material; for (const key of ['extensionsUsed', 'extensionsRequired']) gltf[key] = gltf[key]?.filter(name => !name.includes('texture'));
+  const text = Buffer.from(JSON.stringify(gltf)), json = Buffer.concat([text, Buffer.alloc((4 - text.length % 4) % 4, 32)]), head = Buffer.from(file.subarray(0, 20)), rest = file.subarray(20 + long); head.writeUInt32LE(20 + json.length + rest.length, 8); head.writeUInt32LE(json.length, 12);
+  const whole = Buffer.concat([head, json, rest]), {scene} = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(whole.buffer.slice(whole.byteOffset, whole.byteOffset + whole.byteLength), ''); scene.updateMatrixWorld(true);
+  let body; scene.traverse(o => { if (o.isSkinnedMesh) body = o; }); const {geometry, skeleton} = body, at = geometry.getAttribute('position'), rest_ = skeleton.bones[0].matrixWorld.clone().multiply(skeleton.boneInverses[0]);
+  return {points: Array.from({length: at.count}, (_, i) => new Vector3().fromBufferAttribute(at, i).applyMatrix4(rest_)), index: [...geometry.index.array], bones: skeleton.bones.map(b => b.name)};
+};
+test('the head of the first body goes on the second one without a gap', async () => {
+  const [coat, top] = await Promise.all([bare('walker.glb'), bare('dress.glb')]); assert.deepEqual(new Set(top.bones), new Set(coat.bones));
+  const plane = readFileSync(new URL('../tools/seam.py', import.meta.url), 'utf8').match(/\((-?[.\d]+), ([.\d]+)\), ([.\d]+)/).slice(1).map(Number); assert.deepEqual(plane, [-SEAM[2], SEAM[0], SEAM[1]], 'the tools cut along another plane');
+  // Where the edges of each body cross the seam, seen from the middle of the neck.
+  const ring = ({points, index}) => { const far = new Array(24).fill(0); for (let i = 0; i < index.length; i++) { const a = points[index[i]], b = points[index[i % 3 === 2 ? i - 2 : i + 1]], u = overSeam(a), v = overSeam(b); if (u * v >= 0 || Math.abs(a.x) > .1 || a.y < 1.3) continue; const p = a.clone().lerp(b, u / (u - v)), k = Math.round((Math.atan2(p.x, p.z + .015) / Math.PI / 2 + 1) * 24) % 24; far[k] = Math.max(far[k], Math.hypot(p.x, p.z + .015)); } return far; };
+  const [a, b] = [ring(coat), ring(top)], round = k => Math.min(k, 24 - k) * 15;
+  a.forEach((r, k) => {
+    if (round(k) < 115) { assert.ok(Math.abs(r - b[k]) < .0015, `the necks are ${((r - b[k]) * 1000).toFixed(1)} mm apart at ${k * 15} degrees`); return; }
+    // Behind the ears the hair of the first body hangs over the neck, which ends inside it.
+    const here = top.points.filter(p => p.y > 1.36 && Math.abs(p.x) < .1 && Math.round((Math.atan2(p.x, p.z + .015) / Math.PI / 2 + 1) * 24) % 24 === k), high = here.reduce((m, p) => Math.max(m, overSeam(p)), -1);
+    assert.ok(high > -.022, `the neck ends ${(-high * 1000).toFixed(0)} mm below the hair at ${k * 15} degrees`); assert.ok(b[k] < r + .008, `the neck stands out of the hair at ${k * 15} degrees`);
+  });
 });

@@ -39,7 +39,7 @@ test('the same walk always gives the same cloth', () => {
 });
 /** Shins as src/feet.ts draws them: height, half width, half depth and middle. */
 const SHIN = [[.19, .0275, .0338, -.006], [.29, .036, .043, -.013], [.395, .0452, .0515, -.018], [.5, .0418, .0478, -.0095]];
-for (const cut of ['midi', 'long']) test(`the ${cut} skirt closes round her legs`, () => {
+for (const cut of ['midi', 'long', 'slip', 'column']) test(`the ${cut} skirt closes round her legs`, () => {
   const walk = solve(tuned('full')), {data, frames, rate} = work(walk, cut), {across, down, drop, pins} = sheets[cut], N = count(cut), X = (f, r, c, e) => data[(f * N + START.sheet + r * across + c % across) * 3 + e];
   assert.equal(pins.length, across * 2); assert.ok(data.every(Number.isFinite), 'every point has a place');
   let stretch = 0, pulled = 0, shiver = 0, low = 9, outside = 0, seen = 0, deepest = 0; const f3 = new Vector3(), q = new Quaternion(), v = new Vector3(), at = new Vector3();
@@ -65,5 +65,8 @@ for (const cut of ['midi', 'long']) test(`the ${cut} skirt closes round her legs
   assert.ok(seen > 500 && outside < seen / 500 && deepest < .008, `${outside} of ${seen} places of her shins are outside, up to ${deepest * 1000} mm`);
   // A quick knee pulls a few threads for a moment.
   assert.ok(stretch < 2.4 && pulled < frames * across * down / 20000, `cloth stretches to ${stretch}, and ${pulled} times by more than a half`); assert.ok(shiver < 4, `a point shivers by ${shiver} mm`);
-  assert.ok(low > (cut === 'long' ? .011 : .3), `the hem hangs at ${low} m`);
+  assert.ok(low > (sheets[cut].shoes ? .011 : .3), `the hem hangs at ${low} m`);
+});
+test('trousers need no more cloth than the waist that her body carries', () => {
+  const walk = solve(tuned('two')), {data, frames} = work(walk, 'none'), N = count('none'); assert.equal(N - START.sheet, sheets.none.across * 2); assert.ok(data.length === frames * N * 3 && data.every(Number.isFinite));
 });
