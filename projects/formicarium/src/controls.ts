@@ -594,5 +594,5 @@ export function controls(
   }
   credits()
   syncView()
-  return { ui, state, notice, active: hands.active, syncView, quiet: () => ambience(false, 0) }
+  return { ui, state, notice, active: hands.active, reset: hands.reset, syncView, quiet: () => ambience(false, 0) }
 }

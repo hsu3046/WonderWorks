@@ -21,7 +21,7 @@ async function film() {
     args: [
       '--disable-dev-shm-usage',
       '--enable-unsafe-swiftshader',
-      ...(options.MESA === '1' ? ['--use-gl=angle','--use-angle=gl-egl','--ignore-gpu-blocklist'] : []),
+      ...(options.MESA === '1' ? ['--use-gl=angle', '--use-angle=gl-egl', '--ignore-gpu-blocklist'] : []),
       ...(options.CPU === '1' ? ['--use-angle=swiftshader', '--use-gl=angle'] : []),
     ],
   })
@@ -69,13 +69,13 @@ async function film() {
           if (t < 4.15) {
             const seed = scene.colony.haul.seed
             const u = curve(t, 1.45, 4.6)
-            plate(seed.x, seed.y, 12.85 - 3.1*u, .032*u, -.065*u)
+            plate(seed.x, seed.y, 12.85 - 3.1 * u, 0.032 * u, -0.065 * u)
           } else if (t < 8.5) {
             const u = curve(t, 3.8, 8.9)
-            feet(-61.9,25.97,lerp(1.44,.59,u),lerp(-.13,-.21,u))
+            feet(-61.9, 25.97, lerp(1.44, 0.59, u), lerp(-0.13, -0.21, u))
           } else if (t < 11.25) {
-            const u=curve(t,8,11.9)
-            plate(lerp(-53.5,-50,u),9.16,lerp(17.4,13,u),-.079,.047)
+            const u = curve(t, 8, 11.9)
+            plate(lerp(-53.5, -50, u), 9.16, lerp(17.4, 13, u), -0.079, 0.047)
           } else if (t < 14.75) {
             const u = 0.72
             plate(
@@ -86,8 +86,8 @@ async function film() {
               -0.087,
             )
           } else if (t < 18) {
-            const u=0.39
-            feet(-35.4,-20.1,lerp(-1.71,-1.36,u),lerp(-.47,-.27,u))
+            const u = 0.39
+            feet(-35.4, -20.1, lerp(-1.71, -1.36, u), lerp(-0.47, -0.27, u))
           } else if (t < 20.5) {
             const u = 0.56
             feet(lerp(63.62, 62.06, u), lerp(16.8, 16.35, u), lerp(-2.83, -2.71, u), lerp(-0.147, -0.015, u))

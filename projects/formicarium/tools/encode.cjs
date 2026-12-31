@@ -1,16 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
-// node tools/encode.cjs /path/to/frames /path/to/Formicarium.mp4
-// Use the exact frame cadence of film.cjs. The small copy belongs in the
-// web build. Leave the larger movie with the exhibition photographs.
+// node tools/encode.cjs /path/to/frames [output.mp4]
+// Use the exact frame cadence of film.cjs.
 const { execFileSync } = require('node:child_process')
 const { statSync, mkdirSync, readFileSync } = require('node:fs')
 const { resolve, join, dirname } = require('node:path')
 const assert = require('node:assert/strict')
 const folder = resolve(process.argv[2] || 'dist/frames')
-const master = resolve(process.argv[3] || 'dist/Formicarium.mp4')
-const fallback = resolve(__dirname, '../public/recording.mp4')
+const master = resolve(process.argv[3] || join(__dirname, '../../gallery/public/media/previews/formicarium.mp4'))
 const notice = readFileSync(resolve(__dirname, '../SOURCE_NOTICE.md'), 'utf8')
-assert.notEqual(master, fallback)
 for (let i = 0; i < 1800; i++) {
   const jpg = join(folder, String(i).padStart(4, '0') + '.jpg')
   assert(statSync(jpg).size > 4096, 'Incomplete frame ' + jpg)
@@ -72,15 +69,9 @@ encode(['-framerate', '60', '-start_number', '0', '-i', join(folder, '%04d.jpg')
   '-preset',
   'medium',
   '-crf',
-  '18',
-])
-encode(['-i', master], fallback, 720, 480, [
-  '-preset',
-  'slow',
-  '-crf',
-  '22',
+  '20',
   '-maxrate',
-  '1080k',
+  '4400k',
   '-bufsize',
-  '1440k',
+  '6600k',
 ])

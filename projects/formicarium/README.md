@@ -124,11 +124,12 @@ OPENBLAS_NUM_THREADS=1 python tools/occlusion.py
 ```sh
 node tools/stills.cjs ../formicarium-photos
 DPR=1.4 CPU=1 node tools/film.cjs ../formicarium-frames
-node tools/encode.cjs ../formicarium-frames ../Formicarium.mp4
+node tools/encode.cjs ../formicarium-frames
+node ../gallery/scripts/encode-cards.mjs formicarium
 npm run standalone
 ```
 
-사진 도구는 두 시점의 협동 운반과 알 접사, 여왕방과 씨앗 창고의 천장 시점을 포함한 15개 구도와 시작 화면, 세로 화면의 작은 지도, WebGL 2가 없는 환경의 사진 두 장을 갱신합니다. 영상 도구는 시뮬레이션을 초당 60번 진행하면서 실제 캔버스 1,800장을 저장합니다. `START`와 `END`로 다시 촬영할 프레임 범위를 지정할 수 있습니다. `FPS=4`는 구도 점검용입니다. 인코딩할 때는 60fps 전체 프레임이 필요합니다. 인코더는 1200×800 원본과 720×480 호환용 영상을 함께 만듭니다.
+사진 도구는 두 시점의 협동 운반과 알 접사, 여왕방과 씨앗 창고의 천장 시점을 포함한 15개 구도와 시작 화면, 세로 화면의 작은 지도, WebGL 2가 없는 환경의 사진 두 장을 갱신합니다. 영상 도구는 시뮬레이션을 초당 60번 진행하면서 실제 캔버스 1,800장을 저장합니다. `START`와 `END`로 다시 촬영할 프레임 범위를 지정할 수 있습니다. `FPS=4`는 구도 점검용입니다. 인코딩할 때는 60fps 전체 프레임이 필요합니다. 인코더는 갤러리용 1200×800 무음 미리보기를 만듭니다. 마지막 스크립트가 720×480 카드 영상을 만듭니다.
 
 ## 권리 표시
 

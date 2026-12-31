@@ -311,7 +311,7 @@ const fragment =
     if(kind==3.||kind==11.) {
       col*=1.-.12*pool;
       float line=noise(vec2(local.x*7.+local.z*2.,atan(local.y,local.z)*15.));
-      
+
       float furrow=kind==3.?1.-smoothstep(.013,.085,abs(local.y+.025*sin(local.x*5.))):0.;
       col*=.79+.19*line+.1*noise(local.xy*84.)-.21*furrow;
       col*=vec3(1.,.978,.948);

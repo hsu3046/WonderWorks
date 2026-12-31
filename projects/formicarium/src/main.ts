@@ -14,24 +14,30 @@ const root = document.documentElement
 const gallery = document.body.dataset.wwWork === 'formicarium'
 const settings = document.querySelector<HTMLDialogElement>('#ww-guide')
 function screening() {
-  document.body.dataset.wwMode='recording'
-  document.getElementById('scene')!.hidden=true
+  root.removeAttribute('data-focus')
+  document.body.dataset.wwMode = 'recording'
+  document.getElementById('scene')!.hidden = true
   settings?.close()
   document.querySelector<HTMLDialogElement>('#guide')?.close()
-  const film=document.createElement('div')
-  film.className='ww-screening'
-  const video=document.createElement('video')
-  video.controls=video.muted=video.loop=video.playsInline=true
-  video.poster='/media/previews/formicarium.jpg'
-  video.src='/media/previews/formicarium.mp4'
-  const note=document.createElement('p')
-  note.className='ww-film-note'
-  const language=document.getElementById('ww-signature')?.lang
-  note.textContent=language==='ja'?'録画映像 · 操作にはWebGL 2が必要です。':language==='ko'?'녹화 영상입니다. 직접 탐색하려면 WebGL 2가 필요합니다.':'Recorded tour · Live controls require WebGL 2.'
-  video.ariaLabel=note.textContent
-  film.append(document.createElement('div'),video,note)
+  const film = document.createElement('div')
+  film.className = 'ww-screening'
+  const video = document.createElement('video')
+  video.controls = video.muted = video.loop = video.playsInline = true
+  video.poster = '/media/previews/formicarium.jpg'
+  video.src = '/media/previews/formicarium.mp4'
+  const note = document.createElement('p')
+  note.className = 'ww-film-note'
+  const language = document.getElementById('ww-signature')?.lang
+  note.textContent =
+    language === 'ja'
+      ? '録画映像 · 操作にはWebGL 2が必要です。'
+      : language === 'ko'
+        ? '녹화 영상입니다. 직접 탐색하려면 WebGL 2가 필요합니다.'
+        : 'Recorded tour · Live controls require WebGL 2.'
+  video.ariaLabel = note.textContent
+  film.append(document.createElement('div'), video, note)
   document.body.append(film)
-  if(!matchMedia('(prefers-reduced-motion: reduce)').matches)void video.play().catch(()=>{})
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) void video.play().catch(() => {})
 }
 const params = new URLSearchParams(location.search)
 const canvas = document.querySelector<HTMLCanvasElement>('#world')!
@@ -44,7 +50,7 @@ const number = (key: string, fallback: number) => {
 function unavailable(error: unknown) {
   if (root.dataset.unavailable) return
   if (gallery) {
-    root.dataset.unavailable='true'
+    root.dataset.unavailable = 'true'
     console.warn(error)
     return screening()
   }
@@ -99,7 +105,7 @@ function unavailable(error: unknown) {
 }
 
 async function start() {
-  if (gallery && params.get('renderer')==='recording') return screening()
+  if (gallery && params.get('renderer') === 'recording') return screening()
   fillIcons()
   loading.style.backgroundImage =
     'linear-gradient(#0d1209b5,#0c0f09de),url("' + url('earth/poster.webp') + '")'
@@ -162,6 +168,7 @@ async function start() {
     modal = open || !!settings?.open || !!document.querySelector('#guide[open]')
     if (modal) {
       loop.hold('guide')
+      ui.reset()
       ui.quiet()
     } else {
       loop.let('guide')
@@ -289,8 +296,8 @@ async function start() {
     })
   }
   if (settings) {
-    document.addEventListener('study-visibility',()=>guide(settings.open))
-    if(settings.open)guide(true)
+    document.addEventListener('study-visibility', () => guide(settings.open))
+    if (settings.open) guide(true)
   }
   if (!studio) loop.start()
 }
