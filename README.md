@@ -101,7 +101,7 @@ A beautiful animation often leaves you wondering how it works. Wonderworks turns
 | [Handcraft](projects/handcraft/docs/PORT.md) | Inspect 64 hand motions and export animated grips | Three.js, glTF, WebGL 2 |
 | [Chameleon](projects/chameleon/docs/REALISM.md) | Follow a chameleon with both eyes on a moth, or find it among the leaves | Three.js, Blender, GLSL, Web Audio |
 | [Kuroshio](docs/kuroshio/README.md) | Walk along the Churaumi Aquarium window and watch two whale sharks pass | Three.js, WebGL 2, Web Audio |
-| [Heel to Toe](projects/heel-walk/README.md) | Study a walk in high heels from every side and compare it with an early version | Three.js, WebGL 2, Blender |
+| [Heel to Toe](projects/heel-walk/README.md) | Watch a walk in high heels down a runway and study every step from any side | Three.js, WebGL 2, Blender |
 
 ## 🚀 Try It Now
 

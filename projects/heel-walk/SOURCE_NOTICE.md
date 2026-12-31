@@ -21,8 +21,8 @@ used either.
 - Motion: calculated in `src/gait.ts` and `src/plan.ts`. No motion capture.
 - Coat skirt, belt, ponytail and earrings: simulated in `src/soft.ts`, drawn in
   `src/walker.ts`. The picture of the cloth is painted by the code.
-- Hands and hair: built in code, in `src/hand.ts` and `src/hair.ts`. No hand or
-  hair model is used.
+- Hands: from a free sample, see below.
+- Hair: built in code, in `src/hair.ts`. No hair model is used.
 - Guests: see below. Their chairs, eyes and longer hair are built in code.
 - Shoes, ankles, runway and lamps: built in code. The beams of light
   and the soft floor reflection follow a method from earlier stage work by
@@ -40,7 +40,7 @@ separate redistribution of the track is asserted.
 
 ## The body
 
-`public/walker.glb` (423,388 bytes, 25,555 triangles, 23 bones) is an original
+`public/walker.glb` (434,304 bytes, 27,404 triangles, 23 bones) is an original
 character made for this work with generative tools on paid accounts of AIB Inc.
 She is not based on a photograph or a real person and shows no brand.
 
@@ -51,10 +51,24 @@ She is not based on a photograph or a real person and shows no brand.
 3. Tripo Studio (HD v3.5) turned the views into a mesh of 92,350 triangles.
 4. The scripts in `tools/` removed the shoes, the feet, the hands and the tied
    hair, reduced and baked the mesh, repaired its colours, gave it a skeleton,
-   pressed the hair on the head flat and softened its painted edge.
+   pressed the hair on the head flat and softened its painted edge. They also
+   painted the inside of the coat and put a lining into the sleeves.
 
 The terms of these services apply to the generated body. The code licence does
 not extend to it. The concept pictures and the original mesh are not included.
+
+## The hands
+
+`public/hand.glb` (135,684 bytes, one left hand) comes from “Body Female -
+Realistic” by Dan Ulrich in the Human Base Meshes bundle 1.4.1 of Blender
+Studio, released under CC0 1.0:
+https://www.blender.org/download/demo-files/
+
+Only the left hand and a piece of the forearm are used. `tools/hand.py` takes
+them off, makes them smaller and slimmer and adds joints, weights, colours and
+varnished nails. The bundle is not included. The SHA-256 of the downloaded file
+`human-base-meshes-bundle-v1.4.1.zip` is
+`811f43accbb31a88266d932f8f5563b2d13586fca0ba2693aad1f5fe582b3515`.
 
 ## The guests
 

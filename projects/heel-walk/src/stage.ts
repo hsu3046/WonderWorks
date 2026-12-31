@@ -9,7 +9,7 @@ import {
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {Backstage, DEEP, GATE, OPEN, PANEL, REACH, SIDE} from './backstage.ts';
 import {Beams} from './beams.ts';
-import {Crowd, deep, veil} from './crowd.ts';
+import {Crowd, frame, shown, sides, star} from './crowd.ts';
 import {readExtra, type Walk} from './gait.ts';
 import {Mirror, UNSEEN} from './mirror.ts';
 import {BEGIN} from './show.ts';
@@ -145,9 +145,9 @@ export class Stage {
     scene.add(this.key, this.key.target, this.top, this.top.target, this.sky); for (const l of [...this.rims, this.side]) scene.add(l, l.target);
 
     const flash = shine('varying float vPop; varying vec2 vAcross; void main() { float r = dot(vAcross, vAcross); gl_FragColor = vec4(vec3(.9, .95, 1.) * (exp(-40. * r) * 16. + exp(-5. * r) * (1. - smoothstep(.5, 1., r)) + exp(-300. * vAcross.y * vAcross.y - 5. * vAcross.x * vAcross.x) * .8) * vPop, 1.); }', {transparent: true, depthWrite: false, blending: AdditiveBlending});
-    flash.vertexShader = `${deep} uniform float t, last, veil; attribute float phase; varying float vPop; varying vec2 vAcross;
-      void main() { vec4 p = viewMatrix * instanceMatrix * vec4(0., 0., 0., 1.); float beat = fract(t * .61 + phase); vPop = last * exp(-beat * 11.) * step(veil, deep(p)); vAcross = position.xy * 2.; p.xy += position.xy * (.3 - p.z * .038); gl_Position = projectionMatrix * p; }`;
-    flash.uniforms = {...light, veil};
+    flash.vertexShader = `${shown} uniform float t, last; attribute float phase; varying float vPop; varying vec2 vAcross;
+      void main() { vec4 p = viewMatrix * instanceMatrix * vec4(0., 0., 0., 1.); float beat = fract(t * .61 + phase); vPop = last * exp(-beat * 11.) * step(.5, shown((instanceMatrix * vec4(0., 0., 0., 1.)).xyz)); vAcross = position.xy * 2.; p.xy += position.xy * (.3 - p.z * .038); gl_Position = projectionMatrix * p; }`;
+    flash.uniforms = {...light, star, sides};
     const spark = new PlaneGeometry(1, 1), lens = this.crowd.lenses, bulbs = new InstancedMesh(spark, flash, lens.length), m = new Matrix4();
     lens.forEach((p, i) => bulbs.setMatrixAt(i, m.makeTranslation(p))); bulbs.frustumCulled = false; bulbs.renderOrder = 22; bulbs.layers.set(UNSEEN);
     spark.setAttribute('phase', new InstancedBufferAttribute(Float32Array.from(lens, (_, i) => (i * .381966) % 1), 1)); bulbs.visible = !still; scene.add(bulbs);
@@ -196,12 +196,11 @@ export class Stage {
     beams.written(); this.crowd.watch(x, z, t);
   }
 
-  draw(renderer: WebGLRenderer, camera: PerspectiveCamera, distance: number): void {
-    veil.value = distance - 1.35;
+  draw(renderer: WebGLRenderer, camera: PerspectiveCamera): void {
     // While she is inside, the front of the gate must not stand between her and a camera that looks from the side.
     const {position: eye} = camera, {her} = this, k = (BEGIN - her.z) / (eye.z - her.z), between = her.z < BEGIN && eye.z > BEGIN && Math.abs(mix(her.x, eye.x, k)) > .5;
     for (const wall of this.front) wall.visible = !between;
-    this.backstage.seen(eye.z);
+    this.backstage.seen(eye.z); frame(camera);
     this.mirror.draw(renderer, this.scene, camera);
   }
   see(camera: Camera): void { camera.layers.enable(UNSEEN); }

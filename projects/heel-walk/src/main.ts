@@ -71,7 +71,7 @@ async function start(): Promise<void> {
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = PCFShadowMap; renderer.toneMapping = ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches, stage = new Stage(renderer, still), {scene} = stage, camera = new PerspectiveCamera(24, 1, .05, 60), rule = makeRule();
   stage.see(camera); scene.add(rule);
-  const from = (file: string): string => new URL(file, document.baseURI).href, [walker] = await Promise.all([Walker.load(from('./walker.glb')), stage.crowd.load(from('./guests.glb'))]);
+  const from = (file: string): string => new URL(file, document.baseURI).href, [walker] = await Promise.all([Walker.load(from('./walker.glb'), from('./hand.glb')), stage.crowd.load(from('./guests.glb'))]);
   scene.add(walker);
 
   const solved = new Map<Length, Take>();
@@ -148,7 +148,7 @@ async function start(): Promise<void> {
     camera.position.set(Math.sin(state.yaw) * c, Math.sin(state.pitch), Math.cos(state.yaw) * c).multiplyScalar(far).add(target);
     camera.position.y = Math.max(.03, camera.position.y); camera.lookAt(target);
     camera.setViewOffset(width, height, 0, height * ((1 - free) / 2 - top), width, height);
-    rule.visible = state.lines; rule.position.z = walk.plan.bend ? BEGIN : walk.plan.plants[0][0]!.z; renderer.toneMappingExposure = 1.05 * glow(walk.plan, t); stage.light(walk, t, state.lines); fit(width, height); stage.draw(renderer, camera, far);
+    rule.visible = state.lines; rule.position.z = walk.plan.bend ? BEGIN : walk.plan.plants[0][0]!.z; renderer.toneMappingExposure = 1.05 * glow(walk.plan, t); stage.light(walk, t, state.lines); fit(width, height); stage.draw(renderer, camera);
     composer.render();
   }
   /** In the show the time alone decides where the camera is. */

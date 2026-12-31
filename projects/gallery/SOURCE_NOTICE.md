@@ -31,6 +31,7 @@ For other soundtracks see [Heel to Toe](../heel-walk/SOURCE_NOTICE.md#the-music)
 - [Zombie Ward](../november/quarantine/SOURCE_NOTICE.md) furnishes its corridor and rooms with hospital models adapted from the NVIDIA SimReady assets (CC BY 4.0).
 - [Moonlit River](../moonlit-river/SOURCE_NOTICE.md) uses plants, rocks and ground textures from Poly Haven (CC0) and a Moon map from the NASA Scientific Visualization Studio.
 - [Mountain Fog](../fog-mountain/SOURCE_NOTICE.md) uses rocks, a fir and ground textures from Poly Haven (CC0).
+- [Heel to Toe](../heel-walk/SOURCE_NOTICE.md) uses a hand from Blender Studio’s Human Base Meshes, by Dan Ulrich (CC0).
 - [Dusk in a Bukchon Alley](../bukchon-alley/SOURCE_NOTICE.md) follows OpenStreetMap building outlines (ODbL) and sets its signs in Noto Sans KR and Maru Buri (OFL). Its models are original. The house fronts beyond the lane, seven worn surfaces and the distant city were generated with OpenAI image generation.
 - [Twenty Ways to Move](../motion-reel/SOURCE_NOTICE.md) is drawn, rendered and synthesized by code. Film 06 cites a Bank of Korea survey.
 - [Pythagora Switch](../marble-post/SOURCE_NOTICE.md) includes an original chain reaction, a generated score and sampled effects.

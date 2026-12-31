@@ -4,7 +4,7 @@ import {
   AdditiveBlending, BufferAttribute, CylinderGeometry, DynamicDrawUsage, Group, InstancedBufferAttribute, InstancedBufferGeometry, InstancedMesh, Matrix4, Mesh,
   MeshStandardMaterial, PlaneGeometry, Quaternion, ShaderMaterial, Vector3, type BufferGeometry, type Color,
 } from 'three';
-import {veil} from './crowd.ts';
+import {star} from './crowd.ts';
 import {UNSEEN} from './mirror.ts';
 
 const LENS = .085;
@@ -12,7 +12,7 @@ const lamp = `
   attribute vec3 lampAt, lampWay, lampColour; attribute vec2 lampCone;
   varying vec3 vAt, vWay, vColour, vPoint; varying vec2 vCone;
   void tell(vec3 p) { vAt = lampAt; vWay = lampWay; vColour = lampColour; vCone = lampCone; vPoint = p; }`;
-const got = 'uniform float veil; varying vec3 vAt, vWay, vColour, vPoint; varying vec2 vCone;';
+const got = 'uniform vec3 star; varying vec3 vAt, vWay, vColour, vPoint; varying vec2 vCone;';
 
 export class Beams extends Group {
   private readonly at: InstancedBufferAttribute;
@@ -34,7 +34,7 @@ export class Beams extends Group {
       const g = new InstancedBufferGeometry(); g.setIndex(from.getIndex()); g.setAttribute('position', from.getAttribute('position'));
       g.setAttribute('lampAt', this.at); g.setAttribute('lampWay', this.way); g.setAttribute('lampColour', this.colour); g.setAttribute('lampCone', this.cone); g.instanceCount = n; return g;
     };
-    const glow = (vertexShader: string, fragmentShader: string): ShaderMaterial => new ShaderMaterial({uniforms: {veil}, transparent: true, depthWrite: false, blending: AdditiveBlending, vertexShader: lamp + vertexShader, fragmentShader: got + fragmentShader});
+    const glow = (vertexShader: string, fragmentShader: string): ShaderMaterial => new ShaderMaterial({uniforms: {star}, transparent: true, depthWrite: false, blending: AdditiveBlending, vertexShader: lamp + vertexShader, fragmentShader: got + fragmentShader});
     const put = (geometry: BufferGeometry, material: ShaderMaterial, order: number): void => { const m = new Mesh(share(geometry), material); m.frustumCulled = false; m.renderOrder = order; m.layers.set(UNSEEN); this.add(m); };
 
     // An open cone. How much lit air the eye looks through is worked out from the nearest point of the beam's axis.
@@ -54,7 +54,7 @@ export class Beams extends Group {
         float edge = pow(clamp(1. - d * d, 0., 1.), 2.2), fall = 1.4 / (1. + s * .22 + s * s * .014) * pow(${LENS} / r, .4);
         float ends = smoothstep(0., .25, s) * smoothstep(-.02, .5, q.y) * smoothstep(.2, 1.4, far);
         // Between the camera and her the air stays clear.
-        ends *= smoothstep(veil + 1., veil + 2.4, far);
+        float hers = length(star.xz - cameraPosition.xz); ends *= smoothstep(hers + .1, hers + 1.3, far);
         float toward = pow(max(-b, 0.), 3.) * .5 + b * b * .16 + .7;
         gl_FragColor = vec4(vColour * edge * fall * ends * toward, 1.);
       }`), 20);

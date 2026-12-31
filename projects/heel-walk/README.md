@@ -14,7 +14,7 @@ moments at which her shoes touch the floor, and those are the beats of the music
 | Backstage: rails, mirrors, flight cases and the back of the set | `src/backstage.ts` |
 | The shoe: leather, lining, stitches, sole and heel | `src/pump.ts`, worn in `src/feet.ts` |
 | Slimmer legs and a slightly smaller head than the model came with | `src/figure.ts` |
-| Hands with three joints in every finger, and their nails | `src/hand.ts`, moved in `src/hands.ts` |
+| Hands with three joints in every finger, and their nails | `tools/hand.py`, joints in `src/hand.ts`, moved in `src/hands.ts` |
 | Hair, strand by strand, on the measured scalp | `src/hair.ts`, `src/scalp.ts` |
 | The body that is moved, drawn with its cloth | `src/rig.ts`, `src/walker.ts` |
 
@@ -64,7 +64,8 @@ The 104 guests are four people in six ways to sit: hands in the lap, legs crosse
 hand. `src/guests.ts` bends the bodies once, gives half of them longer hair and puts chairs under them; `src/crowd.ts` draws all
 who are alike in one go and changes height, build, skin, hair and clothes from seat to seat. Their pictures are only 256 pixels wide,
 too few for a face, so the shader draws the eyes, lids, brows and lips. The eyes look at her, sometimes they blink, and the head turns after
-her with a little delay. Who sits between the camera and her fades out.
+her with a little delay. Nobody may block the view: whoever sits in the aisle between the camera and her is left out. That aisle is as
+wide as the picture at her place, so a guest comes and goes outside the frame and never in front of your eyes.
 
 The music keeps its own time and the walk leans towards it, by a twelfth of its pace at most. After a pause or a jump the
 song moves to the nearest place that fits instead. In slow motion she steps on every second or fourth beat. A round lasts
@@ -75,11 +76,14 @@ springs: each sets off a little later, swings a little too far and settles. She 
 arms are quite alike. The amounts are in `give` in `src/gait.ts`. A hand at rest is in `src/rig.ts`: the first finger is the
 straightest, the little one bends most, and they lean towards each other. `curl` closes them, the thumb goes its own way (`thumb`).
 
-The model came with short thick fingers, so her hands are not part of it. `src/hand.ts` lists the bones, how far they reach and
-how thick the flesh around them is, and melts all of that into one skin. Flesh from knuckle to knuckle and skin between the fingers
-keep the joints from standing out. A finger ends as far in front of the skin between them as four fifths of the palm is long; any longer and the hand looks
-like a claw. The nails lie on top and reach a little over the tips, short on the thumb. `tools/cut.mjs` takes the old
-hands off inside the sleeves.
+The model came with short thick fingers, so her hands are not part of it. They are a real hand, scanned and sculpted, from a body in
+Blender Studio's Human Base Meshes. `tools/hand.py` takes it off at the forearm and gives it joints, weights, a warmer colour at
+the knuckles and tips, and varnished nails. The sample lay open with every finger a little spread and bent. `src/hand.json` keeps those angles,
+so a pose is told as the angle of a joint itself and `src/rig.ts` takes off what the sample had. The right hand is the left one in a mirror.
+
+A coat that hangs open shows its inside. `tools/paint.py` decides for every triangle at the chest whether it belongs to the
+sweater or to the coat, and paints the back of the front edges in the colour of the wool. `tools/cut.mjs` takes the old hands off, puts a dark lining and
+a turned hem into each sleeve, and `src/walker.ts` lines the skirt.
 
 Her hair is drawn as strands: about 6,000 combed back over the head and 1,900 in the ponytail, which follow the chains of `src/soft.ts`.
 Light runs along a strand in two bands instead of making a spot. At the hairline every strand begins thin and in the colour of the
@@ -116,5 +120,6 @@ npm run build --prefix projects/heel-walk
 The tests measure the walk: shoes that do not slide, legs that never overstretch and cloth that stays outside the
 legs. They also fail when the step gets short, the front knee
 stays bent, a landing misses the beat, she faces another way than she goes, the drawn sole leaves the floor of the calculation, the upper body goes stiff or a
-hand is jerked. `tools/build.sh` rebuilds `public/walker.glb` from the original mesh, which is not in the repository. See
+hand is jerked. `tools/build.sh` rebuilds `public/walker.glb` from the original mesh, and `public/hand.glb` from the free sample when you
+name its file. Neither source is in the repository. See
 [SOURCE_NOTICE.md](SOURCE_NOTICE.md) for the starting point and the rights to the body.

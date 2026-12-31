@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 # Raw generated body -> public/walker.glb. Needs Blender 5.2, cwebp and the scripts of the wonder-blender-models skill.
 #   tools/build.sh raw.glb work-folder skill-scripts-folder
+# Her hands come from another file: SAMPLE=human_base_meshes_bundle.blend before the command makes public/hand.glb as well.
 set -e
 here=$(cd "$(dirname "$0")" && pwd); raw=$1; work=$2; skill=$3; blender="${BLENDER:-/Applications/Blender.app/Contents/MacOS/Blender} --background --python"
 $blender "$here/prepare.py" -- "$raw" "$work/prepared.glb"
@@ -15,3 +16,7 @@ mkdir -p "$here/../public"; cd "$here/.."
 node tools/cut.mjs "$work/full/rigged.glb" "$work/full/cut.glb" src/body.json
 node tools/hair.mjs "$work/full/cut.glb" "$work/full/combed.glb" src/scalp.json
 node "$skill/pack_glb.mjs" "$work/full/combed.glb" public/walker.glb --texture 2048 --data-texture 1024
+if [ -n "$SAMPLE" ]; then
+  "${BLENDER:-/Applications/Blender.app/Contents/MacOS/Blender}" --background --factory-startup "$SAMPLE" --python tools/hand.py -- src/hand.json "$work/hand.glb"
+  node "$skill/pack_glb.mjs" "$work/hand.glb" public/hand.glb
+fi

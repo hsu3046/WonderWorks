@@ -127,9 +127,11 @@ const step = BEAT;
 /** Beats on which a foot lands, from the first to the last. */
 const beats = (first: number, last: number): number[] => Array.from({length: last - first + 1}, (_, i) => BEAT * (first + i));
 /** On the hip, just below the belt: the elbow is open and the fingers lie forward. */
-const onHip: Reach = {on: ['pelvis', 'waist'], wrist: [.222, .888, -.04], fingers: [-.2, -.5, .84], palm: [-.95, -.18, -.26], elbow: [.86, 0, -.5], curl: 1.05, thumb: .3};
-/** The fingers take hold of the edge of the coat, below the collar. */
-const lapel: Reach = {on: ['waist', 'chest'], wrist: [.15, 1.118, .172], fingers: [-.68, .56, -.48], palm: [.2, -.3, -.93], elbow: [.8, -.5, -.3], curl: 1.5, thumb: 1.4};
+const onHip: Reach = {on: ['pelvis', 'waist'], wrist: [.224, .888, -.04], fingers: [-.2, -.5, .84], palm: [-.95, -.1, -.3], elbow: [.86, 0, -.5], curl: .85, thumb: -.8};
+/** With both hands there the coat lies closer on the right, so that hand stays a little further out. */
+const onHipToo: Reach = {...onHip, wrist: [.232, .888, -.04], fingers: [-.1, -.5, .86], curl: .65};
+/** The fingers go round the edge of the coat below the collar, the thumb stays in front of it. */
+const lapel: Reach = {on: ['waist', 'chest'], wrist: [.15, 1.118, .172], fingers: [-.68, .56, -.48], palm: [.2, -.3, -.93], elbow: [.8, -.5, -.3], curl: 1, thumb: .5};
 /** Hanging arms, level shoulders: what is between the poses. */
 const plain = {hip: 0, drop: 0, tilt: 0, round: 0, turn: 0, knee: [0, 0], head: {turn: 0, tip: 0, chin: 0}, arms: [null, null]} as const;
 /**
@@ -139,7 +141,7 @@ const plain = {hip: 0, drop: 0, tilt: 0, round: 0, turn: 0, knee: [0, 0], head: 
 const poses: readonly Pose[] = [
   {from: -.2, to: 1.6, right: .06, hip: .03, drop: 3, tilt: -1.2, round: 0, turn: -8, knee: [0, 16], head: {turn: -9, tip: 2.5, chin: 2.5}, arms: [onHip, null]},
   {from: 4, to: 5.8, right: .74, hip: -.022, drop: -3, tilt: 4, round: 11, turn: 25, knee: [20, 0], head: {turn: 5, tip: -4, chin: 3}, arms: [null, lapel]},
-  {from: 8.6, to: 10.4, right: .16, hip: .014, drop: 1.5, tilt: 0, round: 0, turn: -2, knee: [0, 10], head: {turn: 0, tip: 0, chin: 1}, arms: [onHip, onHip]},
+  {from: 8.6, to: 10.4, right: .16, hip: .014, drop: 1.5, tilt: 0, round: 0, turn: -2, knee: [0, 10], head: {turn: 0, tip: 0, chin: 1}, arms: [onHip, onHipToo]},
   {from: 12.8, to: 14.6, ...plain},
   {from: 16.2, to: 18, hip: .016, drop: 2, tilt: -1, round: -8, turn: -30, knee: [0, 8], head: {turn: -74, tip: 3, chin: 2}, arms: [onHip, null]},
   {from: 20.1, to: 21.5, ...plain},

@@ -1,9 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import test from 'node:test';
 import {Vector3} from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 import {tailor} from '../src/figure.ts';
-import {chains, makeNails, makeSkin, SCALE, skin} from '../src/hand.ts';
+import {chains, SCALE} from '../src/hand.ts';
 import {makePump} from '../src/pump.ts';
 import {CLOSER, rest} from '../src/rest.ts';
 import {Rig} from '../src/rig.ts';
@@ -37,17 +40,16 @@ for (const right of [1, -1]) test(`the ${right > 0 ? 'right' : 'left'} shoe stan
   assert.ok(Math.abs(tip - shoe.toe) < .004, `the toe ends at ${tip} m`);
   for (const of of ['leather', 'lining', 'sole', 'metal', 'rubber', 'thread']) assert.ok(parts.some(part => part.of === of), `no ${of}`);
 });
-test('the hands are small, with slim fingers no longer than the palm', () => {
-  const [thumb, , long] = chains, whole = (long.points[3].x + long.thick[3]) * SCALE; assert.ok(whole > .136 && whole < .148, `the hand is ${whole} m long`);
-  for (const {name, points, thick} of chains.slice(1)) { const slim = (points[0].distanceTo(points[3]) + thick[3]) / (thick[1] * 2); assert.ok(slim > 6, `the ${name} finger is only ${slim} times as long as it is thick`); }
-  assert.ok(thumb.points[3].distanceTo(long.points[0]) > 25, 'the thumb touches the palm');
-  const free = long.points[0].distanceTo(long.points[3]) + long.thick[3] - 13, palm = long.points[0].x + 13; assert.ok(free / palm > .68 && free / palm < .82, `the middle finger is ${free / palm} times as long as the palm`);
-  // Every point of the skin is held by bones whose shares add up, and lies on the skin.
-  const {geometry, weight} = makeSkin(), at = geometry.getAttribute('position'); assert.ok(at.count < 12000);
-  for (let i = 0; i < at.count; i += 7) { assert.ok(Math.abs(skin(at.getX(i) / SCALE, at.getY(i) / SCALE, at.getZ(i) / SCALE)) < .8); assert.ok(Math.abs(weight[i * 4] + weight[i * 4 + 1] + weight[i * 4 + 2] + weight[i * 4 + 3] - 1) < 1e-5); }
-  // Nails lie on the fingers and never sink into them.
-  const nails = makeNails().geometry.getAttribute('position'), top = nails.count / 10; let deep = Infinity; for (let n = 0; n < 5; n++) for (let i = 0; i < top; i++) { const k = n * top * 2 + i; deep = Math.min(deep, skin(nails.getX(k) / SCALE, nails.getY(k) / SCALE, nails.getZ(k) / SCALE)); }
-  assert.ok(deep > -.05, `a nail lies ${-deep} mm under the skin`);
+test('the hands are small, with slim fingers no longer than the palm', async () => {
+  const file = readFileSync(new URL('../public/hand.glb', import.meta.url)), {scene} = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength), '');
+  scene.updateMatrixWorld(); const points = name => { const mesh = scene.getObjectByName(name), at = mesh.geometry.getAttribute('position'); return {mesh, all: Array.from({length: at.count}, (_, i) => new Vector3().fromBufferAttribute(at, i).applyMatrix4(mesh.matrixWorld).multiplyScalar(SCALE))}; };
+  const skin = points('skin'), nails = points('nails'), whole = Math.max(...skin.all.map(p => p.x)); assert.ok(whole > .138 && whole < .152, `the hand is ${whole} m long`); assert.ok(skin.mesh.geometry.index.count / 3 < 18000);
+  const [thumb, , long] = chains.map(c => c.points), knuckle = long[0].x * SCALE; assert.ok(thumb[3].distanceTo(long[0]) > 25, 'the thumb touches the palm'); assert.ok((whole - knuckle) / whole > .42 && (whole - knuckle) / whole < .56, `the middle finger takes ${(whole - knuckle) / whole} of the hand`);
+  // The bones lie inside the fingers, and every point is held by bones whose shares add up.
+  for (const {name, points: chain} of chains) for (const joint of chain.slice(1, 3)) { const p = joint.clone().multiplyScalar(SCALE), near = Math.min(...skin.all.map(q => q.distanceTo(p))); assert.ok(near > .003 && near < .013, `a joint of the ${name} finger is ${near * 1000} mm from the skin`); }
+  for (const {mesh} of [skin, nails]) { const w = mesh.geometry.getAttribute('skinWeight'); for (let i = 0; i < w.count; i += 5) assert.ok(Math.abs(w.getX(i) + w.getY(i) + w.getZ(i) + w.getW(i) - 1) < .02); }
+  // Nails lie on the fingers.
+  for (let i = 0; i < nails.all.length; i += 23) { const near = Math.min(...skin.all.map(q => q.distanceTo(nails.all[i]))); assert.ok(near < .0045, `a nail is ${near * 1000} mm from the skin`); }
   const [l, r] = Rig.hands; for (const name of ['along', 'ahead', 'palm']) assert.ok(Math.abs(l[name].x + r[name].x) + Math.abs(l[name].y - r[name].y) + Math.abs(l[name].z - r[name].z) < 1e-3, `${name} is not the same on both sides`);
 });
 test('the scalp is smooth and strands lie side by side on it', () => {

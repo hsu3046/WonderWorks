@@ -26,7 +26,7 @@ export interface Soft {rate: number; frames: number; ready: number; data: Float3
 
 const STEP = 1 / 240, KEEP = 3, SETTLE = 2;
 /** Where cloth hits a sleeve a point can jump. The blow is spread evenly over these frames before and after it, so nothing lags. */
-const SPREAD = [1, 12, 66, 220, 495, 792, 924, 792, 495, 220, 66, 12, 1].map(k => k / 4096), SIDE = 6;
+const SPREAD = [1, 14, 91, 364, 1001, 2002, 3003, 3432, 3003, 2002, 1001, 364, 91, 14, 1].map(k => k / 16384), SIDE = 7;
 
 /** A thick line on a bone, in the modelled pose. */
 interface Shape {bone: number; other: number; a: Vector3; b: Vector3; ra: number; rb: number}
