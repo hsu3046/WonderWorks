@@ -170,12 +170,12 @@ def play(pw,kind):
         else:
             assert ev('document.querySelector("#bob").checked')
             press('a')
-            wait('()=>{test.changed();return clips.ok+clips.fail===45 && speaker.state==="running"}')
+            wait('()=>{test.changed();return clips.ok+clips.fail===48 && speaker.state==="running"}')
             tap('#sound')
             press('d')
             assert pg.get_attribute('#sound','aria-pressed')=='false'
             tap('#sound')
-            assert ev('clips.ok')==45
+            assert ev('clips.ok')==48
             # Free aiming steers the light without steering the camera.
             press('1')
             assert ev('test.g.tool===0 && test.g.actions===0')

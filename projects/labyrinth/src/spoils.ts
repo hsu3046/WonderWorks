@@ -319,7 +319,10 @@ export function createSpoils(scene:Scene,g:Game,world:World) {
     const t=g.time, eye=camera.position
     for(const pool of pools) pool.n=0
     lit=0
-    for(const {hit,lights,debris,fixed} of scenes) {
+    // Newest first, and only what is near. Full pools then drop old pieces and
+    // never what has just been broken or won.
+    for(let i=scenes.length-1;i>=0;i--) {
+      const {hit,lights,debris,fixed}=scenes[i]
       if((hit.piece.x-eye.x)**2+(hit.piece.z-eye.z)**2>17**2) continue
       const age=t-hit.time
       for(const p of debris) {
@@ -343,9 +346,9 @@ export function createSpoils(scene:Scene,g:Game,world:World) {
       }
       if((c.x-eye.x)**2+(c.z-eye.z)**2<20**2) drawChest(c,lights,t)
     }
-    for(const c of g.coins) {
-      const age=t-c.born
-      if(age<0) continue
+    for(let i=g.coins.length-1;i>=0;i--) {
+      const c=g.coins[i], age=t-c.born
+      if(age<0 || c.taken<0 && (c.x-eye.x)**2+(c.z-eye.z)**2>20**2) continue
       const u=Math.min(1,age/c.air), after=clamp((age-c.air)/.22,0,1)
       where.set(c.from.x+(c.x-c.from.x)*u,u<1?c.from.y*(1-u)+2.6*u*(1-u)*(c.free?.62:.42):.06*after*(1-after)*4*.5,c.from.z+(c.z-c.from.z)*u)
       const roll=c.id*2.4
