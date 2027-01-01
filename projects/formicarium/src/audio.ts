@@ -7,7 +7,7 @@ import type { Terrain } from './world'
 import type { Observer } from './view'
 import { smooth } from './world'
 
-type Sample = { outside: number; effects: number; moving: number; volume: number; time: number; ant: boolean }
+type Sample = { outside: number; effects: number; moving: number; volume: number; music: number; time: number; ant: boolean }
 export function soundscape(
   button: HTMLButtonElement,
   eye: Observer,
@@ -16,10 +16,13 @@ export function soundscape(
   specimens: Library['rest'],
   volume: HTMLInputElement,
   effects: HTMLInputElement,
+  music: HTMLInputElement,
 ) {
   const audio = createSound<Sample>(
     button,
     (mixer) => {
+      // The piece plays whole. Its quiet ending crosses into the next opening.
+      const theme = mixer.playlist([url('sound/queens-chamber.m4a')])
       const wind = mixer.loop(url('sound/wind.mp3'), 20)
       const birds = mixer.loop(url('sound/birds.mp3'), 31)
       const insects = mixer.loop(url('sound/insects.mp3'), 21)
@@ -47,16 +50,20 @@ export function soundscape(
         const w = s.outside,
           v = s.volume
         const gust = 0.82 + 0.1 * Math.sin(s.time * 0.315) + 0.08 * Math.cos(s.time * 0.65)
-        wind.level(v * (0.19 + 0.38 * w) * gust, 0.48)
+        // Seen through the glass the nest is a quiet thing on a table. The wind
+        // recording is steady broadband noise, so there it is only a breath.
+        wind.level(v * (s.ant ? 0.19 + 0.38 * w : 0.05 * w) * gust, 0.48)
         wind.tone(510 + w * 2890, 0.33)
         birds.level(v * 0.24 * w, 0.54)
         birds.tone(882 + 7800 * w, 0.48)
         birds.pan(0.28 * Math.sin(s.time * 0.23))
-        insects.level(v * (0.032 + w * 0.29), 0.42)
+        insects.level(v * (0.032 + w * (s.ant ? 0.29 : 0.13)), 0.42)
         insects.tone(830 + 8300 * w, 0.31)
         air.level(wind.ready ? 0 : 0.027 * v)
         burrow.level((s.ant ? 0.058 : 0.02) * v, 0.5)
         burrow.tone(146 + 39 * gust + 24 * s.moving, 0.27)
+        if (s.music > 0) theme.play()
+        theme.level(0.55 * s.music, 0.4)
         nearby(s.time, s.effects, prev === s)
       }
     },
@@ -68,6 +75,7 @@ export function soundscape(
       time,
       effects: effects.valueAsNumber,
       volume: Number(volume.value),
+      music: music.valueAsNumber,
       outside: eye.ant
         ? 0.065 + 0.6 * smooth(12, 34, eye.pawn.y)
         : 0.46 + 0.39 * smooth(30, 115, eye.viewHeight) + 0.15 * smooth(7, 30, eye.current.y),

@@ -20,6 +20,10 @@ const vertex = `
   varying vec3 surface,slope,tint,local;
   varying float visibility;
   varying vec2 texCoord;
+  #ifdef HINGED
+    attribute float hinge;
+    varying float root;
+  #endif
   uniform float kind;
   uniform float clockTime;
   uniform sampler2D ambientMap;
@@ -63,6 +67,9 @@ const vertex = `
     slope=normalize(R*(normal/invScale));
     local=q;
     texCoord=uv;
+    #ifdef HINGED
+      root=hinge;
+    #endif
     tint=instanceColor;
     visibility=1.;
     if(stride>0) {
@@ -83,6 +90,11 @@ const fragment =
   varying vec3 surface,slope,tint,local;
   varying float visibility;
   varying vec2 texCoord;
+  #ifdef HINGED
+    varying float root;
+  #else
+    const float root=0.;
+  #endif
   uniform sampler2D pigmentMap,microMap;
   uniform float withNormals,stripedHull;
   uniform int stride;
@@ -180,7 +192,7 @@ const fragment =
     float edge=pow(1.-clamp(gloss,0.,1.),3.);
     vec3 r=reflect(-eye,n);
     if(kind==14.){
-      vec4 m=film(local,albedo,gloss,r);
+      vec4 m=film(local,albedo,gloss,r,root);
       m.rgb*=.89+.11*light+.13*pool;
       gl_FragColor=vec4(finish(m.rgb,p),clamp(m.a,0.,1.));
       return;
@@ -360,6 +372,7 @@ export class Batch {
   ) {
     const mat = new ShaderMaterial({
       vertexColors: !!geometry.getAttribute('color'),
+      defines: geometry.getAttribute('hinge') ? { HINGED: 1 } : {},
       vertexShader: vertex,
       fragmentShader: fragment,
       uniforms: {
@@ -374,7 +387,7 @@ export class Batch {
       },
       side: kind === 7 || kind === 13 ? DoubleSide : FrontSide,
       transparent: kind === 14,
-      depthWrite: kind !== 14,
+      depthWrite: true,
     })
     this.mesh = new InstancedMesh(geometry, mat, capacity)
     this.mesh.setColorAt(0, color)

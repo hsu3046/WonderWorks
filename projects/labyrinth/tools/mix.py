@@ -47,7 +47,7 @@ with sync_playwright() as pw:
       const {makePlan,random,roomAt}=await import('/src/maze.ts')
       const {newGame,useTool}=await import('/src/game.ts')
       const {lighting}=await import('/src/lights.ts')
-      const plan=makePlan(7,8), g=newGame(plan), {lamps}=lighting(plan)
+      const plan=makePlan(7,16), g=newGame(plan), {lamps}=lighting(plan)
       window.test={g,useTool}
       Math.random=random(4444)
       let clock=0
@@ -76,7 +76,7 @@ with sync_playwright() as pw:
           g.vz=cut?0:(g.z-z)*60
           g.distance+=Math.hypot(g.vx,g.vz)/60
           g.steps=Math.floor(g.distance/.93)
-          const now=hearing(g,lamps,false)
+          const now=hearing(g,lamps,false,0)
           score(now,before??now,n?1/60:0)
           before=now
         }
@@ -92,7 +92,8 @@ with sync_playwright() as pw:
       }
       return count
     }""")
-    assert count==45,(count,errors)
+    # 45 effects and the two coin sounds. The film goes without the music.
+    assert count==47,(count,errors)
     print('Loaded',count,'clips')
     pg.evaluate(Path(__file__).with_name('tour.js').read_text())
     result=base64.b64decode(pg.evaluate("() => mix()"))

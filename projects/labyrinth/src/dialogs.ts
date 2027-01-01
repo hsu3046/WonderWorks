@@ -2,7 +2,7 @@
 import { drawChart } from './chart'
 import { field, nodes, press, select, timing, toast } from './interface'
 import { type Game } from './game.ts'
-import { type Size } from './maze.ts'
+import { sizes, type Size } from './maze.ts'
 
 const titles = {
   paused:'일시 정지', guide:'조작법', generate:'새 미궁', chart:'탐사 지도', done:'미궁 탈출',
@@ -11,10 +11,14 @@ export type Page = keyof typeof titles
 export function freshSeed() {
   return 100000 + crypto.getRandomValues(new Uint32Array(1))[0] % 900000
 }
-export function parseSeed(input:string) {
-  input=input.trim().replace(/^#/, '')
-  return /^\d{1,10}$/.test(input) && Number(input)<=4294967295 ? Number(input) : null
+// A maze is its size and its seed together, so its number carries both:
+// 16-903981. Digits alone are still a seed, for whichever size is chosen.
+export function parseCode(input:string) {
+  const match=/^#?(?:(\d{1,2})\s*[-‐-―−.\s]\s*)?(\d{1,10})$/.exec(input.normalize('NFKC').trim())
+  if(!match || Number(match[2])>4294967295) return null
+  return {size:match[1]?Number(match[1]):undefined,seed:Number(match[2])}
 }
+const known=(n:number|undefined):n is Size=>sizes.some(size=>size===n)
 
 interface Host {
   stamp: HTMLCanvasElement
@@ -25,12 +29,12 @@ interface Host {
 }
 
 export function mazeLabel(size:Size,seed:number) {
-  return size+' × '+size+'  ·  미궁 번호 #'+seed
+  return '미궁 번호 '+size+'-'+seed
 }
 
 export function dialogs(host:Host) {
   const panel=select<HTMLDialogElement>('panel'), stack:Page[]=[]
-  let size:Size=8,replacing=false
+  let size:Size=16,replacing=false
   const page=()=>stack.at(-1)
   const code=() => {
     const {seed,size}=host.game().plan
@@ -54,7 +58,7 @@ export function dialogs(host:Host) {
     choose(g.plan.size)
     field('seed').value=''
     error('')
-    select('reset-note').hidden=!g.started || g.escaped
+    select('current').textContent=g.plan.size+'-'+g.plan.seed
   }
   function refresh() {
     const key=page()
@@ -65,7 +69,8 @@ export function dialogs(host:Host) {
     }
     host.open(key)
     select('dialog-title').textContent=titles[key]
-    for(const id of Object.keys(titles)) select(id).hidden=key!==id
+    // Parts that moved into the gallery's window are shown by its own tabs.
+    for(const id of Object.keys(titles)) if(panel.contains(select(id))) select(id).hidden=key!==id
     select('close').hidden=key==='done'
     panel.dataset.page=key
     for(const element of document.querySelectorAll('.code')) element.textContent=code()
@@ -74,6 +79,7 @@ export function dialogs(host:Host) {
     else if (key==='chart') chart()
     else if (key==='done') {
       select('end-time').textContent=timing(g.elapsed)
+      select('end-gold').textContent=String(g.gold)
       select('end-distance').textContent=Math.round(g.distance)+' m'
     }
     if(!panel.open) panel.showModal()
@@ -85,7 +91,6 @@ export function dialogs(host:Host) {
   if(gallery) {
     // The settings, instructions and new maze live in the gallery's window.
     gallery.addEventListener('ww-menu-open',()=>{
-      gallery.querySelector('.code')!.textContent=code()
       prepare()
     })
     gallery.addEventListener('close',()=>{
@@ -121,17 +126,27 @@ export function dialogs(host:Host) {
   }
   function create() {
     const text=field('seed').value.trim()
-    let number=text?parseSeed(text):freshSeed()
-    if(!text && number===host.game().plan.seed) number=number===999999?100000:number+1
-    if (number===null) return error('0에서 4294967295 사이의 숫자를 입력하세요.')
-    start(number,size)
+    if(!text) {
+      const seed=freshSeed()
+      return start(seed===host.game().plan.seed?(seed===999999?100000:seed+1):seed,size)
+    }
+    const code=parseCode(text)
+    if(!code) return error('16-903981 같은 미궁 번호나 숫자를 입력하세요.')
+    if(code.size===undefined) return start(code.seed,size)
+    if(!known(code.size)) return error('앞 숫자는 10, 16, 24 중 하나로 입력하세요.')
+    start(code.seed,code.size)
   }
   select('map').onclick=select('review').onclick=()=>show('chart')
   select('pause').onclick=()=>show('paused')
   select('close').onclick=back
   for (const b of nodes('[data-open]')) b.onclick=()=>show(b.dataset.open as Page)
   for (const b of nodes('[data-back]')) b.onclick=back
-  for (const b of nodes('[data-size]')) b.onclick=()=>choose(Number(b.dataset.size) as Size)
+  for (const b of nodes('[data-size]')) b.onclick=()=>{
+    choose(Number(b.dataset.size) as Size)
+    // A number that names a size follows the card, so the two never disagree.
+    const code=parseCode(field('seed').value)
+    if(code?.size!==undefined) {field('seed').value=size+'-'+code.seed;error('')}
+  }
   panel.oncancel=e=>{e.preventDefault();back()}
   panel.onclick=e=>{
     if (e.target!==panel) return
@@ -143,9 +158,13 @@ export function dialogs(host:Host) {
     const {seed,size}=host.game().plan
     start(seed,size)
   }
-  field('seed').oninput=()=>error('')
+  field('seed').oninput=()=>{
+    error('')
+    const code=parseCode(field('seed').value)
+    if(known(code?.size)) choose(code.size)
+  }
   window.addEventListener('resize',()=>{if(page()==='chart') chart()})
-  for (const id of ['sensitivity','brightness']) {
+  for (const id of ['sensitivity','brightness','music']) {
     const input=field(id)
     input.oninput=()=>{
       document.querySelector('output[for='+id+']')!.textContent=input.value+'%'

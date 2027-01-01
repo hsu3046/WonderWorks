@@ -6,6 +6,7 @@ import { REVEAL, seaView, exitLight } from './arrival.ts'
 import { lens } from './lens'
 import { traces } from './traces'
 import { createWorld } from './world'
+import { createSpoils } from './spoils'
 import type { Maps } from './maps'
 import { field, instrumentPanel, select } from './interface'
 
@@ -18,15 +19,19 @@ export type Environment = {
   smooth: boolean
 }
 
+const freshLuck=()=>crypto.getRandomValues(new Uint32Array(1))[0]
+
 export function expedition(env:Environment, seed:number, size:Size) {
   const {renderer,maps,motion,tiny,manual,smooth}=env
   const camera=new PerspectiveCamera(59,1,.045,38)
   const scene=new Scene()
-  const g=newGame(makePlan(seed,size))
-  const world=createWorld(scene,g.plan,maps,tiny && !manual)
+  const g=newGame(makePlan(seed,size),manual?seed:freshLuck())
+  const world=createWorld(scene,g.plan,maps,g.smashed,tiny && !manual)
+  const spoils=createSpoils(scene,g,world)
   const marks=traces(scene,g,maps,world.viewport,world.markedStone)
+  let pointerX=.5,pointerY=.5
   const optics=lens(renderer,camera,scene,world)
-  const hud=instrumentPanel(g,maps.stamp.image)
+  const hud=instrumentPanel(g,maps.stamp.image,()=>pick(pointerX,pointerY))
   const quality=select<HTMLSelectElement>('quality')
   let width=0,height=0,aa=false
   let carry=0, detail=1, expensive=0, inexpensive=0, lastScene=0
@@ -77,7 +82,6 @@ export function expedition(env:Environment, seed:number, size:Size) {
   // Retain the screen coordinate while idle. Reproject it for every camera
   // turn, aspect change and walking step, including the reflected floor pass.
   const beam=new Vector3()
-  let pointerX=.5,pointerY=.5
   function pointAt(u:number,v:number) {
     pointerX=u
     pointerY=v
@@ -109,6 +113,7 @@ export function expedition(env:Environment, seed:number, size:Size) {
     world.exitLight.value.set(approach,clarity,glare*clamp((facing-.35)/.6,0,1),fade)
     world.clock.value=motion.matches?0:g.time
     marks.update()
+    spoils.update(camera)
     hud()
   }
   // Use the camera that drew the visible frame. CSS coordinates are independent
@@ -124,7 +129,7 @@ export function expedition(env:Environment, seed:number, size:Size) {
     if(wound!==g.wound) {dirty=true;wound=g.wound}
     const moved=rendered.x!==g.x || rendered.z!==g.z || rendered.yaw!==g.yaw || rendered.pitch!==g.pitch
     if(moved || dirty || rendered.time<g.lastAction+.61) settling=g.time
-    const active=g.time-settling<.22
+    const active=g.time-settling<.22 || spoils.moving()
     const slow=tiny && !manual && quality.value!=='high'
     if(!dirty && !moved && !active && !g.escaped && (motion.matches || slow) && rendered.time-settling>.22) {
       hud()
@@ -172,6 +177,6 @@ export function expedition(env:Environment, seed:number, size:Size) {
   }
   settings()
   pose()
-  return {g,renderer,camera,scene,world,marks,optics,pose,pick,pointAt,hud,paint,tick,settings,release,dispose}
+  return {spoils,g,renderer,camera,scene,world,marks,optics,pose,pick,pointAt,hud,paint,tick,settings,release,dispose}
 }
 export type Expedition=ReturnType<typeof expedition>

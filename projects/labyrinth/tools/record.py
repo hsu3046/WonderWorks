@@ -26,7 +26,7 @@ with sync_playwright() as pw:
     errors=[]
     pg.on("pageerror",lambda e: errors.append(str(e)))
     pg.on("console",lambda m: errors.append(m.text[:1000]) if m.type=='error' and '404' not in m.text else None)
-    url=f'http://127.0.0.1:{args.port}/?manual&test&seed=7'+('' if args.aa else '&fast')
+    url=f'http://127.0.0.1:{args.port}/?manual&test&seed=16-7'+('' if args.aa else '&fast')
     pg.goto(url, wait_until='load', timeout=90000)
     pg.wait_for_selector('html[data-ready=live]',state='attached',timeout=120000)
     pg.evaluate(code)

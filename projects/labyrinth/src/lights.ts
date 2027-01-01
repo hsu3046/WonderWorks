@@ -3,7 +3,7 @@ import { DataTexture, LinearFilter, RepeatWrapping, Vector3, type Sphere } from 
 import { CELL, offset, type Plan, type Point, type Solid } from './maze.ts'
 import { floorLighting, footing, encode } from './paving'
 import { mineral } from './minerals'
-import { rayBox } from './game.ts'
+import { rayBox, type Game } from './game.ts'
 
 export type Lamp = Point & { y: number; fire: number; gem: number; id: number; power: number; room: number }
 export const RANGE = 7.4, SAMPLES = 512
@@ -65,17 +65,19 @@ export function lighting(plan: Plan) {
   const shadow = new Uint8Array(SAMPLES * 4 * (lamps.length+1))
   // The collision boundary includes the capitals and their overhang. Direct
   // light should reach the recessed panels above them, at the wall depth.
-  const casters=plan.solids.map(s=>{
+  const silhouette=(s:Solid)=>{
     const {dir,kind}=s.owner
     if(!['arch','entrance','exit'].includes(kind)) return s
     return dir%2 ? {...s,hx:Math.min(s.hx,.34)} : {...s,hz:Math.min(s.hz,.34)}
-  })
-  for (const l of lamps) {
+  }
+  const casters=plan.solids.map(silhouette)
+  function cast(l:Lamp, casters:Solid[]) {
     const close = casters.filter(s =>
       Math.abs(s.x-l.x) < RANGE+s.hx && Math.abs(s.z-l.z) < RANGE+s.hz &&
       (Math.abs(s.x-l.x) > s.hx || Math.abs(s.z-l.z) > s.hz))
     depth(close,l,shadow,l.id)
   }
+  for (const l of lamps) cast(l,casters)
   const map = new DataTexture(shadow,SAMPLES,lamps.length+1)
   map.magFilter = map.minFilter = LinearFilter
   map.wrapS = RepeatWrapping
@@ -97,5 +99,18 @@ export function lighting(plan: Plan) {
     }
     return values
   }
-  return { lamps, map, nearest, foot:footing(plan), floor:floorLighting(plan,lamps,shadow,SAMPLES,RANGE) }
+  const foot=footing(plan), lifted=new Set<Solid>()
+  // A broken jar stops casting its shadow and no longer darkens the floor.
+  function clear(g:Game) {
+    const standing=g.solids.filter(s=>s.owner.kind!=='chest')
+    for(const s of plan.solids) {
+      if(!g.smashed.has(s.owner) || lifted.has(s)) continue
+      lifted.add(s)
+      foot.clear(s,standing)
+      const near=standing.filter(b=>Math.abs(b.x-s.x)<RANGE*2+3 && Math.abs(b.z-s.z)<RANGE*2+3).map(silhouette)
+      for(const l of lamps) if(Math.hypot(l.x-s.x,l.z-s.z)<RANGE) cast(l,near)
+      map.needsUpdate=true
+    }
+  }
+  return { lamps, map, nearest, clear, foot, floor:floorLighting(plan,lamps,shadow,SAMPLES,RANGE) }
 }

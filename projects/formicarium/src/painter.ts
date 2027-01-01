@@ -132,7 +132,7 @@ export class Painter {
     for (const [cargo, group] of Object.entries(this.ants.parcels)) {
       this.content.register(cargo === 'pearl' ? 'egg' : cargo, group)
     }
-    this.feelers = new Feelers(light)
+    this.feelers = new Feelers(light, terrain, colony, this.shadows)
     this.background = new WebGLRenderTarget(1, 1, { depthTexture: new DepthTexture(1, 1), samples: 0 })
     this.still.add(
       this.land.sky,

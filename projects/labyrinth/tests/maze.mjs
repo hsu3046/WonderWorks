@@ -1,8 +1,10 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { sizes, makePlan, DX, DZ, back, length, towardExit, random, offset, roomAt } from '../src/maze.ts'
-import { newGame, step, useTool, wind, canWind, TICK, RADIUS, SPOOL } from '../src/game.ts'
+import { newGame, step, useTool, wind, canWind, TICK, RADIUS, SPOOL, rayBox } from '../src/game.ts'
 import { crumbsFor } from '../src/crumbs.ts'
+import { strike } from '../src/treasure.ts'
 import { visibleCrumbs } from '../src/visibility.ts'
 
 const moving = {forward: 1, right: 0, fast: true}
@@ -262,7 +264,8 @@ test('A stroke keeps its own hand after its neighbours are erased, changed or re
 test('Steps are solid under breadcrumbs. All four approaches lead to the sun terrace.',async()=>{
   const {elevation,ascent,threadHeight,FIRST_RISER,TREAD,RISE,RISERS,LANDING}=await import('../src/maze.ts')
   const near=(p,q)=>assert.ok(Math.abs(p-q)<.000001,p+' != '+q)
-  for (const [dir,seed] of [2,1,0,7].entries()) {
+  for (const dir of [0,1,2,3]) {
+    const seed=Array.from({length:90},(_,i)=>i).find(i=>makePlan(i,5).gate.dir===dir)
     const plan=makePlan(seed,5)
     const {gate}=plan
     assert.equal(gate.dir,dir)
@@ -318,7 +321,7 @@ test('Surface clicks aim independently of the view and blocked clicks consume no
   const view=[g.yaw,g.pitch]
   const ray={x:g.x,z:g.z,eye:1.58,dx:.6,dz:-.8,slope:-.79}
   for(const slope of [.9,-.1,-.32]) {
-    assert.equal(useTool(g,0,{...ray,slope}),'no-floor')
+    if(slope>0) assert.equal(useTool(g,0,{...ray,slope}),'no-floor')
     assert.equal(useTool(g,2,{...ray,slope}),'no-floor')
   }
   assert.equal(g.actions,0)
@@ -427,4 +430,111 @@ test('Carrying the lantern leaves a live thread and the other tools untouched',(
   assert.equal(g.actions,count)
   for(let i=0;i<10;i++) step(g,moving)
   assert.ok(g.threadUsed>used)
+})
+
+test('Stores break within reach, free the way and pay into the purse. Chests open by hand.',async()=>{
+  const {strike,prizeAt,breakable}=await import('../src/treasure.ts')
+  const still={forward:0,right:0,fast:false}
+  const totals={chests:0,coins:0,empty:0,broken:0}
+  for(let seed=1;seed<=12;seed++) {
+    const plan=makePlan(seed,10), g=newGame(plan,seed*31)
+    for(const piece of plan.pieces.filter(breakable)) {
+      if(piece.room===plan.entry) continue
+      const room=plan.rooms[piece.room], d=length(piece,room), k=1.25/d
+      Object.assign(g,{room:room.id,x:piece.x+(room.x-piece.x)*k,z:piece.z+(room.z-piece.z)*k,vx:0,vz:0})
+      const ray={x:g.x,z:g.z,eye:1.58,dx:(piece.x-room.x)/d,dz:(piece.z-room.z)/d,slope:-.95}
+      assert.equal(prizeAt(g,ray)?.piece,piece,piece.kind+' '+seed)
+      assert.equal(prizeAt(g,{...ray,dx:-ray.dx,dz:-ray.dz})?.piece===piece,false)
+      const coins=g.coins.length, result=strike(g,ray)
+      assert.ok(['smash','splinter','found'].includes(result))
+      assert.ok(!g.solids.some(b=>b.owner===piece) && plan.solids.some(b=>b.owner===piece))
+      assert.ok(g.nearby.every(row=>row.every(b=>b.owner!==piece)))
+      totals.broken++
+      if(result==='found') {
+        totals.chests++
+        assert.equal(strike(g,ray),'','a chest must rise before it opens')
+        for(let i=0;i<90;i++) step(g,still)
+        const gold=g.gold+g.coins.filter(c=>c.taken>=0).reduce((a,c)=>a+c.value,0)
+        assert.equal(strike(g,ray),'chest')
+        assert.equal(strike(g,ray),'')
+        for(let i=0;i<360;i++) step(g,still)
+        assert.equal(g.gold-gold,g.chests.at(-1).gold)
+      } else if(g.coins.length>coins) totals.coins++
+      else totals.empty++
+      for(const c of g.coins) assert.ok(g.solids.every(b=>['chest','torch'].includes(b.owner.kind) || Math.abs(c.x-b.x)>=b.hx || Math.abs(c.z-b.z)>=b.hz),'coin inside stone')
+    }
+  }
+  assert.ok(totals.chests/totals.broken>.04 && totals.chests/totals.broken<.16,JSON.stringify(totals))
+  assert.ok(totals.coins>totals.broken*.3 && totals.empty>totals.broken*.3,JSON.stringify(totals))
+  console.log(totals)
+})
+
+test('Bread and chalk reach whatever is in sight, never through stone',()=>{
+  const rng=random(91), count={bread:0,chalk:0,far:0,low:0,wall:0}
+  for(let seed=1;seed<=8;seed++) {
+    const plan=makePlan(seed,10)
+    for(let k=0;k<120;k++) {
+      const room=plan.rooms[Math.floor(rng()*plan.rooms.length)]
+      if(room.id===plan.entry) continue
+      const g=newGame(plan), a=rng()*Math.PI*2, dx=Math.sin(a), dz=-Math.cos(a)
+      Object.assign(g,{room:room.id,x:room.x,z:room.z})
+      const ray={x:g.x,z:g.z,eye:1.58,dx,dz}
+      const clear=p=>{
+        const d=length(ray,p)
+        return d<=12.01 && g.solids.every(b=>b.height<2.6 || rayBox(ray,1/dx,1/dz,b)>d-.01 || !['wall','post'].includes(b.owner.kind))
+      }
+      count.low++
+      if(useTool(g,0,{...ray,slope:-.14-rng()*.5})==='bread') {
+        count.bread++
+        const p=g.drops[0]
+        assert.ok(clear(p),'bread through stone '+seed)
+        assert.ok(g.solids.every(b=>Math.abs(p.x-b.x)>=b.hx || Math.abs(p.z-b.z)>=b.hz),'bread inside stone')
+        if(length(ray,p)>5.3) count.far++
+      }
+      count.wall++
+      if(useTool(g,1,{...ray,slope:(rng()-.5)*.3})==='chalk') {
+        count.chalk++
+        const m=g.marks[0]
+        assert.ok(m.y>=.6 && m.y<=2.56)
+        assert.ok(length(ray,m)<12.5)
+        if(m.pillar) continue
+        const w=g.solids.find(b=>b.owner.kind==='wall' && Math.abs(m.x-b.x)<=b.hx+.02 && Math.abs(m.z-b.z)<=b.hz+.02)
+        assert.ok(w,'chalk off the wall')
+      }
+    }
+  }
+  console.log(count)
+  assert.ok(count.bread>count.low*.95,JSON.stringify(count))
+  assert.ok(count.far>40 && count.chalk>count.wall*.5,JSON.stringify(count))
+})
+
+test('Bread on the floor where a jar stood leaves crumbs, and old crumbs never move',()=>{
+  const plan=makePlan(7,16), g=newGame(plan)
+  const jar=plan.pieces.find(p=>p.kind==='pithos')
+  const room=plan.rooms[jar.room]
+  Object.assign(g,{room:room.id,x:room.x,z:room.z})
+  const d=length(room,jar), dx=(jar.x-room.x)/d, dz=(jar.z-room.z)/d
+  assert.equal(useTool(g,0,{x:g.x,z:g.z,eye:1.58,dx,dz,slope:-1.58/d}),'bread')
+  const before=crumbsFor(plan,g.drops[0])
+  assert.ok(before.length>20)
+  const at=Math.max(0,d-1.6)
+  g.time=1
+  assert.ok(strike(g,{x:g.x+dx*at,z:g.z+dz*at,eye:1.58,dx,dz,slope:-1/(d-at)}))
+  assert.deepEqual(crumbsFor(plan,g.drops[0]),before)
+  g.chests.length=0
+  g.solids=g.solids.filter(b=>b.owner.kind!=='chest')
+  g.nearby=g.nearby.map(row=>row.filter(b=>b.owner.kind!=='chest'))
+  assert.equal(useTool(g,0,{x:g.x,z:g.z,eye:1.58,dx,dz,slope:-1.58/d}),'bread')
+  const drop=g.drops.at(-1)
+  assert.ok(length(drop,jar)<.05)
+  assert.ok(crumbsFor(plan,drop).length>40)
+})
+
+test('The film path walks through maze 16-7 without touching anything',()=>{
+  const g=newGame(makePlan(7,16),7)
+  const window={test:{g,useTool,pose(){},optics:{draw(){}},renderer:{}}}
+  new Function('window',readFileSync(new URL('../tools/tour.js',import.meta.url),'utf8'))(window)
+  window.exposeFrame(1799,false)
+  assert.equal(g.marks.length,1)
+  assert.equal(g.drops.length,1)
 })

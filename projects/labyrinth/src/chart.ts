@@ -74,6 +74,12 @@ export function drawChart(canvas: HTMLCanvasElement, g: Game, atlas:HTMLCanvasEl
   for (const p of g.drops) {
     dot(p,9,'#6c3616'); dot(p,6.2,'#ffba23')
   }
+  // A chest left shut is worth coming back for.
+  for(const c of g.chests) if(c.opened<0) {
+    const u=x(c.x),v=y(c.z)
+    ink.fillStyle='#5b3416';ink.fillRect(u-12,v-9,24,18)
+    ink.fillStyle='#f0b93a';ink.fillRect(u-12,v-2,24,3);ink.fillRect(u-3,v-4,6,8)
+  }
   const sample=g.marks.at(-1)
   const symbol=document.getElementById('chalk-symbol') as HTMLCanvasElement
   const preview=chalkIcon(atlas,sample?.hand??g.inscriptions,sample?.glyph??g.glyph)

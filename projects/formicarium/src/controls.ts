@@ -102,6 +102,7 @@ export function controls(
     hooks.specimens,
     volume,
     byId<HTMLInputElement>('effects'),
+    byId<HTMLInputElement>('music'),
   )
   const nav = byId('places')
   const calm = byId<HTMLInputElement>('calm')

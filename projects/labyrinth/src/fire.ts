@@ -1,81 +1,120 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import {
-  AdditiveBlending, BufferGeometry, Float32BufferAttribute, InstancedMesh, Matrix4,
-  PlaneGeometry, Points, Scene, ShaderMaterial, Sphere, Vector3, type Frustum, type Texture,
+  AdditiveBlending, BufferGeometry, CustomBlending, Float32BufferAttribute, InstancedMesh, Matrix4,
+  OneFactor, OneMinusSrcAlphaFactor, PlaneGeometry, Points, Scene, ShaderMaterial, Sphere, Vector3, type Frustum, type Texture,
 } from 'three'
 import { leak, random, type Plan } from './maze.ts'
 import type { Lamp } from './lights'
 import { matrix } from './mason'
 
+// The body of a flame hides what stands behind it. Its halo is a second sheet
+// that only adds light, drawn closer to the eye so that a wall or pier beside
+// the cup never cuts a straight edge through it.
 const fireVertex = /* glsl */`
-  varying vec2 vUv;
-  varying float offset, fade, kind;
+  varying vec2 p;
+  varying float offset, fade, kind, tall;
+  uniform float gems;
   void main() {
     vec3 center = instanceMatrix[3].xyz;
     vec3 V = cameraPosition - center;
     vec3 right = normalize(vec3(V.z,0.,-V.x));
     float size = instanceMatrix[0].x;
     kind = instanceMatrix[1].y;
+    tall = step(1.,size);
     vec3 point = center + (position.x*right+vec3(0.,position.y,0.))*size;
     // A cross section stays visible when looking straight into a fire cup.
     point -= normalize(vec3(V.x,.001,V.z))*clamp(V.y,-1.,1.)*position.y*.12;
-    vUv = uv;
+    p = position.xy;
     offset = dot(center.xz,vec2(3.19,.71));
     fade = 1. - smoothstep(14.,23.,length(V));
     gl_Position = projectionMatrix * viewMatrix * vec4(point,1.);
+    #ifdef HALO
+      vec3 toEye = cameraPosition-point;
+      float d = length(toEye);
+      vec4 near = projectionMatrix * viewMatrix * vec4(point+toEye/d*min(.56,d*.45),1.);
+      gl_Position.z = near.z/near.w*gl_Position.w;
+    #else
+      if(kind>.5 || gems>.5) gl_Position = vec4(2.,2.,2.,1.);
+    #endif
   }
 `
-
-// Advection at three scales. A shared low frequency leans the tongues together,
-// smaller eddies pinch and break them up as they rise past the fuel.
-const fireFragment = /* glsl */`
-  varying vec2 vUv;
-  varying float offset, fade, kind;
+const haloFragment = /* glsl */`
+  varying vec2 p;
+  varying float offset, fade, kind, tall;
   uniform float clock, gems;
   uniform sampler2D noiseMap;
   void main() {
-    vec2 p = (vUv-.5)*2.56;
+    float r = length(p);
     if(kind>.5 || gems>.5) {
       vec3 color = abs(kind-1.)<.2 ? vec3(.052,.89,.863):vec3(1.,.41,.088);
-      float r = length(p);
       float flicker = .95+.08*sin(clock*1.26+offset);
       float aura = (.475*exp(-r*5.)+.143*exp(-r*2.57)) * (1.-smoothstep(.73,1.25,r));
       gl_FragColor = vec4(color*aura*fade*flicker,1.);
       return;
     }
-    p.y += .215;
-    float t = clock*.74;
-    float h = max(0.,p.y);
-    vec2 flow = vec2(p.x*.18+offset,p.y*.22-t*.28);
-    vec3 n = texture2D(noiseMap,flow).rgb-.5;
-    vec3 e = texture2D(noiseMap,flow*1.91-vec2(0.,t*.19)+n.xy*.06).rgb-.5;
-    float x = p.x + (n.x+n.y*.58+e.z*.25)*(.054+h*.35);
-    float hot = .93 - length(vec2(x*4.77, h*1.512)) + n.z*.48+e.y*.17;
-    hot += (.12+h)*(.88*e.x+.62*n.y+.39*e.z);
-    hot *= smoothstep(-.075,.025,p.y+n.r*.036);
-    float s = clamp(hot,0.,1.);
-    vec3 flame = mix(vec3(1.,.17,.006),vec3(1.,.738,.078),smoothstep(.03,.38,s));
-    flame = mix(flame,vec3(1.,1.,.86),smoothstep(.26,.78,s));
-    float r = length(p-vec2(0.,.254));
-    vec3 glow = vec3(1.,.235,.02) * (.232*exp(-4.*r)+.109*exp(-2.19*r));
-    glow *= 1.-smoothstep(.63,1.23,r);
-    float alive = .95+.11*n.x+.1*e.z;
-    gl_FragColor = vec4((flame*smoothstep(.025,.153,s) + glow*alive)*fade,1.);
+    r = length(p-vec2(0.,.04));
+    vec3 n = texture2D(noiseMap,vec2(offset,clock*.21)).rgb-.5;
+    vec3 glow = vec3(1.,.255,.026) * (.2*exp(-3.6*r)+.1*exp(-2.1*r));
+    glow *= 1.-smoothstep(.5,1.2,r);
+    gl_FragColor = vec4(glow*(.95+.24*n.x+.16*n.y)*fade,1.);
+  }
+`
+
+// A few tongues share one root. The slow eddy leans them together, faster
+// ones pinch them, and narrow streaks climb and split the upper half apart.
+const fireFragment = /* glsl */`
+  varying vec2 p;
+  varying float offset, fade, kind, tall;
+  uniform float clock;
+  uniform sampler2D noiseMap;
+  void main() {
+    float y = p.y + mix(.215,.165,tall);
+    if(y<-.05 || y>1.05 || abs(p.x)>.5) discard;
+    float t = clock*.93;
+    float h = max(0.,y);
+    vec3 a = texture2D(noiseMap,vec2(offset+p.x*.16,h*.19-t*.24)).rgb-.5;
+    vec3 b = texture2D(noiseMap,vec2(p.x*.52-offset,h*.34-t*.47)+a.xy*.05).rgb-.5;
+    float x = p.x + (a.x*1.1+a.y*.5)*h*.62 + b.x*(.035+h*.17);
+    vec3 c = texture2D(noiseMap,vec2(x*1.25+offset*.3,h*.43-t*.66)).rgb-.5;
+    float top = .79+a.z*.42+b.z*.16;
+    float k = h/top;
+    float width = mix(.27,.33,tall)*(.49+.96*k)*max(0.,1.-k);
+    float body = 1. - abs(x)/max(.012,width);
+    float v = body*(1.-.24*k) + (c.x*1.15+b.y*.9)*(.16+1.5*k);
+    v -= smoothstep(.72,1.,k)*.7;
+    v *= smoothstep(-.045,.05,y+c.y*.05);
+    float cover = smoothstep(.02,.27,v)*(1.-smoothstep(.97,1.14,k));
+    if(cover<.004) discard;
+    float heat = v*(1.-.42*k) + .18*exp(-h*7.);
+    vec3 flame = mix(vec3(.69,.075,.004),vec3(1.,.31,.018),smoothstep(.04,.27,heat));
+    flame = mix(flame,vec3(1.,.64,.1),smoothstep(.22,.5,heat));
+    flame = mix(flame,vec3(1.,.9,.5),smoothstep(.47,.85,heat));
+    flame *= .93+.3*c.z;
+    // Thin where it leaves the fuel and where a tip breaks away.
+    float solid = cover*mix(.93,.6,smoothstep(.45,1.,k))*(.55+.45*smoothstep(-.02,.13,y));
+    gl_FragColor = vec4(flame*(solid+cover*.13),solid)*fade;
   }
 `
 
 export function createFire(scene: Scene, plan: Plan, lamps: Lamp[], clock: {value:number}, noise: Texture, gems: {value:number}) {
   const fires = lamps.filter(l => l.fire)
   const uniforms = {clock,gems,noiseMap:{value:noise}}
-  const material = new ShaderMaterial({
-    uniforms, blending:AdditiveBlending, transparent:true, depthWrite:false,
+  const plane = new PlaneGeometry(2.56,2.56)
+  const halo = new InstancedMesh(plane,new ShaderMaterial({
+    uniforms, blending:AdditiveBlending, transparent:true, depthWrite:false, defines:{HALO:1},
+    vertexShader:fireVertex, fragmentShader:haloFragment,
+  }),fires.length)
+  const sheet = new InstancedMesh(plane,new ShaderMaterial({
+    uniforms, transparent:true, depthWrite:false,
+    blending:CustomBlending, blendSrc:OneFactor, blendDst:OneMinusSrcAlphaFactor,
     vertexShader:fireVertex, fragmentShader:fireFragment,
-  })
-  const sheet = new InstancedMesh(new PlaneGeometry(2.56,2.56),material,fires.length)
+  }),fires.length)
+  halo.instanceMatrix = sheet.instanceMatrix
   const transforms = fires.map(l=>matrix([l.x,l.y-.02,l.z], undefined,[l.fire,l.gem,l.fire]))
-  sheet.frustumCulled = false
+  sheet.frustumCulled = halo.frustumCulled = false
   sheet.renderOrder = 4
-  scene.add(sheet)
+  halo.renderOrder = 4.5
+  scene.add(sheet,halo)
   const rng = random(plan.seed+23)
   const positions: number[] = [], params: number[] = []
   const clusters = lamps.filter(l=>l.fire || l.power < -10)
@@ -155,8 +194,8 @@ export function createFire(scene: Scene, plan: Plan, lamps: Lamp[], clock: {valu
       sheet.setMatrixAt(n++,m)
     }
     pixel.value = height
-    sheet.visible=!!n
-    sheet.count = n
+    sheet.visible=halo.visible=!!n
+    sheet.count = halo.count = n
     sheet.instanceMatrix.needsUpdate = true
   }
   return update

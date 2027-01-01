@@ -135,6 +135,8 @@ async function verify({id,path},idle=false){
         assert.ok(await page.$('#ww-part-notes:not([hidden]) #entries'));
         await page.click('.ww-tabs [data-part=settings]');
       }
+      // A new maze comes first there, so the volume is on the second tab.
+      if(id==='labyrinth')await page.click('.ww-tabs [data-part=settings]');
       await page.focus('#ww-volume');
       await page.keyboard.press('Home');
       assert.equal(await page.$eval('#ww-volume-row output',o=>o.value),'0%');
@@ -342,14 +344,14 @@ async function verify({id,path},idle=false){
         assert.equal(await page.$('#new,#help,#objective,#hud .seal'),null);
         await page.click('#ww-open');
         await page.click('.ww-tabs [data-part=generate]');
-        await page.click('#sizes [data-size="5"]');
+        await page.click('#sizes [data-size="10"]');
         await page.type('#seed','4242');
         await page.keyboard.press('Enter');
         await page.waitForSelector('#ww-guide[open]',{hidden:true});
         await page.waitForFunction(()=>!document.querySelector('#hud').hidden&&document.querySelector('#loader').hidden,{timeout:60000});
         await page.keyboard.press('5');
         await page.waitForSelector('#panel[open] #chart',{visible:true});
-        assert.match(await page.$eval('#chart .code',p=>p.textContent),/^5 × 5.*#4242$/);
+        assert.match(await page.$eval('#chart .code',p=>p.textContent),/^미궁 번호 10-4242$/);
         await page.keyboard.press('Escape');
         await page.waitForSelector('#panel[open]',{hidden:true});
       }
@@ -370,7 +372,7 @@ async function verify({id,path},idle=false){
       await page.waitForSelector('#ww-guide[open]',{visible:true});
     }
     if(id==='labyrinth'){
-      for(const field of ['brightness','sensitivity','quality','gems','bob','lock']){
+      for(const field of ['music','brightness','sensitivity','quality','gems','bob','lock']){
         assert.ok(await page.$('#ww-guide[open] #'+field),field+' missing from maze settings');
       }
       assert.equal(await page.$('#panel[open]'),null);
@@ -381,6 +383,14 @@ async function verify({id,path},idle=false){
       await page.keyboard.press('Escape');
       await page.waitForSelector('#panel[open]',{hidden:true});
       assert.equal(await page.$('#ww-guide[open]'),null);
+      // The map must not blank the parts that now live in the settings window.
+      await page.click('#ww-open');
+      for(const part of ['generate','settings','help']){
+        await page.click(`.ww-tabs [data-part=${part}]`);
+        assert.ok(await page.$eval('#ww-part-'+part,n=>n.offsetHeight>60),part+' is empty after the map');
+      }
+      await page.keyboard.press('Escape');
+      await page.waitForSelector('#ww-guide[open]',{hidden:true});
     }
     if(manuals[id]){
       const selector=manuals[id]+'[open]';

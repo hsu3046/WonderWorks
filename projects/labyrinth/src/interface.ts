@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import { bullSign } from './ornament'
-import { canWind, chalkTarget, markAt, SPOOL, type Game } from './game.ts'
+import { canWind, chalkTarget, markAt, SPOOL, type Aim, type Game } from './game.ts'
+import { prizeAt } from './treasure.ts'
 import { makePlan, type Size } from './maze.ts'
 
 export const select = <T extends HTMLElement=HTMLElement>(id: string) => document.getElementById(id) as T
@@ -18,6 +19,7 @@ const images: Record<string,string> = {
   pause:'<path stroke-width="3.55" d="M8 5.8v12.4m8-12.4v12.4"/>',
   close:'<path d="M5 5l14 14M19 5L5 19"/>',
   hourglass:'<path d="M5 3h14M5 21h14M7 3v3c0 3.6 5 4.3 5 6 0 1.6-5 2-5 6v3M17 3v3c0 3.6-5 4.3-5 6 0 1.6 5 2 5 6v3"/><path d="M8 7h8l-4 4zM8 20l4-4 4 4z" fill="currentColor" stroke="none"/>',
+  gold:'<ellipse cx="12" cy="6.6" rx="7" ry="3.1"/><path d="M5 6.6v4.9c0 1.7 3.1 3.1 7 3.1s7-1.4 7-3.1V6.6M5 11.5v5c0 1.7 3.1 3.1 7 3.1s7-1.4 7-3.1v-5"/>',
   walk:'<path fill="currentColor" stroke="none" d="M12 16c-.17-2.05 1.63-4.86.51-8.78-.63-2.24-2.22-3.01-4.1-2.16-2.59 1.17-2.93 5.4-2.22 7.73l1.45 4.22zM8.02 18.39l4.45-1c1.14 3.34-.34 4.56-1.36 4.77-1.47.25-2.54-1.16-3.09-3.77z" transform="rotate(-7 9 15) translate(-1 1)"/><path fill="currentColor" stroke="none" d="M15.26 12.18C15.29 10 13.4 8 14 4.63c.45-2.48 2.38-3.79 4.35-2.66 2.26 1.29 2.65 5.34 1.77 7.87l-1.04 3.37zM14.85 13.65l3.91 1.02c-.72 3.16-1.57 3.87-2.96 3.59-1.23-.24-2.04-1.52-.95-4.61z" transform="rotate(16 18 7)"/>',
   run:'<circle cx="16" cy="4" r="2"/><path stroke-width="2.1" d="M4 11l3-4h5l4 4h5M12 7l-3 7 6 3 1.5 5M9 14l-2.5 4H2"/>',
 }
@@ -36,7 +38,7 @@ export function icons() {
     c.translate(12,12)
     c.lineCap='square'
     c.strokeStyle='#edcc8c'
-    c.lineWidth=n===5?5:3.1
+    c.lineWidth=n===10?2.9:n===16?2:1.45
     const plan=makePlan(n*36+212,n)
     c.beginPath()
     for(const r of plan.rooms.slice(0,plan.entry)) {
@@ -60,6 +62,7 @@ const compass = ['N','NE','E','SE','S','SW','W','NW']
 // Inventory order can change independently of the tool IDs.
 const gear = nodes('[data-tool]').sort((a,b)=>Number(a.dataset.tool)-Number(b.dataset.tool))
 const glyphs = nodes('#chalk-picker button:not(#eraser)'), eraser=select('eraser')
+const purse=select('gold')
 const crosshair = select('aim'), bearing = select('bearings')
 const small = select('place-hint'), status = select('notice')
 const thread = select('thread')
@@ -131,12 +134,17 @@ function chalkPicker(atlas: HTMLCanvasElement) {
   }
 }
 
-export function instrumentPanel(g:Game,atlas:HTMLCanvasElement) {
+export function instrumentPanel(g:Game,atlas:HTMLCanvasElement,aimed:()=>Aim) {
   const preview=chalkPicker(atlas)
   let previous=-10,last=-1,lastClock='',lastTool=''
   const remaining=select('remaining'),reel=select('wind'),action=reel.querySelector('span')!
   let lastCutting=false,lastLength='',winding=false,previouslyEmpty=false,wasAttached=false
+  let counted=-1
   function update() {
+    if(counted!==g.gold) {
+      if(counted>=0) {purse.parentElement!.classList.remove('gain');void purse.offsetWidth;purse.parentElement!.classList.add('gain')}
+      purse.textContent=String(counted=g.gold)
+    }
     if(previous!==g.yaw) {
       previous=g.yaw
       const amount=(g.yaw*36/Math.PI%72+72)%72
@@ -181,11 +189,13 @@ export function instrumentPanel(g:Game,atlas:HTMLCanvasElement) {
       glyphs.forEach((b,i)=>press(b,!g.erasing && i===g.glyph))
       if(g.tool===1) preview(g.inscriptions,g.glyph)
     }
-    const target = g.tool===1 ? chalkTarget(g) : null
+    const prize=g.escaped?null:prizeAt(g,aimed())
+    crosshair.classList.toggle('prize',!!prize)
+    const target = g.tool===1 && !prize ? chalkTarget(g) : null
     const old=target ? g.marks[markAt(g,target)] : undefined
     crosshair.classList.toggle('valid',!!target && !g.erasing)
     crosshair.classList.toggle('over-mark',!!old)
-    const msg = g.erasing ? old?'표식 지우기':'' : !target?'':old?'기호 덧쓰기':'분필로 표시'
+    const msg = prize ? prize.chest?'보물상자 열기':'깨뜨리기' : g.erasing ? old?'표식 지우기':'' : !target?'':old?'기호 덧쓰기':'분필로 표시'
     if(small.textContent!==msg) small.textContent=msg
   }
   toast('')

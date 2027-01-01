@@ -77,7 +77,11 @@ export function mountWorkMenu({guide, opener, language, back, onVisibility, prep
   function open(part) {
     if (!available() || document.querySelector('dialog[open]')) return;
     prepare();
+    // Opening puts focus on the window itself. Its first button would otherwise
+    // wear the keyboard outline every time; Tab still moves on to that button.
+    guide.tabIndex = -1;
     guide.showModal();
+    guide.focus({preventScroll:true});
     guide.scrollTop = 0;
     opener.ariaExpanded = 'true';
     guide.dispatchEvent(new CustomEvent('ww-menu-open', {detail:part}));

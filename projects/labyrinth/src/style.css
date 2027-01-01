@@ -88,6 +88,15 @@ footer{bottom:var(--bottom);align-items:flex-end}
 kbd{font:500 12px/1.4 var(--sans);min-width:var(--key);height:var(--key);display:inline-flex;align-items:center;justify-content:center;padding:0 4px;border-radius:4px;border:1px solid #f5e7cd8c;box-shadow:0 1px #f7dcac3d;background:#181714ad;color:var(--ivory)}
 .record{margin-left:auto;display:flex;align-items:center;gap:7px;font:16px/1.3 Georgia,'Times New Roman',serif;font-variant-numeric:tabular-nums;letter-spacing:.048em;color:var(--ivory);height:32px}
 .record [data-icon]{width:20px;height:20px;color:var(--gold)}
+.purse{display:inline-flex;align-items:center;gap:7px}
+.purse [data-icon]{color:#ffc64f}
+.purse.gain #gold{animation:gain .3s ease-out}
+@keyframes gain{30%{transform:scale(1.24);color:#ffdf80}}
+#gold{display:inline-block;min-width:1ch}
+#aim.prize i,#aim.prize:before{border-color:#ffc64f}
+#aim.prize:before{transform:scale(1.7)}
+#aim.prize #tip{filter:drop-shadow(0 0 7px #ffbf3f)}
+.treasure{margin-top:-6px}
 .divider{width:1px;height:15px;background:#ecd6b26b;margin:0 7px}
 #inventory{position:absolute;left:50%;bottom:0;transform:translateX(-50%)}
 #tools{display:flex;align-items:center;gap:var(--pad)}
@@ -181,7 +190,7 @@ output{width:47px;text-align:right;color:var(--gold)}
 .explain p{margin-top:4px;color:#e5dac6;font-size:13px;line-height:1.65}
 #sizes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 #sizes button{flex-direction:column;color:var(--dim);gap:3px;background:#100e0baa;justify-content:center;padding:15px 3px;font-size:13px}
-#sizes [aria-pressed=true]{border-color:var(--gold);color:var(--pale);background:#563e1f91;box-shadow:inset 0 0 0 3px #382910,inset 0 0 0 4px #baa06391}
+#sizes [aria-pressed=true]{border-color:var(--gold);color:var(--pale);background:#563e1f91;box-shadow:none}
 #sizes [aria-pressed=true]:before{content:'';position:absolute;background:#ffda85;width:7px;height:7px;top:-4px;transform:rotate(45deg)}
 #sizes canvas{width:min(79px,90%);aspect-ratio:1;margin-bottom:6px;opacity:.61}
 #sizes [aria-pressed=true] canvas{opacity:1}
@@ -190,8 +199,10 @@ output{width:47px;text-align:right;color:var(--gold)}
 .seed-input input{width:65%;border:1px solid #b39a6887;border-radius:4px;background:#0b0b0aa1;padding:9px 12px;cursor:text;user-select:text}
 input::placeholder{color:#b9ad9b}
 input[aria-invalid=true]{border-color:#f29b83}
+/* The number on the walls now lines up with the box for the next one. */
+.current{display:flex;justify-content:space-between;gap:10px;margin-top:10px;color:var(--dim);font-size:13px;line-height:1.5}
+.current span{width:60%;padding-left:13px;text-align:left;color:var(--gold);font-variant-numeric:tabular-nums;user-select:text}
 #seed-error{color:#ffbaa3;font-size:13px;text-align:left}
-#reset-note{margin-top:6px}
 #parchment{display:block;width:100%;max-width:min(100%,60dvh);margin:0 auto;border-radius:4px;box-shadow:0 2px 8px #0008}
 #chart .lead{margin-bottom:16px}
 .legend{display:flex;justify-content:center;gap:9px 18px;flex-wrap:wrap;font-size:13px;color:#dfd5c3;margin:14px 0}
@@ -399,7 +410,7 @@ dialog[data-page=done] .ornament span{width:32px}
   #paused:not([hidden]){
     display:grid;grid-template-columns:3fr 1.18fr;gap:0 9px;align-items:stretch
   }
-  #paused .code,#paused .settings{grid-column:1/-1}
+  #paused .settings{grid-column:1/-1}
   .settings{
     display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(3,auto);
     grid-auto-flow:column;column-gap:24px
@@ -407,20 +418,13 @@ dialog[data-page=done] .ornament span{width:32px}
   .settings label{font-size:13px;min-height:42px;padding:5px 0;gap:6px}
   .settings input[type=range]{width:44%}
   #paused .options,#paused .primary{margin-top:14px}
-  #generate:not([hidden]){
-    display:grid;grid-template-columns:minmax(0,1.36fr) minmax(208px,1fr);
-    grid-template-rows:auto auto auto 1fr auto;column-gap:18px;align-items:center
-  }
-  #generate .lead{grid-column:1/-1}
-  #sizes{grid-column:1;grid-row:2/6;align-self:stretch}
   #sizes button{padding:11px 3px}
   #sizes b{font-size:14px}
-  #generate :is(label,.small,button.primary,#seed-error){grid-column:2}
   .seed-input{font-size:13px;gap:6px;margin:0;padding:0;min-height:41px}
   .seed-input input{min-width:0;font-size:16px;padding:8px}
   .seed-input input::placeholder{font-size:13px}
-  #reset-note,#seed-error{font-size:12px;line-height:1.5;text-align:left}
-  #make{grid-row:5;margin-top:10px}
+  #seed-error{font-size:12px;line-height:1.5;text-align:left}
+  #make{margin-top:10px}
   dialog[data-page=guide] .paper{
     display:grid;grid-template-columns:1fr 1.87fr;grid-template-rows:repeat(5,auto);
     column-gap:22px;align-items:center
@@ -428,7 +432,7 @@ dialog[data-page=done] .ornament span{width:32px}
   dialog[data-page=guide] :is(.ornament,h2){display:flex;justify-content:center;grid-column:1}
   dialog[data-page=guide] .ornament{width:100%;align-self:end}
   #guide:not([hidden]){display:contents}
-  #guide :is(.lead,.keyguide,.fingerguide,.primary){grid-column:1}
+  #guide :is(.keyguide,.fingerguide,.primary){grid-column:1}
   #guide .explain{grid-column:2;grid-row:1/6}
   .explain li{gap:9px;padding:9px 0}
   .explain li:first-child{padding-top:0}
@@ -446,7 +450,6 @@ dialog[data-page=done] .ornament span{width:32px}
   }
   @media(max-width:700px),(max-height:358px){
     dialog[data-page=guide] .paper{column-gap:14px}
-    #guide .lead{margin:5px 0 8px;font-size:12px}
     .fingerguide,.keyguide{font-size:12px;padding:6px 9px}
     .explain li{padding:4px 0;gap:6px}
     .explain img{width:34px;height:34px}
@@ -526,7 +529,11 @@ body[data-ww-work=labyrinth] #ww-guide #sizes button{
   border-radius:14px;padding:13px 3px;min-width:0;white-space:normal;font-size:13px;gap:3px}
 body[data-ww-work=labyrinth] #ww-guide.ww-sheet #sizes button[aria-pressed=true]{background:#563e1f;color:var(--pale)}
 body[data-ww-work=labyrinth] #ww-guide .lead{margin:0 0 14px}
+body[data-ww-work=labyrinth] #ww-guide .seed-input{margin-top:16px}
 body[data-ww-work=labyrinth] #ww-guide .seed-input input{width:60%}
+body[data-ww-work=labyrinth] #ww-guide #make{background:#f4d094;border-color:#f4d094;color:#281b0e;box-shadow:none}
+body[data-ww-work=labyrinth] #ww-guide #make:hover{background:#ffe6b8;border-color:#ffe6b8}
+body[data-ww-work=labyrinth] #ww-guide #make:focus-visible{outline:2px solid var(--ww-accent);outline-offset:3px}
 body[data-ww-work=labyrinth] #ww-guide .settings{font-size:14px}
 body[data-ww-work=labyrinth] #ww-guide .settings input[type=range]{min-width:0;width:42%}
 body[data-ww-work=labyrinth] #ww-guide .settings select{min-width:0;width:44%}
@@ -534,3 +541,26 @@ body[data-ww-work=labyrinth] #ww-guide .settings output{flex:none}
 @media(max-width:700px){
   body[data-ww-work=labyrinth] #hud #compass{top:0;left:0;margin:0;transform-origin:left top;transform:scale(.78)}
 }
+
+/* Controls: one key per line, and every icon beside its own title. */
+body[data-ww-work=labyrinth] #ww-part-help{display:flex;flex-direction:column}
+body[data-ww-work=labyrinth] #ww-part-help[hidden]{display:none}
+#guide{word-break:keep-all}
+.keyguide,.fingerguide{grid-template-columns:auto 1fr;gap:9px 14px;align-items:center}
+.keyguide{display:grid}
+.keyguide dt,.fingerguide dt{display:flex}
+.keyguide dd,.fingerguide dd{margin:0}
+body[data-ww-work=labyrinth] #ww-guide .keyguide kbd{width:58px;margin:0}
+.fingerguide dt{color:var(--gold)}
+body[data-ww-work=labyrinth] #ww-guide :is(.keyguide,.fingerguide){margin:0 0 8px;padding:13px 14px;font-size:13px;line-height:1.5}
+body[data-ww-work=labyrinth] #ww-guide .explain li{display:grid;grid-template-columns:36px minmax(0,1fr);gap:3px 12px;align-items:center;padding:12px 0}
+body[data-ww-work=labyrinth] #ww-guide .explain :is(img,[data-icon]){width:36px;height:36px;margin:0}
+.explain [data-icon]{padding:5px;color:#ffc64f}
+body[data-ww-work=labyrinth] #ww-guide .explain b{display:flex;align-items:center;gap:8px;font-size:15px;line-height:1.5}
+.explain b kbd{margin:0}
+body[data-ww-work=labyrinth] #ww-guide .explain p{grid-column:2;margin:0;font-size:13px;line-height:1.6}
+.explain .keys{align-items:center;gap:7px;margin-top:7px}
+.explain .keys kbd{margin:0}
+.explain .keys kbd+kbd,.explain .keys kbd:not(:first-child){margin-left:9px}
+@media(pointer:fine){.explain .keys{display:flex}}
+@media(pointer:coarse){.keyguide{display:none}.fingerguide{display:grid}}

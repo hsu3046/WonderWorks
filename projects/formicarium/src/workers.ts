@@ -120,6 +120,13 @@ class Level {
     ]
   }
 }
+// Longest femur or tibia, in body lengths. A stride on level ground stays below it.
+const limbLimit = 0.3
+/** Bring b back to at most this distance from a. */
+function within(a: Vector3, b: Vector3, reach: number) {
+  const d = a.distanceTo(b)
+  if (d > reach) b.lerpVectors(a, b, reach / d)
+}
 interface Foot {
   plant: Vector3
   phase: number
@@ -558,6 +565,7 @@ export class Workers {
       const ay = y + 0.155 * Math.sin(sweep + 0.24 + (bite?.weight ?? 0) * 0.26)
       const elbow = head(ax, side * ay, 0.214 + sensitivity)
       deflect(elbow, 0.75, true)
+      within(base, elbow, 0.21 * L)
       set.feeler.segment(base, elbow, L * (fine ? 0.007 : 0.011), legs)
       let prev = elbow
       const segments = fine ? 10 : tiny ? 1 : 3
@@ -569,6 +577,7 @@ export class Workers {
           0.214 + 0.09 * u - 0.057 * u * u + sensitivity + 0.024 * u * Math.sin(phase * 1.37),
         )
         deflect(point, 0.66, true)
+        within(prev, point, (0.25 / segments) * L)
         if (fine) set.bead.push(point, identity, 0.012 * L, 0.012 * L, 0.012 * L, tip)
         set.feeler.segment(prev, point, (fine ? 0.007 : 0.011) * L * (0.9 + 0.33 * u), u < 0.6 ? legs : tip)
         prev = point
@@ -609,6 +618,8 @@ export class Workers {
         footState.phase = stroke
         const toe = vec().copy(footState.plant)
         toe.z = this.support(toe.x, toe.y)
+        const jointX = [0.084, 0.0, -0.079][j]
+        const coxa = body(jointX + 0.015 * (1 - j), side * 0.083, -0.055)
         // A foot hitting a steep wall lands on the bank instead of passing through it.
         for (
           let k = 0;
@@ -619,10 +630,18 @@ export class Workers {
           toe.y = mix(toe.y, w.y, 0.13)
           toe.z = this.support(toe.x, toe.y)
         }
+        // An ant astride a beetle or a fly stands higher than its legs are long.
+        // Draw the foot in until it finds a hold on the shell. With none in
+        // reach the leg hangs free, at the length it has on level ground.
+        const span = (q ? 0.68 : 0.6) * L
+        for (let k = 0; k < 9 && toe.distanceTo(coxa) > span; k++) {
+          toe.x = mix(toe.x, coxa.x, 0.14)
+          toe.y = mix(toe.y, coxa.y, 0.14)
+          toe.z = this.support(toe.x, toe.y)
+        }
+        within(coxa, toe, span)
         toe.z += L * (0.008 + height * 0.071 * moving)
-        const jointX = [0.084, 0.0, -0.079][j]
         const hip = body(jointX, 0.043 * side, -0.027)
-        const coxa = body(jointX + 0.015 * (1 - j), side * 0.083, -0.055)
         const ankle = vec().lerpVectors(coxa, toe, 0.83)
         ankle.z = toe.z + L * 0.036
         const knee = vec().lerpVectors(coxa, ankle, 0.48)
@@ -634,6 +653,11 @@ export class Workers {
         knee.z += L * Math.sqrt(Math.max(0.008, radius ** 2 - reach ** 2 * 0.25))
         deflect(knee, 0.79)
         deflect(ankle, 0.71)
+        // Folding a limb away from the camera turns its joints. It never
+        // stretches the parts between them.
+        within(coxa, knee, limbLimit * L)
+        within(knee, ankle, limbLimit * L)
+        within(ankle, toe, 0.13 * L)
         if (!tiny) set.leg.segment(hip, coxa, 0.019 * L, legs)
         set.leg.segment(tiny ? hip : coxa, knee, (tiny ? 0.019 : 0.015) * L, legs)
         set.leg.segment(knee, tiny ? toe : ankle, (tiny ? 0.014 : 0.0115) * L, legs)

@@ -16,6 +16,7 @@ const float PI = 3.141592654;
 const float range = 7.4;
 const vec3 fire = vec3(1., .382, .085);
 const vec3 sky = vec3(.36, .722, 1.);
+// world.ts clears the picture to this colour too.
 const vec3 haze = vec3(.012, .023, .033);
 
 mat3 tangentSpace(vec3 N, vec3 p, vec2 uv) {
@@ -90,6 +91,10 @@ void main() {
   float strength = .85;
   vec2 ripple = vec2(0.);
   float fx = vPigment.a;
+  // Gold is a metal that never tarnishes. Wood is a dull body with a grain.
+  bool gold = fx>9.5 && fx<10.5, wood = fx>10.5, kept = fx>11.5;
+  if(gold) fx = 1.;
+  if(wood) fx = 3.;
 
   if(fx>6.5) {
     vec3 q = texture2D(noiseMap,uv*3.).rgb;
@@ -167,6 +172,23 @@ void main() {
       base = vec3(.51 + .72*base.r)*(.85+.24*speck.b);
       strength = .17;
       roughness = .285;
+      if(wood) {
+        vec3 fibre = texture2D(noiseMap,vUv*vec2(.55,8.5)).rgb;
+        float ring = .5+.5*sin(vUv.y*210.+fibre.g*19.+vUv.x*3.);
+        // Weathered to silver where the air reaches it, black in the splits.
+        vec3 fresh = mix(vec3(.19,.098,.045),vec3(.39,.235,.125),fibre.r*.8+ring*.2);
+        vec3 worn = mix(vec3(.15,.13,.108),vec3(.4,.365,.315),fibre.r*.75+ring*.25);
+        float age = smoothstep(.3,.66,speck.g*.6+fibre.b*.45+.1*geomN.y);
+        base = mix(fresh,worn,kept?.15+.3*age:.3+.65*age)*(.5+.55*fibre.b);
+        if(kept) base *= .5;
+        float split = smoothstep(.57,.72,texture2D(noiseMap,vUv*vec2(.31,13.)+.37).r);
+        base *= 1.-.72*split;
+        // Damp rises from the floor and leaves a tide line, then moss.
+        float soak = 1.-smoothstep(.03,.34,y+speck.r*.3-.13);
+        base *= mix(vec3(1.),vec3(.4,.38,.34),soak);
+        roughness = .8;
+        strength = .5;
+      }
     }
   #endif
   base *= vPigment.rgb;
@@ -204,6 +226,12 @@ void main() {
     wet *= 1.-cover;
     strength += .33*cover;
     ao *= 1.-.56*fracture.r;
+  } else if (gold) {
+    base = vec3(1.3,.8,.235)*(.78+.3*speck.r);
+    roughness = .2+.16*arm.g;
+    metal = .8;
+    strength = .12;
+    ao = .55+.45*ao;
   } else if (fx<1.5) {
     float oxide = smoothstep(.419,.826,exposure*.66+crust.r*.48+.27*(1.-arm.b)+.135*mottling.a);
     base = mix(base*.88,vec3(.055,.172,.144)*(.64+crust.g),oxide*.94);
@@ -218,7 +246,12 @@ void main() {
     }
     #endif
     base = mix(base,vec3(.118,.093,.06),.213+.47*crust.r);
+    if(wood) fracture *= .55;
     base *= (1.-.71*fracture.r)*(.52+.65*speck.r);
+    if(wood && !kept) {
+      float cover = smoothstep(.69,.83,moss+.04*geomN.y+.1*(1.-smoothstep(0.,.22,y))+.12*(crust.r-.3));
+      base = mix(base,(.012+crust.g*.5)*vec3(.44,.9,.16),cover*.72);
+    }
   }
   vec3 local = TBN * vec3(n.xy * strength,max(.37,n.z));
   #ifdef FLOOR
@@ -329,9 +362,11 @@ void main() {
   #endif
   vec3 lit = (base * irradiance * (1. - .55*metal) + reflection) * ao;
   if (fx > 1.5 && fx < 2.5) lit = vPigment.rgb * 3.3;
+  // Polished faces pick up light from all around, even in a dim corner.
+  if (gold) lit += vec3(1.,.6,.15)*(.055+.2*pow(max(0.,.5+.5*reflect(-V,N).y),3.)+.1*fresnel);
   float fog = 1. - exp(-dist*dist*.0036);
   vec3 result = mix(lit,haze,fog) + glow;
-  result = mix(result,haze,smoothstep(18.,24.,dist));
+  result = mix(result,haze,smoothstep(9.,23.5,dist));
   gl_FragColor = vec4(tone(result*brightness),1.);
   #include <colorspace_fragment>
 }

@@ -30,6 +30,8 @@ void main() {
     shadow += omega * smoothstep(.0,.003,sqrt(r2)) * (1.-smoothstep(.008,.48,r2));
     ray = mat2(-.7374,.6755,-.6755,-.7374)*ray;
   }
+  // Stone that has faded into the haze must not keep a dark outline.
+  shadow *= 1.-smoothstep(9.,21.,-p.z);
   vec3 c = texture2D(frame,st).rgb;
   vec3 halo = max(c-vec3(.57),vec3(.0));
   gl_FragColor = vec4(halo, clamp(1.-shadow*.216,.18,1.));

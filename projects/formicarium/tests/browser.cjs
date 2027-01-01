@@ -290,7 +290,7 @@ async function interaction() {
   await p.waitForFunction((t) => window.formicarium.time > t + 0.2, a.time)
   console.log('photograph, fullscreen, view change, walk and map passed')
   await click('sound')
-  await p.waitForFunction(() => window.decoded.length >= 30)
+  await p.waitForFunction(() => window.decoded.length >= 31)
   const audio = await p.evaluate(() => window.decoded)
   assert(audio.every((d) => d > 0))
   assert.equal(await p.getAttribute('#sound', 'aria-pressed'), 'true')

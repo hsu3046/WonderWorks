@@ -22,8 +22,11 @@ export function setae(base: BufferGeometry, seed: number, total: number, fly = f
   }
   const vertexA = new Vector3(),
     vertexB = new Vector3()
+  // The film shares the vertex list of the body, but carries no bristles.
+  const skin = fly && base.index ? new Set(base.index.array) : undefined
   for (let k = 0; k < total; k++) {
     const id = Math.floor(rng() * positions.count)
+    if (skin && !skin.has(id)) continue
     p.fromBufferAttribute(positions, id)
     if (p.z < -0.24) continue
     if (

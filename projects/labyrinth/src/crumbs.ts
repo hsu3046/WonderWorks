@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-import { elevation, random, roomAt, type Plan, type Point } from './maze.ts'
+import { elevation, random, type Plan, type Point } from './maze.ts'
 import type { Drop } from './game.ts'
 
 export type Crumb = Point & { width:number; height:number; depth:number; angle:number }
@@ -11,7 +11,7 @@ export function crumbsFor(plan:Plan, drop:Drop):Crumb[] {
   const count=51+Math.floor(rng()*23)
   const angle=rng()*Math.PI, c=Math.cos(angle), s=Math.sin(angle)
   const wide=.23+.13*rng(), narrow=.135+.08*rng()
-  const nearby=plan.nearby[roomAt(plan,drop)].filter(b=>
+  const nearby=drop.near.filter(b=>
     Math.abs(b.x-drop.x)<b.hx+.4 && Math.abs(b.z-drop.z)<b.hz+.4)
   const level=elevation(plan.gate,drop,false)
   const pieces:Crumb[]=[]

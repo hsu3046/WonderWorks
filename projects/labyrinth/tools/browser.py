@@ -70,7 +70,7 @@ def play(pw,kind):
             shot('fallback')
             assert not errors,errors
             return
-        fresh(7,8)
+        fresh(7,16)
         assert ev('Array.from(document.images,im=>im.naturalWidth>0).every(Boolean)')
         assert ev('Array.from(document.fonts,f=>f.status).every(s=>s==="loaded")')
         assert not pg.locator('#hud .instructions,#hud .touch-notes,#tap-note').count()
@@ -129,7 +129,7 @@ def play(pw,kind):
                   document.getElementById('make').click()
                   requestAnimationFrame(restoreTest)
                 }''')
-                fresh(154,8)
+                fresh(154,16)
                 assert ev('window.hadLoss && test.renderer.getContext().getError()===0')
                 print('Recovery during play and maze generation OK')
             else: print('Forced context loss unavailable')
@@ -170,12 +170,12 @@ def play(pw,kind):
         else:
             assert ev('document.querySelector("#bob").checked')
             press('a')
-            wait('()=>{test.changed();return clips.ok+clips.fail===45 && speaker.state==="running"}')
+            wait('()=>{test.changed();return clips.ok+clips.fail===48 && speaker.state==="running"}')
             tap('#sound')
             press('d')
             assert pg.get_attribute('#sound','aria-pressed')=='false'
             tap('#sound')
-            assert ev('clips.ok')==45
+            assert ev('clips.ok')==48
             # Free aiming steers the light without steering the camera.
             press('1')
             assert ev('test.g.tool===0 && test.g.actions===0')
@@ -362,7 +362,7 @@ def play(pw,kind):
             press('5')
         until('chart')
         assert not pg.locator('#hint,#hint-message,#end-hints').count()
-        assert '미궁 번호 #7' in pg.inner_text('#chart .code')
+        assert '미궁 번호 16-7' in pg.inner_text('#chart .code')
         shot('chart')
         if touch: tap('#close')
         else: press('5')
@@ -404,7 +404,7 @@ def play(pw,kind):
         wait('getComputedStyle(document.querySelector("#panel")).opacity==="1" && !document.querySelector("#panel").getAnimations().some(a=>a.playState==="running")')
         assert ev('test.g.escaped && !test.g.threading && test.g.trails.length===2 && test.g.trails[1].length>120 && test.g.distance>30')
         assert pg.locator('#done .stats div').count()==2
-        assert '미궁 번호 #7' in pg.inner_text('#done .code')
+        assert '미궁 번호 16-7' in pg.inner_text('#done .code')
         shot('exit')
         tap('#review')
         until('chart')
@@ -423,7 +423,7 @@ def play(pw,kind):
         print(kind,'escaped',ev('[test.g.distance,test.g.seen.size,test.renderer.info.memory]'))
         if not touch:
             tap('#again')
-            fresh(7,8)
+            fresh(7,16)
             print('Replay OK')
             tap('#pause')
             tap('#paused [data-open=generate]')
@@ -433,13 +433,13 @@ def play(pw,kind):
         if touch:
             assert ev('document.getElementById("make").getBoundingClientRect().bottom <= innerHeight')
             shot('wide-generate')
-        tap('[data-size="5"]')
+        tap('[data-size="10"]')
         pg.fill('#seed','4294967296')
         tap('#make')
         assert ev('test.ui.page()==="generate" && document.querySelector("#seed").ariaInvalid==="true"')
         pg.fill('#seed','0' if touch else '#0')
         press('Enter')
-        fresh(0,5)
+        fresh(0,10)
         assert ev('test.world.gems.value===1')
         shot('small')
         if touch:
@@ -457,13 +457,13 @@ def play(pw,kind):
         if not touch:
             tap('#pause')
             tap('#paused [data-open=generate]')
-            tap('[data-size="12"]')
+            tap('[data-size="24"]')
             tap('#make')
-            wait('test.g.plan.size===12 && document.documentElement.dataset.ready==="live"')
+            wait('test.g.plan.size===24 && document.documentElement.dataset.ready==="live"')
             seed=ev('test.g.plan.seed')
             assert 100000<=seed<=999999
-            fresh(seed,12)
-            print('Random 12 x 12 OK',seed,ev('test.renderer.info.memory'))
+            fresh(seed,24)
+            print('Random 24 x 24 OK',seed,ev('test.renderer.info.memory'))
             pg.emulate_media(reduced_motion='reduce')
             wait('!document.querySelector("#bob").checked')
             tap('#sound')

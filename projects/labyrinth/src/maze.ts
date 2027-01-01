@@ -5,7 +5,7 @@ export const CELL = 4.8, HALF = CELL / 2, CLEAR = 2, CEILING = 4.65
 export const ENTRY = 7.85, HALL = 2.86, GATE = 1.36, EYE = 1.58
 export const FIRST_RISER = .62, TREAD = .446, RISE = .142, RISERS = 10
 export const LANDING = FIRST_RISER + (RISERS - .5) * TREAD
-export const sizes = [5, 8, 12] as const
+export const sizes = [10, 16, 24] as const
 export type Size = (typeof sizes)[number]
 export type Point = { x: number; z: number }
 export type Pose = Point & { dir: number }
@@ -33,13 +33,13 @@ export function random(seed: number) {
 }
 
 export type Kind = 'wall' | 'post' | 'arch' | 'entrance' | 'exit' | 'urn' | 'jars' |
-  'brazier' | 'torch' | 'banner' | 'rubble' | 'ivy' | 'relief' | 'column' | 'well' | 'tablet' | 'vein'
+  'brazier' | 'torch' | 'banner' | 'rubble' | 'ivy' | 'relief' | 'column' | 'well' | 'tablet' | 'vein' | 'pithos' | 'crate' | 'chest'
 export type Piece = Pose & { room: number; kind: Kind; span: number; variant: number }
 export type Solid = Point & {
   hx: number; hz: number; height: number; owner: Piece
 }
 export type Plan = {
-  seed: number; size: Size; rooms: Room[]; entry: number; finish: number
+  seed: number; size: Size; column: number; rooms: Room[]; entry: number; finish: number
   gate: Pose; pieces: Piece[]; solids: Solid[]; nearby: Solid[][]; stepsToExit: number[]
 }
 
@@ -82,9 +82,15 @@ function distances(rooms: Room[], from: number) {
   return steps
 }
 
+// Every labyrinth is several labyrinths stitched together. Each quarter has its
+// own temper: long winding galleries, short blind alleys or straight avenues.
+// Halls open four or more rooms at once, and the circuits that join distant
+// branches are kept only while the way out stays long.
 function carve(size: Size, rng: () => number) {
-  const mid = Math.floor(size / 2), entry = size * size
-  const rooms: Room[] = Array.from({ length: entry }, (_, id) => ({
+  const count = size * size, entry = count
+  const pick = (n: number) => Math.floor(rng() * n)
+  const mid = 1 + pick(size - 2)
+  const rooms: Room[] = Array.from({ length: count }, (_, id) => ({
     id, x: ((id % size) - mid) * CELL, z: -(Math.floor(id / size) + .5) * CELL,
     links: [-1, -1, -1, -1],
   }))
@@ -97,48 +103,102 @@ function carve(size: Size, rng: () => number) {
     const col = i % size + DX[d], row = Math.floor(i / size) - DZ[d]
     return col < 0 || col >= size || row < 0 || row >= size ? -1 : row * size + col
   }
-  // The shrine is always a useful landmark. The first choice is in the light
-  // shaft beyond it, then a growing tree branches from recent and older cells.
+  const quarters = Array.from({ length: 2 + Math.round(size / 4) }, () => ({
+    col: rng() * size, row: rng() * size, newest: .62 + .37 * rng(), straight: rng() * 2 - 1,
+  }))
+  const temper = Array.from({ length: count }, (_, id) => {
+    const away = (q: typeof quarters[number]) => Math.hypot(id % size - q.col, Math.floor(id / size) - q.row)
+    return quarters.reduce((a, b) => away(b) < away(a) ? b : a)
+  })
+  // The first passage leads to the light shaft. Two or three ways lead on from
+  // there, and which ones changes with the number of the labyrinth.
+  const shaft = mid + size
   link(entry, 0, mid)
-  link(mid, 0, mid + size)
-  link(mid + size, 1, mid + size + 1)
-  link(mid + size, 3, mid + size - 1)
-  const active = [mid + size - 1, mid + size + 1, mid + size]
+  link(mid, 0, shaft)
+  const ways = [0, 1, 3], shut = rng() < .7 ? ways[pick(3)] : -1
+  const active: number[] = []
+  const heading = new Int8Array(count)
+  for (const d of ways) {
+    if (d === shut) continue
+    const next = adjacent(shaft, d)
+    link(shaft, d, next)
+    heading[next] = d
+    active.splice(pick(active.length + 1), 0, next)
+  }
   while (active.length) {
-    const k = rng() < .74 ? active.length - 1 : Math.floor(rng() * active.length)
+    const last = active[active.length - 1]
+    const k = rng() < temper[last].newest ? active.length - 1 : pick(active.length)
     const id = active[k]
     const options = [0, 1, 2, 3].filter(d => {
       const j = adjacent(id, d)
       return j >= 0 && rooms[j].links.every(v => v < 0)
     })
     if (!options.length) { active.splice(k, 1); continue }
-    const d = options[Math.floor(rng() * options.length)]
-    const next = adjacent(id, d)
+    const { straight } = temper[id]
+    const ahead = straight > 0 ? 1 + 4 * straight : 1 / (1 - 4 * straight)
+    const weights = options.map(d => d === heading[id] ? ahead : 1)
+    let t = rng() * weights.reduce((a, b) => a + b), n = 0
+    while (n < options.length - 1 && (t -= weights[n]) > 0) n++
+    const d = options[n], next = adjacent(id, d)
     link(id, d, next)
+    heading[next] = d
     active.push(next)
   }
-  // Add a few circuits so a single wall-following rule isn't the only strategy.
-  for (let id = 0; id < entry; ++id) {
-    if (id === mid || rng() > .095) continue
-    const d = Math.floor(4 * rng()), j = adjacent(id, d)
-    if (j >= 0 && j !== mid && rooms[id].links[d] < 0) link(id, d, j)
+  const tree = distances(rooms, entry), longest = Math.max(...tree)
+  // Any distant outer wall can hold the sun gate, not only the farthest one.
+  const gates: { id: number; dir: number }[] = []
+  for (let id = 0; id < count; ++id) {
+    if (id === mid || id === shaft || tree[id] < longest * .8) continue
+    for (let d = 0; d < 4; ++d) if (adjacent(id, d) === -1) gates.push({ id, dir: d })
   }
-  const dist = distances(rooms, entry)
-  let finish = -1, dir = 0, best = -1
-  for (let id = 0; id < entry; ++id) {
-    if (id === mid) continue
-    for (let d = 0; d < 4; ++d) {
-      if (adjacent(id, d) !== -1) continue
-      const score = dist[id] + rng() * .9
-      if (score > best) { best = score; finish = id; dir = d }
+  if (!gates.length) {
+    const edge = rooms.slice(0, count).filter(r => r.id !== mid && [0, 1, 2, 3].some(d => adjacent(r.id, d) === -1))
+    const { id } = edge.reduce((a, b) => tree[b.id] > tree[a.id] ? b : a)
+    gates.push({ id, dir: [0, 1, 2, 3].find(d => adjacent(id, d) === -1)! })
+  }
+  const { id: finish, dir } = gates[pick(gates.length)]
+  const least = Math.max(size, tree[finish] * .84)
+  const long = () => distances(rooms, entry)[finish] >= least
+  function join(pairs: [number, number][]) {
+    const added: [number, number][] = []
+    for (const [id, d] of pairs) {
+      const j = adjacent(id, d)
+      if (rooms[id].links[d] >= 0) continue
+      link(id, d, j)
+      added.push([id, d])
     }
+    if (long()) return true
+    for (const [id, d] of added) {
+      rooms[rooms[id].links[d]].links[back(d)] = -1
+      rooms[id].links[d] = -1
+    }
+    return false
+  }
+  // Halls around free-standing piers have no single way through.
+  const open = new Set<number>()
+  for (let i = 0; i < size * .4; ++i) {
+    const w = rng() < .3 ? 3 : 2, h = rng() < .3 ? 3 : 2
+    const col = pick(size - w + 1), row = pick(size - h + 1), hall: number[] = []
+    for (let y = 0; y < h; ++y) for (let x = 0; x < w; ++x) hall.push((row + y) * size + col + x)
+    if (hall.some(id => id === mid || id === shaft || id === finish || open.has(id))) continue
+    const pairs: [number, number][] = []
+    for (const id of hall) for (const d of [0, 1]) if (hall.includes(adjacent(id, d))) pairs.push([id, d])
+    if (join(pairs)) for (const id of hall) open.add(id)
+  }
+  // Circuits join branches that are far apart on foot, so a turn taken twice
+  // looks like progress and following one wall no longer covers everything.
+  for (let i = 0, left = Math.round(count * (.05 + .07 * rng())); i < count * 3 && left; ++i) {
+    const id = pick(count), d = pick(4), j = adjacent(id, d)
+    if (j < 0 || id === mid || j === mid || id === shaft || j === shaft || rooms[id].links[d] >= 0) continue
+    if (Math.abs(tree[id] - tree[j]) < 7 && rng() < .8) continue
+    if (join([[id, d]])) left--
   }
   const gate = { ...offset(rooms[finish], dir, HALF), dir }
-  return { rooms, entry, finish, gate, stepsToExit: distances(rooms, finish) }
+  return { rooms, entry, finish, gate, open, column: mid, stepsToExit: distances(rooms, finish) }
 }
 
 export function makePlan(seed: number, size: Size): Plan {
-  const { rooms, entry, finish, gate, stepsToExit } = carve(size, random(seed))
+  const { rooms, entry, finish, gate, open, column, stepsToExit } = carve(size, random(seed))
   const rng = random(seed ^ 0x397bc6f1)
   const pieces: Piece[] = [], solids: Solid[] = []
   function put(room: number, kind: Kind, pos: Point, dir: number, span = 1, variant = 0) {
@@ -163,6 +223,8 @@ export function makePlan(seed: number, size: Size): Plan {
       case 'torch': box(0,.4,.36,.49,2.17); break
       case 'urn': box(0, 0, .82, .82, variant ? .65 : 1.23); break
       case 'jars': box(0, 0, 1.15, .64, .85); break
+      case 'pithos': box(0, 0, .86, .86, 1.16); break
+      case 'crate': box(0, 0, .76, .7, variant === 1 ? .95 : .6); break
       case 'column': box(0, 0, .9, .69); break
       case 'relief': case 'tablet': box(0, .13, 1.8, .26); break
     }
@@ -186,7 +248,7 @@ export function makePlan(seed: number, size: Size): Plan {
     else place('vein',1.966,2.614,d)
     place('jars', 2.28 * s, s < 0 ? 3.92 : 3.78, d, 1, s===1?2:1)
   }
-  const mid = Math.floor(size / 2)
+  const mid = column
   for (const r of rooms.slice(0, entry)) {
     const { id } = r
     // One square pier at each lattice point, shared by the adjoining rooms.
@@ -202,7 +264,7 @@ export function makePlan(seed: number, size: Size): Plan {
       } else if (other === -1) {
         put(id, 'wall', offset(r, d, CLEAR), d, CELL, Math.floor(rng() * 5))
         walls.push(d)
-      } else if (other > id && other !== entry && id !== mid && rng() < .27) {
+      } else if (other > id && other !== entry && id !== mid && rng() < .27 && !(open.has(id) && open.has(other))) {
         put(id, 'arch', offset(r, d, HALF), d)
       }
     }
@@ -226,32 +288,49 @@ export function makePlan(seed: number, size: Size): Plan {
       } else if (rng() < .81 || id === finish) {
         put(id, 'torch', offset(r, main, CLEAR, (rng() - .5) * 1.87), main,1,(seed+id)%3)
       }
-    } else if (id === mid + size && walls.length) {
+    } else if (id === mid + size && walls.includes(0)) {
       put(id, 'tablet', offset(r, 0, CLEAR), 0)
     }
     if (walls.length && id!==mid+size && id!==finish && !pieces.some(p=>p.room===id && (p.kind==='torch' || p.kind==='brazier'))) {
       put(id,'vein',offset(r,main,1.727,-.57),main)
+    }
+    const corners = new Set<number>()
+    // Old crates were pushed out of the way: into the inner corner of a blind
+    // room, now and then into a bend, and never along a passage.
+    const nooks = id === mid + size || id === finish ? [] : walls.filter(d => walls.includes((d + 1) % 4))
+    if (nooks.length && rng() < (walls.length > 2 ? .3 : .04)) {
+      const d = nooks[Math.floor(rng() * nooks.length)], spot = offset(r, d, 1.47, 1.47)
+      if (!pieces.some(p => p.room === id && (p.kind === 'torch' ? length(offset(p, p.dir, -.48), spot) < .72 : p.kind === 'brazier' && length(p, spot) < .9))) {
+        corners.add(d)
+        put(id, 'crate', spot, d, 1, Math.floor(rng() * 3))
+      }
     }
     for (const d of walls) {
       const near = (ahead: number, side = 0) => offset(r, d, ahead, side)
       if (rng() < .8) put(id, 'rubble', near(1.86), d, 1, rng() < .5 ? 0 : 1)
       if (rng() < .39) put(id, 'ivy', near(1.89, rng() - .5), d, 1, Math.floor(rng() * 3))
       if (d !== main && id !== mid + size && rng() < .18) put(id, 'banner', near(CLEAR), d)
-      if (rng() < .38) {
-        // Decorate only one end of each wall, away from the central walking strip.
-        put(id, rng() < .47 ? 'urn' : 'jars', near(1.51, .94), d, 1, rng() < .4 ? 1 : 0)
+      // Stores stand in the corners, away from the central walking strip.
+      for (const side of rng() < .5 ? [1, -1] : [-1, 1]) {
+        const corner = side > 0 ? d : (d + 3) % 4
+        if (rng() > (walls.length > 2 ? .36 : .17) || corners.has(corner) || (id === mid + size && d === 0)) continue
+        const spot = near(1.51, .94 * side)
+        if (pieces.some(p => p.room === id && (p.kind === 'torch' ? length(offset(p, p.dir, -.48), spot) < .68 : p.kind === 'brazier' && length(p, spot) < .84))) continue
+        corners.add(corner)
+        const kind = (['urn', 'jars', 'urn', 'jars', 'pithos'] as const)[Math.floor(rng() * 5)]
+        put(id, kind, near(kind === 'pithos' ? 1.47 : 1.51, .94 * side), d, 1, rng() < .4 ? 1 : 0)
       }
     }
   }
   const nearby = rooms.map(r => solids.filter(b =>
     Math.abs(b.x - r.x) < HALF + b.hx + .7 && Math.abs(b.z - r.z) < (r.id === entry ? ENTRY / 2 : HALF) + b.hz + .7))
-  return { seed, size, rooms, entry, finish, gate, pieces, solids, nearby, stepsToExit }
+  return { seed, size, column, rooms, entry, finish, gate, pieces, solids, nearby, stepsToExit }
 }
 
 export function roomAt(plan: Plan, p: Point) {
-  const { size, entry } = plan
+  const { size, entry, column } = plan
   if (p.z >= 0 && Math.abs(p.x) < HALL + .01) return entry
-  const col = clamp(Math.round(p.x / CELL) + Math.floor(size / 2), 0, size - 1)
+  const col = clamp(Math.round(p.x / CELL) + column, 0, size - 1)
   return clamp(Math.floor(-p.z / CELL), 0, size - 1) * size + col
 }
 

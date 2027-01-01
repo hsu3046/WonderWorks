@@ -89,7 +89,10 @@ function showGuide() {
     return;
   }
   collectHints();
+  // Focus the window, not its first button, so no outline shows until Tab.
+  guide.tabIndex=-1;
   guide.showModal();
+  guide.focus({preventScroll:true});
   guide.scrollTop=0;
   hidden();
 }

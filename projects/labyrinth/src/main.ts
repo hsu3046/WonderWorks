@@ -7,7 +7,7 @@ import { loadMaps, releaseMaps } from './maps'
 import { sizes, type Size } from './maze.ts'
 import { LANTERN, useTool } from './game.ts'
 import { icons, select, field, toast } from './interface'
-import { mazeLabel, dialogs, freshSeed, parseSeed } from './dialogs'
+import { mazeLabel, dialogs, freshSeed, parseCode } from './dialogs'
 import { controls } from './controls'
 import { expedition, type Expedition } from './expedition'
 import { REVEAL } from './arrival.ts'
@@ -51,7 +51,7 @@ async function boot() {
   const env={renderer,maps,motion,tiny,manual,smooth:!url.has('fast')}
   const soundButton=select<HTMLButtonElement>('sound')
   const sound=createSound(soundButton,compose,{room:2.42,volume:.87})
-  const snapshot=()=>hearing(trip.g,trip.world.lamps.lamps,!!trip.world.gems.value)
+  const snapshot=()=>hearing(trip.g,trip.world.lamps.lamps,!!trip.world.gems.value,field('music').valueAsNumber/100)
   let trip:Expedition, generating=false, away=false, lost=false
   let previous=0, pending=0, repaint=0, dirty=false, sleeping=true, contextVersion=0
   let pulse=0
@@ -188,7 +188,7 @@ async function boot() {
     const on=soundButton.getAttribute('aria-pressed')==='true'
     soundButton.setAttribute('aria-label',soundButton.title=on?'소리 끄기':'소리 켜기')
     if(event.detail) canvas.focus({preventScroll:true})
-    if(!automatic) toast(on?'효과음 켜짐':'효과음 꺼짐',1000)
+    if(!automatic) toast(on?'소리 켜짐':'소리 꺼짐',1000)
     sound.update(running(),snapshot)
   })
   function contextLost() {
@@ -273,7 +273,8 @@ async function boot() {
     ready('live')
     if(replacing) toast(mazeLabel(size,seed),2200)
   }
-  const size=sizes.find(n=>n===Number(url.get('size')))??8
-  await start(parseSeed(url.get('seed')??'')??freshSeed(),size)
+  const code=parseCode(url.get('seed')??'')
+  const size=sizes.find(n=>n===(code?.size??Number(url.get('size'))))??16
+  await start(code?.seed??freshSeed(),size)
 }
 void boot().catch(fail)
