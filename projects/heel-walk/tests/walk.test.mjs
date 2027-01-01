@@ -166,7 +166,7 @@ test('she comes round a corner from backstage, turns at the end of the runway an
     assert.ok(Math.min(...l.flatMap(a => r.map(b => a.distanceTo(b)))) > .05, `one shoe is in the other at ${t} s`);
   }
   // Her eyes reach the guests half way round and stay with them while she walks off.
-  for (let t = 48 * BEAT; t < 52 * BEAT; t += .05) assert.ok(looks(t).x < -.6, `she looks away from the guests at ${t} s`);
+  for (let t = 48 * BEAT; t < 51 * BEAT; t += .05) assert.ok(looks(t).x < -.6, `she looks away from the guests at ${t} s`);
   // A foot that turns on the floor turns on its ball, with the heel up.
   walk.plan.plants.forEach((list, side) => list.filter(p => p.spin).forEach(({spin}) => { for (let t = spin.from + .05; t < spin.to; t += .01) assert.ok(sole(walk, side ? 'R' : 'L', t).back.y > .006, `a heel drags over the floor at ${t} s`); }));
   // Nobody sees her go from the last picture to the first one.

@@ -147,7 +147,7 @@ const poses: readonly Pose[] = [
   {from: 8.4, to: 10, right: .46, hip: 0, drop: 0, tilt: 0, round: 0, turn: -2, knee: [3, 6], head: {turn: 0, tip: 0, chin: 1}, arms: [onHip, onHipToo]},
   {from: 13.1, to: 14.9, ...plain, arms: [null, onHipToo]},
   {from: 17, to: 18.6, ...plain, head: {turn: 74, tip: -3, chin: 2, when: [14.2, 17.6]}},
-  {from: 20, to: 21.6, ...plain, head: {...plain.head, when: [20, 21.8]}},
+  {from: 20, to: 21.6, ...plain, head: {...plain.head, when: [19, 20.8]}},
 ];
 /**
  * She sets out backstage, comes round the corner and through the gate, stops at the end of the runway on beat 32, turns on beat 47 and walks out of the turn on beat 50, and is

@@ -27,7 +27,8 @@ const along = {value: 0}, now = {value: 0};
 export const shown = `uniform vec3 star;
   float shown(vec3 spot) {
     vec2 to = spot.xz - star.xz, way = normalize(star.xz - cameraPosition.xz);
-    float free = spot.z > 13.2 ? 1. - smoothstep(11.6, 12.7, cameraPosition.z) : smoothstep(-2.8, -2., cameraPosition.x);
+    // The stand is known by x as well, because its phones are held out over the runway.
+    float free = spot.z > 13.2 || spot.x > -2.2 ? 1. - smoothstep(11.6, 12.7, cameraPosition.z) : smoothstep(-2.8, -2., cameraPosition.x);
     return max(free, smoothstep(-.5, -.05, dot(to, way) / max(length(to), .01))) * smoothstep(.7, 2.2, distance(spot.xz, cameraPosition.xz));
   }`;
 /** The hall stays dark: one feels that it is full, and looks at her. */

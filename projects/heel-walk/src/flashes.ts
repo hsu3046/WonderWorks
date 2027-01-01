@@ -14,25 +14,34 @@ export interface Photo {
   /** How bright it looks, and whether it is close enough to light her as well. */
   force: number; lights: boolean;
 }
-/** Seconds between two flashes that light her: never more than three in a second, because that can harm people who are sensitive to flicker. */
-export const APART = .36;
+/** In any second at most so many flashes light her and the hall, because more can harm people who are sensitive to flicker. The points of light in the dark are too small for that. */
+export const MOST = 3;
 /** How much of a flash is there so long after it went off, from 0 to 1. */
-export const pulse = (age: number): number => age < 0 || age > .28 ? 0 : age < .022 ? 1 : Math.exp(-(age - .022) / .04);
+export const pulse = (age: number): number => age < 0 || age > .2 ? 0 : age < .018 ? 1 : Math.exp(-(age - .018) / .026);
 
 /**
- * Who takes a picture when. Most of them press the button as she settles in a pose, then it thins out, and nobody keeps time. The last pictures
- * show her back. Worked out from the walk, so any moment looks the same every time. `press` are the cameras in front of her, `rest` those along the walk.
+ * Who takes a picture when. As she settles in a pose they all press the button at once: three flashes light her within a third of a second, and points of
+ * light crackle all over the hall. In between nobody keeps time, and while she walks only somebody here and there takes a picture. Worked out from the walk,
+ * so any moment looks the same every time. `press` are the cameras in front of her, `rest` those along the walk.
  */
 export function photographs(walk: Walk, press: readonly number[], rest: readonly number[]): Photo[] {
-  const {stretches: [out], turn, duration} = walk.plan, landed = out!.last, settled = walk.style.poses.filter(({arms}) => arms.some(Boolean)).map(({to}) => landed + (to - .4) * BEAT);
-  const photos: Photo[] = [], end = turn ? turn.off : duration - BEAT; let before = -1, again = -1;
-  for (let t = landed - .8 * BEAT, n = 0; t < end; n++) {
-    let k = Math.floor(wild(n) * press.length); while (press.length > 2 && (k === before || k === again)) k = (k + 1) % press.length; again = before; before = k;
-    photos.push({at: t, lens: press[k]!, force: .8 + .35 * wild(n + .3), lights: true});
-    // Now and then somebody else, further away, in the same moment or just after it.
-    if (rest.length && wild(n + .5) < .55) photos.push({at: t + .05 + .24 * wild(n + .6), lens: rest[Math.floor(wild(n + .7) * rest.length)]!, force: .32 + .2 * wild(n + .8), lights: false});
-    const since = Math.min(...settled.map(s => t - s).filter(s => s > -.01), 9), next = t + APART + (since < .8 ? .08 : .12 + .7) * wild(n + .2), pose = settled.find(s => s > t + APART && s < next);
-    t = pose ?? next;
+  const {stretches: [out], turn, duration, again} = walk.plan, landed = out!.last, end = turn ? turn.off : duration - BEAT;
+  const settled = walk.style.poses.filter(({arms}) => arms.some(Boolean)).map(({to}) => landed + (to - .4) * BEAT), wishes: Omit<Photo, 'lens'>[] = [];
+  let seed = 0; const any = (): number => wild(++seed), wait = (mean: number): number => -Math.log(1 - .98 * any()) * mean;
+  const point = (at: number, force: number): void => { wishes.push({at, force: force * (.6 + .5 * any()), lights: false}); };
+  for (const at of settled) {
+    for (const late of [0, .07 + .06 * any(), .18 + .12 * any()]) wishes.push({at: at + late, force: .8 + .35 * any(), lights: true});
+    for (let n = 0; n < 14; n++) point(at - .06 + .95 * any() ** 1.6, .85);
+  }
+  for (let t = landed - .8 * BEAT + wait(.3); t < end; t += .12 + wait(.8)) wishes.push({at: t, force: .75 + .35 * any(), lights: settled.every(s => Math.abs(t - s) > 1.05)});
+  for (let t = landed - .8 * BEAT; t < end; t += .03 + wait(.45)) point(t, .6);
+  if (turn) for (const [from, to] of [[again + 2 * BEAT, landed - BEAT], [end, duration - 4 * BEAT]] as const) for (let t = from + wait(1); t < to; t += .1 + wait(1.3)) point(t, .55);
+  const photos: Photo[] = [], used = new Map<number, number>();
+  for (const {at, force, lights} of wishes.filter(({at: t}) => t < end || turn && t < duration - 4 * BEAT).sort((a, b) => a.at - b.at)) {
+    const lit = lights && photos.filter(p => p.lights && p.at > at - 1.02).length < MOST, from = lit || !rest.length || any() < .35 ? press : rest;
+    // A flash takes a moment until it is charged again.
+    let k = Math.floor(any() * from.length); for (let n = 1; n < from.length && at - (used.get(from[k]!) ?? -9) < 1.5; n++) k = (k + 1) % from.length;
+    used.set(from[k]!, at); photos.push({at, lens: from[k]!, force, lights: lit});
   }
   return photos;
 }
