@@ -2,19 +2,19 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
-import {Vector3} from 'three';
+import {DoubleSide, Mesh, MeshBasicMaterial, Raycaster, Vector3} from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 import {tailor} from '../src/figure.ts';
 import {solve, tuned} from '../src/gait.ts';
 import {chains, names, SCALE, shapes} from '../src/hand.ts';
 import {askedOutfit, looks, nextOutfit, sample} from '../src/looks.ts';
-import {lines, makePump} from '../src/pump.ts';
+import {lines, makeFoot, makePump, under} from '../src/pump.ts';
 import {CLOSER, columns, overSeam, pins, rest, SEAM, waist} from '../src/rest.ts';
 import {boneIndex, Rig} from '../src/rig.ts';
 import scalp from '../src/scalp.json' with {type: 'json'};
 import {combed, middle, reader, towards, whereIs} from '../src/scalp.ts';
-import {shoe} from '../src/shoe.ts';
+import {last, shoe, SIZE} from '../src/shoe.ts';
 import {hips, lifted, round} from '../src/trunk.ts';
 
 test('the legs are slim, close together and keep their hems', () => {
@@ -42,6 +42,19 @@ for (const cut of Object.keys(lines)) for (const right of [1, -1]) for (const ki
   assert.ok(ball && heel, 'the ball or the heel does not touch the floor');
   assert.ok(Math.abs(tip - shoe.toe) < .004, `the toe ends at ${tip} m`);
   for (const of of ['leather', 'heel', 'lining', 'sole', 'metal', 'rubber', 'thread']) assert.ok(parts.some(part => part.of === of), `no ${of}`);
+});
+for (const cut of Object.keys(lines)) test(`no skin comes out through the leather of the ${cut} shoe`, () => {
+  // Look at the shoe from both sides, line by line. Wherever there is leather, it has to come before the foot. Cut low, it once went in over the side of the ball, and the skin looked like a hole behind the toe cap.
+  const both = new MeshBasicMaterial({side: DoubleSide}), ray = new Raycaster(), from = new Vector3(), way = new Vector3();
+  for (const right of [1, -1]) {
+    const leather = makePump(right, cut).filter(part => part.of === 'leather').map(part => new Mesh(part.geometry, both)), foot = new Mesh(makeFoot(right), both); let seen = 0;
+    for (let z = -.05; z < .135; z += .0045) for (const side of [1, -1]) for (let y = under(z) + .0045; y < .06; y += .0015) {
+      ray.set(from.set(side * .2, (y - last.ankle) * SIZE, z * SIZE), way.set(-side, 0, 0));
+      const [skin] = ray.intersectObject(foot), [hide] = ray.intersectObjects(leather); if (!skin || !hide || hide.distance > .2) continue;
+      seen++; assert.ok(skin.distance - hide.distance > .0006, `${side * right > 0 ? 'outside' : 'inside'}, ${(z * 1000).toFixed()} mm along and ${(y * 1000).toFixed()} mm up, the skin stands ${((hide.distance - skin.distance) * 1000).toFixed(1)} mm out`);
+    }
+    assert.ok(seen > 150, `only ${seen} lines met both`);
+  }
 });
 test('the hands are small, with slim fingers no longer than the palm', async () => {
   const file = readFileSync(new URL('../public/hand.glb', import.meta.url)), {scene} = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength), '');

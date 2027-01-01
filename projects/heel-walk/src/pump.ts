@@ -11,6 +11,8 @@ import {clamp, keyed, mix, smooth} from './signal.ts';
 const BACK = -.062, TOE = last.toe, SEAT = .094;
 /** Thickness of the sole, and how far it stands out under the leather. */
 const SOLE = .0032, WELT = .0008;
+/** The leather lies at least this far outside the skin. */
+const CLEAR = .0013;
 
 /** Underside of the sole: flat under the heel, steep through the arch, and level from the ball to the toe. */
 export const under = (z: number): number => {
@@ -74,6 +76,21 @@ function sheet(rows: Vector3[][], round: boolean, flip = false): BufferGeometry 
 }
 const from = (count: number, make: (i: number) => Vector3): Vector3[] => Array.from({length: count}, (_, i) => make(i));
 
+/** Top of the foot above the floor, from behind the heel over the ankle to the toes. */
+const instep = keyed([[-.06, .1], [-.053, .115], [-.044, .134], [-.024, .152], [.012, .152], [.034, .118], [.06, .073], [.082, .0425], [.1, .031], [.12, .025], [.14, .014]]);
+/** Where the toes end, well before the point of the shoe. */
+const TOES = .138;
+/** The foot in the shoe, cut across at `z`: half its width, the height it stands at and the height of it, and how much narrower it is at the top: narrow over the arch, rounder round the heel. */
+const slice = (z: number, right: number): {wide: number; floor: number; top: number; slim: number} => {
+  const floor = under(z) + SOLE + .0016;
+  return {wide: Math.max(.0004, Math.min(across(z, right)[0] - .0022, .0305) * rounded((TOES - z) / .02) * rounded((z - CUP) / .016)), floor, top: instep(z) - floor, slim: mix(.12, .3, smooth((z + .04) / .06))};
+};
+/** How far out the skin goes at this height. */
+function girth(z: number, y: number, right: number): number {
+  const {wide, floor, top, slim} = slice(z, right), s = clamp((y - floor) / top, 0, 1) ** (1 / .95);
+  return wide * (1 - s * s) ** .4 * (1 - slim * s);
+}
+
 /** The leather between sole and opening. `v` is 0 at the sole and 1 at the edge. */
 function leather({cup, throat, open, top: topline, sink}: Line, angle: number, v: number, right: number): Vector3 {
   const low = edge(angle, right), n = outwards(angle, right), front = smooth((spread(angle, 0, 1) - .55) / .45);
@@ -83,7 +100,11 @@ function leather({cup, throat, open, top: topline, sink}: Line, angle: number, v
   const wall = low.clone().addScaledVector(n, .0017); wall.y += mix(.018, .0098, smooth((low.z - BACK) / .1));
   const lead = top.clone().lerp(wall, .42).addScaledVector(n, .0022 * (1 - front)); lead.y += (.0026 - sink) * front;
   const a = (1 - v) ** 3, b = 3 * (1 - v) ** 2 * v, c = 3 * (1 - v) * v * v, d = v ** 3;
-  return new Vector3().addScaledVector(low, a).addScaledVector(wall, b).addScaledVector(lead, c).addScaledVector(top, d);
+  const p = new Vector3().addScaledVector(low, a).addScaledVector(wall, b).addScaledVector(lead, c).addScaledVector(top, d);
+  // It lies over the foot and never in it. Where it is cut low it would go in over the side of the ball, and the skin would look like a hole in the shoe.
+  const middle = right * aside(p.z), side = Math.abs(p.x - middle), skin = girth(p.z, p.y, right) + CLEAR, soft = .0006, far = skin - side;
+  if (far > -soft && side > .004) p.x += Math.sign(p.x - middle) * (far > soft ? far : (far + soft) ** 2 / (4 * soft)) * smooth(v * 6);
+  return p;
 }
 
 /** The heel. A block keeps more of its width down to the floor, and both roll over the same back edge. Every point of its top follows the seat, so that heel and shoe run into each other. */
@@ -163,19 +184,14 @@ export function makePump(right: number, cut: ShoeCut = 'pump', heel: Heel = 'sli
   return parts;
 }
 
-/** Top of the foot above the floor, from behind the heel over the ankle to the toes. */
-const instep = keyed([[-.06, .1], [-.053, .115], [-.044, .134], [-.024, .152], [.012, .152], [.034, .118], [.06, .073], [.082, .0425], [.1, .031], [.12, .025], [.14, .014]]);
-/** The foot in the shoe. It ends where the toes do, well before the point. */
+/** The foot in the shoe. */
 export function makeFoot(right: number): BufferGeometry {
-  const rows = 56, around = 40, end = .138;
+  const rows = 56, around = 40;
   const g = sheet(Array.from({length: rows + 1}, (_, r) => {
-    const k = r / rows, z = mix(CUP + .0008, end, (1 - Math.cos(k * Math.PI)) / 2), [w, shift] = across(z, right), floor = under(z) + SOLE + .0016, top = instep(z) - floor;
-    const wide = Math.min(w - .0022, .0305) * rounded((end - z) / .02) * rounded((z - CUP) / .016);
+    const z = mix(CUP + .0008, TOES, (1 - Math.cos(r / rows * Math.PI)) / 2), {wide, floor, top, slim} = slice(z, right), shift = right * aside(z);
     return from(around, a => {
-      const angle = a / around * Math.PI * 2, c = Math.cos(angle), s = Math.sin(angle), up = Math.max(0, s);
-      // Narrow over the arch, rounder round the heel.
-      const slim = 1 - mix(.12, .3, smooth((z + .04) / .06)) * up;
-      return new Vector3(Math.max(.0004, wide) * Math.abs(c) ** (s > 0 ? .8 : .5) * Math.sign(c) * slim + shift, floor + (s > 0 ? s ** .95 * top : s * .0008), z);
+      const angle = a / around * Math.PI * 2, c = Math.cos(angle), s = Math.sin(angle);
+      return new Vector3(wide * Math.abs(c) ** (s > 0 ? .8 : .5) * Math.sign(c) * (1 - slim * Math.max(0, s)) + shift, floor + (s > 0 ? s ** .95 * top : s * .0008), z);
     });
   }), true, true);
   g.translate(0, -last.ankle, 0); g.scale(SIZE, SIZE, SIZE); g.computeVertexNormals();
