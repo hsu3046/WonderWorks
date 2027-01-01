@@ -79,6 +79,13 @@ export function fauna(p:Passage):Swarm[] {
   school(1.6,15.,-2.81,.96,.61,4,.26,false,false,true);
   school(-.68,21.,-3.78,1.35,.93,5,.34,false,false,true);
   school(2.,29.,-4.26,1.52,.83,4,.22,false,false,true);
+  // The high dry vault can host a circling colony. The lower cave is
+  // flooded and carries several schools at staggered depths.
+  school(18.15,81.5,10.14,1.15,1.59,11,1.19,true);
+  school(-18.3,26.,-.77,1.12,1.95,12,.33);
+  school(-22.5,204.2,-18.33,1.27,1.85,17,.39);
+  school(-20.5,209.,-19.4,1.21,1.77,13,.33);
+  school(-17.1,212.,-17.8,1.15,1.35,9,.46);
   return swarms;
 }
 

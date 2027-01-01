@@ -10,7 +10,7 @@ from embreex.mesh_construction import TriangleMesh
 from embreex.rtcore_scene import EmbreeScene
 from scipy.ndimage import maximum_filter, minimum_filter
 
-from geology import BOUNCE, EYES, Cave, OUT, Path, bed, middle, noise, roof, route, width
+from geology import BOUNCE, EYES, Cave, OUT, Path, banks, bed, branch, middle, noise, roof, route, width
 from corridor import bounds
 from pack import Pack
 
@@ -49,7 +49,8 @@ def survey(scene, cave, vertices, faces):
     ceil = np.minimum(ceil, roof(s) + .5)
     # Horizontal probes close slivers inside boulders. A skull's worth of clearance
     # is added on all sides; vertical extremes are constrained in the browser.
-    outside = (np.abs(x-middle(s)) > width(s)-.48) | (floor < -35)
+    left,right = banks(s)
+    outside = (x < left+.48) | (x > right-.48) | (floor < -35)
     blocked = outside.copy()
     for d in ((-1,0,0), (1,0,0), (0,1,0), (0,-1,0)):
         blocked |= cast(scene, p, d).reshape(x.shape) < .25
@@ -98,6 +99,20 @@ def populate(scene, cave):
         pts[:, 2] += cast(scene, pts, [0.,0.,1.])
         pts = pts[(pts[:, 2] < -7.) & (pts[:, 2] > -14.)]
         cave.seeds['larvae'].extend(pts.tolist())
+    # Reuse the riparian plants in the western grotto and anchor the
+    # glowworms on measured contact points along the low, winding ceiling.
+    grove = np.random.default_rng(372)
+    for s in grove.uniform(18.,37.,260):
+        x = route(s)+branch(s)+grove.choice([-1,1])*grove.uniform(3.2,4.5)
+        h = 4.-cast(scene,np.array([[x,s,4.]]),[0.,0.,-1])[0]
+        if .04<h<2.7:
+            cave.seeds['ferns'].append([x,s,h,grove.uniform(.86,2.15)])
+    for q in [161.,164.,168.,173.,175.,178.]:
+        s = grove.normal(q,.94,190)
+        x = route(s)+branch(s)+grove.normal(np.sin(q)*1.75,1.32,len(s))
+        pts = np.stack([x,s,np.full_like(x,-14.8)],-1)
+        pts[:,2] += cast(scene,pts,[0.,0.,1.])
+        cave.seeds['larvae'].extend(pts[(pts[:,2]<-7.)&(pts[:,2]>-14.)].tolist())
     for key in ('ferns','larvae','drips','roots'):
         cave.seeds[key] = np.round(cave.seeds[key], 3).tolist()
     # Root ribbon grass only in the lit shallows on measured, fairly level

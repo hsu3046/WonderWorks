@@ -163,8 +163,8 @@ export const touchHints: Partial<Record<string,Hint>> = {
     ja: '巻けばひとりでに走ります。左側を親指でなぞって曲がり、止まったら丸い鍵のボタンで巻き直しましょう。',
   },
   karst: {
-    en: 'Slide on the left to walk and on the right to look around. Hold the down arrow to dive.',
-    ko: '왼쪽을 밀어 걷고 오른쪽을 밀어 둘러보세요. 아래 화살표를 길게 누르면 잠수합니다.',
-    ja: '左側をなぞって歩き、右側で見回します。下矢印を長押しすると潜れます。',
+    en: 'Slide on the left to walk and on the right to look around. Hold the down arrow to dive. Tap a name above the map to choose the next passage.',
+    ko: '왼쪽을 밀어 걷고 오른쪽을 밀어 둘러보세요. 아래 화살표를 길게 누르면 잠수합니다. 지도 위 이름을 눌러 다음 길을 고르세요.',
+    ja: '左側をなぞって歩き、右側で見回します。下矢印を長押しすると潜れます。地図の上で次の行き先を選びましょう。',
   },
 };

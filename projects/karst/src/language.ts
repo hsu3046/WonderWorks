@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 const ko = {
-  branch:'곁길 탐험', returnTrip:'곁길을 따라 천창 호수로', forward:'다시 천창 호수에서 출발합니다',
+  branch:'다음 갈림길 바꾸기', returnTrip:'물길을 돌아 천창 호수로', forward:'천창 호수에서 새로 한 바퀴',
+  caves:['고사리 굴','호박빛 박쥐굴','백색 석순굴','빛실 동굴','흰물고기 굴'],
+  fork:'다음 갈림길', main:'본길', side:'곁길',
   title:'물이 잠든 곳', caption:'WHERE WATER SLEEPS', guide:'동굴 수첩', tools:'탐험 설정', close:'닫기',
   zones:['천창 호수','석주의 숲','낙수 협곡','별빛 수로','잠긴 회랑'],
   see:['물속 수초','석회 웅덩이','폭포 아래','발광 유충','물고기 떼'],
@@ -29,7 +31,9 @@ const ko = {
 };
 export type Copy=typeof ko;
 const en:Copy = {
-  branch:'Side path',returnTrip:'Following the other bank to Skylight Lake',forward:'A new circuit from Skylight Lake',
+  branch:'Switch the next fork',returnTrip:'Rounding the pool to Skylight Lake',forward:'A new circuit from Skylight Lake',
+  caves:['Fern Grotto','Amber Roost','Ivory Spires','Silk Vault','Pale Shoals'],
+  fork:'Next fork',main:'River',side:'Branch',
   title:'Where Water Sleeps', caption:'KARST CAVERN', guide:'Field notes', tools:'Exploration settings', close:'Close',
   zones:['Skylight Lake','Pillar Grove','The Cataract','Star Channel','Drowned Hall'],
   see:['Water grass','Rimstone pools','Plunge pool','Glowworms','Pale fish'],
@@ -57,7 +61,9 @@ const en:Copy = {
   tip:'Choose a passage in the field notes to travel there.',heading:'Return to route',tourPause:'Pause tour',
 };
 const ja:Copy = {
-  branch:'脇道を探る',returnTrip:'脇道を通って天窓の湖へ',forward:'天窓の湖からもう一周',
+  branch:'次の分岐を切り替える',returnTrip:'池を回って天窓の湖へ',forward:'天窓の湖からもう一周',
+  caves:['シダの洞','琥珀のねぐら','白い石筍の森','光る絹の天井','白い魚の洞'],
+  fork:'次の分岐',main:'本流',side:'脇道',
   title:'水の眠る場所',caption:'WHERE WATER SLEEPS',guide:'探検ノート',tools:'探検の設定',close:'閉じる',
   zones:['天窓の湖','石柱の森','地底の滝','星の水路','水没回廊'],
   see:['水草','石灰の池','滝つぼ','光る幼虫','魚の群れ'],

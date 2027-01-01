@@ -126,6 +126,10 @@ def test_touch(page,click,wait,value,snap):
     snap('swim')
     click('#stops button:first-child')
     wait("water.textContent==='첫 호수 기준'")
+    click('#branch')
+    wait("branch.getAttribute('aria-pressed')==='true' && tour.getAttribute('aria-pressed')==='true'")
+    click('#river')
+    wait("river.getAttribute('aria-pressed')==='true'")
     cdp=page.context.new_cdp_session(page)
     def send(kind,points):
         cdp.send('Input.dispatchTouchEvent',dict(type=kind,touchPoints=[
@@ -150,7 +154,7 @@ def test_touch(page,click,wait,value,snap):
     for w,h in [(844,390),(320,568)]:
         page.set_viewport_size(dict(width=w,height=h))
         wait('world.clientWidth==='+str(w))
-        assert value("""()=>['#location','#modes','#name','#toolbar','#profile','#depth-keys'].every(selector=>{
+        assert value("""()=>['#location','#modes','#name','#toolbar','#profile','#junction','#depth-keys'].every(selector=>{
             const r=document.querySelector(selector).getBoundingClientRect();
             return r.x>=0 && r.right<=innerWidth+1 && r.bottom<=innerHeight+1;
         })""")
@@ -240,11 +244,13 @@ def test_desktop(page,click,wait,value,snap,press):
     press('Space')
     press('KeyM')
     wait("sound.getAttribute('aria-pressed')==='false'")
+    press('Home')
+    wait("place.textContent==='천창 호수'")
     press('KeyB')
-    wait("parseFloat(extent.getAttribute('x'))>350 && tour.getAttribute('aria-pressed')==='true'")
-    assert value("Math.abs(Number(extent.getAttribute('x'))-parseFloat(pin.style.left)*4.8)<.002")
+    wait("branch.getAttribute('aria-pressed')==='true' && tour.getAttribute('aria-pressed')==='true'")
+    assert value("parseFloat(pin.style.left)<3 && branch.textContent==='고사리 굴'")
     assert value("sound.getAttribute('aria-pressed')==='false'")
-    snap('return')
+    snap('fork')
     press('KeyM')
     wait("sound.getAttribute('aria-pressed')==='true'")
     click('#settings')
@@ -252,12 +258,14 @@ def test_desktop(page,click,wait,value,snap,press):
     click('#reset')
     wait("place.textContent==='Skylight Lake'")
     assert value("water.textContent==='From lake 1'")
-    # Pick the dotted bank at 28 m, well away from any chamber button.
+    # Pick the orange arc, then return to the main river at the same station.
     box=page.locator('#profile').bounding_box()
-    page.mouse.click(box['x']+box['width']*28/230,box['y']+box['height']*28.5/62)
-    wait("Number(extent.getAttribute('x'))>55 && Number(extent.getAttribute('x'))<62")
-    assert value("Math.abs(Number(extent.getAttribute('x'))-parseFloat(pin.style.left)*4.8)<.002")
+    page.mouse.click(box['x']+box['width']*28/230,box['y']+box['height']*5/62)
+    wait("place.textContent==='Fern Grotto' && parseFloat(pin.style.top)<14")
+    assert value("Math.abs(Number(extent.getAttribute('width'))-parseFloat(pin.style.left)*4.8)<.002")
     snap('picked')
+    page.mouse.click(box['x']+box['width']*28/230,box['y']+box['height']*.5)
+    wait("place.textContent==='Skylight Lake' && parseFloat(pin.style.top)>45")
 
 
 if __name__=='__main__':

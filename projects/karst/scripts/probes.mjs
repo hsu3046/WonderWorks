@@ -3,7 +3,7 @@
 // same code that drives the WebGL view. Last column identifies the traveller.
 import {inflateSync} from 'node:zlib';
 import {readFileSync} from 'node:fs';
-import {Explorer, Passage, bank, last, observations, random} from '../src/route.ts';
+import {Explorer, Passage, bank, bend, returnOffset, last, observations, random} from '../src/route.ts';
 import {fauna, along, flight, roosts} from '../src/schools.ts';
 
 const read=name=>readFileSync(new URL('../public/karst/'+name,import.meta.url));
@@ -11,7 +11,11 @@ const p=new Passage(JSON.parse(read('cave.json')),new Int16Array(inflateSync(rea
 const samples=[], rng=random(9835);
 for(let i=0;i<=last*40;i++){
   const s=i/40, x=p.axis(s), y=p.height(s);
-  samples.push(x,s,y,1, x+bank(s),s,y,6);
+  samples.push(x,s,y,1, x+bank(s)+returnOffset(s),s,y,6);
+}
+for(const end of [0,last])for(let j=0;j<=240;j++){
+  const {dx,s}=bend(end,j*Math.PI/240);
+  samples.push(p.axis(end)+dx,s,p.height(s),6);
 }
 const view=new Explorer(p);
 for(const note of observations){

@@ -157,21 +157,22 @@ async function run(){
     invalidate();
   }
   const toPath=()=>Math.hypot(v.x-v.lane(v.s),v.y-v.passage.height(v.s));
-  function jump(s:number,continueTour=false,fadeOut=true,place?:Observation,bank=false){
+  function jump(s:number,options:{tour?:boolean;seek?:boolean;place?:Observation;side?:boolean;restore?:boolean}={}){
+    const {tour=false,seek,place,side,restore}=options;
     clearTimeout(fade);
     const curtain=byId('iris');
     const go=()=>{
       transition=false;
-      if(bank){v.enterBank(s);v.guide(continueTour);}
+      if(restore)v.recenter(tour);
       else if(place)v.observe(place);
-      else {v.visit(s);v.guide(continueTour);}
+      else {v.visit(s,side);v.guide(tour);}
       input.release();
       hud.experienced();
       snap=true;
       sync();
       curtain.style.opacity='0';
     };
-    if(reduced.matches || !fadeOut || (!place && Math.abs(s-v.s)<.8 && toPath()<.5)){go();return;}
+    if(reduced.matches || seek || (!place && Math.abs(s-v.s)<.8 && toPath()<.5)){go();return;}
     transition=true;
     curtain.style.opacity='1';
     sync();
@@ -181,7 +182,7 @@ async function run(){
     hud.experienced();
     paused=false;
     if(v.tour)v.guide(false);
-    else if(toPath()>.42)jump(v.s,true,true,undefined,v.returning);
+    else if(!v.turning && toPath()>.42)jump(v.s,{tour:true,restore:true});
     else v.guide(true);
     sync();
   }
@@ -219,11 +220,22 @@ async function run(){
     tap:(x,y)=>{
       if(sim.tap(x,y)){hud.experienced(); if(paused)sim.time+=.185; invalidate();}
     },
-    restart:centre=>jump(centre?v.s:0),invalidate,
+    restart:centre=>centre?hud.onReturn():jump(0),invalidate,
   });
-  hud.onBank=s=>{paused=false;jump(s,true,true,undefined,true);};
-  hud.onJump=(s,place)=>jump(s,false,true,place);
-  hud.onSeek=(s,bank)=>jump(s,false,false,undefined,bank);
+  hud.onReturn=()=>jump(v.s,{restore:true});
+  hud.onBank=s=>{paused=false;jump(s,{tour:true,side:true});};
+  hud.onBranch=side=>{
+    if(!active || transition || suspended())return;
+    const i=v.next;
+    if(i>=0){
+      if(side!==v.via(i))v.chooseNext();
+      hud.say((v.via(i)?hud.t.caves:hud.t.zones)[i]);
+    }
+    if(!v.tour)toggleTour();
+    else {paused=false;sync();}
+  };
+  hud.onJump=(s,place)=>jump(s,{place});
+  hud.onSeek=(s,side)=>jump(s,{seek:true,side});
   hud.onPause=()=>{paused=!paused; input.release();sync();};
   hud.onLamp=()=>{sim.lamp=!sim.lamp;hud.setLamp(sim.lamp);invalidate();};
   hud.onShot=picture;

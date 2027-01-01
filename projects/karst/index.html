@@ -65,19 +65,19 @@
         </button>
         <div id="middle">
           <div id="hints"></div>
+          <div id="junction" role="group" data-label="fork">
+            <span id="next-fork"></span>
+            <button id="river"></button><button id="branch"></button><kbd>B</kbd>
+          </div>
           <nav id="profile" data-label="route">
-            <svg viewBox="0 0 480 62" preserveAspectRatio="none" aria-hidden="true">
+            <svg viewBox="0 0 480 62" preserveAspectRatio="none" aria-hidden="true" fill="none" stroke-linecap="round">
               <defs>
-                <linearGradient id="relief" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0" stop-color="#dbcba8" stop-opacity=".16"/>
-                  <stop offset="1" stop-color="#9ceadd" stop-opacity="0"/>
-                </linearGradient>
                 <clipPath id="walked"><rect id="extent" x="0" y="-8" width="0" height="80"/></clipPath>
               </defs>
-              <path id="terrain" fill="url(#relief)"/>
-              <path id="fork" fill="none" stroke="currentColor" stroke-opacity=".43" stroke-dasharray="2 3" stroke-width="1" vector-effect="non-scaling-stroke"/>
-              <path id="contour" fill="none" stroke="currentColor" stroke-opacity=".54" stroke-width="1.3" vector-effect="non-scaling-stroke"/>
-              <path id="trail" fill="none" clip-path="url(#walked)" stroke="var(--accent)" stroke-width="1.85" vector-effect="non-scaling-stroke"/>
+              <path id="contour" stroke="var(--accent)" stroke-width="3" vector-effect="non-scaling-stroke"/>
+              <path id="fork" stroke="var(--branch)" stroke-width="3.3" vector-effect="non-scaling-stroke"/>
+              <path id="plan" stroke="white" stroke-opacity=".75" stroke-dasharray="1 5" stroke-width="1.6" vector-effect="non-scaling-stroke"/>
+              <path id="trail" clip-path="url(#walked)" stroke="white" stroke-width="1.3" vector-effect="non-scaling-stroke"/>
             </svg>
             <div id="stops"></div>
             <i id="pin"></i>

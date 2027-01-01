@@ -390,3 +390,51 @@ select { color: inherit; border: 1px solid var(--hairline); background: #132c30;
 #ww-guide #prefs h2, #ww-guide #prefs [data-watch] { display: none }
 #ww-guide #entries h2 button { background: none; justify-content: flex-start; width: 100%; border: 0; border-radius: 0; padding: 12px 0; font: 19px/1.4 var(--serif); white-space: normal; text-align: left }
 #ww-guide #entries h2 button:hover { background: none; color: var(--accent) }
+
+/* Put the two choices in walking order, mirrored on the upstream pass. */
+#middle { --branch: #ffc582 }
+#junction {
+  display: flex; gap: 3px; align-items: center; margin: 0 auto 8px; padding: 3px 5px;
+  width: max-content; max-width: 100%; white-space: nowrap; color: #e5f3f1;
+  font-size: 12px; line-height: 1.2; border: 1px solid #c4f9f437; border-radius: 24px;
+  background: #021718cd; backdrop-filter: blur(9px);
+}
+#next-fork { order: -2; margin: 0 7px; color: #d5e6e4 }
+#junction kbd { order: 2; margin: 0 5px; padding: 1px 3px; min-width: 18px }
+#junction button { min-height: 34px; padding: 0 10px; border-radius: 20px; gap: 6px; color: var(--tone) }
+#river { --tone: var(--accent) }
+#branch { --tone: var(--branch) }
+#junction button[aria-pressed=true] { background: var(--tone); color: #07191a; font-weight: 600 }
+#junction button[aria-pressed=false]:hover { background: #ffffff21 }
+#junction.west #branch { order: -1 }
+#junction button svg { width: 14px; height: 14px; flex-shrink: 0 }
+#junction:not(.loop) button svg { transform: rotate(-45deg) }
+#junction.west:not(.loop) #river svg, #junction:not(.west) #branch svg { order: 1; transform: rotate(45deg) }
+#junction.loop :is(#next-fork,#branch,kbd) { display: none }
+#location.side #number { color: #ffc582 }
+#pin.side { --accent: var(--branch); background: #50351ee8 }
+#pin { background: #003633ea; border-width: 2px; box-shadow: 0 0 0 2px #021518aa }
+#pin::before { top: 4px; left: 4px }
+#profile button { height: 32px }
+#profile button span { bottom: 32px; background: #05171bf5 }
+@media (pointer:coarse), (max-width: 1000px) {
+  #junction kbd { display: none }
+  #junction button { padding: 0 8px; font-size: 12px; min-height: 38px }
+  #profile { height: 54px }
+}
+@media (max-width: 1000px) and (min-width:821px), (max-width: 450px), (max-height:540px) {
+  #next-fork { margin: 0 3px; font-size: 10px }
+}
+@media (pointer:coarse) and (orientation:portrait) and (min-height:541px) {
+  #depth-keys { bottom: calc(211px + env(safe-area-inset-bottom)) }
+  #hints { margin-bottom: 55px }
+}
+@media (max-width:405px) {
+  #place { max-width: 29vw; text-overflow: ellipsis; overflow: hidden }
+  #junction button { font-size: 11px; gap: 4px }
+}
+@media (max-height:540px) {
+  #profile { height: 43px }
+  #junction { margin-bottom: 4px }
+  #junction button { font-size: 11px; padding: 0 6px; gap: 4px; min-height: 31px }
+}

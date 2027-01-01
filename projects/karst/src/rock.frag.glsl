@@ -122,6 +122,17 @@ void main() {
   light += vec3(.65,.46,.27)*lamp(p-vec3(-10.,0.,-118.),9.)*(.21+.79*sky);
   light += vec3(.043,.33,.69)*lamp(p-vec3(1.,-11.,-169.),11.)*.65;
   light += vec3(.16,.49,.68)*lamp(p-vec3(-9.,-17.,-211.),12.)*.40;
+  // Colour reflected from the leaves, iron-stained gallery, pale calcite,
+  // luminous silk and deep pool. Attenuate before the shared throats.
+  vec3 habitat=vec3(0.);
+  if(s<50.) habitat=vec3(.27,.58,.16)*lamp(p-vec3(-18.,4.,-27.),8.);
+  else if(s<99.) habitat=vec3(1.42,.51,.095)*lamp(p-vec3(20.,11.,-74.),8.);
+  else if(s<150.) habitat=vec3(.73,.87,1.04)*lamp(p-vec3(17.,-4.,-124.),11.);
+  else if(s<190.) habitat=vec3(.035,.63,.48)*lamp(p-vec3(-12.,-12.,-170.),7.);
+  else habitat=vec3(.09,.46,1.02)*lamp(p-vec3(-22.,-17.,-207.),7.);
+  float gallery=smoothstep(6.,15.,p.x*(s>50. && s<150.?1.:-1.));
+  gallery *= 1.-smoothstep(12.,18.,abs(s-(s<50.?27.:s<99.?74.:s<150.?124.:s<190.?170.:207.)));
+  light += habitat*gallery*(.38+.62*max(0.,n.y));
   float lampPower = cone(p,v)*lit(p,gn);
   vec3 beam = normalize(uLamp-p);
   float direct = max(dot(n,beam),0.);
