@@ -108,7 +108,7 @@ async function start(): Promise<void> {
     t: Number(asked.get('t')) || (still ? 34 * BEAT : 0), speed: Number(asked.get('speed')) || 1,
     paused: asked.has('t') || still, lines: asked.has('bones'),
     // `yaw` counts from her own direction once a view was chosen that keeps to her, and from the hall in the show.
-    yaw: 0, pitch: 0, height: 0, tall: 0, zoom: 1, keeps: undefined as Angle | undefined,
+    yaw: 0, pitch: 0, height: 0, tall: 0, zoom: 1, keeps: undefined as Angle | undefined, /** How far the picture was pushed away from her, in metres, seen from where her own angle starts. */ moved: new Vector3(),
     // `from` is where this round began: backstage the first time, and later just inside the gate.
     from: 0, outfit: askedOutfit(asked.get('look')),
   };
@@ -124,16 +124,16 @@ async function start(): Promise<void> {
   const base = (): number => state.keeps ? around(walk, state.t, halves[state.keeps]) : 0;
 
   function face(view: View, now = false): void {
-    directed = view === 'show'; if (directed) { travelling = false; state.keeps = undefined; state.zoom = 1; wake(); return; }
+    directed = view === 'show'; if (directed) { travelling = false; state.keeps = undefined; state.zoom = 1; state.moved.set(0, 0, 0); wake(); return; }
     const angle = view as Angle, before = base(); state.keeps = angle; state.yaw += before - base();
     // Take the short way round.
     const {yaw} = angles[angle];
     goal = {...angles[angle], yaw: state.yaw + MathUtils.euclideanModulo(yaw - state.yaw + Math.PI, Math.PI * 2) - Math.PI};
     state.zoom = 1; travelling = !now;
-    if (now) Object.assign(state, goal);
+    if (now) { Object.assign(state, goal); state.moved.set(0, 0, 0); }
     wake();
   }
-  const target = new Vector3();
+  const target = new Vector3(), aside = new Vector3(), UP = new Vector3(0, 1, 0);
   // Lights spill a little into the picture around them.
   const composer = new EffectComposer(renderer, new WebGLRenderTarget(4, 4, {type: HalfFloatType})), size = new Vector2();
   composer.addPass(new RenderPass(scene, camera)); composer.addPass(new UnrealBloomPass(new Vector2(4, 4), .16, .42, 1.05)); composer.addPass(new OutputPass()); smoothEdges(composer);
@@ -154,7 +154,7 @@ async function start(): Promise<void> {
     const free = Math.max(.45, 1 - (desk.offsetHeight + 24) / height), top = state.height > .5 ? .03 : 0;
     const tall = Math.max(state.tall / free, state.tall > 1 ? .8 / camera.aspect : Math.max(.72 / camera.aspect, Math.min(.98 / camera.aspect, 1.3))) / state.zoom;
     const far = tall / 2 / Math.tan(MathUtils.degToRad(camera.fov / 2)), c = Math.cos(state.pitch);
-    const yaw = state.yaw + base();
+    const turn = base(), yaw = state.yaw + turn; target.add(aside.copy(state.moved).applyAxisAngle(UP, turn));
     camera.position.set(Math.sin(yaw) * c, Math.sin(state.pitch), Math.cos(yaw) * c).multiplyScalar(far).add(target);
     camera.position.y = Math.max(.03, camera.position.y); camera.lookAt(target);
     camera.setViewOffset(width, height, 0, height * ((1 - free) / 2 - top), width, height);
@@ -194,7 +194,8 @@ async function start(): Promise<void> {
     if (travelling) {
       const k = 1 - Math.exp(-dt * 7);
       for (const key of ['yaw', 'pitch', 'height', 'tall'] as const) state[key] += (goal[key] - state[key]) * k;
-      if (Math.abs(goal.yaw - state.yaw) + Math.abs(goal.tall - state.tall) + Math.abs(goal.pitch - state.pitch) < .002) { Object.assign(state, goal); travelling = false; }
+      state.moved.multiplyScalar(1 - k);
+      if (Math.abs(goal.yaw - state.yaw) + Math.abs(goal.tall - state.tall) + Math.abs(goal.pitch - state.pitch) + state.moved.length() < .002) { Object.assign(state, goal); state.moved.set(0, 0, 0); travelling = false; }
     }
     draw();
     if (document.activeElement !== time || !state.paused) time.value = String(state.t);
@@ -257,15 +258,25 @@ async function start(): Promise<void> {
   choose('outfit', looks.map(({name}, i) => [String(i + 1), name] as const), String(state.outfit + 1), v => { change(Number(v) - 1); draw(); wake(); });
   looks.forEach((look, i) => { get<HTMLElement>(`#outfit input[value="${i + 1}"]+span`).style.setProperty('--worn', sample(look)); });
 
-  // One finger or the mouse walks round the figure, two fingers or the wheel come closer.
+  // One finger or the mouse walks round the figure, two fingers or the wheel come closer, and the right button pushes the picture aside.
   const held = new Map<number, {x: number; y: number}>();
   const orbit = (dx: number, dy: number): void => { travelling = directed = false; state.yaw -= dx; state.pitch = MathUtils.clamp(state.pitch + dy, -.12, 1.25); wake(); };
   const closer = (k: number): void => { directed = false; state.zoom = MathUtils.clamp(state.zoom * k, .6, 5); wake(); };
+  const push = (dx: number, dy: number): void => {
+    travelling = directed = false;
+    // What lies as far away as she does stays under the mouse.
+    const long = 2 * camera.position.distanceTo(target) * Math.tan(MathUtils.degToRad(camera.fov / 2)) / Math.max(1, canvas.clientHeight), {moved} = state;
+    aside.setFromMatrixColumn(camera.matrixWorld, 0).multiplyScalar(-dx * long).addScaledVector(new Vector3().setFromMatrixColumn(camera.matrixWorld, 1), dy * long).applyAxisAngle(UP, -base());
+    moved.add(aside); moved.y = MathUtils.clamp(moved.y, .02 - state.height, 2 - state.height); moved.x = MathUtils.clamp(moved.x, -1.4, 1.4); moved.z = MathUtils.clamp(moved.z, -1.4, 1.4);
+    wake();
+  };
+  canvas.oncontextmenu = e => { e.preventDefault(); };
   canvas.onpointerdown = e => { canvas.setPointerCapture(e.pointerId); held.set(e.pointerId, {x: e.clientX, y: e.clientY}); };
   canvas.onpointermove = e => {
     const was = held.get(e.pointerId); if (!was) return;
     const other = [...held].find(([id]) => id !== e.pointerId)?.[1];
     if (other) closer(Math.hypot(e.clientX - other.x, e.clientY - other.y) / Math.max(20, Math.hypot(was.x - other.x, was.y - other.y)));
+    else if (e.buttons & 2 || e.ctrlKey) push(e.clientX - was.x, e.clientY - was.y);
     else orbit((e.clientX - was.x) * .006, (e.clientY - was.y) * .005);
     held.set(e.pointerId, {x: e.clientX, y: e.clientY});
   };

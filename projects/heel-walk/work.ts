@@ -40,7 +40,7 @@ export default {
   "specs": [
     [
       "View",
-      "Runway changes the picture by itself · Front and back stay with her when she turns · Side and shoes · Drag or use arrow keys to look around her · Scroll or pinch to come closer"
+      "Runway changes the picture by itself · Front and back stay with her when she turns · Side and shoes · Drag or use arrow keys to look around her · Scroll or pinch to come closer · Drag with the right button to move the picture"
     ],
     [
       "Time",
