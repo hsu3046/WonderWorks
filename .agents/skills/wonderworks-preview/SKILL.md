@@ -3,6 +3,8 @@ name: wonderworks-preview
 description: Record, replace or check the gallery preview film of a Wonderworks work, its poster and its card copy. Use for new recordings, variants and highlights, or to review existing clips.
 ---
 
+For a loading background or favicon, use [wonderworks-loading](../wonderworks-loading/SKILL.md). Keep the gallery poster independent. When replacing a film, recheck any loading scene sourced from that film at its recorded time before re-encoding it.
+
 Read docs/VIDEO-PREVIEWS.md and inspect scripts/preview-actions.mjs and scripts/record-previews.mjs. Identify the variant ID, not only the project ID. Citrus and Melon have separate movies. Preserve film, model and audio rights.
 
 1. Settle the length. A new work gets 30 seconds. An existing film keeps its length. Every film is listed as [seconds, frames per second] in formats in scripts/check-previews.mjs. When a film is made again one frame at a time, make it 60 fps and change its line. Look for a segment with an immediate visual hook, a recognizable interaction and a clean ending. Wait for assets and first animation before capture. For advanced works, confirm the full renderer is active before recording. Never capture a loading screen, compatibility notice, or guide.
