@@ -86,11 +86,18 @@ const headKeys = ['yaw','pitch','roll','gx','gz','neckShift','neckLean',
 type RestPose = Record<typeof headKeys[number] |
   `${'eyeBlink'|'cheekSquint'|'mouthSmile'|'browInnerUp'}_${'L'|'R'}`, number>
 
+function ease(v: number) {
+  const x = Math.max(0, Math.min(1, v))
+  return x * x * (3 - 2 * x)
+}
+
+// The rig already seals the lids above 0.858. Peak once at contact,
+// then release more slowly than the downstroke, without a closed hold.
+function blinkAtContact(seconds: number) {
+  return ease(1 - Math.abs(seconds) / (seconds < 0 ? .085 : .135))
+}
+
 function listening() {
-  const ease = (v: number) => {
-    const x = Math.max(0, Math.min(1, v))
-    return x * x * (3 - 2 * x)
-  }
   const bell = (v: number) => Math.exp(-v * v)
   let elapsed = 0, last = 0, blinkAt = 2.35, glanceAt = 1.5
   let dx = 1.85, dz = -.72, hold = .42
@@ -113,7 +120,7 @@ function listening() {
       for (const key of headKeys) p[key] += (saved[key] - p[key]) * (1 - ease(playTime / .48))
       for (const side of ['L','R'] as const) {
         const key = `eyeBlink_${side}` as const
-        p[key] = Math.max(p[key], saved[key] * (1 - ease(playTime / .17)))
+        p[key] = Math.max(p[key], saved[key] * blinkAtContact(playTime))
       }
       return
     }
@@ -144,7 +151,7 @@ function listening() {
     p.sway += .18 * Math.sin(.81 * t)
     for (const side of ['L','R'] as const) {
       const b = t - blinkAt - (side === 'R' ? .007 : 0)
-      const blink = ease((b + .125) / .105) * (1 - ease((b - .015) / .205))
+      const blink = blinkAtContact(b)
       p[`eyeBlink_${side}`] = Math.max(p[`eyeBlink_${side}`], blink)
       p[`cheekSquint_${side}`] += .064 * smile
       p[`mouthSmile_${side}`] += .044 * smile + .012 * breath
@@ -160,11 +167,13 @@ function listening() {
 
 declare global {
   interface Window {
+    cafeBlink: typeof blinkAtContact
     cafeIdle: ReturnType<typeof listening>
     cafePosture: typeof posture
     cafeEyes: ReturnType<typeof pointerGaze>
   }
 }
+window.cafeBlink = blinkAtContact
 window.cafeIdle = listening()
 window.cafePosture = posture
 window.cafeEyes = pointerGaze()

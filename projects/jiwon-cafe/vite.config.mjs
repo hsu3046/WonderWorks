@@ -114,6 +114,11 @@ function paceDialogue(page) {
                 }
                 pose.tongueBody*=speech
             }`)
+  // Keep every cue and its depth. Idle and speech share one lid curve.
+  page = once(page, `                // Allow both rims to meet even at the 15 fps setting.
+                // The shared rig applies its own final seal in softenEyes.
+                blink=Math.max(blink,depth*ease((d+.128)/.106)*ease((.225-d)/.194))`,
+    '                blink=Math.max(blink,depth*window.cafeBlink(d))')
   // Use the performance score's default blink depth for listening beats.
   return once(page, '    const smiles=[], blinks=[], nods=[]', `    for(const [line,lead,scale] of [[3,.95,.95],[5,.78,1.04],[7,.91,.88],[9,.83,.98]]){
         score[line][1].push([-lead,scale])
@@ -142,6 +147,17 @@ function softenPoplin(page) {
     float yarns=dot(vec3(a,b,a*(2.*b-1.)),gain*vec3(.032,.024,.016))
                *(1.+.32*flecks.a+.24*weave.b);
 `)
+}
+
+// Scale the posed head about its own joint before rotation. The weights
+// taper to zero at the collar. Lash and card widths are added after motion.
+function fitPortrait(page) {
+  page = once(page, 'uniform float orbitLift;', 'uniform float orbitLift;\nconst float headScale=.97;')
+  page = once(page, '    p=pivot(p,upper,headPivot);', `    p-=(p-headPivot)*((1.-headScale)*skull);
+    p.x-=(p.x-neckPivot.x)*.01*neck;
+    p=pivot(p,upper,headPivot);`)
+  page = once(page, 'uv.x*length(base)', 'uv.x*headScale*length(base)')
+  return once(page, 'span*halfSpan);', 'span*halfSpan*headScale);')
 }
 
 function softenNeck(page) {
@@ -191,6 +207,7 @@ function scene(gallery) {
   page = paceDialogue(page)
   page = softenPoplin(page)
   page = softenNeck(page)
+  page = fitPortrait(page)
   // Sample the upper, middle and lower parts of a tall window. Evaluate the
   // surface response on the rotated mesh so it follows the head and shirt.
   const sun = `
