@@ -27,7 +27,7 @@ const ko = {
   credits:'제작에 쓰인 자료',collection:'원더웍스 소장 자료',minerals:'암석과 광물 스캔',wildlife:'물고기·수초·박쥐',recordings:'현장 녹음',sources:'전체 출처와 이용 조건 저장',
   noVideo:'녹화 영상을 불러오지 못했습니다.', broken:'사진을 저장하지 못했습니다.', shot:'사진을 저장했습니다',
   fictional:'실제 지형과 생태에서 영감을 얻어 구성한 가상의 동굴입니다.', lightOn:'손전등 켜짐', lightOff:'손전등 꺼짐',
-  tip:'동굴 수첩에서 원하는 구간으로 이동할 수 있습니다.', heading:'경로로 복귀', tourPause:'자동 이동 일시 정지',
+  tip:'동굴 수첩에서 원하는 구간으로 이동할 수 있습니다.', heading:'경로 중앙으로', tourPause:'자동 이동 일시 정지',
 };
 export type Copy=typeof ko;
 const en:Copy = {
@@ -58,7 +58,7 @@ const en:Copy = {
   credits:'Credits',collection:'From WonderWorks',minerals:'Rocks and mineral scans',wildlife:'Fish, aquatic plants and bats',recordings:'Field recordings',sources:'Save full credits and licences (Korean)',
   noVideo:'The recording could not be loaded.',broken:'Could not save the photo.',shot:'Photo saved',
   fictional:'An imaginary cave inspired by real geology and wildlife.',lightOn:'Lamp on',lightOff:'Lamp off',
-  tip:'Choose a passage in the field notes to travel there.',heading:'Return to route',tourPause:'Pause tour',
+  tip:'Choose a passage in the field notes to travel there.',heading:'Recenter on trail',tourPause:'Pause tour',
 };
 const ja:Copy = {
   branch:'次の分岐を切り替える',returnTrip:'池を回って天窓の湖へ',forward:'天窓の湖からもう一周',
@@ -88,7 +88,7 @@ const ja:Copy = {
   credits:'制作に使用した資料',collection:'WonderWorks の収蔵資料',minerals:'岩石と鉱物のスキャン',wildlife:'魚・水草・コウモリ',recordings:'現地の録音',sources:'出典と利用条件を保存（韓国語）',
   noVideo:'録画を読み込めませんでした。',broken:'写真を保存できませんでした。',shot:'写真を保存しました',
   fictional:'実際の地形と生態から着想を得た架空の洞窟です。',lightOn:'ライト点灯',lightOff:'ライト消灯',
-  tip:'探検ノートから好きな場所へ移動できます。',heading:'ルートに戻る',tourPause:'自動移動を一時停止',
+  tip:'探検ノートから好きな場所へ移動できます。',heading:'道の中央へ',tourPause:'自動移動を一時停止',
 };
 
 export type Lang='en'|'ja'|'ko';

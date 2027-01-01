@@ -104,13 +104,9 @@ def verify(browser, case):
         click('#options')
         page.select_option('#quality','smooth')
         page.select_option('#speed','1.5')
-        if page.locator('#prefs [data-watch]').is_visible():
-            click('#prefs [data-watch]')
-            wait("movie.currentTime>.1 || movie.error")
-            assert value('!movie.error && !movie.paused')
-            snap('film')
-            click('#back-live')
-            wait("panel.open && movie.paused")
+        assert not page.locator('#panel [data-watch]').count()
+        assert page.locator('#return').inner_text()=='경로 중앙으로'
+        snap('settings')
         click('#close')
         wait("!panel.open")
         assert value("play.getAttribute('aria-label')==='재생'")
@@ -130,6 +126,16 @@ def test_touch(page,click,wait,value,snap):
     click('article:first-child .observe')
     wait("water.textContent==='수심'")
     snap('swim')
+    station=value("pin.style.left")
+    click('#settings')
+    click('#close')
+    wait("!panel.open")
+    assert value("water.textContent==='수심' && pin.style.left") == station
+    click('#settings')
+    click('#options')
+    click('#return')
+    wait("!panel.open && water.textContent==='첫 호수 기준'")
+    assert value("pin.style.left") == station
     click('#stops button:first-child')
     wait("water.textContent==='첫 호수 기준'")
     click('#branch')
