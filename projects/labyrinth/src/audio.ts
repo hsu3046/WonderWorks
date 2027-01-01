@@ -6,7 +6,7 @@ import { asset } from './assets.ts'
 import type { Game } from './game.ts'
 import type { Lamp } from './lights'
 
-export function hearing(g: Game, lamps: Lamp[], gems: boolean) {
+export function hearing(g: Game, lamps: Lamp[], gems: boolean, music=.5) {
   let heat=0, pan=0, air=0, drip=0, dripPan=0
   let grille=-1, splash=-1, waterSide=0
   let crystal=0, mineral=-1, cool=false, crystalSide=0
@@ -41,7 +41,7 @@ export function hearing(g: Game, lamps: Lamp[], gems: boolean) {
   const recent=g.drops.at(-1)
   const dy=recent ? elevation(gate,recent.from)-elevation(gate,recent,false):0
   return {
-    heat,pan,air,drip,dripPan,grille,splash,waterSide,time:g.time,step:g.steps,action:g.actions,last:g.lastSound,
+    music,picked:g.picked,coins:g.coins.length,heat,pan,air,drip,dripPan,grille,splash,waterSide,time:g.time,step:g.steps,action:g.actions,last:g.lastSound,
     speed:g.reeling?3.3:Math.hypot(g.vx,g.vz),thread:g.threading||g.reeling,foldedAt:g.foldedAt,seed:g.plan.seed,
     arrival:g.arrival,sea,up,seaSide:azimuth(gate)*(1-Math.min(1,up*5)),crystal,mineral,cool,crystalSide,
     landing:Math.sqrt(.204*Math.max(.944,1.216+dy))+.067,
@@ -65,16 +65,21 @@ export function compose(m:Mixer):Score<Ear> {
   const pull=take('pull'), snip=take('snip',2), crust=take('crust'), scatter=take('scatter')
   const chip=take('chip',2), grit=take('grit',1), ping=take('ping')
   const gull=take('call',1)
+  const coin=m.takes(asset('sound/coin.m4a')), purse=m.takes(asset('sound/coins.m4a'))
+  const theme=m.playlist([asset('sound/lost-motif.m4a')])
   const variation=()=>.92+Math.random()*.16
-  let nextFall=15+Math.random()*16, chime=-5, bird=-16, lastFold=-Infinity, lastTime=0
+  let clink=-5, run=0, nextFall=15+Math.random()*16, chime=-5, bird=-16, lastFold=-Infinity, lastTime=0
   return (s,before,dt)=>{
     if(s.time<lastTime || s.seed!==before.seed) {
       nextFall=15+Math.random()*16
-      chime=-5; bird=-16; lastFold=-Infinity
+      chime=-5; clink=-5; bird=-16; lastFold=-Infinity
     }
     lastTime=s.time
     const air=.67+.26*Math.sin(s.time*.149)+.13*Math.sin(s.time*.69)
     const within=1-s.up*.88
+    // The theme recedes before the sea and is absent when its slider is at zero.
+    if(s.music>0) theme.play()
+    theme.level(.62*s.music*(1-.55*s.sea)*clamp((REVEAL-s.arrival)/2.4,0,1),.5)
     wind.level((.061+.041*air+.078*s.air)*within)
     wind.tone(142+57*air+144*s.air)
     current.tone(521+143*air)
@@ -140,6 +145,13 @@ export function compose(m:Mixer):Score<Ear> {
       if(s.thread && s.step%4===1) pull({level:.119,echo:.183,speed:1.188,pan:.56})
       m.strike({hz:98*variation(),to:51,length:.105,attack:.008,pan,level:.041,echo:echo*.82})
     }
+    if(s.picked>before.picked && s.time-clink>.055) {
+      // Coins reach the purse one after another. Each rings a little higher.
+      run=s.time-clink<.5?Math.min(run+1,11):0
+      clink=s.time
+      if(!coin({level:.2,pan:.06,echo:.2,speed:1.32+run*.045})) m.strike({hz:2640+run*90,length:.16,level:.05,echo:.35})
+      m.strike({hz:3520*Math.pow(2,run/12),length:.24,level:.018,echo:.5})
+    }
     if (s.action===before.action) return
     if (s.last==='bread') {
       if(!crust({level:.58,pan:.27,echo:.27})) m.burst({hz:1615,length:.14,level:.12,pan:.162,echo:.18})
@@ -157,6 +169,37 @@ export function compose(m:Mixer):Score<Ear> {
       const cut=s.last==='cut'
       const played=cut?snip({level:.31,pan:.35,echo:.28,speed:.773}):pull({level:.471,echo:.285,pan:.41})
       if(!played) m.burst({hz:cut?2400:530,to:cut?740:3100,length:cut?.09:.39,level:.163,echo:.32,pan:.29})
+    } else if(s.last==='smash' || s.last==='splinter' || s.last==='found') {
+      const wood=s.last==='splinter', tune=variation()
+      if(wood) {
+        // Boards give way at the grain: a dull knock, then a few dry cracks.
+        m.strike({hz:142*tune,to:66,length:.17,level:.3,echo:.3})
+        m.burst({hz:510*tune,to:190,length:.16,level:.44,echo:.36})
+        for(let i=0;i<6;i++) m.burst({hz:1080+Math.random()*1500,to:420,length:.035+Math.random()*.03,level:.25/(1+i*.3),
+          delay:.014+i*.027+Math.random()*.02,pan:Math.random()*.5-.25,echo:.3})
+      } else {
+        // Fired clay rings for an instant at unrelated pitches as it parts.
+        m.burst({hz:1750*tune,to:520,length:.11,level:.42,echo:.42})
+        m.strike({hz:205*tune,to:92,length:.12,level:.2,echo:.3})
+        for(const [i,hz] of [1130,1710,2390,3260,4480].entries())
+          m.strike({hz:hz*tune*(.96+Math.random()*.08),length:.055+.03*Math.random(),level:.062/(1+i*.22),delay:i*.007,echo:.5})
+        for(let i=0;i<9;i++) m.strike({hz:1900+Math.random()*3600,length:.03+Math.random()*.04,level:.034/(1+i*.12),
+          delay:.09+i*.045+Math.random()*.05,pan:Math.random()*.7-.35,echo:.55})
+      }
+      chip({level:wood?.18:.42,echo:.44,speed:(wood?.72:1.18)*tune})
+      grit({level:.2,echo:.4,delay:.12,speed:1.1*tune})
+      if(s.coins>before.coins) purse({level:.3,echo:.4,delay:.2,speed:1.08*tune})
+      if(s.last==='found') {
+        m.strike({hz:88,to:58,length:.3,level:.26,echo:.5,delay:.2})
+        for(const [i,hz] of [587,880,1175].entries()) m.strike({hz,length:.9,attack:.02,level:.045,echo:.9,delay:.3+i*.13})
+      }
+    } else if(s.last==='chest') {
+      // The hinge complains, the lid meets its stop, the hoard shifts.
+      for(let i=0;i<7;i++) m.burst({hz:390+i*34,to:330+i*40,length:.05,level:.12,echo:.4,delay:i*.046})
+      m.strike({hz:118,to:70,length:.2,level:.26,echo:.44,delay:.36})
+      purse({level:.5,echo:.42,delay:.24})
+      purse({level:.36,echo:.5,delay:.62,speed:.9,pan:.2})
+      for(const [i,hz] of [587,740,880,1175,1480].entries()) m.strike({hz,length:1.1,attack:.01,level:.044,echo:.85,delay:.3+i*.09})
     }
   }
 }

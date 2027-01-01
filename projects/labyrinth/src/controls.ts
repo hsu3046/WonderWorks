@@ -3,6 +3,7 @@ import { walkKeys } from '../runtime/walk-keys'
 import { field, nodes, press, select, toast } from './interface'
 import { LANTERN, look, symbols, useTool, wind, canWind, type Aim, type Game } from './game.ts'
 import { clamp } from './maze.ts'
+import { prizeAt, strike } from './treasure.ts'
 import type { Dialogs } from './dialogs'
 
 interface InputHost {
@@ -59,10 +60,19 @@ export function controls(canvas: HTMLCanvasElement, host: InputHost) {
     }
     changed()
   }
-  function act(index?:number,ray?:Aim) {
+  // A blow at something in reach comes before the tool in hand. Number keys
+  // and the belt always use the tool.
+  function act(index?:number,ray?:Aim,touch?:Aim) {
     if(!running()) return
     advance()
     const g=game()
+    const blow=index===undefined?strike(g,touch??ray):''
+    if(blow) {
+      if(blow==='found') toast('보물상자가 나왔습니다. 눌러서 열어 보세요.',2600)
+      else if(blow==='chest') toast('금화 '+g.chests.find(c=>c.opened===g.time)!.gold+'개를 찾았습니다',2400)
+      changed()
+      return
+    }
     const result=useTool(g,index,ray)
     if (result==='no-wall') toast('가까운 돌벽이나 기둥을 겨냥하세요')
     else if(result==='no-mark') toast('지울 분필 표식을 겨냥하세요')
@@ -219,6 +229,7 @@ export function controls(canvas: HTMLCanvasElement, host: InputHost) {
     point(e)
     if(pad && e.pointerId===pad.id) {
       const x=e.clientX-pad.x, y=e.clientY-pad.y, d=Math.hypot(x,y)
+      pad.travel=Math.max(pad.travel,d)
       const t=clamp((d-6)/36,0,1)/Math.max(d,1)
       right=x*t; ahead=-y*t
       knob.style.transform='translate('+(right*36)+'px,'+(-ahead*36)+'px)'
@@ -234,20 +245,27 @@ export function controls(canvas: HTMLCanvasElement, host: InputHost) {
   canvas.onpointerleave=()=>{if(!drag) center()}
   function release(id:number,click?:PointerEvent) {
     if(pad && id===pad.id) {
+      const quick=pad.travel<7
       pad=null; right=ahead=0
       knob.style.transform=''
       stick.hidden=true
+      if(click && quick && running()) {
+        const box=canvas.getBoundingClientRect()
+        const aim=host.pick((click.clientX-box.left)/box.width,(click.clientY-box.top)/box.height)
+        if(prizeAt(game(),aim)) act(undefined,undefined,aim)
+      }
     }
     if(drag && id===drag.id) {
       const {travel,touch}=drag
       drag=null
       if(click && !touch) point(click)
       if(click && travel < (touch?7:4)) {
-        if(touch || locked()) act()
+        if(locked()) act()
         else {
           const box=canvas.getBoundingClientRect()
           const u=(click.clientX-box.left)/box.width, v=(click.clientY-box.top)/box.height
-          if(u>=0 && u<=1 && v>=0 && v<=1) act(undefined,host.pick(u,v))
+          // A tap strikes what the finger touched. Tools still work at the centre.
+          if(u>=0 && u<=1 && v>=0 && v<=1) act(undefined,touch?undefined:host.pick(u,v),host.pick(u,v))
         }
       }
     }

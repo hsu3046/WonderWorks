@@ -337,14 +337,14 @@ async function verify({id,path},idle=false){
         assert.equal(await page.$('#new,#help,#objective,#hud .seal'),null);
         await page.click('#ww-open');
         await page.click('.ww-tabs [data-part=generate]');
-        await page.click('#sizes [data-size="5"]');
+        await page.click('#sizes [data-size="10"]');
         await page.type('#seed','4242');
         await page.keyboard.press('Enter');
         await page.waitForSelector('#ww-guide[open]',{hidden:true});
         await page.waitForFunction(()=>!document.querySelector('#hud').hidden&&document.querySelector('#loader').hidden,{timeout:60000});
         await page.keyboard.press('5');
         await page.waitForSelector('#panel[open] #chart',{visible:true});
-        assert.match(await page.$eval('#chart .code',p=>p.textContent),/^5 × 5.*#4242$/);
+        assert.match(await page.$eval('#chart .code',p=>p.textContent),/^10 × 10.*#4242$/);
         await page.keyboard.press('Escape');
         await page.waitForSelector('#panel[open]',{hidden:true});
       }
@@ -365,7 +365,7 @@ async function verify({id,path},idle=false){
       await page.waitForSelector('#ww-guide[open]',{visible:true});
     }
     if(id==='labyrinth'){
-      for(const field of ['brightness','sensitivity','quality','gems','bob','lock']){
+      for(const field of ['music','brightness','sensitivity','quality','gems','bob','lock']){
         assert.ok(await page.$('#ww-guide[open] #'+field),field+' missing from maze settings');
       }
       assert.equal(await page.$('#panel[open]'),null);

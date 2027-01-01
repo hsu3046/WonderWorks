@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import { DataTexture, FloatType, LinearFilter, RGBAFormat, Vector4 } from 'three'
-import { CELL, ENTRY, HALF, HALL, clamp, leak, type Plan } from './maze.ts'
+import { CELL, ENTRY, HALF, HALL, clamp, leak, type Plan, type Solid } from './maze.ts'
 import type { Lamp } from './lights'
 
 // The boundary between two rooms is not a wall. This continuous field lets
@@ -8,8 +8,8 @@ import type { Lamp } from './lights'
 export function footing(plan: Plan) {
   const density=20/CELL,w=(plan.size+2)*20,h=(plan.size+3)*20
   const pixels=new Uint8Array(w*h*4)
-  const ox=(Math.floor(plan.size/2)+1.5)*CELL,oz=(plan.size+1)*CELL
-  for(const s of plan.solids) {
+  const ox=(plan.column+1.5)*CELL,oz=(plan.size+1)*CELL
+  function stain(s:Solid) {
     const reach=s.height>2.6?1.41:.915
     const x=(ox+s.x)*density,y=(oz+s.z)*density
     const a=(s.hx+reach)*density,b=(s.hz+reach)*density
@@ -24,10 +24,20 @@ export function footing(plan: Plan) {
       }
     }
   }
+  for(const s of plan.solids) stain(s)
+  // When a store is gone, lift its stain and repaint what stands around it.
+  function clear(gone:Solid, solids:Solid[]) {
+    const reach=.93, x=(ox+gone.x)*density, y=(oz+gone.z)*density
+    const a=(gone.hx+reach)*density, b=(gone.hz+reach)*density
+    for(let j=Math.max(0,Math.floor(y-b));j<Math.min(h,y+b);j++)
+      for(let i=Math.max(0,Math.floor(x-a));i<Math.min(w,x+a);i++) pixels[(j*w+i)*4]=pixels[(j*w+i)*4+1]=0
+    for(const s of solids) if(Math.abs(s.x-gone.x)<s.hx+gone.hx+2.5 && Math.abs(s.z-gone.z)<s.hz+gone.hz+2.5) stain(s)
+    texture.needsUpdate=true
+  }
   const texture=new DataTexture(pixels,w,h)
   texture.minFilter=texture.magFilter=LinearFilter
   texture.needsUpdate=true
-  return {texture,uv:new Vector4(ox,oz,density/w,density/h)}
+  return {clear,texture,uv:new Vector4(ox,oz,density/w,density/h)}
 }
 
 export function encode(l:Lamp) {

@@ -64,6 +64,8 @@
           </div>
         </div>
         <div class="record" aria-label="탐사 기록">
+          <span class="purse" title="모은 금화"><span data-icon="gold"></span><span id="gold">0</span></span>
+          <span class="divider"></span>
           <span data-icon="hourglass"></span><time id="time">00:00</time>
           <span class="divider"></span>
           <span data-icon="walk"></span><span id="meters">0 m</span>
@@ -97,6 +99,7 @@
         <div class="fingerguide">
           왼손으로 화면을 밀어 걷고 오른손으로 드래그해 둘러보세요. 도구를 누르면 바로 사용합니다.
         </div>
+        <p class="lead treasure">항아리와 나무 상자를 가까이에서 누르면 깨집니다. 금화가 나오기도 하고, 드물게 보물상자가 나타납니다.</p>
         <ul class="explain">
           <li><img src="./icons/lantern.png" alt=""><div><b>야광석 등불 <kbd>1</kbd></b><p><span class="desktop-only">포인터를 따라 빛이 움직입니다.</span><span class="finger-light">화면 중앙을 비춥니다.</span> 다시 누르면 이전 도구로 돌아갑니다.</p></div></li>
           <li><img src="./icons/bread.png" alt=""><div><b>빵 부스러기 <kbd>2</kbd></b><p>가까운 바닥에 빵을 뿌립니다. 아래를 보면 더 가까이 놓을 수 있습니다.</p></div></li>
@@ -109,6 +112,7 @@
       <section id="paused" hidden>
         <p class="lead code"></p>
         <div class="settings">
+          <label>음악 크기<input type="range" min="0" max="100" step="5" value="50" id="music"><output for="music">50%</output></label>
           <label>밝기<input type="range" min="65" max="180" step="5" value="100" id="brightness"><output for="brightness">100%</output></label>
           <label>시점 감도<input type="range" min="45" max="180" step="5" value="100" id="sensitivity"><output for="sensitivity">100%</output></label>
           <label>화면 품질<select id="quality"><option value="auto">자동</option><option value="high">선명하게</option><option value="fast">부드럽게</option></select></label>
@@ -126,9 +130,9 @@
       <section id="generate" hidden>
         <p class="lead">크기와 번호가 같으면 같은 길을 다시 걸을 수 있습니다.</p>
         <div id="sizes" role="group" aria-label="미궁 크기">
-          <button data-size="5"><canvas aria-hidden="true"></canvas><b>작은 미궁</b><span>5 × 5</span></button>
-          <button data-size="8"><canvas aria-hidden="true"></canvas><b>보통 미궁</b><span>8 × 8</span></button>
-          <button data-size="12"><canvas aria-hidden="true"></canvas><b>큰 미궁</b><span>12 × 12</span></button>
+          <button data-size="10"><canvas aria-hidden="true"></canvas><b>작은 미궁</b><span>10 × 10</span></button>
+          <button data-size="16"><canvas aria-hidden="true"></canvas><b>보통 미궁</b><span>16 × 16</span></button>
+          <button data-size="24"><canvas aria-hidden="true"></canvas><b>큰 미궁</b><span>24 × 24</span></button>
         </div>
         <form id="recipe">
         <label class="seed-input">미궁 번호 <input id="seed" inputmode="numeric" maxlength="11" type="text" placeholder="비워 두면 무작위"></label>
@@ -147,6 +151,7 @@
         <div class="stats">
           <div><b id="end-time"></b>탐사 시간</div>
           <div><b id="end-distance"></b>걸은 거리</div>
+          <div><b id="end-gold"></b>모은 금화</div>
         </div>
         <p class="small code"></p>
         <div class="options">

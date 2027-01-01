@@ -27,9 +27,10 @@ test('The score references every packaged clip and no external recordings',()=>{
   compose({
     takes:(...paths)=>clips.push(...paths),
     loop:(path,seconds)=>{assert.equal(seconds,path.includes('coast')?14:10);clips.push(path)},
+    playlist:paths=>{clips.push(...paths);return layer()},
     noise:layer,
   })
-  assert.equal(clips.length,45)
+  assert.equal(clips.length,48)
   assert.deepEqual(clips.sort(),readdirSync(new URL('../public/sound/',import.meta.url)).map(s=>'./sound/'+s).sort())
 })
 

@@ -30,7 +30,7 @@ export function mazeLabel(size:Size,seed:number) {
 
 export function dialogs(host:Host) {
   const panel=select<HTMLDialogElement>('panel'), stack:Page[]=[]
-  let size:Size=8,replacing=false
+  let size:Size=16,replacing=false
   const page=()=>stack.at(-1)
   const code=() => {
     const {seed,size}=host.game().plan
@@ -74,6 +74,7 @@ export function dialogs(host:Host) {
     else if (key==='chart') chart()
     else if (key==='done') {
       select('end-time').textContent=timing(g.elapsed)
+      select('end-gold').textContent=String(g.gold)
       select('end-distance').textContent=Math.round(g.distance)+' m'
     }
     if(!panel.open) panel.showModal()
@@ -145,7 +146,7 @@ export function dialogs(host:Host) {
   }
   field('seed').oninput=()=>error('')
   window.addEventListener('resize',()=>{if(page()==='chart') chart()})
-  for (const id of ['sensitivity','brightness']) {
+  for (const id of ['sensitivity','brightness','music']) {
     const input=field(id)
     input.oninput=()=>{
       document.querySelector('output[for='+id+']')!.textContent=input.value+'%'

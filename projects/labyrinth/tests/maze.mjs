@@ -262,7 +262,8 @@ test('A stroke keeps its own hand after its neighbours are erased, changed or re
 test('Steps are solid under breadcrumbs. All four approaches lead to the sun terrace.',async()=>{
   const {elevation,ascent,threadHeight,FIRST_RISER,TREAD,RISE,RISERS,LANDING}=await import('../src/maze.ts')
   const near=(p,q)=>assert.ok(Math.abs(p-q)<.000001,p+' != '+q)
-  for (const [dir,seed] of [2,1,0,7].entries()) {
+  for (const dir of [0,1,2,3]) {
+    const seed=Array.from({length:90},(_,i)=>i).find(i=>makePlan(i,5).gate.dir===dir)
     const plan=makePlan(seed,5)
     const {gate}=plan
     assert.equal(gate.dir,dir)
@@ -427,4 +428,41 @@ test('Carrying the lantern leaves a live thread and the other tools untouched',(
   assert.equal(g.actions,count)
   for(let i=0;i<10;i++) step(g,moving)
   assert.ok(g.threadUsed>used)
+})
+
+test('Stores break within reach, free the way and pay into the purse. Chests open by hand.',async()=>{
+  const {strike,prizeAt,breakable}=await import('../src/treasure.ts')
+  const still={forward:0,right:0,fast:false}
+  const totals={chests:0,coins:0,empty:0,broken:0}
+  for(let seed=1;seed<=12;seed++) {
+    const plan=makePlan(seed,10), g=newGame(plan,seed*31)
+    for(const piece of plan.pieces.filter(breakable)) {
+      if(piece.room===plan.entry) continue
+      const room=plan.rooms[piece.room], d=length(piece,room), k=1.25/d
+      Object.assign(g,{room:room.id,x:piece.x+(room.x-piece.x)*k,z:piece.z+(room.z-piece.z)*k,vx:0,vz:0})
+      const ray={x:g.x,z:g.z,eye:1.58,dx:(piece.x-room.x)/d,dz:(piece.z-room.z)/d,slope:-.95}
+      assert.equal(prizeAt(g,ray)?.piece,piece,piece.kind+' '+seed)
+      assert.equal(prizeAt(g,{...ray,dx:-ray.dx,dz:-ray.dz})?.piece===piece,false)
+      const coins=g.coins.length, result=strike(g,ray)
+      assert.ok(['smash','splinter','found'].includes(result))
+      assert.ok(!g.solids.some(b=>b.owner===piece) && plan.solids.some(b=>b.owner===piece))
+      assert.ok(g.nearby.every(row=>row.every(b=>b.owner!==piece)))
+      totals.broken++
+      if(result==='found') {
+        totals.chests++
+        assert.equal(strike(g,ray),'','a chest must rise before it opens')
+        for(let i=0;i<90;i++) step(g,still)
+        const gold=g.gold+g.coins.filter(c=>c.taken>=0).reduce((a,c)=>a+c.value,0)
+        assert.equal(strike(g,ray),'chest')
+        assert.equal(strike(g,ray),'')
+        for(let i=0;i<360;i++) step(g,still)
+        assert.equal(g.gold-gold,g.chests.at(-1).gold)
+      } else if(g.coins.length>coins) totals.coins++
+      else totals.empty++
+      for(const c of g.coins) assert.ok(g.solids.every(b=>['chest','torch'].includes(b.owner.kind) || Math.abs(c.x-b.x)>=b.hx || Math.abs(c.z-b.z)>=b.hz),'coin inside stone')
+    }
+  }
+  assert.ok(totals.chests/totals.broken>.04 && totals.chests/totals.broken<.16,JSON.stringify(totals))
+  assert.ok(totals.coins>totals.broken*.3 && totals.empty>totals.broken*.3,JSON.stringify(totals))
+  console.log(totals)
 })

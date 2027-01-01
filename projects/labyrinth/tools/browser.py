@@ -433,7 +433,7 @@ def play(pw,kind):
         if touch:
             assert ev('document.getElementById("make").getBoundingClientRect().bottom <= innerHeight')
             shot('wide-generate')
-        tap('[data-size="5"]')
+        tap('[data-size="10"]')
         pg.fill('#seed','4294967296')
         tap('#make')
         assert ev('test.ui.page()==="generate" && document.querySelector("#seed").ariaInvalid==="true"')
@@ -457,13 +457,13 @@ def play(pw,kind):
         if not touch:
             tap('#pause')
             tap('#paused [data-open=generate]')
-            tap('[data-size="12"]')
+            tap('[data-size="24"]')
             tap('#make')
-            wait('test.g.plan.size===12 && document.documentElement.dataset.ready==="live"')
+            wait('test.g.plan.size===24 && document.documentElement.dataset.ready==="live"')
             seed=ev('test.g.plan.seed')
             assert 100000<=seed<=999999
-            fresh(seed,12)
-            print('Random 12 x 12 OK',seed,ev('test.renderer.info.memory'))
+            fresh(seed,24)
+            print('Random 24 x 24 OK',seed,ev('test.renderer.info.memory'))
             pg.emulate_media(reduced_motion='reduce')
             wait('!document.querySelector("#bob").checked')
             tap('#sound')

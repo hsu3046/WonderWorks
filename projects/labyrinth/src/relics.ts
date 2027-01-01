@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import { CatmullRomCurve3, DodecahedronGeometry, OctahedronGeometry, IcosahedronGeometry, Vector3 } from 'three'
 import { sweep } from './emblems'
+import { WOOD } from './spoils'
 import { Mason, TAU, bronze, matrix, white, type V3 } from './mason'
 import { random } from './maze.ts'
 
@@ -34,6 +35,50 @@ export function vessels(jars: boolean, variant: number, coarse=false) {
     b.add(amphora(false,coarse),matrix([.275,.002,.11],[0,.87,0],[.53,.67,.53]))
     if (variant===1) b.add( brokenBowl(2,coarse),matrix([.018,.001,.416],[0,.21,0],[.47,.54,.47]))
   }
+  return b.build()
+}
+
+// A storage jar as high as the chest, banded with raised rope and closed by boards.
+export function pithos(coarse=false) {
+  const b=new Mason(coarse), clay=0xb0673e
+  const profile=new CatmullRomCurve3([[.19,0],[.225,.03],[.25,.1],[.355,.3],[.425,.56],[.41,.77],[.31,.94],[.245,1.0],[.25,1.03],[.298,1.06],[.3,1.1],[.262,1.115]].map(([r,y])=>new Vector3(r,y)))
+  b.patch(coarse?14:44,coarse?10:34,(u,v)=>{
+    const p=profile.getPoint(v), a=u*TAU, r=p.x*(1+.006*Math.sin(p.y*88)+.008*Math.sin(a*3+p.y*5))
+    return new Vector3(r*Math.sin(a),p.y,r*Math.cos(a))
+  },clay,3,[3.4,2.2])
+  for(const [y,r] of [[.33,.373],[.57,.431],[.79,.408]]) {
+    const n=coarse?14:46
+    for(let i=0;i<n;i++) {
+      const a=i/n*TAU
+      b.oval([Math.sin(a)*r,y,Math.cos(a)*r],[.036,.019,.017],0xc98254,3,[.5*Math.cos(a),a,.5],coarse?4:6)
+    }
+  }
+  for(const s of [-1,1]) sweep(b,[[.3*s,.96,0],[.43*s,.95,0],[.46*s,.84,0],[.4*s,.74,0]],()=>.026,clay,3)
+  for(let i=0;i<4;i++) b.block([0,1.118,-.18+i*.12],[2*Math.sqrt(.265**2-(Math.abs(-.18+i*.12)-.03)**2),.024,.112],white,.005,WOOD,undefined,i*2)
+  b.block([.02,1.14,0],[.05,.024,.43],0xd2aa80,.005,WOOD)
+  return b.build()
+}
+export function crate(variant:number, coarse=false) {
+  const b=new Mason(coarse)
+  function box(x:number,y:number,z:number,w:number,h:number,d:number,a:number) {
+    const turn=matrix([x,y,z],[0,a,0]), e=new Mason(coarse), t=.024, rows=4
+    for(let i=0;i<rows;i++) {
+      const v=(i+.5)*h/rows, tall=h/rows-.009
+      for(const s of [-1,1]) {
+        e.block([0,v,s*(d/2-t)],[w-.03,tall,t],white,.004,WOOD,undefined,i*1.9+s)
+        e.block([s*(w/2-t),v,0],[d-.03,tall,t],white,.004,WOOD,[0,Math.PI/2,0],i*2.7+s)
+      }
+      e.block([0,h-.004,-d/2+(i+.5)*d/rows],[w-.01,t,d/rows-.009],0xefe3d6,.004,WOOD,undefined,i*3.1)
+    }
+    for(const s of [-1,1]) for(const q of [-1,1]) {
+      e.block([s*(w/2-.02),h/2,q*(d/2-.02)],[.05,h+.012,.05],0xd8c4ae,.005,WOOD)
+      for(const v of [.08,h-.08]) e.block([s*(w/2-.03),v,q*(d/2+.007)],[.1,.03,.008],0x4a3b2e,0,1)
+    }
+    e.block([0,h*.5,d/2+.002],[Math.hypot(w,h)*.83,.05,.02],0xd8c4ae,.004,WOOD,[0,0,Math.atan2(h,w)])
+    b.add(e.build(),turn)
+  }
+  box(0,.008,0,.68,.58,.6,.05)
+  if(variant) box(.05,.606,-.04,.42,.34,.38,-.34)
   return b.build()
 }
 

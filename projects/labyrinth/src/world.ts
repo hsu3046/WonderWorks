@@ -9,9 +9,9 @@ import { arch, bowl, column, flatWall, pier, slab, wallTrim } from './architectu
 import { daylight, skylight, stairs, sunDisc } from './daylight'
 import { erode } from './weather'
 import { visibleRooms } from './visibility'
-import { CELL, ENTRY, HALL, DX, DZ, roomAt, type Plan } from './maze.ts'
+import { CELL, ENTRY, HALL, DX, DZ, roomAt, type Piece, type Plan } from './maze.ts'
 import { ivy, shoots, roots, fern } from './growth'
-import { vessels, hanging, fragments } from './relics'
+import { crate, pithos, vessels, hanging, fragments } from './relics'
 import { bull, tablet } from './emblems'
 import { matrix } from './mason'
 
@@ -22,9 +22,9 @@ import { lighting } from './lights'
 import { createFire } from './fire'
 import type { Maps } from './maps'
 
-interface Placement { lights: Float32Array; m: Matrix4; bounds: Sphere; box:Box3; rooms: number[] }
+interface Placement { lights: Float32Array; m: Matrix4; bounds: Sphere; box:Box3; rooms: number[]; store?:Piece }
 
-export function createWorld(scene: Scene, plan: Plan, maps: Maps, optimize=false) {
+export function createWorld(scene: Scene, plan: Plan, maps: Maps, smashed: ReadonlyMap<Piece,unknown>, optimize=false) {
   const batches = new Map<string, { geo: BufferGeometry; coarse?:BufferGeometry; mat: Material; list: Placement[] }>()
   const lamps = lighting(plan)
   const { gate }=plan
@@ -48,7 +48,7 @@ export function createWorld(scene: Scene, plan: Plan, maps: Maps, optimize=false
   }
   const rock = material('rock'), ground = material('floor'), wall = material('wall'), cloth=material('veil')
   scene.background = new Color(0x263846)
-  function add(key: string, make: (coarse?:boolean) => BufferGeometry, mat: Material, room: number, m: Matrix4) {
+  function add(key: string, make: (coarse?:boolean) => BufferGeometry, mat: Material, room: number, m: Matrix4, store?:Piece) {
     let batch = batches.get(key)
     if (!batch) {
       const geo = make()
@@ -75,7 +75,7 @@ export function createWorld(scene: Scene, plan: Plan, maps: Maps, optimize=false
       }
     }
     const box=batch.geo.boundingBox!.clone().applyMatrix4(m)
-    batch.list.push({rooms, m, bounds, box, lights:mat===ground?lamps.floor.header(room):lamps.nearest(bounds)})
+    batch.list.push({store,rooms, m, bounds, box, lights:mat===ground?lamps.floor.header(room):lamps.nearest(bounds)})
   }
   const wells = new Set(plan.pieces.filter(p=>p.kind === 'well').map(p=>p.room))
   for (const r of plan.rooms) {
@@ -91,8 +91,10 @@ export function createWorld(scene: Scene, plan: Plan, maps: Maps, optimize=false
     const m = matrix([p.x,0,p.z],[0,-dir*Math.PI/2,0])
     switch (kind) {
       case 'urn': case 'jars':
-        add(kind+variant, coarse=>vessels(kind === 'jars',variant,coarse),rock,room,m)
+        add(kind+variant, coarse=>vessels(kind === 'jars',variant,coarse),rock,room,m,p)
         break
+      case 'pithos': add(kind,pithos,rock,room,m,p); break
+      case 'crate': add(kind+variant,coarse=>crate(variant,coarse),rock,room,m,p); break
       case 'banner': add(kind,hanging,cloth,room,m); break
       case 'ivy':
         add(kind+variant,coarse=>ivy(variant,coarse),rock,room,m)
@@ -174,7 +176,8 @@ export function createWorld(scene: Scene, plan: Plan, maps: Maps, optimize=false
       if(optional && !gems.value) {mesh.visible=false;continue}
       mesh.geometry=coarse && inMotion.value && !markedStone.has(geo.name)?coarse:geo
       let count = 0
-      for (const {bounds,box,m,lights,rooms} of list) {
+      for (const {bounds,box,m,lights,rooms,store} of list) {
+        if(store && smashed.has(store)) continue
         if(!rooms.some(id=>seen.has(id,bounds.center,bounds.radius))) continue
         if (bounds.center.distanceToSquared(camera.position) > (reach+bounds.radius)**2 || !frustum.intersectsSphere(bounds) || !frustum.intersectsBox(box)) continue
         for (let j = 0; j < 4; ++j) attr[j].setXYZW(count,lights[j*4],lights[j*4+1],lights[j*4+2],lights[j*4+3])
@@ -192,6 +195,6 @@ export function createWorld(scene: Scene, plan: Plan, maps: Maps, optimize=false
       coarse?.dispose()
     }
   }
-  return {releaseLevels,reveal,exitLight,lantern,lanternOrigin,markedStone,visibility,inMotion,clock,brightness,lamps,mirror,viewport,gems}
+  return {rock,releaseLevels,reveal,exitLight,lantern,lanternOrigin,markedStone,visibility,inMotion,clock,brightness,lamps,mirror,viewport,gems}
 }
 export type World = ReturnType<typeof createWorld>

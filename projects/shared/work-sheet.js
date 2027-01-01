@@ -17,9 +17,9 @@ const sheets={
     {id:'about',label:['About','작품 정보','作品情報'],nodes:['#credits']},
   ],
   labyrinth:[
+    {id:'generate',label:['New maze','새 미궁','新しい迷宮'],nodes:['#generate']},
     {id:'settings',label:settings,nodes:['#paused .code','#paused .settings']},
     {id:'help',label:controls,nodes:['#guide'],hint:true},
-    {id:'generate',label:['New maze','새 미궁','新しい迷宮'],nodes:['#generate']},
   ],
 };
 export const sheetWorks=new Set(Object.keys(sheets));
@@ -62,7 +62,7 @@ export function mountSheet(work,guide,language,open){
   });
   // One level for the whole work belongs with the other settings.
   const volume=guide.querySelector('#ww-volume-row');
-  if(volume && sheet.length>1)parts[0].panel.prepend(volume);
+  if(volume && sheet.length>1)(parts.find(part=>part.id==='settings')??parts[0]).panel.prepend(volume);
   function select(id){
     const chosen=parts.find(part=>part.id===id)??parts[0];
     for(const part of parts){

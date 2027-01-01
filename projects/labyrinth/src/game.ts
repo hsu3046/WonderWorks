@@ -2,6 +2,7 @@
 import { EYE, DX, DZ, LANDING, FIRST_RISER, TREAD, ascent, elevation, clamp, length, roomAt, RISERS, RISE, type Piece, type Plan, type Point, type Solid } from './maze.ts'
 
 import { pillarHit } from './stonefaces.ts'
+import { newTreasure, gather, settle } from './treasure.ts'
 
 export const RADIUS = .295, TICK = 1 / 90
 export const SPOOL=100, LANTERN=3
@@ -10,10 +11,11 @@ export type Drop = Point & { from: Point; time: number; id: number }
 export type Movement = { forward: number; right: number; fast: boolean }
 export const symbols = ['×', '→', '←', '○'] as const
 
-export function newGame(plan: Plan) {
+// The numbers of a labyrinth fix its walls. What its jars hold is drawn anew.
+export function newGame(plan: Plan, luck = plan.seed) {
   const seen = new Set([plan.entry])
   return {
-    plan, seen, room: plan.entry,
+    plan, seen, room: plan.entry, solids: plan.solids, nearby: plan.nearby, ...newTreasure(luck),
     x: 0, z: 6.77, yaw: 0, pitch: .054, vx: 0, vz: 0,
     time: 0, elapsed: 0, arrival: 0, started: false, escaped: false, distance: 0, stride: 0,
     steps: 0, drops: [] as Drop[], marks: [] as Mark[], smudges: [] as Mark[], trails: [] as Point[][],
@@ -110,6 +112,7 @@ function retrieve(g:Game,meters:number) {
 export function step(g: Game, input: Movement, dt = TICK) {
   if (g.escaped) return
   g.time += dt
+  gather(g)
   if(g.reeling) retrieve(g,dt*10)
   const { forward, right, fast } = input, amount = Math.hypot(forward, right)
   g.started ||= amount > .01
@@ -122,7 +125,7 @@ export function step(g: Game, input: Movement, dt = TICK) {
   const x0 = g.x, z0 = g.z
   g.x += dt * g.vx
   g.z += dt * g.vz
-  const boxes = g.plan.nearby[g.room]
+  const boxes = g.nearby[g.room]
   for (const b of boxes) pushOut(g, b, RADIUS)
   for (const b of boxes) g.x = b.x + slide(x0-b.x,g.x-b.x,b.hx,Math.abs(z0-b.z)-b.hz)
   for (const b of boxes) g.z = b.z + slide(z0-b.z,g.z-b.z,b.hz,Math.abs(g.x-b.x)-b.hx)
@@ -136,6 +139,7 @@ export function step(g: Game, input: Movement, dt = TICK) {
   if (ascent(g.plan.gate,g) >= LANDING) {
     if(g.threading) lay(g,true)
     g.reeling=false
+    settle(g)
     g.escaped = true
     g.threading = false
     g.actions++
@@ -156,7 +160,7 @@ export function rayBox(p: Point, ix: number, iz: number, b: Solid, expand = 0) {
 // Horizontal directions are unit length. Distances use metres on the ground.
 export type Aim = Point & {eye:number; dx:number; dz:number; slope:number}
 
-function straightAhead(g:Game):Aim {
+export function straightAhead(g:Game):Aim {
   return {x:g.x,z:g.z,eye:EYE+elevation(g.plan.gate,g),
     dx:Math.sin(g.yaw),dz:-Math.cos(g.yaw),slope:Math.tan(g.pitch)}
 }
@@ -167,7 +171,7 @@ export function chalkTarget(g: Game, ray = straightAhead(g)):Mark|null {
   let range = 3.45, hit: Solid | undefined
   let pillar:Mark|null=null
   const plate={glyph:g.glyph,time:g.time,hand:g.inscriptions}
-  for (const b of g.plan.solids) {
+  for (const b of g.solids) {
     const p=b.owner
     const upright=p.kind==='post' || p.kind==='column' || p.kind==='arch' ||
       p.kind==='entrance' || (p.kind==='exit' && Math.max(b.hx,b.hz)<2)
@@ -224,7 +228,7 @@ function floorTarget(g:Game, ray:Aim):Point|null {
   if(slope>=0) return null
   const ix=1/(dx||1e-9), iz=1/(dz||1e-9)
   let limit=5.19
-  for(const b of g.plan.solids) limit=Math.min(limit,rayBox(ray,ix,iz,b))
+  for(const b of g.solids) limit=Math.min(limit,rayBox(ray,ix,iz,b))
   for(let step=RISERS;step>=0;step--) {
     const height=step*RISE, d=(height-eye)/slope
     if(d<0) continue
@@ -244,7 +248,7 @@ function toss(g: Game) {
   // A low toss clears the tool belt when looking ahead. Aim down for a drop
   // at a particular flagstone, including one immediately underfoot.
   let dist = g.pitch < -.3 ? Math.min(5.19, EYE / Math.tan(-g.pitch)) : 5.19
-  for (const b of g.plan.solids) dist = Math.min(dist, rayBox(g, 1 / (dx || 1e-9), 1 / (dz || 1e-9), b, .19))
+  for (const b of g.solids) dist = Math.min(dist, rayBox(g, 1 / (dx || 1e-9), 1 / (dz || 1e-9), b, .19))
   const {gate} = g.plan
   const depth = ascent(gate,{x:g.x + dx * dist,z:g.z + dz * dist})
   if (depth > LANDING) dist -= (depth-LANDING) / (dx*DX[gate.dir] + dz*DZ[gate.dir])

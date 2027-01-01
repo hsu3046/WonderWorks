@@ -90,6 +90,10 @@ void main() {
   float strength = .85;
   vec2 ripple = vec2(0.);
   float fx = vPigment.a;
+  // Gold is a metal that never tarnishes. Wood is a dull body with a grain.
+  bool gold = fx>9.5 && fx<10.5, wood = fx>10.5;
+  if(gold) fx = 1.;
+  if(wood) fx = 3.;
 
   if(fx>6.5) {
     vec3 q = texture2D(noiseMap,uv*3.).rgb;
@@ -167,6 +171,13 @@ void main() {
       base = vec3(.51 + .72*base.r)*(.85+.24*speck.b);
       strength = .17;
       roughness = .285;
+      if(wood) {
+        vec3 fibre = texture2D(noiseMap,vUv*vec2(.55,8.5)).rgb;
+        float ring = .5+.5*sin(vUv.y*210.+fibre.g*19.+vUv.x*3.);
+        base = mix(vec3(.29,.145,.058),vec3(.6,.345,.16),fibre.r*.85+ring*.17)*(.62+.5*fibre.b);
+        roughness = .55;
+        strength = .1;
+      }
     }
   #endif
   base *= vPigment.rgb;
@@ -204,6 +215,12 @@ void main() {
     wet *= 1.-cover;
     strength += .33*cover;
     ao *= 1.-.56*fracture.r;
+  } else if (gold) {
+    base = vec3(1.3,.8,.235)*(.78+.3*speck.r);
+    roughness = .2+.16*arm.g;
+    metal = .8;
+    strength = .12;
+    ao = .55+.45*ao;
   } else if (fx<1.5) {
     float oxide = smoothstep(.419,.826,exposure*.66+crust.r*.48+.27*(1.-arm.b)+.135*mottling.a);
     base = mix(base*.88,vec3(.055,.172,.144)*(.64+crust.g),oxide*.94);
@@ -218,6 +235,7 @@ void main() {
     }
     #endif
     base = mix(base,vec3(.118,.093,.06),.213+.47*crust.r);
+    if(wood) fracture *= .3;
     base *= (1.-.71*fracture.r)*(.52+.65*speck.r);
   }
   vec3 local = TBN * vec3(n.xy * strength,max(.37,n.z));
@@ -329,6 +347,8 @@ void main() {
   #endif
   vec3 lit = (base * irradiance * (1. - .55*metal) + reflection) * ao;
   if (fx > 1.5 && fx < 2.5) lit = vPigment.rgb * 3.3;
+  // Polished faces pick up light from all around, even in a dim corner.
+  if (gold) lit += vec3(1.,.6,.15)*(.055+.2*pow(max(0.,.5+.5*reflect(-V,N).y),3.)+.1*fresnel);
   float fog = 1. - exp(-dist*dist*.0036);
   vec3 result = mix(lit,haze,fog) + glow;
   result = mix(result,haze,smoothstep(18.,24.,dist));

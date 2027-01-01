@@ -22,6 +22,10 @@
 | [Mossy Rock](https://polyhaven.com/a/mossy_rock) | Rob Tuytel | 이끼와 지의류, Wonderworks Mountain Fog에서 변환한 색상 맵 |
 | [Cape Hill](https://polyhaven.com/a/cape_hill) | Greg Zaal | 바다와 산이 보이는 HDRI |
 
+## 음악
+
+**The Lost Motif** (`sound/lost-motif.m4a`)는 사용자가 유료 Suno 계정으로 만든 곡입니다. AAC로 변환해 사용합니다. 게임 코드의 GPL은 이 곡에 적용되지 않습니다.
+
 ## 효과음
 
 이 게임의 야광석 공명, 수정에 물방울이 닿는 소리, 젖은 돌 위의 발소리, 빵을 부수고 흩뿌리는 소리, 실을 당기고 끊는 소리, 분필을 쓰고 지우는 소리, 양피지, 작은 돌과 모래가 떨어지는 소리, 해안 바람과 갈매기는 OpenAI Sound로 2026년 12월 31일 생성한 비음악 효과음을 편집했습니다. 개별 파일은 `tools/foley.sh`에서 확인할 수 있습니다. 바람, 접촉음의 일부와 잔향은 Web Audio로 계산합니다.
@@ -34,4 +38,6 @@
 | [Fast Steps on Concrete](https://bigsoundbank.com/fast-steps-on-concrete-s1318.html) | heel1–3.wav |
 | [Chalk on Blackboard](https://bigsoundbank.com/chalk-on-blackboard-s0541.html) | chalk1–3.wav |
 | [Drops of water #4](https://bigsoundbank.com/drops-of-water-4-s1387.html) | drop1–3.wav |
+| [Coin in cup #3](https://bigsoundbank.com/coin-in-cup-3-s0341.html) (DavidGreck), Gacha Yokocho에서 편집한 파일 | coin.m4a |
+| [Coins #1](https://bigsoundbank.com/coins-1-s0193.html), Gacha Yokocho에서 편집한 파일 | coins.m4a |
 | [Fireplace #4](https://bigsoundbank.com/fireplace-4-s2856.html) | torch.m4a |
