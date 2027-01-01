@@ -3,15 +3,13 @@ import {MathUtils, Vector3} from 'three';
 import {announce, stretch} from '../../shared/runtime/walk-keys.js';
 
 const EYE = 1.6, WALK = 2.6, FAST = 5.5;
-// From high above, come down on the royal path before the gate or on the bridge to the pavilion.
-const ARRIVALS = [[0,-108],[-74,105]];
 const controls = new Set(['KeyW','KeyA','KeyS','KeyD',
   'ArrowUp','ArrowDown','ArrowLeft','ArrowRight']);
 
 // The camera takes a copy of the last visible pose. Playback, including the
 // automatic loop seek, is independent of this pose until an explicit return.
 // Leaving the tour, by the pause button or by any gesture, brings the visitor down
-// to the nearest floor. The gallery's play button ends the walk with ww-return.
+// to the nearest floor that leads somewhere. The gallery's play button ends the walk with ww-return.
 export function explore(canvas, clock, camera, ground, redraw) {
   const keys = new Set(), taps = new Set(), pointers = new Map();
   const position = new Vector3(), forward = new Vector3();
@@ -61,10 +59,7 @@ export function explore(canvas, clock, camera, ground, redraw) {
     zoom = MathUtils.clamp(zoom*factor,Math.max(.35,fov/100),5);
   }
   function stepDown() {
-    const away = ([x,y]) => Math.hypot(x-position.x,y-position.y);
-    const high = position.z-ground.height(position.x,position.y) > 10;
-    const goal = high ? ARRIVALS.toSorted((a,b)=>away(a)-away(b))[0] : [position.x,position.y];
-    const [x,y] = ground.nearest(...(away(goal)<45 ? goal : [position.x,position.y]));
+    const [x,y] = ground.arrive(...position);
     const to = new Vector3(x,y,ground.height(x,y)+EYE);
     const metres = position.distanceTo(to);
     landing = {from:position.clone(),to,t:0,seconds:Math.min(1.9,.35+metres*.06),

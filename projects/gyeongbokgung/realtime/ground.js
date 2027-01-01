@@ -4,6 +4,11 @@
 
 /** How close a visitor's middle comes to an obstacle, in metres. */
 const BODY = .3;
+/** Room to come down. The ledges beside the pond have .53 and lead nowhere. */
+const OPEN = .6;
+// Where to come down when the tour is high above or over the water:
+// the royal path before the gate, or the first bridge to the pavilion.
+const ARRIVALS = [[0,-108],[-74,105.6]];
 
 export async function loadGround() {
   const file = await fetch(new URL('walk.bin', import.meta.url));
@@ -53,10 +58,18 @@ export function openGround(buffer) {
       const n = Math.max(1, Math.ceil(r*Math.PI*2/.25));
       for (let k = 0; k < n; k++) {
         const a = k/n*Math.PI*2, px = x+Math.cos(a)*r, py = y+Math.sin(a)*r;
-        if (room(px, py) > BODY+.1) return [px, py];
+        if (room(px, py) > OPEN) return [px, py];
       }
     }
     return [0, -60];
   }
-  return {room, height, walk, nearest};
+  /** Where a visitor who leaves the tour at this height starts to walk. */
+  function arrive(x, y, z) {
+    const away = p => Math.hypot(p[0]-x, p[1]-y);
+    const below = nearest(x, y);
+    if (z-height(x, y) < 10 && away(below) < 3) return below;
+    const goal = ARRIVALS.toSorted((a, b) => away(a)-away(b))[0];
+    return away(goal) < 45 ? nearest(...goal) : below;
+  }
+  return {room, height, walk, nearest, arrive};
 }

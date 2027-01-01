@@ -48,10 +48,21 @@ test('terraces, walls, the pond and people stop a visitor', () => {
   assert.ok(far(-150,66,0,1)[1] < 72, 'Into the pond');
   assert.ok(ground.room(-11.5,-40.5) < .3, 'Through an official');
 });
-test('the tour can be left anywhere', () => {
-  for (const [x, y] of [[18,-128],[0,-92.5],[-24,-66],[9.9,-43.1],[0,-12.4],[1.8,-2.4],[-73.9,77],[-83.6,125],[-141,73.7],[-58.5,81.4]]) {
-    const [nx, ny] = ground.nearest(x, y);
-    assert.ok(Math.hypot(nx-x, ny-y) < 12, `${x}, ${y} → ${nx}, ${ny}`);
-    assert.ok(ground.room(nx, ny) >= .3);
-  }
+test('the tour can be left anywhere, always with room to walk on', () => {
+  // First and last camera of each scene, from film.py.
+  const scenes = [[[18,-128,28],[8,-114,21]],[[0,-92.5,2.4],[0,-72.2,2.2]],[[-24,-66,1.7],[-16.75,-61.9,1.9]],
+    [[9.9,-43.1,2.6],[5.8,-36,5]],[[0,-12.4,5.2],[0,-4.5,5.3]],[[1.8,-2.4,6.8],[-.6,-1.3,7.2]],
+    [[-73.9,77.1,5.7],[-71,86.8,4.4]],[[-83.6,125,3.1],[-97.2,126.6,2.9]],
+    [[-141,73.7,1.1],[-124,74.6,2.4]],[[-58.5,81.4,15.9],[-48.7,73.1,28.3]]];
+  scenes.forEach(([a, b], scene) => {
+    for (let k = 0; k <= 1; k += .125) {
+      const [x, y, z] = a.map((v, i) => v+(b[i]-v)*k), [nx, ny] = ground.arrive(x, y, z);
+      assert.ok(ground.room(nx, ny) >= .6, `Scene ${scene+1}: no room at ${nx}, ${ny}`);
+      if (scene===6) {
+        assert.ok(Math.abs(ny-105)<1 && nx>-78 && nx<-64.5, `Not on the bridge: ${nx}, ${ny}`);
+        route([nx,ny],[-84,105.6]);
+        route([nx,ny],[-59,105.6]);
+      }
+    }
+  });
 });
