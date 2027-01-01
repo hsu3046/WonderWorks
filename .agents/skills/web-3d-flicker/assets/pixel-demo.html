@@ -1,0 +1,136 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc. -->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>가는 선이 왜 깜박일까?</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--ink:#f6f2e7;--gold:#fad093;--mute:#afc3be;--rim:#354e50;--panel:#13292d;--bg:#0a191d}
+body{margin:0;font:16px/1.65 system-ui,sans-serif;word-break:keep-all;overflow-wrap:anywhere;color:var(--ink);background:radial-gradient(ellipse at 15% 0,#163338,transparent 50rem),var(--bg)}
+main{width:min(100% - 42px,990px);margin:36px auto 48px}
+header{display:flex;align-items:center;gap:11px;color:var(--gold);font-weight:700;font-size:13px;letter-spacing:1px}
+.icon{width:26px;height:24px;background:repeating-linear-gradient(90deg,currentColor 0 1px,transparent 1px 6px);transform:skew(-18deg)}
+h1,h2,p,figure{margin:0}
+h1{font-size:clamp(29px,4vw,43px);letter-spacing:-.055em;line-height:1.25;margin:13px 0 12px}
+h2{font-size:20px;letter-spacing:-.03em;margin-bottom:8px}
+p{color:var(--mute)}strong,b{color:var(--ink)}
+button{flex:none;white-space:nowrap;font:inherit;font-size:14px;font-weight:700;min-height:44px;padding:8px 15px;border-radius:8px;cursor:pointer;background:var(--gold);color:#142428;border:0}
+input{min-width:40px;width:100%;margin:0;accent-color:var(--gold);cursor:ew-resize;height:33px}
+:focus-visible{outline:3px solid #c5f7ee;outline-offset:4px}
+.controls{display:flex;gap:16px;align-items:center;padding:15px 0}
+output{font-size:15px;color:var(--gold);font-variant-numeric:tabular-nums;white-space:nowrap;flex:none;width:6.2em;text-align:right}
+#shots{display:grid;gap:10px;grid-template-columns:repeat(3,minmax(0,1fr))}
+figure{min-width:0}
+figcaption{display:flex;gap:6px;align-items:center;line-height:1.4;min-height:40px;font-size:16px;font-weight:650}
+small{display:block;font-size:13px;color:var(--mute);line-height:1.55}
+figure small{margin-top:6px}
+img{width:100%;display:block;aspect-ratio:1;image-rendering:pixelated;border-radius:8px}
+.n{font-size:12px;color:var(--gold);font-variant-numeric:tabular-nums}
+aside,section{margin-top:22px}
+section{background:var(--panel);border:1px solid var(--rim);border-radius:15px;padding:20px 24px}
+#lab{display:grid;grid-template-columns:152px minmax(0,1fr) 80px;gap:11px 16px;align-items:center;margin:18px 0}
+.row{display:grid;grid-template-columns:repeat(8,1fr);position:relative;isolation:isolate}
+.cell{background:#0a191d;box-shadow:inset 0 0 0 1px #365054;height:47px;position:relative}
+.dot:after{content:"";position:absolute;inset:50% auto auto 50%;transform:translate(-50%,-50%);width:6px;height:6px;background:#eae7d2;border-radius:50%;box-shadow:0 0 0 1px #0d1a22}
+.band{position:absolute;top:0;bottom:0;background:var(--gold);z-index:1;opacity:.8;border-left:1px solid #ffffff87}
+.row:first-of-type .cell:after{z-index:2}
+#lab b,#lab span{font-size:14px}
+.stat{color:var(--gold);font-variant-numeric:tabular-nums;text-align:right}
+#notes{padding:0 2px;font-size:14px;margin-top:20px}
+details{margin-top:15px;font-size:14px;color:var(--mute)}
+summary{cursor:pointer;color:var(--gold)}
+details p{padding-top:9px}
+a{color:var(--gold);text-decoration-thickness:1px;text-underline-offset:4px}
+@media(max-width:615px){
+body{font-size:15px}main{width:calc(100% - 30px);margin:22px auto}
+.controls{gap:10px}output{font-size:13px}button{font-size:13px;padding:6px 10px}
+#shots{gap:6px}figcaption{font-size:13px;gap:3px}figure small{font-size:12px}
+.n{display:none}section{padding:14px}#lab{grid-template-columns:1fr 65px;gap:6px 4px}#lab b{grid-column:1/-1}
+.cell{height:37px}h2{font-size:18px}
+}
+</style>
+</head>
+<body>
+<main>
+<header><span class="icon" aria-hidden="true"></span>3D 렌더링 실험실</header>
+<h1>가는 선이 왜 깜박일까?</h1>
+<p id="intro">먼 곳의 선은 <strong>픽셀 한 칸보다 가늘게</strong> 보입니다. 선이 칸 사이를 지날 때 밝기가 어떻게 달라지는지 슬라이더를 움직여 보세요.</p>
+<div class="controls"><button id="play" type="button">▶ 재생</button><input type="range" id="step" min="0" max="100" value="40" aria-label="카메라 옆 이동"><output id="where" for="step"></output></div>
+<div id="shots"></div>
+<section>
+<h2>픽셀 여덟 칸을 확대하면</h2>
+<p>각 칸의 흰 점은 색을 확인하는 자리입니다. 노란 선의 폭은 한 칸의 55%입니다.</p>
+<div id="lab">
+<b>선의 위치</b><div class="row" id="source"></div><span class="stat">0.55칸</span>
+<b>가운데만 검사</b><div class="row" id="point"></div><span id="hit" class="stat"></span>
+<b>덮인 만큼 나눠 칠함</b><div class="row" id="area"></div><span class="stat">합 55%</span>
+</div>
+<p>가운데만 보면 선이 <strong>갑자기 사라졌다가 다시 나타납니다.</strong> 양옆에 걸친 만큼 색을 나눠 칠하면 한 칸이 옅어질 때 옆 칸이 진해져 전체 밝기가 일정해집니다.</p>
+</section>
+<div id="notes">
+<p><strong>금속의 흰 점은 왜 더 눈에 띌까요?</strong> 밝게 빛나는 부분은 선보다도 작고 주변과 밝기 차이가 큽니다. 반짝이는 점을 넓고 은은하게 바꾸면 움직일 때 변화가 줄어듭니다.</p>
+<details><summary>실제 3D 화면과 이 그림의 차이</summary><p>픽셀 그림은 직선과 균일한 배경을 가정한 원리 설명입니다. 실제 3D 장면에서는 한 픽셀 안에서 여러 곳을 확인할 수 있습니다. 그 사이로 아주 얇은 선이나 작은 반사광이 빠지면 여전히 떨림이 남습니다. 밝기는 이해를 돕기 위한 상대적인 표시입니다.</p><p><a href="https://developer.nvidia.com/gpugems/gpugems2/part-iii-high-quality-rendering/chapter-22-fast-prefiltered-lines">NVIDIA의 가는 선 필터링 설명</a> · <a href="https://www.jp.square-enix.com/tech/library/pdf/ImprovedGeometricSpecularAA.pdf">작은 반사광을 다루는 연구</a></p></details>
+</div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const example = null;
+const step=$('step'), play=$('play');
+let timer=0, dir=1;
+if(example){
+  document.title=example.title;
+  document.querySelector('h1').textContent=example.title;
+  $('intro').innerHTML=example.intro;
+  step.max=example.frames[0].length-1;
+  step.value=Math.min(3,+step.max);
+  example.labels.forEach(([label,note],i)=>{
+    const f=document.createElement('figure');
+    f.innerHTML='<figcaption><span class="n">0'+(i+1)+'</span>'+label+'</figcaption><img id="sample'+i+'" alt="'+label+'"><small>'+note+'</small>';
+    $('shots').append(f);
+  });
+  $('notes').insertAdjacentHTML('beforeend',example.methods);
+}
+for(const id of ['source','point','area']){
+  for(let i=0;i<8;i++){
+    const c=document.createElement('div');c.className=id==='source'?'cell dot':'cell';
+    $(id).append(c);
+  }
+}
+const band=document.createElement('i');band.className='band';band.style.width=(.55/8*100)+'%';$('source').append(band);
+function paint(c,t){
+  c.style.backgroundColor='rgb('+[10+240*t,25+183*t,29+118*t].join(',')+')';
+}
+function show(){
+  const f=+step.value, x=example ? 2.5+f*example.pixelStep : 1.5+f*.05;
+  $('where').textContent=example ? (f*example.mmStep)+' mm 이동' : (x-1.5).toFixed(2)+' px 이동';
+  step.setAttribute('aria-valuetext',$('where').textContent);
+  if(example)example.frames.forEach((v,i)=>{$('sample'+i).src=v[f]});
+  const a=x-.275,b=x+.275;
+  band.style.left=(a/8*100)+'%';
+  let hit=false;
+  for(let i=0;i<8;i++){
+    const inside=(i+.5>=a&&i+.5<b);
+    hit ||= inside;
+    paint($('point').children[i],inside?1:0);
+    paint($('area').children[i],Math.max(0,Math.min(b,i+1)-Math.max(a,i)));
+  }
+  $('hit').textContent=hit?'100%':'0%';
+}
+function pause(){clearInterval(timer);timer=0;play.textContent='▶ 재생'}
+play.onclick=()=>{
+  if(timer)return pause();
+  play.textContent='Ⅱ 정지';
+  timer=setInterval(()=>{
+    if(+step.value>=+step.max)dir=-1;
+    if(+step.value===0)dir=1;
+    step.value=+step.value+dir;show();
+  },example?150:55);
+};
+step.oninput=()=>{pause();show()};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
+show();
+</script>
+</body>
+</html>
