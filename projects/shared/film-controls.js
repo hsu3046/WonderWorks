@@ -125,6 +125,7 @@ function mount(){
    else{track.value=String(t);track.dispatchEvent(new Event('input',{bubbles:true}))}
    update();
  }
+ if(film)start.style.width='min(194px,calc(100vw - 32px))';
  start.onclick=toggle.onclick=changePlay;
  attachPlayer(toggle);
  const guide=find('#ww-guide');

@@ -2,7 +2,7 @@
 import {MathUtils, Vector3} from 'three';
 import {announce, stretch} from '../../shared/runtime/walk-keys.js';
 
-const EYE = 1.6, WALK = 3.6, FAST = 7.5;
+const EYE = 1.6, WALK = 2.6, FAST = 5.5;
 // From high above, come down on the royal path before the gate or on the bridge to the pavilion.
 const ARRIVALS = [[0,-108],[-74,105]];
 const controls = new Set(['KeyW','KeyA','KeyS','KeyD',
@@ -115,7 +115,7 @@ export function explore(canvas, clock, camera, ground, redraw) {
     const span = Math.min(canvas.clientHeight,canvas.clientWidth);
     if (before || p.travel) {
       // Two-finger centre motion translates, finger separation changes zoom.
-      const gain = (fast ? 28 : 14) / (span*pointers.size);
+      const gain = (fast ? 20 : 10) / (span*pointers.size);
       move(dx*gain,-dy*gain);
       if (before) magnify(distance()/before);
     } else rotate(dx*1.2/(span*zoom),dy*1.2/(span*zoom));
