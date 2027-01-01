@@ -31,7 +31,7 @@ function fixedPortrait(page) {
   page = once(page, ",metric=$('metric')", '')
   section('    function label(){', '    function progressBar(){', '')
   page = page.replace(/^ +label\(\)\n/gm, '')
-  section('<canvas id="face"', '<div id="status"', '<canvas id="face" aria-label="카페 창가의 지원"></canvas>\n')
+  section('<canvas id="face"', '<div id="status"', '<canvas id="face" tabindex="-1" aria-label="카페 창가의 지원"></canvas>\n')
   section('    function angleLabel()', "    on(window,'blur',clearInputs)", `    function clearInputs(){resume=false;endScrub()}
     const releaseGaze=()=>window.cafeEyes?.clear()
     on(canvas,'pointermove',e=>{
