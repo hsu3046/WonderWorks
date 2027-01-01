@@ -22,9 +22,9 @@ const jelly: Hint = {
 // Leave authored control panels and their own shortcut lists in place.
 export const touchHints: Partial<Record<string,Hint>> = {
   'gyeongbokgung':{
-    en:'Drag with one finger to look, two to walk. Pinch to zoom. Tap Return to tour to follow the camera again.',
-    ko:'한 손가락으로 둘러보고 두 손가락으로 밀어 걸어 보세요. 오므리거나 벌리면 화면 배율이 바뀝니다. ‘투어로 복귀’를 누르면 자동으로 이동합니다.',
-    ja:'指1本で見回し、2本で歩きます。ピンチでズームし、「ツアーに戻る」で自動移動に戻ります。',
+    en:'Pause to walk from where you are. Drag with one finger to look, two to walk. Pinch to zoom. Play resumes the tour.',
+    ko:'일시 정지를 누르면 그 자리에서 걸을 수 있습니다. 한 손가락으로 둘러보고 두 손가락으로 밀어 걸어 보세요. 오므리거나 벌리면 화면 배율이 바뀝니다. 재생을 누르면 투어가 이어집니다.',
+    ja:'一時停止すると、その場から歩けます。指1本で見回し、2本で歩きます。ピンチでズームします。再生を押すとツアーの続きに戻ります。',
   },
   'golden-temple':{
     en:'Drag across the scene to change the view. Pause to look closer at the reflections on the pond.',

@@ -81,54 +81,47 @@ try{
       assert.ok(await page.$eval('#palace-view',el=>el.width>0&&el.height>0));
       assert.equal(await page.$('video'),null,'The recording is only a fallback');
       assert.equal(await page.$eval('#ww-player >>> .start',button=>button.textContent.trim()),'START');
-      await page.waitForSelector('#palace-archive button',{visible:true});
-      const thumbs=await page.$$eval('#palace-archive button',async buttons=>{
+      assert.equal(await page.$('#palace-return'),null);
+      const exploring=()=>page.$('#palace-view[data-exploring]').then(Boolean);
+      await page.waitForSelector('#palace-archive');
+      await page.click('#ww-open');
+      await page.waitForSelector('#palace-archive .archive-strip button',{visible:true});
+      assert.equal(await page.$$eval('#palace-archive .archive-strip button',async buttons=>{
         await Promise.all(buttons.map(b=>b.querySelector('img').decode()));
-        return buttons.filter(b=>getComputedStyle(b).textAlign==='center').length;
-      });
-      assert.equal(thumbs,10);
-      await page.click('#palace-archive button');
+        return buttons.length;
+      }),10);
       assert.match(await page.$eval('.plate-index',el=>el.textContent),/북악산/);
       assert.equal(await page.$eval('#plate-place',el=>el.textContent),'Below Bugaksan');
-      assert.equal(await page.$eval('#palace-reader footer button:nth-child(2)',el=>el.textContent.includes('Play Scene')),true);
-      await page.keyboard.press('Escape');
-      await page.waitForSelector('#palace-reader:not([open])');
-      assert.ok(await page.$eval('#film',video=>video.paused),'Reading before START must not start playback');
+      await page.click('#palace-archive .archive-strip button:nth-child(2)');
+      assert.match(await page.$eval('.plate-index',el=>el.textContent),/근정문/);
+      assert.ok(await page.$eval('#film',el=>el.paused),'Reading before START must not start playback');
       if(width===390){
-        await page.click('#ww-player >>> .start');
-        await page.waitForFunction(()=>document.querySelector('#film').currentTime>0);
-        await page.click('#palace-archive button');
-        const before=await page.$eval('#film',video=>video.currentTime);
-        await page.keyboard.press('ArrowRight');
-        await page.waitForFunction(t=>document.querySelector('#film').currentTime>t+.2,{timeout:5000},before);
-        assert.match(await page.$eval('#palace-reader[open] .plate-index',el=>el.textContent),/근정문/);
         await page.click('.plate-play');
+        await page.waitForSelector('#ww-guide:not([open])');
         await page.waitForFunction(()=>{
-          const video=document.querySelector('#film');
-          return !video.paused&&!video.seeking&&video.currentTime>=6&&video.currentTime<9;
+          const film=document.querySelector('#film');
+          return !film.paused&&!film.seeking&&film.currentTime>=6&&film.currentTime<9;
         },{timeout:5000});
+        assert.ok(!await exploring());
+        assert.ok(await page.$eval('#ww-player',el=>el.shadowRoot.querySelector('.bar').hidden),'No timeline');
+        await page.click('#ww-play');
+        await page.waitForSelector('#palace-view[data-exploring]');
+        const left=await page.$eval('#film',el=>el.currentTime);
+        await page.waitForFunction(t=>document.querySelector('#film').currentTime>t+1,{},left);
+        assert.equal(await page.$eval('#ww-play',el=>el.dataset.wwIcon),'play');
+        await page.click('#ww-play');
+        await page.waitForSelector('#palace-view:not([data-exploring])');
+        assert.ok(await page.$eval('#film',(el,t)=>!el.paused&&Math.abs(el.currentTime-t)<.9,left),'Resume where the tour was left');
         await page.mouse.move(140,330);
         await page.mouse.down();
         await page.mouse.move(195,350,{steps:5});
         await page.mouse.up();
         await page.waitForSelector('#palace-view[data-exploring]');
-        const exploringAt=await page.$eval('#film',el=>el.currentTime);
-        await page.waitForFunction(t=>!document.querySelector('#film').paused &&
-          document.querySelector('#film').currentTime>t+.1,{},exploringAt);
-        await page.keyboard.press('r');
-        assert.equal(await page.$('#palace-view[data-exploring]'),null);
-        await page.mouse.wheel({deltaY:-120});
-        await page.waitForSelector('#palace-view[data-exploring]');
-        assert.ok(await page.$eval('#film',el=>!el.paused));
-        await page.click('#ww-player >>> .toggle');
-        await page.waitForFunction(()=>document.querySelector('#film').paused);
-        const paused=await page.$eval('#film',el=>el.currentTime);
-        await page.click('#ww-player >>> .toggle');
-        await page.waitForFunction(t=>document.querySelector('#film').currentTime>t+.1,{},paused);
-        assert.ok(await page.$('#palace-view[data-exploring]'));
-        await page.click('#palace-return');
-        assert.equal(await page.$('#palace-view[data-exploring]'),null);
-        assert.ok(await page.$eval('#film',el=>!el.paused));
+        await page.keyboard.press('Space');
+        await page.waitForSelector('#palace-view:not([data-exploring])');
+      } else {
+        await page.click('#ww-guide [data-ww-close]');
+        await page.waitForSelector('#ww-guide:not([open])');
       }
       assert.ok(await page.evaluate(()=>!document.getElementById('film').controls&&
         ['ww-title','ww-brand','ww-back'].every(key=>getComputedStyle(document.getElementById(key)).color==='rgb(255, 255, 255)')));
@@ -217,7 +210,7 @@ try{
       for(const node of document.querySelectorAll('button,input,textarea,summary,a')){
         if(node.closest('#ww-signature,#ww-tools,#ww-game-start,#ww-guide,dialog,.ww-screening,[role=alert],#restore-ui,.touch-steer'))continue;
         const native={
-          'gyeongbokgung':'#palace-archive', 'christmas':'#language',
+          'christmas':'#language',
           'studio-8277':'#studio-toolbar', 'quarks-to-cosmos':'#stage', 'soft-serve':'#stage,#bar,#card',
           'motion-reel':'#intro,#wall', 'marble-post':'#interface', 'skyline':'#hud',
           'chromatography':'#scene', 'world-tree':'#ui','commerce-globe':'#sk-launch',
@@ -355,7 +348,7 @@ try{
       if(box.left>2)await page.mouse.click(1,Math.round(height/2));
       else await page.keyboard.press('Escape');
     }
-    await page.waitForFunction(()=>!document.querySelector('#ww-guide').open&&document.activeElement.matches(({ 'commerce-globe':'#scene','small-hours':'#scene',paragliding:'#scene',formicarium:'#world',chromatography:'.sheet-fullscreen' })[document.body.dataset.wwWork]||'#ww-open'),{timeout:1800});
+    await page.waitForFunction(()=>!document.querySelector('#ww-guide').open&&document.activeElement.matches(({ 'commerce-globe':'#scene','small-hours':'#scene',paragliding:'#scene',formicarium:'#world',gyeongbokgung:'#palace-view',chromatography:'.sheet-fullscreen' })[document.body.dataset.wwWork]||'#ww-open'),{timeout:1800});
     if(id==='quarantine' && width===390){
       await page.click('#ww-game-start');
       await page.waitForSelector('#ww-game-start',{hidden:true,timeout:5000});

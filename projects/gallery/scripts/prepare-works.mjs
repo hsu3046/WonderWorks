@@ -21,7 +21,7 @@ const palace=path.join(output,'gyeongbokgung');
 // The Blender scene and the bare courtyard recording are for making the film. No page opens them.
 const masters=new Set(['Gyeongbokgung.blend','Courtyard.wav']);
 await cp(path.join(root,'gyeongbokgung/watch'),path.join(palace,'watch'),{recursive:true,filter:file=>!masters.has(path.basename(file))});
-for(const file of ['gallery.js','gallery.css','player.js','realtime'])await cp(path.join(root,'gyeongbokgung',file),path.join(palace,file),{recursive:true});
+for(const file of ['gallery.js','archive-text.js','gallery.css','player.js','realtime'])await cp(path.join(root,'gyeongbokgung',file),path.join(palace,file),{recursive:true});
 await writeFile(path.join(palace,'index.html'),`<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -31,7 +31,7 @@ await writeFile(path.join(palace,'index.html'),`<!doctype html>
 <script defer src="./watch/chapters.js"></script></head>
 <body><main id="stage">
 <div id="loading" role="status">Loading</div>
-<canvas id="palace-view" aria-label="Gyeongbokgung. Drag to look around, scroll or pinch to zoom, WASD, right-drag or two fingers to walk, R to return to the tour."></canvas>
+<canvas id="palace-view" tabindex="-1" aria-label="Gyeongbokgung. Drag to look around, scroll or pinch to zoom, WASD, right-drag or two fingers to walk, Space to return to the tour."></canvas>
 <video id="film" hidden playsinline loop preload="auto" aria-label="Gyeongbokgung Palace with ritual singing, bells and stone chimes"></video>
 <p hidden id="error" role="alert">Playback interrupted. <a href="./watch/Gyeongbokgung.mp4">Open video</a></p>
 </main></body></html>`);

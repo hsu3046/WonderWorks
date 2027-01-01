@@ -38,6 +38,8 @@ function lighting(scene, small) {
     const span = focus ? 66 : [94,59,44,35,24,17,56,66,85,108][chapter];
     Object.assign(sun.shadow.camera, {left:-span,right:span,top:span,bottom:-span,near:1,far:450});
     sun.shadow.camera.updateProjectionMatrix();
+    // A small map has 13 cm texels on a walk, which stripe a low sun's light on the paving.
+    sun.shadow.normalBias = focus && small ? .1 : .034;
     const courtY = [-48,-44,-34,-11][chapter] ?? 0;
     sun.target.position.set(part === 3 ? -90 : 0,part === 3 ? 130 : courtY,0);
     if (focus) sun.target.position.copy(focus);

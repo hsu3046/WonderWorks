@@ -10,8 +10,8 @@ const controls = new Set(['KeyW','KeyA','KeyS','KeyD',
 
 // The camera takes a copy of the last visible pose. Playback, including the
 // automatic loop seek, is independent of this pose until an explicit return.
-// Looking around keeps the camera where the tour left it, which may be high in the
-// air. The first step brings the visitor down to the nearest floor.
+// Leaving the tour, by the pause button or by any gesture, brings the visitor down
+// to the nearest floor. The gallery's play button ends the walk with ww-return.
 export function explore(canvas, clock, camera, ground, redraw) {
   const keys = new Set(), taps = new Set(), pointers = new Map();
   const position = new Vector3(), forward = new Vector3();
@@ -21,13 +21,7 @@ export function explore(canvas, clock, camera, ground, redraw) {
   let vx = 0, vy = 0, stride = 0, weight = 0;
   let active = false, started = false, fast = false, dragged = false, revealOnly = false;
   let yaw = 0, pitch = 0, zoom = 1, fov = 45;
-  const back = document.createElement('button');
-  back.id = 'palace-return';
   const lang = document.querySelector('#ww-signature')?.lang || document.documentElement.lang;
-  back.textContent = ({ko:'투어로 복귀',ja:'ツアーに戻る'})[lang] || 'Return to tour';
-  back.hidden = true;
-  back.onclick = reset;
-  canvas.after(back);
 
   function stopInput() {
     pointers.clear();
@@ -39,7 +33,6 @@ export function explore(canvas, clock, camera, ground, redraw) {
     active = onFoot = false;
     landing = null;
     vx = vy = weight = 0;
-    back.hidden = true;
     delete canvas.dataset.exploring;
     redraw();
   }
@@ -52,8 +45,9 @@ export function explore(canvas, clock, camera, ground, redraw) {
       zoom = 1;
       fov = camera.getEffectiveFOV();
       active = true;
-      back.hidden = false;
       canvas.dataset.exploring = 'true';
+      stepDown();
+      clock.dispatchEvent(new Event('ww-explore'));
     }
     redraw();
   }
@@ -67,7 +61,6 @@ export function explore(canvas, clock, camera, ground, redraw) {
     zoom = MathUtils.clamp(zoom*factor,Math.max(.35,fov/100),5);
   }
   function stepDown() {
-    if (onFoot || landing) return;
     const away = ([x,y]) => Math.hypot(x-position.x,y-position.y);
     const high = position.z-ground.height(position.x,position.y) > 10;
     const goal = high ? ARRIVALS.toSorted((a,b)=>away(a)-away(b))[0] : [position.x,position.y];
@@ -92,7 +85,7 @@ export function explore(canvas, clock, camera, ground, redraw) {
   }
   // Across and ahead in metres, always level.
   function move(across,ahead) {
-    if (!onFoot) return stepDown();
+    if (!onFoot) return;
     const c = Math.cos(yaw), s = Math.sin(yaw);
     [position.x,position.y] = ground.walk(position.x,position.y,across*c-ahead*s,across*s+ahead*c);
   }
@@ -105,8 +98,7 @@ export function explore(canvas, clock, camera, ground, redraw) {
     if (!started || ![0,2].includes(e.button) || pointers.size>=2) return;
     if (!pointers.size) {
       dragged = e.button===2;
-      revealOnly = e.pointerType!=='mouse' && (document.querySelector('#ww-player.idle') ||
-        document.documentElement.classList.contains('ww-full-idle'));
+      revealOnly = e.pointerType!=='mouse' && document.documentElement.classList.contains('ww-full-idle');
     } else dragged = true;
     canvas.setPointerCapture(e.pointerId);
     pointers.set(e.pointerId,{x:e.clientX,y:e.clientY,travel:e.button===2});
@@ -130,7 +122,8 @@ export function explore(canvas, clock, camera, ground, redraw) {
   });
   canvas.addEventListener('pointerup',e=>{
     if (!pointers.delete(e.pointerId) || dragged || revealOnly) return;
-    document.querySelector('#ww-player')?.shadowRoot.querySelector('.toggle').click();
+    // A tap leaves the tour. Once on foot it does nothing, so that a stray one cannot end the walk.
+    takeOver();
   });
   canvas.addEventListener('lostpointercapture',e=>pointers.delete(e.pointerId));
   canvas.addEventListener('pointercancel',stopInput);
@@ -142,7 +135,6 @@ export function explore(canvas, clock, camera, ground, redraw) {
   window.addEventListener('keydown',e=>{
     if (!started || e.metaKey || e.ctrlKey || e.altKey || document.querySelector('dialog[open]') ||
         e.composedPath()[0].matches?.('input:not([type=range]),textarea,[contenteditable]')) return;
-    if (e.code==='KeyR') return reset();
     if (e.code.startsWith('Shift') && !e.repeat) {
       fast=!fast;
       const speed = {ko:['걷기','빠른 걸음'],ja:['歩く','早歩き']}[lang] || ['Walk','Fast walk'];
@@ -160,6 +152,7 @@ export function explore(canvas, clock, camera, ground, redraw) {
   document.addEventListener('visibilitychange',stopInput);
   document.addEventListener('focusin',e=>{if(e.target.closest('dialog'))stopInput()});
   clock.addEventListener('play',()=>{started=true});
+  clock.addEventListener('ww-walk',takeOver);
   clock.addEventListener('ww-return',reset);
   return {
     get active(){return active},
@@ -171,7 +164,6 @@ export function explore(canvas, clock, camera, ground, redraw) {
       let across=axis('KeyD','KeyA'), ahead=axis('KeyW','KeyS');
       taps.clear();
       const pressed=Math.hypot(across,ahead);
-      if (pressed) stepDown();
       if (landing) {
         land(dt);
         across=ahead=0;

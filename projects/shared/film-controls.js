@@ -7,6 +7,8 @@ const find=selector=>document.querySelector(selector);
 const film=work==='gyeongbokgung'
  ? await (await import('../gyeongbokgung/player.js')).palacePlayer()
  : null;
+// The real-time palace has a visitor instead of a timeline: its camera either follows the tour or walks.
+const view=film && find('#palace-view');
 const studio=['abduction','last-train','koenji'].includes(work);
 const adapters={
  canopy:['#canopy-time','canvas','#sound'],
@@ -66,7 +68,7 @@ function mount(){
  @media(max-width:620px),(max-height:500px){.group{gap:0}.toggle{width:42px;height:42px}.bar{padding-bottom:6px}output{font-size:11px}}
  </style>
  <button class="start"><svg aria-hidden="true" width="12" height="14" viewBox="0 0 12 14" fill="currentColor"><path d="M0 0v14l12-7z"/></svg>${startText}</button>
- <div class="bar" hidden><slot name="archive"></slot><input type="range" min="0" step=".01" aria-label="${label('Playback position','재생 위치','再生位置')}">
+ <div class="bar" hidden><input type="range" min="0" step=".01" aria-label="${label('Playback position','재생 위치','再生位置')}">
  <div class="row"><output></output><div class="group">
  <button class="prev" aria-label="${label('Previous frame','이전 프레임','前のフレーム')}">${icon('M5 5h2v14H5zM19 5v14L8 12z')}</button>
  <button class="toggle"></button>
@@ -77,7 +79,8 @@ function mount(){
  if(studio)range.step=track.step;
  const setSound=soundControl(changeSound);
  const position=()=>film?film.currentTime:track.valueAsNumber;
- const playing=()=>film?!film.paused:work==='canopy'?play.ariaPressed==='false':work==='christmas'?play.ariaPressed==='true':(play.ariaLabel||play.textContent).trim()==='Pause';
+ const walking=()=>Boolean(view?.dataset.exploring);
+ const playing=()=>film?!film.paused&&!walking():work==='canopy'?play.ariaPressed==='false':work==='christmas'?play.ariaPressed==='true':(play.ariaLabel||play.textContent).trim()==='Pause';
  const audible=()=>film?soundtrack.enabled:studio?/^(Mute|Sound on)$/.test(audio.textContent.trim()):work==='kyoto'?audio.ariaPressed==='false':work==='watershed'?audio.title.startsWith('Mute'):audio.ariaPressed==='true';
  const clock=t=>[Math.floor(t/60),Math.floor(t%60)].map(n=>String(n).padStart(2,'0')).join(':');
  // These two scenes need an explicit audio unlock during the start gesture.
@@ -86,7 +89,7 @@ function mount(){
  function show(){lastMove=performance.now();host.classList.remove('idle')}
  function update(){
    const run=playing(),on=pendingAudio||audible(),duration=film?film.duration:Number(track.max),t=position();
-   if(run&&!started){started=true;host.classList.add('started');start.hidden=true;el('.bar').hidden=false;show()}
+   if(run&&!started){started=true;host.classList.add('started');start.hidden=true;el('.bar').hidden=Boolean(view);show()}
    if(run!==lastPlay){lastPlay=run;toggle.innerHTML=run?pause:triangle;toggle.ariaLabel=run?label('Pause','일시 정지','一時停止'):label('Play','재생','再生')}
    if(on!==lastAudio){lastAudio=on;setSound(on)}
    if(Number.isFinite(duration)&&duration>0){
@@ -95,19 +98,30 @@ function mount(){
    }
    host.classList.toggle('idle',!document.fullscreenElement&&run&&performance.now()-lastMove>2400&&!root.querySelector(':focus-visible'));
  }
+ // The music and the people go on during a walk. The tour resumes from the moment it was left.
+ let leftAt=0;
+ function begin(){
+   soundtrack.unlock?.();
+   film.play().catch(error=>{if(error.name!=='AbortError')find('#error').hidden=false});
+ }
  function changePlay(){
    show();
    if(pendingAudio){pendingAudio=false;if(!audible())audio.click()}
    if(!film)play.click();
-   else if(film.paused){
-     soundtrack.unlock?.();
-     film.play().catch(error=>{if(error.name!=='AbortError')find('#error').hidden=false});
-   }else film.pause();
+   else if(walking()){seek(leftAt);if(film.paused)begin()}
+   else if(film.paused)begin();
+   else if(view)film.dispatchEvent(new Event('ww-walk'));
+   else film.pause();
    update();
  }
  function changeSound(){if(pendingAudio)pendingAudio=false;else if(film)soundtrack.toggle();else audio.click();show();update()}
  function seek(t){
-   if(film){film.dispatchEvent(new Event('ww-return'));soundtrack.stop?.();film.currentTime=t}
+   if(film){
+     soundtrack.stop?.();
+     film.currentTime=t;
+     // Keep the walk in the picture until the clock has arrived, or an old shot flashes by.
+     if(walking())film.addEventListener('seeked',()=>{film.dispatchEvent(new Event('ww-return'));update()},{once:true});
+   }
    else{track.value=String(t);track.dispatchEvent(new Event('input',{bubbles:true}))}
    update();
  }
@@ -117,17 +131,24 @@ function mount(){
  let resumeAfterSettings=false;
  guide.addEventListener('beforetoggle',event=>{
    if(event.newState==='open'){
-     resumeAfterSettings=playing();
-     if(resumeAfterSettings)changePlay();
+     resumeAfterSettings=view?!film.paused:playing();
+     if(resumeAfterSettings){if(view)film.pause();else changePlay()}
    }
  });
  guide.addEventListener('close',()=>{
-   if(resumeAfterSettings&&!document.hidden&&!playing())changePlay();
+   if(resumeAfterSettings&&!document.hidden){if(view)begin();else if(!playing())changePlay()}
    resumeAfterSettings=false;
+   // Space belongs to the walk. Do not leave it on the settings button.
+   view?.focus({preventScroll:true});
  });
  document.addEventListener('fullscreenchange',show);
  if(film){
    film.addEventListener('pause',()=>{show();update()});
+   film.addEventListener('ww-explore',()=>{
+     leftAt=film.currentTime;
+     if(film.paused&&!guide.open)begin();
+     update();
+   });
    film.addEventListener('error',()=>{find('#error').hidden=false});
    window.addEventListener('pagehide',()=>film.pause());
    // A first touch on a hidden transport should only reveal it.
@@ -137,9 +158,8 @@ function mount(){
    };
    film.onclick=()=>{if(!revealOnly)changePlay();revealOnly=false};
    import('../gyeongbokgung/gallery.js').then(({mountArchive})=>{
-     mountArchive(host,film,{seek,changePlay,show});
-     document.dispatchEvent(new Event('ww-archive-ready'));
-     el('.bar').hidden=false;
+     mountArchive(guide,film,time=>{seek(time);resumeAfterSettings=true;guide.close()});
+     el('.bar').hidden=Boolean(view);
    }).catch(error=>console.error('Palace archive unavailable',error));
  }
  range.onpointerdown=()=>{resume=playing();if(resume)changePlay()};
@@ -169,7 +189,7 @@ function mount(){
      event.stopImmediatePropagation();return;
    }
    if(event.target.closest('button,input,textarea,a'))return;
-   const action={Space:changePlay,KeyM:changeSound,Comma:()=>step(-1),Period:()=>step(1)}[event.code];
+   const action={Space:changePlay,KeyM:changeSound,...(!view&&{Comma:()=>step(-1),Period:()=>step(1)}),...(walking()&&{KeyR:changePlay})}[event.code];
    if(action){event.preventDefault();event.stopImmediatePropagation();if(!event.repeat)action()}
  },true);
  for(const type of ['pointermove','pointerdown','focusin'])window.addEventListener(type,show,{passive:true});

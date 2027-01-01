@@ -2,15 +2,15 @@
 
 ## Interactive gallery
 
-The Wonderworks gallery renders the palace in Three.js and WebGL 2. START begins a 60-second tour, synchronized to the original soundtrack. The ten archive plates open independently of playback. Play Scene moves the camera and score to the selected chapter.
+The Wonderworks gallery renders the palace in Three.js and WebGL 2. START begins a 60-second tour, synchronized to the original soundtrack. There is no timeline. The play button in the toolbar, or Space, switches between the tour and a walk. Settings holds the ten scenes with their photographs and history, in English, Korean and Japanese (`archive-text.js`), and starts the tour from any of them.
 
-Drag or use the arrow keys to look around. Walk with WASD or a right-button drag. Shift toggles a faster walk. On touchscreens, drag with one finger to look and two to walk. Scroll, pinch or press +/− to zoom. R or Return to tour rejoins the camera at the current playback time. Selecting a scene or seeking also restores the tour.
+Drag or use the arrow keys to look around. Walk with WASD or a right-button drag. Shift toggles a faster walk. On touchscreens, drag with one finger to look and two to walk. Scroll, pinch or press +/− to zoom. Play resumes the tour from the moment it was left.
 
-Exploration holds the current lighting and camera across cuts and loops while the soundtrack, water and figures continue. Looking around keeps the camera where the tour left it. The first step brings the visitor down to the nearest floor, with the eyes 1.6 m above it. From there the view rises and leans slightly with each step, unless the system asks for reduced motion. The gate, court, terraces, throne hall, bridges and pavilion connect on foot. Walls, posts, balustrades, the pond and standing officials block the way.
+Exploration holds the current lighting and camera across cuts and loops while the soundtrack, water and figures continue. Pausing, or any gesture on the picture, ends the tour and brings the visitor down to the nearest floor, with the eyes 1.6 m above it. From there the view rises and leans slightly with each step, unless the system asks for reduced motion. The gate, court, terraces, throne hall, bridges and pavilion connect on foot. Walls, posts, balustrades, the pond and standing officials block the way.
 
 `tools/walkmap.mjs` finds the floors in `palace.bin` and writes `realtime/walk.bin`. Run it again after exporting the palace, then run `node --test projects/gyeongbokgung/tests/ground.mjs`. `realtime/ground.js` reads the map and slides the visitor along obstacles. `realtime/explore.js` holds the eye height, speeds and gait. The mountain backdrop wraps around the set using mirrored scenery beyond the original shots.
 
-Web Audio mixes sparrows, ripples, fabric and resonating wood according to camera position. Pause freezes the animation and fades all sound out over 0.55 seconds. Play resumes from that position without moving the free camera.
+Web Audio mixes sparrows, ripples, fabric and resonating wood according to camera position. Opening Settings freezes the animation and fades all sound out over 0.55 seconds. Closing it resumes both, on the tour or on foot.
 
 The gallery uses the checked-in files in `realtime/`. It loads the MP4 only if WebGL 2, floating-point render targets or gzip decompression are unavailable, or if scene initialization fails. Append `?film=1` to test the recording. While it loads, the tour pictures the lit throne hall once so that the gold leaf and the clay floor mirror the room (`reflections.js`). Outdoors the gold mirrors a plain sky. The original offline viewer still works without a server.
 

@@ -14,7 +14,6 @@ const strips = {
   handcraft:'#dialogTitle,#rigTools,#content,#mode,.views,.layers,#browse,#dismiss,#search,#close',
   parallax:'#panel,#bridge,#mapModes,#lock,#contacts,#hud > header,#telemetry,#routeHint',
   'gacha-yokocho':'#sheet','plush-parlor':'#guide',pisa:'#sheet',reefbreak:'#guideSheet,#pauseSheet,#landing,#results,#toast',
-  'gyeongbokgung':'#palace-archive,#palace-reader footer,#palace-reader header,.plate-image',
   'marble-post':'#stage,#loading b,#interface header,#inspection,#holdView,#hint,#transport,#guideSheet',
   'motion-reel':'#intro,#transport',
   'quarks-to-cosmos':'#cap,#tip,#way',
@@ -168,7 +167,6 @@ export function localizePanel(work, guide, lang) {
   if (supplement) document.addEventListener('beforetoggle',event=>{
     if(event.newState==='open' && event.target.matches(strips[work]))bind(event.target);
   },true);
-  if(work==='gyeongbokgung')document.addEventListener('ww-archive-ready',init,{once:true});
   document.addEventListener('ww-first-frame',init,{once:true});
   window.addEventListener('load',init,{once:true});
 }
