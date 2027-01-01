@@ -230,10 +230,12 @@ export const panelCopy = {
     ["Fullscreen unavailable", "전체 화면을 사용할 수 없습니다", "全画面表示が使えません"],
   ],
   'good-dog': [
-    ['A small white dog in a meadow. W A S D to move, Shift to run, Space to lie down, drag or arrow keys to look around, wheel to zoom.','풀밭의 작고 하얀 강아지. WASD로 이동, Shift로 달리기, 스페이스로 엎드리기, 드래그나 방향키로 둘러보기, 휠로 확대.','草原にいる小さな白い犬。WASDで移動、Shiftで走る、スペースで伏せる、ドラッグまたは矢印キーで見回す、ホイールで拡大。'],
+    ['A small white dog in a meadow. W A S D to move, Shift to run, Space to lie down, B and a click to throw a ball, drag or arrow keys to look around, wheel to zoom.','풀밭의 작고 하얀 강아지. WASD로 이동, Shift로 달리기, 스페이스로 엎드리기, B를 누르고 클릭해 공 던지기, 드래그나 방향키로 둘러보기, 휠로 확대.','草原にいる小さな白い犬。WASDで移動、Shiftで走る、スペースで伏せる、Bを押してクリックでボールを投げる、ドラッグまたは矢印キーで見回す、ホイールで拡大。'],
     ['walk','걷기','歩く'],
     ['run','달리기','走る'],
     ['lie down','엎드리기','伏せる'],
+    ['ball','공 던지기','ボールを投げる'],
+    ['Throw ball','공 던지기','ボールを投げる'],
     ['Run','달리기','走る'],
     ['Lie down','엎드리기','伏せる'],
     ['Sun','해 높이','太陽の高さ'],

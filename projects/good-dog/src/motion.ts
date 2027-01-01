@@ -29,8 +29,10 @@ class Spring { v = 0; constructor(public x = 0, readonly k = 120, readonly c = 1
 
 export class Motion {
   readonly at = new T.Vector3(); yaw = Math.PI; speed = 0; turn = 0;
-  /** 0 stands, 1 lies on its belly with the hind legs out behind. */
+  /** 0 stands, 1 lies on its belly. */
   rest = 0;
+  /** Lying, 0 has the hind legs folded beside the belly and 1 has them stretched out behind, for each side. */
+  readonly sprawl: [left: number, right: number] = [0, 0]; private sprawling = false; private change = 0;
   readonly legs: Leg[]; readonly stamps: Stamp[] = [];
   /** Which foot touched the ground in this frame, for sound: strength from 0 to 1. */
   step = 0;
@@ -40,11 +42,16 @@ export class Motion {
   soak = 0; private line = 0; private shook = true;
   /** Something worth watching, in the world. */
   interest: T.Vector3 | null = null;
+  /** What it looks at now: a pointing hand or a ball. The head goes first, and the body follows when the neck cannot turn so far. */
+  gaze: T.Vector3 | null = null;
+  private facing = false; private strain = 0; private smelling = 0;
+  /** Put the nose down to what lies in front. */
+  smell(seconds: number): void { this.smelling = seconds; }
   get shaking(): number { return Math.abs(this.shake); }
   private readonly names: string[]; private readonly parent: Record<string, string | null> = {};
   private readonly turnAtRest: Record<string, T.Quaternion> = {}; private readonly D: Record<string, T.Quaternion> = {}; private readonly P: Record<string, T.Vector3> = {};
   private readonly armature = new T.Matrix4(); private readonly armatureTurn = new T.Quaternion();
-  private phase = 0; private time = 0; private wasSpeed = 0; private settle = 0;
+  private phase = 0; private time = 0; private wasSpeed = 0; private settle = 0; private still = .3;
   private readonly look = { yaw: new Spring(0, 46, 11), pitch: new Spring(0, 46, 11), neck: new Spring(0, 34, 10), roll: new Spring(0, 40, 9), low: new Spring(0, 34, 10) };
   private readonly ears = [new Spring(0, 210, 9), new Spring(0, 210, 9)]; private readonly earBack = new Spring(0, 120, 9);
   private readonly drag = [new Spring(0, 70, 7), new Spring(0, 90, 7), new Spring(0, 70, 7)]; private readonly wag = new Spring(.3, 12, 7); private readonly tailDrop = new Spring(0, 30, 8); private readonly lean = new Spring(0, 40, 10); private readonly bend = new Spring(0, 40, 11);
@@ -83,11 +90,21 @@ export class Motion {
     this.dog.coat.uniforms.uWet.value.set(smooth(0, .5, this.soak), this.line);
     // ---- lie down and get up -------------------------------------------------------------------
     const goal = wish.lie && !moving && this.speed < .12 && deep < .03 ? 1 : 0; if (goal || this.rest > 0) this.rest = clamp(this.rest + (goal ? dt / 1.05 : -dt / .62), 0, 1);
+    // After a good while the dog makes itself long: one hind leg goes out behind, then the other. Later it folds them again.
+    if (this.rest < .02) { this.sprawling = false; this.sprawl.fill(0); this.change = 14 + 8 * this.still; }
+    else if (goal && this.rest === 1) {
+      if ((this.change -= dt) < 0) { this.sprawling = !this.sprawling; this.still = (this.still + .618) % 1; this.change = (this.sprawling ? 12 : 22) + 10 * this.still; }
+      const [first, then] = this.sprawling ? [0, 1] as const : [1, 0] as const, to = this.sprawling ? dt / .75 : -dt / .75, done = this.sprawling ? this.sprawl[first] > .55 : this.sprawl[first] < .45;
+      this.sprawl[first] = clamp(this.sprawl[first] + to, 0, 1); if (done) this.sprawl[then] = clamp(this.sprawl[then] + to, 0, 1);
+    }
     const free = smooth(.22, .02, this.rest);
     // ---- heading and pace ----------------------------------------------------------------------
     const miss = moving ? turnTo(this.yaw, Math.atan2(wish.x, wish.z)) : 0, top = (wish.run ? 2.45 * mix(1, .52, wade) * mix(1, .62, swim) : .66 * mix(1, .80, wade)) * Math.min(1, want), slow = mix(1, .30, smooth(.5, 1.9, Math.abs(miss)));
     const target = moving ? top * slow * free : 0; this.speed += clamp(target - this.speed, -dt * (this.speed > 1 ? 4.6 : 2.6), dt * (wish.run ? 3.4 : 1.7)); if (this.speed < .004 && !moving) this.speed = 0;
-    const rate = clamp(miss * 5.5, -1, 1) * mix(2.7, 3.3, smooth(.4, 1.6, this.speed)) * free * (moving ? 1 : 0); this.turn += (rate - this.turn) * ease(moving ? 9 : 12, dt); this.yaw += this.turn * dt;
+    // Standing, it steps round on the spot until what it looks at is ahead.
+    const seen = this.gaze, gx = seen ? seen.x - this.at.x : 0, gz = seen ? seen.z - this.at.z : 0, off = seen && !moving && !this.rest && !wish.lie && this.swim < .3 && this.smelling <= 0 && this.mood !== 'shake' && Math.hypot(gx, gz) > .34 ? turnTo(this.yaw, Math.atan2(gx, gz)) : 0;
+    this.strain = Math.abs(off) > .8 ? this.strain + dt : 0; if (this.strain > .22) this.facing = true; if (Math.abs(off) < .16) this.facing = false;
+    const rate = moving ? clamp(miss * 5.5, -1, 1) * mix(2.7, 3.3, smooth(.4, 1.6, this.speed)) * free : this.facing ? clamp(off * 2.4, -1, 1) * 1.9 : 0; this.turn += (rate - this.turn) * ease(moving ? 9 : this.facing ? 6 : 12, dt); this.yaw += this.turn * dt;
     const v = this.speed, fx = Math.sin(this.yaw), fz = Math.cos(this.yaw), push = (v - this.wasSpeed) / Math.max(dt, 1e-4); this.wasSpeed = v;
     this.at.x += fx * v * dt; this.at.z += fz * v * dt;
     // ---- gait: walk, trot, gallop melt into each other with speed ---------------------------------
@@ -120,7 +137,7 @@ export class Motion {
     // ---- body -------------------------------------------------------------------------------------
     const P = this.phase, w = this.settle, a = P * TAU, walk = (1 - trot) * w * smooth(.05, .45, busy), jog = trot * (1 - run) * w, gal = run * w, lf = smooth(0, .72, this.rest), lr = smooth(.26, 1, this.rest), lie = (lf + lr) / 2;
     const breath = Math.sin(t * mix(2.1, 5.5, this.puff)) * mix(.0008, .0016, this.puff) + swim * .0045 * Math.sin(t * 2.7), low = this.look.low.x * (1 - lf);
-    const dropF = mix(.010 * walk + .011 * jog + .015 * gal + low, .125, lf), dropR = mix(.010 * walk + .011 * jog + .015 * gal, .148, lr);
+    const dropF = mix(.010 * walk + .011 * jog + .015 * gal + low, .125, lf), flat = (smooth(0, 1, this.sprawl[0]) + smooth(0, 1, this.sprawl[1])) / 2, dropR = mix(.010 * walk + .011 * jog + .015 * gal, mix(.140, .148, flat), lr);
     const heave = walk * .0028 * Math.cos(2 * a) - jog * .0075 * Math.cos(2 * (a - .235 * TAU)) + gal * .017 * Math.cos(a - .93 * TAU) + breath;
     const rock = -gal * .155 * Math.cos(a - .20 * TAU) + walk * .010 * Math.sin(2 * a), curl = gal * .30 * Math.cos(a + .03 * TAU), nose = Math.asin(clamp((dropF - dropR) / .20, -.7, .7)) + slope * (1 - .5 * lie) + rock - clamp(push, -4, 4) * .012 - swim * .15;
     const sway = walk * .0055 * Math.sin(a - .1 * TAU), twist = (walk * .055 + jog * .045) * Math.sin(a + .1 * TAU), roll = this.lean.to(-this.turn * v * .075, dt) + walk * .035 * Math.sin(a - .15 * TAU), bend = this.bend.to(clamp(this.turn * .13, -.38, .38), dt), sh = this.shake, R = this.dog.rest;
@@ -145,8 +162,10 @@ export class Motion {
       // Swimming: each paw reaches forward near the surface and pulls back below.
       if (swim > .001) { const b = l.phase * TAU, q = V4.set(l.side * (l.front ? .038 : .042), (l.front ? .078 : .064) - (l.front ? .044 : .034) * Math.sin(b), l.home.y + (l.front ? .040 : -.022) + (l.front ? .062 : .050) * Math.cos(b)); foot.lerp(q, swim); }
       if (l.front) this.set(l.root, 'chest', [-clamp(reach / .10, -1.1, 1.1) * .33 * (1 - k) - k * .25, 0, 0]);
-      if (k > 0) { // lying: elbows down and paws ahead, hind legs stretched out behind
-        const lay = l.front ? V4.set(l.side * .050, .013, .186) : V4.set(l.side * .092, .017, -.318); lay.y += this.ground(this.at.x, this.at.z) - this.at.y; foot.lerp(lay, k); foot.y += Math.sin(Math.PI * k) * .012; pitch = mix(pitch, l.front ? -1.15 : 1.68, k); out = l.side * k * (l.front ? .06 : -.22);
+      // Lying: elbows down and paws ahead. The hind legs fold beside the belly with the hocks on the ground, or stretch out behind.
+      const o = l.front ? 0 : smooth(0, 1, this.sprawl[l.side > 0 ? 0 : 1]);
+      if (k > 0) {
+        const lay = l.front ? V4.set(l.side * .050, .013, .186) : V4.set(l.side * mix(.088, .092, o), .017 + .030 * Math.sin(Math.PI * o), mix(-.078, -.318, o)); lay.y += this.ground(this.at.x, this.at.z) - this.at.y; foot.lerp(lay, k); foot.y += Math.sin(Math.PI * k) * .012; pitch = mix(pitch, l.front ? -1.15 : mix(-1.42, 1.68, o), k); out = l.side * k * (l.front ? .06 : mix(.20, -.22, o));
       }
       const hold = Q2, ankle = V4, hip = this.find(l.upper), line = V5, full = (l.l1 + l.l2) * .992; let long = 0;
       // Out of reach? Roll over the toes, as a dog does, before the foot has to give way.
@@ -154,7 +173,7 @@ export class Motion {
       long = put(pitch); for (let i = 0; i < 14 && long > full && k < .3; i++) { const next = pitch + (reach > 0 ? -.06 : .06), now = put(next); if (now >= long) { long = put(pitch); break; } pitch = next; long = now; }
       l.stretch = Math.max(0, long - full); if (long > full) { line.multiplyScalar(full / long); ankle.copy(hip).add(line); }
       const d = Math.max(line.length(), Math.abs(l.l1 - l.l2) + .002), along = (l.l1 ** 2 - l.l2 ** 2 + d * d) / (2 * d), high = Math.sqrt(Math.max(0, l.l1 ** 2 - along * along)); line.normalize();
-      const pole = l.front ? V6.set(l.side * mix(.10, .42, k), mix(0, -.6, k), -1) : V6.set(l.side * mix(.16, 1.25, k), mix(0, .10, k), mix(1, .35, k)); pole.addScaledVector(line, -pole.dot(line)).normalize();
+      const pole = l.front ? V6.set(l.side * mix(.10, .42, k), mix(0, -.6, k), -1) : V6.set(l.side * mix(.16, mix(.62, 1.25, o), k), mix(0, mix(.55, .10, o), k), mix(1, mix(.9, .35, o), k)); pole.addScaledVector(line, -pole.dot(line)).normalize();
       const knee = V7.copy(hip).addScaledVector(line, along).addScaledVector(pole, high); this.point(l.upper, l.lower, l.root, V8.copy(knee).sub(hip)); this.point(l.lower, l.ankle, l.upper, V8.copy(ankle).sub(knee));
       this.D[l.ankle]!.copy(hold); this.D[l.toe]!.setFromAxisAngle(Y, out).multiply(Q3.setFromAxisAngle(X, l.down ? mix(slope + pitch * .12, pitch, k) : pitch * 1.18)); this.find(l.ankle); this.find(l.toe);
     }
@@ -168,13 +187,17 @@ export class Motion {
   /** What a dog does when nobody asks for anything. */
   private idle(dt: number, v: number, moving: boolean): void {
     this.until -= dt; this.puff += ((v > 1.4 || this.swim > .5 ? 1 : 0) - this.puff) * ease(v > 1.4 ? .5 : .16, dt); const r = this.rnd;
+    this.smelling = moving ? 0 : Math.max(0, this.smelling - dt); const held = this.gaze;
     if (moving || v > .1) { this.mood = 'watch'; this.until = 1.2 + r(); this.aim = { yaw: 0, pitch: 0, roll: 0 }; }
     else if (!this.shook && this.soak > .25 && this.pool.depth(this.at.x, this.at.z) < .02 && this.speed < .05) { if (this.mood !== 'shake') { this.mood = 'shake'; this.until = 1.15 + .45; this.aim = { yaw: 0, pitch: 0, roll: 0 }; } else if (this.until < .06) { this.shook = true; this.soak *= .55; this.until = .05; } }
+    else if (this.smelling > 0 && v < .05 && !this.swim) { this.mood = 'sniff'; this.until = .3; this.aim = { yaw: 0, pitch: .42, roll: 0 }; }
+    else if (held && this.mood !== 'shake') { if (this.mood !== 'look') this.aim = { yaw: 0, pitch: 0, roll: 0 }; this.mood = 'look'; this.follow = false; this.until = .8; }
     else if (this.until < 0) {
       const k = r(), lying = this.rest > .5; this.mood = k < (this.interest ? .60 : .46) ? 'look' : k < .62 ? 'tilt' : k < .80 && !lying && !this.swim && this.pool.depth(this.at.x, this.at.z) < .01 ? 'sniff' : k < .87 && !lying && this.swim < .05 ? 'shake' : 'watch'; this.until = { look: 1.6 + 2 * r(), tilt: 1.3 + r(), sniff: 2 + 1.4 * r(), shake: 1.15, watch: 1.4 + 2 * r() }[this.mood];
       this.aim = this.mood === 'look' ? { yaw: (r() - .5) * 1.9, pitch: (r() - .6) * .45, roll: 0 } : this.mood === 'tilt' ? { yaw: (r() - .5) * .8, pitch: -.12, roll: (r() > .5 ? 1 : -1) * .30 } : this.mood === 'sniff' ? { yaw: (r() - .5) * .7, pitch: .42, roll: 0 } : { yaw: 0, pitch: 0, roll: 0 }; this.follow = this.mood === 'look' && !!this.interest && r() < .8;
     }
-    if (this.follow && this.mood === 'look' && this.interest) { const g = this.interest, dx = g.x - this.at.x, dz = g.z - this.at.z; this.aim.yaw = clamp(turnTo(this.yaw, Math.atan2(dx, dz)), -1.25, 1.25); this.aim.pitch = clamp(-Math.atan2(g.y - this.at.y - mix(.30, .16, this.rest), Math.hypot(dx, dz)), -.55, .35); }
+    const seen = held && this.mood !== 'sniff' && this.mood !== 'shake' ? held : this.follow && this.mood === 'look' ? this.interest : null;
+    if (seen) { const g = seen, most = mix(1.25, .6, smooth(.1, .8, v)), dx = g.x - this.at.x, dz = g.z - this.at.z; this.aim.yaw = clamp(turnTo(this.yaw, Math.atan2(dx, dz)), -most, most); this.aim.pitch = clamp(-Math.atan2(g.y - this.at.y - mix(.30, .16, this.rest), Math.hypot(dx, dz)), -.55, .35); }
     const sniff = this.mood === 'sniff', L = this.look, puff = sniff ? Math.sin(this.time * 17) * .025 : 0; L.yaw.to(this.aim.yaw + (sniff ? Math.sin(this.time * 1.7) * .22 : 0), dt); L.pitch.to(this.aim.pitch + puff, dt); L.roll.to(this.aim.roll, dt); L.neck.to(sniff ? 1.02 : 0, dt); L.low.to(sniff ? .030 : 0, dt);
     const s = this.mood === 'shake' ? clamp(1.15 - this.until, 0, 1.15) : -1; this.shake = s < 0 ? this.shake * Math.exp(-dt * 20) : Math.sin(s * TAU * 7.5) * .34 * smooth(0, .22, s) * smooth(1.1, .7, s);
     this.blinkAt -= dt; if (this.blinkAt < -.17) this.blinkAt = 1.4 + 3.6 * r(); const b = this.blinkAt < 0 ? 1 - Math.abs(this.blinkAt / .085 + 1) : 0; this.dog.blink.value = clamp(Math.max(b, this.mood === 'shake' ? .92 : 0, .16 * this.rest), 0, 1); this.dog.gaze.value.set(clamp((this.aim.yaw - L.yaw.x) * .25, -.16, .16), clamp(-(this.aim.pitch - L.pitch.x) * .2, -.12, .12));

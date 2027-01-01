@@ -61,7 +61,7 @@ const instructions: Record<string,string> = {
   labyrinth: 'Walk with WASD and drag to look around. Aim the lantern with the pointer. Press 2–4 to mark your way and 5 to open the map.',
   'small-hours': 'Wind it up and it runs by itself. Steer with WASD. When the spring runs down, press E to wind it again.',
   'kuroshio': 'Walk with WASD. Drag to look around. Press 1–4 to change viewpoints and Space to pause.',
-  'good-dog': 'Walk with WASD. Press Shift to run and Space to lie down. Drag to look around.',
+  'good-dog': 'Walk with WASD. Press Shift to run and Space to lie down. Press B and click to throw a ball.',
   'chameleon': 'Brush the flank or click open air to release a moth. Right-drag or use WASD to pan. Use arrow keys to orbit.',
   'handcraft': "Drag to orbit. Press Space to pause and use the timeline to inspect contact.",
   'parallax': "Drag to look around, choose a target with N and press G to approach. Press X to stop.",

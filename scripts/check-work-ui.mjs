@@ -226,6 +226,7 @@ try{
           paragliding:'#hud,#end',
           karst:'#hud footer,#depth-keys,#unhide',
           labyrinth:'#hud',
+          'good-dog':'#acts',
           'small-hours':'#title,#tools,#hands,#wind,#end,#paused',
         };
         if(native[work] && node.closest(native[work]))continue;

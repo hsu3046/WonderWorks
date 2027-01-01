@@ -7,6 +7,7 @@ recorded motion, and the hair, grass, water, butterflies and birds are built in 
 |---|---|
 | Hair: ribbons rooted in the skin, and light that passes through them | `src/coat.ts`, `src/dog.ts` |
 | Steps, swimming, lying down, looking and shaking | `src/motion.ts` |
+| Ball: flight, bounce, floating, and the way round trees | `src/ball.ts` |
 | Ground, grass, plants, trees and stones | `src/land.ts`, `src/grass.ts`, `src/plants.ts`, `src/trees.ts`, `src/stones.ts` |
 | Pond: ripples, pebbles, mirror | `src/pond.ts` |
 | Butterflies and sparrows | `src/butterflies.ts`, `src/plumage.ts`, `src/sparrows.ts` |
@@ -18,7 +19,9 @@ recorded motion, and the hair, grass, water, butterflies and birds are built in 
 |---|---|
 | W A S D, left half of a touch screen | Walk |
 | Shift | Turn running on and off |
-| Space | Lie down. Any step gets up again |
+| Space | Lie down. Any step gets up again. After a while it stretches its hind legs out behind |
+| B or the button, then a click or a tap | Throw a ball there. The dog runs, or swims, after it |
+| Mouse | The dog looks where you point and turns round to it |
 | Drag, arrow keys | Look around |
 | Wheel, two fingers | Come closer |
 | P | Pause |
