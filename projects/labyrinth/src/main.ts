@@ -7,7 +7,7 @@ import { loadMaps, releaseMaps } from './maps'
 import { sizes, type Size } from './maze.ts'
 import { LANTERN, useTool } from './game.ts'
 import { icons, select, field, toast } from './interface'
-import { mazeLabel, dialogs, freshSeed, parseSeed } from './dialogs'
+import { mazeLabel, dialogs, freshSeed, parseCode } from './dialogs'
 import { controls } from './controls'
 import { expedition, type Expedition } from './expedition'
 import { REVEAL } from './arrival.ts'
@@ -273,7 +273,8 @@ async function boot() {
     ready('live')
     if(replacing) toast(mazeLabel(size,seed),2200)
   }
-  const size=sizes.find(n=>n===Number(url.get('size')))??16
-  await start(parseSeed(url.get('seed')??'')??freshSeed(),size)
+  const code=parseCode(url.get('seed')??'')
+  const size=sizes.find(n=>n===(code?.size??Number(url.get('size'))))??16
+  await start(code?.seed??freshSeed(),size)
 }
 void boot().catch(fail)

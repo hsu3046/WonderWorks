@@ -344,7 +344,7 @@ async function verify({id,path},idle=false){
         await page.waitForFunction(()=>!document.querySelector('#hud').hidden&&document.querySelector('#loader').hidden,{timeout:60000});
         await page.keyboard.press('5');
         await page.waitForSelector('#panel[open] #chart',{visible:true});
-        assert.match(await page.$eval('#chart .code',p=>p.textContent),/^10 × 10.*#4242$/);
+        assert.match(await page.$eval('#chart .code',p=>p.textContent),/^미궁 번호 10-4242$/);
         await page.keyboard.press('Escape');
         await page.waitForSelector('#panel[open]',{hidden:true});
       }

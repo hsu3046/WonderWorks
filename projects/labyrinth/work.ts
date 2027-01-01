@@ -17,7 +17,7 @@ export default {
     ['Thread', '100 m · 4 lay or cut · R wind or pause · Cut thread stays on the ground'],
     ['Explore', '5 for a map of visited rooms and your markings'],
     ['Treasure', 'Click a jar or crate up close to break it · Some hold gold · A rare chest opens with another click'],
-    ['New maze', '10, 16 or 24 rooms per side · Enter a number to repeat a layout'],
+    ['New maze', '10, 16 or 24 rooms per side · Enter a number such as 16-903981 to repeat a layout'],
     ['Light', '1 toggles the lantern, on at the start · Amber and turquoise stones · Optional torchlight'],
     ['Sound', 'Music and spatial effects start on first input'],
   ],
