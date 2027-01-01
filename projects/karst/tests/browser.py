@@ -87,6 +87,8 @@ def verify(browser, case):
         assert mode=='live', errors
         wait("loading.hidden && play.getAttribute('aria-label')==='재생'")
         assert value("!document.querySelector('#tour, #full') && play.ariaPressed==='false'")
+        assert page.locator('#next-fork').text_content()=='다음'
+        assert value("river.offsetWidth===branch.offsetWidth && river.offsetWidth>0")
         snap('opening')
         assert value("sound.getAttribute('aria-pressed')==='false'")
         assert value("document.querySelector('#photo + #fullscreen + #settings')!==null")

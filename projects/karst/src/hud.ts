@@ -337,7 +337,6 @@ export class Hud {
       button('river').setAttribute('aria-pressed','false');
       return;
     }
-    byId('next-fork').textContent=this.t.next+' '+number(i);
     const left=(branches[i][2]<0)!==this.reverse;
     const river=button('river'), branch=button('branch');
     const side=view.via(i);

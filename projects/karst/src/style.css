@@ -367,7 +367,7 @@ select { color: inherit; border: 1px solid var(--hairline); background: #132c30;
   .film-status { font-size: 13px; margin-top: 0 }
 }
 @media (max-height: 540px) and (max-width: 680px) {
-  #middle { bottom: 52px; width: 64vw }
+  #middle { bottom: 52px; width: max(64vw, 274px) }
   #hints { display: none }
 }
 @media (max-width: 395px) {
@@ -394,6 +394,10 @@ select { color: inherit; border: 1px solid var(--hairline); background: #132c30;
   width: max-content; max-width: 100%; white-space: nowrap; color: #e5f3f1;
   font-size: 12px; line-height: 1.2; border: 1px solid #c4f9f437; border-radius: 24px;
   background: #021718cd; backdrop-filter: blur(9px);
+}
+#junction:not(.loop) {
+  display: grid; grid-auto-flow: column;
+  grid-template-columns: max-content repeat(2, minmax(0, 1fr));
 }
 #next-fork { order: -2; margin: 0 7px; color: #d5e6e4 }
 #junction kbd { order: 2; margin: 0 5px; padding: 1px 3px; min-width: 18px }
