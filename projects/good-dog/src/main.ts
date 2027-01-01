@@ -66,7 +66,7 @@ async function start(): Promise<void> {
   const wish: Wish = { x: 0, z: 0, run: false, lie: false }, view = { yaw: START, pitch: .30, far: 2.45, wantFar: 2.45, idle: 9, aside: 0 }, at = new T.Vector3(), stick = { id: -1, x: 0, y: 0, dx: 0, dy: 0 }; let paused = false, touchRun = false; const reading = () => !!document.querySelector('dialog[open]');
   const fetch = { on: false, wait: 0, nearest: 99, stuck: 0 }, mouse = { on: false, x: 0, y: 0, idle: 9, at: new T.Vector3() }; let armed = false;
   const arm = (on = !armed) => { armed = on; $('ball').setAttribute('aria-pressed', String(on)); document.body.classList.toggle('throwing', on); if (on) announce(document.body.classList.contains('touch') ? say.tap : say.click); };
-  const lie = (on = !wish.lie) => { if (on) fetch.on = false; wish.lie = on; $('lie').setAttribute('aria-pressed', String(on)); }, hint = () => $('keys').classList.add('gone');
+  const lie = (on = !wish.lie) => { if (on) { fetch.on = false; stopGame(); } wish.lie = on; $('lie').setAttribute('aria-pressed', String(on)); }, hint = () => $('keys').classList.add('gone');
   const pause = (on = !paused) => { paused = on; const b = $('pause'); b.setAttribute('aria-pressed', String(on)); b.setAttribute('aria-label', on ? 'Play' : 'Pause'); };
   const keys = walkKeys({ ready: () => !reading() && !ui.hidden, play: () => lie(), begin: () => setTimeout(hint, 5000), fast: say.run, steady: say.walk });
   addEventListener('keydown', e => { if (e.repeat || e.metaKey || e.ctrlKey || e.altKey || reading() || ui.hidden) return; if (e.code === 'KeyP') pause(); if (e.code === 'KeyB') arm(); });
@@ -88,18 +88,29 @@ async function start(): Promise<void> {
     const to = new T.Vector3(), eye = camera.position; placeAt(x, y, to); let dx = to.x - eye.x, dz = to.z - eye.z; const far = Math.hypot(dx, dz), k = Math.min(1, 15 / far); dx *= k; dz *= k;
     to.set(eye.x + dx, 0, eye.z + dz); const edge = Math.hypot(to.x, to.z); if (edge > 38) { to.x *= 38 / edge; to.z *= 38 / edge; } to.y = surface(to.x, to.z);
     const hand = new T.Vector3(.16, -.13, -.34).applyMatrix4(camera.matrixWorld); hand.y = Math.max(hand.y, surface(hand.x, hand.z) + .12); ball.toss(hand, to);
-    if (wish.lie) lie(false); Object.assign(fetch, { on: true, wait: .32, nearest: 99, stuck: 0 }); hint();
+    stopGame(); view.aside = 0; if (wish.lie) lie(false); Object.assign(fetch, { on: true, wait: .32, nearest: 99, stuck: 0 }); hint();
+  };
+  /** What it does with the ball it has found. `go` walks after a ball that has rolled away. */
+  const GAME = [['smell', 1.9], ['poke', .75], ['go', 0], ['smell', 1.5], ['go', 0], ['bow', 1.5], ['poke', .8], ['go', 0], ['smell', 2.2], ['ask', 2.4]] as const, game = { step: -1, time: 0, kicked: true };
+  const next = () => {
+    const now = GAME[++game.step]; motion.bow = 0; if (!now || motion.swim > .05) { game.step = -1; return; }
+    const [what, seconds] = now; game.time = seconds; game.kicked = what !== 'poke'; if (what === 'smell') motion.smell(seconds); else if (what === 'poke') motion.poke(); else if (what === 'bow') motion.bow = 1; else if (what === 'go') Object.assign(fetch, { on: true, wait: 0, nearest: 99, stuck: 0 });
+  };
+  const stopGame = () => { game.step = -1; motion.bow = 0; }, playing = (dt: number) => {
+    if (game.step < 0 || fetch.on) return; game.time -= dt;
+    if (!game.kicked && game.time < GAME[game.step]![1] - .15) { game.kicked = true; const turn = motion.yaw + (game.step < 4 ? .5 : -.6); ball.go.set(Math.sin(turn) * .85, .25, Math.cos(turn) * .85); ball.calm = false; }
+    if (game.time <= 0) next();
   };
   /** The dog goes where the ball goes, until somebody else tells it where to walk. */
   const chase = (dt: number) => {
-    if (!fetch.on) return; fetch.wait -= dt; if (fetch.wait > 0) return; const far = ball.way(motion.at, wish); wish.run = far > 1.05;
+    if (!fetch.on) return; fetch.wait -= dt; if (fetch.wait > 0) return; const far = ball.way(motion.at, wish); wish.run = far > 1.05 && game.step < 0;
     // A ball in the air may pass close by: that is neither an arrival nor a distance to beat.
-    const flying = ball.go.lengthSq() > 1 || ball.at.y > surface(ball.at.x, ball.at.z) + .14; if (flying) { fetch.nearest = 99; fetch.stuck = 0; if (far < .31) { wish.x = wish.z = 0; wish.run = false; } return; }
-    if (far < .31) { fetch.on = false; wish.x = wish.z = 0; wish.run = false; motion.smell(2.4); view.aside = 1; return; }
-    if (far < fetch.nearest - .05) { fetch.nearest = far; fetch.stuck = 0; } else if ((fetch.stuck += dt) > 5) fetch.on = false;
+    const flying = ball.go.lengthSq() > 1 || ball.at.y > surface(ball.at.x, ball.at.z) + .14; if (flying) { fetch.nearest = 99; fetch.stuck = 0; if (far < .285) { wish.x = wish.z = 0; wish.run = false; } return; }
+    if (far < .285) { fetch.on = false; wish.x = wish.z = 0; wish.run = false; if (game.step < 0) view.aside = 1; if (motion.swim > .05) stopGame(); else next(); return; }
+    if (far < fetch.nearest - .05) { fetch.nearest = far; fetch.stuck = 0; } else if ((fetch.stuck += dt) > 5) { fetch.on = false; stopGame(); }
   };
   const head = new T.Vector3(), attend = (dt: number) => {
-    mouse.idle += dt; motion.gaze = null; if (fetch.on) { motion.gaze = ball.at; return; } if (!mouse.on || mouse.idle > 7 || fingers.size || stick.id >= 0) return;
+    mouse.idle += dt; motion.gaze = null; if (fetch.on || game.step >= 0) { motion.gaze = game.step >= 0 && GAME[game.step]![0] === 'ask' ? camera.position : ball.at; return; } if (!mouse.on || mouse.idle > 7 || fingers.size || stick.id >= 0) return;
     const ground = placeAt(mouse.x, mouse.y, mouse.at); head.set(motion.at.x, motion.at.y + mix(.24, .15, motion.rest), motion.at.z);
     // Pointing at the dog itself means the one who points.
     if (ray.ray.distanceSqToPoint(head) < .17 ** 2) mouse.at.copy(camera.position); else if (ground) mouse.at.y += .06; motion.gaze = mouse.at;
@@ -126,14 +137,14 @@ async function start(): Promise<void> {
   if (matchMedia('(pointer: coarse)').matches) document.body.classList.add('touch');
 
   // ---- every frame --------------------------------------------------------------------------------
-  const steer = () => { let side = keys.side + stick.dx, ahead = keys.ahead - stick.dy; const l = Math.hypot(side, ahead); if (l > 1) { side /= l; ahead /= l; } if (l < .12) side = ahead = 0; const s = Math.sin(view.yaw), c = Math.cos(view.yaw); wish.x = s * ahead - c * side; wish.z = c * ahead + s * side; wish.run = keys.fast || touchRun || Math.hypot(stick.dx, stick.dy) > .97; if (l >= .12) { fetch.on = false; if (wish.lie) lie(false); } };
+  const steer = () => { let side = keys.side + stick.dx, ahead = keys.ahead - stick.dy; const l = Math.hypot(side, ahead); if (l > 1) { side /= l; ahead /= l; } if (l < .12) side = ahead = 0; const s = Math.sin(view.yaw), c = Math.cos(view.yaw); wish.x = s * ahead - c * side; wish.z = c * ahead + s * side; wish.run = keys.fast || touchRun || Math.hypot(stick.dx, stick.dy) > .97; if (l >= .12) { fetch.on = false; stopGame(); if (wish.lie) lie(false); } };
   const nose = new T.Vector3(), seen = new T.Vector3(), beasts = (dt: number) => {
     butterflies.update(dt, motion.at, motion.speed, camera.position); sparrows.update(dt, motion.at, motion.speed, camera.position);
     // The dog notices birds first, then butterflies.
     motion.interest = sparrows.notice(motion.at, motion.yaw, seen) || butterflies.notice(motion.at, motion.yaw, seen) ? seen : null;
   };
   const live = (dt: number) => {
-    env.uTime.value += dt; steer(); chase(dt); attend(dt); motion.update(dt, wish); const p = motion.at; ball.update(dt, nose.set(p.x + Math.sin(motion.yaw) * .13, p.y + .05, p.z + Math.cos(motion.yaw) * .13)); if (ball.out) motion.stamps.push({ x: ball.at.x, z: ball.at.z, r: .10, force: T.MathUtils.clamp(1.1 - (ball.at.y - height(ball.at.x, ball.at.z)) * 6, 0, .9), vx: ball.go.x * .1, vz: ball.go.z * .1 });
+    env.uTime.value += dt; steer(); chase(dt); playing(dt); attend(dt); motion.update(dt, wish); const p = motion.at; ball.update(dt, nose.set(p.x + Math.sin(motion.yaw) * .13, p.y + .05, p.z + Math.cos(motion.yaw) * .13)); if (ball.out) motion.stamps.push({ x: ball.at.x, z: ball.at.z, r: .10, force: T.MathUtils.clamp(1.1 - (ball.at.y - height(ball.at.x, ball.at.z)) * 6, 0, .9), vx: ball.go.x * .1, vz: ball.go.z * .1 });
     for (const s of solids) { const dx = p.x - s.x, dz = p.z - s.z, l = Math.hypot(dx, dz), r = s.r + .13; if (l < r && l > 1e-4) { p.x = s.x + dx / l * r; p.z = s.z + dz / l * r; motion.speed = Math.min(motion.speed, .7); } }
     const r = Math.hypot(p.x, p.z); if (r > 40) { p.x *= 40 / r; p.z *= 40 / r; }
     beasts(dt);
@@ -142,9 +153,9 @@ async function start(): Promise<void> {
   const film = (dt: number) => {
     const [lx, ly] = keys.look(dt); if (lx || ly) { view.yaw += lx; view.pitch = T.MathUtils.clamp(view.pitch - ly, -.12, 1.25); view.idle = 0; } view.idle += dt;
     // The camera drifts back behind the dog, but never when the visitor has just turned it.
-    if (!paused && motion.speed > .15 && view.idle > 1.3 && !fingers.size) { const off = turnTo(view.yaw, motion.yaw); view.yaw += off * (1 - Math.exp(-dt * .85)) * smooth(3, 1.9, Math.abs(off)); }
+    if (!paused && motion.speed > .15 && view.idle > 1.3 && game.step < 0 && !fingers.size) { const off = turnTo(view.yaw, motion.yaw); view.yaw += off * (1 - Math.exp(-dt * .85)) * smooth(3, 1.9, Math.abs(off)); }
     // At the ball it steps a little to the side, or the dog would hide what it has found.
-    if (view.aside > 0) { if (view.idle < 1.3 || fetch.on || Math.hypot(wish.x, wish.z) > .05) view.aside = 0; else if (!paused && motion.speed < .05) { const was = view.aside; view.aside = Math.max(0, was - dt / 2.2); view.yaw += .85 * (smooth(0, 1, was) - smooth(0, 1, view.aside)); } }
+    if (view.aside > 0) { if (view.idle < 1.3 || (Math.hypot(wish.x, wish.z) > .05 && game.step < 0)) view.aside = 0; else if (!paused) { const was = view.aside; view.aside = Math.max(0, was - dt / 2.2); view.yaw += 1.2 * (smooth(0, 1, was) - smooth(0, 1, view.aside)); } }
     view.far += (view.wantFar - view.far) * (1 - Math.exp(-dt * 9)); const p = motion.at, lift = mix(.235, .13, motion.rest), k = 1 - Math.exp(-dt * 11);
     at.x += (p.x + Math.sin(motion.yaw) * .03 - at.x) * k; at.z += (p.z + Math.cos(motion.yaw) * .03 - at.z) * k; at.y += (p.y + lift - at.y) * (1 - Math.exp(-dt * 6)); if (at.distanceToSquared(p) > 4) at.copy(p);
     const c = Math.cos(view.pitch), eye = camera.position.set(at.x - Math.sin(view.yaw) * c * view.far, at.y + Math.sin(view.pitch) * view.far, at.z - Math.cos(view.yaw) * c * view.far); eye.y = Math.max(eye.y, height(eye.x, eye.z) + .10, land.shore(eye.x, eye.z) < .3 ? POND.level + .07 : -99);
@@ -172,7 +183,7 @@ async function start(): Promise<void> {
     // For tools/look.mjs: fixed views, and time that runs without drawing.
     const fixed = query.get('v')?.split(',').map(Number), run = (seconds: number, w: Partial<Wish>, each?: () => void) => { const own = { ...wish, ...w }; for (let i = 0; i < seconds * 60; i++) { env.uTime.value += 1 / 60; motion.update(1 / 60, own); beasts(1 / 60); each?.(); trample.update(renderer, motion.at.x, motion.at.z, 1 / 60, motion.stamps); pond.live(renderer, 1 / 60, motion); } };
     const still = () => { if (fixed) { camera.position.set(motion.at.x + fixed[0]!, motion.at.y + fixed[1]!, motion.at.z + fixed[2]!); at.copy(motion.at).add(new T.Vector3(fixed[3], fixed[4], fixed[5])); camera.lookAt(at); camera.updateMatrixWorld(); } else film(0); draw(); };
-    Object.assign(window, { __dog: { motion, dog, ball, fetch, mouse, toss, live, butterflies, sparrows, view, wish, lens, env, run, still, camera, draw, at, renderer, scene, pond, land, POND, get pixels() { return pixels; }, set pixels(n: number) { pixels = n; }, crawl(on: boolean) { mean = on ? .1 : 1 / 60; slow = on ? 60 : 0; }, get frames() { return shown.frames; } } });
+    Object.assign(window, { __dog: { motion, dog, ball, fetch, game, mouse, toss, live, butterflies, sparrows, view, wish, lens, env, run, still, camera, draw, at, renderer, scene, pond, land, POND, get pixels() { return pixels; }, set pixels(n: number) { pixels = n; }, crawl(on: boolean) { mean = on ? .1 : 1 / 60; slow = on ? 60 : 0; }, get frames() { return shown.frames; } } });
     if (query.has('still')) { motion.place(Number(query.get('x') ?? 0), Number(query.get('z') ?? 0), Number(query.get('turn') ?? Math.PI)); motion.update(1 / 60, wish); still(); loading.hidden = true; Object.assign(window, { __n: 99 }); return; }
   }
   ui.hidden = false; loading.classList.add('gone'); setTimeout(() => { loading.hidden = true; }, 1000); setTimeout(hint, 14000); canvas.focus({ preventScroll: true }); last = performance.now(); requestAnimationFrame(frame); if (DEV) Object.assign(window, { __n: 99 });

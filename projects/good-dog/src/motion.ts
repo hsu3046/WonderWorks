@@ -47,6 +47,10 @@ export class Motion {
   private facing = false; private strain = 0; private smelling = 0;
   /** Put the nose down to what lies in front. */
   smell(seconds: number): void { this.smelling = seconds; }
+  /** A short push with the nose. */
+  poke(): void { this.poking = .34; this.smelling = Math.max(this.smelling, .34); }
+  /** 1 asks for a game: chest on the ground, tail in the air. */
+  bow = 0; private bowed = 0; private poking = 0;
   get shaking(): number { return Math.abs(this.shake); }
   private readonly names: string[]; private readonly parent: Record<string, string | null> = {};
   private readonly turnAtRest: Record<string, T.Quaternion> = {}; private readonly D: Record<string, T.Quaternion> = {}; private readonly P: Record<string, T.Vector3> = {};
@@ -83,7 +87,7 @@ export class Motion {
   private toWorld(x: number, z: number, out: T.Vector3, yaw = this.yaw): T.Vector3 { const c = Math.cos(yaw), s = Math.sin(yaw); return out.set(this.at.x + x * c + z * s, 0, this.at.z - x * s + z * c); }
 
   update(dt: number, wish: Wish): void {
-    this.time += dt; const t = this.time, want = Math.hypot(wish.x, wish.z), moving = want > .05;
+    const v0 = this.speed; this.time += dt; const t = this.time, want = Math.hypot(wish.x, wish.z), moving = want > .05;
     // ---- water ----------------------------------------------------------------------------------
     const deep = this.pool.depth(this.at.x, this.at.z), wade = smooth(.02, .19, deep), float = smooth(FLOAT - .035, FLOAT + .035, deep); this.swim += (float - this.swim) * ease(5, dt); const swim = this.swim;
     if (deep > .03) { this.soak = Math.min(1, this.soak + dt * 2.2); this.line = Math.max(this.line, this.pool.level - this.at.y + .012); this.shook = false; } else { this.soak = Math.max(0, this.soak - dt / 45); if (!this.soak) this.line = 0; }
@@ -97,12 +101,13 @@ export class Motion {
       const [first, then] = this.sprawling ? [0, 1] as const : [1, 0] as const, to = this.sprawling ? dt / .75 : -dt / .75, done = this.sprawling ? this.sprawl[first] > .55 : this.sprawl[first] < .45;
       this.sprawl[first] = clamp(this.sprawl[first] + to, 0, 1); if (done) this.sprawl[then] = clamp(this.sprawl[then] + to, 0, 1);
     }
-    const free = smooth(.22, .02, this.rest);
+    this.bowed = clamp(this.bowed + (this.bow && !moving && !wish.lie && v0 < .1 && !this.swim ? dt / .42 : -dt / .34), 0, 1);
+    const free = smooth(.22, .02, Math.max(this.rest, this.bowed * .6));
     // ---- heading and pace ----------------------------------------------------------------------
     const miss = moving ? turnTo(this.yaw, Math.atan2(wish.x, wish.z)) : 0, top = (wish.run ? 2.45 * mix(1, .52, wade) * mix(1, .62, swim) : .66 * mix(1, .80, wade)) * Math.min(1, want), slow = mix(1, .30, smooth(.5, 1.9, Math.abs(miss)));
     const target = moving ? top * slow * free : 0; this.speed += clamp(target - this.speed, -dt * (this.speed > 1 ? 4.6 : 2.6), dt * (wish.run ? 3.4 : 1.7)); if (this.speed < .004 && !moving) this.speed = 0;
     // Standing, it steps round on the spot until what it looks at is ahead.
-    const seen = this.gaze, gx = seen ? seen.x - this.at.x : 0, gz = seen ? seen.z - this.at.z : 0, off = seen && !moving && !this.rest && !wish.lie && this.swim < .3 && this.smelling <= 0 && this.mood !== 'shake' && Math.hypot(gx, gz) > .34 ? turnTo(this.yaw, Math.atan2(gx, gz)) : 0;
+    const seen = this.gaze, gx = seen ? seen.x - this.at.x : 0, gz = seen ? seen.z - this.at.z : 0, off = seen && !moving && !this.rest && !wish.lie && this.swim < .3 && this.smelling <= 0 && !this.bowed && this.mood !== 'shake' && Math.hypot(gx, gz) > .34 ? turnTo(this.yaw, Math.atan2(gx, gz)) : 0;
     this.strain = Math.abs(off) > .8 ? this.strain + dt : 0; if (this.strain > .22) this.facing = true; if (Math.abs(off) < .16) this.facing = false;
     const rate = moving ? clamp(miss * 5.5, -1, 1) * mix(2.7, 3.3, smooth(.4, 1.6, this.speed)) * free : this.facing ? clamp(off * 2.4, -1, 1) * 1.9 : 0; this.turn += (rate - this.turn) * ease(moving ? 9 : this.facing ? 6 : 12, dt); this.yaw += this.turn * dt;
     const v = this.speed, fx = Math.sin(this.yaw), fz = Math.cos(this.yaw), push = (v - this.wasSpeed) / Math.max(dt, 1e-4); this.wasSpeed = v;
@@ -112,7 +117,7 @@ export class Motion {
     const pace = mix(mix(1.35 + 2.1 * Math.max(busy, .28), 2.75 + .32 * v, trot), 2.55 + .40 * v, run), duty = mix(mix(.64, .47, trot), .31, run);
     let astray = 0; for (const l of this.legs) { this.toWorld(l.home.x, l.home.y, V1); astray = Math.max(astray, Math.hypot(V1.x - l.at.x, V1.z - l.at.z)); if (!l.down) astray = 1; }
     // After a stop the feet still take the last short steps until they stand square.
-    const active = busy > .03 || (astray > .022 && this.rest < .02) || swim > .25; this.settle += ((active ? 1 : 0) - this.settle) * ease(8, dt);
+    const active = busy > .03 || (astray > .022 && this.rest < .02 && !this.bowed) || swim > .25; this.settle += ((active ? 1 : 0) - this.settle) * ease(8, dt);
     this.step = 0; if (active) this.phase = (this.phase + pace * dt) % 1;
     for (const l of this.legs) {
       if (active) {
@@ -135,7 +140,7 @@ export class Motion {
     const under = (z: number) => { this.toWorld(0, z, V1); return this.ground(V1.x, V1.z); }, gf = under(.075), gr = under(-.165), level = (gf + gr) / 2; this.at.y += (level - this.at.y) * ease(16, dt); const slope = -Math.atan2(gf - gr, .24);
     this.idle(dt, v, moving);
     // ---- body -------------------------------------------------------------------------------------
-    const P = this.phase, w = this.settle, a = P * TAU, walk = (1 - trot) * w * smooth(.05, .45, busy), jog = trot * (1 - run) * w, gal = run * w, lf = smooth(0, .72, this.rest), lr = smooth(.26, 1, this.rest), lie = (lf + lr) / 2;
+    const P = this.phase, w = this.settle, a = P * TAU, walk = (1 - trot) * w * smooth(.05, .45, busy), jog = trot * (1 - run) * w, gal = run * w, lf = Math.max(smooth(0, .72, this.rest), smooth(0, 1, this.bowed)), lr = smooth(.26, 1, this.rest), lie = (lf + lr) / 2;
     const breath = Math.sin(t * mix(2.1, 5.5, this.puff)) * mix(.0008, .0016, this.puff) + swim * .0045 * Math.sin(t * 2.7), low = this.look.low.x * (1 - lf);
     const dropF = mix(.010 * walk + .011 * jog + .015 * gal + low, .125, lf), flat = (smooth(0, 1, this.sprawl[0]) + smooth(0, 1, this.sprawl[1])) / 2, dropR = mix(.010 * walk + .011 * jog + .015 * gal, mix(.140, .148, flat), lr);
     const heave = walk * .0028 * Math.cos(2 * a) - jog * .0075 * Math.cos(2 * (a - .235 * TAU)) + gal * .017 * Math.cos(a - .93 * TAU) + breath;
@@ -149,9 +154,9 @@ export class Motion {
     this.set('neck', null, [nose * .5 + np * .8, hy * .32 + bend * .2, hr * .3 + sh * .4]); this.set('neck2', null, [nose * .3 + np + hp * .25, hy * .62, hr * .55 + sh * .2]); this.set('head', null, [hp + np * .32, hy, hr]);
     // ---- ears, tail -------------------------------------------------------------------------------
     const headY = this.P['head']!.y + this.at.y, vy = (headY - this.headY) / Math.max(dt, 1e-3), ay = clamp((vy - this.headV) / Math.max(dt, 1e-3), -45, 45); this.headY = headY; this.headV = vy;
-    const back = this.earBack.to(v * .16 + clamp(push, -4, 4) * .05, dt);
+    const held = this.gaze, back = this.earBack.to(v * .16 + clamp(push, -4, 4) * .05, dt);
     for (const [i, k] of [[0, 'L'], [1, 'R']] as const) { const sign = i ? -1 : 1, flap = clamp(this.ears[i]!.to(-ay * .020 + .05 * run - sign * sh * 1.1 + Math.abs(sh) * .9, dt), -.25, 1.25); this.set('ear' + k, 'head', [back * .8, 0, sign * flap]); this.set('earTip' + k, 'ear' + k, [back * .5, 0, sign * flap * .6]); }
-    const happy = this.wag.to(moving ? .16 + .1 * trot : mix(.42, .30, lie) * (this.mood === 'sniff' ? .5 : 1), dt), drop = this.tailDrop.to(run * .42 + lie * .18 + swim * .62, dt);
+    const happy = this.wag.to(moving ? .16 + .1 * trot : mix(.42, .30, lie) * (this.mood === 'sniff' && !held ? .5 : 1) + (held && !moving ? .16 : 0) + .30 * this.bowed, dt), drop = this.tailDrop.to(run * .42 + lie * .18 + swim * .62, dt);
     for (let i = 1; i <= 5; i++) this.set('tail' + i, i === 1 ? 'hips' : 'tail' + (i - 1), [-drop * (i < 4 ? .55 : .1) + gal * .07 * Math.sin(a - i * .6) + jog * .05 * Math.sin(2 * a - i * .5), 0, happy * (i === 1 ? .55 : .30) * Math.sin(t * mix(9.5, 15, trot) - i * .62) + (i === 1 ? -bend * .5 : 0) + sh * .3]);
     // ---- legs -------------------------------------------------------------------------------------
     const c = Math.cos(this.yaw), s = Math.sin(this.yaw);
@@ -190,7 +195,7 @@ export class Motion {
     this.smelling = moving ? 0 : Math.max(0, this.smelling - dt); const held = this.gaze;
     if (moving || v > .1) { this.mood = 'watch'; this.until = 1.2 + r(); this.aim = { yaw: 0, pitch: 0, roll: 0 }; }
     else if (!this.shook && this.soak > .25 && this.pool.depth(this.at.x, this.at.z) < .02 && this.speed < .05) { if (this.mood !== 'shake') { this.mood = 'shake'; this.until = 1.15 + .45; this.aim = { yaw: 0, pitch: 0, roll: 0 }; } else if (this.until < .06) { this.shook = true; this.soak *= .55; this.until = .05; } }
-    else if (this.smelling > 0 && v < .05 && !this.swim) { this.mood = 'sniff'; this.until = .3; this.aim = { yaw: 0, pitch: .42, roll: 0 }; }
+    else if (this.smelling > 0 && v < .05 && !this.swim) { this.mood = 'sniff'; this.until = .3; this.aim = { yaw: held ? clamp(turnTo(this.yaw, Math.atan2(held.x - this.at.x, held.z - this.at.z)), -.7, .7) : 0, pitch: .42, roll: 0 }; }
     else if (held && this.mood !== 'shake') { if (this.mood !== 'look') this.aim = { yaw: 0, pitch: 0, roll: 0 }; this.mood = 'look'; this.follow = false; this.until = .8; }
     else if (this.until < 0) {
       const k = r(), lying = this.rest > .5; this.mood = k < (this.interest ? .60 : .46) ? 'look' : k < .62 ? 'tilt' : k < .80 && !lying && !this.swim && this.pool.depth(this.at.x, this.at.z) < .01 ? 'sniff' : k < .87 && !lying && this.swim < .05 ? 'shake' : 'watch'; this.until = { look: 1.6 + 2 * r(), tilt: 1.3 + r(), sniff: 2 + 1.4 * r(), shake: 1.15, watch: 1.4 + 2 * r() }[this.mood];
@@ -198,7 +203,9 @@ export class Motion {
     }
     const seen = held && this.mood !== 'sniff' && this.mood !== 'shake' ? held : this.follow && this.mood === 'look' ? this.interest : null;
     if (seen) { const g = seen, most = mix(1.25, .6, smooth(.1, .8, v)), dx = g.x - this.at.x, dz = g.z - this.at.z; this.aim.yaw = clamp(turnTo(this.yaw, Math.atan2(dx, dz)), -most, most); this.aim.pitch = clamp(-Math.atan2(g.y - this.at.y - mix(.30, .16, this.rest), Math.hypot(dx, dz)), -.55, .35); }
-    const sniff = this.mood === 'sniff', L = this.look, puff = sniff ? Math.sin(this.time * 17) * .025 : 0; L.yaw.to(this.aim.yaw + (sniff ? Math.sin(this.time * 1.7) * .22 : 0), dt); L.pitch.to(this.aim.pitch + puff, dt); L.roll.to(this.aim.roll, dt); L.neck.to(sniff ? 1.02 : 0, dt); L.low.to(sniff ? .030 : 0, dt);
+    const sniff = this.mood === 'sniff', L = this.look, close = sniff && !!held, push = this.poking > 0 ? Math.sin(Math.PI * (1 - this.poking / .34)) : 0; this.poking = Math.max(0, this.poking - dt);
+    // At a thing of its own it draws quick breaths in bursts and tries one side after the other.
+    const burst = close ? smooth(-.35, .25, Math.sin(this.time * 2.6)) : 1, puff = sniff ? Math.sin(this.time * (close ? 24 : 17)) * (close ? .050 : .025) * burst - push * .55 : 0; L.yaw.to(this.aim.yaw + (sniff ? Math.sin(this.time * (close ? 2.1 : 1.7)) * (close ? .13 : .22) : 0), dt); L.pitch.to(this.aim.pitch + puff, dt); L.roll.to(this.aim.roll, dt); L.neck.to(sniff ? 1.02 + (close ? .36 + .07 * Math.sin(this.time * 3.3) : 0) + push * .1 : 0, dt); L.low.to(close ? .068 : sniff ? .030 : 0, dt);
     const s = this.mood === 'shake' ? clamp(1.15 - this.until, 0, 1.15) : -1; this.shake = s < 0 ? this.shake * Math.exp(-dt * 20) : Math.sin(s * TAU * 7.5) * .34 * smooth(0, .22, s) * smooth(1.1, .7, s);
     this.blinkAt -= dt; if (this.blinkAt < -.17) this.blinkAt = 1.4 + 3.6 * r(); const b = this.blinkAt < 0 ? 1 - Math.abs(this.blinkAt / .085 + 1) : 0; this.dog.blink.value = clamp(Math.max(b, this.mood === 'shake' ? .92 : 0, .16 * this.rest), 0, 1); this.dog.gaze.value.set(clamp((this.aim.yaw - L.yaw.x) * .25, -.16, .16), clamp(-(this.aim.pitch - L.pitch.x) * .2, -.12, .12));
   }
