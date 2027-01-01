@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 import * as T from 'three';
 import { material, oval, point, rod } from '../shared/studio';
+import type { spiderBody } from './spider';
 import type { Web } from './vendor/web';
 
 type Contact={edge:number;part:number};
@@ -29,27 +30,33 @@ function poseLink(mesh:T.Mesh,start:T.Vector3,finish:T.Vector3){
   mesh.quaternion.setFromUnitVectors(up,axis.normalize());
 }
 
-export function createLegs(group:T.Group,chitin:T.Material,dark:boolean){
+export function createLegs(group:T.Group,{ chitin, coat }:ReturnType<typeof spiderBody>,amber:boolean){
   const scale=group.scale.x, reachLimit=.2*scale;
-  const joint=material(dark?'#583725':'#372319',.66);
+  const joint=material(amber?'#65391f':'#352d29',.66);
   const origin=point(0,0,0);
+  function segment(base: number, end: number, from = origin, to = up) {
+    const link = rod(group, chitin, from, to, base, end);
+    coat.leg(link, base, end, from.distanceTo(to));
+    return link;
+  }
   const legs=Array.from({length:8},(_,i)=>{
     const side=i<4?-1:1,j=i%4;
     const y=.027-j*.008,reach=[.125,.062,-.038,-.123][j]!;
     const hip=point(side*.012,y,.019);
     const base=point(side*.029,y+reach*.13,.031);
-    rod(group,chitin,hip,base,.0046,.004);
+    segment(.0046,.004,hip,base);
     return {
       base,rest:point(side*(j===1||j===2?.128:.105),y+reach,0),
-      thigh:rod(group,chitin,origin,up,.004,.0033),
-      shin:rod(group,chitin,origin,up,.0032,.002),
-      toe:rod(group,chitin,origin,up,.002,.0008),
+      thigh:segment(.004,.0033),
+      shin:segment(.0032,.002),
+      toe:segment(.002,.0008),
       knee:oval(group,joint,0,0,0,.0036,.0039,.0036),
       ankle:oval(group,joint,0,0,0,.0027,.003,.0027),
       contact:{edge:-1,part:0},foot:new T.Vector3(),liftFrom:new T.Vector3(),
       phase:1,bank:(j+Number(i>=4))%2,
     };
   });
+  coat.mount(group);
   let bank=0,stepTime=0;
   const target=new T.Vector3(),landing=new T.Vector3(),local=new T.Vector3();
   const turn=new T.Quaternion(),inverse=new T.Quaternion();

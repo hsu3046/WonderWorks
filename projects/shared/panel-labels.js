@@ -6,7 +6,10 @@ import {controls} from './control-labels.js';
 // URLs, a web page, archive material or a collection of album titles.
 const strips = {
   'heel-walk':'#view,#note,.tags,.desk',
+  formicarium:'#hud,#loading,#directions',
+  paragliding:'#hud,#atlas,#toast,#end,#loading,#fallback,#scene',
   kuroshio:'#scene,#recording,#notice',
+  'good-dog':'#view,#keys,#acts,#load',
   chameleon:'#chameleon-guide,#hud,#compass-hint',
   handcraft:'#dialogTitle,#rigTools,#content,#mode,.views,.layers,#browse,#dismiss,#search,#close',
   parallax:'#panel,#bridge,#mapModes,#lock,#contacts,#hud > header,#telemetry,#routeHint',
@@ -20,14 +23,15 @@ const strips = {
   'soft-serve':'#tip,#tray,#bar,#card',
   'bukchon-alley':'#bar',
   harbor:'#harbor-cameras',
-  quarantine:'.keys,dialog#pause',
+  quarantine:'.keys,dialog#pause,#ward-menu',
   skyglider:'.touch-steer,#restore-ui',
   skyline:'#brand,#loader b,#sky-controls,#dock,#scene-picker,#zoom,#actions,#restore,#shelf,#guide,#recording,#featured',
   chromatography:'.top,.board-top,.tools,#desk,#speed,#flip,#zoom-controls,#back-flag,#zoom,#minus,#plus,#pan,#page-status,#dialog,#test-viewer,#retry,#focus,#film',
 };
-const korean = new Set(['kuroshio','parallax','gacha-yokocho','plush-parlor','pisa','reefbreak','skyline','world-tree','marble-post','studio-8277']);
+const korean = new Set(['formicarium','paragliding','kuroshio','parallax','gacha-yokocho','plush-parlor','pisa','reefbreak','skyline','world-tree','marble-post','studio-8277']);
 // The ink studio's #brand is a maker's name. The skyline button names the work.
-const exclude = 'body[data-ww-work=handcraft] #loaded,svg,script,style,kbd,textarea,[contenteditable],#ww-actions,#ww-description,#ww-content,.ww-variants,[data-ww-delegated],#sound,#pause:not(dialog),#ww-start-over,#card-name,#letterbox,#ink-name,body:not([data-ww-work=skyline]) #brand';
+// The cave has its own language menu.
+const exclude = 'body[data-ww-work=karst] .ww-own,.ww-tabs,body[data-ww-work=handcraft] #loaded,svg,script,style,kbd,textarea,[contenteditable],#ww-actions,#ww-description,#ww-content,.ww-variants,[data-ww-delegated],#sound,#pause:not(dialog),#ww-start-over,#card-name,#letterbox,#ink-name,body:not([data-ww-work=skyline]) #brand';
 const fields = ['aria-label','title','placeholder'];
 
 export function localizePanel(work, guide, lang) {
@@ -59,6 +63,16 @@ export function localizePanel(work, guide, lang) {
     if (suffix && translations.has(suffix[1])) return translations.get(suffix[1])+suffix[2];
     const step=token.match(/^(\d+ \/ \d+ · )(.+)$/);
     if (step && translations.has(step[2])) return step[1]+translations.get(step[2]);
+    if(work==='paragliding'){
+      const agl=token.match(/^지상 ([0-9,]+ m)$/);
+      if(agl)return (to===2?'対地高度 ':'AGL ')+agl[1];
+      const rate=token.match(/^비행 시간 (\d+)배속$/);
+      if(rate)return (to===2?'時間倍率 ':'Time scale ')+rate[1]+'×';
+      const landing=token.match(/^인터라켄 착륙장 중심에서 ([0-9,]+ m) 떨어진 곳에 착륙했습니다\.$/);
+      if(landing)return to===2?'着陸地点はインターラーケンの着陸場の中心から'+landing[1]+'です。'
+        :'You landed '+landing[1]+' from the centre of the Interlaken field.';
+      if(token.includes(' · '))return token.split(' · ').map(part=>translate(part)??part).join(' · ');
+    }
     if(work==='reefbreak'){
       const goal=token.match(/^(\d+)번 빠지면 종료 · 목표 ([\d,]+)점(?: · 최고 ([\d,]+)점)?$/);
       if(goal){

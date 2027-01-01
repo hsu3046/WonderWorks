@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 import { btn } from '../shared/studio';
-import { recording } from '../../shared/runtime/sound';
+import { recording, workOutput } from '../../shared/runtime/sound';
 import { studyHidden } from '../shared/reference';
 import { splitActions, splitPursuit, type Action, type Pursuit } from './actions';
 import { houndMix, perspective, type Bearing } from './pursuit';
@@ -266,6 +266,7 @@ export function mixingDesk(ctx: BaseAudioContext, takes: ReturnType<typeof foley
     play(pick(kind), { ...contact, level: (kind === 'body' ? 0.62 : 0.5) * near * some(0.12) * (loud[kind] ?? 1) });
     if (kind === 'body' && buffers.blow.length) {
       play(pick(head ? 'snap' : 'blow'), { ...contact, level: (head ? 0.84 : 0.65) * near });
+      if (head) play(pick('blow'), { ...contact, at: contact.at + 0.032, speed: 0.83, level: 0.4 * near });
     }
   }
   function fall(at: number, away: number, bus = effects) {
@@ -471,7 +472,7 @@ export function soundscape(read: () => Situation) {
       if (!ctx) {
         ctx = new AudioContext();
         desk = mixingDesk(ctx, takes);
-        desk.out.connect(ctx.destination);
+        desk.out.connect(workOutput(ctx));
         for (const join of waiting.splice(0)) join(ctx, desk.music);
         load(ctx, desk);
       }

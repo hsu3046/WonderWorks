@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 // Reparent live nodes so each scene keeps its state, input handlers and outputs.
+import {standardMenu,placeTool} from './work-menu.js';
 import {label,transport} from './session-tools.js';
 import {bindMusic} from './music.js';
 const layouts={
   kuroshio:['#tank-options'],
+  'good-dog':['#settings'],
   lightning:['.instruments','.actions'],
   harbor:['#settings'],
   pond:['nav[aria-label="Camera viewpoints"]','#settings'],
@@ -15,8 +17,7 @@ const layouts={
   foliage:['.botanical nav','.console'],
   'golden-temple':['#controls'],
   'cd-collection':['#browse','#controls'],
-  tension:['#readout','#controls'],
-  quarantine:['#controls'],
+  tension:['#controls'],
   crawler:['.input-section','.habitat-footer','.field-panel','.discovered'],
   foil:['#toggle-card','#reset-view','aside.studio'],
   bloom:['#transform','#reset','main>aside'],
@@ -39,7 +40,8 @@ export function soundControl(toggle){
   };
   const work=document.body.dataset.wwWork;
   if(['harbor','aquarium','ocean','pendulum','shabon'].includes(work) && document.body.dataset.wwMode!=='recording') bindMusic(work,button);
-  document.querySelector('#ww-camera,#ww-open').before(button);
+  if (standardMenu) placeTool(button);
+  else document.querySelector('#ww-camera,#ww-tools > #ww-fullscreen[data-ww-icon^=frame-],#ww-open').before(button);
   return on=>{
     button.dataset.wwIcon=on?'speaker-high':'speaker-slash';
     button.ariaLabel=button.title=on?label('Mute sound','소리 끄기','音を消す'):label('Enable sound','소리 켜기','音を出す');
@@ -48,7 +50,7 @@ export function soundControl(toggle){
 }
 
 function bindSound(work){
-  const selector={'gacha-yokocho':'#sound',chameleon:'#sound',kuroshio:'#sound','heel-walk':'#sound','plush-parlor':'#sound',pisa:'#sound',reefbreak:'#sound',
+  const selector={formicarium:'#sound',karst:'#sound',labyrinth:'#sound','gacha-yokocho':'#sound',chameleon:'#sound',kuroshio:'#sound','heel-walk':'#sound','small-hours':'#sound',paragliding:'#sound','plush-parlor':'#sound',pisa:'#sound',reefbreak:'#sound',
     'marble-post':'#sound','world-tree':'#sound','quarks-to-cosmos':'#sndBtn',afterglow:'#sound',lightning:'#sound','soft-serve':'#sound',dearly:'#sound',foliage:'#sound',pond:'#sound','moonlit-river':'#sound','fog-mountain':'#sound','bukchon-alley':'#sound',skyglider:'#sound',whiteout:'#sound','golden-temple':'#sound',
     'commerce-globe':'#sound',cocoon:'#sound','cd-collection':'#sound',membrane:'#sound',tension:'#sound',chroma:'#sound',citrus:'#sound',melon:'#sound',shabon:'[data-act=sound]',quarantine:'#sound'}[work];
   if(!selector)return;

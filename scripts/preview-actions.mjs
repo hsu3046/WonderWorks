@@ -49,27 +49,83 @@ export async function direct(id,page,wait,now){
  }
  switch(id){
  case 'heel-walk': {
-   // The first round lasts 35 seconds. The film begins once she is lit backstage and ends as the lights go down.
+   // One round lasts 33 seconds. The film begins once she is lit backstage and ends as she leaves through the gate.
    await page.waitForFunction(()=>document.querySelector('#note').hidden,{timeout:90000});
    // The camera makes room for the desk, so take the desk out of the page as well.
    await page.addStyleTag({content:'.desk{display:none!important}'});
-   // The skirts are worked out like the coat, each cut once. Do that before the film begins: near the end of the round the note stays until all of it is there.
-   for(const look of [7,9,10,11,12,1]){
-     await click(`#outfit input[value="${look}"]`);await input('#time',34);await page.waitForFunction(()=>new Promise(done=>setTimeout(()=>done(document.querySelector('#note').hidden),400)),{timeout:60000});
-   }
+   const from=.9;
+   select(0,'#angle input[value=show]');
    // A key would start the music, and the walk leans towards the beat it hears. The film keeps its own time, so press the button from the page.
-   select(0,'#angle input[value=show]');at(.02,async()=>{
-     await input('#time',.9);
-     // She shows all twelve outfits in one round. Each is picked in the settings as the camera cuts: this looks after the frame was drawn and draws it anew.
-     await page.evaluate(()=>{
-       const next=[[14,3],[18,10],[22,7],[26,11],[36,4],[40.5,12],[45.5,8],[49.5,6],[54.5,9],[64,5],[68,2]],time=document.querySelector('#time');
-       const look=()=>{
-         if(next.length&&Number(time.value)*126/60>=next[0][0]){document.querySelector(`#outfit input[value="${next.shift()[1]}"]`).click()}
-         if(next.length)requestAnimationFrame(look);
-       };
-       document.querySelector('#play').click();requestAnimationFrame(look);
-     });
-   });
+   at(.02,async()=>{await input('#time',from);await click('#play')});
+   // She shows all twelve outfits in one round and changes where the camera cuts, each time in the very frame that begins the new picture.
+   for(const [beat,look] of [[14,3],[18,10],[22,7],[26,11],[36,4],[40.5,12],[46,8],[50,6],[53,9],[61,5],[65,2]]){
+     const frame=Math.ceil((beat*60/126-from)*60+1-1e-6);
+     at((frame+.5)/60,()=>page.evaluate(async look=>{
+       document.querySelector(`#outfit input[value="${look}"]`).click();
+       // The cloth is worked out in real time, whatever the clock of the film says.
+       await new Promise(done=>{AbortSignal.timeout(2500).onabort=done});
+     },look));
+   }
+   break;
+ }
+ case 'paragliding': {
+   await ready();
+   await click('#go');
+   await press('h');
+   at(6,press,'1');
+   hold(8,'ArrowRight',1.1);
+   at(13,press,'3');
+   hold(15,'ArrowLeft',1.5);
+   at(20,press,'l');
+   at(22,press,'l');
+   break;
+ }
+ case 'karst':
+   // The published seven-shot film is captured by projects/karst/scripts/record.py.
+   await page.waitForFunction(()=>document.body.dataset.wwMode==='live',{timeout:90000});
+   await hide('#hud');
+   at(0,press,'t');
+   at(6,press,'l');
+   move(7,520,340,260,-80,2800,false);
+   at(13,press,'l');
+   break;
+ case 'labyrinth': {
+   await page.waitForFunction(()=>window.test && !document.getElementById('ww-loading'),{timeout:90000});
+   await hide('#hud,#hud *');
+   await page.addScriptTag({path:import.meta.dirname+'/../projects/labyrinth/tools/tour.js'});
+   at(0,()=>page.evaluate(()=>{
+     const start=performance.now();
+     function draw(){
+       const frame=Math.min(1799,Math.round((performance.now()-start)*.06));
+       window.exposeFrame(frame,true,false);
+       if(frame<1799)requestAnimationFrame(draw);
+     }
+     draw();
+   }));
+   break;
+ }
+ case 'small-hours': {
+   await ready();
+   await hide('#loading,#title,#stars,#tools,#message,#end');
+   // Three rooms are longer than a film. The page runs on without pictures, and the film cuts to where it is then.
+   const later=seconds=>page.evaluate(async n=>{while(n-->0)await window.__film.step(1000/60)},Math.round(seconds*60));
+   const enter=name=>page.evaluate(async name=>{
+     const main=document.querySelector('main');
+     document.querySelector(`[data-room=${name}]`).click();
+     // Files and shaders keep real time, whatever the clock of the film says.
+     for(let n=0;n<2400&&main.dataset.state!=='wind';n++){
+       await window.__film.step(1000/60);
+       await new Promise(done=>{AbortSignal.timeout(16).onabort=done});
+     }
+     if(main.dataset.state!=='wind')throw Error('No way into the '+name);
+   },name);
+   // Any key lets the spring go at once, and C lets the car drive itself.
+   const arrive=(s,name,seconds)=>at(s,async()=>{await enter(name);await press('c');await later(.6);await press('c');await later(seconds)});
+   const off=()=>page.evaluate(()=>document.querySelector('main').dataset.state==='drive');
+   select(0,'#start');at(3,async()=>{while(!await off())await wait(20);await press('c')});
+   at(6.4,later,10.1);
+   arrive(10.8,'living',1.2);at(14.6,later,34.9);
+   arrive(19,'bath',1);at(23.2,later,16.1);at(26.2,later,20);
    break;
  }
  case 'kuroshio': {
@@ -79,6 +135,35 @@ export async function direct(id,page,wait,now){
    at(13,press,'4');
    at(21,press,'3');
    at(27,press,'2');
+   break;
+ }
+ case 'good-dog': {
+   await page.waitForFunction(()=>document.getElementById('load').hidden,{timeout:90000});
+   await hide('#ui,#ui *,body>[role=status]');
+   // The wheel moves the camera by a share of its distance, so equal steps look even.
+   const zoom=(s,amount,length)=>at(s,async()=>{
+     const t=now();
+     for(let sent=0;sent<1;){
+       const f=Math.min(1,(now()-t)/length),share=f*f*(3-2*f);
+       await page.mouse.wheel({deltaY:amount*(share-sent)});
+       sent=share;
+       await wait(18);
+     }
+   });
+   // It runs into the pond and puts up the sparrows, swims across the picture and comes back towards the camera.
+   zoom(0,-150,2200);
+   at(.05,press,'Shift');hold(.1,'w',2.9);
+   move(2.8,500,420,110,-35,3400);hold(3,'d',3.2);
+   hold(6.3,'s',3.8);move(6.4,600,400,-60,10,2600);
+   zoom(8.7,-230,2000);
+   // On land it shakes the water off, runs through the grass and lies down with the sun behind it.
+   zoom(13.4,240,1500);
+   hold(14.2,'s',3.2);hold(14.2,'d',2.5);move(14.3,560,400,50,-10,3400);
+   at(17.5,press,'Shift');
+   zoom(17.7,-380,2600);
+   at(18.6,press,'Space');
+   move(19.4,680,400,-210,20,4600);
+   move(24.4,470,420,180,-25,4800);zoom(25,200,4000);
    break;
  }
  case 'chameleon': {
@@ -272,6 +357,7 @@ export async function direct(id,page,wait,now){
    }break;
  case 'commerce-globe':
    await page.waitForFunction(()=>document.body.dataset.state==='ready'&&!document.querySelector('#ww-loading'));
+   await click('#sk-launch .sk-free');
    await hide('#chrome,#chrome *,#ww-sound,#ww-signature,#ww-signature *');
    // Use the actual position to start just before Sky Ring, independent of shader warmup.
    await page.keyboard.down('w');

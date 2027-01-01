@@ -5,6 +5,7 @@ import * as T from 'three';
 import { flock } from './gulls.ts';
 import { compose, hear } from './sound.ts';
 import { spawn } from './physics.ts';
+import { keepPace } from './pace.ts';
 import { listen } from '../../shared/tests/mixer.mjs';
 
 test('gulls glide, bank and hold their pose at zero elapsed time', () => {
@@ -42,4 +43,27 @@ test('the foreground wash grows offshore and a nearby gull calls on its own side
   assert.ok(wave.loudness > plaza * 2);
   assert.equal(calls.length, 1);
   assert.ok(calls[0].pan < 0 && calls[0].level < 0.35);
+});
+
+test('a slow device gives up the shade first and the mirrored sea second, and keeps both off', () => {
+  const given = [];
+  const pacing = keepPace([() => given.push('shade'), () => given.push('mirror')]);
+  const ride = (seconds, frames) => {
+    for (let i = 0; i < frames; i++) pacing(seconds);
+  };
+  ride(1 / 60, 900);
+  assert.deepEqual(given, []);
+  // Coming back from another tab is one long gap and not a slow device.
+  for (let i = 0; i < 20; i++) {
+    ride(1 / 60, 60);
+    pacing(9);
+  }
+  assert.deepEqual(given, []);
+  ride(1 / 25, 90);
+  assert.deepEqual(given, ['shade']);
+  ride(1 / 25, 90);
+  assert.deepEqual(given, ['shade', 'mirror']);
+  ride(1 / 60, 900);
+  ride(1 / 25, 900);
+  assert.deepEqual(given, ['shade', 'mirror']);
 });

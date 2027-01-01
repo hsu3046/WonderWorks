@@ -53,7 +53,12 @@ Generate one very high definition 3:1 extra-wide landscape environment texture f
 
 ## Music
 
-`session.mp3` is an instrumental generated for this work with ElevenLabs Music v2.5 via Higgsfield on a paid plan. AIB Inc. cut it so that 24 bars repeat without a gap. It is a separate recording subject to the service terms. See [music and sound](../../gallery/SOURCE_NOTICE.md#music-and-sound).
+AIB Inc. generated four instrumental hip-hop tracks for Seaside Skate with Suno. The game uses local MP3 audio streams without embedded artwork. The recordings are subject to the service terms and are separate from the code license.
+
+- `sounds/pier-pressure-1.mp3` and `sounds/pier-pressure-2.mp3` — Pier Pressure [1](https://suno.com/song/bf6ebc7c-568c-4e27-b0b2-51bd9aed0645) and [2](https://suno.com/song/f800aca3-717b-4d15-9ad9-6f6c48d67ae8).
+- `sounds/concrete-relay-1.mp3` and `sounds/concrete-relay-2.mp3` — Concrete Relay [1](https://suno.com/song/1b9f664d-72be-463a-ac74-cafa743f21db) and [2](https://suno.com/song/6bad6dd3-953a-42aa-b28e-f0e8a2b5b912).
+
+The previous soundtrack `session.mp3` is an instrumental generated for this work with ElevenLabs Music v2.5 via Higgsfield on a paid plan. AIB Inc. cut it so that 24 bars repeat without a gap. It is a separate recording subject to the service terms. See [music and sound](../../gallery/SOURCE_NOTICE.md#music-and-sound).
 
 `cheers.mp3` holds six short shouts: "Great!", "Nice!", "Perfect!", "Awesome!", "Amazing!" and "Let's go!". They were generated for this work with Seed Audio 1.5 via Higgsfield on a paid plan, with four of its preset voices. No voice was cloned for it. AIB Inc. trimmed them, set them to one loudness and added a faint echo. They are subject to the service terms too.
 

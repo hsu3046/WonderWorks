@@ -4,6 +4,8 @@ import { MeshBasicNodeMaterial } from 'three/webgpu';
 import {
   atan,
   cameraPosition,
+  cameraProjectionMatrix,
+  cameraViewMatrix,
   color,
   float,
   length,
@@ -12,11 +14,13 @@ import {
   positionWorld,
   positionLocal,
   reflect,
+  reflector,
   smoothstep,
   texture,
   uniform,
   vec2,
   vec3,
+  vec4,
   uv,
 } from 'three/tsl';
 import { halfDepth, halfWidth, splashDuration, type Rider } from './physics';
@@ -61,7 +65,34 @@ function slopes() {
   return map;
 }
 
-export function ocean(sky: T.Texture, start: number) {
+// Draws what stands over the sea once more, seen from below its surface.
+// The painted shore is left out, because the water looks that up in one small texture.
+// Where nothing stands the picture stays empty, so its alpha tells the two apart.
+function likeness(shore: T.Object3D) {
+  const picture = reflector({ resolutionScale: 0.5, generateMipmaps: true, bounces: false, samples: 4 });
+  const { reflector: pass, target } = picture;
+  // The shaders are translated before there is a picture, and a slow device goes without one.
+  const shown = uniform(0);
+  target.rotateX(-Math.PI / 2);
+  shore.add(target);
+  const draw = pass.updateBefore.bind(pass);
+  pass.updateBefore = (frame) => {
+    const { scene } = frame;
+    if (!scene || !shown.value) return;
+    const { background } = scene;
+    shore.visible = false;
+    scene.background = null;
+    try {
+      return draw(frame);
+    } finally {
+      scene.background = background;
+      shore.visible = true;
+    }
+  };
+  return { picture, shown };
+}
+
+export function ocean(sky: T.Texture, start: number, shore: T.Object3D) {
   const material = new MeshBasicNodeMaterial({ transparent: true, fog: false, toneMapped: false });
   const clock = uniform(0),
     hit = uniform(new T.Vector2()),
@@ -101,7 +132,15 @@ export function ocean(sky: T.Texture, start: number) {
   // Resolve more of the shoreline at grazing angles. Choppy water
   // broadens the reflection through the existing mip chain.
   const blur = cosine.mul(0.86).add(noise.z.abs().mul(0.64)).add(1.78);
-  const reflection = texture(sky, vec2(azimuth, mirror.y.abs().mul(2.7).clamp(0.028, 0.96))).level(blur).rgb;
+  const horizon = texture(sky, vec2(azimuth, mirror.y.abs().mul(2.7).clamp(0.028, 0.96))).level(blur).rgb;
+  // Follow the bent ray for a few metres and look up where it ends in the mirrored picture.
+  // So a ripple nearby pulls the reflection far apart, and one far away hardly moves it.
+  const { picture: image, shown } = likeness(shore);
+  const end = positionWorld.add(vec3(mirror.x, mirror.y.max(0.02).negate(), mirror.z).mul(3));
+  const clip = cameraProjectionMatrix.mul(cameraViewMatrix).mul(vec4(end, 1));
+  image.uvNode = vec2(clip.x.negate(), clip.y.negate()).div(clip.w).mul(0.5).add(0.5);
+  image.levelNode = blur.sub(1.2).max(0);
+  const reflection = horizon.mul(image.a.mul(shown).oneMinus()).add(image.rgb.mul(shown));
   const fresnel = cosine.oneMinus().pow(4).mul(0.72).add(0.065);
   const sun = mirror.dot(normalize(vec3(-22, 38, 18))).saturate();
   const gleam = sun.pow(480).mul(2).add(sun.pow(48).mul(0.085));
@@ -134,6 +173,10 @@ export function ocean(sky: T.Texture, start: number) {
   mesh.renderOrder = -4;
   return {
     mesh,
+    /** Whether the sea also reflects the piers, the ring and the skater. */
+    reflect(on: boolean) {
+      shown.value = on ? 1 : 0;
+    },
     update(height: number, dt: number, b: Rider) {
       reach.value = Math.max(30, height * 13);
       clock.value += dt;

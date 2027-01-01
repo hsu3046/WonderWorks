@@ -58,11 +58,10 @@ export const bridgeRails = {
   cape: curved('cape', 24, 40, -1.52, 0.78),
   skip: curved('skip', 17, 25, -1.82, 0.66),
 };
+// Stagger the two long bars around the diagonal drop-in and the centre lane.
+export const plazaRails = [flat(-5.5, -8.25, 4), flat(5.5, 7, 4)];
 export const rails = [
-  flat(-8.5, -6.9),
-  flat(7.5, -6.9),
-  flat(7.5, 6.9),
-  flat(-6.5, 2.3),
+  ...plazaRails,
   ...[-1, 1].map((side) => flat(ridge.x - 6, side * (ridge.radius - 1.6), 4.4, true)),
   ...Object.values(bridgeRails),
 ];

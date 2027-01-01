@@ -9,8 +9,7 @@ const element = <T extends HTMLElement>(id: string) => {
   return e as T;
 };
 export function readout() {
-  const tally = element('tally'),
-    score = element('score'),
+  const score = element('score'),
     board = element('trick'),
     name = element('trick-name'),
     points = element('trick-points'),
@@ -19,7 +18,8 @@ export function readout() {
     if (e.textContent !== value) e.textContent = value;
   };
   score.setAttribute('aria-label', words().score);
-  let shown = 0,
+  let total = -1,
+    shown = 0,
     left = 0;
   /** While a lesson is `asking`, only its own card speaks. */
   return (b: Tricks, dt: number, asking: boolean) => {
@@ -28,7 +28,7 @@ export function readout() {
     if (b.award && b.award.id !== shown) {
       shown = b.award.id;
       const { points: worth, combo, mark } = b.award;
-      write(name, b.award.name);
+      write(name, b.award.miss ? words().miss[b.award.miss] : b.award.name);
       write(points, worth ? `+${worth.toLocaleString('en')}${combo > 1 ? `  ×${Math.min(combo, 8)}` : ''}` : '');
       board.dataset.mark = mark;
       left = 1.7;
@@ -47,7 +47,11 @@ export function readout() {
     board.hidden = !left;
     needle.hidden = !b.manual;
     if (b.manual) needle.style.setProperty('--tilt', b.tilt.toFixed(3));
-    tally.hidden = !b.score;
-    write(score, b.score.toLocaleString('en'));
+    if (b.score !== total) {
+      total = b.score;
+      const value = total.toLocaleString('en');
+      write(score, value);
+
+    }
   };
 }

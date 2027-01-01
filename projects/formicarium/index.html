@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#161912" />
+    <link rel="icon" href="data:," />
+    <title>Formicarium · 아크릴 너머의 개미굴</title>
+  </head>
+  <body>
+    <main id="scene">
+      <canvas
+        id="world"
+        tabindex="0"
+        aria-label="아크릴 너머 수확개미의 굴"
+        aria-describedby="directions"
+      ></canvas>
+      <div id="veil"></div>
+      <div id="hud">
+        <header>
+          <div class="brand">
+            <i data-icon="emblem"></i>
+            <h1>Formicarium</h1>
+          </div>
+          <div class="views glass" role="group" aria-label="관찰 시점">
+            <button id="human" aria-pressed="true">
+              <i data-icon="eye"></i>
+              사람 시점
+            </button>
+            <button id="ant" aria-pressed="false">
+              <i data-icon="ant"></i>
+              개미 시점
+            </button>
+          </div>
+          <div class="tools">
+            <button class="round glass" id="sound" aria-label="소리 켜기" aria-pressed="false">
+              <i data-icon="muted"></i>
+            </button>
+            <button class="round glass" id="capture" aria-label="사진 저장">
+              <i data-icon="camera"></i>
+            </button>
+            <button class="round glass" id="expand" aria-label="전체 화면"><i data-icon="expand"></i></button>
+            <button class="round glass" id="help" aria-label="관찰 안내" aria-haspopup="dialog">
+              <i data-icon="help"></i>
+            </button>
+          </div>
+        </header>
+        <div id="follow" class="glass capsule" hidden>
+          <i data-icon="target"></i>
+          <span></span>
+          <button id="release" aria-label="따라가기 종료"><i data-icon="close"></i></button>
+        </div>
+        <div id="specimen" class="glass" hidden>
+          <button id="prev" aria-label="이전 표본"><i data-icon="chevron"></i></button>
+          <div id="subject" aria-live="polite">
+            <i></i>
+            <span></span>
+          </div>
+          <button id="next" aria-label="다음 표본"><i data-icon="chevron"></i></button>
+          <button id="deselect" aria-label="표본 관찰 종료"><i data-icon="close"></i></button>
+        </div>
+        <div id="map" class="glass walking">
+          <button id="toggle-map" aria-label="지도 접기" aria-expanded="true">
+            <i data-icon="map"></i>
+            <span id="room"></span>
+            <span id="contact" aria-live="polite">바닥</span>
+            <i data-icon="chevron"></i>
+          </button>
+          <button id="chart" aria-label="지도에서 갈 곳을 선택하세요">
+            <canvas width="576" height="264"></canvas>
+          </button>
+          <button id="climb" aria-keyshortcuts="E">
+            <i data-icon="climb"></i><span>벽 타고 오르기</span><kbd class="desk">E</kbd>
+          </button>
+        </div>
+        <div id="joystick" class="walking" aria-hidden="true">
+          <span></span>
+          <b></b>
+        </div>
+        <footer>
+          <button id="locator" class="viewing" aria-label="관찰판 지도에서 이동하거나 전체 보기">
+            <span></span>
+          </button>
+          <div class="measure viewing">
+            <em lang="la">Messor barbarus</em>
+            <div>
+              <span id="ruler"></span>
+              <span id="units">10 mm</span>
+            </div>
+          </div>
+          <div class="left-walk walking">
+            <button id="tour" class="glass capsule">
+              <i data-icon="route"></i>
+              <span>굴 따라 걷기</span>
+            </button>
+          </div>
+          <nav id="places" class="glass" aria-label="관찰 장소"></nav>
+          <div class="lens glass viewing" role="group" aria-label="확대와 축소">
+            <button id="less" aria-label="축소"><i data-icon="minus"></i></button>
+            <button id="reset" aria-label="전체 보기"><i data-icon="fit"></i></button>
+            <button id="more" aria-label="확대"><i data-icon="plus"></i></button>
+          </div>
+        </footer>
+        <div id="hint" role="status" hidden></div>
+      </div>
+      <p id="directions" class="sr-only">
+        휠로 확대하고 드래그로 이동하세요. 개미 시점에서는 W A S D로 걷고 방향키로 둘러볼 수 있습니다. 물음표
+        키로 조작 안내를 엽니다. 벽을 향해 계속 걸으면 벽과 천장을 탑니다. E 키로 가까운 벽을 오르거나
+        바닥으로 돌아옵니다.
+      </p>
+      <button id="reveal" class="round glass" aria-label="조작 버튼 보이기" hidden>
+        <i data-icon="eye"></i>
+      </button>
+      <div id="loading" role="status">
+        <div class="loadsign">
+          <i data-icon="emblem"></i>
+          <em>Formicarium</em>
+          <progress value="0" max="1"></progress>
+          <span>개미굴을 준비하고 있습니다</span>
+        </div>
+      </div>
+      <dialog id="guide" aria-labelledby="heading">
+        <div class="dialog-top">
+          <h2 id="heading">관찰 안내</h2>
+          <button class="round" id="close" aria-label="안내 닫기"><i data-icon="close"></i></button>
+        </div>
+        <div id="instructions">
+          <section>
+            <h3>
+              <i data-icon="eye"></i>
+              사람 시점
+            </h3>
+            <p>
+              휠이나 두 손가락으로 확대하고 드래그로 이동합니다. 개미를 누르면 따라갑니다. 빈 곳을 두 번
+              누르면 그곳을 가까이 볼 수 있습니다.
+              <span class="mobile">두 손가락을 나란히 끌면 관찰판이 기울어집니다.</span>
+              <span class="locator-tip">왼쪽 아래 작은 관찰판에서 원하는 곳을 누르거나 끌어 보세요.</span>
+            </p>
+            <p>씨앗과 곤충, 알과 유충을 누르면 이름과 모습을 가까이 볼 수 있습니다.</p>
+            <div class="shortcuts">
+              <button id="browse">
+                <i data-icon="target"></i>
+                표본 11종 둘러보기
+                <i data-icon="chevron"></i>
+              </button>
+              <button id="haul" aria-keyshortcuts="B">
+                <i data-icon="granary"></i>
+                해바라기씨 협동 운반 보기
+                <kbd class="desk">B</kbd>
+              </button>
+              <button id="carrier" aria-keyshortcuts="T">
+                <i data-icon="ant"></i>
+                운반하는 개미 따라가기
+                <kbd class="desk">T</kbd>
+              </button>
+            </div>
+            <p class="desk">
+              <kbd>Shift</kbd>
+              드래그로 관찰판 기울이기
+              <span>·</span>
+              <kbd>0</kbd>
+              전체 보기
+            </p>
+          </section>
+          <section>
+            <h3>
+              <i data-icon="ant"></i>
+              개미 시점
+            </h3>
+            <div class="shortcuts">
+              <button id="eggs">
+                <i data-icon="brood"></i>
+                육아실 알 가까이 보기
+                <i data-icon="chevron"></i>
+              </button>
+            </div>
+            <p>
+              벽을 향해 계속 걸으면 벽을 타고 천장까지 올라갑니다. 천장에서도 같은 방법으로 벽을 타고
+              내려옵니다. 화면을 드래그해 주위를 살펴보세요.
+            </p>
+            <p>
+              지도 아래 ‘벽 타고 오르기’를 누르면 가까운 벽을 찾아 올라갑니다. 천장에서는 ‘바닥으로’로
+              바뀝니다. 지도와 ‘굴 따라 걷기’는 바닥 길을 안내합니다. 직접 움직이면 안내가 멈춥니다.
+            </p>
+            <p>
+              <span class="desk">
+                <kbd>W A S D</kbd>
+                걷기
+                <span>·</span>
+                <kbd>방향키</kbd>
+                둘러보기
+                <span>·</span>
+                <kbd>Shift</kbd>
+                빠르게
+                <span>·</span>
+                <kbd>E</kbd>
+                벽 타기
+              </span>
+              <span class="mobile">
+                왼쪽 스틱으로 걷고 오른쪽 화면으로 둘러보세요. 화면 정리 중에는 왼쪽을 끌어 걸을 수 있습니다.
+              </span>
+            </p>
+          </section>
+          <p class="desk short">
+            <kbd>V</kbd>
+            시점 전환
+            <span>·</span>
+            <kbd>H</kbd>
+            화면 정리
+          </p>
+          <label>
+            <span>벽에 닿으면 오르기</span>
+            <input type="checkbox" id="adhere" checked />
+          </label>
+          <label>
+            <span>카메라 움직임 줄이기</span>
+            <input type="checkbox" id="calm" />
+          </label>
+          <label>
+            <span>일개미 속도 <span id="rate-value" aria-hidden="true">1.0×</span></span>
+            <input type="range" id="rate" min=".5" max="1.5" value="1" step=".1" aria-valuetext="1.0배" />
+          </label>
+          <label>
+            <span>시선 감도</span>
+            <input type="range" id="gain" min=".4" max="2" value="1" step=".1" />
+          </label>
+          <label>
+            <span>환경음 크기</span>
+            <input type="range" id="volume" min="0" max="1" value=".58" step=".02" />
+          </label>
+          <label>
+            <span>개미 효과음 크기</span>
+            <input type="range" id="effects" min="0" max="1" value=".72" step=".02" />
+          </label>
+          <div class="actions">
+            <button id="hide">
+              <i data-icon="eye-off"></i>
+              화면 정리
+            </button>
+            <button id="download">
+              <i data-icon="camera"></i>
+              사진 저장
+            </button>
+            <button id="about">
+              <i data-icon="book"></i>
+              작품 정보
+            </button>
+          </div>
+        </div>
+        <div id="credits" hidden>
+          <h3 lang="la">Messor barbarus</h3>
+          <p>
+            씨앗을 모으는 수확개미 군체에서 영감을 얻은 가상의 관찰 작품입니다. 한 장의 아크릴판 뒤에서
+            일개미가 먹이와 알을 나르고 유충을 돌봅니다.
+          </p>
+          <p>
+            일개미의 몸통에는 실제 개미의 단층 촬영 자료를 썼습니다. 여왕은 일개미의 비율을 바꿔 만들었고
+            유충은 다른 속의 스캔을 활용했습니다. 눈금과 크기, 밝기, 행동, 개미 시야는 관찰을 위해
+            각색했습니다.
+          </p>
+          <h3>재료와 제작</h3>
+          <div id="sources"></div>
+          <button id="return">
+            <i data-icon="back"></i>
+            조작 안내로
+          </button>
+        </div>
+      </dialog>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

@@ -2,11 +2,13 @@
 import { Vector3, Vector4 } from 'three/webgpu';
 import { uniform } from 'three/tsl';
 
-export const FISH_COUNT = 6144;
+export const WHALE_SCALE = 1.86;
+export const FISH_COUNT = 12288;
 export function createUniforms() {
   return {
     time: uniform(0), dt: uniform(0), speed: uniform(2), rays: uniform(1.6),
     caustics: uniform(1.35), fog: uniform(0.032),
+    whale: uniform(new Vector3()), heading: uniform(new Vector3(1,0,0)),
     eye: uniform(new Vector3()), rayOrigin: uniform(new Vector3()),
     rayDirection: uniform(new Vector3(0, 0, -1)), pointerPower: uniform(0),
     shocks: Array.from({ length: 4 }, () => uniform(new Vector4(0, 7, 0, -100))),

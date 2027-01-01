@@ -7,7 +7,6 @@ import {notices} from '../projects/gallery/scripts/notices.mjs';
 import {exercise,guidePath,skillsRepo,skillsZip} from '../projects/gallery/src/workshop.ts';
 import {escapeHTML} from '../projects/gallery/src/render.ts';
 import {projects,sourceFolder,sourceURL} from '../projects/gallery/src/catalog.ts';
-import {unlinked} from '../projects/gallery/src/discovery.ts';
 import {touchHints} from '../projects/gallery/src/locales/touch.ts';
 import {guidesPath,homePath,languages,locales,translate,untranslated} from '../projects/gallery/src/locale.ts';
 const root=resolve(import.meta.dirname,'../projects/gallery/dist'),html=await readFile(resolve(root,'index.html'),'utf8');
@@ -27,11 +26,11 @@ const published = [
   'cassette', 'cd-collection',
   'studio-8277', 'quarks-to-cosmos', 'soft-serve', 'moonlit-river', 'fog-mountain', 'bukchon-alley', 'motion-reel',
   'marble-post', 'chromatography', 'skyline', 'world-tree',
-  'gacha-yokocho', 'plush-parlor', 'pisa', 'reefbreak', 'parallax','handcraft','chameleon','kuroshio','heel-walk',
+  'gacha-yokocho', 'plush-parlor', 'pisa', 'reefbreak', 'parallax','handcraft','chameleon','kuroshio','heel-walk','good-dog','small-hours','paragliding','karst','labyrinth','formicarium',
 ];
 assert.deepEqual(projects.map(p=>p.id),published,'Published works in gallery order');
 // 35 was withdrawn. Exhibition numbers are permanent, so nothing takes its place.
-assert.deepEqual(projects.map(p=>p.number).sort(),Array.from({length:56},(_,i)=>String(i+1).padStart(2,'0')).filter(n=>n!=='35'));
+assert.deepEqual(projects.map(p=>p.number).sort(),Array.from({length:62},(_,i)=>String(i+1).padStart(2,'0')).filter(n=>n!=='35'));
 assert.match(html,/anyone can use AI to create a masterpiece of their own/);
 assert.deepEqual(Array.from(html.matchAll(/class="artwork-open" href="([^"]+)" data-work="([^"]+)"/g),m=>[m[2],m[1]]),
  projects.map(p=>[p.id,p.variants[0].path]),'Artwork destinations and order');
@@ -87,7 +86,7 @@ const variants = projects.flatMap(p => p.variants);
 assert.doesNotMatch(html,/preview-hint|preview-label/);
 assert.ok(variants.every(v=>v.movie?.endsWith('.mp4')),'Every published variant has its own recording');
 assert.equal(new Set(variants.map(v=>v.movie)).size,variants.length);
-for(const asset of ['work-controls.js','work-controls.css','ranges.css'])await access(resolve(root,'experiments/shared',asset));
+for(const asset of ['work-controls.js','work-menu.js','work-sheet.js','work-controls.css','ranges.css'])await access(resolve(root,'experiments/shared',asset));
 
 for (const path of [
  '/media/og-wonderworks-v3.jpg', '/404.html', ...projects.map(p => p.image),
@@ -215,7 +214,7 @@ for (const p of projects) for (const v of p.variants) {
    assert.equal(page.split('id="'+id+'"').length,2,v.id+' single '+id);
  }
  assert.doesNotMatch(page,/id="ww-open" hidden/);
- if(['harbor','skyglider','heel-walk'].includes(v.id))
+ if(['harbor','skyglider','heel-walk','ocean','commerce-globe','tension'].includes(v.id))
    assert.doesNotMatch(guide, /id="ww-description"/, v.path);
  else assert.match(guide, /id="ww-description">[^<]{1,150}<\/p>/, v.path);
  const touch=touchHints[v.id];
@@ -350,11 +349,7 @@ for(const path of ['/', ...projects.flatMap(p=>p.variants.map(v=>v.path))]){
    assert.equal(signature.match(/<a /g)?.length,1,path);
    assert.match(signature,/<a id="ww-back"[^>]* aria-label="Back to Collection"><span id="ww-brand"[^>]*><\/span><\/a>/,path);
    const settings=document.split('id="ww-guide"')[1].split('</dialog>')[0];
-   const at=projects.findIndex(p=>p.variants.some(v=>v.path===path)),count=projects.length,alone=unlinked.has(projects[at].id);
-   assert.equal(settings.match(/class="ww-step"/g)?.length??0,alone?0:2,path);
-   // Previous and Next follow the gallery and join its two ends.
-   assert.deepEqual(Array.from(document.matchAll(/<a class="ww-step" rel="(prev|next)" href="([^"]+)"/g),m=>[m[1],m[2]]),alone?[]:
-     [['prev',projects[(at+count-1)%count].variants[0].path],['next',projects[(at+1)%count].variants[0].path]],path);
+   assert.doesNotMatch(settings,/id="ww-travel"|class="ww-step"|rel="(?:prev|next)"/,path);
  }
  if(path.includes('/jelly/')){
    assert.match(document,/<html lang="en"/);

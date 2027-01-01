@@ -36,6 +36,12 @@ try{
     'gacha-yokocho':[], 'plush-parlor':[], pisa:[], reefbreak:[], parallax:[], handcraft:[], chameleon:['숨바꼭질','かくれんぼ'],
     kuroshio:['추라우미','Churaumi','美ら海'],
     'heel-walk':['Heel walk','하이힐','ハイヒール'],
+    'good-dog':['강아지','子犬'],
+    formicarium:['개미굴','アリの巣'],
+    paragliding:['패러글라이딩','パラグライダー'],
+    karst:['종유동굴','鍾乳洞'],
+    labyrinth:['미노스의 미궁','ミノスの迷宮'],
+    'small-hours':['태엽 자동차','ぜんまいの車'],
     'marble-post':['AIB POST','구슬 우체국','ビー玉郵便局'],
     chromatography:['Chromatography','크로마토그래피','クロマトグラフィー'],
     skyline:['Skyline','스카이라인','スカイライン'],
@@ -303,22 +309,20 @@ try{
   assert.equal(await page.$eval('#project-origami',el=>el.hidden),false);
   await context.close();
  }));
- // Even with storage disabled, stepping into a second work keeps the
- // language of the original tab and the home link in the right collection.
+ // Preserve the collection language on the work and its return link without storage.
  const visitor=await browser.createBrowserContext();
  try{
   const page=await visitor.newPage();
   await page.setViewport({width:390,height:844,isMobile:true,hasTouch:true});
   await page.evaluateOnNewDocument(()=>Object.defineProperty(window,'localStorage',{get(){throw new Error('Storage disabled')}}));
   await page.goto(origin+'/ko/?find=Chromatography',{waitUntil:'domcontentloaded'});
-  for(const selector of ['#project-chromatography .solid-button','.ww-step[rel=next]']){
-   await Promise.all([page.waitForNavigation({waitUntil:'domcontentloaded'}),page.$eval(selector,a=>a.click())]);
-   assert.equal(await page.$eval('#ww-signature',el=>el.lang),'ko');
-   assert.equal(await page.$eval('#ww-back',el=>el.pathname),'/ko/');
-   const hint=await page.$eval('#ww-description',el=>el.textContent);
-   assert.match(hint,/손가락/);
-   assert.doesNotMatch(hint,/휠|키보드|숫자 키|G를/);
-  }
+  await Promise.all([page.waitForNavigation({waitUntil:'domcontentloaded'}),page.$eval('#project-chromatography .solid-button',a=>a.click())]);
+  assert.equal(await page.$('#ww-guide :is(#ww-travel,.ww-step)'),null);
+  assert.equal(await page.$eval('#ww-signature',el=>el.lang),'ko');
+  assert.equal(await page.$eval('#ww-back',el=>el.pathname),'/ko/');
+  const hint=await page.$eval('#ww-description',el=>el.textContent);
+  assert.match(hint,/손가락/);
+  assert.doesNotMatch(hint,/휠|키보드|숫자 키|G를/);
  }finally{await visitor.close()}
  // The hero is optional. Even a failed chunk must leave the catalog usable.
  const limited=await browser.createBrowserContext();

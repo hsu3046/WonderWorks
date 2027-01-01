@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
-import { air, at, gates, halfDepth, halfWidth, hoop, landing, lines, lip, tide } from './lines';
+import { air, at, gates, halfDepth, halfWidth, hoop, landing, lines, lip, mouthWidth, tide } from './lines';
 import { bridges, ramps, junction, pointAt, type Route } from './connections';
-import { rails, type Rider } from './physics';
+import { bankPad, dropPad, rails, type Rider } from './physics';
 
 const colors = { air: '#ff7154', ridge: '#9996ff', tide: '#35d9c7' };
 const xy = ({ x, z }: { x: number; z: number }) => x.toFixed(2) + ',' + z.toFixed(2);
@@ -29,10 +29,20 @@ export function minimap() {
       stroke(line, landing, line.length, colors.air);
     } else stroke(line, 0, line.length, colors[line.id]);
   }
+  for (const line of lines) {
+    for (const end of [false, true]) {
+      const edge = (d: number, side: number) =>
+        xy(at(line, end ? line.length - d : d, side * mouthWidth(line, d) * .8));
+      const points = [edge(-line.apron, -1), edge(0, -1), edge(0, 1), edge(-line.apron, 1)];
+      paths.push(`<polygon points="${points.join(' ')}" fill="${colors[line.id]}"/>`);
+    }
+  }
   const ring = at(air, hoop, 0);
   map.innerHTML = `
     <rect x="${-halfWidth}" y="${-halfDepth}" width="${halfWidth * 2}" height="${halfDepth * 2}" rx="1" fill="#ffebcb"/>
-    <path d="M-18 -11v22 M18 -11v22 M-12 -15h11" stroke="#da9c7d" stroke-width="4"/>
+    <path d="M-18.5 -5v10 M18.5 -11v21 M-12 -15h11" stroke="#da9c7d" stroke-width="4"/>
+    <path d="M${dropPad.x} ${dropPad.z} l${dropPad.dx * dropPad.run} ${dropPad.dz * dropPad.run}" stroke="#da9c7d" stroke-width="4"/>
+    <rect x="${bankPad.x - bankPad.halfX}" y="${bankPad.z - bankPad.halfZ}" width="${2 * bankPad.halfX}" height="${2 * bankPad.halfZ}" rx="1" fill="#95bd58"/>
     <circle r="3.3" fill="#5bbebf"/>
     <g fill="none" stroke-linejoin="round">${paths.join('')}</g>
     <g stroke="#273c66" stroke-width="1.35" stroke-linecap="round">

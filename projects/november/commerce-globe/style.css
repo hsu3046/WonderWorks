@@ -40,31 +40,37 @@ body[data-ww-work] #minimap {
   top: var(--ww-row, 70px);
   right: var(--ww-right, 16px);
 }
-body[data-ww-work] #tally {
-  margin-top: 54px;
-}
 #paused {
   position: absolute;
   top: 44%;
   left: 50%;
   translate: -50% -50%;
-  padding: 12px 18px;
-  font-weight: 900;
-  font-size: 24px;
-  background: #132a4de8;
+  width: 54px;
+  height: 54px;
+  font-size: 0;
+  background: #ffffffc9;
   border-radius: 50%;
+  box-shadow: 0 3px 14px #091c351c;
 }
-#tally {
-  margin: 0;
-  line-height: 1;
+#paused::before {
+  content: '';
+  position: absolute;
+  top: 17px;
+  left: 19px;
+  width: 5px;
+  height: 20px;
+  border-radius: 2px;
+  background: #142a49;
+  box-shadow: 11px 0 #142a49;
 }
+/* Text equivalent of the physical sign for screen readers. */
 #score {
-  color: #142850;
-  font-size: clamp(20px, 1.8vw, 28px);
-  font-weight: 900;
-  font-style: italic;
-  font-variant-numeric: tabular-nums;
-  text-shadow: 0 1px 0 #fff, 0 0 5px #fff, 0 0 10px #fff;
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 #trick {
   position: absolute;
@@ -94,7 +100,6 @@ body[data-ww-work] #tally {
     white-space: pre-wrap;
   }
 }
-#tally[hidden],
 #trick[hidden],
 #balance[hidden],
 #lesson[hidden] {
@@ -152,7 +157,7 @@ body[data-ww-work] #tally {
   background: #fff;
   box-shadow: 0 0 0 2px #132a4d;
 }
-/* The trick to try on this jump. It turns green once the rider has it. */
+/* Current tutorial trick and its input window. */
 #lesson {
   position: absolute;
   left: 50%;
@@ -217,37 +222,54 @@ body[data-ww-work] #tally {
   color: #b9c4d8;
   font-style: normal;
 }
-@media (max-width: 650px) {
-  #lesson {
-    top: calc(var(--tell) + 64px);
-  }
+/* The mint track drains to the latest safe input, independently of slow motion. */
+#lesson::after {
+  content: '';
+  width: 100%;
+  height: 5px;
+  margin-top: 5px;
+  background: #ffffff26;
+  border-radius: 6px;
 }
-/* On a phone held sideways the rider needs the middle. */
-@media (max-height: 520px) {
-  #chrome,
-  body[data-ww-work] #chrome {
-    --tell: 16px;
-  }
+#lesson[data-cue='now']::after {
+  background: linear-gradient(to right, #83f7d3 calc(100% * var(--window-left)), #ffffff26 0);
+}
+#lesson:is([data-cue='now'], [data-cue='done']) {
+  border-color: #83f7d3;
+}
+#lesson:is([data-cue='now'], [data-cue='done']) #lesson-title {
+  color: #83f7d3;
+}
+#lesson[data-cue='now'] kbd {
+  background: #a1ffe0;
+  box-shadow: 0 3px 0 #4cac96;
+}
+#lesson:not([data-cue='now'], [data-cue='hold']) #lesson-way { opacity: .65 }
+#lesson[data-cue='done']::after { background: #83f7d3 }
+#lesson-title { font-size: 15px; font-weight: 800 }
+#lesson p { align-items: center }
+/* Keep the rider's silhouette clear and leave the map in place on small screens. */
+@media (max-width: 650px), (max-height: 630px) {
   #lesson {
-    left: max(16px, env(safe-area-inset-left));
-    top: 112px;
+    top: max(68px, var(--ww-row, 68px));
+    left: max(10px, env(safe-area-inset-left));
     translate: none;
+    min-width: 0;
+    width: min(218px, calc(100vw - clamp(105px, 29vw, 128px) - 36px));
+    padding: 8px;
+    gap: 4px;
   }
+  #lesson strong { font-size: 18px }
+  #lesson-title, #lesson-count { font-size: 12px }
+  #lesson kbd { min-width: 28px; height: 27px; padding: 0 5px; font-size: 16px }
+  #lesson-way { min-height: 28px; font-size: 12px; gap: 5px }
+  #lesson::after { height: 4px }
 }
-#lesson.done {
-  border-color: #8fdcb8;
-}
-#lesson.done :is(#lesson-title, strong) {
-  color: #8fdcb8;
-}
-#lesson.asking {
-  animation: landed 0.2s cubic-bezier(0.2, 1.4, 0.4, 1);
+@media (max-height: 520px) {
+  #chrome, body[data-ww-work] #chrome { --tell: 16px }
 }
 @media (prefers-reduced-motion: reduce) {
-  #lesson.asking,
-  #trick.landed {
-    animation: none;
-  }
+  #trick.landed { animation: none }
 }
 #controls,
 #session {
@@ -312,7 +334,7 @@ body[data-ww-work] #tally {
   }
 }
 
-/* Every control, behind the gear. The gallery's settings panel holds the same list. */
+/* Practice options and the full trick reference. */
 #moves {
   color: #f7f6f0;
   font:
@@ -336,11 +358,11 @@ body[data-ww-work] #tally {
 #help #moves > label {
   margin-right: 56px;
 }
-#moves input[role='switch'] {
+:is(#moves, #sk-launch) input[role='switch'] {
   appearance: none;
   flex: none;
-  width: 42px;
-  height: 24px;
+  width: calc(var(--knob, 18px) + var(--knob, 18px) + 6px);
+  height: calc(var(--knob, 18px) + 6px);
   padding: 3px;
   margin: 0;
   border: 0;
@@ -348,22 +370,22 @@ body[data-ww-work] #tally {
   background: #656a75;
   cursor: pointer;
 }
-#moves input[role='switch']::before {
+:is(#moves, #sk-launch) input[role='switch']::before {
   content: '';
   display: block;
-  width: 18px;
-  height: 18px;
+  width: var(--knob, 18px);
+  height: var(--knob, 18px);
   border-radius: 50%;
   background: #fff;
 }
-#moves input[role='switch']:checked {
+:is(#moves, #sk-launch) input[role='switch']:checked {
   background: #aaf5cd;
 }
-#moves input[role='switch']:checked::before {
+:is(#moves, #sk-launch) input[role='switch']:checked::before {
   background: #132950;
-  transform: translateX(18px);
+  transform: translateX(var(--knob, 18px));
 }
-#moves input[role='switch']:focus-visible {
+:is(#moves, #sk-launch) input[role='switch']:focus-visible {
   outline: 2px solid white;
   outline-offset: 3px;
 }
@@ -375,6 +397,11 @@ body #moves h3 {
   font: inherit;
   font-size: 15px;
   font-weight: 650;
+}
+body #moves > .touched, body #moves > .typed {
+  margin-top: 12px;
+  padding-top: 16px;
+  border-top: 1px solid #ffffff24;
 }
 body #moves > div:not([hidden]) > h3:first-child {
   margin-top: 0;
@@ -401,6 +428,11 @@ body #moves p {
   font-weight: 500;
   text-align: left;
 }
+#moves .typed :is(td, th[scope=col]) {
+  text-align: center;
+  white-space: nowrap;
+}
+#moves tbody tr + tr { border-top: 1px solid #ffffff0c }
 #moves thead :is(th, td) {
   height: 24px;
   color: #a4a7b1;
@@ -433,33 +465,23 @@ body #moves p {
 #moves:lang(ko) {
   word-break: keep-all;
 }
-/* A tablet with a keyboard shows both lists. */
-#moves .touched {
-  display: none;
-}
+/* On touch devices, show gestures first and keep the full keyboard list accessible. */
+#moves .touched, #moves .keyboard-title { display: none }
 @media (pointer: coarse) {
-  #moves .touched {
-    display: block;
-  }
-  #moves .typed {
-    display: none;
-  }
-  @media (any-pointer: fine) {
-    #moves .typed {
-      display: block;
-      margin-top: 20px;
-    }
-  }
+  #moves .touched, #moves .keyboard-title { display: block }
+  body #moves .keyboard-title { color: #fff; margin-bottom: 14px }
+  body #moves > .typed { border-top: 0; padding-top: 0 }
+}
+@media (max-width: 380px) {
+  #moves kbd { min-width: 21px; padding-inline: 4px }
+  #moves i { margin-inline: 3px }
+  #moves .typed tr > :first-child { width: 38% }
 }
 /* On a narrow screen the frame's title and links come down beside these. */
 @media (max-width: 900px) and (min-height: 521px) {
   body[data-ww-work] #chrome {
     --tell: 114px;
   }
-}
-/* The list says more than the frame's one line. */
-#ww-guide:has(#moves) #ww-description {
-  display: none;
 }
 #chrome #gear {
   order: 1;

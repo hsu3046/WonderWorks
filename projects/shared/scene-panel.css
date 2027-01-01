@@ -3,6 +3,7 @@ body[data-ww-work=lightning] #app :is(header,.stage-label,footer,.fineprint),
 body[data-ww-work=pond] #ui :is(header,footer),
 body:is([data-ww-work=moonlit-river],[data-ww-work=fog-mountain]) #ui>footer,
 body[data-ww-work=harbor] :is(header.hud,footer.hud),
+body[data-ww-work=good-dog] #ui :is(h1,nav),
 body[data-ww-work=skyglider] #ui>header,
 body[data-ww-work=foliage] #app :is(header,.botanical,.year-label,footer),
 body[data-ww-work=shabon] :is(#snd,#menuBtn),
@@ -92,10 +93,6 @@ body[data-ww-work=origami] #about,
 body[data-ww-work=dearly] #desk-note,
 body[data-ww-work=kyoto] #stats {display:none!important}
 @media(max-width:600px){body[data-ww-work] #ww-guide #ww-actions{gap:5px}}
-/* A bare cross, in line with the edge of the fields below it. */
-body[data-ww-work=heel-walk] #ww-guide:focus {outline:none}
-body[data-ww-work=heel-walk] #ww-guide #ww-actions [data-ww-close] {border-color:transparent;background:none;color:var(--ww-ink);margin-right:-12px}
-@media(hover:hover){body[data-ww-work=heel-walk] #ww-guide #ww-actions [data-ww-close]:hover {color:var(--ww-accent)}}
 #ww-guide nav.ww-variants {position:static;display:flex;gap:4px;margin:0 0 16px;padding:4px;border-radius:24px;background:#ffffff0d;width:auto;transform:none}
 #ww-guide nav.ww-variants :is(a,span) {flex:1;text-align:center;text-decoration:none;padding:9px 0;border-radius:20px;font:600 14px/1.3 var(--ww-type);color:#eee}
 #ww-guide nav.ww-variants [aria-current] {color:#211913;background:#ffe6d4}
@@ -271,3 +268,43 @@ body[data-ww-work=pond] #ww-guide .ww-scene #settings input,
 body:is([data-ww-work=moonlit-river],[data-ww-work=fog-mountain]) #ww-guide .ww-scene #settings input,
 body[data-ww-work=harbor] #ww-guide .ww-scene #settings input {margin:0}
 body[data-ww-work] #ww-guide .ww-scene .ww-editor .section-title {flex-wrap:wrap;gap:6px}
+
+/* A work's own settings, instructions and notes inside the one settings window. */
+#ww-guide .ww-tabs {display:flex;gap:4px;margin:0 0 18px;padding:4px;border-radius:26px;background:#ffffff0d}
+body[data-ww-work] #ww-guide.ww-sheet .ww-tabs button {
+  flex:1;min-width:0;min-height:44px;padding:6px 8px;border:0;background:none;font-size:14px;white-space:normal;
+}
+body[data-ww-work] #ww-guide.ww-sheet .ww-tabs button:hover {background:#ffffff14;color:var(--ww-ink)}
+body[data-ww-work] #ww-guide.ww-sheet :is(.ww-tabs button,.ww-own button:not(h2 button))[aria-pressed=true] {color:#211913;background:#ffe6d4}
+#ww-guide .ww-own {font-size:14px;overflow-wrap:break-word}
+#ww-guide .ww-own section {padding:0;border:0}
+#ww-guide .ww-own section + section {margin-top:20px}
+#ww-guide .ww-own p {margin:0 0 12px;font-size:14px;line-height:1.65}
+#ww-guide .ww-own h3 {margin:0 0 10px;padding:0;border:0;color:#ffb68c;font:600 15px/1.4 var(--ww-type)}
+#ww-guide .ww-own label {display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;padding:0;margin:0;border:0;font-size:14px}
+#ww-guide .ww-own #ww-volume-row {margin-bottom:0}
+#ww-guide .ww-own #ww-volume-row label {min-height:0}
+#ww-guide .ww-own #ww-volume-row {min-height:48px;align-items:center}
+#ww-guide .ww-own h2 {margin:0}
+#ww-guide .ww-own input[type=range] {width:46%;min-width:0;flex:none}
+#ww-guide .ww-own select {max-width:52%;min-height:44px}
+#ww-guide .ww-own button svg {flex:none;width:18px;height:18px}
+body[data-ww-work] #ww-guide .ww-own button:not(h2 button) {white-space:normal;font-size:13px;display:inline-flex;align-items:center;justify-content:center;gap:7px}
+#ww-guide .ww-own :is(.actions,.shortcuts) {display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 4px;padding:0;border:0}
+#ww-guide .ww-own .actions button {flex:1 1 40%;flex-direction:row}
+#ww-guide .ww-own a {display:inline;padding:0;font-size:inherit}
+#ww-guide .ww-own details summary {cursor:pointer;padding:10px 0}
+#ww-guide .ww-own pre {white-space:pre-wrap;overflow-wrap:anywhere;max-width:100%;font-size:11px}
+
+/* One screen without tabs: every choice is a row of its own. */
+body[data-ww-work=paragliding] #ww-guide .guideBody {padding:0}
+body[data-ww-work=paragliding] #ww-guide .setting {padding:0;margin:0 0 10px;border:0;display:flex;flex-wrap:nowrap;align-items:center}
+body[data-ww-work=paragliding] #ww-guide .setting b {flex:0 0 84px;font-weight:600}
+body[data-ww-work=paragliding] #ww-guide .setting .options {flex:1;gap:4px;padding:4px;border-radius:26px;background:#ffffff0d}
+body[data-ww-work=paragliding] #ww-guide .setting .options button {flex:1;min-width:0;padding:6px 4px}
+body[data-ww-work=paragliding] #ww-guide .setting .options button:not([aria-pressed=true],:hover) {border:0;background:none}
+body[data-ww-work=paragliding] #ww-guide .setting:has(label) {display:block}
+body[data-ww-work=paragliding] #ww-guide .setting label input {order:1;margin:0}
+body[data-ww-work=paragliding] #ww-guide #capture {display:none}
+body[data-ww-work=paragliding] #ww-guide .how {margin:22px 0 10px}
+body[data-ww-work=paragliding] #ww-guide .keys {grid-template-columns:1fr;gap:9px;margin:14px 0}

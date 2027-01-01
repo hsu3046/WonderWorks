@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#2b331c">
+  <meta name="description" content="Walk a small fluffy dog through a backlit meadow. Hair, grass, light and every step are computed live in the browser.">
+  <link rel="icon" href="data:,">
+  <title>Good Dog</title>
+  <link rel="stylesheet" href="./src/style.css">
+</head>
+<body>
+  <canvas id="view" tabindex="0" aria-label="A small white dog in a meadow. W A S D to move, Shift to run, Space to lie down, B and a click to throw a ball, drag or arrow keys to look around, wheel to zoom."></canvas>
+  <div id="load" role="status"><strong>Good Dog</strong><span id="load-text">Growing the meadow</span><i></i></div>
+  <main id="ui" hidden>
+    <h1>Good Dog</h1>
+    <nav aria-label="Scene">
+      <button type="button" id="pause" aria-pressed="false" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="is-on" d="M8 5v14M16 5v14"/><path class="is-off" d="M8 5l11 7-11 7z"/></svg></button>
+      <button type="button" id="more" aria-haspopup="dialog" aria-label="Light and controls"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button>
+    </nav>
+    <p id="keys" aria-hidden="true"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk</span><span><kbd>Shift</kbd> run</span><span><kbd>Space</kbd> lie down</span><span><kbd>B</kbd> ball</span></p>
+    <div id="stick" aria-hidden="true"><i></i></div>
+    <div id="acts"><button type="button" id="ball" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.6"/><path d="M5.6 6.3c3.4 2.9 3.4 8.5 0 11.4M18.4 6.3c-3.4 2.9-3.4 8.5 0 11.4"/></svg><span>Throw ball</span></button><button type="button" id="run" aria-pressed="false">Run</button><button type="button" id="lie" aria-pressed="false">Lie down</button></div>
+  </main>
+  <dialog id="panel" aria-labelledby="panel-title">
+    <form method="dialog">
+      <header><h2 id="panel-title">The meadow</h2><button aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
+      <div id="settings">
+        <label>Sun <output></output><input id="sun" type="range" min="10" max="62" value="18"></label>
+        <label>Wind <output></output><input id="wind" type="range" min="0" max="200" value="100"></label>
+        <label>Haze <output></output><input id="haze" type="range" min="0" max="220" value="100"></label>
+        <label>Soft focus <output></output><input id="blur" type="range" min="0" max="100" value="34"></label>
+      </div>
+      <dl>
+        <div><dt>Walk</dt><dd>W A S D, or the left half of a touch screen</dd></div>
+        <div><dt>Run</dt><dd>Shift turns it on and off</dd></div>
+        <div><dt>Lie down</dt><dd>Space. Any step gets up again</dd></div>
+        <div><dt>Ball</dt><dd>B or the button, then click where it should go. The dog runs after it</dd></div>
+        <div><dt>Attention</dt><dd>The dog turns to where the mouse points</dd></div>
+        <div><dt>Look</dt><dd>Drag, or the arrow keys. Wheel or pinch to come closer</dd></div>
+        <div><dt>Pause</dt><dd>P</dd></div>
+      </dl>
+    </form>
+  </dialog>
+  <script type="module" src="./src/main.ts"></script>
+</body>
+</html>

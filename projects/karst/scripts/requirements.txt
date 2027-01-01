@@ -1,0 +1,11 @@
+# Only needed for authoring and filming. Python 3.12 on Linux.
+numpy==2.3.5
+scipy==1.17.0
+pillow==13.0.0
+trimesh==5.2.6
+embreex==4.4.0.post1
+fast-simplification==0.2.0
+meshoptimizer==0.2.30a0
+fonttools==4.61.1
+brotli==1.2.1
+playwright==1.62.0

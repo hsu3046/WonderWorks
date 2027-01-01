@@ -21,7 +21,7 @@ Titles link to source folders. Inspiration credits identify visual references. O
 | [The Train That Came Back Empty](../november/last-train/) | Inspired by [@teddyaisi](https://x.com/teddyaisi) | [Notes](../november/last-train/SOURCE_NOTICE.md) |
 | [Dreaming of the Amazon](../watershed/) | Inspired by [Leon Lin (@LexnLin)](https://x.com/LexnLin) | [Notes](../watershed/SOURCE_NOTICE.md) |
 | [Midnight Rush over Kyoto](../kyoto/) | Inspired by [にく (@29meat_ai)](https://x.com/29meat_ai) | [Notes](../kyoto/SOURCE_NOTICE.md) |
-| [Silver Current](../fish/) | Inspired by [@xingor_dev](https://x.com/xingor_dev) | [Notes](../fish/README.md) |
+| [Silver Current](../fish/) | Inspired by [@xingor_dev](https://x.com/xingor_dev) | [Notes](../fish/SOURCE_NOTICE.md) |
 | [A Bubble’s Journey](../shabon/) | Original code by [@akakuma0219](https://x.com/akakuma0219) | [Notes](../shabon/SOURCE_NOTICE.md) |
 | [Cathedral Pendulums](../november/public/pendulum-runtime/) | Original code by [@mrdoob](https://x.com/mrdoob) | [Notes](../november/pendulum/SOURCE_NOTICE.md) |
 | [Santa’s Visit — A Pop-Up Book](../christmas/) | Inspired by [Shikhar (@xikhar)](https://x.com/xikhar) | [Notes](../christmas/SOURCE_NOTICE.md) |
@@ -61,3 +61,9 @@ Titles link to source folders. Inspiration credits identify visual references. O
 | [Chameleon](../chameleon/) | Textures [Poly Haven](https://polyhaven.com/) | [Notes](../chameleon/SOURCE_NOTICE.md) |
 | [Kuroshio](../kuroshio/) | Selected models via [Nachat Aquarium (@nachat_dayo)](https://cda-social.github.io/aquarium/models-gallery.html) | [Notes](../kuroshio/SOURCE_NOTICE.md) |
 | [Heel to Toe](../heel-walk/) | Inspired by [@kayshen_xu](https://x.com/kayshen_xu) | [Notes](../heel-walk/SOURCE_NOTICE.md) |
+| [Good Dog](../good-dog/) | Inspired by [@himanswhho](https://x.com/himanswhho) | [Notes](../good-dog/SOURCE_NOTICE.md) |
+| [Small Hours](../small-hours/) | Inspired by [Inch Away by EKKOLearnAI](https://github.com/EKKOLearnAI/inch-away) | [Notes](../small-hours/SOURCE_NOTICE.md) |
+| [Highline](../paragliding/) | Geodata [©swisstopo](https://www.swisstopo.admin.ch/) | [Notes](../paragliding/SOURCE_NOTICE.md) |
+| [Where Water Sleeps](../karst/) | Created by [AIB Inc.](https://www.aib.vote/) | [Notes](../karst/SOURCE_NOTICE.md) |
+| [The Labyrinth of Minos](../labyrinth/) | Textures [Poly Haven](https://polyhaven.com/) | [Notes](../labyrinth/SOURCE_NOTICE.md) |
+| [Formicarium](../formicarium/) | Selected models via [Antscan](https://www.antscan.info/) | [Notes](../formicarium/SOURCE_NOTICE.md) |

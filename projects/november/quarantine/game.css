@@ -65,6 +65,11 @@ body:not([data-ww-work]) {
   from { opacity: 0; }
   to { opacity: 1; }
 }
+/* Keep the result action centered at twice the original 128px width. */
+body[data-outcome] #ww-game-start {
+  box-sizing: border-box;
+  width: min(256px, calc(100vw - 32px));
+}
 /* Keep the five hits and the rounds in one glance, clear of the touch area. */
 #health,
 #rounds {
@@ -158,6 +163,34 @@ body:not([data-ww-work]) {
 .reticle[data-busy]:not([data-hit]) {
   opacity: 0.35;
 }
+/* The white cross on green matches the kit in the ward. */
+#kits:not([hidden]) {
+  position: fixed;
+  z-index: 6;
+  right: max(12px, env(safe-area-inset-right));
+  bottom: max(14px, env(safe-area-inset-bottom));
+  min-width: 48px;
+  min-height: 54px;
+  display: grid;
+  place-items: center;
+  gap: 4px;
+  box-sizing: border-box;
+  padding: 5px;
+  border: 1px solid #a6ffc05c;
+  border-radius: 10px;
+  background: #08291fe0;
+  color: #f2fff5;
+  font: 700 11px/1 var(--ww-type, system-ui, sans-serif);
+  cursor: inherit;
+}
+#kits::before {
+  content: '';
+  width: 15px;
+  height: 15px;
+  background: #77ecac;
+  clip-path: polygon(34% 0,66% 0,66% 34%,100% 34%,100% 66%,66% 66%,66% 100%,34% 100%,34% 66%,0 66%,0 34%,34% 34%);
+}
+#kits strong { font-size: 19px }
 /* The rounds in the pistol and on the belt. A press on them reloads. */
 #rounds {
   bottom: var(--ammo-bottom);
@@ -293,6 +326,20 @@ body:not([data-ww-work]) {
   font: 600 16px/1.4 var(--ww-type, system-ui, sans-serif);
   text-shadow: 0 1px 3px #000d, 0 0 14px #000c;
 }
+#prompt kbd {
+  display: inline-grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 1.5em;
+  height: 1.5em;
+  border: 1px solid currentColor;
+  border-radius: 4px;
+  background: #16120dc9;
+  font: inherit;
+  line-height: 1;
+  text-shadow: none;
+  vertical-align: middle;
+}
 #prompt[data-urgent] {
   color: #ff8a62;
 }
@@ -415,11 +462,6 @@ body > .keys {
   letter-spacing: -0.02em;
   text-transform: uppercase;
 }
-#pause .status {
-  margin: 6px 0 22px;
-  color: #ffffffb8;
-  font-variant-numeric: tabular-nums;
-}
 #pause button {
   border-radius: 10px;
   border: 1px solid #ffffff2e;
@@ -456,8 +498,6 @@ body > .keys {
   display: grid;
   gap: 14px;
   margin: 22px 0;
-  padding: 18px 0;
-  border-block: 1px solid #ffffff1f;
 }
 #pause label {
   display: grid;
@@ -492,6 +532,54 @@ body > .keys {
   grid-template-columns: 1fr 1fr;
   justify-items: start;
 }
+/* Gallery settings share the same heading, close button and spacing as other works. */
+#ww-guide #ward-menu .choices:has(button:not([hidden])) {
+  margin-bottom: 18px;
+  display: grid;
+  gap: 8px;
+}
+#ww-guide #ward-menu .choices button {
+  min-height: 44px;
+  font-size: 14px;
+}
+#ww-guide #ward-menu .choices button:first-child {
+  background: #ffe7d4;
+  color: #211916;
+}
+#ww-guide #ward-menu .choices button:first-child:hover {
+  background: #fff5e9;
+}
+#ww-guide[data-waiting] #ward-menu .choices {
+  opacity: .6;
+  pointer-events: none;
+}
+#ww-guide #ward-menu .settings {
+  display: grid;
+  gap: 10px;
+}
+#ww-guide #ward-menu .keys {
+  display: grid;
+  align-items: center;
+  gap: 12px;
+  margin-top: 20px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+#ww-guide #ward-menu .keys div {
+  display: flex;
+  gap: 6px;
+  border: 0;
+  padding: 0;
+}
+#ww-guide #ward-menu dt {
+  white-space: nowrap;
+  color: inherit;
+  padding: 2px 6px;
+}
+@media (max-width: 379px) {
+  #ww-guide #ward-menu .keys {
+    grid-template-columns: 1fr;
+  }
+}
 /* Fingers have no Escape key. */
 #halt {
   display: none;
@@ -518,6 +606,11 @@ body:has(dialog[open]) #halt {
     border: 1px solid #ffffff38;
     border-radius: 14px;
     background: #0b0c0dc4;
+  }
+  #kits:not([hidden]) {
+    right: calc(max(10px, env(safe-area-inset-right)) + 160px);
+    bottom: calc(max(12px, env(safe-area-inset-bottom)) + 64px);
+    min-height: 60px;
   }
   #rounds:not([hidden]) {
     font-size: 10px;

@@ -85,6 +85,11 @@ export const touchHints: Partial<Record<string,Hint>> = {
     ko: "한 손가락으로 둘러보고 두 손가락을 벌려 수조에 다가가세요. 멈춘 화면을 탭하면 다시 움직입니다.",
     ja: "ドラッグで見回し、2本の指を広げて水槽に近づきます。一時停止中はタップで再開します。",
   },
+  'good-dog': {
+    en: 'Slide your left thumb to walk and push all the way to run. Drag on the right to look around and pinch to come closer. Press Throw ball and tap a place to send the dog after it.',
+    ko: '화면 왼쪽을 엄지로 밀면 걷고, 끝까지 밀면 달립니다. 오른쪽을 밀어 둘러보고 두 손가락을 벌려 가까이 다가가세요. 공 던지기를 켜고 원하는 곳을 누르면 강아지가 공을 쫓아갑니다.',
+    ja: '画面の左側を親指でなぞると歩き、いっぱいに動かすと走ります。右側をなぞって見回し、2本の指を広げて近づきます。「ボールを投げる」を押して場所をタップすると、子犬がボールを追いかけます。',
+  },
   'chameleon': {
     "en": "Tap the branch to walk or open air to release a moth. Drag to orbit, slide two fingers to pan and pinch to zoom.",
     "ko": "가지를 누르면 걷고 빈 곳을 누르면 나방이 날아옵니다. 한 손가락으로 회전하고 두 손가락으로 이동하거나 확대하세요.",
@@ -137,9 +142,29 @@ export const touchHints: Partial<Record<string,Hint>> = {
     ko:'걸어갈 곳을 누르세요. 화면을 밀면 골목을 둘러볼 수 있습니다.',
     ja:'行きたい場所の地面をタップして歩きます。画面をなぞって路地を見回してみましょう。',
   },
-  'commerce-globe':{
-    en:'Drag sideways to steer. Tap with a second finger to jump while turning.',
-    ko:'좌우로 밀어 방향을 바꾸세요. 회전하면서 다른 손가락으로 화면을 누르면 뛰어오릅니다.',
-    ja:'左右に指を動かして方向を変えます。曲がりながら別の指でタップするとジャンプできます。',
+  formicarium: {
+    en: 'Pinch to zoom and tap a worker to follow it. Switch to ant view and walk up a wall with the left stick.',
+    ko: '두 손가락으로 확대하고 일개미를 눌러 따라가세요. 개미 시점에서 왼쪽 스틱을 밀면 벽을 타고 오를 수 있습니다.',
+    ja: '指を広げて拡大し、働きアリをタップして追いかけます。アリの視点に切り替え、左のスティックで壁を登ってみましょう。',
+  },
+  paragliding: {
+    en: 'Tap the yellow button to fly. Steer with the left stick and drag the view with your other hand.',
+    ko: '노란 버튼으로 비행을 시작하세요. 왼쪽 스틱으로 조종하고 다른 손으로 화면을 밀어 둘러보세요.',
+    ja: '黄色のボタンで飛行を始めます。左のスティックで操縦し、もう片方の手で画面をなぞって見回せます。',
+  },
+  labyrinth: {
+    en: 'Walk with your left thumb and look around with your right. Aim at the centre and tap on the right to use your tool.',
+    ko: '왼손 엄지로 걷고 오른손 엄지로 둘러보세요. 도구를 고르고 화면 중앙에 조준한 뒤 오른쪽을 탭하세요.',
+    ja: '左の親指で歩き、右の親指で見回します。道具を選び、画面中央で狙って右側をタップしましょう。',
+  },
+  'small-hours': {
+    en: 'Once wound, the car runs by itself. Slide your left thumb to steer. When it stops, press the round key button to wind it again.',
+    ko: '태엽을 감으면 저절로 달립니다. 왼쪽을 엄지로 밀어 방향을 잡고, 멈추면 둥근 열쇠 버튼을 눌러 다시 감으세요.',
+    ja: '巻けばひとりでに走ります。左側を親指でなぞって曲がり、止まったら丸い鍵のボタンで巻き直しましょう。',
+  },
+  karst: {
+    en: 'Slide on the left to walk and on the right to look around. Hold the down arrow to dive.',
+    ko: '왼쪽을 밀어 걷고 오른쪽을 밀어 둘러보세요. 아래 화살표를 길게 누르면 잠수합니다.',
+    ja: '左側をなぞって歩き、右側で見回します。下矢印を長押しすると潜れます。',
   },
 };

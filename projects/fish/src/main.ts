@@ -1,10 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-only — Copyright 2026 AIB Inc.
 import './style.css';
+import { walkKeys } from '../../shared/runtime/walk-keys';
+import { fishPointer } from './pointer';
+import { waterSound } from './water-sound';
 import { Mesh, PerspectiveCamera, Scene, WebGPURenderer, ACESFilmicToneMapping, Vector2 } from 'three/webgpu';
 import { createUniforms, element, FISH_COUNT } from './shared';
 import { createSimulation } from './simulation';
 import { createSchool } from './school';
 import { createEnvironment } from './environment';
+import { createMarine } from './marine';
 import { OceanControls } from './controls';
 import { createPostprocessing } from './postprocessing';
 
@@ -23,17 +27,32 @@ async function boot(){
   renderer.toneMapping=ACESFilmicToneMapping;renderer.toneMappingExposure=.95;
   await renderer.init();
   if(!('isWebGPUBackend' in renderer.backend))throw new Error('WebGPU could not start. Check your browser’s hardware acceleration settings.');
-  status.textContent='Gathering the shoal';detail.textContent='6,144 fish · GPU simulation and underwater light';
+  status.textContent='Gathering the shoal';detail.textContent='12,288 schooling fish · Loading marine life and underwater light';
   const scene=new Scene(),camera=new PerspectiveCamera(64,1,.08,240),u=createUniforms();
   const sim=createSimulation(u);scene.add(createSchool(sim,u));
-  const environment=createEnvironment(scene,u);
+  const [environment,marine]=await Promise.all([createEnvironment(scene,u),createMarine(scene,u)]);
   const postprocessing=createPostprocessing(renderer,scene,camera,u);
   const renderScene=()=>postprocessing.render();
   let paused=false,disposed=false,failed=false,last=0,frames=0,elapsed=0,frameSum=0,measuredFps=0,pendingFrame=0;
   const abort=new AbortController(),options={signal:abort.signal};
-  const controls=new OceanControls(canvas,camera,u,()=>{
-    if(paused&&!pendingFrame&&!document.hidden)pendingFrame=requestAnimationFrame(()=>{pendingFrame=0;controls.update(1);renderScene();});
-  });
+  const pointer=fishPointer(scene,camera,canvas,u,abort.signal);
+  const water=galleryPreview?undefined:waterSound(abort.signal);
+  const togglePause=()=>{paused=!paused;lifecycle();};
+  const requestView=()=>{
+    if(paused&&!pendingFrame&&!document.hidden)pendingFrame=requestAnimationFrame(now=>{
+      pendingFrame=0;
+      const dt=last?Math.min((now-last)/1000,.05):1/60;last=now;
+      if(controls.update(dt))requestView();
+      renderScene();
+    });
+  };
+  const keys=walkKeys({play:togglePause,begin:requestView,ready:()=>!disposed&&!failed&&!document.querySelector('dialog[open]')});
+  document.addEventListener('study-visibility',keys.release,options);
+  const controls=new OceanControls(canvas,camera,u,keys,requestView);
+  let lastShock=0;
+  canvas.addEventListener('pointerup',e=>{
+    if(controls.shockCount!==lastShock){lastShock=controls.shockCount;water?.ripple(e.clientX/innerWidth*2-1);}
+  },options);
   const bufferSize=new Vector2();
   let lastWidth=0,lastHeight=0,lastRatio=0;
   const resize=()=>{
@@ -58,23 +77,20 @@ async function boot(){
     if(disposed||failed||paused||document.hidden)return;
     const raw=last?(now-last)/1000:1/60;last=now;
     const dt=Math.min(raw,1/30);u.dt.value=dt*u.speed.value;u.time.value+=u.dt.value;
-    controls.update(dt);
+    controls.update(dt);pointer.update(dt);
     try{
-      renderer.compute(sim.stepVelocity);renderer.compute(sim.integrate);renderScene();
+      marine.update();renderer.compute(sim.stepVelocity);renderer.compute(sim.integrate);renderScene();
       if(frames===0)loading.hidden=true;
       frames++;elapsed+=raw;frameSum++;
       if(elapsed>=1){measuredFps=Math.round(frameSum/elapsed);elapsed=0;frameSum=0;}
     }catch(error){fail(error);}
   };
   const lifecycle=()=>{
-    last=0;
+    last=0;pointer.hide();water?.pause(failed||paused||document.hidden);
     if(failed||paused||document.hidden){renderer.setAnimationLoop(null);controls.cancel();if(pendingFrame){cancelAnimationFrame(pendingFrame);pendingFrame=0;}}
-    else renderer.setAnimationLoop(animate);
+    else {cancelAnimationFrame(pendingFrame);pendingFrame=0;renderer.setAnimationLoop(animate);}
   };
   canvas.addEventListener('ww-redraw',()=>{if(paused)renderScene();},options);
-  const pauseButton=element<HTMLButtonElement>('#pause');
-  const togglePause=()=>{paused=!paused;pauseButton.textContent=paused?'Resume':'Pause';pauseButton.setAttribute('aria-pressed',String(paused));lifecycle();};
-  pauseButton.addEventListener('click',togglePause,options);
   element('#reset').addEventListener('click',()=>controls.reset(),options);
   document.addEventListener('visibilitychange',lifecycle,options);
   const settings=element<HTMLDetailsElement>('#settings'),hud=element<HTMLElement>('#hud');
@@ -82,7 +98,6 @@ async function boot(){
     if(e.target instanceof HTMLInputElement||e.target instanceof HTMLButtonElement||e.target instanceof HTMLElement&&e.target.tagName==='SUMMARY')return;
     if(e.code==='KeyH'){settings.hidden=!settings.hidden;hud.hidden=settings.hidden;}
     else if(e.code==='KeyR')controls.reset();
-    else if(e.code==='Space'){e.preventDefault();togglePause();}
     else if(e.key==='+'||e.key==='=')controls.zoom(.82);
     else if(e.key==='-')controls.zoom(1.22);
   },options);
@@ -102,7 +117,7 @@ async function boot(){
   element<HTMLInputElement>('#exposure').addEventListener('input',e=>{
     renderer.toneMappingExposure=Number((e.target as HTMLInputElement).value);if(paused)renderScene();
   },options);
-  // Read-only diagnostics for local verification; no per-frame DOM or CPU fish updates.
+  // Read-only diagnostics for local verification; no per-frame DOM updates.
   const inspectSimulation=async()=>{
     const [positionBuffer,velocityBuffer]=await Promise.all([renderer.getArrayBufferAsync(sim.positions.value),renderer.getArrayBufferAsync(sim.velocities.value)]);
     const positions=new Float32Array(positionBuffer),velocities=new Float32Array(velocityBuffer);
@@ -126,10 +141,11 @@ async function boot(){
     scene.traverse(object=>{if(object instanceof Mesh){geometries.add(object.geometry);materials.add(object.material);}});
     for(const geometry of geometries)geometry.dispose();
     for(const material of materials){if(Array.isArray(material))material.forEach(m=>m.dispose());else material.dispose();}
-    environment.dispose();postprocessing.dispose();renderer.dispose();Reflect.deleteProperty(window,'__fish');
+    marine.dispose();environment.dispose();postprocessing.dispose();renderer.dispose();Reflect.deleteProperty(window,'__fish');
   };
-  window.addEventListener('pagehide',e=>{if(!e.persisted)dispose?.();else renderer.setAnimationLoop(null);},options);
+  window.addEventListener('pagehide',e=>{water?.pause(true);if(!e.persisted)dispose?.();else renderer.setAnimationLoop(null);},options);
   window.addEventListener('pageshow',e=>{if(e.persisted)lifecycle();},options);
+  marine.update();
   await renderer.compileAsync(scene,camera);
   if(galleryPreview){
     // Gallery controls are idempotent and separate from keyboard toggles.

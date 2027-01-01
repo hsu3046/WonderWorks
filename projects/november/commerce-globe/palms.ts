@@ -93,26 +93,19 @@ export function plantPalms(scene: T.Scene) {
   const wood = bark(),
     leaf = feather();
   const trunks: PalmTrunk[] = [];
-  const roots: [number, number][] = [];
-  for (let j = 0; j < 9; j++) roots.push([-22.5 + 5.46 * j + rand() * 1.6, 15.8 + rand() * 2.8]);
-  // Frame the two mouths of Tide Run without planting a trunk across either line.
-  for (const root of roots) if (Math.abs(Math.abs(root[0]) - 11) < 4)
-    root[0] = Math.sign(root[0]) * (Math.abs(root[0]) < 11 ? 6.35 : 15.45);
-  roots.push(
-    [20.8, -15.4],
-    [22.9, -11.3],
-    [20.8, -0.8],
-    [23.1, 0.4],
-    [21.5, 10.2],
-    [-21.7, 13.7],
-    [-22, -4.5],
-  );
+  // Plant only on level margins, clear of ramp backs, flags and the six approaches.
+  const roots = [
+    [-24.12, 18.62], [-13.3, 17.9], [-4.05, 17.35], [.3, 16.75], [4.1, 17.65],
+    [18.35, 16.9], [22.5, 17.55], [23.78, 9.5], [23.8, 3.8],
+    [-23.78, .4], [-22.3, -17.5], [-17.3, -16.9], [-13.9, -17.85],
+    [-8.85, -18.2], [9.35, -18.1],
+  ] as const;
   // Grouped by material in batchPark. A bent taper with raised growth rings
   // meets an irregular crown, with older fronds hanging below new growth.
   for (const [x, z] of roots) {
     const height = 4.15 + rand() * 3.1;
-    const leanX = (rand() - 0.5) * 2.7,
-      leanZ = (rand() - 0.5) * 1.8;
+    const leanX = Math.abs(x) > 23 ? Math.sign(x) * (.65 + rand() * .75) : (rand() - .5) * 1.7,
+      leanZ = Math.abs(z) > 16 ? Math.sign(z) * (.4 + rand()) : (rand() - .5) * 1.2;
     const width = 0.15 + rand() * 0.076;
     trunks.push({ x, z, height, width, leanX, leanZ });
     const trunk = new T.CylinderGeometry(1, 1, 1, 10, 64, true);

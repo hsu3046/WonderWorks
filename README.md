@@ -6,7 +6,7 @@ I believe anyone can use AI to create a masterpiece of their own. I share the co
 
 ## Explore the collection
 
-Search the 55 works by title, tag, technology or exhibition number. The language links are in the footer of the gallery and each guide. Open a work and use the top left to return to your place in the collection. Playback, sound, photos and settings are grouped at the top right where supported. Press **?** for [controls and shortcuts](docs/CONTROLS.md).
+Search the 61 works by title, tag, technology or exhibition number. The language links are in the footer of the gallery and each guide. Open a work and use the top left to return to your place in the collection. Playback, sound, photos and settings are grouped at the top right where supported. Press **?** for [controls and shortcuts](docs/CONTROLS.md).
 
 ## Make your first sketch
 
@@ -102,6 +102,12 @@ A beautiful animation often leaves you wondering how it works. Wonderworks turns
 | [Chameleon](projects/chameleon/docs/REALISM.md) | Follow a chameleon with both eyes on a moth, or find it among the leaves | Three.js, Blender, GLSL, Web Audio |
 | [Kuroshio](docs/kuroshio/README.md) | Walk along the Churaumi Aquarium window and watch two whale sharks pass | Three.js, WebGL 2, Web Audio |
 | [Heel to Toe](projects/heel-walk/README.md) | Watch a walk in high heels down a runway and study every step from any side | Three.js, WebGL 2, Blender |
+| [Good Dog](projects/good-dog/README.md) | Walk a fluffy dog through a meadow at low sun, past butterflies, sparrows and a pond | Three.js, Blender, GLSL, WebGL 2 |
+| [Small Hours](projects/small-hours/README.md) | Drive a wind-up car through flour, a rug and a flooded bathroom at night | Three.js, GLSL, Web Audio |
+| [Highline](projects/paragliding/README.md) | Paraglide above Lake Brienz and land on the Interlaken meadow | Three.js, GLSL, Web Audio |
+| [Where Water Sleeps](projects/karst/README.md) | Wade through limestone chambers and dive beneath an underground waterfall | Three.js, GLSL, Web Audio |
+| [The Labyrinth of Minos](projects/labyrinth/README.md) | Find daylight in a shifting stone temple with chalk, crumbs and a spool of red thread | Three.js, GLSL, Web Audio |
+| [Formicarium](projects/formicarium/README.md) | Follow three ants carrying one seed and explore the tunnels at antenna height | Three.js, GLSL, Web Audio |
 
 ## 🚀 Try It Now
 

@@ -42,7 +42,7 @@ body[data-ww-work] :is(button[data-ww-icon],button[data-ww-close])::before {
   margin-inline-end:6px;
   pointer-events:none;
 }
-body[data-ww-work] :is(#chrome button,#controls button,#menu button,#ww-guide button:not(.ww-editor *),#settings-toggle,button.ww-compact) {
+body[data-ww-work] :is(#chrome button,#controls button,#menu button,#ww-guide button:not(.ww-editor *, :where(#ww-tools *)),#settings-toggle,button.ww-compact) {
   box-sizing:border-box;
   min-height:var(--ww-size);
   border:1px solid var(--ww-line);
@@ -60,7 +60,7 @@ body[data-ww-work] :is(#chrome button,#controls button,#menu button,#ww-guide bu
   transition:background-color .15s, color .15s, border-color .15s;
 }
 body[data-ww-work] :is(#chrome button,#controls button,#menu button,button.ww-compact)[aria-pressed=true],
-body[data-ww-work] :is(#ww-guide button:not(.ww-editor *),button.ww-compact):hover {
+body[data-ww-work] :is(#ww-guide button:not(.ww-editor *, :where(#ww-tools *)),button.ww-compact):hover {
   color:#17191e;background:#fcf8ee;border-color:#17191e30;
 }
 body[data-ww-work] :is(button.ww-compact,#ww-guide #ww-actions button) {
@@ -115,7 +115,7 @@ body[data-ww-work] #ww-guide:not([open]) {display:none}
 #ww-guide #ww-start-over {width:100%;min-height:44px;margin-top:16px;padding:0 16px;border:1px solid #ffffff3d;border-radius:22px;background:transparent;color:var(--ww-ink);font:600 14px/1.3 var(--ww-type);cursor:pointer}
 #ww-guide #ww-start-over:hover {background:#ffffff14}
 #ww-guide a {display:block;color:var(--ww-ink);font-size:14px;text-decoration:underline;text-underline-offset:4px;padding-block:8px}
-#ww-guide details > summary {display:none!important}
+#ww-guide details:not(.ww-own *) > summary {display:none!important}
 @media (pointer:coarse),(max-width:700px) {
   :root {--ww-size:44px}
   body[data-ww-work] :is(#chrome button,#controls button,#settings-toggle) {padding:8px 10px;font-size:12px}
@@ -204,8 +204,8 @@ body[data-ww-work=shabon] #title,
 body[data-ww-work=kyoto] header .brand,
 body[data-ww-work=foliage] :is(.poem,.botanical .eyebrow,header>span) {display:none!important}
 body[data-ww-work] #ww-guide {--ww-guide-top:max(26px,env(safe-area-inset-top));padding-top:var(--ww-guide-top);padding-bottom:max(24px,env(safe-area-inset-bottom))}
-body[data-ww-work=ocean] #ww-guide #settings {position:static;width:auto;max-width:none;max-height:none;overflow:visible;margin:12px 0;background:none}
-body[data-ww-work=ocean] #ww-guide .settings-body {padding-inline:0}
+body[data-ww-work=ocean] #ww-guide #settings {position:static;width:auto;max-width:none;max-height:none;overflow:visible;margin:0;background:none}
+body[data-ww-work=ocean] #ww-guide .settings-body {padding:0;border-top:0}
 body[data-ww-work=ocean] #ww-guide summary {padding-inline:0}
 body:is([data-ww-work=pond],[data-ww-work=harbor]) #settings,
 body[data-ww-work=foliage] .console,
@@ -260,6 +260,7 @@ body[data-ww-work] #ww-game-start,body[data-ww-work=afterglow] #start {
   box-shadow:0 3px 18px #0003;cursor:pointer;white-space:nowrap;
 }
 body[data-ww-work] #ww-game-start:hover,body[data-ww-work=afterglow] #start:hover {background:#fff6ea}
+body[data-ww-work=quarantine]:not([data-outcome]) #ww-game-start {width:min(194px,calc(100vw - 32px));box-sizing:border-box}
 #ww-game-start::before {content:"";display:inline-block;width:12px;height:14px;vertical-align:-2px;clip-path:polygon(0 0,100% 50%,0 100%);background:currentColor;margin-right:10px}
 #ww-game-start[hidden],body[data-ww-work=quarantine] > #readout:empty {display:none!important}
 body[data-ww-work=quarantine] > #readout {position:fixed;bottom:20px;left:50%;transform:translateX(-50%);color:white;text-shadow:0 1px 4px black;white-space:nowrap;pointer-events:none}

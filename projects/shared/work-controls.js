@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 // This layer is mounted only by the gallery. Each work owns its input handlers,
 // playback state and simulation. Never replace buttons or their event targets.
+import {standardMenu,placeTool,mountWorkMenu} from './work-menu.js';
 import {localizePanel} from './panel-labels.js';
 import {mountTools,label as frameLabel} from './session-tools.js';
+import {mountSheet} from './work-sheet.js';
 import {mountPanel,mountActions} from './scene-panel.js';
 const guide = document.querySelector('#ww-guide');
 const opener = document.querySelector('#ww-open');
@@ -23,7 +25,7 @@ if(document.referrer && history.length>1){
 const spoken = ['en','ko','ja'];
 const language = Math.max(0, spoken.indexOf(document.querySelector('#ww-signature').lang || document.documentElement.lang));
 const work = document.body.dataset.wwWork;
-const frameShortcut = ['afterglow','chameleon','kuroshio','reefbreak','heel-walk'].includes(work);
+const frameShortcut = standardMenu || ['afterglow','chameleon','kuroshio','reefbreak'].includes(work);
 guide.querySelector('#ww-actions').lang=spoken[language];
 if(['citrus','melon'].includes(work)){
   const section=document.createElement('div');
@@ -45,22 +47,30 @@ function collectHints(){
   }
 }
 collectHints();
+const menu = standardMenu ? mountWorkMenu({
+  guide, opener, language, back, onVisibility:hidden, prepare:collectHints,
+  toggleCode:work === 'ocean' ? 'KeyH' : work === 'labyrinth' ? 'KeyP' : undefined,
+  // Space belongs to these scenes. Do not leave it on the settings button.
+  returnFocus:['commerce-globe','small-hours','paragliding','formicarium'].includes(work) ? () => document.querySelector('#world,#scene:not(main)') : undefined,
+  yields:{
+    'small-hours':'#paused:not([hidden])',
+    paragliding:'#hud[hidden]',
+    karst:'body.quiet',
+    formicarium:'html[data-focus]',
+  }[work],
+}) : null;
 mountPanel(work,guide);
+if(menu)mountSheet(work,guide,language,menu.open);
 window.addEventListener('load',collectHints,{once:true});
 if(work==='ocean' && document.body.dataset.wwMode!=='recording'){
   const settings=document.querySelector('details#settings');
   if(settings){
     settings.querySelector('small')?.remove();
     guide.querySelector('#ww-content').before(settings);
-    window.addEventListener('keydown',event=>{
-      if(event.code!=='KeyH'||event.repeat)return;
-      event.stopImmediatePropagation();
-      if(guide.open)guide.close();else showGuide();
-    },true);
   }
 }
 // A single disclosure per work. Keep the original elements and their listeners.
-for(const details of guide.querySelectorAll('details')){
+for(const details of guide.querySelectorAll('details:not(.ww-own *)')){
   details.open=true;
   const summary=details.querySelector('summary');
   if(summary && details.id!=='settings'){
@@ -80,12 +90,10 @@ function showGuide() {
   }
   collectHints();
   guide.showModal();
-  // The close button comes first here and has no ring. Let it get one only from the keyboard.
-  if (work === 'heel-walk') { guide.tabIndex=-1; guide.focus({preventScroll:true}); }
   guide.scrollTop=0;
   hidden();
 }
-opener.addEventListener('click', showGuide);
+if (!menu) opener.addEventListener('click', showGuide);
 // Older browsers lack native backdrop dismissal. Ignore drags starting inside.
 if(!('closedBy' in guide)){
   const outside=event=>{
@@ -95,15 +103,16 @@ if(!('closedBy' in guide)){
   let backdropPointer=null;
   guide.addEventListener('pointerdown',event=>{backdropPointer=outside(event)?event.pointerId:null;});
   guide.addEventListener('click',event=>{
-    if(backdropPointer!==null && outside(event))guide.close();
+    if(backdropPointer!==null && outside(event)){
+      if(menu)menu.dismiss();else guide.close();
+    }
     backdropPointer=null;
   });
 }
-guide.querySelector('[data-ww-close]').addEventListener('click', () => guide.close());
-guide.addEventListener('close', () => {
+if (!menu) guide.querySelector('[data-ww-close]').addEventListener('click', () => guide.close());
+if (!menu) guide.addEventListener('close', () => {
   hidden();
-  const target=work==='commerce-globe'?document.querySelector('#scene'):
-    work==='chromatography'?document.querySelector('.sheet-fullscreen'):opener;
+  const target=work==='chromatography'?document.querySelector('.sheet-fullscreen'):opener;
   if(!document.querySelector('dialog[open]'))target.focus({preventScroll:true});
 });
 // Preserve native button/link activation without also invoking scene shortcuts.
@@ -114,15 +123,15 @@ for(const bar of document.querySelectorAll('#ww-tools,#ww-signature')){
   });
 }
 // Keep shortcuts out of the underlying simulation while reading the guide.
-window.addEventListener('keydown', event => {
+if (!menu) window.addEventListener('keydown', event => {
   if (guide.open) {
     event.stopImmediatePropagation();
     return;
   }
-  if (event.key === '?' && !document.querySelector('dialog[open]') && !event.target.closest('input, textarea, [contenteditable]')) {
+  if (!opener.hidden && event.key === '?' && !document.querySelector('dialog[open]') && !event.target.closest('input, textarea, [contenteditable]')) {
     event.preventDefault();
     event.stopImmediatePropagation();
-    showGuide();
+    if(!event.repeat)showGuide();
   }
 }, true);
 if (document.fullscreenEnabled) {
@@ -138,11 +147,12 @@ if (document.fullscreenEnabled) {
       ? (full ? 'frame-in' : 'frame-out')
       : (full ? 'arrows-in' : 'arrows-out');
   };
-  toggle.addEventListener('click', async () => {
+  toggle.addEventListener('click', async event => {
+    if (frameShortcut && event.detail) toggle.blur();
     try {
       if (document.fullscreenElement) await document.exitFullscreen();
       else await document.documentElement.requestFullscreen();
-      guide.close();
+      if (!menu) guide.close();
     } catch (error) {
       console.warn('Fullscreen unavailable',error);
       toggle.title = ['Fullscreen unavailable','전체 화면을 사용할 수 없습니다','全画面を使用できません'][language];
@@ -150,7 +160,8 @@ if (document.fullscreenEnabled) {
   });
   document.addEventListener('fullscreenchange',update);
   update();
-  if (work === 'tension') document.querySelector('#ww-tools').prepend(toggle);
+  if (standardMenu) placeTool(toggle);
+  else if (frameShortcut) opener.before(toggle);
   else guide.querySelector('#ww-actions').prepend(toggle);
 }
 
@@ -164,7 +175,7 @@ if (work==='afterglow') {
   }
 }
 mountTools();
-if (frameShortcut && document.fullscreenEnabled) {
+if (!standardMenu && frameShortcut && document.fullscreenEnabled) {
   // Place the existing toggle after the camera, in the same visual and keyboard order.
   opener.before(document.getElementById('ww-fullscreen'));
 }
@@ -257,7 +268,7 @@ const compact = {
 const observed=new WeakSet();
 function bind(button) {
   if(['marble-post','world-tree','skyline','chromatography','motion-reel',
-    'gacha-yokocho','plush-parlor','pisa','reefbreak','parallax','handcraft','chameleon','kuroshio','heel-walk'].includes(work) &&
+    'gacha-yokocho','plush-parlor','pisa','reefbreak','parallax','handcraft','chameleon','kuroshio','heel-walk','small-hours','paragliding','karst','labyrinth','formicarium'].includes(work) &&
     !button.closest('#ww-tools,#ww-actions'))return;
   // Studio navigation and zoom already supply their own icons and labels.
   if(work==='studio-8277' && button.closest('#studio-toolbar'))return;
@@ -347,7 +358,7 @@ function revealFullscreen(){
 }
 document.addEventListener('fullscreenchange',()=>{
   clearTimeout(idleTimer);
-  root.classList.toggle('ww-full-idle',!!document.fullscreenElement);
+  root.classList.toggle('ww-full-idle',!!document.fullscreenElement && !guide.open);
 });
 for(const event of ['pointermove','pointerup','keydown']){
   window.addEventListener(event,revealFullscreen,{passive:true,capture:true});

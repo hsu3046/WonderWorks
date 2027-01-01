@@ -34,6 +34,12 @@ The steady free camera in Balanced mode used to submit either the whole shadow s
 
 On the same M1 Pro, a 1200 × 800 Chrome window used a 1175 × 783 backing buffer. After waiting 6.5 seconds for the adaptive budget to settle, two 6.5-second samples compared the original and new scheduling policies. The median frame interval changed from 118 to 92 ms, the 95th percentile from 143 to 121 ms and estimated WebGL draws per sampled frame from 688 to 517. These are individual local samples. The first world build still took about 22 seconds in a separate run and the scene remains demanding.
 
+## Seaside Skate mirrored sea and contact shade
+
+The sea now mirrors the piers, the ring and the skater. Contact shade darkens the feet of the rails, folds of cloth and the ground under the board. Both work on WebGPU and WebGL2. The mirrored view and the main view share one shadow map per frame.
+
+On an M1 Pro in Chrome, a scripted ride at 1280 × 800 and a device pixel ratio of 2 drew batches of 12 frames and waited for the GPU after each batch. The median rose from about 2.2 ms to 3.1 ms per frame over four runs of each version. A slow device drops the shade first and the mirrored view second. No phone was measured.
+
 ## Verification
 
 From the repository root, run the study checks with existing project dependencies.
