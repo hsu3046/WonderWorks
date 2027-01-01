@@ -34,7 +34,7 @@ const players = {
   'moonlit-river':'#pause', 'fog-mountain':'#pause',
   'golden-temple':'#controls button', cocoon:'#controls button', membrane:'#controls button',
 };
-function action(name, click) {
+export function action(name, click) {
   const button=document.createElement('button');
   button.id='ww-'+name;
   button.type='button';
@@ -49,7 +49,7 @@ function action(name, click) {
   else opener.before(button);
   return button;
 }
-function syncButton(button,icon,title) {
+export function syncButton(button,icon,title) {
   button.dataset.wwIcon=icon;
   button.title=button.ariaLabel=title;
 }

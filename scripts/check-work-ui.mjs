@@ -117,8 +117,19 @@ try{
         await page.mouse.move(195,350,{steps:5});
         await page.mouse.up();
         await page.waitForSelector('#palace-view[data-exploring]');
+        // Up above the palace, down to a place in the picture, up again and back to the tour.
+        await page.waitForSelector('#ww-bird:not([hidden])[data-ww-icon=bird]');
+        await page.click('#ww-bird');
+        await page.waitForSelector('#palace-view[data-exploring=bird]');
+        await page.waitForSelector('#ww-bird[data-ww-icon=walker]');
+        await new Promise(resolve=>setTimeout(resolve,3600));
+        await page.mouse.click(190,480);
+        await page.waitForSelector('#palace-view[data-exploring=true]',{timeout:9000});
+        await page.keyboard.press('KeyV');
+        await page.waitForSelector('#palace-view[data-exploring=bird]');
         await page.keyboard.press('Space');
         await page.waitForSelector('#palace-view:not([data-exploring])');
+        assert.ok(await page.$eval('#ww-bird',el=>el.hidden));
       } else {
         await page.click('#ww-guide [data-ww-close]');
         await page.waitForSelector('#ww-guide:not([open])');

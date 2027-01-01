@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 // Each scene retains its own audio clock, rendering and seek handlers.
-import {attachPlayer,label,startText} from './session-tools.js';
+import {attachPlayer,action,label,startText,syncButton} from './session-tools.js';
 import {soundControl} from './scene-panel.js';
 const work=document.body.dataset.wwWork;
 const find=selector=>document.querySelector(selector);
@@ -128,6 +128,20 @@ function mount(){
  if(film)start.style.width='min(194px,calc(100vw - 32px))';
  start.onclick=toggle.onclick=changePlay;
  attachPlayer(toggle);
+ if(view){
+   const sky=action('bird',()=>{film.dispatchEvent(new Event('ww-bird'));view.focus({preventScroll:true})});
+   const sync=()=>{
+     const mode=view.dataset.exploring;
+     // It comes first, so that the others keep their places when it appears.
+     if(sky.hidden&&mode)sky.parentElement.prepend(sky);
+     sky.hidden=!mode;
+     if(mode==='bird')syncButton(sky,'walker',label('Back to the ground (V)','내려가서 걷기 (V)','地上に戻る (V)'));
+     else syncButton(sky,'bird',label('View from above (V)','하늘에서 보기 (V)','上空から見る (V)'));
+   };
+   sky.hidden=true;
+   for(const event of ['ww-explore','ww-return','ww-view'])film.addEventListener(event,sync);
+   sync();
+ }
  const guide=find('#ww-guide');
  let resumeAfterSettings=false;
  guide.addEventListener('beforetoggle',event=>{
