@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 // The photographers. A flash is over at once: it is there in full from one picture to the next, lights her and what is close to it, and has
-// gone after a tenth of a second. What stays of it in between is glare in the lens that looks at it: a point, a few thin rays and a faint veil.
+// gone after a tenth of a second. What stays of it in between is glare in the lens that looks at it: a point, a soft glow around it and a few short rays.
 import {AdditiveBlending, InstancedBufferAttribute, InstancedMesh, Matrix4, PlaneGeometry, ShaderMaterial, SpotLight, type Vector3} from 'three';
 import {flashed, shown, star} from './crowd.ts';
 import {BEAT, type Walk} from './gait.ts';
@@ -25,7 +25,7 @@ const settles = ({style, plan}: Walk): number[] => style.poses.filter(({arms}) =
 
 /**
  * Who takes a picture when. As she settles in a pose they all press the button at once: three flashes light her within a third of a second, and dozens of
- * points of light crackle all over the hall. In between nobody keeps time, and while she walks only somebody here and there takes a picture. Worked out from the walk,
+ * points of light crackle all over the hall. In between nobody keeps time, and while she walks somebody takes a picture now and then. Worked out from the walk,
  * so any moment looks the same every time. `press` are the cameras in front of her, `rest` those along the walk.
  */
 export function photographs(walk: Walk, press: readonly number[], rest: readonly number[]): Photo[] {
@@ -39,10 +39,14 @@ export function photographs(walk: Walk, press: readonly number[], rest: readonly
   }
   for (let t = landed - .8 * BEAT + wait(.3); t < end; t += .12 + wait(.8)) wishes.push({at: t, force: .75 + .35 * any(), lights: settled.every(s => Math.abs(t - s) > 1.05)});
   for (let t = landed - .8 * BEAT; t < end; t += .03 + wait(.45)) point(t, .6);
-  if (turn) for (const [from, to] of [[again + 2 * BEAT, landed - BEAT], [end, duration - 4 * BEAT]] as const) for (let t = from + wait(1); t < to; t += .1 + wait(1.3)) point(t, .55);
+  if (turn) for (const [from, to] of [[again + 2 * BEAT, landed - BEAT], [end, duration - 4 * BEAT]] as const) {
+    // Now and then one that lights her on her way, and others around it.
+    for (let t = from + wait(.6); t < to; t += .06 + wait(.5)) point(t, .85);
+    for (let t = from + .4 + wait(.8); t < to; t += .9 + wait(1.1)) { wishes.push({at: t, force: .7 + .3 * any(), lights: true}); for (let n = 0; n < 3; n++) point(t - .1 + .4 * any(), .85); }
+  }
   const photos: Photo[] = [], used = new Map<number, number>();
   for (const {at, force, lights} of wishes.filter(({at: t}) => t < end || turn && t < duration - 4 * BEAT).sort((a, b) => a.at - b.at)) {
-    const lit = lights && photos.filter(p => p.lights && p.at > at - 1.02).length < MOST, from = lit || !rest.length || any() < .3 ? press : rest;
+    const lit = lights && photos.filter(p => p.lights && p.at > at - 1.02).length < MOST, walks = at < landed - BEAT || at > end, from = !rest.length || any() < (walks ? .2 : lit ? 1 : .3) ? press : rest;
     // A flash takes a moment until it is charged again.
     let k = Math.floor(any() * from.length); for (let n = 1; n < from.length && at - (used.get(from[k]!) ?? -9) < .22; n++) k = (k + 1) % from.length;
     used.set(from[k]!, at); photos.push({at, lens: from[k]!, force, lights: lit});
@@ -70,11 +74,11 @@ export class Flashes extends InstancedMesh<PlaneGeometry, ShaderMaterial> {
           vAcross = position.xy * 2.; vRay = vec2(cos(glare.y), sin(glare.y)); p.xyz *= near; p.xy += position.xy * (.5 + .13 * far) * near; gl_Position = projectionMatrix * p; if (vPop < .002) gl_Position = vec4(2., 2., 2., 1.);
         }`,
       fragmentShader: `varying float vPop; varying vec2 vAcross, vRay;
-        float ray(vec2 way, float r, float thin) { float off = abs(vAcross.x * way.y - vAcross.y * way.x); return exp(-off * off / (thin * thin)) * exp(-r * 6.5); }
+        float ray(vec2 way, float r, float thin) { float off = abs(vAcross.x * way.y - vAcross.y * way.x); return exp(-off * off / (thin * thin)) * exp(-r * 15.); }
         void main() {
           float r = length(vAcross), rim = 1. - smoothstep(.55, 1., r); if (rim <= 0.) discard;
           vec2 b = vec2(-.5 * vRay.x - .866 * vRay.y, .866 * vRay.x - .5 * vRay.y), c = vec2(-.5 * vRay.x + .866 * vRay.y, -.866 * vRay.x - .5 * vRay.y);
-          float core = exp(-r * r * 1500.) * 40., halo = .2 / (1. + r * r * 260.) + .035 * exp(-r * r * 9.), rays = ray(vRay, r, .008) * .8 + ray(b, r, .006) * .34 + ray(c, r, .006) * .34;
+          float core = exp(-r * r * 1500.) * 40., halo = .2 / (1. + r * r * 150.) + .075 * exp(-r * r * 11.), rays = ray(vRay, r, .014) * .6 + ray(b, r, .012) * .3 + ray(c, r, .012) * .3;
           gl_FragColor = vec4(vec3(.9, .95, 1.) * (core + (halo * 2.2 + rays) * rim) * vPop, 1.);
         }`,
     }), lenses.length);
@@ -93,7 +97,7 @@ export class Flashes extends InstancedMesh<PlaneGeometry, ShaderMaterial> {
     value.set(0, 1.7, 14.2, 0); this.lamp.position.set(0, 1.7, 14.2); this.lamp.intensity = most * this.lamp.position.distanceToSquared(her) * 2.1;
     for (const {at, lens, force, lights} of this.photos) {
       const now = force * pulse(t - at); if (!now) continue; this.glare.setX(lens, Math.max(this.glare.getX(lens), now));
-      if (lights && now > most) { const p = this.lenses[lens]!, reach = Math.max(1.5, p.distanceTo(her)) ** 2; most = now; this.lamp.position.copy(p); value.set(p.x, p.y, p.z, now * reach); this.lamp.intensity = value.w * 2.1; }
+      if (lights && now > most) { const p = this.lenses[lens]!, reach = Math.max(1.5, p.distanceTo(her)) ** 2; most = now; this.lamp.position.copy(p); value.set(p.x, p.y, p.z, now * Math.min(reach, 14)); this.lamp.intensity = now * reach * 2.1; }
     }
     this.lamp.target.position.copy(her); if (most) this.lamp.shadow.needsUpdate = true; this.glare.needsUpdate = true;
   }
