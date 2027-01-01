@@ -51,7 +51,8 @@ const menu = standardMenu ? mountWorkMenu({
   guide, opener, language, back, onVisibility:hidden, prepare:collectHints,
   toggleCode:work === 'ocean' ? 'KeyH' : work === 'labyrinth' ? 'KeyP' : undefined,
   // Space belongs to these scenes. Do not leave it on the settings button.
-  returnFocus:['commerce-globe','small-hours','paragliding','formicarium'].includes(work) ? () => document.querySelector('#world,#scene:not(main)') : undefined,
+  returnFocus:work === 'jiwon-cafe' ? () => document.getElementById('face') :
+    ['commerce-globe','small-hours','paragliding','formicarium'].includes(work) ? () => document.querySelector('#world,#scene:not(main)') : undefined,
   yields:{
     'small-hours':'#paused:not([hidden])',
     paragliding:'#hud[hidden]',

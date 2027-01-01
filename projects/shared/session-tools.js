@@ -18,6 +18,7 @@ tools.lang = lang;
 tools.setAttribute('role','group');
 tools.ariaLabel = label('Controls','작품 조작','作品の操作');
 const originals = {
+  'jiwon-cafe':'#photo',
   karst:'#photo',
   formicarium:'#capture',
   chameleon:'#photo',kuroshio:'#photo','small-hours':'#photo',paragliding:'#photo',
@@ -26,6 +27,7 @@ const originals = {
   origami:'#capture', skyglider:'#capture', skyline:'#shot', chromatography:'#save',
 };
 const players = {
+  'jiwon-cafe':'#play',
   karst:'#play',
   'gacha-yokocho':'#pause','plush-parlor':'#pause',parallax:'#pause',handcraft:'#play','heel-walk':'#play',
   skyline:'#orbit', 'marble-post':'#play', 'world-tree':'#pause', 'bukchon-alley':'#play',

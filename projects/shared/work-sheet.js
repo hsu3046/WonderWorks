@@ -5,6 +5,10 @@
 const settings=['Settings','설정','設定'];
 const controls=['Controls','조작법','操作方法'];
 const sheets={
+  'jiwon-cafe':[
+    {id:'settings',label:settings,nodes:['#room-settings','#music-settings','#caption-option','.tuning']},
+    {id:'dialogue',label:['Dialogue','대화','会話'],nodes:['.person','.transport','#clips','#open','#notice','#reset']},
+  ],
   paragliding:[{id:'settings',nodes:['#helpPanel .guideBody'],hint:'.keys'}],
   karst:[
     {id:'notes',label:['Field notes','동굴 수첩','探検ノート'],nodes:['#notes']},

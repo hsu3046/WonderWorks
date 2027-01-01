@@ -1,0 +1,43 @@
+/* The stage owns the viewport. Only the current phrase sits over the image. */
+html,body,main,.stage {margin:0;width:100%;height:100%;min-height:0;overflow:hidden}
+body {background:#352b24}
+main,.stage {display:block;position:fixed;inset:0}
+.stage {isolation:isolate}
+#face {cursor:default}
+#daylight {position:absolute;inset:0;width:100%;height:100%;pointer-events:none;transform:var(--room-view,none)}
+.panel,.panel>div {display:contents}
+.panel header,.panel .person,.panel .transport,.panel #open,.panel #clips,.panel #notice,.panel .tuning {display:none}
+.panel #text {position:fixed;bottom:max(5.5vh,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:92vw;max-width:42em;margin:0;text-align:center;pointer-events:none;color:white;font:500 clamp(17px,1.65vw,26px)/1.42 system-ui,sans-serif;min-height:0;text-wrap:balance;letter-spacing:-.015em;z-index:3}
+.panel #text span,.panel #text.custom {display:none}
+.panel #text .now {display:inline;color:rgb(255 255 255 / 90%);text-shadow:0 1px 3px #17100e94,0 1px 8px #17100e4a;line-height:1.4}
+#ww-title {padding:0 16px 0 0;font-weight:550;letter-spacing:-.015em;white-space:nowrap}
+@media(max-width:540px){#ww-title {display:none}}
+body[data-ww-work] #ww-guide .ww-own {display:grid;gap:14px}
+body[data-ww-work] #ww-guide .ww-own[hidden] {display:none}
+#ww-guide :is(.transport,.person,.tuning,#notice,#reset,#clips) {position:static;margin:0;transform:none}
+#ww-guide :is(#room-settings,#music-settings) {display:grid;align-items:center;grid-template-columns:6em minmax(0,1fr) 4em;gap:10px;font:500 13px/1.4 var(--ww-type)}
+#ww-guide :is(#room-settings,#music-settings) label,#ww-guide #caption-option {font:500 13px/1.4 var(--ww-type)}
+#ww-guide .ww-own :is(#room-settings,#music-settings) input,#ww-guide .ww-own #ww-volume {width:100%;margin:0;accent-color:var(--ww-accent)}
+#ww-guide .ww-own #seek {width:100%;margin:0}
+#ww-guide .ww-own #caption-option {flex-direction:row-reverse}
+#ww-guide .ww-own #caption-option input {margin:0;cursor:pointer}
+#ww-guide .ww-own :is(#room-settings,#music-settings),#ww-guide .ww-own #ww-volume-row {min-height:38px}
+#ww-guide .ww-own :is(#room-settings,#music-settings) label {min-height:0}
+:is(#room-settings,#music-settings) output {text-align:right;font-variant-numeric:tabular-nums}
+#caption-option {display:flex;gap:10px;align-items:center;font-size:14px;cursor:pointer}
+#caption-option input {accent-color:var(--ww-accent);width:17px;height:17px}
+#ww-guide .tuning {border-color:#fff3;padding-top:16px}
+#ww-guide :is(#source,#notice,.time) {color:#e1ded9;font-size:13px}
+#ww-guide #source {border-color:#fff3}
+#ww-guide .modes {padding:0;background:transparent;gap:5px}
+#ww-guide #clips button,#ww-guide #open {color:white;background:#ffffff14;border:0}
+#ww-guide :is(.modes,#clips) button {min-height:38px}
+#ww-guide .modes button {color:white}
+#ww-guide #clips {grid-template-columns:repeat(5,minmax(0,1fr))}
+#ww-guide #clips [data-current] {box-shadow:inset 0 0 0 1px var(--ww-accent)}
+#ww-guide :is(.modes,#clips) button[aria-pressed=true] {background:var(--ww-accent);color:#271911}
+#ww-guide #reset {color:var(--ww-accent)}
+#ww-guide #notice.error {color:#ffb791}
+#ww-guide .rate {flex-wrap:wrap}
+#ww-guide .progress {--accent:var(--ww-accent)}
+#ww-guide #seek {background:transparent}
