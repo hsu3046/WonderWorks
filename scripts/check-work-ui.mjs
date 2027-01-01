@@ -118,7 +118,7 @@ try{
         await page.mouse.up();
         await page.waitForSelector('#palace-view[data-exploring]');
         // Up above the palace, down to a place in the picture, up again and back to the tour.
-        await page.waitForSelector('#ww-bird:not([hidden])[data-ww-icon=bird]');
+        await page.waitForSelector('#ww-bird:not([hidden])[data-ww-icon=map-trifold]');
         await page.click('#ww-bird');
         await page.waitForSelector('#palace-view[data-exploring=bird]');
         await page.waitForSelector('#ww-bird[data-ww-icon=walker]');

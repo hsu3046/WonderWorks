@@ -80,6 +80,8 @@ body[data-ww-work] #ww-tools > button::before {width:21px;height:21px;margin:0}
 body[data-ww-work] #ww-tools > button:disabled {opacity:.43}
 body[data-ww-work] #ww-tools :is(#ww-play,#ww-view) {order:-2}
 body[data-ww-work] #ww-tools #ww-sound {order:-1}
+/* It appears only on a walk. In front of the others, it does not push Play aside. */
+body[data-ww-work] #ww-tools #ww-bird {order:-3}
 body[data-ww-work] #ww-tools #ww-open {order:2}
 body[data-ww-work] #ww-tools > button:focus-visible,
 body[data-ww-work] #ww-signature a:focus-visible {outline:2px solid var(--ww-accent);outline-offset:1px}

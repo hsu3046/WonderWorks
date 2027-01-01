@@ -136,7 +136,7 @@ function mount(){
      if(sky.hidden&&mode)sky.parentElement.prepend(sky);
      sky.hidden=!mode;
      if(mode==='bird')syncButton(sky,'walker',label('Back to the ground (V)','내려가서 걷기 (V)','地上に戻る (V)'));
-     else syncButton(sky,'bird',label('View from above (V)','하늘에서 보기 (V)','上空から見る (V)'));
+     else syncButton(sky,'map-trifold',label('View from above (V)','하늘에서 보기 (V)','上空から見る (V)'));
    };
    sky.hidden=true;
    for(const event of ['ww-explore','ww-return','ww-view'])film.addEventListener(event,sync);
