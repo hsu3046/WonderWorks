@@ -55,9 +55,10 @@ test('turns on the spot to what it looks at', () => {
 });
 
 test('a thrown ball lands where it should, comes to rest, and floats', () => {
-  const far = new T.Vector3(99, 0, 99), blocks = [{ x: 6, z: 6, r: .3, tall: 9 }]; let splashes = 0; const ball = new Ball(land, { add() {} }, blocks, () => splashes++);
-  const fly = (x, z) => { const to = new T.Vector3(x, Math.max(land.height(x, z), land.depth(x, z) > 0 ? POND.level : -99), z); ball.toss(new T.Vector3(0, 1, 2), to); let first = null; for (let i = 0; i < 900 && !ball.calm; i++) { const down = ball.go.y < -1; ball.update(1 / 60, far); if (down && ball.go.y > 0 && !first) first = ball.at.clone(); } assert.ok(ball.calm, 'it comes to rest'); return Math.hypot(first.x - x, first.z - z); };
+  const blocks = [{ x: 6, z: 6, r: .3, tall: 9 }]; let splashes = 0; const ball = new Ball(land, { add() {} }, blocks, () => splashes++);
+  const fly = (x, z) => { const to = new T.Vector3(x, Math.max(land.height(x, z), land.depth(x, z) > 0 ? POND.level : -99), z); ball.toss(new T.Vector3(0, 1, 2), to); let first = null; for (let i = 0; i < 900 && !ball.calm; i++) { const down = ball.go.y < -1; ball.update(1 / 60, null); if (down && ball.go.y > 0 && !first) first = ball.at.clone(); } assert.ok(ball.calm, 'it comes to rest'); return Math.hypot(first.x - x, first.z - z); };
   assert.ok(fly(1, -5) < .35); assert.ok(ball.at.y > land.height(ball.at.x, ball.at.z)); assert.equal(splashes, 0);
+  for (const [x, z] of [[1, -5], [-20, 10], [12, -12], [25, 5]]) { fly(x, z); const was = ball.at.clone(); for (let i = 0; i < 600; i++) ball.update(1 / 60, null); assert.equal(was.distanceTo(ball.at), 0, 'it stays where it came to rest'); }
   fly(POND.x, POND.z); assert.ok(splashes > 0); assert.ok(Math.abs(ball.at.y - POND.level) < .04, 'it floats');
   ball.at.set(6, 0, 12); const way = { x: 0, z: 0 }; ball.way(new T.Vector3(6.05, 0, 5), way); assert.ok(Math.abs(way.x) > .2, 'it runs round a tree');
 });

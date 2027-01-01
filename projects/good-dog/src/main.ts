@@ -90,15 +90,19 @@ async function start(): Promise<void> {
     const hand = new T.Vector3(.16, -.13, -.34).applyMatrix4(camera.matrixWorld); hand.y = Math.max(hand.y, surface(hand.x, hand.z) + .12); ball.toss(hand, to);
     stopGame(); view.aside = 0; if (wish.lie) lie(false); Object.assign(fetch, { on: true, wait: .32, nearest: 99, stuck: 0 }); hint();
   };
-  /** What it does with the ball it has found. `go` walks after a ball that has rolled away. */
-  const GAME = [['smell', 1.9], ['poke', .75], ['go', 0], ['smell', 1.5], ['go', 0], ['bow', 1.5], ['poke', .8], ['go', 0], ['smell', 2.2], ['ask', 2.4]] as const, game = { step: -1, time: 0, kicked: true };
+  /** What it does with the ball it has found. The ball itself stays where it is. */
+  const GAME = [['smell', 2.3], ['tilt', 1.1], ['smell', 1.7], ['bow', 1.7], ['smell', 1.5], ['tilt', 1], ['ask', 2.4]] as const, game = { step: -1, time: 0, fresh: false, rest: 0 };
   const next = () => {
-    const now = GAME[++game.step]; motion.bow = 0; if (!now || motion.swim > .05) { game.step = -1; return; }
-    const [what, seconds] = now; game.time = seconds; game.kicked = what !== 'poke'; if (what === 'smell') motion.smell(seconds); else if (what === 'poke') motion.poke(); else if (what === 'bow') motion.bow = 1; else if (what === 'go') Object.assign(fetch, { on: true, wait: 0, nearest: 99, stuck: 0 });
+    const now = GAME[++game.step]; motion.bow = motion.tilt = 0; if (!now) { game.step = -1; return; }
+    const [what, seconds] = now; game.time = seconds; if (what === 'smell') motion.smell(seconds); else if (what === 'tilt') motion.tilt = game.step < 3 ? .34 : -.34; else if (what === 'bow') { if (motion.swim > .05) game.time = 0; else motion.bow = 1; }
   };
-  const stopGame = () => { game.step = -1; motion.bow = 0; }, playing = (dt: number) => {
-    if (game.step < 0 || fetch.on) return; game.time -= dt;
-    if (!game.kicked && game.time < GAME[game.step]![1] - .15) { game.kicked = true; const turn = motion.yaw + (game.step < 4 ? .5 : -.6); ball.go.set(Math.sin(turn) * .85, .25, Math.cos(turn) * .85); ball.calm = false; }
+  const stopGame = () => { game.step = -1; motion.bow = motion.tilt = 0; }, playing = (dt: number) => {
+    // Somebody may also walk it to a ball that lies about. Near the same ball it starts again after a while.
+    if (ball.out && game.step < 0 && !fetch.on) {
+      const far = Math.hypot(ball.at.x - motion.at.x, ball.at.z - motion.at.z); game.rest += dt; if (far > .9 || game.rest > 14) game.fresh = true;
+      if (game.fresh && far < .75 && ball.calm && !wish.lie && !wish.x && !wish.z && motion.speed < .05) Object.assign(fetch, { on: true, wait: .25, nearest: 99, stuck: 0 });
+    }
+    if (game.step < 0 || fetch.on || motion.drying) return; game.time -= dt;
     if (game.time <= 0) next();
   };
   /** The dog goes where the ball goes, until somebody else tells it where to walk. */
@@ -106,8 +110,8 @@ async function start(): Promise<void> {
     if (!fetch.on) return; fetch.wait -= dt; if (fetch.wait > 0) return; const far = ball.way(motion.at, wish); wish.run = far > 1.05 && game.step < 0;
     // A ball in the air may pass close by: that is neither an arrival nor a distance to beat.
     const flying = ball.go.lengthSq() > 1 || ball.at.y > surface(ball.at.x, ball.at.z) + .14; if (flying) { fetch.nearest = 99; fetch.stuck = 0; if (far < .285) { wish.x = wish.z = 0; wish.run = false; } return; }
-    if (far < .285) { fetch.on = false; wish.x = wish.z = 0; wish.run = false; if (game.step < 0) view.aside = 1; if (motion.swim > .05) stopGame(); else next(); return; }
-    if (far < fetch.nearest - .05) { fetch.nearest = far; fetch.stuck = 0; } else if ((fetch.stuck += dt) > 5) { fetch.on = false; stopGame(); }
+    if (far < .285) { fetch.on = false; wish.x = wish.z = 0; wish.run = false; if (game.step < 0) { view.aside = 1; game.fresh = false; game.rest = 0; } next(); return; }
+    if (far < fetch.nearest - .05) { fetch.nearest = far; fetch.stuck = 0; } else if ((fetch.stuck += dt) > 5) { fetch.on = game.fresh = false; game.rest = 0; stopGame(); }
   };
   const head = new T.Vector3(), attend = (dt: number) => {
     mouse.idle += dt; motion.gaze = null; if (fetch.on || game.step >= 0) { motion.gaze = game.step >= 0 && GAME[game.step]![0] === 'ask' ? camera.position : ball.at; return; } if (!mouse.on || mouse.idle > 7 || fingers.size || stick.id >= 0) return;
@@ -144,7 +148,7 @@ async function start(): Promise<void> {
     motion.interest = sparrows.notice(motion.at, motion.yaw, seen) || butterflies.notice(motion.at, motion.yaw, seen) ? seen : null;
   };
   const live = (dt: number) => {
-    env.uTime.value += dt; steer(); chase(dt); playing(dt); attend(dt); motion.update(dt, wish); const p = motion.at; ball.update(dt, nose.set(p.x + Math.sin(motion.yaw) * .13, p.y + .05, p.z + Math.cos(motion.yaw) * .13)); if (ball.out) motion.stamps.push({ x: ball.at.x, z: ball.at.z, r: .10, force: T.MathUtils.clamp(1.1 - (ball.at.y - height(ball.at.x, ball.at.z)) * 6, 0, .9), vx: ball.go.x * .1, vz: ball.go.z * .1 });
+    env.uTime.value += dt; steer(); chase(dt); playing(dt); attend(dt); motion.update(dt, wish); const p = motion.at; ball.update(dt, !fetch.on && motion.speed > .1 && Math.hypot(wish.x, wish.z) > .1 ? nose.set(p.x + Math.sin(motion.yaw) * .13, p.y + .05, p.z + Math.cos(motion.yaw) * .13) : null); if (ball.out) motion.stamps.push({ x: ball.at.x, z: ball.at.z, r: .10, force: T.MathUtils.clamp(1.1 - (ball.at.y - height(ball.at.x, ball.at.z)) * 6, 0, .9), vx: ball.go.x * .1, vz: ball.go.z * .1 });
     for (const s of solids) { const dx = p.x - s.x, dz = p.z - s.z, l = Math.hypot(dx, dz), r = s.r + .13; if (l < r && l > 1e-4) { p.x = s.x + dx / l * r; p.z = s.z + dz / l * r; motion.speed = Math.min(motion.speed, .7); } }
     const r = Math.hypot(p.x, p.z); if (r > 40) { p.x *= 40 / r; p.z *= 40 / r; }
     beasts(dt);

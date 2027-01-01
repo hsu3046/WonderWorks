@@ -39,16 +39,14 @@ export class Ball {
     this.spin.set(-this.go.z, 0, this.go.x).multiplyScalar(.10 / R); this.calm = this.wet = false; this.spare = 0; this.mesh.visible = true; this.mesh.position.copy(from);
   }
 
-  /** `nose` is the front of the dog, which pushes the ball along. */
-  update(dt: number, nose: T.Vector3): void {
+  /** `nose` is the front of a dog that somebody walks into the ball. Otherwise a ball that has come to rest stays where it is. */
+  update(dt: number, nose: T.Vector3 | null): void {
     if (!this.out) return; this.time += dt; this.spare = Math.min(.1, this.spare + dt);
     for (; this.spare >= STEP; this.spare -= STEP) this.move(STEP, nose);
-    this.mesh.position.copy(this.at); if (this.wet) this.mesh.position.y += .004 * Math.sin(this.time * 2.3) + .002 * Math.sin(this.time * 3.7);
+    this.mesh.position.copy(this.at); if (this.wet) this.mesh.position.y += .0015 * Math.sin(this.time * 2.3) + .0007 * Math.sin(this.time * 3.7);
   }
-  private move(h: number, nose: T.Vector3): void {
-    const { at: p, go: v } = this, dx = p.x - nose.x, dz = p.z - nose.z, l = Math.hypot(dx, dz), near = .065 + R;
-    if (l < near && l > 1e-4 && Math.abs(p.y - nose.y) < .22) { p.x = nose.x + dx / l * near; p.z = nose.z + dz / l * near; const in_ = (v.x * dx + v.z * dz) / l; if (in_ < .07) { v.x += dx / l * (.07 - in_); v.z += dz / l * (.07 - in_); } this.calm = false; }
-    if (this.calm) return;
+  private move(h: number, nose: T.Vector3 | null): void {
+    const { at: p, go: v } = this; if (nose) this.push(nose); if (this.calm) return;
     v.y -= G * h; p.addScaledVector(v, h);
     for (const b of this.blocks) { const x = p.x - b.x, z = p.z - b.z, r = b.r + R, q = Math.hypot(x, z); if (q >= r || q < 1e-4 || p.y > this.land.height(b.x, b.z) + b.tall) continue; p.x = b.x + x / q * r; p.z = b.z + z / q * r; const into = (v.x * x + v.z * z) / q; if (into < 0) { v.x -= x / q * into * 1.5; v.z -= z / q * into * 1.5; } }
     const wide = Math.hypot(p.x, p.z); if (wide > EDGE) { const into = (v.x * p.x + v.z * p.z) / wide; p.x *= EDGE / wide; p.z *= EDGE / wide; if (into > 0) { v.x -= p.x / EDGE * into * 1.3; v.z -= p.z / EDGE * into * 1.3; } }
@@ -62,11 +60,16 @@ export class Ball {
         this.wet = false; const n = N.set(this.land.height(p.x - e, p.z) - this.land.height(p.x + e, p.z), 2 * e, this.land.height(p.x, p.z - e) - this.land.height(p.x, p.z + e)).normalize(), into = v.dot(n);
         if (into < 0) v.addScaledVector(n, -into * (into < -.55 ? 1.52 : 1)); if (into < -.55) v.multiplyScalar(.80);
         // Grass holds a slow ball, so that it also comes to rest on a slope.
-        const fast = v.length(), less = Math.max(0, fast - h * (fast < .2 ? 2 : .55 + fast * .9)); if (into >= -.55) v.multiplyScalar(fast > 1e-5 ? less / fast : 0);
+        const fast = v.length(), less = Math.max(0, fast - h * (1.1 + fast * .9)); if (into >= -.55) v.multiplyScalar(fast > 1e-5 ? less / fast : 0);
       }
-      this.spin.set(v.z, 0, -v.x).divideScalar(R); if (v.lengthSq() < .0009) { v.set(0, 0, 0); this.calm = true; }
+      this.spin.set(v.z, 0, -v.x).divideScalar(R); if (v.lengthSq() < (water ? .0009 : .0144)) { v.set(0, 0, 0); this.calm = true; }
     }
     const turn = this.spin.length(); if (turn > .01) this.mesh.quaternion.premultiply(Q.setFromAxisAngle(N.copy(this.spin).divideScalar(turn), turn * h));
+  }
+
+  private push(nose: T.Vector3): void {
+    const { at: p, go: v } = this, dx = p.x - nose.x, dz = p.z - nose.z, l = Math.hypot(dx, dz), near = .065 + R; if (l >= near || l < 1e-4 || Math.abs(p.y - nose.y) > .22) return;
+    p.x = nose.x + dx / l * near; p.z = nose.z + dz / l * near; const along = (v.x * dx + v.z * dz) / l; if (along < .2) { v.x += dx / l * (.2 - along); v.z += dz / l * (.2 - along); } this.calm = false;
   }
 
   /** The direction in which to run from `p`: straight to the ball, but round trees and posts. */
