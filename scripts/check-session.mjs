@@ -376,6 +376,14 @@ async function verify({id,path},idle=false){
       await page.keyboard.press('Escape');
       await page.waitForSelector('#panel[open]',{hidden:true});
       assert.equal(await page.$('#ww-guide[open]'),null);
+      // The map must not blank the parts that now live in the settings window.
+      await page.click('#ww-open');
+      for(const part of ['generate','settings','help']){
+        await page.click(`.ww-tabs [data-part=${part}]`);
+        assert.ok(await page.$eval('#ww-part-'+part,n=>n.offsetHeight>60),part+' is empty after the map');
+      }
+      await page.keyboard.press('Escape');
+      await page.waitForSelector('#ww-guide[open]',{hidden:true});
     }
     if(manuals[id]){
       const selector=manuals[id]+'[open]';

@@ -65,7 +65,8 @@ export function dialogs(host:Host) {
     }
     host.open(key)
     select('dialog-title').textContent=titles[key]
-    for(const id of Object.keys(titles)) select(id).hidden=key!==id
+    // Parts that moved into the gallery's window are shown by its own tabs.
+    for(const id of Object.keys(titles)) if(panel.contains(select(id))) select(id).hidden=key!==id
     select('close').hidden=key==='done'
     panel.dataset.page=key
     for(const element of document.querySelectorAll('.code')) element.textContent=code()
