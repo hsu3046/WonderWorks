@@ -152,11 +152,6 @@ export const touchHints: Partial<Record<string,Hint>> = {
     ko: '노란 버튼으로 비행을 시작하세요. 왼쪽 스틱으로 조종하고 다른 손으로 화면을 밀어 둘러보세요.',
     ja: '黄色のボタンで飛行を始めます。左のスティックで操縦し、もう片方の手で画面をなぞって見回せます。',
   },
-  labyrinth: {
-    en: 'Walk with your left thumb and look around with your right. Aim at the centre and tap on the right to use your tool.',
-    ko: '왼손 엄지로 걷고 오른손 엄지로 둘러보세요. 도구를 고르고 화면 중앙에 조준한 뒤 오른쪽을 탭하세요.',
-    ja: '左の親指で歩き、右の親指で見回します。道具を選び、画面中央で狙って右側をタップしましょう。',
-  },
   'small-hours': {
     en: 'Once wound, the car runs by itself. Slide your left thumb to steer. When it stops, press the round key button to wind it again.',
     ko: '태엽을 감으면 저절로 달립니다. 왼쪽을 엄지로 밀어 방향을 잡고, 멈추면 둥근 열쇠 버튼을 눌러 다시 감으세요.',

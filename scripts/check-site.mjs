@@ -214,7 +214,7 @@ for (const p of projects) for (const v of p.variants) {
    assert.equal(page.split('id="'+id+'"').length,2,v.id+' single '+id);
  }
  assert.doesNotMatch(page,/id="ww-open" hidden/);
- if(['harbor','skyglider','heel-walk','ocean','commerce-globe','tension'].includes(v.id))
+ if(['harbor','skyglider','heel-walk','labyrinth','ocean','commerce-globe','tension'].includes(v.id))
    assert.doesNotMatch(guide, /id="ww-description"/, v.path);
  else assert.match(guide, /id="ww-description">[^<]{1,150}<\/p>/, v.path);
  const touch=touchHints[v.id];

@@ -19,7 +19,7 @@ const sheets={
   labyrinth:[
     {id:'generate',label:['New maze','새 미궁','新しい迷宮'],nodes:['#generate']},
     {id:'settings',label:settings,nodes:['#paused .code','#paused .settings']},
-    {id:'help',label:controls,nodes:['#guide'],hint:true},
+    {id:'help',label:controls,nodes:['#guide']},
   ],
 };
 export const sheetWorks=new Set(Object.keys(sheets));

@@ -432,7 +432,7 @@ dialog[data-page=done] .ornament span{width:32px}
   dialog[data-page=guide] :is(.ornament,h2){display:flex;justify-content:center;grid-column:1}
   dialog[data-page=guide] .ornament{width:100%;align-self:end}
   #guide:not([hidden]){display:contents}
-  #guide :is(.lead,.keyguide,.fingerguide,.primary){grid-column:1}
+  #guide :is(.keyguide,.fingerguide,.primary){grid-column:1}
   #guide .explain{grid-column:2;grid-row:1/6}
   .explain li{gap:9px;padding:9px 0}
   .explain li:first-child{padding-top:0}
@@ -450,7 +450,6 @@ dialog[data-page=done] .ornament span{width:32px}
   }
   @media(max-width:700px),(max-height:358px){
     dialog[data-page=guide] .paper{column-gap:14px}
-    #guide .lead{margin:5px 0 8px;font-size:12px}
     .fingerguide,.keyguide{font-size:12px;padding:6px 9px}
     .explain li{padding:4px 0;gap:6px}
     .explain img{width:34px;height:34px}
@@ -546,9 +545,6 @@ body[data-ww-work=labyrinth] #ww-guide .settings output{flex:none}
 /* Controls: one key per line, and every icon beside its own title. */
 body[data-ww-work=labyrinth] #ww-part-help{display:flex;flex-direction:column}
 body[data-ww-work=labyrinth] #ww-part-help[hidden]{display:none}
-/* The gallery's sentence repeats the table for readers of another language. */
-body[data-ww-work=labyrinth] #ww-guide #ww-description{order:1;margin:16px 0 0;font-size:13px;color:var(--dim)}
-body[data-ww-work=labyrinth] #ww-guide:lang(ko) #ww-description{display:none}
 #guide{word-break:keep-all}
 .keyguide,.fingerguide{grid-template-columns:auto 1fr;gap:9px 14px;align-items:center}
 .keyguide{display:grid}
