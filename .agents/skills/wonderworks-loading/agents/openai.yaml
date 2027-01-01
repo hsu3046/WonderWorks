@@ -1,0 +1,4 @@
+interface:
+  display_name: "Wonderworks 파비콘과 로딩 화면"
+  short_description: "작품별 SVG 파비콘과 전용 로딩 배경을 만들고 가로·세로 화면에서 확인합니다"
+  default_prompt: "$wonderworks-loading으로 이 작품의 탭 아이콘과 로딩 배경을 만들고, 갤러리 썸네일을 유지하면서 모바일 구도까지 확인해줘."

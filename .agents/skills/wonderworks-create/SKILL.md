@@ -3,6 +3,8 @@ name: wonderworks-create
 description: Create a Wonderworks work or register and update it in both the gallery and Prompts & Skills. Use for authorized artwork listings, uploads, and guide updates.
 ---
 
+For a new work, apply [wonderworks-loading](../wonderworks-loading/SKILL.md) to replace the draft favicon. On listing, select a separate loading scene for each variant and verify both screen orientations.
+
 For every work with a toolbar or camera input, apply [wonderworks-controls](../wonderworks-controls/SKILL.md) before implementation and during verification.
 
 Read docs/COLLECTION.md. Check the active checkout for concurrent artwork sessions. Keep the work private unless listing is requested. Inspect projects/gallery/src/tags.ts for related work, then choose reusable components from projects/shared/runtime. Keep distinct physics, art direction and asset rights with the work. Preserve exhibition quality. Declare the live renderer requirements and use a labeled recording for unsupported devices instead of building a simplified scene.
