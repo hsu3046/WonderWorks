@@ -21,7 +21,11 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--paper);color:var
 #time::-webkit-slider-thumb{appearance:none;width:3px;height:52px;border-radius:2px;background:var(--ink);box-shadow:0 0 0 1.5px #141416}
 #time::-moz-range-thumb{width:3px;height:52px;border:0;border-radius:2px;background:var(--ink);box-shadow:0 0 0 1.5px #141416}
 #clock{grid-area:1/3/3/4;text-align:right;font-variant-numeric:tabular-nums}
-.desk.plain{width:max-content;max-width:calc(100vw - 24px);padding:6px}.desk.plain :is(.chart,.tool){display:none}.desk.plain .row{margin:0}
+.desk.plain{width:max-content;max-width:calc(100vw - 24px);padding:0;background:none}.desk.plain :is(.chart,.tool){display:none}.desk.plain .row{margin:0}
+/* Alone on the picture the views are one sheet of dark glass, and all five are equally wide. */
+.desk.plain .row>:is(fieldset,button:not(.main,[aria-pressed=true])){background:#13151a6b;-webkit-backdrop-filter:blur(12px) brightness(.62);backdrop-filter:blur(12px) brightness(.62)}
+.desk.plain :is(fieldset,button,fieldset label span){min-height:44px;border-radius:12px}
+.desk.plain #angle{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,84px)}
 #scene>#settings{position:absolute;right:max(16px,env(safe-area-inset-right));bottom:84px;padding:6px 14px;background:#141416e6;border-radius:14px}
 #settings label{display:flex;align-items:center;justify-content:space-between;gap:18px;min-height:44px;cursor:pointer}
 #settings>label input{width:20px;height:20px;margin:0;accent-color:var(--red);color-scheme:dark}
@@ -37,7 +41,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--paper);color:var
 fieldset{display:flex;border:0;margin:0;padding:0;min-width:0;border-radius:9px;background:#ffffff12}
 legend{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 button,fieldset label span{font:inherit;color:inherit;min-height:40px;padding:0 13px;border:0;border-radius:9px;background:#ffffff12;cursor:pointer;display:flex;align-items:center;justify-content:center;white-space:nowrap}
-fieldset label{position:relative;display:flex;flex:1 1 auto}
+fieldset label{position:relative;display:flex;flex:1 1 0}
 fieldset label span{flex:1;background:none}
 fieldset input{position:absolute;inset:0;opacity:0;margin:0;width:100%;height:100%;cursor:pointer}
 fieldset input:checked+span,button[aria-pressed=true]{background:var(--ink);color:#141416}
@@ -49,6 +53,8 @@ button.main{min-width:72px;background:var(--red);color:#fff}
 @media(min-width:801px) and (max-width:1000px){.desk:not(.plain) :is(button,fieldset label span){padding:0 6px}.desk:not(.plain) .row{gap:6px}}
 /* Where they need more than one line, the last two share one instead of leaving a button alone. */
 @media(max-width:800px){body:not([data-ww-work]) .desk:not(.plain) .row>:is(#lines,#more){flex-basis:40%}}
-@media(max-width:700px){.desk{padding:10px}.row{gap:6px}}
+@media(max-width:700px){.desk:not(.plain){padding:10px}.row{gap:6px}}
+@media(max-width:460px){.desk.plain #angle{grid-auto-columns:1fr}#angle label span{padding:0 2px}.desk.plain{width:calc(100vw - 24px)}}
+@media(max-width:360px){#angle label span{padding:0;font-size:12px;letter-spacing:-.04em}}
 /* In the gallery only three of them are left: the views, and below them the speeds and the bones. */
 @media(max-width:700px){body[data-ww-work] .desk:not(.plain) #angle{flex-basis:100%}}
