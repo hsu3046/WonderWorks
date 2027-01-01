@@ -175,6 +175,9 @@ function step(rel: 'prev' | 'next', work: Project) {
   return `<a class="ww-step" rel="${rel}" href="${escape(work.variants[0]!.path)}" data-ww-icon="caret-${rel==='prev'?'left':'right'}" title="${escape(work.title)}" aria-label="${escape(label)}">${text}</a>`;
 }
 
+/** Works whose settings end with their own fields, without a way on to the neighbours. */
+export const unlinked: ReadonlySet<string> = new Set(['heel-walk']);
+
 export function renderGuide(project: Project, variant: Variant) {
   const { name } = details(project, variant);
   const { previous, next } = neighbours(project);
@@ -191,11 +194,11 @@ export function renderGuide(project: Project, variant: Variant) {
     ${variants}
     ${instruction ? `<p id="ww-description">${escape(instruction)}</p>` : ''}
     <div id="ww-content"></div>
-    <div id="ww-travel" role="navigation" aria-label="Works">
+${unlinked.has(project.id) ? '' : `    <div id="ww-travel" role="navigation" aria-label="Works">
       ${step('prev', previous)}
       ${step('next', next)}
     </div>
-  </dialog>${translateFrame(project, variant)}`;
+`}  </dialog>${translateFrame(project, variant)}`;
 }
 
 const publisher = {

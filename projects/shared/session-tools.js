@@ -39,8 +39,8 @@ function action(name, click) {
     if(event.detail)button.blur();
   });
   if (name==='play') tools.prepend(button);
-  // Reefbreak's camera becomes available after the first rendered frame.
-  else if (name==='camera' && work==='reefbreak') (tools.querySelector('#ww-fullscreen')||opener).before(button);
+  // These cameras become available after the first rendered frame.
+  else if (name==='camera' && ['reefbreak','heel-walk'].includes(work)) (tools.querySelector('#ww-fullscreen')||opener).before(button);
   else opener.before(button);
   return button;
 }

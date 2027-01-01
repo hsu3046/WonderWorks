@@ -44,7 +44,7 @@ export default {
     ],
     [
       "Time",
-      "Space to pause · Comma and period to step one frame · T or the settings bring up the chart of her steps, slow motion and more · B shows the bones and where each shoe lands"
+      "Space to pause · Comma and period to step one frame · T or the settings bring up the chart of her steps, the speeds and more · B shows the bones and where each shoe lands"
     ],
     [
       "Stage",
@@ -60,7 +60,7 @@ export default {
     ],
     [
       "Music",
-      "Set the Shape, 126 beats a minute · One step on every beat, and on every second or fourth beat in slow motion · Starts with your first key or click · M turns it on and off"
+      "Set the Shape, 126 beats a minute · One step on every beat, on every second one at half speed and twice on each at double speed · Starts with your first key or click · M turns it on and off"
     ],
     [
       "Requirements",

@@ -160,7 +160,7 @@ const route: Pick<PlanOptions, 'landings' | 'duration' | 'again' | 'start' | 'co
   landings: beats(...show.out), duration: show.end * BEAT, again: show.again * BEAT, start: show.start, corner: show.corner,
   back: {step: show.step * BEAT, ahead: .27, points: 40 * rad, front: pair(show.front), behind: pair(show.behind), hips: pair(show.hips), landings: beats(...show.back)},
 };
-/** Two steps on the spot of a study, or the whole show. */
+/** The whole show, or a study of two steps, short enough for the tests to work out twice. */
 export type Length = 'two' | 'full';
 /** Two steps leave time for one pose. */
 const held = (walk: Length): readonly Pose[] => walk === 'two' ? poses.slice(0, 1) : poses;

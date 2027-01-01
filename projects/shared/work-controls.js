@@ -23,7 +23,7 @@ if(document.referrer && history.length>1){
 const spoken = ['en','ko','ja'];
 const language = Math.max(0, spoken.indexOf(document.querySelector('#ww-signature').lang || document.documentElement.lang));
 const work = document.body.dataset.wwWork;
-const frameShortcut = ['afterglow','chameleon','kuroshio','reefbreak'].includes(work);
+const frameShortcut = ['afterglow','chameleon','kuroshio','reefbreak','heel-walk'].includes(work);
 guide.querySelector('#ww-actions').lang=spoken[language];
 if(['citrus','melon'].includes(work)){
   const section=document.createElement('div');
@@ -80,6 +80,8 @@ function showGuide() {
   }
   collectHints();
   guide.showModal();
+  // The close button comes first here and has no ring. Let it get one only from the keyboard.
+  if (work === 'heel-walk') { guide.tabIndex=-1; guide.focus({preventScroll:true}); }
   guide.scrollTop=0;
   hidden();
 }

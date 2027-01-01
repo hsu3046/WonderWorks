@@ -10,12 +10,12 @@ export const SONG = 91 * BAR;
 /** What `value` lacks to the nearest multiple of `unit`, from -unit / 2 to unit / 2. */
 const short = (value: number, unit: number): number => Math.round(value / unit) * unit - value;
 /**
- * Seconds by which a walk at `t` is behind the song, which is at `heard`. Slower walks step on every second or fourth beat,
- * so in their own time the song runs slower too.
+ * Seconds by which a walk at `t` is behind the song, which is at `heard`. At half speed she steps on every second beat and at
+ * double speed twice on each, so in her own time the song runs slower or faster too.
  */
 export const behind = (heard: number, t: number, speed: number): number => -short(heard * speed - t, BEAT);
-/** The place in the song nearest to `heard` that fits a walk at `t`. At full speed whole bars fit as well. */
-export const fitting = (heard: number, t: number, speed: number): number => heard + short(heard * speed - t, speed === 1 ? BAR : BEAT) / speed;
+/** The place in the song nearest to `heard` that fits a walk at `t`. Unless she is slowed down, whole bars of hers fit as well. */
+export const fitting = (heard: number, t: number, speed: number): number => heard + short(heard * speed - t, speed >= 1 ? BAR : BEAT) / speed;
 /** How far the walk is moved on in a frame of `dt` seconds: never more than a twelfth of its pace. */
 export const lean = (late: number, dt: number, speed: number): number => {
   const most = dt * speed / 12, k = 1 - Math.exp(-dt * 4);

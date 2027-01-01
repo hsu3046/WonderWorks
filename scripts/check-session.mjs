@@ -100,6 +100,11 @@ async function verify({id,path},idle=false){
       assert.deepEqual(await page.$$eval('#ww-tools button',buttons=>buttons.map(b=>b.id)),expected);
       assert.equal(await page.$eval('#ww-sound',b=>b.ariaPressed),'true','First click enables the soundtrack');
     }
+    if(id==='heel-walk'){
+      const expected=['ww-play','ww-sound','ww-camera'];
+      if(await page.evaluate(()=>document.fullscreenEnabled))expected.push('ww-fullscreen');
+      assert.deepEqual(await page.$$eval('#ww-tools button',buttons=>buttons.map(b=>b.id)),[...expected,'ww-open']);
+    }
     if(id==='afterglow'){
       assert.equal(await label('#map'),'ルートマップ');
       await page.click('#map');

@@ -83,7 +83,7 @@ only in a very wide window, such as a phone held sideways, one may still fade at
 
 A browser stays silent until somebody touches the page, so the first key or click starts the music, unless it was meant for the sound
 itself. The music keeps its own time and the walk leans towards it, by a twelfth of its pace at most. After a pause or a jump the
-song moves to the nearest place that fits instead. In slow motion she steps on every second or fourth beat. A round lasts
+song moves to the nearest place that fits instead. At half speed she steps on every second beat, at double speed twice on each. A round lasts
 whole bars, so the beat goes on when it starts again, and the cuts of the show fall on beats as well.
 
 Nothing above the hips is stiff. Chest, head, arms, wrists and fingers hang from the part below them like weights on

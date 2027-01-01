@@ -33,7 +33,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--paper);color:var
 #outfit span::before{content:'';flex:none;width:22px;height:14px;border-radius:7px;background:var(--worn);box-shadow:0 0 0 1px #ffffff40}
 .row{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-top:10px}
 /* With the timeline the buttons fill the whole width. Each choice takes the same share of what is left over. */
-.row>*{flex:1 1 auto}.row>#angle{flex-grow:5}.row>#speed{flex-grow:3}.row>#walk{flex-grow:2}
+.row>*{flex:1 1 auto}.row>#angle{flex-grow:5}.row>#speed{flex-grow:3}
 fieldset{display:flex;border:0;margin:0;padding:0;min-width:0;border-radius:9px;background:#ffffff12}
 legend{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 button,fieldset label span{font:inherit;color:inherit;min-height:40px;padding:0 13px;border:0;border-radius:9px;background:#ffffff12;cursor:pointer;display:flex;align-items:center;justify-content:center;white-space:nowrap}
@@ -48,6 +48,7 @@ button.main{min-width:72px;background:var(--red);color:#fff}
 @media(max-width:1000px){button,fieldset label span{padding:0 10px}.row{gap:8px}}
 @media(min-width:801px) and (max-width:1000px){.desk:not(.plain) :is(button,fieldset label span){padding:0 6px}.desk:not(.plain) .row{gap:6px}}
 /* Where they need more than one line, the last two share one instead of leaving a button alone. */
-@media(max-width:800px){.desk:not(.plain) .row>:is(#lines,#more){flex-basis:40%}}
+@media(max-width:800px){body:not([data-ww-work]) .desk:not(.plain) .row>:is(#lines,#more){flex-basis:40%}}
 @media(max-width:700px){.desk{padding:10px}.row{gap:6px}}
-@media(min-width:440px) and (max-width:767px){.desk:not(.plain) #speed{flex-basis:42%}.desk:not(.plain) #walk{flex-basis:50%}}
+/* In the gallery only three of them are left: the views, and below them the speeds and the bones. */
+@media(max-width:700px){body[data-ww-work] .desk:not(.plain) #angle{flex-basis:100%}}

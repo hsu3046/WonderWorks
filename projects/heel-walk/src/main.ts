@@ -6,7 +6,7 @@ import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
 import {smoothEdges, warm} from '../runtime/quality';
 import type {Order, Piece} from './cloth.worker.ts';
-import {BEAT, readExtra, solve, tuned, type Length, type Walk} from './gait.ts';
+import {BEAT, readExtra, solve, tuned, type Walk} from './gait.ts';
 import {askedOutfit, looks, nextOutfit, sample} from './looks.ts';
 import {makeMusic} from './music.ts';
 import {inGallery, showRecording, wanted} from './recording.ts';
@@ -40,34 +40,28 @@ const halves: Record<Angle, -1 | 0 | 1> = {front: -1, side: 0, back: 1, feet: 0}
 /** The cuts of the show, in beats: where each picture ends, and from where to where the camera goes in it. Every cut falls on a beat. */
 type Place = (typeof angles)[Angle];
 interface Shot {until: number; from: Place; to: Place}
-const shots: Record<Length, readonly Shot[]> = {
-  two: [
-    {until: 5, from: {yaw: -1.5, pitch: .08, height: .18, tall: .72}, to: {yaw: -1.02, pitch: .1, height: .15, tall: .56}},
-    {until: 12, from: {yaw: .34, pitch: .02, height: .92, tall: 2.5}, to: {yaw: 0, pitch: .03, height: .93, tall: 2.12}},
-  ],
-  full: [
-    // Out: along the rails, round the corner behind her, a shape in the gate, the shoes, the whole figure, the guests, and up to the end of the runway.
-    {until: 7, from: {yaw: 1.6, pitch: .02, height: .99, tall: 2.5}, to: {yaw: 1.46, pitch: .03, height: .98, tall: 2.1}},
-    {until: 11, from: {yaw: -2.62, pitch: .05, height: 1.02, tall: 2.3}, to: {yaw: -3.08, pitch: .04, height: 1.04, tall: 2.6}},
-    {until: 14, from: {yaw: 0, pitch: .01, height: 1.12, tall: 3.2}, to: {yaw: 0, pitch: .03, height: 1, tall: 2.6}},
-    {until: 18, from: {yaw: -1.3, pitch: .08, height: .18, tall: .72}, to: {yaw: -1.05, pitch: .1, height: .15, tall: .54}},
-    {until: 22, from: {yaw: -1.8, pitch: .02, height: .96, tall: 2.35}, to: {yaw: -1.42, pitch: .03, height: .95, tall: 2.1}},
-    {until: 26, from: {yaw: 2.5, pitch: .05, height: .99, tall: 2.4}, to: {yaw: 2.74, pitch: .07, height: .99, tall: 2.55}},
-    {until: 32, from: {yaw: .3, pitch: .02, height: .95, tall: 2.6}, to: {yaw: .06, pitch: .03, height: .95, tall: 2.25}},
-    // The poses: a hand on the hip, closer to the other one, both hands on the hips from a little below, and round. The hall behind her is dark, so the
-    // lamps or the gate stay in every one of these pictures. Without them it looked as if somebody had put out the light just when the cameras flash.
-    {until: 36, from: {yaw: .06, pitch: .03, height: .95, tall: 2.25}, to: {yaw: -.25, pitch: .02, height: 1.02, tall: 1.95}},
-    {until: 40.5, from: {yaw: .13, pitch: .02, height: 1.1, tall: 1.7}, to: {yaw: -.02, pitch: .03, height: 1.14, tall: 1.42}},
-    {until: 46, from: {yaw: .27, pitch: -.02, height: .95, tall: 2.4}, to: {yaw: .12, pitch: .01, height: .97, tall: 2.15}},
-    {until: 50, from: {yaw: -.24, pitch: .05, height: .97, tall: 2.45}, to: {yaw: -.46, pitch: .04, height: .97, tall: 2.3}},
-    // She walks out of the turn and looks at the guests over her shoulder. Then back the way she came and through the gate.
-    {until: 53, from: {yaw: -.72, pitch: .03, height: 1.08, tall: 1.75}, to: {yaw: -.52, pitch: .03, height: 1.02, tall: 2.1}},
-    {until: 56, from: {yaw: -1.15, pitch: .09, height: .17, tall: .6}, to: {yaw: -1.6, pitch: .08, height: .17, tall: .68}},
-    {until: 61, from: {yaw: Math.PI + .3, pitch: .03, height: .97, tall: 2.6}, to: {yaw: Math.PI + .08, pitch: .02, height: .98, tall: 2.2}},
-    {until: 65, from: {yaw: 1.72, pitch: .02, height: .97, tall: 2.4}, to: {yaw: 1.42, pitch: .02, height: .98, tall: 2.2}},
-    {until: 70, from: {yaw: -.26, pitch: .03, height: .98, tall: 2.35}, to: {yaw: 0, pitch: .01, height: 1.1, tall: 3}},
-  ],
-};
+const shots: readonly Shot[] = [
+  // Out: along the rails, round the corner behind her, a shape in the gate, the shoes, the whole figure, the guests, and up to the end of the runway.
+  {until: 7, from: {yaw: 1.6, pitch: .02, height: .99, tall: 2.5}, to: {yaw: 1.46, pitch: .03, height: .98, tall: 2.1}},
+  {until: 11, from: {yaw: -2.62, pitch: .05, height: 1.02, tall: 2.3}, to: {yaw: -3.08, pitch: .04, height: 1.04, tall: 2.6}},
+  {until: 14, from: {yaw: 0, pitch: .01, height: 1.12, tall: 3.2}, to: {yaw: 0, pitch: .03, height: 1, tall: 2.6}},
+  {until: 18, from: {yaw: -1.3, pitch: .08, height: .18, tall: .72}, to: {yaw: -1.05, pitch: .1, height: .15, tall: .54}},
+  {until: 22, from: {yaw: -1.8, pitch: .02, height: .96, tall: 2.35}, to: {yaw: -1.42, pitch: .03, height: .95, tall: 2.1}},
+  {until: 26, from: {yaw: 2.5, pitch: .05, height: .99, tall: 2.4}, to: {yaw: 2.74, pitch: .07, height: .99, tall: 2.55}},
+  {until: 32, from: {yaw: .3, pitch: .02, height: .95, tall: 2.6}, to: {yaw: .06, pitch: .03, height: .95, tall: 2.25}},
+  // The poses: a hand on the hip, closer to the other one, both hands on the hips from a little below, and round. The hall behind her is dark, so the
+  // lamps or the gate stay in every one of these pictures. Without them it looked as if somebody had put out the light just when the cameras flash.
+  {until: 36, from: {yaw: .06, pitch: .03, height: .95, tall: 2.25}, to: {yaw: -.25, pitch: .02, height: 1.02, tall: 1.95}},
+  {until: 40.5, from: {yaw: .13, pitch: .02, height: 1.1, tall: 1.7}, to: {yaw: -.02, pitch: .03, height: 1.14, tall: 1.42}},
+  {until: 46, from: {yaw: .27, pitch: -.02, height: .95, tall: 2.4}, to: {yaw: .12, pitch: .01, height: .97, tall: 2.15}},
+  {until: 50, from: {yaw: -.24, pitch: .05, height: .97, tall: 2.45}, to: {yaw: -.46, pitch: .04, height: .97, tall: 2.3}},
+  // She walks out of the turn and looks at the guests over her shoulder. Then back the way she came and through the gate.
+  {until: 53, from: {yaw: -.72, pitch: .03, height: 1.08, tall: 1.75}, to: {yaw: -.52, pitch: .03, height: 1.02, tall: 2.1}},
+  {until: 56, from: {yaw: -1.15, pitch: .09, height: .17, tall: .6}, to: {yaw: -1.6, pitch: .08, height: .17, tall: .68}},
+  {until: 61, from: {yaw: Math.PI + .3, pitch: .03, height: .97, tall: 2.6}, to: {yaw: Math.PI + .08, pitch: .02, height: .98, tall: 2.2}},
+  {until: 65, from: {yaw: 1.72, pitch: .02, height: .97, tall: 2.4}, to: {yaw: 1.42, pitch: .02, height: .98, tall: 2.2}},
+  {until: 70, from: {yaw: -.26, pitch: .03, height: .98, tall: 2.35}, to: {yaw: 0, pitch: .01, height: 1.1, tall: 3}},
+];
 
 let drawing = false;
 async function start(): Promise<void> {
@@ -78,18 +72,11 @@ async function start(): Promise<void> {
   const from = (file: string): string => new URL(file, document.baseURI).href, [walker] = await Promise.all([Walker.load({coat: [from('./walker.glb'), from('./parts.webp')], top: [from('./dress.glb'), from('./dress-parts.webp')], hand: from('./hand.glb')}), stage.crowd.load(from('./guests.glb')), stage.backstage.load(from('./backstage.glb'), from('./surfaces.webp'))]);
   scene.add(walker);
 
-  const solved = new Map<Length, Take>();
-  const take = (length: Length): Take => {
-    let found = solved.get(length);
-    if (!found) {
-      const walk = solve(tuned(length)), trace = new Trace(walk, 0xff3a2c);
-      scene.add(trace); solved.set(length, found = {walk, trace, cloth: new Map()});
-    }
-    return found;
-  };
+  const walk = solve(tuned('full')), show: Take = {walk, trace: new Trace(walk, 0xff3a2c), cloth: new Map()};
+  scene.add(show.trace);
   /** Cloth and hair take a few seconds. They are worked out beside the page, and she sets out as soon as the beginning is there. */
-  const dress = (length: Length, cut: Cut): void => {
-    const {walk, cloth} = take(length); if (cloth.has(cut)) return; const it: {soft?: Soft; stop?: () => void} = {}; cloth.set(cut, it);
+  const dress = (cut: Cut): void => {
+    const {cloth} = show; if (cloth.has(cut)) return; const it: {soft?: Soft; stop?: () => void} = {}; cloth.set(cut, it);
     const worker = new Worker(new URL('./cloth.worker.ts', import.meta.url), {type: 'module'}); let given = true; it.stop = () => { given = false; worker.terminate(); };
     worker.onmessage = ({data: {rate, frames, from, count, data}}: MessageEvent<Piece>) => {
       it.soft ??= {rate, frames, ready: 0, count, data: new Float32Array(frames * count * 3)};
@@ -103,22 +90,22 @@ async function start(): Promise<void> {
       const slice = (): void => { if (!given) return; for (const from = performance.now(); performance.now() - from < 12;) { const step = work.next(); it.soft = step.value; if (step.done) { wake(); return; } } if (awaited) wake(); setTimeout(slice); };
       slice();
     };
-    worker.postMessage({length, cut} satisfies Order);
+    worker.postMessage({cut} satisfies Order);
   };
   /** What hangs from her waist now, or in the round after this one. */
   const cutOf = (outfit: number): Cut => looks[outfit]!.skirt?.cut ?? (looks[outfit]!.plain ? 'none' : 'coat'), cutNow = (): Cut => cutOf(state.outfit), cutNext = (): Cut => cutOf(nextOutfit(state.outfit));
   /** Once this outfit is worked out, begin with the next one, so that nobody waits between two rounds. One whole show of cloth takes some fifty megabytes, so all six cuts are kept only where memory is plenty, and on a phone none but these two. */
   const prepare = (): void => {
-    const {cloth} = take(state.length), {soft} = cloth.get(cutNow()) ?? {}; if (!soft || soft.ready < soft.frames) return;
+    const {cloth} = show, {soft} = cloth.get(cutNow()) ?? {}; if (!soft || soft.ready < soft.frames) return;
     const spare = matchMedia('(pointer: coarse)').matches ? 0 : 'deviceMemory' in navigator && Number(navigator.deviceMemory) >= 8 ? 6 : 2; for (const [cut, it] of cloth) if (cut !== cutNow() && cut !== cutNext() && cloth.size > spare + (cloth.has(cutNext()) ? 2 : 1)) { it.stop?.(); cloth.delete(cut); }
-    dress(state.length, cutNext()); walker.ready(looks[nextOutfit(state.outfit)]!);
+    dress(cutNext()); walker.ready(looks[nextOutfit(state.outfit)]!);
   };
   /** Whether the picture of the moment `t` can be drawn. */
-  const ready = (t: number): boolean => { const {soft} = take(state.length).cloth.get(cutNow()) ?? {}; return !!soft && (soft.ready === soft.frames || soft.ready > t * soft.rate + 2); };
+  const ready = (t: number): boolean => { const {soft} = show.cloth.get(cutNow()) ?? {}; return !!soft && (soft.ready === soft.frames || soft.ready > t * soft.rate + 2); };
 
   const state = {
     // Whoever asked for less motion begins with a picture of her at the end of the runway.
-    t: Number(asked.get('t')) || (still ? 34 * BEAT : 0), speed: Number(asked.get('speed')) || 1, length: (asked.get('walk') === 'two' ? 'two' : 'full') as Length,
+    t: Number(asked.get('t')) || (still ? 34 * BEAT : 0), speed: Number(asked.get('speed')) || 1,
     paused: asked.has('t') || still, lines: asked.has('bones'),
     // `yaw` counts from her own direction once a view was chosen that keeps to her, and from the hall in the show.
     yaw: 0, pitch: 0, height: 0, tall: 0, zoom: 1, keeps: undefined as Angle | undefined,
@@ -127,14 +114,14 @@ async function start(): Promise<void> {
   };
   /** Whoever picks an outfit sees it at once. Every time she comes out again she wears the next one, and its button says so. */
   const change = (outfit: number): void => {
-    state.outfit = outfit; walker.dress(looks[outfit]!); dress(state.length, cutNow());
+    state.outfit = outfit; walker.dress(looks[outfit]!); dress(cutNow());
     const button = document.querySelector<HTMLInputElement>(`#outfit input[value="${outfit + 1}"]`); if (button) button.checked = true;
   };
   change(state.outfit);
   let goal: (typeof angles)[Angle] = angles.front, travelling = false, directed = false, pending = 0, last = 0, awaited = true, begun = false;
-  const round = (): number => take(state.length).walk.plan.duration;
+  const round = (): number => walk.plan.duration;
   /** Where the camera's own angle starts to count. */
-  const base = (): number => state.keeps ? around(take(state.length).walk, state.t, halves[state.keeps]) : 0;
+  const base = (): number => state.keeps ? around(walk, state.t, halves[state.keeps]) : 0;
 
   function face(view: View, now = false): void {
     directed = view === 'show'; if (directed) { travelling = false; state.keeps = undefined; state.zoom = 1; wake(); return; }
@@ -155,8 +142,7 @@ async function start(): Promise<void> {
     size.set(width, height); composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(width, height); stage.size(width * renderer.getPixelRatio(), height * renderer.getPixelRatio());
   }
   function shoot(width: number, height: number): void {
-    const {walk, trace, cloth} = take(state.length), {soft} = cloth.get(cutNow())!, t = MathUtils.clamp(state.t, 0, walk.plan.duration);
-    for (const [key, item] of solved) item.trace.visible = key === state.length;
+    const {trace, cloth} = show, {soft} = cloth.get(cutNow())!, t = MathUtils.clamp(state.t, 0, walk.plan.duration);
     walker.show(walk, soft!, t); trace.show(t, state.lines, state.lines || tools.checked);
     // Shoes reach further ahead of the hips than behind them.
     const ahead = .1 * MathUtils.clamp((.5 - state.height) / .3, 0, 1), turned = readExtra(walk, 'turned', t);
@@ -178,7 +164,7 @@ async function start(): Promise<void> {
   /** In the show the time alone decides where the camera is. */
   function direct(): void {
     // A round that begins at the gate begins with the picture of the gate.
-    const first = state.from / BEAT, list = shots[state.length].filter(({until}) => until > first + 1), beat = state.t / BEAT, at = list.findIndex(shot => beat < shot.until), shot = list.at(at)!, begin = at > 0 ? list[at - 1]!.until : first;
+    const first = state.from / BEAT, list = shots.filter(({until}) => until > first + 1), beat = state.t / BEAT, at = list.findIndex(shot => beat < shot.until), shot = list.at(at)!, begin = at > 0 ? list[at - 1]!.until : first;
     const k = MathUtils.smootherstep((beat - begin) / (shot.until - begin), -.35, 1.2);
     for (const key of ['yaw', 'pitch', 'height', 'tall'] as const) state[key] = MathUtils.lerp(shot.from[key], shot.to[key], k);
   }
@@ -196,8 +182,8 @@ async function start(): Promise<void> {
       next += dt * state.speed + music.lead(state.t, dt, state.speed);
       // Whole bars lie between two rounds, so the next one starts on the beat as well. Without a next one she waits backstage for her sign.
       if (next >= round()) {
-        const {again} = take(state.length).walk.plan; state.from = repeat.checked ? again : 0; next += state.from - round();
-        if (state.length === 'full') change(nextOutfit(state.outfit));
+        const {again} = walk.plan; state.from = repeat.checked ? again : 0; next += state.from - round();
+        change(nextOutfit(state.outfit));
         if (!repeat.checked) { next = BEAT; state.paused = true; sync(); }
       }
     }
@@ -223,7 +209,7 @@ async function start(): Promise<void> {
   function wake(): void { if (begun && !pending && !resting()) pending = requestAnimationFrame(frame); }
 
   function drawChart(): void {
-    const {walk} = take(state.length), {duration, plants} = walk.plan, {roll, rise: early, plan} = walk.style;
+    const {duration, plants} = walk.plan, {roll, rise: early, plan} = walk.style;
     time.max = String(duration); chart.setAttribute('viewBox', `0 0 ${duration} 44`);
     const bar = (name: string, a: number, b: number, y: number): string => {
       const from = Math.max(0, a), to = Math.min(duration, b); return to > from ? `<rect class="${name}" x="${from.toFixed(3)}" width="${(to - from).toFixed(3)}" y="${y}" height="14"/>` : '';
@@ -239,7 +225,7 @@ async function start(): Promise<void> {
   function sync(): void {
     play.textContent = state.paused ? 'Play' : 'Pause';
     lines.setAttribute('aria-pressed', String(state.lines));
-    dress(state.length, cutNow());
+    dress(cutNow());
     last = 0; wake();
   }
   /** What the settings switch. The figure has the picture to herself until somebody asks for the timeline. */
@@ -266,11 +252,10 @@ async function start(): Promise<void> {
   more.onclick = () => { settings.hidden = !settings.hidden; more.setAttribute('aria-expanded', String(!settings.hidden)); };
   time.oninput = () => { state.from = 0; state.t = time.valueAsNumber; state.paused = true; sync(); };
   const first = (asked.get('view') ?? (still ? 'front' : 'show')) as View;
-  choose('speed', [['1', '1×'], ['0.5', '½×'], ['0.25', '¼×']], String(state.speed), v => { state.speed = Number(v); });
+  choose('speed', [['2', '2×'], ['1', '1×'], ['0.5', '0.5×']], String(state.speed), v => { state.speed = Number(v); });
   choose<View>('angle', [['show', 'Runway'], ['front', 'Front'], ['side', 'Side'], ['back', 'Back'], ['feet', 'Shoes']], first, v => face(v));
   choose('outfit', looks.map(({name}, i) => [String(i + 1), name] as const), String(state.outfit + 1), v => { change(Number(v) - 1); draw(); wake(); });
   looks.forEach((look, i) => { get<HTMLElement>(`#outfit input[value="${i + 1}"]+span`).style.setProperty('--worn', sample(look)); });
-  choose('walk', [['two', 'Two steps'], ['full', 'Whole show']], state.length, v => { if (v !== state.length) { state.length = v; state.from = state.t = 0; dress(v, cutNow()); drawChart(); sync(); } });
 
   // One finger or the mouse walks round the figure, two fingers or the wheel come closer.
   const held = new Map<number, {x: number; y: number}>();
@@ -322,12 +307,12 @@ async function start(): Promise<void> {
   if (first === 'show') Object.assign(state, angles.front);
   face(first, true);
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(canvas.clientWidth, canvas.clientHeight, false);
-  dress(state.length, cutNow());
+  dress(cutNow());
   await new Promise<void>(resolve => { const look = (): void => { if (ready(state.t)) resolve(); else setTimeout(look, 30); }; look(); });
-  const opening = take(state.length); walker.show(opening.walk, opening.cloth.get(cutNow())!.soft!, state.t); stage.light(opening.walk, state.t, state.lines);
+  walker.show(walk, show.cloth.get(cutNow())!.soft!, state.t); stage.light(walk, state.t, state.lines);
   await warm(renderer, scene, camera, composer.renderTarget2);
   begun = true; sync();
-  if (import.meta.env.DEV) Object.assign(window, {walkFace: face, walkState: state, walkWake: wake, walkScene: scene, walkCamera: camera, walkTake: take, walkDress: (n: number) => { change(n); draw(); }});
+  if (import.meta.env.DEV) Object.assign(window, {walkFace: face, walkState: state, walkWake: wake, walkScene: scene, walkCamera: camera, walkTake: () => show, walkDress: (n: number) => { change(n); draw(); }});
 }
 if (wanted) showRecording();
 else start().catch((error: unknown) => {

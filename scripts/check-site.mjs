@@ -7,6 +7,7 @@ import {notices} from '../projects/gallery/scripts/notices.mjs';
 import {exercise,guidePath,skillsRepo,skillsZip} from '../projects/gallery/src/workshop.ts';
 import {escapeHTML} from '../projects/gallery/src/render.ts';
 import {projects,sourceFolder,sourceURL} from '../projects/gallery/src/catalog.ts';
+import {unlinked} from '../projects/gallery/src/discovery.ts';
 import {touchHints} from '../projects/gallery/src/locales/touch.ts';
 import {guidesPath,homePath,languages,locales,translate,untranslated} from '../projects/gallery/src/locale.ts';
 const root=resolve(import.meta.dirname,'../projects/gallery/dist'),html=await readFile(resolve(root,'index.html'),'utf8');
@@ -349,10 +350,10 @@ for(const path of ['/', ...projects.flatMap(p=>p.variants.map(v=>v.path))]){
    assert.equal(signature.match(/<a /g)?.length,1,path);
    assert.match(signature,/<a id="ww-back"[^>]* aria-label="Back to Collection"><span id="ww-brand"[^>]*><\/span><\/a>/,path);
    const settings=document.split('id="ww-guide"')[1].split('</dialog>')[0];
-   assert.equal(settings.match(/class="ww-step"/g)?.length,2,path);
+   const at=projects.findIndex(p=>p.variants.some(v=>v.path===path)),count=projects.length,alone=unlinked.has(projects[at].id);
+   assert.equal(settings.match(/class="ww-step"/g)?.length??0,alone?0:2,path);
    // Previous and Next follow the gallery and join its two ends.
-   const at=projects.findIndex(p=>p.variants.some(v=>v.path===path)),count=projects.length;
-   assert.deepEqual(Array.from(document.matchAll(/<a class="ww-step" rel="(prev|next)" href="([^"]+)"/g),m=>[m[1],m[2]]),
+   assert.deepEqual(Array.from(document.matchAll(/<a class="ww-step" rel="(prev|next)" href="([^"]+)"/g),m=>[m[1],m[2]]),alone?[]:
      [['prev',projects[(at+count-1)%count].variants[0].path],['next',projects[(at+1)%count].variants[0].path]],path);
  }
  if(path.includes('/jelly/')){
