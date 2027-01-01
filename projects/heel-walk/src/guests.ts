@@ -15,12 +15,16 @@ interface Sitting {/** How far hips, waist, chest, neck and head lean forward, i
 
 const flat: Leg = {thigh: [.13, -.05, 1], calf: [.03, -1, .02], foot: [.12, -.36, 1]};
 const under: Leg = {thigh: [-.02, -.07, 1], calf: [-.03, -1, .1], foot: [.05, -.36, 1]}, over: Leg = {thigh: [-.3, .2, 1], calf: [-.3, -1, .36], foot: [-.22, -.62, 1]};
-/** Where a phone is held up. */
-export const PHONE: Triple = [0, 1.165, .352];
+/** Ways to film her, and where the phone is then: in both hands, in one, lying across, and above the heads in front. */
+export const phones = {film: [0, 1.165, .352], single: [-.045, 1.15, .375], across: [0, 1.15, .36], aloft: [0, 1.4, .33]} satisfies Record<string, Triple>;
+export type Filming = keyof typeof phones;
 const sittings = {
   lap: {lean: [-8, 5, 6, 4, -3], legs: [flat], arms: [{wrist: [.075, .69, .2], elbow: [.7, 0, -.8], hand: [-.62, -.3, .72], palm: 80}]},
   crossed: {lean: [-10, 5, 7, 4, -3], legs: [under, over], arms: [{wrist: [.1, .73, .27], elbow: [.7, 0, -.8], hand: [-.75, -.2, .6], palm: 80}, {wrist: [.02, .8, .23], elbow: [.8, -.1, -.6], hand: [-.5, -.25, .8], palm: 85}]},
   film: {lean: [-5, 3, 4, 2, -2], legs: [flat], arms: [{wrist: [.07, 1.07, .29], elbow: [.55, -1, 0], hand: [-.3, .9, .4], palm: 0}]},
+  single: {lean: [-9, 5, 6, 3, -2], legs: [under, over], arms: [{wrist: [.06, .7, .22], elbow: [.7, 0, -.8], hand: [-.62, -.3, .72], palm: 80}, {wrist: [.075, 1.05, .32], elbow: [.5, -1, 0], hand: [-.2, .93, .36], palm: 0}]},
+  across: {lean: [-3, 4, 6, 2, -3], legs: [flat], arms: [{wrist: [.115, 1.06, .3], elbow: [.7, -1, 0], hand: [-.25, .9, .38], palm: 0}]},
+  aloft: {lean: [-4, 1, 1, 0, -6], legs: [flat], arms: [{wrist: [.07, 1.3, .27], elbow: [.8, -.7, .2], hand: [-.3, .9, .4], palm: 0}]},
   forward: {lean: [10, 14, 14, -10, -18], legs: [{thigh: [.24, -.05, 1], calf: [0, -1, -.06], foot: [.2, -.36, 1]}], arms: [{wrist: [.045, .74, .43], elbow: [.45, -1, -.2], hand: [-.55, -.3, .75], palm: 35}]},
   folded: {lean: [-13, 5, 6, 6, -2], legs: [under, over], arms: [{wrist: [-.02, .87, .17], elbow: [.75, -.7, .1], hand: [-.85, .1, -.5], palm: 100}, {wrist: [-.03, .92, .16], elbow: [.75, -.7, .1], hand: [-.85, -.05, -.55], palm: 100}]},
   thinking: {lean: [-4, 6, 9, 4, -4], legs: [under, over], arms: [{wrist: [-.06, .84, .2], elbow: [.9, -.6, .2], hand: [-.95, .05, .1], palm: 40}, {wrist: [.05, 1.05, .19], elbow: [.1, -1, .35], hand: [-.2, .93, -.28], palm: -30}]},

@@ -5,6 +5,7 @@ import {AdditiveBlending, InstancedBufferAttribute, InstancedMesh, Matrix4, Plan
 import {flashed, shown, star} from './crowd.ts';
 import {BEAT, type Walk} from './gait.ts';
 import {UNSEEN} from './mirror.ts';
+import {ramp} from './signal.ts';
 
 const wild = (n: number): number => { const s = Math.sin(n * 91.7 + 4.1) * 43758.5453; return s - Math.floor(s); };
 
@@ -19,28 +20,31 @@ export const MOST = 3;
 /** How much of a flash is there so long after it went off, from 0 to 1. */
 export const pulse = (age: number): number => age < 0 || age > .2 ? 0 : age < .018 ? 1 : Math.exp(-(age - .018) / .026);
 
+/** The moments at which she settles in a pose. */
+const settles = ({style, plan}: Walk): number[] => style.poses.filter(({arms}) => arms.some(Boolean)).map(({to}) => plan.stretches[0]!.last + (to - .4) * BEAT);
+
 /**
- * Who takes a picture when. As she settles in a pose they all press the button at once: three flashes light her within a third of a second, and points of
- * light crackle all over the hall. In between nobody keeps time, and while she walks only somebody here and there takes a picture. Worked out from the walk,
+ * Who takes a picture when. As she settles in a pose they all press the button at once: three flashes light her within a third of a second, and dozens of
+ * points of light crackle all over the hall. In between nobody keeps time, and while she walks only somebody here and there takes a picture. Worked out from the walk,
  * so any moment looks the same every time. `press` are the cameras in front of her, `rest` those along the walk.
  */
 export function photographs(walk: Walk, press: readonly number[], rest: readonly number[]): Photo[] {
   const {stretches: [out], turn, duration, again} = walk.plan, landed = out!.last, end = turn ? turn.off : duration - BEAT;
-  const settled = walk.style.poses.filter(({arms}) => arms.some(Boolean)).map(({to}) => landed + (to - .4) * BEAT), wishes: Omit<Photo, 'lens'>[] = [];
+  const settled = settles(walk), wishes: Omit<Photo, 'lens'>[] = [];
   let seed = 0; const any = (): number => wild(++seed), wait = (mean: number): number => -Math.log(1 - .98 * any()) * mean;
   const point = (at: number, force: number): void => { wishes.push({at, force: force * (.6 + .5 * any()), lights: false}); };
   for (const at of settled) {
     for (const late of [0, .07 + .06 * any(), .18 + .12 * any()]) wishes.push({at: at + late, force: .8 + .35 * any(), lights: true});
-    for (let n = 0; n < 14; n++) point(at - .06 + .95 * any() ** 1.6, .85);
+    for (let n = 0; n < 170; n++) point(at - .1 + 1.9 * any() ** 1.9, .95);
   }
   for (let t = landed - .8 * BEAT + wait(.3); t < end; t += .12 + wait(.8)) wishes.push({at: t, force: .75 + .35 * any(), lights: settled.every(s => Math.abs(t - s) > 1.05)});
   for (let t = landed - .8 * BEAT; t < end; t += .03 + wait(.45)) point(t, .6);
   if (turn) for (const [from, to] of [[again + 2 * BEAT, landed - BEAT], [end, duration - 4 * BEAT]] as const) for (let t = from + wait(1); t < to; t += .1 + wait(1.3)) point(t, .55);
   const photos: Photo[] = [], used = new Map<number, number>();
   for (const {at, force, lights} of wishes.filter(({at: t}) => t < end || turn && t < duration - 4 * BEAT).sort((a, b) => a.at - b.at)) {
-    const lit = lights && photos.filter(p => p.lights && p.at > at - 1.02).length < MOST, from = lit || !rest.length || any() < .35 ? press : rest;
+    const lit = lights && photos.filter(p => p.lights && p.at > at - 1.02).length < MOST, from = lit || !rest.length || any() < .3 ? press : rest;
     // A flash takes a moment until it is charged again.
-    let k = Math.floor(any() * from.length); for (let n = 1; n < from.length && at - (used.get(from[k]!) ?? -9) < 1.5; n++) k = (k + 1) % from.length;
+    let k = Math.floor(any() * from.length); for (let n = 1; n < from.length && at - (used.get(from[k]!) ?? -9) < .22; n++) k = (k + 1) % from.length;
     used.set(from[k]!, at); photos.push({at, lens: from[k]!, force, lights: lit});
   }
   return photos;
@@ -84,11 +88,13 @@ export class Flashes extends InstancedMesh<PlaneGeometry, ShaderMaterial> {
     if (this.still) return;
     if (walk !== this.of) { const all = this.lenses.map((p, i) => ({p, i})); this.photos = photographs(walk, all.filter(({p}) => p.z > 13).map(({i}) => i), all.filter(({p}) => p.z < 13).map(({i}) => i)); this.of = walk; }
     for (let i = 0; i < this.lenses.length; i++) this.glare.setX(i, 0);
-    let most = 0; const {value} = flashed; value.w = 0;
+    // So many of them together light her as well: one swell that comes and goes, and not a flicker.
+    const {value} = flashed, swell = Math.max(0, ...settles(walk).map(s => ramp(t, s - .08, s + .08) * (1 - ramp(t, s + .5, s + 1.7)))); let most = .16 * swell;
+    value.set(0, 1.7, 14.2, 0); this.lamp.position.set(0, 1.7, 14.2); this.lamp.intensity = most * this.lamp.position.distanceToSquared(her) * 2.1;
     for (const {at, lens, force, lights} of this.photos) {
       const now = force * pulse(t - at); if (!now) continue; this.glare.setX(lens, Math.max(this.glare.getX(lens), now));
-      if (lights && now > most) { const p = this.lenses[lens]!, reach = Math.max(1.5, p.distanceTo(her)) ** 2; most = now; this.lamp.position.copy(p); value.set(p.x, p.y, p.z, now * reach); }
+      if (lights && now > most) { const p = this.lenses[lens]!, reach = Math.max(1.5, p.distanceTo(her)) ** 2; most = now; this.lamp.position.copy(p); value.set(p.x, p.y, p.z, now * reach); this.lamp.intensity = value.w * 2.1; }
     }
-    this.lamp.intensity = value.w * 2.1; this.lamp.target.position.copy(her); if (most) this.lamp.shadow.needsUpdate = true; this.glare.needsUpdate = true;
+    this.lamp.target.position.copy(her); if (most) this.lamp.shadow.needsUpdate = true; this.glare.needsUpdate = true;
   }
 }

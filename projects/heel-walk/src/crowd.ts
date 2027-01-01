@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 // Guests in the dark. Their heads turn after the woman who walks, and some of them hold up a phone.
 import {
-  BoxGeometry, type BufferGeometry, Color, DataTexture, FrontSide, DoubleSide, Group, InstancedBufferAttribute, InstancedMesh, Matrix4, Mesh, PlaneGeometry, Quaternion, ShaderMaterial, Vector3, Vector4, type Texture,
+  AdditiveBlending, BoxGeometry, type BufferGeometry, Color, DataTexture, FrontSide, DoubleSide, Group, InstancedBufferAttribute, InstancedMesh, Matrix4, Mesh, PlaneGeometry, Quaternion, ShaderMaterial, Vector3, Vector4, type Texture,
 } from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-import {chair, people, PHONE, seated, type Bones, type Cut, type Way} from './guests.ts';
+import {chair, people, phones, seated, type Bones, type Cut, type Filming, type Way} from './guests.ts';
 import {UNSEEN} from './mirror.ts';
 import {clamp} from './signal.ts';
 
@@ -35,8 +35,8 @@ export const shown = `uniform vec3 star;
 const DIM = .2;
 const lamp = 'vec3 warm = vec3(1., .8, .64);';
 const thin = 'float grain() { return fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))); } void part_(float seen) { if (grain() >= seen) discard; }';
-const shade = (map: Texture, relief: Texture, {tones, face}: Pick<Bones, 'tones' | 'face'>, pivot: Vector3, phone: boolean, cut: Cut): ShaderMaterial => new ShaderMaterial({
-  uniforms: {star, along, now, flashed, map: {value: map}, relief: {value: relief}, tones: {value: new Vector3(tones.skin, tones.hair, tones.cloth)}, face: {value: new Vector3(...face)}, pivot: {value: pivot}, phone: {value: phone ? 1 : 0}, held: {value: new Vector3(...PHONE)}}, side: cut === 'own' ? FrontSide : DoubleSide,
+const shade = (map: Texture, relief: Texture, {tones, face}: Pick<Bones, 'tones' | 'face'>, pivot: Vector3, phone: Filming | undefined, cut: Cut): ShaderMaterial => new ShaderMaterial({
+  uniforms: {star, along, now, flashed, map: {value: map}, relief: {value: relief}, tones: {value: new Vector3(tones.skin, tones.hair, tones.cloth)}, face: {value: new Vector3(...face)}, pivot: {value: pivot}, phone: {value: phone ? 1 : 0}, held: {value: new Vector3(...phones[phone ?? 'film'])}}, side: cut === 'own' ? FrontSide : DoubleSide,
   vertexShader: `${shown} attribute vec4 part; attribute vec2 nod; attribute vec3 spot; attribute vec4 guest; varying vec4 vHead; varying vec4 vPart; varying float vSeen, vGlow, vMane, vBlink; varying vec3 vFace, vPoint, vTint, vSkin; varying vec2 vUv, vHabit; uniform vec3 pivot, held; uniform float now, phone;
     void main() {
       // The neck turns, the chest comes along a little, and nobody sits quite still.
@@ -70,7 +70,7 @@ const shade = (map: Texture, relief: Texture, {tones, face}: Pick<Bones, 'tones'
       float lit = smoothstep(-.15, 1., dot(n, wall)), edge = 1. - max(dot(n, eye), 0.), near = .35 + .65 * exp(-pow((vPoint.z - along) / 3., 2.)), top = smoothstep(-.1, 1., n.y), low = smoothstep(-.35, .75, vPoint.y);
       // The flash is in front of the camera, so it reaches the hands and backs before it and hardly who holds it.
       vec3 pop = flashed.xyz - vPoint; float off = max(dot(pop, pop), .09); vec3 burst = vec3(.9, .95, 1.) * base * flashed.w * .02 * max(dot(n, pop) * inversesqrt(off), 0.) / off;
-      gl_FragColor = vec4(burst + ${DIM} * (base * (.03 + warm * .23 * lit * lit * near * mix(.35, 1., low) + vec3(.8, .9, 1.) * .1 * top * top * low + vec3(.7, .84, 1.) * vGlow * .12) + warm * pow(edge, 4.) * (.09 * top + .05 * lit) * near * low), 1.);
+      gl_FragColor = vec4(burst + ${DIM} * (base * (.03 + warm * .23 * lit * lit * near * mix(.35, 1., low) + vec3(.8, .9, 1.) * .1 * top * top * low + vec3(.62, .8, 1.) * vGlow * .34) + warm * pow(edge, 4.) * (.09 * top + .05 * lit) * near * low), 1.);
     }`,
 });
 const screen = new ShaderMaterial({
@@ -80,8 +80,16 @@ const screen = new ShaderMaterial({
   fragmentShader: `${thin} varying float vSeen, vSeed; varying vec2 vUv; void main() { part_(vSeen); vec2 p = (vUv - .5) * vec2(1., 2.); vec3 c = vec3(.03, .035, .045); c += vec3(1., .86, .7) * smoothstep(.34, .3, abs(p.x)) * smoothstep(.62, .56, abs(p.y - .1)) * .5; float body = length((p - vec2((vSeed - .5) * .16, -.04)) / vec2(.13, .5)); c = mix(vec3(.05, .07, .16), c, smoothstep(.85, 1., body)); gl_FragColor = vec4(gl_FrontFacing ? c * 1.5 : vec3(.004), 1.); }`,
   side: DoubleSide,
 });
+const glow = new ShaderMaterial({
+  uniforms: {star, now}, transparent: true, depthWrite: false, blending: AdditiveBlending, side: DoubleSide,
+  vertexShader: screen.vertexShader,
+  // Each screen has its own brightness, and it changes a little with what it shows.
+  fragmentShader: 'varying float vSeen, vSeed; varying vec2 vUv; uniform float now; void main() { float r = length(vUv - .5) * 2.; gl_FragColor = vec4(mix(vec3(.5, .7, 1.), vec3(.85, .85, .9), fract(vSeed * 7.)) * (.05 + .05 * fract(vSeed * 13.) + .006 * sin(now * (1.3 + vSeed) + vSeed * 50.)) * exp(-r * r * 7.) * (1. - smoothstep(.75, 1., r)) * vSeen, 1.); }',
+});
 
-interface Seat {p: Vector3; yaw: number; seed: number; films: boolean}
+/** Every other guest films her all the time, each in a way of their own. */
+const filming = (seed: number, share: number): Filming | undefined => wild(seed + 9) < share ? (['film', 'single', 'film', 'across', 'single', 'aloft', 'across'] as const)[Math.floor(wild(seed + 18) * 7)] : undefined;
+interface Seat {p: Vector3; yaw: number; seed: number; films: Filming | undefined; /** Share of a tall person. */ tall: number}
 export class Crowd extends Group {
   private readonly rows: {look: InstancedBufferAttribute; seats: Seat[]}[] = [];
   private readonly seats: Seat[] = [];
@@ -93,13 +101,13 @@ export class Crowd extends Group {
     // Three rows along the walk, and a stand for the press at its end.
     for (let row = 0; row < 3; row++) for (let i = 0; i < 28; i++) {
       const n = row * 40 + i; if (wild(n + 5) < .05) continue;
-      this.seats.push({p: new Vector3(-2.75 - row * .92 + (wild(n) - .5) * .06, -.3 + row * .24, -3.4 + i * .6 + (row % 2) * .3 + (wild(n + .5) - .5) * .06), yaw: Math.PI / 2 + (wild(n + .7) - .5) * .24, seed: n, films: wild(n + 9) < .2});
+      this.seats.push({p: new Vector3(-2.75 - row * .92 + (wild(n) - .5) * .06, -.3 + row * .24, -3.4 + i * .6 + (row % 2) * .3 + (wild(n + .5) - .5) * .06), yaw: Math.PI / 2 + (wild(n + .7) - .5) * .24, seed: n, films: filming(n, .55), tall: 1});
     }
     for (let row = 0; row < 3; row++) for (let i = 0; i < 8; i++) {
-      const n = 300 + row * 40 + i; this.seats.push({p: new Vector3(-2 + i * .58 + (row % 2) * .28 + (wild(n) - .5) * .07, -.3 + row * .32, 13.35 + row * .8), yaw: Math.PI + (wild(n + .7) - .5) * .16, seed: n, films: (i + row) % 2 === 1});
+      const n = 300 + row * 40 + i; this.seats.push({p: new Vector3(-2 + i * .58 + (row % 2) * .28 + (wild(n) - .5) * .07, -.3 + row * .32, 13.35 + row * .8), yaw: Math.PI + (wild(n + .7) - .5) * .16, seed: n, films: filming(n, .78), tall: 1});
     }
-    const up = new Vector3(0, 1, 0), films = this.seats.filter(s => s.films);
-    for (const {p, yaw} of films.filter((s, i) => s.seed >= 300 || i % 2 === 0)) this.lenses.push(new Vector3(PHONE[0], PHONE[1] + .05, PHONE[2] + .03).applyAxisAngle(up, yaw).add(p));
+    const up = new Vector3(0, 1, 0);
+    for (const {p, yaw, films} of this.seats) if (films) { const [x, y, z] = phones[films]; this.lenses.push(new Vector3(x + (films === 'across' ? .055 : 0), y + (films === 'across' ? .02 : .05), z + .03).applyAxisAngle(up, yaw).add(p)); }
   }
 
   async load(url: string): Promise<void> {
@@ -108,24 +116,30 @@ export class Crowd extends Group {
     this.seats.forEach((seat, i) => {
       // Neighbours are never the same person in the same pose. Half of the guests are women, with their hair up, short or long.
       let who = wild(seat.seed + 11) < .46 ? 0 : 1 + Math.floor(wild(seat.seed + 12) * 3); if (who === before) who = who ? (who % 3) + 1 : before === 0 && wild(seat.seed + 13) < .5 ? 3 : 0;
-      let way: Way = seat.films ? 'film' : ways[Math.floor(wild(seat.seed + 14) * ways.length)]!; if (way === sat && !seat.films) way = ways[(i * 3 + 1) % ways.length]!;
-      const cut: Cut = who ? 'own' : (['own', 'bob', 'long', 'long'] as const)[Math.floor(wild(seat.seed + 15) * 4)]!, key = `${who} ${way} ${cut}`; before = who; sat = way;
+      let way: Way = seat.films ?? ways[Math.floor(wild(seat.seed + 14) * ways.length)]!; if (way === sat && !seat.films) way = ways[(i * 3 + 1) % ways.length]!;
+      const cut: Cut = who ? 'own' : (['own', 'bob', 'long', 'long'] as const)[Math.floor(wild(seat.seed + 15) * 4)]!, key = `${who} ${way} ${cut}`; before = who; sat = way; seat.tall = who === 0 ? .93 : .98;
       if (!groups.has(key)) groups.set(key, {who, way, cut, seats: []}); groups.get(key)!.seats.push(seat);
     });
-    for (const {who, way, cut, seats} of groups.values()) { const {geometry, pivot} = seated(four[who]!, way, cut); this.place(geometry, shade(four[who]!.map, four[who]!.relief, four[who]!.bones, pivot, way === 'film', cut), seats, who === 0 ? .93 : .98, who === 3); }
+    for (const {who, way, cut, seats} of groups.values()) { const {geometry, pivot} = seated(four[who]!, way, cut); this.place(geometry, shade(four[who]!.map, four[who]!.relief, four[who]!.bones, pivot, way in phones ? way as Filming : undefined, cut), seats, who === 3); }
     for (const {geometry} of four) geometry.dispose();
     const plain = (r: number, g: number, b: number): Texture => { const t = new DataTexture(new Uint8Array([r, g, b, 255]), 1, 1); t.needsUpdate = true; return t; };
-    this.place(chair(), shade(plain(128, 128, 128), plain(128, 128, 255), {tones: {skin: 1, hair: 0, cloth: .46}, face: [0, 0, 0]}, new Vector3(), false, 'own'), this.seats, 1, false, new Color(.02, .02, .022));
-    const phone = new PlaneGeometry(.072, .15); phone.rotateY(Math.PI); phone.translate(...PHONE); this.place(phone, screen, this.seats.filter(s => s.films), .96);
+    this.place(chair(), shade(plain(128, 128, 128), plain(128, 128, 255), {tones: {skin: 1, hair: 0, cloth: .46}, face: [0, 0, 0]}, new Vector3(), undefined, 'own'), this.seats, false, new Color(.02, .02, .022));
+    for (const way of Object.keys(phones) as Filming[]) {
+      const seats = this.seats.filter(s => s.films === way), wide = way === 'across', phone = wide ? new PlaneGeometry(.15, .072) : new PlaneGeometry(.072, .15), [x, y, z] = phones[way]; if (!seats.length) continue;
+      if (wide) { const uv = phone.getAttribute('uv'); for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 2 - .5, uv.getY(i) * .5 + .25); }
+      phone.rotateY(Math.PI); phone.translate(x, y, z); this.place(phone, screen, seats);
+      // What the screen sheds into the dark air and on the hands around it. From the front it looks out from behind the phone.
+      const haze = new PlaneGeometry(.46, .46); haze.translate(x, y, z - .012); this.place(haze, glow, seats);
+    }
     // The floor rises from row to row.
     const steps: BufferGeometry[] = [];
     for (const [w, h, l, x, y, z] of [[1.9, .24, 17.6, -4.12, -.18, 4.9], [.96, .24, 17.6, -4.58, .06, 4.9], [5.6, .32, 1.7, 0, -.14, 14.6], [5.6, .32, .9, 0, .18, 15]] as const) { const g = new BoxGeometry(w, h, l); g.translate(x, y, z); steps.push(g); }
     const stand = new Mesh(mergeGeometries(steps), new ShaderMaterial({uniforms: {star, along}, vertexShader: 'varying vec3 vPoint; void main() { vPoint = position; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }', fragmentShader: `${thin} ${shown} varying vec3 vPoint; void main() { part_(shown(vPoint)); gl_FragColor = vec4(vec3(.0032, .0031, .0034), 1.); }`})); stand.layers.set(UNSEEN); this.add(stand);
   }
 
-  private place(geometry: BufferGeometry, material: ShaderMaterial, seats: Seat[], tall: number, sober = false, all?: Color): void {
+  private place(geometry: BufferGeometry, material: ShaderMaterial, seats: Seat[], sober = false, all?: Color): void {
     const mesh = new InstancedMesh(geometry, material, seats.length), m = new Matrix4(), q = new Quaternion(), up = new Vector3(0, 1, 0), size = new Vector3(), colour = new Color(), guest = new InstancedBufferAttribute(new Float32Array(seats.length * 4), 4);
-    seats.forEach(({p, yaw, seed}, i) => {
+    seats.forEach(({p, yaw, seed, tall}, i) => {
       const k = all ? 1 : tall * (.965 + .07 * wild(seed + 1)); mesh.setMatrixAt(i, m.compose(p, q.setFromAxisAngle(up, yaw), size.set(k * (all ? 1 : .96 + .1 * wild(seed + 4)), k, k)));
       // Mostly black, grey and navy, now and then something light or red.
       const kind = wild(seed + 2) * (sober ? .72 : 1), light = wild(seed + 6);

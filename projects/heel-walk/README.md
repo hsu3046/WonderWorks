@@ -66,15 +66,15 @@ there at once, go a touch too far and hold until the next one (`beat`).
 The stage follows her as well. The lamps along both sides turn to her feet, only those near her are lit, and one more goes with her
 right above, so she always walks in a pool of light. Each heel sends a ring of light over the floor and the wall, heads
 turn after her and cameras flash when she stops (`src/flashes.ts`). A flash is there in full from one picture to the next and has gone after a tenth of a second.
-It lights her, the floor and the heads around it, and leaves a point with a few thin rays in the lens. As she settles in a pose they all go off at once, in between nobody keeps time, and
+It lights her, the floor and the heads around it, and leaves a point with a few thin rays in the lens. As she settles in a pose more than a hundred and fifty go off within two seconds, most of them at once, in between nobody keeps time, and
 while she walks there is one here and there. Never more than three in a second light the hall, because more can harm people who are sensitive to flicker; the others are only small points in the dark. Without motion there are none. In **Runway** the time alone moves the camera (`shots` in `src/main.ts`);
 touching the picture takes it over. **Front** and **Back** keep to her: they go round the corners with her, and when she turns at the end
 they pass on the side of the guests to the other side of her (`around` in `src/show.ts`). **Bones** brings up the light and lays a rule
 beside the walk. The marks of her shoes show only with the tools or the bones.
 
-The hall is dark, so that one feels it is full and looks at her (`DIM` in `src/crowd.ts`). The 104 guests are four people in six ways to
-sit: hands in the lap, legs crossed, filming, leaning forward, arms folded, chin in the
-hand. `src/guests.ts` bends the bodies once, gives half of them longer hair and puts chairs under them; `src/crowd.ts` draws all
+The hall is dark, so that one feels it is full and looks at her (`DIM` in `src/crowd.ts`). The 104 guests are four people in nine ways to
+sit: hands in the lap, legs crossed, leaning forward, arms folded, chin in the hand, and four ways to film her. More than half of them film all the time
+(`filming` in `src/crowd.ts`), and the screens shed a little light on their faces and hands. `src/guests.ts` bends the bodies once, gives half of them longer hair and puts chairs under them; `src/crowd.ts` draws all
 who are alike in one go and changes height, build, skin, hair and clothes from seat to seat. Their pictures are only 256 pixels wide,
 too few for a face, so the shader draws the eyes, lids, brows and lips. The eyes look at her, sometimes they blink, and the head turns after
 her with a little delay. Nobody may block the view, and nobody should pop up while she walks past either (`shown` in `src/crowd.ts`). As long as the camera is over the

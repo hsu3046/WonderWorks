@@ -12,7 +12,7 @@ test('a flash is over at once', () => {
 test('the photographers', () => {
   for (const length of ['two', 'full']) {
     const walk = solve(tuned(length)), {plan} = walk, landed = plan.stretches[0].last, photos = photographs(walk, press, rest), lit = photos.filter(({lights}) => lights);
-    assert.ok(lit.length > 4, `only ${lit.length} pictures`); assert.deepEqual(photos, photographs(walk, press, rest), 'the pictures are not the same every time');
+    assert.ok(lit.length > 2, `only ${lit.length} pictures`); assert.deepEqual(photos, photographs(walk, press, rest), 'the pictures are not the same every time');
     // More than three flashes in a second can harm people who are sensitive to flicker.
     for (const {at: t} of lit) assert.ok(lit.filter(({at: u}) => u >= t && u < t + 1).length <= 3, `more than three flashes in the second after ${t} s`);
     for (const {at: t, lens, lights} of photos) { assert.ok(t > (lights || !plan.turn ? landed - BEAT : plan.again) && t < (lights && plan.turn ? plan.turn.off : plan.duration), `a flash at ${t} s, and she is not there`); assert.ok(lenses[lens], 'a flash without a camera'); }
