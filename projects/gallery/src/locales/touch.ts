@@ -143,8 +143,8 @@ export const touchHints: Partial<Record<string,Hint>> = {
     ja:'左右に指を動かして方向を変えます。曲がりながら別の指でタップするとジャンプできます。',
   },
   'heel-walk': {
-    en: "Drag to look around her. Spread two fingers to come closer. Turn on the timeline in the settings to stop at any moment or slow her down.",
-    ko: "화면을 밀어 주위를 돌고 두 손가락을 벌려 가까이 보세요. 설정에서 타임라인을 켜면 원하는 순간에 멈추거나 느리게 볼 수 있습니다.",
-    ja: "画面をなぞって周りを回り、2本の指を広げて近づけます。設定でタイムラインを表示すると、好きな瞬間で止めたり、ゆっくり見たりできます。",
+    en: "Drag to look around. Pinch to zoom.",
+    ko: "화면을 밀어 둘러보고, 두 손가락으로 확대합니다.",
+    ja: "画面をなぞって見回し、2本指で拡大します。",
   },
 };
