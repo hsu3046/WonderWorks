@@ -54,6 +54,12 @@ test('turns on the spot to what it looks at', () => {
   }
 });
 
+test('a front paw taps three times, reaches the ball and comes back', () => {
+  const dog = fresh(); dog.place(0, 0, Math.PI); go(dog, .5, still); const ball = new T.Vector3(.01, land.height(.01, -.225) + .037, -.225); dog.gaze = ball; dog.tap(ball);
+  let taps = 0, near = 9; for (let i = 0; i < 120; i++) { dog.update(1 / 60, still); if (dog.tapped) { taps++; for (const l of dog.legs) if (l.front) near = Math.min(near, dog.dog.bones[l.toe].getWorldPosition(new T.Vector3()).distanceTo(ball)); } assert.ok(Math.max(...dog.legs.map(l => l.stretch)) < .012, 'no leg is pulled long'); }
+  assert.equal(taps, 3); assert.ok(near < .065, `the paw stays ${near.toFixed(3)} m away`); assert.ok(Math.max(...dog.probe().map(p => Math.abs(p.low))) < .012, 'all paws stand again');
+});
+
 test('a thrown ball lands where it should, comes to rest, and floats', () => {
   const blocks = [{ x: 6, z: 6, r: .3, tall: 9 }]; let splashes = 0; const ball = new Ball(land, { add() {} }, blocks, () => splashes++);
   const fly = (x, z) => { const to = new T.Vector3(x, Math.max(land.height(x, z), land.depth(x, z) > 0 ? POND.level : -99), z); ball.toss(new T.Vector3(0, 1, 2), to); let first = null; for (let i = 0; i < 900 && !ball.calm; i++) { const down = ball.go.y < -1; ball.update(1 / 60, null); if (down && ball.go.y > 0 && !first) first = ball.at.clone(); } assert.ok(ball.calm, 'it comes to rest'); return Math.hypot(first.x - x, first.z - z); };

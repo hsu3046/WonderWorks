@@ -67,6 +67,8 @@ export class Ball {
     const turn = this.spin.length(); if (turn > .01) this.mesh.quaternion.premultiply(Q.setFromAxisAngle(N.copy(this.spin).divideScalar(turn), turn * h));
   }
 
+  /** A tap of the paw, away from the dog. */
+  tap(from: T.Vector3, force: number): void { const dx = this.at.x - from.x, dz = this.at.z - from.z, l = Math.max(.01, Math.hypot(dx, dz)); this.go.set(dx / l * force, 0, dz / l * force); this.calm = false; }
   private push(nose: T.Vector3): void {
     const { at: p, go: v } = this, dx = p.x - nose.x, dz = p.z - nose.z, l = Math.hypot(dx, dz), near = .065 + R; if (l >= near || l < 1e-4 || Math.abs(p.y - nose.y) > .22) return;
     p.x = nose.x + dx / l * near; p.z = nose.z + dz / l * near; const along = (v.x * dx + v.z * dz) / l; if (along < .2) { v.x += dx / l * (.2 - along); v.z += dz / l * (.2 - along); } this.calm = false;

@@ -53,6 +53,9 @@ export class Motion {
   tilt = 0;
   /** 1 asks for a game: chest on the ground, tail in the air. */
   bow = 0; private bowed = 0;
+  /** A front paw that taps a thing three times. `tapped` is the force of the tap that lands in this frame. */
+  tapped = 0; private readonly paw = { to: null as T.Vector3 | null, side: 1, time: 9, up: 0 };
+  tap(to: T.Vector3): void { const dx = to.x - this.at.x, dz = to.z - this.at.z; Object.assign(this.paw, { to, side: dx * Math.cos(this.yaw) - dz * Math.sin(this.yaw) < 0 ? -1 : 1, time: 0 }); }
   get shaking(): number { return Math.abs(this.shake); }
   private readonly names: string[]; private readonly parent: Record<string, string | null> = {};
   private readonly turnAtRest: Record<string, T.Quaternion> = {}; private readonly D: Record<string, T.Quaternion> = {}; private readonly P: Record<string, T.Vector3> = {};
@@ -61,7 +64,7 @@ export class Motion {
   private readonly look = { yaw: new Spring(0, 46, 11), pitch: new Spring(0, 46, 11), neck: new Spring(0, 34, 10), roll: new Spring(0, 40, 9), low: new Spring(0, 34, 10) };
   private readonly ears = [new Spring(0, 210, 9), new Spring(0, 210, 9)]; private readonly earBack = new Spring(0, 120, 9);
   private readonly drag = [new Spring(0, 70, 7), new Spring(0, 90, 7), new Spring(0, 70, 7)]; private readonly wag = new Spring(.3, 12, 7); private readonly tailDrop = new Spring(0, 30, 8); private readonly lean = new Spring(0, 40, 10); private readonly bend = new Spring(0, 40, 11);
-  private follow = false; private headY = 0; private headV = 0; private mood: 'watch' | 'look' | 'sniff' | 'shake' | 'tilt' = 'watch'; private until = 2.2; private aim = { yaw: 0, pitch: 0, roll: 0 }; private blinkAt = 1.5; private shake = 0; private puff = 0;
+  private follow = false; private headY = 0; private headV = 0; private mood: 'watch' | 'look' | 'sniff' | 'shake' | 'tilt' = 'watch'; private until = 2.2; private aim = { yaw: 0, pitch: 0, roll: 0 }; private blinkAt = 1.5; private shake = 0; private puff = 0; private whiff = 0;
   private readonly rnd: () => number;
 
   constructor(readonly dog: Dog, readonly land: (x: number, z: number) => number, readonly pool: Pool) {
@@ -104,6 +107,8 @@ export class Motion {
       this.sprawl[first] = clamp(this.sprawl[first] + to, 0, 1); if (done) this.sprawl[then] = clamp(this.sprawl[then] + to, 0, 1);
     }
     this.bowed = clamp(this.bowed + (this.bow && !moving && !wish.lie && v0 < .1 && !this.swim ? dt / .42 : -dt / .34), 0, 1);
+    const paw = this.paw, was = paw.time; paw.time += dt; if (moving || wish.lie || this.swim > .05) paw.time = 9; this.tapped = 0; for (const [at, force] of TAPS) if (was < at && paw.time >= at) this.tapped = force;
+    paw.up = clamp(paw.up + (paw.time < TAPS[2][0] + .07 ? dt / .17 : -dt / .26), 0, 1);
     const free = smooth(.22, .02, Math.max(this.rest, this.bowed * .6));
     // ---- heading and pace ----------------------------------------------------------------------
     const miss = moving ? turnTo(this.yaw, Math.atan2(wish.x, wish.z)) : 0, top = (wish.run ? 2.45 * mix(1, .52, wade) * mix(1, .62, swim) : .66 * mix(1, .80, wade)) * Math.min(1, want), slow = mix(1, .30, smooth(.5, 1.9, Math.abs(miss)));
@@ -148,11 +153,11 @@ export class Motion {
     const heave = walk * .0028 * Math.cos(2 * a) - jog * .0075 * Math.cos(2 * (a - .235 * TAU)) + gal * .017 * Math.cos(a - .93 * TAU) + breath;
     const rock = -gal * .155 * Math.cos(a - .20 * TAU) + walk * .010 * Math.sin(2 * a), curl = gal * .30 * Math.cos(a + .03 * TAU), nose = Math.asin(clamp((dropF - dropR) / .20, -.7, .7)) + slope * (1 - .5 * lie) + rock - clamp(push, -4, 4) * .012 - swim * .15;
     const sway = walk * .0055 * Math.sin(a - .1 * TAU), twist = (walk * .055 + jog * .045) * Math.sin(a + .1 * TAU), roll = this.lean.to(-this.turn * v * .075, dt) + walk * .035 * Math.sin(a - .15 * TAU), bend = this.bend.to(clamp(this.turn * .13, -.38, .38), dt), sh = this.shake, R = this.dog.rest;
-    const tilt = Q1.setFromAxisAngle(X, nose), mid = V2.set(0, .223, -.05), hips = this.P['hips']!.copy(R['hips']!).sub(mid).applyQuaternion(tilt).add(mid); hips.y += heave - (dropF + dropR) / 2; hips.x += sway;
+    const tilt = Q1.setFromAxisAngle(X, nose), mid = V2.set(0, .223, -.05), hips = this.P['hips']!.copy(R['hips']!).sub(mid).applyQuaternion(tilt).add(mid); hips.y += heave - (dropF + dropR) / 2; hips.x += sway - paw.side * .010 * smooth(0, 1, paw.up);
     this.set('hips', null, [nose - curl * .55, -twist - bend * .45, roll - walk * .05 * Math.sin(a) + sh * .55]);
-    this.set('spine', null, [nose - curl * .12, -bend * .1, roll * .9 + sh * .8]); this.set('chest', null, [nose + curl * .46 - breath * 4, twist * .8 + bend * .5, roll * .8 - walk * .035 * Math.sin(a + .25 * TAU) + sh]);
+    this.set('spine', null, [nose - curl * .12, -bend * .1, roll * .9 + sh * .8]); this.set('chest', null, [nose + curl * .46 - breath * 4 + this.whiff * .25, twist * .8 + bend * .5, roll * .8 - walk * .035 * Math.sin(a + .25 * TAU) + sh + paw.side * .05 * smooth(0, 1, paw.up)]);
     // ---- head: it stays level while the body works --------------------------------------------------
-    const L = this.look, nod = walk * .045 * Math.sin(2 * a + .6) + jog * .03 * Math.sin(2 * a), hp = L.pitch.x + nod - gal * .05 + nose * .22 - gal * rock * .5, hy = L.yaw.x + bend * 1.3, hr = L.roll.x + roll * .3 + sh * 1.15, np = L.neck.x + gal * .34 + jog * .10 + nod * .5 - lf * .12 - swim * .10;
+    const L = this.look, nod = walk * .045 * Math.sin(2 * a + .6) + jog * .03 * Math.sin(2 * a), hp = L.pitch.x + this.whiff + nod - gal * .05 + nose * .22 - gal * rock * .5, hy = L.yaw.x + bend * 1.3, hr = L.roll.x + roll * .3 + sh * 1.15, np = L.neck.x + gal * .34 + jog * .10 + nod * .5 - lf * .12 - swim * .10;
     this.set('neck', null, [nose * .5 + np * .8, hy * .32 + bend * .2, hr * .3 + sh * .4]); this.set('neck2', null, [nose * .3 + np + hp * .25, hy * .62, hr * .55 + sh * .2]); this.set('head', null, [hp + np * .32, hy, hr]);
     // ---- ears, tail -------------------------------------------------------------------------------
     const headY = this.P['head']!.y + this.at.y, vy = (headY - this.headY) / Math.max(dt, 1e-3), ay = clamp((vy - this.headV) / Math.max(dt, 1e-3), -45, 45); this.headY = headY; this.headV = vy;
@@ -163,9 +168,16 @@ export class Motion {
     // ---- legs -------------------------------------------------------------------------------------
     const c = Math.cos(this.yaw), s = Math.sin(this.yaw);
     for (const l of this.legs) {
-      const k = l.front ? lf : lr, dx = l.at.x - this.at.x, dz = l.at.z - this.at.z, foot = V3.set(dx * c - dz * s, l.at.y - this.at.y + R[l.toe]!.y, dx * s + dz * c), reach = foot.z - l.home.y;
+      const k = l.front ? lf : lr, dx = l.at.x - this.at.x, dz = l.at.z - this.at.z, foot = V3.set(dx * c - dz * s, l.at.y - this.at.y + R[l.toe]!.y, dx * s + dz * c), hand = l.front && l.side === paw.side && paw.to ? smooth(0, 1, paw.up) : 0; let hit = 0;
+      if (hand > 0) {
+        // Up in front of the chest, and down on the near side of the ball.
+        for (const [at] of TAPS) hit = Math.max(hit, paw.time < at ? smooth(at - .12, at, paw.time) : 1 - smooth(at + .03, at + .17, paw.time));
+        const to = paw.to!, bx = to.x - this.at.x, bz = to.z - this.at.z, x = bx * c - bz * s, z = bx * s + bz * c, far = Math.max(.01, Math.hypot(x - foot.x, z - foot.z)), near = clamp(far - .034, 0, .125) / far;
+        foot.lerp(V4.set(foot.x + (x - foot.x) * near * mix(.55, 1, hit), to.y - this.at.y + mix(.082, .012, hit), foot.z + (z - foot.z) * near * mix(.55, 1, hit)), hand);
+      }
+      const reach = foot.z - l.home.y;
       const s01 = l.down ? 0 : clamp((l.phase - l.start) / Math.max(.05, 1 - l.start), 0, 1), folded = l.down ? 0 : Math.sin(Math.PI * Math.min(1, s01 * 1.25)) * mix(.75, 1.25, Math.max(trot * .6, run)) - .30 * smooth(.62, .95, s01), rise = l.down ? smooth(-.025, -.105, reach) * (l.front ? .62 : .50) : 0;
-      l.pitch += (folded + rise - l.pitch) * ease(l.down ? 26 : 38, dt); let pitch = mix(l.pitch, .62 + .55 * Math.cos(l.phase * TAU - .5), swim), out = 0;
+      l.pitch += (folded + rise - l.pitch) * ease(l.down ? 26 : 38, dt); let pitch = mix(l.pitch, .62 + .55 * Math.cos(l.phase * TAU - .5), swim), out = 0; if (hand > 0) pitch = mix(pitch, mix(.75, -.25, hit), hand);
       // Swimming: each paw reaches forward near the surface and pulls back below.
       if (swim > .001) { const b = l.phase * TAU, q = V4.set(l.side * (l.front ? .038 : .042), (l.front ? .078 : .064) - (l.front ? .044 : .034) * Math.sin(b), l.home.y + (l.front ? .040 : -.022) + (l.front ? .062 : .050) * Math.cos(b)); foot.lerp(q, swim); }
       if (l.front) this.set(l.root, 'chest', [-clamp(reach / .10, -1.1, 1.1) * .33 * (1 - k) - k * .25, 0, 0]);
@@ -207,7 +219,13 @@ export class Motion {
     if (seen) { const g = seen, most = mix(1.25, .6, smooth(.1, .8, v)), dx = g.x - this.at.x, dz = g.z - this.at.z; this.aim.yaw = clamp(turnTo(this.yaw, Math.atan2(dx, dz)), -most, most); this.aim.pitch = clamp(-Math.atan2(g.y - this.at.y - mix(.30, .16, this.rest), Math.hypot(dx, dz)), -.55, .35); }
     const sniff = this.mood === 'sniff', L = this.look, close = sniff && !!held, dry = smooth(.10, .02, this.pool.depth(this.at.x, this.at.z));
     // At a thing of its own it draws quick breaths in bursts and tries one side after the other.
-    const burst = close ? smooth(-.35, .25, Math.sin(this.time * 2.6)) : 1, puff = sniff ? Math.sin(this.time * (close ? 24 : 17)) * (close ? .050 : .025) * burst : 0; L.yaw.to(this.aim.yaw + (sniff ? Math.sin(this.time * (close ? 2.1 : 1.7)) * (close ? .13 : .22) : 0), dt); L.pitch.to(this.aim.pitch + puff, dt); L.roll.to(this.aim.roll, dt); L.neck.to(sniff ? 1.02 - .62 * this.swim + (close ? .36 * dry + .07 * Math.sin(this.time * 3.3) : 0) : 0, dt); L.low.to(close ? .068 * dry : sniff ? .030 : 0, dt);
+    const burst = close ? smooth(-.45, .1, Math.sin(this.time * 2.9)) : 1; this.whiff = sniff ? Math.sin(this.time * (close ? 25 : 21)) * (close ? .034 : .022) * burst * smooth(.5, .95, L.neck.x) : 0;
+    if (close && this.swim < .05) {
+      // The tip of the nose goes to the skin of the ball and wanders over it: near side, top, left and right.
+      const h = this.P['head']!, far = Math.hypot(held.x - this.at.x, held.z - this.at.z), y = held.y - this.at.y + .018 + .022 * Math.sin(this.time * 1.35), z = far - .026 + .012 * Math.sin(this.time * 1.35);
+      this.aim.pitch = clamp(Math.atan2(h.y - y, Math.max(.03, z - h.z)) - NOSE, .2, 1) - .32 * L.neck.x - .06;
+    }
+    L.yaw.to(this.aim.yaw + (sniff ? Math.sin(this.time * 1.7) * .22 : 0), dt); L.pitch.to(this.aim.pitch, dt); L.roll.to(this.aim.roll, dt); L.neck.to(sniff ? 1.02 - .62 * this.swim + (close ? .34 * dry + .05 * Math.sin(this.time * 1.35 + 2) : 0) : .5 * this.paw.up, dt); L.low.to(close ? .068 * dry : sniff ? .030 : 0, dt);
     const s = this.mood === 'shake' ? clamp(1.15 - this.until, 0, 1.15) : -1; this.shake = s < 0 ? this.shake * Math.exp(-dt * 20) : Math.sin(s * TAU * 7.5) * .34 * smooth(0, .22, s) * smooth(1.1, .7, s);
     this.blinkAt -= dt; if (this.blinkAt < -.17) this.blinkAt = 1.4 + 3.6 * r(); const b = this.blinkAt < 0 ? 1 - Math.abs(this.blinkAt / .085 + 1) : 0; this.dog.blink.value = clamp(Math.max(b, this.mood === 'shake' ? .92 : 0, .16 * this.rest), 0, 1); this.dog.gaze.value.set(clamp((this.aim.yaw - L.yaw.x) * .25, -.16, .16), clamp(-(this.aim.pitch - L.pitch.x) * .2, -.12, .12));
   }
@@ -226,7 +244,11 @@ export class Motion {
     for (const z of [.09, -.03, -.16]) { this.toWorld(0, z, V1); list.push({ x: V1.x, z: V1.z, r: mix(.165, .185, lie), force: mix(.66, .98, lie), vx: fx * v * .42, vz: fz * v * .42 }); }
   }
   /** For tests: how far the solved foot is from the place where it should stand. */
-  probe(): { slip: number; stretch: number; low: number }[] { return this.legs.map(l => { const p = this.dog.bones[l.toe]!.getWorldPosition(new T.Vector3()); return { slip: l.down ? Math.hypot(p.x - l.at.x, p.z - l.at.z) : 0, stretch: l.stretch, low: p.y - this.ground(p.x, p.z) - this.dog.rest[l.toe]!.y }; }); }
+  probe(): { slip: number; stretch: number; low: number }[] { return this.legs.map(l => { const p = this.dog.bones[l.toe]!.getWorldPosition(new T.Vector3()); return { slip: l.down && !(l.front && this.paw.up) ? Math.hypot(p.x - l.at.x, p.z - l.at.z) : 0, stretch: l.stretch, low: p.y - this.ground(p.x, p.z) - this.dog.rest[l.toe]!.y }; }); }
 }
+/** When the paw lands on the ball, in seconds, and how hard. The last one sends it on its way. */
+const TAPS = [[.36, .17], [.72, .20], [1.10, .62]] as const;
+/** How far the nose hangs below the level of the joint of the head, as an angle. */
+const NOSE = .14;
 const E = new T.Euler(), V1 = new T.Vector3(), V2 = new T.Vector3(), V3 = new T.Vector3(), V4 = new T.Vector3(), V5 = new T.Vector3(), V6 = new T.Vector3(), V7 = new T.Vector3(), V8 = new T.Vector3(), V9 = new T.Vector3(), Q1 = new T.Quaternion(), Q2 = new T.Quaternion(), Q3 = new T.Quaternion();
 export { turnTo, Z };
