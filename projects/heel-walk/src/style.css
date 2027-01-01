@@ -29,6 +29,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--paper);color:var
 #scene>#settings{position:absolute;right:max(16px,env(safe-area-inset-right));bottom:84px;padding:6px 14px;background:#141416e6;border-radius:14px}
 #settings label{display:flex;align-items:center;justify-content:space-between;gap:18px;min-height:36px;cursor:pointer}
 #ww-guide #settings#settings{gap:0}@media(pointer:coarse){#settings>label{min-height:42px}}
+#ww-guide #ww-volume{accent-color:var(--red)}
 #settings>label input{width:20px;height:20px;margin:0;accent-color:var(--red);color-scheme:dark}
 #outfit{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;margin:6px 0 10px;border-radius:0;background:none}
 #outfit legend{position:static;width:auto;height:auto;margin-bottom:6px;padding:0;overflow:visible;clip-path:none}
