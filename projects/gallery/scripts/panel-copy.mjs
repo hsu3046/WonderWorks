@@ -82,6 +82,7 @@ export const panelCopy = {
     ["Reduce camera motion", "카메라 움직임 줄이기", "視点の揺れを抑える"],
     ["Worker speed", "일개미 속도", "働きアリの速さ"],
     ["Look sensitivity", "시선 감도", "視点の感度"],
+    ["Music volume", "음악 크기", "音楽"],
     ["Ambience", "환경음 크기", "環境音"],
     ["Ant sounds", "개미 효과음 크기", "アリの効果音"],
     ["About this work", "작품 정보", "作品情報"],

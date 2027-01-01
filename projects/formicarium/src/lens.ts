@@ -11,6 +11,7 @@ import {
   type WebGLRenderer,
 } from 'three'
 import type { Light } from './light'
+import { nearby } from './feelers'
 
 /** A macro lens with a generous band of sharp focus. Keep the ant and the
  * brood identifiable, soften only objects nearly touching the eye and
@@ -40,7 +41,9 @@ export class Lens {
         uniform vec2 screenSize,range;
         float z(vec2 uv) {
           float d=texture2D(distances,uv).r;
-          return range.x*range.y/(range.y-d*(range.y-range.x));
+          float far=range.x*range.y/(range.y-d*(range.y-range.x));
+          // Only the antennae come this close to an ant's eye, see feelers.ts.
+          return antEye>.5&&far<${(1.4 * nearby).toFixed(3)}?far/${nearby}:far;
         }
         float defocus(float d) {
           if(antEye>.5) {
