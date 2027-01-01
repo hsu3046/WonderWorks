@@ -67,3 +67,4 @@ Titles link to source folders. Inspiration credits identify visual references. O
 | [Where Water Sleeps](../karst/) | Created by [AIB Inc.](https://www.aib.vote/) | [Notes](../karst/SOURCE_NOTICE.md) |
 | [The Labyrinth of Minos](../labyrinth/) | Textures [Poly Haven](https://polyhaven.com/) | [Notes](../labyrinth/SOURCE_NOTICE.md) |
 | [Formicarium](../formicarium/) | Selected models via [Antscan](https://www.antscan.info/) | [Notes](../formicarium/SOURCE_NOTICE.md) |
+| [Coffee by the Window](../jiwon-cafe/) | Created by [AIB Inc.](https://www.aib.vote) | [Notes](../jiwon-cafe/SOURCE_NOTICE.md) |

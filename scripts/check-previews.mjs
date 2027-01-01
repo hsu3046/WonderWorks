@@ -27,6 +27,7 @@ const formats=new Map([
   ['crawler.mp4',[12,30]],
   ['dearly.mp4',[8,60]],
   ['formicarium.mp4',[30,60]],
+  ['jiwon-cafe.mp4',[30,60]],
   ['foil.mp4',[12,60]],
   ['foliage-winter-hq.mp4',[12,30]],
   ['fruit-jelly.mp4',[6,60]],

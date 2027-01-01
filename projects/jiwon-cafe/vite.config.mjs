@@ -6,7 +6,7 @@ import { resolve } from 'node:path'
 // Import the reviewed player once at build time, keeping the whole scene in
 // this document so the gallery can reach its canvas, input and audio graph.
 const source = readFileSync(new URL('./source/Jiwon-cafe.html', import.meta.url))
-if (createHash('sha256').update(source).digest('hex') !== '71ab52de19bff98985f3ca79d531d854427fe6d756cf971f972029ae5839d967')
+if (createHash('sha256').update(source).digest('hex') !== '282ec242605ebc969f1afeb154c850b878003587eb4539fdc5eb6f6cb96f03d2')
   throw Error('Unexpected portrait build. Check the adapter before updating the pinned version.')
 const html = source.toString()
 const body = html.slice(html.indexOf('<body>') + 6, html.lastIndexOf('</body>'))
@@ -114,6 +114,11 @@ function paceDialogue(page) {
                 }
                 pose.tongueBody*=speech
             }`)
+  // Keep every cue and its depth. Idle and speech share one lid curve.
+  page = once(page, `                // Allow both rims to meet even at the 15 fps setting.
+                // The shared rig applies its own final seal in softenEyes.
+                blink=Math.max(blink,depth*ease((d+.128)/.106)*ease((.225-d)/.194))`,
+    '                blink=Math.max(blink,depth*window.cafeBlink(d))')
   // Use the performance score's default blink depth for listening beats.
   return once(page, '    const smiles=[], blinks=[], nods=[]', `    for(const [line,lead,scale] of [[3,.95,.95],[5,.78,1.04],[7,.91,.88],[9,.83,.98]]){
         score[line][1].push([-lead,scale])
@@ -144,6 +149,17 @@ function softenPoplin(page) {
 `)
 }
 
+// Scale the posed head about its own joint before rotation. The weights
+// taper to zero at the collar. Lash and card widths are added after motion.
+function fitPortrait(page) {
+  page = once(page, 'uniform float orbitLift;', 'uniform float orbitLift;\nconst float headScale=.97;')
+  page = once(page, '    p=pivot(p,upper,headPivot);', `    p-=(p-headPivot)*((1.-headScale)*skull);
+    p.x-=(p.x-neckPivot.x)*.01*neck;
+    p=pivot(p,upper,headPivot);`)
+  page = once(page, 'uv.x*length(base)', 'uv.x*headScale*length(base)')
+  return once(page, 'span*halfSpan);', 'span*halfSpan*headScale);')
+}
+
 function softenNeck(page) {
   page = once(page, 'float relief=(muscle+collarbone', 'float relief=(.18*muscle+collarbone')
   return once(page, '            // The side of the stand blocks', `            // Diffuse subsurface tint in rest coordinates, with different
@@ -157,7 +173,7 @@ function softenNeck(page) {
             // The side of the stand blocks`)
 }
 
-function scene() {
+function scene(gallery) {
   let page = once(body, 'source.connect(context.destination)', 'source.connect(window.cafeOutput(context, listeners.signal))')
   page = once(page, "on(window,'blur',clearInputs)", `on(window,'blur',clearInputs)
     on(canvas,'ww-redraw',()=>{ if (!lost && !disposed) draw() })
@@ -191,6 +207,7 @@ function scene() {
   page = paceDialogue(page)
   page = softenPoplin(page)
   page = softenNeck(page)
+  page = fitPortrait(page)
   // Sample the upper, middle and lower parts of a tall window. Evaluate the
   // surface response on the rotated mesh so it follows the head and shirt.
   const sun = `
@@ -275,6 +292,10 @@ ivec2 address(int k)`)
   page = once(page, 'draw();next=now+1000/fps();return', `draw();next=now+1000/fps()
             if(window.cafeEyes?.active())invalidate()
             return`)
+  // The gallery supplies one loader and observes the player's status element.
+  if (gallery) return once(page, "const retry=document.getElementById('retry')", `const retry=document.getElementById('retry')
+    new MutationObserver(()=>retry.parentElement.classList.toggle('error',!retry.hidden))
+      .observe(retry,{attributes:true,attributeFilter:['hidden']})`)
   // Mirror actual startup steps and expose the native retry UI on timeout.
   // The player calls finishStartup on first draw or on failure.
   page = once(page, '    window.finishStartup=()=>{', `    const poster=document.getElementById('ww-loading')
@@ -310,11 +331,18 @@ function menuCSS(){
   return styles + icons.join('\n') + '#ww-brand:before{content:"";background:url(data:image/svg+xml;base64,'+mark+') center/contain no-repeat}'
 }
 
+let gallery = false
 export default {
   build: { modulePreload: false, rolldownOptions: {output: {codeSplitting: false}} },
   server: {fs:{allow:[import.meta.dirname, resolve(import.meta.dirname,'../../projects/shared')]}},
   plugins: [{
     name: 'jiwon-cafe',
+    configResolved(config) { gallery = config.mode === 'gallery' },
+    // Gallery builds use the shared header, settings, styles and loading scene.
+    // Omit the offline frame module before bundling so it cannot mount twice.
+    load(id) {
+      if (gallery && id.endsWith('/jiwon-cafe/src/frame.js')) return 'export {}'
+    },
     // The shared frame's film-only adapters depend on unrelated gallery works.
     transform(code, id) {
       if (id.endsWith('/shared/work-controls.js')) {
@@ -326,12 +354,21 @@ export default {
       handler(index) {
         const skin = readFileSync(new URL('./src/portrait.css', import.meta.url), 'utf8')
         const arrival = '<link rel="preload" as="image" href="' + poster + '"><style>#ww-loading{--ww-scene:url("' + poster + '");--ww-focus:50% 28%}</style>'
-        const themed = once(index, '<meta name="jiwon-theme">', arrival + style + '<style>' + menuCSS() + skin + '</style>')
-        return once(themed, '<div id="jiwon-scene"></div>', scene() + '<script type="text/plain" id="room-audio">' + room + '</script><script type="text/plain" id="music-audio">' + music + '</script>')
+        if (gallery) {
+          const start = index.indexOf('<body data-ww-work="jiwon-cafe">')
+          const end = index.indexOf('</template>', start)
+          if (start < 0 || end < 0) throw Error('Missing offline café frame')
+          index = index.slice(0,start) + '<body>' + index.slice(end + '</template>'.length)
+        }
+        const theme = gallery ? style + '<style>' + skin + '</style>' :
+          arrival + style + '<style>' + menuCSS() + skin + '</style>'
+        const themed = once(index, '<meta name="jiwon-theme">', theme)
+        return once(themed, '<div id="jiwon-scene"></div>', scene(gallery) + '<script type="text/plain" id="room-audio">' + room + '</script><script type="text/plain" id="music-audio">' + music + '</script>')
       }
     },
     // A local file should also work from Finder with no development server.
     writeBundle(options, bundle) {
+      if (gallery) return
       const entry = Object.values(bundle).find(item => item.type === 'chunk' && item.isEntry)
       // Rolldown may report an inlined dynamic import as a self-reference.
       if (!entry || Object.values(bundle).filter(item => item.type === 'chunk').length !== 1 ||

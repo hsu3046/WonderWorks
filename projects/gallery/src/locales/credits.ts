@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 // Localize the short caption only. Original notices and license files ship unchanged.
 const captions: Readonly<Record<string, readonly [string, string]>> = {
+  'Code © AIB Inc.': ['코드 © AIB Inc.', 'コード © AIB Inc.'],
+  'Voice and music retain separate rights.': ['음성과 음악에는 별도의 이용 조건이 적용됩니다.', '音声と楽曲には個別の利用条件が適用されます。'],
   'Code: GNU GPL v3': ['코드 GNU GPL v3', 'コード GNU GPL v3'],
   'Music: National Gugak Center': ['음악 국립국악원', '音楽 韓国国立国楽院'],
   'KOGL Type 1': ['공공누리 제1유형(KOGL)', '公共ヌリ 第1類型（KOGL Type 1）'],

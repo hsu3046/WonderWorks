@@ -1,6 +1,6 @@
 # Coffee by the Window
 
-Unlisted Wonderworks draft. Jiwon speaks ten English lines in a window seat. The café has a fixed camera and keeps the hairstyle visible. The WebGL 2 player starts at 24 fps and can step down to 20 or 15 fps under load.
+Wonderworks No. 63. Jiwon speaks ten English lines in a window seat. The café has a fixed camera and keeps the hairstyle visible. The WebGL 2 player starts at 24 fps and can step down to 20 or 15 fps under load.
 
 **After cloning, open [Coffee-by-the-Window.html](Coffee-by-the-Window.html) directly in Chrome with WebGL 2 enabled.** Press Space to start audio. This file runs offline. The pinned input under `source/` is the earlier authoring player.
 
@@ -8,15 +8,15 @@ For the [portrait fitting and evaluation notes](MODELING.ko.md), see the Korean 
 
 ## Rebuild
 
-Use Node 24 from the repository root. A fresh checkout needs the draft's locked tools (`npm ci --prefix drafts/jiwon-cafe`) only for development. Keep projects/shared and projects/gallery/tsconfig.json in the checkout. The shared runtime extends that configuration.
+Use Node 24 from the repository root. A fresh checkout needs the work's locked tools (`npm ci --prefix projects/jiwon-cafe`) only for development. Keep projects/shared and projects/gallery/tsconfig.json in the checkout. The shared runtime extends that configuration.
 
 ```sh
-npm run dev --prefix drafts/jiwon-cafe
-npm run build --prefix drafts/jiwon-cafe
+npm run dev --prefix projects/jiwon-cafe
+npm run build --prefix projects/jiwon-cafe
 ```
-Check `drafts/jiwon-cafe/dist/index.html` in Chrome. After approval copy it over the tracked standalone and run `node drafts/jiwon-cafe/verify.mjs --built` to compare that local build byte for byte. Run without the flag to check just the package. The audio, motion and geometry are embedded. No server, model download or speech API is required for playback.
+Check `projects/jiwon-cafe/dist/index.html` in Chrome. After approval copy it over the tracked standalone and run `node projects/jiwon-cafe/verify.mjs --built` to compare that local build byte for byte. Run without the flag to check just the package. The audio, motion and geometry are embedded. No server, model download or speech API is required for playback.
 
-The pinned source lives in `source/Jiwon-cafe.html`. Update it only from an approved Insight Engine export. Verify the new hash, all ten clips and the gallery pause and volume hooks before replacing the checksum in `vite.config.mjs`. Keep this draft out of the public catalog until listing and media clearance.
+The pinned source lives in `source/Jiwon-cafe.html`. Update it only from an approved Insight Engine export. Verify the new hash, all ten clips and the gallery pause and volume hooks before replacing the checksum in `vite.config.mjs`. The gallery build uses its own shared menu and loading screen. The offline build embeds both.
 
 ## Playback
 

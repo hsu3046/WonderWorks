@@ -37,6 +37,7 @@ try{
     kuroshio:['추라우미','Churaumi','美ら海'],
     'heel-walk':['Heel walk','하이힐','ハイヒール'],
     'good-dog':['강아지','子犬'],
+    'jiwon-cafe':['창가의 커피','窓辺のコーヒー'],
     formicarium:['개미굴','アリの巣'],
     paragliding:['패러글라이딩','パラグライダー'],
     karst:['종유동굴','鍾乳洞'],

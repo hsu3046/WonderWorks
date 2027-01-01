@@ -48,6 +48,29 @@ export async function direct(id,page,wait,now){
    await wait(420);
  }
  switch(id){
+ case 'jiwon-cafe': {
+   await page.waitForFunction(()=>window.jiwon?.state.drawCount>0&&!document.getElementById('ww-loading'));
+   await hide('#text');
+   // Sample the baked speech clock directly. A real audio source would finish
+   // before the recorder had drawn the last frame. Leave time for a glance.
+   at(0,()=>page.evaluate(()=>{
+     const start=performance.now();
+     function frame(now){
+       const t=(now-start)/1000;
+       const listening=t<5.55;
+       if(!listening)window.jiwon.seek(Math.max(.001,t-5.55));
+       const face=document.getElementById('face');
+       if(t>.5&&t<2.5){
+         const u=Math.sin(Math.PI*(t-.5)/2);
+         face.dispatchEvent(new PointerEvent('pointermove',{pointerType:'mouse',clientX:600+310*u,clientY:390-81*u}));
+       }
+       face.dispatchEvent(new Event('ww-redraw'));
+       if(t<30)requestAnimationFrame(frame);
+     }
+     frame(start);
+   }));
+   break;
+ }
  case 'heel-walk': {
    // One round lasts 33 seconds. The film begins once she is lit backstage and ends as she leaves through the gate.
    await page.waitForFunction(()=>document.querySelector('#note').hidden,{timeout:90000});
