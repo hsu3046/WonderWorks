@@ -1,0 +1,4 @@
+interface:
+  display_name: "Wonderworks 실시간 인물"
+  short_description: "인물 시안과 실제 렌더를 같은 각도로 겹쳐 비교하고 카페 대사와 표정을 검증합니다"
+  default_prompt: "$wonderworks-portrait로 현재 인물과 승인 시안을 비교하고 한 부위씩 수정한 뒤 측면과 발화 상태를 다시 확인해줘."

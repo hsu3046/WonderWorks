@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 // Opt in only after the scene has handed Escape and its settings to the gallery.
-export const menuWorks = new Set(['quarantine', 'commerce-globe', 'ocean', 'tension', 'labyrinth', 'good-dog',
+export const menuWorks = new Set(['jiwon-cafe', 'quarantine', 'commerce-globe', 'ocean', 'tension', 'labyrinth', 'good-dog',
   'small-hours', 'paragliding', 'karst', 'formicarium', 'heel-walk']);
 // These works make no sound, so their menu has neither a speaker nor a volume.
 export const silentWorks = new Set();

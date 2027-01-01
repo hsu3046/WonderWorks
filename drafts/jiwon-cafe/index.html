@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#261e18">
+<link rel="icon" type="image/svg+xml" href="./favicon.svg?inline">
+<title>Coffee by the Window · Wonderworks</title>
+<meta name="jiwon-theme">
+</head>
+<body data-ww-work="jiwon-cafe">
+<noscript><style>body[data-ww-work] #ww-loading{display:none}</style></noscript>
+<div id="ww-loading" data-ww-loading>
+  <div class="ww-arrival">
+    <div class="ww-caption">WONDERWORKS</div>
+    <div class="ww-load-title" lang="en">Coffee by the Window</div>
+    <div class="ww-load-line"><span role="status">카페를 준비하고 있습니다…</span></div>
+    <div role="progressbar" aria-label="작품 준비 중"><i></i></div>
+  </div>
+</div>
+<template id="cafe-frame">
+  <div id="ww-signature" lang="ko">
+    <a id="ww-back" href="https://wonderworks.aib.vote/ko/" aria-label="메인 화면"><span id="ww-brand" aria-hidden="true"></span></a>
+    <div id="ww-title" role="heading" aria-level="1" lang="en">Coffee by the Window</div>
+  </div>
+  <div id="ww-tools" lang="ko">
+    <button id="ww-open" data-ww-icon="gear-six" type="button" aria-label="설정" title="설정 (Esc)" aria-haspopup="dialog" aria-controls="ww-guide"></button>
+  </div>
+  <dialog id="ww-guide" closedby="any" lang="ko" aria-label="설정">
+    <div id="ww-actions"><strong id="ww-settings-title">설정</strong><button type="button" data-ww-close aria-label="닫기"></button></div>
+    <div id="ww-content"></div>
+  </dialog>
+</template>
+<button id="photo" type="button" style="display:none">사진 저장</button>
+<button id="sound" type="button" aria-pressed="true" style="display:none">소리 켜짐</button>
+<div hidden>
+  <div id="room-settings">
+    <label for="room-level">카페 소리</label>
+    <input id="room-level" type="range" min="0" max="100" value="20">
+    <output for="room-level">20%</output>
+  </div>
+  <div id="music-settings">
+    <label for="music-level">배경 음악</label>
+    <input id="music-level" type="range" min="0" max="100" value="50">
+    <output for="music-level">50%</output>
+  </div>
+  <label id="caption-option"><input type="checkbox" checked id="subtitles">영어 자막</label>
+</div>
+<div id="jiwon-scene"></div>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>
