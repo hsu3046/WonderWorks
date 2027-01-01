@@ -16,6 +16,7 @@ const float PI = 3.141592654;
 const float range = 7.4;
 const vec3 fire = vec3(1., .382, .085);
 const vec3 sky = vec3(.36, .722, 1.);
+// world.ts clears the picture to this colour too.
 const vec3 haze = vec3(.012, .023, .033);
 
 mat3 tangentSpace(vec3 N, vec3 p, vec2 uv) {
@@ -365,7 +366,7 @@ void main() {
   if (gold) lit += vec3(1.,.6,.15)*(.055+.2*pow(max(0.,.5+.5*reflect(-V,N).y),3.)+.1*fresnel);
   float fog = 1. - exp(-dist*dist*.0036);
   vec3 result = mix(lit,haze,fog) + glow;
-  result = mix(result,haze,smoothstep(18.,24.,dist));
+  result = mix(result,haze,smoothstep(9.,23.5,dist));
   gl_FragColor = vec4(tone(result*brightness),1.);
   #include <colorspace_fragment>
 }

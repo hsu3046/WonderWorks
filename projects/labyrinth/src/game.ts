@@ -165,10 +165,14 @@ export function straightAhead(g:Game):Aim {
     dx:Math.sin(g.yaw),dz:-Math.cos(g.yaw),slope:Math.tan(g.pitch)}
 }
 
+// Bread and chalk work on whatever is clearly in sight, a few rooms away too.
+// Nobody can click a far wall to the centimetre, so a near miss moves to the
+// closest stone that can be written on.
+const SIGHT=12, SLIP=.3, LOW=.62, HIGH=2.48
 export function chalkTarget(g: Game, ray = straightAhead(g)):Mark|null {
   const {dx,dz,eye,slope}=ray
   const ix = 1 / (dx || 1e-9), iz = 1 / (dz || 1e-9)
-  let range = 3.45, hit: Solid | undefined
+  let range = SIGHT, hit: Solid | undefined
   let pillar:Mark|null=null
   const plate={glyph:g.glyph,time:g.time,hand:g.inscriptions}
   for (const b of g.solids) {
@@ -183,6 +187,13 @@ export function chalkTarget(g: Game, ray = straightAhead(g)):Mark|null {
       range=face.range
       hit=undefined
       pillar=face.writable ? {x,y,z,angle,dir,pillar:p,...plate} : null
+      if(!pillar && y>0) {
+        // Too high or too low on the same support.
+        const level=clamp(y,.7,p.kind==='post' || p.kind==='column' ? 2.48 : 1.78)
+        const near=pillarHit(p,{...ray,slope:(level-eye)/range},range+.4)
+        if(near?.writable && Math.abs(near.range-range)<.4)
+          pillar={x:near.x,y:near.y,z:near.z,angle:near.angle,dir:near.dir,pillar:p,...plate}
+      }
       continue
     }
     const t = rayBox(ray, ix, iz, b)
@@ -191,17 +202,19 @@ export function chalkTarget(g: Game, ray = straightAhead(g)):Mark|null {
   }
   if (!hit || hit.owner.kind !== 'wall') return pillar
   const w = hit.owner, dir = w.dir, x = ray.x + dx * range, z = ray.z + dz * range
-  const y = eye + range * slope
-  if (DX[dir] * dx + DZ[dir] * dz < .16 || y < .54 || y > 2.56 ||
-    Math.abs((x - w.x) * DZ[dir] - (z - w.z) * DX[dir]) > w.span / 2 - .29) return null
-  for (const p of g.plan.pieces) {
-    if (p.room !== w.room || p.dir !== dir) continue
-    const gap = Math.abs((x - p.x) * DZ[dir] - (z - p.z) * DX[dir])
-    if ((p.kind === 'banner' && gap < .87 && y > .67) ||
-        (p.kind === 'torch' && gap < .49 && y > .81) ||
-        ((p.kind === 'tablet' || p.kind === 'relief') && gap < 1.1)) return null
-  }
-  return { x, y, z, dir, ...plate }
+  const seen = eye + range * slope, y = clamp(seen, LOW, HIGH)
+  if (DX[dir] * dx + DZ[dir] * dz < .1 || seen < 0) return null
+  const along = (x - w.x) * DZ[dir] - (z - w.z) * DX[dir]
+  const fixed = g.plan.pieces.filter(p => p.room === w.room && p.dir === dir)
+  const free = (s: number) => Math.abs(s) <= w.span / 2 - .29 && !fixed.some(p => {
+    const gap = Math.abs(s - (p.x - w.x) * DZ[dir] + (p.z - w.z) * DX[dir])
+    return (p.kind === 'banner' && gap < .87 && y > .67) ||
+      (p.kind === 'torch' && gap < .49 && y > .81) ||
+      ((p.kind === 'tablet' || p.kind === 'relief') && gap < 1.1)
+  })
+  for (let slip = 0; slip <= SLIP + 1e-9; slip += .05) for (const s of [along - slip, along + slip])
+    if (free(s)) return { x: x + (s-along)*DZ[dir], y, z: z - (s-along)*DX[dir], dir, ...plate }
+  return null
 }
 
 // Indexing an inscription by its current position in the list would cause
@@ -239,6 +252,38 @@ function floorTarget(g:Game, ray:Aim):Point|null {
     const floor=elevation(g.plan.gate,p,false)
     if(floor===height) return p
     if(floor>height) return null
+  }
+  return null
+}
+
+// Bread flies over low things. Thrown at a wall, a jar or beyond reach, it
+// lands on the last clear flagstone on the way there.
+function breadTarget(g:Game, ray:Aim):Point|null {
+  const {eye,dx,dz,slope}=ray
+  if(slope>=0) return null
+  const ix=1/(dx||1e-9), iz=1/(dz||1e-9)
+  let limit=SIGHT
+  for(const b of g.solids) {
+    const t=rayBox(ray,ix,iz,b)
+    if(t>=limit) continue
+    const far=Math.min((b.x-ray.x)*ix+b.hx*Math.abs(ix),(b.z-ray.z)*iz+b.hz*Math.abs(iz))
+    if(eye+far*slope<=b.height) limit=t
+  }
+  for(let step=RISERS;step>=0;step--) {
+    const height=step*RISE, d=(height-eye)/slope
+    if(d<0) continue
+    if(d>=limit) break
+    const p={x:ray.x+dx*d,z:ray.z+dz*d}
+    if(ascent(g.plan.gate,p)>LANDING) continue
+    const floor=elevation(g.plan.gate,p,false)
+    if(floor===height) return p
+    if(floor>height) break
+  }
+  // Step back from the obstacle, and from any jar the bread has flown over.
+  for(let d=limit-.24;d>.2;d-=.12) {
+    const p={x:ray.x+dx*d,z:ray.z+dz*d}
+    if(ascent(g.plan.gate,p)>LANDING) continue
+    if(g.solids.every(b=>Math.abs(p.x-b.x)>=b.hx || Math.abs(p.z-b.z)>=b.hz)) return p
   }
   return null
 }
@@ -306,7 +351,7 @@ export function useTool(g: Game, index = g.tool, ray?:Aim) {
   let result: string
   if(index===1) result=mark(g,ray)
   else if(index===0) {
-    const point=ray ? floorTarget(g,ray) : toss(g)
+    const point=ray ? breadTarget(g,ray) : toss(g)
     if(!point) return 'no-floor'
     result=drop(g,point)
   } else {

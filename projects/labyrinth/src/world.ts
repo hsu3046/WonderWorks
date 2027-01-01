@@ -2,7 +2,7 @@
 import { cobwebs } from './silk'
 import {
   Box3, Color, Vector2, Vector3, Vector4, type Texture, DynamicDrawUsage, Frustum, InstancedBufferAttribute, InstancedMesh,
-  Matrix4, ShaderMaterial, Scene, Sphere,
+  LinearSRGBColorSpace, Matrix4, ShaderMaterial, Scene, Sphere,
   type BufferGeometry, type Camera, type Material,
 } from 'three'
 import { arch, bowl, column, flatWall, pier, slab, wallTrim } from './architecture'
@@ -21,6 +21,10 @@ import { geode, mineral } from './minerals'
 import { lighting } from './lights'
 import { createFire } from './fire'
 import type { Maps } from './maps'
+
+// The haze and the tone curve of stone.frag.
+const HAZE=[.012,.023,.033]
+const tone=(x:number)=>x*(2.51*x+.03)/(x*(2.43*x+.59)+.14)
 
 interface Placement { lights: Float32Array; m: Matrix4; bounds: Sphere; box:Box3; rooms: number[]; store?:Piece }
 
@@ -47,7 +51,11 @@ export function createWorld(scene: Scene, plan: Plan, maps: Maps, smashed: Reado
     })
   }
   const rock = material('rock'), ground = material('floor'), wall = material('wall'), cloth=material('veil')
-  scene.background = new Color(0x263846)
+  // Beyond the last room drawn there is only haze. It has to be the very colour
+  // that distant stone fades to, or the end of a long passage shows as a pale
+  // hole that fills in with walls on the way towards it.
+  const beyond=new Color()
+  scene.background = beyond
   function add(key: string, make: (coarse?:boolean) => BufferGeometry, mat: Material, room: number, m: Matrix4, store?:Piece) {
     let batch = batches.get(key)
     if (!batch) {
@@ -154,18 +162,18 @@ export function createWorld(scene: Scene, plan: Plan, maps: Maps, smashed: Reado
       coarse?.setAttribute('l'+i,a)
       return a
     })
-    const detailed=/^(roots|ivy|fern|shoots|rubble)/.test(geo.name)
     if (mat===cloth) mesh.renderOrder=2
     else if (geo.name.startsWith('wall')) mesh.renderOrder=-1
     else if (geo.name.startsWith('arch') || geo.name==='entrance' || geo.name==='exit') mesh.renderOrder=-3
     else if(geo.name==='post') mesh.renderOrder=-2
     const optional=geo.name==='geodetorch0'
-    const reach=detailed ? 14.5 : 24
+    const reach=24
     return { mesh,geo,coarse,list,attr,reach,optional }
   })
   const markedStone=new Set<string>()
   const frustum = new Frustum(), view = new Matrix4()
   function visibility(camera: Camera, height = innerHeight) {
+    beyond.setRGB(...HAZE.map(v=>tone(v*brightness.value)) as [number,number,number],LinearSRGBColorSpace)
     camera.updateMatrixWorld()
     frustum.setFromProjectionMatrix(view.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
     fire(camera.position,height,frustum)

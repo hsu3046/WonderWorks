@@ -74,9 +74,9 @@ export function controls(canvas: HTMLCanvasElement, host: InputHost) {
       return
     }
     const result=useTool(g,index,ray)
-    if (result==='no-wall') toast('가까운 돌벽이나 기둥을 겨냥하세요')
+    if (result==='no-wall') toast('돌벽이나 기둥을 겨냥하세요')
     else if(result==='no-mark') toast('지울 분필 표식을 겨냥하세요')
-    else if(result==='no-floor') toast('가까운 바닥을 클릭하세요')
+    else if(result==='no-floor') toast(g.tool===0?'바닥을 클릭하세요':'가까운 바닥을 클릭하세요')
     else if(result==='short') toast('남은 실이 짧습니다. 더 가까운 곳을 클릭하세요.')
     else if(result==='thread') toast(ray?'선택한 곳에 실을 고정했습니다':'발밑에서 붉은 실이 풀립니다')
     else if(result==='cut') toast('실을 끊었습니다. 끊은 실은 회수할 수 없습니다.')

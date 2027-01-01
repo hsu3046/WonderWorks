@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { sizes, makePlan, DX, DZ, back, length, towardExit, random, offset, roomAt } from '../src/maze.ts'
-import { newGame, step, useTool, wind, canWind, TICK, RADIUS, SPOOL } from '../src/game.ts'
+import { newGame, step, useTool, wind, canWind, TICK, RADIUS, SPOOL, rayBox } from '../src/game.ts'
 import { crumbsFor } from '../src/crumbs.ts'
 import { visibleCrumbs } from '../src/visibility.ts'
 
@@ -319,7 +319,7 @@ test('Surface clicks aim independently of the view and blocked clicks consume no
   const view=[g.yaw,g.pitch]
   const ray={x:g.x,z:g.z,eye:1.58,dx:.6,dz:-.8,slope:-.79}
   for(const slope of [.9,-.1,-.32]) {
-    assert.equal(useTool(g,0,{...ray,slope}),'no-floor')
+    if(slope>0) assert.equal(useTool(g,0,{...ray,slope}),'no-floor')
     assert.equal(useTool(g,2,{...ray,slope}),'no-floor')
   }
   assert.equal(g.actions,0)
@@ -465,4 +465,43 @@ test('Stores break within reach, free the way and pay into the purse. Chests ope
   assert.ok(totals.chests/totals.broken>.04 && totals.chests/totals.broken<.16,JSON.stringify(totals))
   assert.ok(totals.coins>totals.broken*.3 && totals.empty>totals.broken*.3,JSON.stringify(totals))
   console.log(totals)
+})
+
+test('Bread and chalk reach whatever is in sight, never through stone',()=>{
+  const rng=random(91), count={bread:0,chalk:0,far:0,low:0,wall:0}
+  for(let seed=1;seed<=8;seed++) {
+    const plan=makePlan(seed,10)
+    for(let k=0;k<120;k++) {
+      const room=plan.rooms[Math.floor(rng()*plan.rooms.length)]
+      if(room.id===plan.entry) continue
+      const g=newGame(plan), a=rng()*Math.PI*2, dx=Math.sin(a), dz=-Math.cos(a)
+      Object.assign(g,{room:room.id,x:room.x,z:room.z})
+      const ray={x:g.x,z:g.z,eye:1.58,dx,dz}
+      const clear=p=>{
+        const d=length(ray,p)
+        return d<=12.01 && g.solids.every(b=>b.height<2.6 || rayBox(ray,1/dx,1/dz,b)>d-.01 || !['wall','post'].includes(b.owner.kind))
+      }
+      count.low++
+      if(useTool(g,0,{...ray,slope:-.14-rng()*.5})==='bread') {
+        count.bread++
+        const p=g.drops[0]
+        assert.ok(clear(p),'bread through stone '+seed)
+        assert.ok(g.solids.every(b=>Math.abs(p.x-b.x)>=b.hx || Math.abs(p.z-b.z)>=b.hz),'bread inside stone')
+        if(length(ray,p)>5.3) count.far++
+      }
+      count.wall++
+      if(useTool(g,1,{...ray,slope:(rng()-.5)*.3})==='chalk') {
+        count.chalk++
+        const m=g.marks[0]
+        assert.ok(m.y>=.6 && m.y<=2.56)
+        assert.ok(length(ray,m)<12.5)
+        if(m.pillar) continue
+        const w=g.solids.find(b=>b.owner.kind==='wall' && Math.abs(m.x-b.x)<=b.hx+.02 && Math.abs(m.z-b.z)<=b.hz+.02)
+        assert.ok(w,'chalk off the wall')
+      }
+    }
+  }
+  console.log(count)
+  assert.ok(count.bread>count.low*.95,JSON.stringify(count))
+  assert.ok(count.far>40 && count.chalk>count.wall*.5,JSON.stringify(count))
 })
