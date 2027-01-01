@@ -46,11 +46,11 @@
           <span><b data-text="title">물이 잠든 곳</b><small data-text="caption">WHERE WATER SLEEPS</small></span>
         </button>
         <div id="toolbar">
-          <button id="play" class="disc" data-icon="pause" data-label="pause" disabled></button>
+          <button id="play" class="disc" data-icon="play" data-label="play" aria-pressed="false" aria-keyshortcuts="Space T" disabled></button>
           <button id="sound" class="disc" data-icon="muted" data-label="sound"></button>
           <button id="photo" class="disc" data-icon="camera" data-label="photo" disabled></button>
           <button id="fullscreen" class="disc" data-icon="expand" data-label="full"></button>
-          <button id="settings" class="disc" data-icon="gear" data-label="tools" aria-haspopup="dialog"></button>
+          <button id="settings" aria-keyshortcuts="Escape" class="disc" data-icon="gear" data-label="tools" aria-haspopup="dialog"></button>
         </div>
       </header>
       <div id="walk" hidden><i></i></div>
@@ -85,7 +85,6 @@
         </div>
         <div id="modes">
           <button class="disc" id="lamp" data-icon="lamp" data-label="lamp" aria-pressed="true"></button>
-          <button class="tour" id="tour" aria-pressed="false"><span id="tour-icon" data-icon="play"></span><span id="tour-label" data-text="auto">자동 탐험</span></button>
         </div>
       </footer>
     </div>
@@ -96,7 +95,6 @@
     <dialog id="panel" aria-labelledby="panel-heading">
       <div class="panel-inner">
         <div class="panel-bar">
-          <button id="full" class="flat" data-label="full" data-icon="expand"></button>
           <h1 id="panel-heading" data-text="title"></h1>
           <button id="close" class="flat" data-label="close" data-icon="close" autofocus></button>
         </div>

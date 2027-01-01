@@ -42,9 +42,7 @@ export class Hud {
   private side=false;
   private progress=0;
   private starting=true;
-  private paused=false;
   private touring=false;
-  private finished=false;
   private chart?:Passage;
   private notes=false;
   private packing=false;
@@ -52,7 +50,6 @@ export class Hud {
   lamp=true;
   onJump:(s:number,place?:Observation)=>void=()=>{};
   onSeek:(s:number,side:boolean)=>void=()=>{};
-  onPause:()=>void=()=>{};
   onTour:()=>void=()=>{};
   onLamp:()=>void=()=>{};
   onShot:()=>void=()=>{};
@@ -67,14 +64,12 @@ export class Hud {
     byId<HTMLAnchorElement>('notice').href='data:text/markdown;charset=utf-8,'+encodeURIComponent(notice);
     this.load(0);
     this.waiting=window.setTimeout(()=>{byId('late').hidden=false;},20000);
-    button('play').onclick=()=>this.onPause();
+    button('play').onclick=()=>this.onTour();
     button('river').onclick=()=>this.onBranch(false);
     button('branch').onclick=()=>this.onBranch(true);
-    button('tour').onclick=()=>this.onTour();
     button('lamp').onclick=()=>this.onLamp();
     button('photo').onclick=()=>this.onShot();
-    button('settings').onclick=()=>this.open(false);
-    button('name').onclick=button('location').onclick=()=>this.open(true);
+    for(const id of ['settings','name','location'])button(id).onclick=()=>this.open(true);
     button('close').onclick=()=>this.panel.close();
     button('journal').onclick=()=>this.tab(true);
     button('options').onclick=()=>this.tab(false);
@@ -87,7 +82,7 @@ export class Hud {
     },{passive:true});
     button('sound').addEventListener('click',()=>queueMicrotask(()=>this.audio()));
     new MutationObserver(()=>this.audio()).observe(button('sound'),{attributes:true,attributeFilter:['aria-pressed']});
-    for(const id of ['fullscreen','full'])button(id).onclick=()=>this.full();
+    button('fullscreen').onclick=()=>this.full();
     document.addEventListener('fullscreenchange',()=>this.fullIcon());
     this.panel.addEventListener('click',e=>{if(e.target===this.panel)this.panel.close();});
     this.panel.addEventListener('close',()=>this.onDialog());
@@ -192,11 +187,8 @@ export class Hud {
   private fullIcon(){
     const full=Boolean(document.fullscreenElement);
     button('fullscreen').hidden=!document.fullscreenEnabled;
-    button('full').style.visibility=document.fullscreenEnabled?'visible':'hidden';
-    for(const id of ['fullscreen','full']){
-      button(id).innerHTML=icon(full?'shrink':'expand');
-      label(button(id),full?this.t.shrink:this.t.full);
-    }
+    button('fullscreen').innerHTML=icon(full?'shrink':'expand');
+    label(button('fullscreen'),full?this.t.shrink:this.t.full);
   }
   full(){
     if(!document.fullscreenEnabled) return;
@@ -212,15 +204,14 @@ export class Hud {
     byId('world').classList.toggle('lit',lamp);
     this.say(lamp?this.t.lightOn:this.t.lightOff);
   }
-  playback(paused:boolean,tour:boolean,finished=false,force=false){
-    if(!force && paused===this.paused && tour===this.touring && finished===this.finished)return;
-    this.paused=paused; this.touring=tour; this.finished=finished;
+  playback(tour:boolean,force=false){
+    if(!force && tour===this.touring)return;
+    this.touring=tour;
     const play=button('play');
-    play.innerHTML=icon(paused?'play':'pause');
-    label(play,paused?this.t.play:this.t.pause);
-    byId('tour-icon').innerHTML=icon(finished?'repeat':tour?'compass':'play');
-    byId('tour-label').textContent=finished?this.t.repeat:tour?this.t.stop:this.t.auto;
-    button('tour').setAttribute('aria-pressed',String(tour));
+    play.innerHTML=icon(tour?'pause':'play');
+    play.setAttribute('aria-pressed',String(tour));
+    label(play,tour?this.t.pause:this.t.play);
+    play.title=tour?this.t.tourPause:this.t.auto;
   }
   private translate(){
     const t=this.t=copy[this.lang];
@@ -232,7 +223,7 @@ export class Hud {
     byId('world').setAttribute('aria-label',t.title+' · '+t.controls+' (?)');
     this.fullIcon();
     this.hints();
-    this.playback(this.paused,this.touring,this.finished,true);
+    this.playback(this.touring,true);
     this.place=-1;
     this.clock=0;
     if(this.chart)this.profile();
@@ -246,7 +237,7 @@ export class Hud {
       '<span>'+caps('W A S D')+t.move+'</span><span>'+caps(t.drag)+t.look+'</span><span>'+caps(t.wheel)+t.follow+'</span>';
     const keys=touch.matches?[t.touchMove,t.touchLook,t.touchDive].map(v=>'<div>'+v+'</div>').join('')+row(t.tap,t.splash):
       row('W A S D',t.move)+row(t.drag+' / ← ↑ ↓ →',t.look)+row('Q / E',t.dive)+row(t.wheel,t.follow)+
-      row('Shift',t.fast)+row('Space',t.play+' · '+t.pause)+row(t.click,t.splash)+row('T',t.auto)+row('B',t.branch)+
+      row('Shift',t.fast)+row('Space / T',t.auto+' · '+t.pause)+row('Esc',t.guide)+row(t.click,t.splash)+row('B',t.branch)+
       row(t.pointer,t.aim)+row('L',t.lamp)+row('M',t.sound)+row('C',t.photo)+row('F',t.full)+row('H',t.hide)+row('R',t.heading);
     byId('help').innerHTML=keys;
   }
@@ -255,9 +246,13 @@ export class Hud {
     pages.replaceChildren();
     this.t.zones.forEach((name,i)=>{
       const article=document.createElement('article');
+      const action=(key:string,mark:Icon,verb:string,destination:string)=>
+        '<button class="'+key+'">'+icon(mark)+'<span>'+verb+'</span><strong>'+destination+'</strong>'+icon('right')+'</button>';
       article.innerHTML='<h2><button aria-controls="note'+i+'"><small>'+number(i)+'</small>'+name+icon('right')+'</button></h2>'+
-        '<div id="note'+i+'"><p>'+this.t.notes[i]+'</p><div class="targets"><button class="jump">'+this.t.jump+icon('forward')+
-        '</button><button class="observe">'+icon('eye')+this.t.see[i]+'</button><button class="bank">'+icon('compass')+this.t.caves[i]+'</button></div></div>';
+        '<div id="note'+i+'"><p>'+this.t.notes[i]+'</p><div class="targets">'+
+        action('jump','route',this.t.jump,name)+
+        action('observe','eye',this.t.observe,this.t.see[i])+
+        action('bank','compass',this.t.explore,this.t.caves[i])+'</div></div>';
       article.querySelector('h2 button')!.addEventListener('click',()=>this.expand(i));
       article.querySelector('.jump')!.addEventListener('click',()=>this.choose(stops[i]));
       article.querySelector('.observe')!.addEventListener('click',()=>this.choose(observations[i].s,observations[i]));
@@ -374,7 +369,7 @@ export class Hud {
   frame(view:Explorer,force=false){
     const s=this.point=clamp(view.s,0,last), now=performance.now();
     this.choices(view);
-    this.playback(this.paused,view.tour);
+    this.playback(view.tour);
     const k=view.onSide?forkAt(s):chamber(s);
     if(k!==this.place || this.side!==view.onSide) {
       this.place=k;

@@ -51,7 +51,7 @@ float lit(vec3 point, vec3 normal) {
   if (uCast<.5) return 1.;
   float d=distance(point,uLamp);
   vec4 projected = uBeam*vec4(point+normal*(.005+.0046*d),1.);
-  if(projected.w<.09 || projected.w>16.8) return 1.;
+  if(projected.w<.09 || projected.w>29.8) return 1.;
   vec3 at = projected.xyz / projected.w * .5 + .5;
   float edge=max(abs(at.x-.5),abs(at.y-.5));
   if(edge>.49)return 1.;
@@ -64,7 +64,7 @@ float lit(vec3 point, vec3 normal) {
     shadow+=texture(tLamp,at+vec3(disk,0.));
     dir=mat2(-.73737,.67549,-.67549,-.73737)*dir;
   }
-  float fade=(1.-smoothstep(.33,.49,edge))*(1.-smoothstep(11.,16.,d))
+  float fade=(1.-smoothstep(.33,.49,edge))*(1.-smoothstep(20.,29.,d))
             *smoothstep(.46,1.35,d)*smoothstep(.18,.68,uTorch);
   return mix(1.,.27+.73*shadow/12.,fade);
 }

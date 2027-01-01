@@ -39,11 +39,15 @@ vec3 opening(vec3 p) {
   return vec3(-15.6,16.,-133.);
 }
 float levelAt(vec3 p) { return p.z < -96. ? -16. : 0.; }
+// A broad penumbra around a focused hotspot. Keep the closest rock
+// readable and let the beam carry farther down the gallery.
+float beamProfile(float alignment) {
+  return .27*smoothstep(.65,.98,alignment) + .80*smoothstep(.885,.999,alignment);
+}
 float cone(vec3 p, vec3 v) {
-  float shape = dot(-v,uAim);
-  float t = smoothstep(.72,.977,shape)*.19 + smoothstep(.924,.9997,shape)*.76 + .054;
-  float nearField = .31+.69*smoothstep(.34,2.42,distance(p,uEye));
-  return uTorch * t * nearField * lamp(p-uEye,4.95);
+  float d = distance(p,uEye);
+  float nearField = .28+.72*smoothstep(.34,2.65,d);
+  return uTorch * (beamProfile(dot(-v,uAim))+.037) * nearField / (1.+sq(d/7.8));
 }
 float flecks(vec2 uv) {
   vec2 wobble = texture(tNoise,(uv*.99+uTime*.41)/256.).xy-.5;

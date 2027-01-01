@@ -6,12 +6,12 @@
 
 ## 공통 메뉴 연결
 
-[work-menu.js](../projects/shared/work-menu.js)의 `menuWorks`에 등록한 작품에 적용한다. 현재 대상은 좀비 병동(`quarantine`), Seaside Skate(`commerce-globe`), Silver Current(`ocean`), Silk and Spiders(`tension`), 미노스의 미궁(`labyrinth`), Good Dog(`good-dog`), Small Hours(`small-hours`), Highline(`paragliding`), Where Water Sleeps(`karst`), Formicarium(`formicarium`)이다. Where Water Sleeps는 화면을 둘러보면서 멈출 수 있도록 재생 버튼을 맨 앞에 둔다. Highline은 화면의 노란 버튼과 스페이스로 멈추고, Formicarium은 멈추지 않는다. 독립 실행 페이지에서는 각 작품의 조작을 유지한다.
+[work-menu.js](../projects/shared/work-menu.js)의 `menuWorks`에 등록한 작품에 적용한다. 현재 대상은 좀비 병동(`quarantine`), Seaside Skate(`commerce-globe`), Silver Current(`ocean`), Silk and Spiders(`tension`), 미노스의 미궁(`labyrinth`), Good Dog(`good-dog`), Small Hours(`small-hours`), Highline(`paragliding`), Where Water Sleeps(`karst`), Formicarium(`formicarium`)이다. Where Water Sleeps의 첫 버튼은 자동 이동을 시작하거나 멈춘다. 서 있는 동안에도 물과 생물, 환경음은 계속 재생된다. Highline은 화면의 노란 버튼과 스페이스로 멈추고, Formicarium은 멈추지 않는다. 독립 실행 페이지에서는 각 작품의 조작을 유지한다.
 
 1. [work-controls.js](../projects/shared/work-controls.js)가 `mountWorkMenu`를 한 번 호출한다. 소리, 촬영, 전체 화면 버튼은 `placeTool`로 원본 노드를 배치한다. 설정 내용은 `#ww-guide` 한 곳에 넣고 별도의 Esc 창을 만들지 않는다. 닫기 버튼은 배경과 테두리 없이 X만 표시하고, 누를 수 있는 영역은 44×44px 이상으로 유지한다.
 2. `study-visibility`에서 눌린 키와 드래그를 해제한다. 작품별로 필요한 경우 `ww-menu-open`에서 게임을 멈추고 상태를 갱신한다. 스케이트의 P는 독립적인 일시 정지이고 바다의 H는 같은 설정창 단축키다. 소리가 없는 작품은 `silentWorks`에도 등록해 스피커와 볼륨을 생략한다. 화면 정리 상태나 작품 자체의 선택 화면에서 Esc를 먼저 써야 하면 `mountWorkMenu`의 `yields`에 선택자를 넣는다.
 3. 포인터 잠금이 필요한 게임은 `ww-menu-dismiss`에서 `preventDefault()`로 닫기를 보류하고 잠금을 되찾은 뒤 `close()`한다. 마우스를 놓는 동안 상단 조작이 필요하면 열 때 `data-ww-keep-tools`를 설정한다. 브라우저가 모달 외부의 클릭을 막으므로 원래 툴바를 잠시 모달에 연결하고 화면에서는 설정창 위에 분리해 둔다. 창이 닫히면 원래 자리에 돌려놓는다.
-4. 작품에 고유한 설정, 조작법, 자료가 있으면 두 번째 창을 띄우지 않고 같은 `#ww-guide` 안에 보여 준다. [work-sheet.js](../projects/shared/work-sheet.js)의 표에 작품의 원래 노드를 등록하면 노드를 옮기고, 내용이 여러 갈래면 탭을 만든다. 현재 Highline은 탭 없이 한 화면, Where Water Sleeps(설정·조작법·동굴 수첩), Formicarium(설정·조작법·작품 정보), 미노스의 미궁(설정·조작법·새 미궁)은 탭 세 개를 쓴다. Esc와 톱니바퀴는 첫 탭, 물음표 키는 조작법 탭을 연다. 작품에서 특정 탭을 열 때는 `ww-menu` 이벤트의 `detail`에 탭 ID를 넣는다.
+4. 작품에 고유한 설정, 조작법, 자료가 있으면 두 번째 창을 띄우지 않고 같은 `#ww-guide` 안에 보여 준다. [work-sheet.js](../projects/shared/work-sheet.js)의 표에 작품의 원래 노드를 등록하면 노드를 옮기고, 내용이 여러 갈래면 탭을 만든다. 현재 Highline은 탭 없이 한 화면, Where Water Sleeps(동굴 수첩·설정·조작법), Formicarium(설정·조작법·작품 정보), 미노스의 미궁(설정·조작법·새 미궁)은 탭 세 개를 쓴다. Esc와 톱니바퀴는 첫 탭, 물음표 키는 조작법 탭을 연다. 작품에서 특정 탭을 열 때는 `ww-menu` 이벤트의 `detail`에 탭 ID를 넣는다.
 5. `scripts/check-session.mjs`가 같은 목록을 읽어 검사한다. Esc와 톱니바퀴가 동일한 DOM과 내용을 사용하는지, 320px에서도 모든 버튼을 누를 수 있는지 확인한다.
 
 ## 조작 기준

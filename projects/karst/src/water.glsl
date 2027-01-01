@@ -248,11 +248,13 @@ void main() {
     vec4 falling=texture(tFalls,uv);
     colour=colour*(1.-falling.a)+falling.rgb;
     colour=atmosphere(len,colour);
+    // Warm spill in the moist air stops at the first surface.
+    colour+=vec3(.018,.014,.009)*uTorch*beamProfile(dot(rd,uAim))*smoothstep(1.,19.,len);
   }
   else {
     vec3 tint = bodyLight(uEye);
     colour = mix(tint*.82,colour,exp(-extinction*len*.73));
-    colour += vec3(.008,.064,.087)*uTorch*pow(sat(dot(rd,uAim)),12.)*smoothstep(.4,9.,len);
+    colour += vec3(.01,.068,.091)*uTorch*beamProfile(dot(rd,uAim))*smoothstep(.4,10.,len);
   }
   colour=colour*(1.-.49*rim)+vec3(.005,.017,.02)*gloss;
   vec2 v = uv-.5;

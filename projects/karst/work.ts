@@ -15,7 +15,7 @@ export default {
     ['Passage','Five connected habitats · Two main water levels 16 m apart'],
     ['Move','WASD to move · Shift toggles pace · Q and E descend and ascend'],
     ['Look','Drag or use the arrow keys · L toggles the lamp'],
-    ['Route','Scroll along the path · T starts a circuit · B switches the next fork · R returns to the path'],
+    ['Route','Scroll along the path · Play, Space or T toggles automatic walking · B switches the next fork · R returns to the path'],
     ['Observe','Click water to make ripples · Open field notes to visit a chamber'],
     ['Sound','First gesture enables sound · M toggles sound · Spatial falls, footsteps and wingbeats'],
   ],

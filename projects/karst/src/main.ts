@@ -37,12 +37,6 @@ if(!recording){
   };
   for(const type of ['pointerdown','pointerup','click','keydown'])window.addEventListener(type,enable,{capture:true,signal:once.signal});
 }
-let queuedTour=false;
-hud.onTour=()=>{
-  queuedTour=!queuedTour;
-  hud.playback(false,queuedTour);
-};
-
 // A slow device can watch the short film while loading continues. It shares
 // the unsupported-device recording and never takes over an active walk.
 const movie=byId<HTMLVideoElement>('movie');
@@ -125,36 +119,32 @@ async function run(){
   const v=sim.view;
   v.circuit=!recording;
   sim.world.swayEnabled=!reduced.matches;
-  let paused=reduced.matches, invalid=true, active=false, transition=false, adapted=1;
-  let tick=0, low=0, high=0, first=true, idle=true, fade=0, snap=false, exposing=false;
+  let active=false, transition=false, adapted=1;
+  let tick=0, low=0, high=0, first=true, fade=0, snap=false, exposing=false;
   let fence:WebGLSync|null=null;
-  const stopped=()=>failed || paused || suspended() || transition;
-  const invalidate=()=>{invalid=true;};
+  const stopped=()=>failed || suspended() || transition;
   function size(photo=false){
     const w=Math.max(1,canvas.clientWidth), h=Math.max(1,canvas.clientHeight);
     const quality=hud.quality;
     const fine=quality==='fine', light=quality==='smooth';
     const maxPixels=fine?3400000:light?650000:touch.matches?1080000:1810000;
     const base=Math.min(Math.sqrt(maxPixels/(w*h)),devicePixelRatio || 1,fine?2:1.65);
-    const still=paused && quality==='auto';
-    const display=base*(fine || still?1:light?.86:adapted);
+    const display=base*(fine?1:light?.86:adapted);
     // Give snapshots a useful print size even when movement called for a
     // smaller drawing buffer. A device already drawing more pixels keeps them.
     const print=Math.min((touch.matches?1664:1920)/Math.max(w,h),Math.sqrt(2600000/(w*h)));
     const ratio=recording?1:photo?Math.max(display,print):display;
     const width=Math.max(2,Math.round(w*ratio)),height=Math.max(2,Math.round(h*ratio));
-    const detail=recording || photo?1.6:fine?1.54:light?.24:still?1:adapted;
+    const detail=recording || photo?1.6:fine?1.54:light?.24:adapted;
     if(canvas.width===width && canvas.height===height && sim.world.quality===detail && sim.picture.colour.width===width)return;
     sim.size(width,height,detail);
-    invalidate();
   }
   function sync(){
     tick=0;
     if(failed)return;
     if(active && !exposing)size();
     if(stopped())sound.update(false,()=>sim.listen(false));
-    hud.playback(paused,v.tour);
-    invalidate();
+    hud.playback(v.tour);
   }
   const toPath=()=>Math.hypot(v.x-v.lane(v.s),v.y-v.passage.height(v.s));
   function jump(s:number,options:{tour?:boolean;seek?:boolean;place?:Observation;side?:boolean;restore?:boolean}={}){
@@ -180,7 +170,6 @@ async function run(){
   }
   function toggleTour(){
     hud.experienced();
-    paused=false;
     if(v.tour)v.guide(false);
     else if(!v.turning && toPath()>.42)jump(v.s,{tour:true,restore:true});
     else v.guide(true);
@@ -207,23 +196,17 @@ async function run(){
       hud.say(hud.t.shot);
     },'image/png');
     size();
-    invalidate();
   }
   const input=controls(hud,canvas,{
     ready:()=>active && !transition && !suspended() && !failed,
-    look:(x,y)=>{v.look(x,y);invalidate();},
-    wheel:steps=>{v.wheel(steps);if(paused) { paused=false; sync(); }},
-    aim:(x,y)=>{
-      sim.world.aim.set(x,y);
-      if(sim.lamp)invalidate();
-    },
-    tap:(x,y)=>{
-      if(sim.tap(x,y)){hud.experienced(); if(paused)sim.time+=.185; invalidate();}
-    },
-    restart:centre=>centre?hud.onReturn():jump(0),invalidate,
+    look:(x,y)=>v.look(x,y),
+    wheel:steps=>v.wheel(steps),
+    aim:(x,y)=>sim.world.aim.set(x,y),
+    tap:(x,y)=>{if(sim.tap(x,y))hud.experienced();},
+    restart:centre=>centre?hud.onReturn():jump(0),
   });
   hud.onReturn=()=>jump(v.s,{restore:true});
-  hud.onBank=s=>{paused=false;jump(s,{tour:true,side:true});};
+  hud.onBank=s=>jump(s,{tour:true,side:true});
   hud.onBranch=side=>{
     if(!active || transition || suspended())return;
     const i=v.next;
@@ -232,12 +215,10 @@ async function run(){
       hud.say((v.via(i)?hud.t.caves:hud.t.zones)[i]);
     }
     if(!v.tour)toggleTour();
-    else {paused=false;sync();}
   };
   hud.onJump=(s,place)=>jump(s,{place});
   hud.onSeek=(s,side)=>jump(s,{seek:true,side});
-  hud.onPause=()=>{paused=!paused; input.release();sync();};
-  hud.onLamp=()=>{sim.lamp=!sim.lamp;hud.setLamp(sim.lamp);invalidate();};
+  hud.onLamp=()=>{sim.lamp=!sim.lamp;hud.setLamp(sim.lamp);};
   hud.onShot=picture;
   hud.onDialog=()=>{
     // The browser dispatches "close" asynchronously. A visitor may already
@@ -252,7 +233,7 @@ async function run(){
   // Avoid queuing a series of expensive frames in front of the user's next
   // input. The quality change has hysteresis and never changes the route.
   function adaptive(dt:number){
-    if(hud.quality!=='auto'||dt<=0 || paused || first)return;
+    if(hud.quality!=='auto'||dt<=0 || first)return;
     low=dt>.038?low+1:Math.max(0,low-2);
     high=dt<.020?high+1:0;
     if((low>=10 || (dt>.24 && low>=3)) && adapted>.5) {
@@ -279,30 +260,22 @@ async function run(){
     tick=now;
     const state=input.update(dt);
     const walking=Boolean(state.side||state.ahead||state.rise);
-    if(walking){
-      if(paused){paused=false;sync();}
-      invalid=true;
-    }
-    const moving=walking||v.moving||input.looking;
-    if(paused && !invalid)return;
+    // The playback button controls the guide. Water, animals and
+    // spatial audio keep running while the visitor stands still.
     const turning=v.turning;
-    if(!paused){
-      v.update(dt,state);
-      sim.time+=dt;
-      if(!turning && v.turning)hud.say(v.returning?hud.t.forward:hud.t.returnTrip);
-    }
+    v.update(dt,state);
+    sim.time+=dt;
+    if(!turning && v.turning)hud.say(v.returning?hud.t.forward:hud.t.returnTrip);
     adaptive(elapsed);
-    sim.draw(paused || first || snap ? 0 : dt);
+    sim.draw(first || snap ? 0 : dt);
+    hud.frame(v,first || snap);
     snap=false;
-    if(!paused && elapsed>.038) {
+    if(elapsed>.038) {
       fence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);
       gl.flush();
     }
-    hud.frame(v,invalid || (idle!==!moving));
     sound.update(!stopped(),()=>sim.listen(walking||v.tour));
-    invalid=false;
     first=false;
-    idle=!moving;
   }
   size();
   sim.pose();
@@ -331,10 +304,8 @@ async function run(){
   document.addEventListener('study-visibility',hud.onDialog);
   reduced.addEventListener('change',()=>{
     sim.world.swayEnabled=!reduced.matches;
-    if(reduced.matches)paused=true;
     sync();
   });
-  if(queuedTour)toggleTour();
   sync();
   requestAnimationFrame(frame);
   window.addEventListener('pagehide',e=>{

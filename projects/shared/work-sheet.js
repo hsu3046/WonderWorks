@@ -7,9 +7,9 @@ const controls=['Controls','조작법','操作方法'];
 const sheets={
   paragliding:[{id:'settings',nodes:['#helpPanel .guideBody'],hint:'.keys'}],
   karst:[
+    {id:'notes',label:['Field notes','동굴 수첩','探検ノート'],nodes:['#notes']},
     {id:'settings',label:settings,nodes:['#prefs']},
     {id:'help',label:controls,nodes:['#help'],hint:true},
-    {id:'notes',label:['Field notes','동굴 수첩','探検ノート'],nodes:['#notes']},
   ],
   formicarium:[
     {id:'settings',label:settings,nodes:['#instructions>label','#instructions>.actions']},
@@ -62,7 +62,7 @@ export function mountSheet(work,guide,language,open){
   });
   // One level for the whole work belongs with the other settings.
   const volume=guide.querySelector('#ww-volume-row');
-  if(volume && sheet.length>1)parts[0].panel.prepend(volume);
+  if(volume && sheet.length>1)parts.find(part=>part.id==='settings').panel.prepend(volume);
   function select(id){
     const chosen=parts.find(part=>part.id===id)??parts[0];
     for(const part of parts){

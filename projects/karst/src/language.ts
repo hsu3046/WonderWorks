@@ -14,8 +14,8 @@ const ko = {
     '두 번째 호수 아래로 약 3m 잠수합니다. 어두운 물길을 건너는 빛깔 옅은 물고기와 머리 위에서 흔들리는 반영을 찾아보세요. 마지막 석주 곁에서 다시 물 밖으로 나옵니다.',
   ],
   play:'재생', pause:'일시 정지', sound:'소리', photo:'사진 저장', reset:'처음으로', lamp:'손전등', pointer:'마우스 이동', aim:'손전등 비추기',
-  full:'전체 화면', shrink:'전체 화면 종료', auto:'자동 탐험', stop:'직접 탐험', repeat:'다시 탐험', done:'탐험을 마쳤습니다',
-  route:'탐험 경로', jump:'이곳으로 이동', next:'다음', back:'이전', controls:'조작법', settings:'설정',
+  full:'전체 화면', shrink:'전체 화면 종료', auto:'자동 이동',
+  route:'탐험 경로', jump:'본길로 이동',observe:'가까이 보기',explore:'곁길 자동 탐험', next:'다음', back:'이전', controls:'조작법', settings:'설정',
   elevation:'첫 호수 기준', depth:'수심',
   move:'이동', look:'둘러보기', drag:'드래그', wheel:'휠', follow:'경로 따라 이동', dive:'하강 · 상승', fast:'빠른 이동', slow:'보통 이동',
   touchMove:'왼쪽을 밀어 이동', touchLook:'오른쪽을 밀어 둘러보기', touchDive:'화살표를 길게 눌러 하강 · 상승',
@@ -27,7 +27,7 @@ const ko = {
   credits:'제작에 쓰인 자료',collection:'원더웍스 소장 자료',minerals:'암석과 광물 스캔',wildlife:'물고기·수초·박쥐',recordings:'현장 녹음',sources:'전체 출처와 이용 조건 저장',
   noVideo:'녹화 영상을 불러오지 못했습니다.', broken:'사진을 저장하지 못했습니다.', shot:'사진을 저장했습니다',
   fictional:'실제 지형과 생태에서 영감을 얻어 구성한 가상의 동굴입니다.', lightOn:'손전등 켜짐', lightOff:'손전등 꺼짐',
-  tip:'동굴 수첩에서 원하는 구간으로 이동할 수 있습니다.', heading:'경로로 복귀', tourPause:'탐험 일시 정지',
+  tip:'동굴 수첩에서 원하는 구간으로 이동할 수 있습니다.', heading:'경로로 복귀', tourPause:'자동 이동 일시 정지',
 };
 export type Copy=typeof ko;
 const en:Copy = {
@@ -45,8 +45,8 @@ const en:Copy = {
     'Descend about three metres into the second lake. Follow the pale fish and look up at the reflections overhead. The path resurfaces beyond the last columns.',
   ],
   play:'Play',pause:'Pause',sound:'Sound',photo:'Save photo',reset:'Start over',lamp:'Headlamp',pointer:'Move mouse',aim:'Aim light',
-  full:'Full screen',shrink:'Exit full screen',auto:'Guided tour',stop:'Free roam',repeat:'Tour again',done:'End of the passage',
-  route:'Route',jump:'Go here',next:'Next',back:'Previous',controls:'Controls',settings:'Settings',
+  full:'Full screen',shrink:'Exit full screen',auto:'Start guided walk',
+  route:'Route',jump:'Go to main trail',observe:'Look closer',explore:'Tour side cave',next:'Next',back:'Previous',controls:'Controls',settings:'Settings',
   elevation:'From lake 1',depth:'Depth',
   move:'Move',look:'Look',drag:'Drag',wheel:'Wheel',follow:'Follow route',dive:'Down · Up',fast:'Fast pace',slow:'Normal pace',
   touchMove:'Slide on the left to move',touchLook:'Drag on the right to look',touchDive:'Hold an arrow to ascend or descend',
@@ -75,8 +75,8 @@ const ja:Copy = {
     '二つ目の湖で約3m潜ります。淡い色の魚と頭上でゆらめく水面を見ながら進むと、最後の石柱の先で再び水面に出ます。',
   ],
   play:'再生',pause:'一時停止',sound:'音',photo:'写真を保存',reset:'最初に戻る',lamp:'ライト',pointer:'マウス移動',aim:'ライトを向ける',
-  full:'全画面',shrink:'全画面を終了',auto:'自動探検',stop:'自由探検',repeat:'再び探検',done:'探検が終わりました',
-  route:'探検ルート',jump:'ここに移動',next:'次へ',back:'前へ',controls:'操作方法',settings:'設定',
+  full:'全画面',shrink:'全画面を終了',auto:'自動移動',
+  route:'探検ルート',jump:'本流へ移動',observe:'近くで見る',explore:'脇道を自動探検',next:'次へ',back:'前へ',controls:'操作方法',settings:'設定',
   elevation:'最初の湖から',depth:'水深',
   move:'移動',look:'見回す',drag:'ドラッグ',wheel:'ホイール',follow:'ルートを進む',dive:'下降 · 上昇',fast:'速く移動',slow:'通常の速さ',
   touchMove:'左をスライドして移動',touchLook:'右をドラッグして見回す',touchDive:'矢印を長押しして下降・上昇',
@@ -88,7 +88,7 @@ const ja:Copy = {
   credits:'制作に使用した資料',collection:'WonderWorks の収蔵資料',minerals:'岩石と鉱物のスキャン',wildlife:'魚・水草・コウモリ',recordings:'現地の録音',sources:'出典と利用条件を保存（韓国語）',
   noVideo:'録画を読み込めませんでした。',broken:'写真を保存できませんでした。',shot:'写真を保存しました',
   fictional:'実際の地形と生態から着想を得た架空の洞窟です。',lightOn:'ライト点灯',lightOff:'ライト消灯',
-  tip:'探検ノートから好きな場所へ移動できます。',heading:'ルートに戻る',tourPause:'探検を一時停止',
+  tip:'探検ノートから好きな場所へ移動できます。',heading:'ルートに戻る',tourPause:'自動移動を一時停止',
 };
 
 export type Lang='en'|'ja'|'ko';
