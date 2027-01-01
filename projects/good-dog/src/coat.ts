@@ -32,15 +32,19 @@ export function lockTexture(): T.DataTexture {
 /** The way a hair grows, in the resting body: metres, up is y, the dog looks along +z. */
 export interface Growth { p: T.Vector3; n: T.Vector3; flow: T.Vector3; length: number; width: number; lift: number; colour: T.Color; fall: number }
 export type Groom = (g: Growth, rnd: () => number) => boolean;
+/** How much denser than elsewhere the coat grows at a place. */
+export type Dense = (p: T.Vector3) => number;
 export interface Extra { p: T.Vector3; n: T.Vector3; bones: readonly [number, number]; blend: number }
 
 const ROWS = 7;
 /** Indices of one card. */
 export const CARD = (ROWS - 1) * 6;
-export function growCoat(surface: T.BufferGeometry, noise: Noise, count: number, groom: Groom, extras: readonly Extra[]): T.BufferGeometry {
+export function growCoat(surface: T.BufferGeometry, noise: Noise, count: number, groom: Groom, extras: readonly Extra[], dense: Dense = () => 1): T.BufferGeometry {
   const rnd = random(20261230), pos = surface.getAttribute('position'), nor = surface.getAttribute('normal'), index = surface.getIndex()!, si = surface.getAttribute('skinIndex'), sw = surface.getAttribute('skinWeight');
-  const faces = index.count / 3, sum = new Float64Array(faces), a = new T.Vector3(), b = new T.Vector3(), c = new T.Vector3(), q = new T.Vector3(); let total = 0;
-  for (let i = 0; i < faces; i++) { a.fromBufferAttribute(pos, index.getX(i * 3)); b.fromBufferAttribute(pos, index.getX(i * 3 + 1)); c.fromBufferAttribute(pos, index.getX(i * 3 + 2)); total += b.sub(a).cross(c.sub(a)).length() * (a.y > .25 && a.z > .10 ? 2.1 : a.y < .05 ? 2.4 : 1); sum[i] = total; }
+  const faces = index.count / 3, sum = new Float64Array(faces), a = new T.Vector3(), b = new T.Vector3(), c = new T.Vector3(), q = new T.Vector3(); let total = 0, even = 0;
+  for (let i = 0; i < faces; i++) { a.fromBufferAttribute(pos, index.getX(i * 3)); b.fromBufferAttribute(pos, index.getX(i * 3 + 1)); c.fromBufferAttribute(pos, index.getX(i * 3 + 2)); const area = b.sub(a).cross(c.sub(a)).length() * (a.y > .25 && a.z > .10 ? (a.z > .150 ? 3.6 : 2.1) : a.y < .05 ? 2.4 : 1); even += area; total += area * dense(a); sum[i] = total; }
+  // The dense places get cards of their own, so that the rest of the coat stays as full as it was.
+  count = Math.round(count * total / even);
   const all = count + extras.length, V = all * ROWS * 2, root = new Float32Array(V * 3), off = new Float32Array(V * 4), skin = new Float32Array(V * 3), side = new Float32Array(V * 3), tone = new Uint8Array(V * 4), uv = new Float32Array(V * 2), sI = new Uint8Array(V * 4), sW = new Float32Array(V * 4), ix = new Uint32Array(all * (ROWS - 1) * 6);
   const g: Growth = { p: new T.Vector3(), n: new T.Vector3(), flow: new T.Vector3(), length: .03, width: .009, lift: .5, colour: new T.Color(), fall: .5 }, blend = new Map<number, number>(), points = Array.from({ length: ROWS }, () => new T.Vector3()), d = new T.Vector3(), s = new T.Vector3(), curl = new T.Vector3();
   const order = Array.from({ length: all }, (_, i) => i); for (let i = all - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [order[i], order[j]] = [order[j]!, order[i]!]; }

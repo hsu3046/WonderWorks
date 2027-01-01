@@ -2,12 +2,17 @@
 // The dog: skin, coat, eyes, collar and skeleton. How it moves is in motion.ts.
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { caster, matter, smooth, type Noise, type Shadows } from './env';
+import { caster, matter, mix, smooth, type Noise, type Shadows } from './env';
 import { coatMaterials, growCoat, SKIN, type CoatMaterials, type Extra, type Groom } from './coat';
 
 const EYE = { x: .0262, y: .3272, z: .1666, r: .0099 }, NOSE = new T.Vector3(0, .3065, .2154);
 const cream = new T.Color(.865, .730, .540), biscuit = new T.Color(.79, .59, .375), white = new T.Color(.895, .795, .640);
 const tmp = new T.Vector3();
+
+/** Along the neck: 0 at the collar, behind it below zero. */
+const along = (p: T.Vector3) => (p.y - .268) * .80 + (p.z - .080) * .60;
+/** Where the coat bends and opens when the dog moves: round the collar, behind the ears and under the tail. From 0 to 1. */
+const opens = (p: T.Vector3) => Math.max(smooth(.052, .026, Math.abs(along(p) + .006)) * smooth(.0, .02, p.z) * smooth(.150, .135, p.z) * smooth(.0085, .0125, Math.abs(along(p))), smooth(-.125, -.160, p.z) * smooth(.085, .120, p.y) * smooth(.250, .235, p.y));
 
 /** A puppy cut: full on the body, round on the head, long on ears and tail, open around the eyes. */
 const groom: Groom = (g, rnd) => {
@@ -27,19 +32,26 @@ const groom: Groom = (g, rnd) => {
   if (tail) { flow.set(0, 0, 0).copy(n).multiplyScalar(.4).add(tmp.set(0, -.5, -.2)); g.length = .042; g.lift = .52; }
   if (head > 0) {
     const eye = Math.hypot(ax - EYE.x, (p.y - EYE.y) * 1.05, (p.z - .172) * .7), nose = p.distanceTo(NOSE), muzzle = smooth(.168, .182, p.z) * smooth(.326, .312, p.y);
-    if (nose < .0146 || eye < .0126) return false;
+    if (nose < .0146 || eye < .0126 + .0022 * smooth(EYE.x, EYE.x - .006, ax)) return false;
     // Everything grows away from the bridge of the nose.
     flow.lerp(tmp.set(p.x * 1.5, (p.y - .322) * 1.25 + .012, p.z - .205).normalize(), head);
     let length = .036; length += .006 * smooth(.345, .372, p.y); length *= smooth(.012, .040, eye) * .86 + .14;
     const bridge = smooth(.014, .006, ax) * smooth(.160, .178, p.z) * smooth(.306, .312, p.y); length *= 1 - .74 * bridge;
     if (muzzle > 0) { flow.lerp(tmp.set(s * .62, -1, .10 - 1.2 * smooth(.19, .16, p.z)), muzzle * smooth(.002, .010, ax + (.318 - p.y))); length = length * (1 - muzzle) + (.0095 + .017 * smooth(.306, .286, p.y) + .008 * smooth(.012, .026, ax)) * muzzle; }
     length *= smooth(.012, .026, nose) * .85 + .15;
-    g.length = g.length * (1 - head) + length * head; g.width = g.width * (1 - head) + (.0052 + .0028 * smooth(.02, .045, eye) * (1 - muzzle)) * head; g.lift = g.lift * (1 - head) + (.46 - .16 * muzzle - .30 * smooth(.036, .016, eye) - .2 * bridge) * head; g.fall = .42 + .3 * muzzle;
+    // Between the eyes the hair is clipped close, or it stands in front of them as a ragged edge.
+    const inner = smooth(.030, .015, eye) * smooth(EYE.x + .002, EYE.x - .006, ax); length *= 1 - .62 * inner;
+    g.length = g.length * (1 - head) + length * head; g.width = g.width * (1 - head) + (.0052 + .0028 * smooth(.02, .045, eye) * (1 - muzzle)) * head; g.lift = g.lift * (1 - head) + (.46 - .16 * muzzle - .30 * smooth(.036, .016, eye) - .2 * bridge - .12 * inner) * head; g.fall = .42 + .3 * muzzle;
     g.colour.lerp(white, .75 * head); g.colour.lerp(biscuit, .42 * smooth(.024, .012, eye) * smooth(.332, .322, p.y));
   }
   if (ear > 0) { flow.lerp(tmp.set(s * .20, -1, .05), ear); g.length = g.length * (1 - ear) + (.030 + .024 * smooth(.35, .30, p.y)) * ear; g.width = .0082; g.lift = g.lift * (1 - ear) + .20 * ear; g.fall = .85; g.colour.lerp(biscuit, .50 * ear); }
   // The collar presses the coat down.
-  const over = (p.y - .268) * .80 + (p.z - .080) * .60, band = Math.abs(over); if (p.z > .02 && p.z < .14 && !(head > .6)) { if (band < .0052) return false; g.length *= .34 + .66 * smooth(.006, .026, band); if (over > 0) g.length = Math.min(g.length, .004 + over * .95); g.lift *= .6 + .4 * smooth(.006, .02, band); }
+  const over = along(p), band = Math.abs(over); if (p.z > .02 && p.z < .14 && !(head > .6)) { if (band < .0052) return false; g.length *= .34 + .66 * smooth(.007, .022, band); if (over > 0) g.length = Math.min(g.length, .004 + over * .95); g.lift *= .6 + .4 * smooth(.006, .02, band); }
+  // A soft undercoat stands between the long hair there. It does not lie down in one direction, so no skin shows when the coat parts.
+  const open = opens(p) * (1 - smooth(.3, .7, head) * (1 - smooth(.120, .100, p.z))); if (!tail && rnd() < .52 * open) {
+    const low = p.z < 0 ? 1 : 0; g.length = (low ? .030 : .012 + .018 * smooth(.010, .024, band)) + .010 * rnd(); g.width = .0118; g.lift = .86; g.fall = .12;
+    g.flow.multiplyScalar(.35).add(tmp.set(rnd() - .5, rnd() - .5, rnd() - .5).multiplyScalar(1.5)); if (!low) g.flow.addScaledVector(tmp.set(0, .8, .6), Math.sign(over) * mix(.9, -.35, smooth(.012, .026, band))); return true;
+  }
   g.length *= .92 + .16 * rnd(); return g.length > .0025;
 };
 
@@ -50,18 +62,23 @@ export async function loadDog(noise: Noise, shadows: Shadows): Promise<Dog> {
   gltf.scene.updateMatrixWorld(true); gltf.scene.traverse(o => { if ((o as T.SkinnedMesh).isSkinnedMesh) skin = o as T.SkinnedMesh; });
   root.add(gltf.scene); const baked = skin.material as T.MeshStandardMaterial, bones = Object.fromEntries(skin.skeleton.bones.map(b => [b.name, b])), rest = Object.fromEntries(skin.skeleton.bones.map(b => [b.name, b.getWorldPosition(new T.Vector3())]));
   const SKIN_V = SKIN + 'out vec3 vP,vN,vR;out vec2 vUv;void main(){mat4 m=skinned();vP=(m*vec4(position,1.)).xyz;vN=mat3(m)*normal;vR=position;vUv=uv;gl_Position=clip(vP);}';
-  if (baked.map) baked.map.anisotropy = 8;
   skin.material = matter({
-    name: 'skin', vertex: SKIN_V, uniforms: { uMap: { value: baked.map }, uRelief: { value: baked.normalMap } },
-    fragment: /* glsl */`in vec3 vP,vN,vR;in vec2 vUv;uniform sampler2D uMap,uRelief;
-      void main(){vec3 n=normalize(vN),alb=texture(uMap,vUv).rgb;float dark=(1.-smoothstep(.10,.30,alb.g))*smoothstep(.10,.16,vR.z)*smoothstep(.24,.27,vR.y);
+    name: 'skin', vertex: SKIN_V, uniforms: { uRelief: { value: baked.normalMap } },
+    fragment: /* glsl */`in vec3 vP,vN,vR;in vec2 vUv;uniform sampler2D uRelief;
+      void main(){vec3 n=normalize(vN),alb=vec3(0.);
         vec3 dx=dFdx(vP),dy=dFdy(vP);vec2 du=dFdx(vUv),dv=dFdy(vUv);vec3 tx=normalize(cross(dy,n)*du.x+cross(n,dx)*dv.x),ty=normalize(cross(dy,n)*du.y+cross(n,dx)*dv.y),r=texture(uRelief,vUv).xyz*2.-1.;n=normalize(n*r.z+tx*r.x*.8+ty*r.y*.8);
         float nose=1.-smoothstep(.0105,.0150,distance(vR,vec3(0.,.3065,.2120)));alb=mix(alb,vec3(.020,.017,.018)*(.7+.8*texture(uNoise,vUv*34.).a),nose);
         // Where the coat parts, the skin takes its colour, so no gap shows. Around the eyes it is dark, not red.
         float rim=1.-smoothstep(.0104,.0140,distance(vec3(abs(vR.x),vR.yz),vec3(${EYE.x.toFixed(4)},${EYE.y.toFixed(4)},${EYE.z.toFixed(4)})));
-        alb=mix(mix(vec3(.90,.70,.47),alb,max(nose,dark)),vec3(.055,.042,.036),rim*(1.-nose));float spin=ign(gl_FragCoord.xy);
+        // The picture on the sculpt has painted hairs under the nose and around the mouth. The real coat replaces them.
+        float bare=max(nose,rim);alb=mix(mix(vec3(.90,.70,.47),alb,nose),vec3(.055,.042,.036),rim*(1.-nose));float spin=ign(gl_FragCoord.xy);
         float h=under(vP);alb*=mix(1.,.72,wetAt(vP));float sun=sunThrough(vP+n*.002,spin,3./2048.,.002,vec3(34.)).g*farShadow(vP+n*.02);if(h>0.)sun*=webAt(entry(vP,h),h);
-        vec3 c=shade(alb,n,vP,mix(.75,.30,nose),mix(.03,.05,nose),mix(.80,.9,max(nose,dark)),sun,vec3(0.));if(h>0.)c=sunk(c,vP,h);outColor=vec4(air(c,vP),1.);}`,
+        vec3 c=shade(alb,n,vP,mix(.75,.30,nose),mix(.03,.05,nose),mix(.80,.9,nose),sun,vec3(0.));
+        // Between short hairs the skin must take the light of the coat around it. Lit as skin it shows as grey flakes.
+        vec3 v=normalize(cameraPosition-vP),m=normalize(vN);m=normalize(m+v*max(0.,.12-dot(m,v))*2.6);vec3 fur=vec3(.80,.66,.48);
+        vec3 pass=sunThrough(vP+uSunDir*.0085,spin,5.2/2048.,.0025,vec3(43.,50.,61.))*farShadow(vP+m*.02);if(h>0.)pass*=webAt(entry(vP,h),h);pass=mix(pass,vec3(dot(pass,vec3(.34))),.45*(1.-pass.g));
+        vec3 coat=sqrt(fur)*fur*uSunCol*pass*max(0.,(dot(m,uSunDir)+.75)/sq(1.75))/PI*1.06+fur*mix(vec3(1.),sqrt(fur),.4)/PI*irradiance(m)*vec3(1.09,1.,.87)*mix(.50,1.,smoothstep(-.9,.35,m.y+clamp((vP.y-landY(vP.xz))/.24,0.,1.)*.4));
+        c=mix(coat,c,bare);if(h>0.)c=sunk(c,vP,h);outColor=vec4(air(c,vP),1.);}`,
   });
   skin.frustumCulled = false; skin.renderOrder = 1; shadows.add(skin, caster('skin', SKIN_V.replace('out vec3 vP,vN,vR;out vec2 vUv;', 'vec3 vP,vN,vR;vec2 vUv;')), true, false);
 
@@ -76,7 +93,7 @@ export async function loadDog(noise: Noise, shadows: Shadows): Promise<Dog> {
     // A soft undercoat stands up between the long hair. Without it the plume has a bare parting down its middle.
     if (r() < .36) { g.length = .022 + .016 * r(); g.width = .0112; g.lift = .92; g.fall = .10; g.flow.set(r() - .5, r() - .5, r() - .5).addScaledVector(along, .5); } else g.flow.x += (r() - .5) * .9;
     return true; } return groom(g, r); };
-  const materials = coatMaterials(), geometry = growCoat(skin.geometry, noise, 23500, tailGroom, extras), coatMesh = new T.SkinnedMesh(geometry, materials.look);
+  const materials = coatMaterials(), geometry = growCoat(skin.geometry, noise, 23500, tailGroom, extras, p => 1 + 1.7 * opens(p)), coatMesh = new T.SkinnedMesh(geometry, materials.look);
   coatMesh.bind(skin.skeleton, skin.bindMatrix); coatMesh.frustumCulled = false; coatMesh.renderOrder = 2; skin.parent!.add(coatMesh); shadows.add(coatMesh, materials.depth, true, false);
 
   // Eyes: a wet ball with a lid that the shader draws.

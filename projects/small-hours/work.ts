@@ -18,7 +18,7 @@ export default {
     environment: ['WebGL 2'],
   },
   specs: [
-    ['Controls', 'WASD to drive · Space for full spring · Arrow keys or drag to look around · C to let it drive itself · P for a photo · Esc to pause'],
+    ['Controls', 'E to wind it up · WASD to drive · Space for full spring · Arrow keys or drag to look around · C to let it drive itself · P for a photo · Esc to pause'],
     ['Rooms', 'Kitchen, living room and bathroom · Twelve sugar stars in each'],
     ['Ground', 'Ruts that stay in the flour · Coffee computed as shallow water · A rug of single yarns that bend and stay bent · A sea with swell, surf and a wake'],
     ['Sound', 'Clockwork, tyres and a twelve-bar tune for each room, all made in code'],

@@ -122,7 +122,8 @@ def play(pw,kind):
                 wait('test.renderer.info.memory.geometries>5')
                 assert ev('test.g.marks[0].glyph===1 && test.renderer.getContext().getError()===0')
                 shot('restored')
-                tap('#new')
+                tap('#pause')
+                tap('#paused [data-open=generate]')
                 pg.fill('#seed','154')
                 ev('''()=>{
                   document.getElementById('make').click()
@@ -424,7 +425,8 @@ def play(pw,kind):
             tap('#again')
             fresh(7,8)
             print('Replay OK')
-            tap('#new')
+            tap('#pause')
+            tap('#paused [data-open=generate]')
         else:
             tap('#done [data-open=generate]')
         until('generate')
@@ -453,7 +455,8 @@ def play(pw,kind):
                 assert ev('()=>{const panel=document.getElementById("panel");return panel.scrollHeight<=panel.clientHeight+1}')
                 shot('wide-'+key)
         if not touch:
-            tap('#new')
+            tap('#pause')
+            tap('#paused [data-open=generate]')
             tap('[data-size="12"]')
             tap('#make')
             wait('test.g.plan.size===12 && document.documentElement.dataset.ready==="live"')

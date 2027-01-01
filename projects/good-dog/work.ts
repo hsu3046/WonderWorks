@@ -18,8 +18,8 @@ export default {
     environment: ['WebGL 2'],
   },
   specs: [
-    ['Controls', 'WASD to walk · Shift to run · Space to lie down · Drag or arrow keys to look · Wheel or pinch to come closer · P to pause'],
-    ['Dog', 'About 27,000 curling ribbons of hair, lit through each strand · Walk, trot and gallop with every paw set on the ground · Swims and shakes itself dry'],
+    ['Controls', 'WASD to walk · Shift to run · Space to lie down · B and a click to throw a ball · Point with the mouse to catch its eye · Drag or arrow keys to look · Wheel or pinch to come closer · P to pause'],
+    ['Dog', 'About 32,000 curling ribbons of hair, lit through each strand · Walk, trot and gallop with every paw set on the ground · Swims and shakes itself dry'],
     ['Meadow', 'Separate blades of grass, bent by wind and paws · A pond with ripples, moving light on the pebbles and a mirror of the bank'],
     ['Company', 'Four kinds of butterfly that rest on the flowers · Two flocks of sparrows that hop, peck and fly up together'],
     ['Settings', 'Sun, wind, haze and soft focus'],

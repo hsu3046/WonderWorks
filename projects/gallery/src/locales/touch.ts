@@ -86,9 +86,9 @@ export const touchHints: Partial<Record<string,Hint>> = {
     ja: "ドラッグで見回し、2本の指を広げて水槽に近づきます。一時停止中はタップで再開します。",
   },
   'good-dog': {
-    en: 'Slide your left thumb to walk and push all the way to run. Drag on the right to look around and pinch to come closer.',
-    ko: '화면 왼쪽을 엄지로 밀면 걷고, 끝까지 밀면 달립니다. 오른쪽을 밀어 둘러보고 두 손가락을 벌려 가까이 다가가세요.',
-    ja: '画面の左側を親指でなぞると歩き、いっぱいに動かすと走ります。右側をなぞって見回し、2本の指を広げて近づきます。',
+    en: 'Slide your left thumb to walk and push all the way to run. Drag on the right to look around and pinch to come closer. Press Throw ball and tap a place to send the dog after it.',
+    ko: '화면 왼쪽을 엄지로 밀면 걷고, 끝까지 밀면 달립니다. 오른쪽을 밀어 둘러보고 두 손가락을 벌려 가까이 다가가세요. 공 던지기를 켜고 원하는 곳을 누르면 강아지가 공을 쫓아갑니다.',
+    ja: '画面の左側を親指でなぞると歩き、いっぱいに動かすと走ります。右側をなぞって見回し、2本の指を広げて近づきます。「ボールを投げる」を押して場所をタップすると、子犬がボールを追いかけます。',
   },
   'chameleon': {
     "en": "Tap the branch to walk or open air to release a moth. Drag to orbit, slide two fingers to pan and pinch to zoom.",
@@ -158,9 +158,9 @@ export const touchHints: Partial<Record<string,Hint>> = {
     ja: '左の親指で歩き、右の親指で見回します。道具を選び、画面中央で狙って右側をタップしましょう。',
   },
   'small-hours': {
-    en: 'Slide your left thumb to steer and press the pedals on the right. The wheel at the top lets the car drive itself.',
-    ko: '왼쪽을 엄지로 밀어 방향을 잡고 오른쪽 페달로 달리세요. 위쪽 운전대를 누르면 자동차가 알아서 달립니다.',
-    ja: '左側を親指でなぞって曲がり、右側のペダルで走ります。上のハンドルを押すと、車が自分で走ります。',
+    en: 'Once wound, the car runs by itself. Slide your left thumb to steer. When it stops, press the round key button to wind it again.',
+    ko: '태엽을 감으면 저절로 달립니다. 왼쪽을 엄지로 밀어 방향을 잡고, 멈추면 둥근 열쇠 버튼을 눌러 다시 감으세요.',
+    ja: '巻けばひとりでに走ります。左側を親指でなぞって曲がり、止まったら丸い鍵のボタンで巻き直しましょう。',
   },
   karst: {
     en: 'Slide on the left to walk and on the right to look around. Hold the down arrow to dive.',

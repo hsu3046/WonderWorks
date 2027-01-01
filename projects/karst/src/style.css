@@ -95,6 +95,7 @@ body:is([data-ww-mode="recording"],[data-ww-mode="poster"]) .film-title { justif
 .quiet #hud, .quiet #shade { opacity: 0; visibility: hidden }
 #hud button, #profile { pointer-events: auto }
 /* The gallery supplies the upper controls. The field notebook stays in the footer. */
+body[data-ww-work=karst] #full { visibility: hidden }
 body[data-ww-work=karst] #hud header,
 body[data-ww-work=karst].quiet :is(#ww-tools,#ww-signature) { display: none }
 header, footer {
@@ -384,3 +385,8 @@ select { color: inherit; border: 1px solid var(--hairline); background: #132c30;
 @media (prefers-reduced-motion:reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important }
 }
+
+/* The settings window of the gallery shows the notes and settings in its own tabs. */
+#ww-guide #prefs h2, #ww-guide #prefs [data-watch] { display: none }
+#ww-guide #entries h2 button { background: none; justify-content: flex-start; width: 100%; border: 0; border-radius: 0; padding: 12px 0; font: 19px/1.4 var(--serif); white-space: normal; text-align: left }
+#ww-guide #entries h2 button:hover { background: none; color: var(--accent) }

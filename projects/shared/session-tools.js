@@ -27,9 +27,7 @@ const originals = {
 };
 const players = {
   karst:'#play',
-  formicarium:'#pause',
-  paragliding:'#hold',
-  'gacha-yokocho':'#pause','plush-parlor':'#pause',parallax:'#pause',handcraft:'#play','good-dog':'#pause',
+  'gacha-yokocho':'#pause','plush-parlor':'#pause',parallax:'#pause',handcraft:'#play',
   skyline:'#orbit', 'marble-post':'#play', 'world-tree':'#pause', 'bukchon-alley':'#play',
   'quarks-to-cosmos':'#tour', origami:'#play', cassette:'#play',
   harbor:'#pause', foliage:'#pause', chroma:'#pause', crawler:'#pause',

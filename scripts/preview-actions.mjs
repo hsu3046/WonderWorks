@@ -104,8 +104,8 @@ export async function direct(id,page,wait,now){
    const off=()=>page.evaluate(()=>document.querySelector('main').dataset.state==='drive');
    select(0,'#start');at(3,async()=>{while(!await off())await wait(20);await press('c')});
    at(6.4,later,10.1);
-   arrive(10.8,'living',1.2);at(14.6,later,28.4);
-   arrive(19,'bath',1);at(23.2,later,16.1);at(26.2,later,12.7);
+   arrive(10.8,'living',1.2);at(14.6,later,34.9);
+   arrive(19,'bath',1);at(23.2,later,16.1);at(26.2,later,20);
    break;
  }
  case 'kuroshio': {

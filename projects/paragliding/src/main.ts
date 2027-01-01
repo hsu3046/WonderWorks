@@ -107,18 +107,12 @@ async function start(){
   const playing=()=>state==='playing'&&!dialog()&&!document.hidden&&!failed;
   const audio=()=>sound(f,playing(),beeps.checked);
 
+  const views=document.querySelectorAll<HTMLButtonElement>('#views button');
   function viewLabel(){
-    const text=view.first?'1인칭':'3인칭';
-    button('perspective').querySelector('span')!.textContent=text;
-    button('perspective').setAttribute('aria-label',text+' · 시점 전환');
+    for(const b of views)b.setAttribute('aria-pressed',String((b.dataset.first==='1')===view.first));
   }
   function illumination(value:number){
     sunlight=value;setSun(value);
-    const b=button('light');
-    b.querySelector('use')!.setAttribute('href',['#sun','#dawn','#dusk'][value]);
-    b.title=daylight[value].name+' · 햇빛 전환 (L)';
-    b.setAttribute('aria-label',b.title);
-    b.dataset.sun=String(value);
     for(const option of document.querySelectorAll<HTMLElement>('#suns button')){
       option.setAttribute('aria-pressed',String(Number(option.dataset.sun)===value));
     }
@@ -146,8 +140,7 @@ async function start(){
     element('stick').hidden=!active;
     element('photo').hidden=!gallery&&!paused;
     const hold=button('hold');
-    hold.hidden=gallery?ended:!active;
-    hold.ariaLabel=active?'일시정지':'비행 시작';
+    hold.hidden=!active;
     button('go').querySelector('span')!.textContent=paused?'계속 비행':f.onFoot?'달려서 이륙':'비행 시작';
     instrumentsUI.update(f,playing(),true);
     audio();
@@ -157,7 +150,6 @@ async function start(){
     if(failed)return;
     world.adapt(dt,playing());
     world.draw(f,f.contact?dt:dt*rate);
-    element('recenter').hidden=view.zoom===1&&!view.yaw&&!view.tilt;
     instrumentsUI.update(f,playing());
     audio();
   }
@@ -264,8 +256,6 @@ async function start(){
   // Reading gallery settings suspends the clock without changing a manual pause.
   if(settings){
     element('resetShortcut').hidden=true;
-    element('recenter').title='시선 초기화';
-    button('guide').title='조작법과 설정';
     document.addEventListener('study-visibility',()=>{
       if(settings.open)stop();
       else if(playing())redraw();
@@ -275,8 +265,7 @@ async function start(){
   button('reset').onclick=button('restart').onclick=()=>reset();
   button('guide').onclick=()=>open(help);
   button('map').onclick=button('locations').onclick=button('again').onclick=()=>open(atlas);
-  button('light').onclick=()=>light();
-  button('perspective').onclick=()=>camera();
+  for(const b of views)b.onclick=()=>camera(b.dataset.first==='1');
   const soundButton=button('sound');
   function firstFlightKey(e:KeyboardEvent){
     if(!playing()||e.repeat||e.isComposing)return;
@@ -289,9 +278,9 @@ async function start(){
     audio();
   });
   button('photo').onclick=photograph;
-  button('capture').onclick=()=>{help.close();photograph()};
+  button('capture').onclick=()=>{dialog()?.close();photograph()};
   button('minimal').onclick=()=>{
-    help.close();minimal();
+    dialog()?.close();minimal();
     if(hud.hidden)notify('화면을 누르면 계기가 다시 보입니다');
   };
   calm.onchange=()=>{

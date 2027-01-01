@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 // Opt in only after the scene has handed Escape and its settings to the gallery.
-export const menuWorks = new Set(['quarantine', 'commerce-globe', 'ocean', 'tension', 'labyrinth']);
+export const menuWorks = new Set(['quarantine', 'commerce-globe', 'ocean', 'tension', 'labyrinth', 'good-dog',
+  'small-hours', 'paragliding', 'karst', 'formicarium']);
+// These works make no sound, so their menu has neither a speaker nor a volume.
+export const silentWorks = new Set(['good-dog']);
 const order = ['ww-sound', 'ww-camera', 'ww-fullscreen', 'ww-open'];
 export const standardMenu = menuWorks.has(globalThis.document?.body?.dataset.wwWork);
 
@@ -62,22 +65,22 @@ function mountVolume(guide, language) {
   });
 }
 
-export function mountWorkMenu({guide, opener, language, back, onVisibility, prepare, toggleCode, returnFocus}) {
+export function mountWorkMenu({guide, opener, language, back, onVisibility, prepare, toggleCode, returnFocus, yields}) {
   menuHeader(guide, language, back);
-  if (document.body.dataset.wwMode !== 'recording') mountVolume(guide, language);
+  if (document.body.dataset.wwMode !== 'recording' && !silentWorks.has(document.body.dataset.wwWork)) mountVolume(guide, language);
   const bar = opener.parentElement;
   const anchor = document.createComment('ww-tools');
   bar.before(anchor);
   const available = () => !opener.hidden && !document.getElementById('ww-loading') &&
     document.body.dataset.wwMode !== 'recording';
 
-  function open() {
+  function open(part) {
     if (!available() || document.querySelector('dialog[open]')) return;
     prepare();
     guide.showModal();
     guide.scrollTop = 0;
     opener.ariaExpanded = 'true';
-    guide.dispatchEvent(new Event('ww-menu-open'));
+    guide.dispatchEvent(new CustomEvent('ww-menu-open', {detail:part}));
     // Native modals make the rest of the document inert. A pointer-locked
     // game can keep the original toolbar usable above its paused view.
     if (guide.hasAttribute('data-ww-keep-tools')) guide.append(bar);
@@ -110,7 +113,8 @@ export function mountWorkMenu({guide, opener, language, back, onVisibility, prep
   });
 
   window.addEventListener('keydown', event => {
-    const shortcut = toggleCode && event.code === toggleCode && !event.altKey && !event.metaKey && !event.ctrlKey;
+    const typing = event.target instanceof Element && event.target.closest('input:not([type=range],[type=checkbox]), textarea, [contenteditable]');
+    const shortcut = toggleCode && event.code === toggleCode && !typing && !event.altKey && !event.metaKey && !event.ctrlKey;
     if (guide.open) {
       event.stopImmediatePropagation();
       if (event.key === 'Escape' || shortcut) {
@@ -121,12 +125,14 @@ export function mountWorkMenu({guide, opener, language, back, onVisibility, prep
     }
     if (event.defaultPrevented || event.ctrlKey || event.altKey || event.metaKey ||
         !available() || document.querySelector('dialog[open]')) return;
+    // A work without its interface, or with its own choice on screen, leaves that first.
+    if (yields && document.querySelector(yields)) return;
     if (!shortcut && event.key !== 'Escape' && event.key !== '?') return;
     if (event.key !== 'Escape' && event.target instanceof Element &&
         event.target.closest('input, textarea, select, [contenteditable]')) return;
     event.preventDefault();
     event.stopImmediatePropagation();
-    if (!event.repeat) open();
+    if (!event.repeat) open(event.key === '?' ? 'help' : undefined);
   }, true);
   return {open, dismiss};
 }

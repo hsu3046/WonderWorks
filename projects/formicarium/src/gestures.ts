@@ -230,8 +230,6 @@ export function gestures(
   }
 
   const keys: Record<string, string> = {
-    Space: 'pause',
-    KeyP: 'pause',
     KeyV: 'view',
     KeyH: 'hide',
     KeyM: 'sound',
@@ -262,8 +260,6 @@ export function gestures(
   window.addEventListener('keydown', (e) => {
     if (disabled() || e.defaultPrevented || e.metaKey || e.altKey || e.ctrlKey || e.isComposing) return
     if (e.target instanceof HTMLElement && e.target.closest('textarea,input,select,[contenteditable]')) return
-    if (e.code === 'Space' && e.target instanceof HTMLButtonElement && e.target.matches(':focus-visible'))
-      return
     const id = keys[e.code]
     if (id || e.code === 'Escape') {
       if (e.repeat) return

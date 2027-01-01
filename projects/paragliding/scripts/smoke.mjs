@@ -124,7 +124,7 @@ async function desktop(){
   const image=await readFile(join(downloads,files[0]));
   assert.equal(image.toString('ascii',1,4),'PNG');
   assert.deepEqual([image.readUInt32BE(16),image.readUInt32BE(20)],[1280,800]);
-  await p.click('#recenter');
+  await p.mouse.click(640,300,{count:2});
   assert.equal(await p.evaluate(()=>highline.view.zoom),1);
   await press(p,'KeyH');
   assert.ok(await p.evaluate(()=>document.getElementById('hud').hidden));
@@ -148,7 +148,7 @@ async function desktop(){
   await p.click('#hold');
   await press(p,'KeyM');
   await press(p,'KeyL');
-  assert.equal(await p.evaluate(()=>document.getElementById('light').dataset.sun),'0');
+  assert.equal(await p.$eval('#suns [aria-pressed=true]',b=>b.dataset.sun),'0');
   await p.click('#locations');
   await p.click('#starts [data-run="1"]');
   await shot(p,'chart');
@@ -198,7 +198,7 @@ async function desktop(){
   assert.equal(await state(p),'ready');
   const entry=()=>p.evaluate(()=>[highline.flight().byFerry,highline.flight().elapsed,
     document.getElementById('duration').textContent,document.getElementById('rateTag').hidden,
-    document.getElementById('light').dataset.sun]);
+    document.querySelector('#suns [aria-pressed=true]').dataset.sun]);
   assert.deepEqual(await entry(),[true,0,'00:00',true,'2']);
   await shot(p,'sunset');
   await p.evaluate(()=>highline.go(16));
@@ -303,14 +303,16 @@ async function handset(){
   await b.move(272,414);
   await b.end();await a.end();
   await p.waitForFunction(()=>highline.view.zoom>1.1);
-  await p.tap('#recenter');
+  await p.evaluate(()=>highline.view.reset());
   await p.tap('#guide');
   await p.tap('#minimal');
   assert.ok(await p.evaluate(()=>document.querySelector('#hud').hidden));
   await p.touchscreen.tap(180,392);
   assert.ok(await p.evaluate(()=>!document.querySelector('#hud').hidden));
   assert.ok(await p.evaluate(()=>document.querySelector('#toast').hidden));
-  await p.tap('#perspective');
+  await p.tap('#guide');
+  await p.tap('#views [data-first="1"]');
+  await p.tap('#helpPanel .close');
   assert.equal(await p.evaluate(()=>highline.view.first),true);
   await p.setViewport({width:844,height:390,deviceScaleFactor:1,isMobile:true,hasTouch:true});
   assert.ok(await p.$eval('#sound + #fullscreen',b=>b.offsetWidth>=44));

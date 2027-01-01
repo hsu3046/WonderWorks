@@ -56,11 +56,6 @@ img{pointer-events:none;-webkit-user-drag:none}
 }
 header,footer{position:absolute;left:var(--left);right:var(--right);display:flex;align-items:flex-start;justify-content:space-between}
 header{top:var(--top)}
-.identity{display:flex;gap:clamp(10px,1vw,16px);align-items:center}
-.seal{color:var(--gold);width:clamp(42px,4.2vw,66px);filter:drop-shadow(0 2px 5px #000)}
-.identity h1{font-size:clamp(22px,2vw,33px);letter-spacing:.044em}
-#objective{margin-top:4px;display:flex;align-items:center;gap:7px;font-size:clamp(12px,1vw,15px);color:#f0dfbf}
-#objective:before{content:"";width:6px;height:6px;background:var(--gold);box-shadow:0 0 6px #ffb1477d;transform:rotate(45deg);margin:0 2px}
 #compass{position:absolute;left:50%;top:0;width:calc(26 * var(--tick));margin-left:calc(-13 * var(--tick));height:46px;text-align:center;filter:drop-shadow(0 1px 3px #000)}
 .scale{position:absolute;inset:0 0 auto;height:34px;border-bottom:1px solid #dec495a8;mask-image:linear-gradient(90deg,transparent,#000 24%,#000 76%,transparent);overflow:hidden}
 #bearings{position:absolute;bottom:0;left:50%;height:100%;will-change:transform}
@@ -73,8 +68,6 @@ header{top:var(--top)}
 nav{display:flex;gap:clamp(5px,.62vw,12px);align-items:center}
 nav button,.touch{border-radius:50%;width:41px;height:41px;border:1px solid #e8d3aa61;background:#100f0dc2;color:#f4e8d3;box-shadow:inset 0 1px 1px #ffeccc0e,0 2px 7px #0004}
 nav [data-icon]{width:21px;height:21px}
-nav .brass{border-radius:4px;width:auto;padding:0 16px;gap:9px;font-size:14px;letter-spacing:.04em;border-color:#e7c581a3;color:var(--pale);margin-right:6px;background:linear-gradient(120deg,#332719bb,#110f0bd9)}
-nav .brass [data-icon]{width:22px;height:22px}
 #sound:not([aria-pressed=true]) [data-icon=audio],#sound[aria-pressed=true] [data-icon=mute]{display:none}
 #sound[aria-pressed=true],.touch[aria-pressed=true]{color:#ffde9e;border-color:var(--gold);background-color:#4b391fde}
 #aim{position:absolute;top:50%;left:50%;width:13px;height:13px;transform:translate(-50%,-50%);display:grid;place-items:center;filter:drop-shadow(0 1px 1.5px #000)}
@@ -232,36 +225,25 @@ progress::-moz-progress-bar{background:var(--gold)}
 /* Compact layouts keep the centre free for the world. */
 @media(max-width:950px){
   :root{--slot:76px;--tick:8.4px}
-  .seal{width:39px}
-  .identity{gap:8px}
-  .identity h1{font-size:20px}
-  #objective{font-size:11px}
   .record{font-size:15px;gap:5px}
   .divider{margin:0 3px}
-  nav .brass{gap:6px;padding:0 11px;margin:0}
   nav button{width:37px;height:37px}
   #compass{width:calc(23 * var(--tick));margin-left:calc(-11.5 * var(--tick))}
 }
 @media(max-width:780px){
-  nav .brass span+span{display:none}
-  nav .brass{width:37px;padding:0;border-radius:50%}
   :root{--slot:68px;--pad:6px}
   .record{font-size:13px}
   #tools kbd{font-size:11px;left:7px;top:6px}
 }
 @media(max-width:660px){
   :root{--slot:min(82px,calc((100vw - var(--left) - var(--right) - 4 * var(--pad))/5));--tick:8px;--margin:14px;--top:max(calc(env(safe-area-inset-top) + 9px),14px)}
-  .identity h1{font-size:18px;letter-spacing:.02em}
-  #objective{font-size:11px;margin-top:3px;gap:3px}
-  .seal{width:33px}
-  .identity{gap:5px}
   .record{position:fixed;right:var(--right);top:calc(var(--top) + 44px);font-size:13px;height:22px}
   .record [data-icon]{width:16px;height:16px}
   #compass{top:78px;width:calc(25 * var(--tick));margin-left:calc(-12.5 * var(--tick));transform:scale(.86);transform-origin:center top}
   #inventory{position:relative;bottom:auto}
   nav{gap:4px}
-  nav [data-icon],nav .brass [data-icon]{width:19px;height:19px}
-  nav button,nav .brass{width:35px;height:35px}
+  nav [data-icon]{width:19px;height:19px}
+  nav button{width:35px;height:35px}
   #notice{font-size:13px}
   #place-hint{font-size:12px}
 }
@@ -282,18 +264,12 @@ progress::-moz-progress-bar{background:var(--gold)}
   .code{font-size:13px}
 }
 @media(max-width:388px){
-  .seal{display:none}
   nav{gap:2px}
-  .identity h1{font-size:17px}
-  #objective{font-size:10px}
   .legend{gap:7px}
   :root{--margin:10px}
 }
 @media(max-height:610px){
   :root{--slot:clamp(60px,12.7vh,74px);--margin:15px;--bottom:max(calc(env(safe-area-inset-bottom) + 3px),13px);--top:max(calc(env(safe-area-inset-top) + 5px),10px)}
-  .identity h1{font-size:19px}
-  .seal{width:36px}
-  #objective{font-size:11px;margin-top:2px}
   #compass{top:0;transform:scale(.82);transform-origin:center top}
   nav button{width:36px;height:36px}
   #tools kbd{font-size:10px;left:6px;top:6px}
@@ -309,7 +285,6 @@ progress::-moz-progress-bar{background:var(--gold)}
   dialog{max-height:calc(100dvh - 18px)}
 }
 @media(max-height:610px) and (max-width:660px){
-  .identity .seal{display:none}
   #compass{transform:scale(.75);top:2px}
 }
 @media(max-height:610px) and (max-width:490px){#compass{display:none}}
@@ -324,10 +299,10 @@ progress::-moz-progress-bar{background:var(--gold)}
   }
   .finger-light{display:inline}
   #chalk-picker button{width:43px;height:38px}
-  nav button,nav .brass{min-width:40px;min-height:40px}
+  nav button{min-width:40px;min-height:40px}
   nav button:after{position:absolute;content:'';inset:-2px}
   #tools img{width:83%}
-  @media(max-width:390px){nav button,nav .brass{min-width:37px;min-height:39px}}
+  @media(max-width:390px){nav button{min-width:37px;min-height:39px}}
   @media(orientation:landscape){
     .touch{bottom:10px;right:13px}
     .record{position:fixed;right:var(--right);top:calc(var(--top) + 44px);font-size:13px;height:22px}
@@ -505,25 +480,18 @@ dialog[data-page=done] .ornament span{width:32px}
 /* Five tool slots and five menu controls share the narrowest portrait view. */
 @media(max-width:390px){
   nav{gap:2px}
-  nav button,nav .brass{min-width:0;min-height:0;width:clamp(29px,9.2vw,36px);height:clamp(29px,9.2vw,36px)}
-  .identity .seal{display:none}
-  #objective{font-size:10px}
+  nav button{min-width:0;min-height:0;width:clamp(29px,9.2vw,36px);height:clamp(29px,9.2vw,36px)}
 }
 @media(max-width:346px){
-  .identity h1{font-size:15px}
-  #objective{font-size:9px}
   #tools kbd{font-size:10px;left:5px;top:4px}
 }
 @media(max-height:610px) and (max-width:660px){
   :root{--slot:min(60px,calc((100vw - var(--left) - var(--right) - 4 * var(--pad))/5))}
 }
-@media(max-width:432px){.identity .seal{display:none}}
 @media(max-width:630px) and (max-height:610px){
   #compass{top:47px;transform:scale(.74)}
 }
 @media(min-width:781px) and (max-width:824px){
-  nav .brass span+span{display:none}
-  nav .brass{width:37px;padding:0;border-radius:50%}
   :root{--slot:70px}
 }
 @media(max-width:780px) and (min-width:661px){
@@ -546,15 +514,23 @@ dialog[data-page=done] .ornament span{width:32px}
 /* Reserve a row for the gallery toolbar above the game controls. */
 body[data-ww-work=labyrinth] #hud{--menu-top:calc(env(safe-area-inset-top) + 72px)}
 body[data-ww-work=labyrinth] #hud header{top:var(--menu-top)}
+/* The compass fits between the logo and the toolbar on a wide screen. */
+@media(min-width:950px){body[data-ww-work=labyrinth] #hud header{top:calc(env(safe-area-inset-top) + 18px)}}
 @media(max-width:660px),(pointer:coarse) and (orientation:landscape){
   body[data-ww-work=labyrinth] #hud .record{top:calc(var(--menu-top) + 46px)}
 }
 body[data-ww-work=labyrinth] #hud :is(#sound,#expand,#pause){display:none}
+/* The instructions and the new maze share the gallery's settings window. */
+body[data-ww-work=labyrinth] #ww-guide #guide>button{display:none}
+body[data-ww-work=labyrinth] #ww-guide #sizes button{
+  border-radius:14px;padding:13px 3px;min-width:0;white-space:normal;font-size:13px;gap:3px}
+body[data-ww-work=labyrinth] #ww-guide.ww-sheet #sizes button[aria-pressed=true]{background:#563e1f;color:var(--pale)}
+body[data-ww-work=labyrinth] #ww-guide .lead{margin:0 0 14px}
+body[data-ww-work=labyrinth] #ww-guide .seed-input input{width:60%}
 body[data-ww-work=labyrinth] #ww-guide .settings{font-size:14px}
 body[data-ww-work=labyrinth] #ww-guide .settings input[type=range]{min-width:0;width:42%}
 body[data-ww-work=labyrinth] #ww-guide .settings select{min-width:0;width:44%}
 body[data-ww-work=labyrinth] #ww-guide .settings output{flex:none}
 @media(max-width:700px){
-  body[data-ww-work=labyrinth] #hud .identity{visibility:hidden}
   body[data-ww-work=labyrinth] #hud #compass{top:0;left:0;margin:0;transform-origin:left top;transform:scale(.78)}
 }

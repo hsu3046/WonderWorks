@@ -21,6 +21,8 @@ export class Hud {
   lang=locale();
   t=copy[this.lang];
   panel=byId<HTMLDialogElement>('panel');
+  // The gallery shows the same settings and notes in its own window.
+  private sheet=document.querySelector<HTMLDialogElement>('#ww-guide');
   film=byId<HTMLDialogElement>('fallback');
   point=0;
   private place=-1;
@@ -71,7 +73,7 @@ export class Hud {
     button('options').onclick=()=>this.tab(false);
     button('reset').onclick=()=>this.choose(0);
     button('return').onclick=()=>this.choose(this.point);
-    button('hide').onclick=()=>{this.panel.close();this.toggleHidden();};
+    button('hide').onclick=()=>{this.shut();this.toggleHidden();};
     button('unhide').onclick=()=>this.toggleHidden();
     window.addEventListener('pointermove',()=>{
       if(this.hidden && !touch.matches)this.revealReturn();
@@ -89,6 +91,7 @@ export class Hud {
       this.translate();
       this.onDialog();
     };
+    this.sheet?.addEventListener('ww-menu-open',()=>this.expand(chamber(this.point)));
     let pointer=-1,side=false;
     const profile=byId('profile');
     const aim=(e:PointerEvent)=>{
@@ -157,7 +160,7 @@ export class Hud {
   fallback(){
     this.starting=false;
     clearTimeout(this.waiting);
-    if(this.panel.open)this.panel.close();
+    this.shut();
     byId('loading').classList.add('error');
     for(const id of ['hud','world','shade','loading','unhide','iris','flash']) byId(id).hidden=true;
     document.body.dataset.wwMode='recording';
@@ -175,7 +178,7 @@ export class Hud {
     this.statusTimer=window.setTimeout(()=>note.classList.remove('on'),1700);
   }
   private choose(s:number,place?:Observation){
-    this.panel.close();
+    this.shut();
     if(this.starting) this.request={s,place};
     else this.onJump(s,place);
   }
@@ -252,19 +255,22 @@ export class Hud {
       article.querySelector('.jump')!.addEventListener('click',()=>this.choose(stops[i]));
       article.querySelector('.observe')!.addEventListener('click',()=>this.choose(observations[i].s,observations[i]));
       article.querySelector('.bank')!.addEventListener('click',()=>{
-        this.panel.close();
+        this.shut();
         this.onBank(spurs[i]);
       });
       pages.append(article);
     });
     this.expand(this.section<0?chamber(this.point):this.section);
   }
+  private shut(){
+    for(const dialog of [this.panel,this.sheet])if(dialog?.open)dialog.close();
+  }
   private expand(i:number){
     this.section=i;
     byId('entries').querySelectorAll<HTMLElement>('article').forEach((item,k)=>{
       item.querySelector('button')!.setAttribute('aria-expanded',String(i===k));
       byId('note'+k).hidden=k!==i;
-      if(i===k && this.panel.open && this.notes)requestAnimationFrame(()=>item.scrollIntoView({block:'nearest'}));
+      if(i===k && (this.sheet?.open || this.panel.open && this.notes))requestAnimationFrame(()=>item.scrollIntoView({block:'nearest'}));
     });
   }
   private tab(notes:boolean){
@@ -278,6 +284,10 @@ export class Hud {
   }
   open(notes:boolean){
     if(this.hidden)this.toggleHidden();
+    if(this.sheet){
+      document.dispatchEvent(new CustomEvent('ww-menu',{detail:notes?'notes':'settings'}));
+      return;
+    }
     this.panel.showModal();
     this.tab(notes);
     this.onDialog();

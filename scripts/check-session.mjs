@@ -5,7 +5,8 @@ import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
 import {findChrome} from '../projects/golden-temple/tools/lib/chrome.mjs';
 import {projects} from '../projects/gallery/src/catalog.ts';
-import {menuWorks} from '../projects/shared/work-menu.js';
+import {menuWorks,silentWorks} from '../projects/shared/work-menu.js';
+import {sheetWorks} from '../projects/shared/work-sheet.js';
 
 const require=createRequire(new URL('../projects/golden-temple/package.json',import.meta.url));
 const {default:puppeteer}=await import(require.resolve('puppeteer-core'));
@@ -16,10 +17,8 @@ const noPhoto=new Set(['dearly','motion-reel','crawler']);
 const player=new Set(['gyeongbokgung','harbor','koenji','golden-temple','canopy','lightning',
   'abduction','last-train','watershed','kyoto','christmas','pendulum','foliage','cocoon','membrane',
   'crawler','chroma','origami','cassette','quarks-to-cosmos','moonlit-river','fog-mountain','bukchon-alley',
-  'marble-post','world-tree','skyline','gacha-yokocho','plush-parlor','parallax','handcraft','good-dog','paragliding','karst','formicarium']);
+  'marble-post','world-tree','skyline','gacha-yokocho','plush-parlor','parallax','handcraft','karst']);
 const manuals={
-  karst:'#panel',
-  formicarium:'#guide',
   'gacha-yokocho':'#sheet','plush-parlor':'#guide',handcraft:'#dialog',chameleon:'#chameleon-guide',parallax:'#panel',pisa:'#sheet',reefbreak:'#guideSheet',
   'world-tree':'#notes','studio-8277':'#manual','marble-post':'#guideSheet',
   'skyline':'#guide',chromatography:'#dialog',
@@ -104,7 +103,7 @@ async function verify({id,path},idle=false){
     if(menuWorks.has(id)){
       const bar=await page.evaluate(()=>Array.from(document.querySelectorAll('#ww-tools button:not([hidden])'),b=>b.id));
       const full=await page.evaluate(()=>document.fullscreenEnabled);
-      assert.deepEqual(bar,['ww-sound','ww-camera',...(full?['ww-fullscreen']:[]),'ww-open']);
+      assert.deepEqual(bar,[...(player.has(id)?['ww-play']:[]),...(silentWorks.has(id)?[]:['ww-sound']),'ww-camera',...(full?['ww-fullscreen']:[]),'ww-open']);
       if(full)assert.equal(await page.$eval('#ww-fullscreen',b=>b.dataset.wwIcon),'frame-out');
       assert.equal(await page.$('#ww-guide #ww-fullscreen'),null);
       const guide=await page.$('#ww-guide');
@@ -127,6 +126,8 @@ async function verify({id,path},idle=false){
       }),'Close should show only the X while keeping a 44px target');
       assert.equal(await page.$eval('#ww-main',a=>a.textContent),'メイン');
       assert.ok(await page.evaluate(()=>document.getElementById('ww-main').href===document.getElementById('ww-back').href));
+      if(silentWorks.has(id))assert.equal(await page.$('#ww-volume'),null,'A silent work has no volume');
+      else{
       assert.equal((await page.$$('#ww-guide #ww-volume')).length,1);
       assert.equal(await page.$eval('#ww-volume',e=>e.labels[0].textContent),'音量');
       await page.focus('#ww-volume');
@@ -136,6 +137,7 @@ async function verify({id,path},idle=false){
       assert.equal(await page.$eval('#ww-volume-row output',o=>o.value),'1%');
       assert.equal(await page.evaluate(()=>localStorage.getItem('ww-volume-'+document.body.dataset.wwWork)),'1');
       await page.keyboard.press('End');
+      }
       await page.click('[data-ww-close]');
       await page.waitForSelector('#ww-guide[open]',{hidden:true,timeout:3500});
     }
@@ -162,7 +164,7 @@ async function verify({id,path},idle=false){
       await page.waitForSelector('#ww-guide[open]',{hidden:true,timeout:2500});
     }
     await take();
-    if(['chameleon','kuroshio','reefbreak','karst','labyrinth'].includes(id)){
+    if(['chameleon','kuroshio','reefbreak','karst','labyrinth','formicarium'].includes(id)){
       const expected=['ww-sound','ww-camera'];
       if(id==='karst')expected.unshift('ww-play');
       if(id==='reefbreak')expected.unshift('ww-view');
@@ -223,14 +225,6 @@ async function verify({id,path},idle=false){
       await toggle(play);
       await wait(250);
       await take();
-      if(id==='paragliding'){
-        assert.equal(await page.$eval('#go span',el=>el.textContent),'飛行再開');
-        await page.keyboard.press('Escape');
-        await page.waitForSelector('#ww-guide[open]',{timeout:3000});
-        await page.keyboard.press('Escape');
-        await page.waitForSelector('#ww-guide[open]',{hidden:true,timeout:3000});
-        assert.equal(await page.evaluate(()=>document.body.dataset.state),'paused');
-      }
       if(id==='canopy'){
         // The scene also uses both activation keys to toggle flight.
         for(const key of ['Enter','Space']){
@@ -240,6 +234,29 @@ async function verify({id,path},idle=false){
       }
       totals.playback++;
     }
+    if(id==='paragliding'){
+      const state=()=>page.evaluate(()=>document.body.dataset.state);
+      assert.equal(await page.$('#ww-play,#recenter,#perspective,#light'),null);
+      assert.ok(await page.evaluate(()=>document.getElementById('locations').getBoundingClientRect().bottom<=
+        document.querySelector('.gauges').getBoundingClientRect().top+2),'The launch site sits above the instruments');
+      await page.click('#go');
+      await page.waitForFunction(()=>document.body.dataset.state==='playing');
+      await page.keyboard.press('Space');
+      assert.equal(await state(),'paused');
+      assert.equal(await page.$eval('#go span',el=>el.textContent),'飛行再開');
+      await page.keyboard.press('Escape');
+      await page.waitForSelector('#ww-guide[open]',{timeout:3000});
+      for(const [group,index] of [['#views',0],['#suns',2],['#views',1],['#suns',0]]){
+        const choice=(await page.$$(group+' button'))[index];
+        await choice.click();
+        assert.equal(await choice.evaluate(b=>b.ariaPressed),'true');
+        assert.equal((await page.$$(group+' button[aria-pressed=true]')).length,1);
+      }
+      await page.keyboard.press('Escape');
+      await page.waitForSelector('#ww-guide[open]',{hidden:true,timeout:3000});
+      assert.equal(await state(),'paused');
+    }
+    if(id==='formicarium')assert.equal(await page.$('#ww-play,#pause'),null,'The nest never stops');
     if(!silent.has(id)){
       const initial=await label('#ww-sound');
       if(id==='quarantine'){
@@ -289,6 +306,64 @@ async function verify({id,path},idle=false){
     await page.waitForSelector(settings+'[open]',{visible:true});
     await wait(180);
     assert.ok(await page.$eval(settings,g=>g.scrollWidth<=g.clientWidth+2),'Narrow settings overflow');
+    if(sheetWorks.has(id)){
+      // Everything belongs in this one window, whichever part is showing.
+      assert.equal(await page.$('#ww-manual'),null);
+      const tabs=await page.$$('.ww-tabs button');
+      for(const tab of tabs.length?tabs:[null]){
+        if(tab){
+          await tab.click();
+          assert.equal(await tab.evaluate(b=>b.ariaPressed),'true');
+          assert.ok(await tab.evaluate(b=>b.offsetHeight>=44));
+        }
+        assert.equal((await page.$$('dialog[open]')).length,1);
+        assert.equal(await page.$$eval('.ww-own',all=>all.filter(p=>p.offsetHeight>60).length),1);
+        assert.ok(await page.$eval('#ww-guide',g=>g.scrollWidth<=g.clientWidth+2),'A settings tab overflows');
+        // The maze itself is written in Korean.
+        if(id!=='labyrinth'){
+          const korean=await page.$$eval('.ww-own :is(label,button,h3,b)',nodes=>nodes
+            .filter(n=>n.offsetHeight&&!n.closest('#credits,#sources')&&!n.querySelector('option[value=ko]')&&/[가-힣]/u.test(n.innerText)).map(n=>n.innerText));
+          assert.deepEqual(korean,[],'Japanese settings');
+        }
+      }
+      await page.keyboard.press('Escape');
+      await page.waitForSelector('#ww-guide[open]',{hidden:true});
+      await page.keyboard.press('?');
+      await page.waitForSelector('#ww-guide[open]',{visible:true});
+      if(tabs.length)assert.ok(await page.$eval('#ww-part-help',p=>!p.hidden),'? opens the instructions');
+      await page.keyboard.press('Escape');
+      await page.waitForSelector('#ww-guide[open]',{hidden:true});
+      if(id==='labyrinth'){
+        assert.equal(await page.$('#new,#help,#objective,#hud .seal'),null);
+        await page.click('#ww-open');
+        await page.click('.ww-tabs [data-part=generate]');
+        await page.click('#sizes [data-size="5"]');
+        await page.type('#seed','4242');
+        await page.keyboard.press('Enter');
+        await page.waitForSelector('#ww-guide[open]',{hidden:true});
+        await page.waitForFunction(()=>!document.querySelector('#hud').hidden&&document.querySelector('#loader').hidden,{timeout:60000});
+        await page.keyboard.press('5');
+        await page.waitForSelector('#panel[open] #chart',{visible:true});
+        assert.match(await page.$eval('#chart .code',p=>p.textContent),/^5 × 5.*#4242$/);
+        await page.keyboard.press('Escape');
+        await page.waitForSelector('#panel[open]',{hidden:true});
+      }
+      if(id==='karst'){
+        await page.keyboard.press('n');
+        await page.waitForSelector('#ww-guide[open] #entries article',{visible:true});
+        await page.keyboard.press('Escape');
+        await page.waitForSelector('#ww-guide[open]',{hidden:true});
+      }
+      if(id==='formicarium'){
+        await page.click('#ww-open');
+        await page.click('.ww-tabs [data-part=help]');
+        await page.click('#browse');
+        await page.waitForSelector('#ww-guide[open]',{hidden:true});
+        await page.waitForSelector('#specimen',{visible:true,timeout:5000});
+      }
+      await page.click('#ww-open');
+      await page.waitForSelector('#ww-guide[open]',{visible:true});
+    }
     if(id==='labyrinth'){
       for(const field of ['brightness','sensitivity','quality','gems','bob','lock']){
         assert.ok(await page.$('#ww-guide[open] #'+field),field+' missing from maze settings');

@@ -246,7 +246,7 @@ async function start() {
   } else if (!eye.ant && (params.has('z') || params.has('x'))) {
     eye.inspect({ x: number('x', 0), y: number('y', 0) }, 116 / Math.max(0.2, number('z', 1)))
   }
-  if (stopped) document.getElementById('pause')!.click()
+  if (stopped) ui.state.paused = true
   if (params.has('clean')) document.getElementById('hide')!.click()
   ui.syncView()
   if (eye.ant && params.has('climb')) document.getElementById('climb')!.click()

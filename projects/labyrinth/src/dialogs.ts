@@ -30,7 +30,7 @@ export function mazeLabel(size:Size,seed:number) {
 
 export function dialogs(host:Host) {
   const panel=select<HTMLDialogElement>('panel'), stack:Page[]=[]
-  let size:Size=8
+  let size:Size=8,replacing=false
   const page=()=>stack.at(-1)
   const code=() => {
     const {seed,size}=host.game().plan
@@ -49,6 +49,13 @@ export function dialogs(host:Host) {
     const g=host.game()
     drawChart(select<HTMLCanvasElement>('parchment'),g,host.stamp)
   }
+  function prepare() {
+    const g=host.game()
+    choose(g.plan.size)
+    field('seed').value=''
+    error('')
+    select('reset-note').hidden=!g.started || g.escaped
+  }
   function refresh() {
     const key=page()
     if (!key) {
@@ -63,12 +70,8 @@ export function dialogs(host:Host) {
     panel.dataset.page=key
     for(const element of document.querySelectorAll('.code')) element.textContent=code()
     const g=host.game()
-    if (key==='generate') {
-      choose(g.plan.size)
-      field('seed').value=''
-      error('')
-      select('reset-note').hidden=!g.started || g.escaped
-    } else if (key==='chart') chart()
+    if (key==='generate') prepare()
+    else if (key==='chart') chart()
     else if (key==='done') {
       select('end-time').textContent=timing(g.elapsed)
       select('end-distance').textContent=Math.round(g.distance)+' m'
@@ -80,16 +83,23 @@ export function dialogs(host:Host) {
   }
   const gallery=document.querySelector<HTMLDialogElement>('#ww-guide')
   if(gallery) {
-    // Reuse the actual inputs so the renderer, mixer and shortcuts share state.
-    const settings=select('paused').querySelector<HTMLElement>('.settings')!
-    const label=select('paused').querySelector<HTMLElement>('.code')!
-    gallery.querySelector('#ww-content')!.append(label,settings)
-    gallery.addEventListener('ww-menu-open',()=>{label.textContent=code()})
-    gallery.addEventListener('close',host.render)
+    // The settings, instructions and new maze live in the gallery's window.
+    gallery.addEventListener('ww-menu-open',()=>{
+      gallery.querySelector('.code')!.textContent=code()
+      prepare()
+    })
+    gallery.addEventListener('close',()=>{
+      host.render()
+      // Leaving without a new maze returns to the result of the last one.
+      if(!replacing && host.game().escaped && !page()) show('done')
+      replacing=false
+    })
   }
   function show(next:Page) {
-    if(next==='paused' && gallery) {
-      if(!gallery.open) select('ww-open').click()
+    if(gallery && (next==='paused' || next==='guide' || next==='generate')) {
+      if(page()) {stack.length=0;panel.close()}
+      const part={paused:'settings',guide:'help',generate:'generate'}[next]
+      document.dispatchEvent(new CustomEvent('ww-menu',{detail:part}))
       return
     }
     if(page()===next) return
@@ -106,6 +116,8 @@ export function dialogs(host:Host) {
     stack.length=0
     panel.close()
     host.start(seed,n)
+    replacing=!!gallery?.open
+    gallery?.close()
   }
   function create() {
     const text=field('seed').value.trim()
@@ -114,9 +126,7 @@ export function dialogs(host:Host) {
     if (number===null) return error('0에서 4294967295 사이의 숫자를 입력하세요.')
     start(number,size)
   }
-  select('new').onclick=()=>show('generate')
   select('map').onclick=select('review').onclick=()=>show('chart')
-  select('help').onclick=()=>show('guide')
   select('pause').onclick=()=>show('paused')
   select('close').onclick=back
   for (const b of nodes('[data-open]')) b.onclick=()=>show(b.dataset.open as Page)
@@ -128,15 +138,12 @@ export function dialogs(host:Host) {
     const r=panel.getBoundingClientRect()
     if (e.clientX<r.left || e.clientY<r.top || e.clientX>r.right || e.clientY>r.bottom) back()
   }
-  select('make').onclick=create
+  select<HTMLFormElement>('recipe').onsubmit=e=>{e.preventDefault();create()}
   select('again').onclick=()=>{
     const {seed,size}=host.game().plan
     start(seed,size)
   }
   field('seed').oninput=()=>error('')
-  field('seed').onkeydown=e=>{
-    if(e.key==='Enter' && !e.isComposing) {e.preventDefault();create()}
-  }
   window.addEventListener('resize',()=>{if(page()==='chart') chart()})
   for (const id of ['sensitivity','brightness']) {
     const input=field(id)

@@ -1202,7 +1202,7 @@ html[data-focus] #world {
 }
 
 /* Translated labels can be several words long on a narrow phone. */
-#guide {
+#guide, #ww-guide .ww-own {
   overflow-wrap: anywhere;
 }
 #guide :lang(ja) {
@@ -1215,4 +1215,17 @@ html[data-focus] #world {
   flex: 1 1 max-content;
   white-space: normal;
   padding-block: 6px;
+}
+
+/* In the gallery these parts live in its settings window, beside a camera button. */
+#ww-guide :is(#download, #about, #return) {
+  display: none;
+}
+
+/* The rows of the guide have a rule above them. The gallery's volume is not one of them. */
+#ww-volume-row label {
+  border: 0;
+  min-height: 0;
+  padding: 0;
+  margin: 0;
 }

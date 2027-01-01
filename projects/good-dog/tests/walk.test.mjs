@@ -10,7 +10,7 @@ import { createServer } from 'vite';
 const root = fileURLToPath(new URL('..', import.meta.url));
 const vite = await createServer({ root, configFile: false, logLevel: 'error', appType: 'custom', server: { middlewareMode: true, ws: false, watch: null }, optimizeDeps: { noDiscovery: true, include: [] } });
 after(() => vite.close());
-const { Noise } = await vite.ssrLoadModule('/src/env.ts'), { Land, POND } = await vite.ssrLoadModule('/src/land.ts'), { Motion } = await vite.ssrLoadModule('/src/motion.ts');
+const { Noise } = await vite.ssrLoadModule('/src/env.ts'), { Land, POND } = await vite.ssrLoadModule('/src/land.ts'), { Motion } = await vite.ssrLoadModule('/src/motion.ts'), { Ball } = await vite.ssrLoadModule('/src/ball.ts');
 
 const file = await readFile(root + 'public/dog.glb'), { nodes } = JSON.parse(file.subarray(20, 20 + file.readUInt32LE(12)));
 function skeleton() {
@@ -43,7 +43,30 @@ test('paws stay where they land', () => {
 
 test('lies down and gets up again', () => {
   const dog = fresh(); dog.place(0, 0, Math.PI); go(dog, 2, { ...still, lie: true }); assert.ok(dog.rest > .99);
-  go(dog, 2, towards(0)); assert.equal(dog.rest, 0);
+  assert.deepEqual([...dog.sprawl], [0, 0], 'the hind legs are folded first'); go(dog, 24, { ...still, lie: true }); assert.deepEqual([...dog.sprawl], [1, 1], 'and stretched out after a while');
+  go(dog, 2, towards(0)); assert.equal(dog.rest, 0); assert.deepEqual([...dog.sprawl], [0, 0]);
+});
+
+test('turns on the spot to what it looks at', () => {
+  for (const side of [-1, 1]) {
+    const dog = fresh(); dog.place(0, 0, Math.PI); go(dog, .5, still); dog.gaze = new T.Vector3(side * 3, .1, 1); const slip = go(dog, 3, still);
+    const off = Math.atan2(dog.gaze.x, dog.gaze.z) - dog.yaw; assert.ok(Math.abs(Math.atan2(Math.sin(off), Math.cos(off))) < .5, 'it faces the place'); assert.ok(Math.hypot(dog.at.x, dog.at.z) < .01, 'it stays there'); assert.ok(slip < 4, `a paw slid ${slip.toFixed(2)} mm`);
+  }
+});
+
+test('a front paw scrapes three times from the outside in, reaches the ball and comes back', () => {
+  const dog = fresh(); dog.place(0, 0, Math.PI); go(dog, .5, still); const ball = new T.Vector3(.01, land.height(.01, -.225) + .037, -.225); dog.gaze = ball; dog.tap(ball);
+  let taps = 0, near = 9, wide = 0, side = 0; const across = () => { const p = dog.dog.bones[dog.legs.find(l => l.front && l.side === Math.sign(-dog.inward.x * Math.cos(dog.yaw) + dog.inward.y * Math.sin(dog.yaw))).toe].getWorldPosition(new T.Vector3()); return -(p.x - ball.x) * dog.inward.x - (p.z - ball.z) * dog.inward.y; }; for (let i = 0; i < 120; i++) { dog.update(1 / 60, still); wide = Math.max(wide, across()); if (dog.tapped) { taps++; side = Math.max(side, across()); for (const l of dog.legs) if (l.front) near = Math.min(near, dog.dog.bones[l.toe].getWorldPosition(new T.Vector3()).distanceTo(ball)); } assert.ok(Math.max(...dog.legs.map(l => l.stretch)) < .012, 'no leg is pulled long'); }
+  assert.equal(taps, 3); assert.ok(wide > .065 && side < wide - .015 && side > .02, `from ${wide.toFixed(3)} to ${side.toFixed(3)} m beside the ball`); assert.ok(near < .065, `the paw stays ${near.toFixed(3)} m away`); assert.ok(Math.max(...dog.probe().map(p => Math.abs(p.low))) < .012, 'all paws stand again');
+});
+
+test('a thrown ball lands where it should, comes to rest, and floats', () => {
+  const blocks = [{ x: 6, z: 6, r: .3, tall: 9 }]; let splashes = 0; const ball = new Ball(land, { add() {} }, blocks, () => splashes++);
+  const fly = (x, z) => { const to = new T.Vector3(x, Math.max(land.height(x, z), land.depth(x, z) > 0 ? POND.level : -99), z); ball.toss(new T.Vector3(0, 1, 2), to); let first = null; for (let i = 0; i < 900 && !ball.calm; i++) { const down = ball.go.y < -1; ball.update(1 / 60, null); if (down && ball.go.y > 0 && !first) first = ball.at.clone(); } assert.ok(ball.calm, 'it comes to rest'); return Math.hypot(first.x - x, first.z - z); };
+  assert.ok(fly(1, -5) < .35); assert.ok(ball.at.y > land.height(ball.at.x, ball.at.z)); assert.equal(splashes, 0);
+  for (const [x, z] of [[1, -5], [-20, 10], [12, -12], [25, 5]]) { fly(x, z); const was = ball.at.clone(); for (let i = 0; i < 600; i++) ball.update(1 / 60, null); assert.equal(was.distanceTo(ball.at), 0, 'it stays where it came to rest'); }
+  fly(POND.x, POND.z); assert.ok(splashes > 0); assert.ok(Math.abs(ball.at.y - POND.level) < .04, 'it floats');
+  ball.at.set(6, 0, 12); const way = { x: 0, z: 0 }; ball.way(new T.Vector3(6.05, 0, 5), way); assert.ok(Math.abs(way.x) > .2, 'it runs round a tree');
 });
 
 test('swims in the pond and does not lie down there', () => {

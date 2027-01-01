@@ -62,7 +62,6 @@ export function controls(view:View,a:Actions){
     view.zoom=clamp(view.zoom*factor,view.first?.8:.64,view.first?2.35:1.75);
     a.redraw();
   }
-  element('recenter').onclick=centered;
   scene.onpointerdown=e=>{
     if(e.button!==0||a.disabled())return;
     scene.setPointerCapture(e.pointerId);
