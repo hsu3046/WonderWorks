@@ -1,6 +1,6 @@
 # 공룡 발굴관 · Fossil Valley
 
-사람의 눈높이에서 데크와 발굴 구역을 걸으며 공룡 16종과 익룡 1종, 총 25개체의 골격을 보는 WonderWorks 독립 실행 초안입니다. 갤러리 목록에는 등록되지 않았습니다. 실시간 장면에는 WebGL 2가 필요합니다. 하드웨어 가속을 권장합니다.
+사람의 눈높이에서 데크와 발굴 구역을 걸으며 공룡 16종과 익룡 1종, 총 25개체의 골격을 보는 WonderWorks 64번 작품입니다. 전체 사이트의 공룡 박물관 카드에서 시작하거나 독립 실행할 수 있습니다. 실시간 장면에는 WebGL 2가 필요합니다. 하드웨어 가속을 권장합니다.
 
 ## 실행
 
@@ -9,13 +9,13 @@
 WonderWorks 루트에서 Node.js 24 이상으로 실행합니다. 기존에 프로젝트 의존성을 설치했다면 첫 줄을 건너뜁니다.
 
 ```sh
-npm ci --prefix drafts/dinosaur-museum
-npm run dev --prefix drafts/dinosaur-museum
+npm ci --prefix projects/dinosaur-museum
+npm run dev --prefix projects/dinosaur-museum
 ```
 
-`npm test --prefix drafts/dinosaur-museum`으로 보행, 물 마시기, 비행, 장면 로딩 재시도 등 13개 항목을 검사합니다.
+`npm test --prefix projects/dinosaur-museum`으로 보행, 물 마시기, 비행, 장면 로딩 재시도 등 13개 항목을 검사합니다.
 
-`npm run build --prefix drafts/dinosaur-museum`은 타입 검사 후 상대 경로로 웹 빌드를 만듭니다. 이어서 `node drafts/dinosaur-museum/tools/portable.mjs`를 실행하면 같은 작품과 에셋을 한 파일에 담은 `drafts/dinosaur-museum/dist/Fossil-Valley.html`이 생깁니다. 해설 아래 박물관 사이트 링크를 제외한 모든 콘텐츠는 로컬에 있습니다.
+`npm run build --prefix projects/dinosaur-museum`은 타입 검사 후 상대 경로로 웹 빌드를 만듭니다. 이어서 `node projects/dinosaur-museum/tools/portable.mjs`를 실행하면 같은 작품과 에셋을 한 파일에 담은 `projects/dinosaur-museum/dist/Fossil-Valley.html`이 생깁니다. 해설 아래 박물관 사이트 링크를 제외한 모든 콘텐츠는 로컬에 있습니다.
 
 ## 관람 방법
 

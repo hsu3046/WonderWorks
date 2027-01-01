@@ -544,6 +544,15 @@ export const lessons: Record<string, Lesson> = {
     remix: "Swap in flat shoes and another song. Change only the measurements of the shoe, the tempo and the list of landings, and let the rest of the body follow.",
     check: "Pause while one shoe is flat and step forward with the period key. The sole must not slide until the heel lifts. Turn the music on: each heel should come down with the drum, also after a pause. When she stops at the end, the hem should keep swinging for a moment, and the turn must flow from the step before it into the step after it, without a jerk or a stop: a foot may twist only while its heel is up. In the corner backstage she must face where she goes, and the legs must not pass through each other.",
   },
+  'dinosaur-museum': {
+    question: 'How does a long-necked dinosaur make a ripple at exactly the right moment?',
+    principle: 'The neck bends through several joints. A point on the lower lip moves with the skull. Each frame, the scene checks the height of that point against the water and its distance from the bank. A ripple starts only when the lip first touches the river.',
+    files: [['src/drink.ts','drinking'], ['src/river.ts','splashes']],
+    build: 'In Three.js, make a river bend and a long-necked animal with four neck joints and a separate head. Put a marker on its lower lip. Stop the feet at the bank, then lower the head along a smooth arc. Show the marker in world coordinates so I can check how far it dips below the water.',
+    refine: 'Move the head first and follow with the base of the neck. Start a ripple at the marker only when it crosses the surface inside the river. Keep the nostrils clear, hold for a sip and lift briefly before the next one.',
+    remix: 'Add a smaller animal downstream. Give it a different reach and a shorter pause. Let its faint ripples meet the larger waves while both animals keep their feet planted.',
+    check: 'Watch from the side near water level. The first ripple should begin at the lip, with no new rings while it stays underwater. Try the same pose above dry sand and check that the sand stays still.',
+  },
   'jiwon-cafe': {
     question: 'How do you catch someone’s eye without turning their whole body at once?',
     principle: 'Jiwon looks at the pointer first. Her head follows the eyes, then her neck follows the head. Each movement closes a fraction of the remaining distance, based on elapsed time. The voice keeps a separate clock so a slow frame never delays the next word.',

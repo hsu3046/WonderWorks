@@ -25,7 +25,7 @@ async function recording(page,work) {
 try {
   assert.deepEqual(works.map(p=>p.id).sort(),['afterglow','kyoto','ocean','pendulum']);
   // Native WebGL works can also start directly in recording mode.
-  for(const id of ['world-tree','marble-post','chromatography','gacha-yokocho','plush-parlor','pisa','reefbreak','parallax','handcraft','chameleon','kuroshio','heel-walk','good-dog','small-hours','paragliding','karst','labyrinth','formicarium']){
+  for(const id of ['world-tree','marble-post','chromatography','gacha-yokocho','plush-parlor','pisa','reefbreak','parallax','handcraft','chameleon','kuroshio','heel-walk','good-dog','small-hours','paragliding','karst','labyrinth','formicarium','dinosaur-museum']){
     const page=await browser.newPage();
     page.on('pageerror',error=>issues.push([id,error.message]));
     try {

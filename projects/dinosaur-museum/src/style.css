@@ -1541,3 +1541,18 @@ dialog.instructions {
   .instructions .actions { margin-top: 9px; }
   .instructions #qualityHint { margin: 15px 0 6px; }
 }
+
+/* Keep the mode switch clear of the gallery signature and session tools. */
+body[data-ww-work] > header { justify-content: center; padding-top: var(--ww-top); }
+body[data-ww-work] > header .switch { margin: 0; }
+body[data-ww-work] > header :is(.title, nav > button) { display: none; }
+@media (max-width: 900px) {
+  body[data-ww-work] > header { padding-top: var(--ww-row); }
+}
+#museum-options .presets span { width: 100%; }
+#museum-options #qualityHint { margin: 20px 0 14px; font-size: 13px; }
+#museum-options .vibration { margin: 0; padding-top: 12px; border-top: 1px solid #fff2; }
+#museum-controls .keys { grid-template-columns: 1fr; gap: 3px; margin: 12px 0 18px; }
+#museum-controls .keys div { display: flex; justify-content: space-between; gap: 8px; padding: 5px 0; }
+#museum-controls .keys dd { margin: 0; text-align: right; }
+#museum-controls .fine { color: #bed0cd; }

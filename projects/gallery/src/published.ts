@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
+import dinosaurMuseum from '../../dinosaur-museum/work.ts';
 import jiwonCafe from '../../jiwon-cafe/work.ts';
 import formicarium from '../../formicarium/work.ts';
 import studio8277 from '../../studio-8277/work.ts';
@@ -40,7 +41,7 @@ type Entry = Pick<Work,'id'|'title'|'description'|'subtitle'|'color'|'year'|'lic
 
 // Import a reviewed project's work.ts here and append it to this ordered list.
 // Draft folders are never globbed by the browser, bundler or source exporter.
-const entries:Entry[]=[aquarium,studio8277,quarksToCosmos,softServe,moonlitRiver,fogMountain,bukchonAlley,motionReel,marblePost,chromatography,skyline,worldTree,gachaYokocho,plushParlor,pisa,reefbreak,parallax,handcraft,chameleon,kuroshio,heelWalk,goodDog,smallHours,paragliding,karst,labyrinth,formicarium,jiwonCafe];
+const entries:Entry[]=[aquarium,studio8277,quarksToCosmos,softServe,moonlitRiver,fogMountain,bukchonAlley,motionReel,marblePost,chromatography,skyline,worldTree,gachaYokocho,plushParlor,pisa,reefbreak,parallax,handcraft,chameleon,kuroshio,heelWalk,goodDog,smallHours,paragliding,karst,labyrinth,formicarium,jiwonCafe,dinosaurMuseum];
 
 export function published(offset:number):Work[]{
   // Numbers may be reserved by a work that has not opened yet.

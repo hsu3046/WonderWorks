@@ -25,7 +25,7 @@ function details(project: Project, variant: Variant) {
     name: variant.name,
     description: project.description,
     specs: project.specs,
-    lang: ['studio-8277','marble-post','skyline','world-tree','gacha-yokocho', 'plush-parlor', 'pisa', 'reefbreak', 'parallax', 'kuroshio', 'paragliding', 'karst', 'labyrinth','formicarium','jiwon-cafe'].includes(project.id) ? 'ko' : 'en',
+    lang: ['studio-8277','marble-post','skyline','world-tree','gacha-yokocho', 'plush-parlor', 'pisa', 'reefbreak', 'parallax', 'kuroshio', 'paragliding', 'karst', 'labyrinth','formicarium','jiwon-cafe','dinosaur-museum'].includes(project.id) ? 'ko' : 'en',
   };
 }
 
@@ -55,6 +55,7 @@ const instructions: Record<string,string> = {
   'gacha-yokocho': "Explore with WASD or tap the floor. Press E at a machine and turn the dial clockwise.",
   'plush-parlor': "Hold →, then ↑. Release to drop the claw. Press C to check the side view.",
   'pisa': "Press Space to drop the objects. Press F to follow the feather or 4 to walk across the square.",
+  'dinosaur-museum': 'Walk with WASD and drag to look around. Select a skeleton by day. Press N for night or P to travel back in time.',
   'jiwon-cafe': 'Press Space to start or pause. Move the pointer slowly and watch Jiwon glance over. Choose a line in Settings.',
   formicarium: 'Press B to watch three workers carry a sunflower seed. Switch views with V and walk up the wall with E.',
   paragliding: 'Press Space to fly. Steer with the arrow keys, switch views with C and pick a new launch point with G.',

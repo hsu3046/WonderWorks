@@ -4,7 +4,7 @@ import { el } from './guide';
 
 const overlay = el('load');
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-const controls = document.querySelectorAll<HTMLElement>('main, header, footer');
+const controls = document.querySelectorAll<HTMLElement>('body > #scene, body > header, body > footer, #ww-tools');
 let started = 0;
 
 export function depart(field: boolean, night: boolean, returning = false) {

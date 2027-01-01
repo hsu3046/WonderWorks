@@ -48,6 +48,14 @@ export async function direct(id,page,wait,now){
    await wait(420);
  }
  switch(id){
+ case 'dinosaur-museum':
+   // Continuous tour for a new take. The current film cuts between exhibits.
+   await page.waitForFunction(()=>document.body.dataset.ready && !document.getElementById('ww-loading'),{timeout:120000});
+   await hide('body>header,body>footer,#hover,#stick');
+   hold(.2,'w',1.8);move(2.2,480,370,210,84,2400);at(4.8,press,'n');
+   move(6,620,435,-420,-100,4300);hold(11,'w',2.6);move(14,360,380,190,45,1800);
+   at(16,press,'p');move(20,470,315,290,90,4000);hold(24,'w',2.5);move(26.6,740,408,-310,-35,3000);
+   break;
  case 'jiwon-cafe': {
    await page.waitForFunction(()=>window.jiwon?.state.drawCount>0&&!document.getElementById('ww-loading'));
    await hide('#text');
