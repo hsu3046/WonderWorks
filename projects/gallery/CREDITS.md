@@ -60,6 +60,7 @@ Titles link to source folders. Inspiration credits identify visual references. O
 | [Handcraft](../handcraft/) | Created by [Kevin Ngo](https://github.com/kevintngo/handcraft) | [Notes](../handcraft/SOURCE_NOTICE.md) |
 | [Chameleon](../chameleon/) | Textures [Poly Haven](https://polyhaven.com/) | [Notes](../chameleon/SOURCE_NOTICE.md) |
 | [Kuroshio](../kuroshio/) | Selected models via [Nachat Aquarium (@nachat_dayo)](https://cda-social.github.io/aquarium/models-gallery.html) | [Notes](../kuroshio/SOURCE_NOTICE.md) |
+| [Heel to Toe](../heel-walk/) | Inspired by [@kayshen_xu](https://x.com/kayshen_xu) | [Notes](../heel-walk/SOURCE_NOTICE.md) |
 | [Good Dog](../good-dog/) | Inspired by [@himanswhho](https://x.com/himanswhho) | [Notes](../good-dog/SOURCE_NOTICE.md) |
 | [Small Hours](../small-hours/) | Inspired by [Inch Away by EKKOLearnAI](https://github.com/EKKOLearnAI/inch-away) | [Notes](../small-hours/SOURCE_NOTICE.md) |
 | [Highline](../paragliding/) | Geodata [©swisstopo](https://www.swisstopo.admin.ch/) | [Notes](../paragliding/SOURCE_NOTICE.md) |

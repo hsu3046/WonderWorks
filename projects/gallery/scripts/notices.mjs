@@ -45,6 +45,7 @@ const records=[
   ['Chameleon','chameleon/SOURCE_NOTICE.md'],
   ['Good Dog','good-dog/SOURCE_NOTICE.md'],
   ['Kuroshio','kuroshio/SOURCE_NOTICE.md'],
+  ['Heel to Toe','heel-walk/SOURCE_NOTICE.md'],
   ['Formicarium','formicarium/SOURCE_NOTICE.md'],
   ['Highline','paragliding/SOURCE_NOTICE.md'],
   ['Small Hours','small-hours/SOURCE_NOTICE.md'],

@@ -1,12 +1,12 @@
 # Wonderworks 조작 기준
 
-갤러리에는 작품 60개와 실행 화면 61개가 있다. 카메라와 시뮬레이션은 작품이 직접 제어한다. 공통 조작부는 원래 기능을 호출하고 바뀐 상태를 표시한다.
+갤러리에는 작품 61개와 실행 화면 62개가 있다. 카메라와 시뮬레이션은 작품이 직접 제어한다. 공통 조작부는 원래 기능을 호출하고 바뀐 상태를 표시한다.
 
 작품을 만들거나 조작을 수정할 때 [공통 조작 스킬](../.agents/skills/wonderworks-controls/SKILL.md)을 적용한다. 전체 화면은 사진과 설정 사이에 프레임 아이콘으로 한 번만 표시한다. 이동과 시선은 [walkKeys](../projects/shared/runtime/walk-keys.ts)를 사용한다.
 
 ## 공통 메뉴 연결
 
-[work-menu.js](../projects/shared/work-menu.js)의 `menuWorks`에 등록한 작품에 적용한다. 현재 대상은 좀비 병동(`quarantine`), Seaside Skate(`commerce-globe`), Silver Current(`ocean`), Silk and Spiders(`tension`), 미노스의 미궁(`labyrinth`), Good Dog(`good-dog`), Small Hours(`small-hours`), Highline(`paragliding`), Where Water Sleeps(`karst`), Formicarium(`formicarium`)이다. Where Water Sleeps의 첫 버튼은 자동 이동을 시작하거나 멈춘다. 서 있는 동안에도 물과 생물, 환경음은 계속 재생된다. Highline은 화면의 노란 버튼과 스페이스로 멈추고, Formicarium은 멈추지 않는다. 독립 실행 페이지에서는 각 작품의 조작을 유지한다.
+[work-menu.js](../projects/shared/work-menu.js)의 `menuWorks`에 등록한 작품에 적용한다. 현재 대상은 좀비 병동(`quarantine`), Seaside Skate(`commerce-globe`), Silver Current(`ocean`), Silk and Spiders(`tension`), 미노스의 미궁(`labyrinth`), Good Dog(`good-dog`), Small Hours(`small-hours`), Highline(`paragliding`), Where Water Sleeps(`karst`), Formicarium(`formicarium`), Heel to Toe(`heel-walk`)이다. Where Water Sleeps의 첫 버튼은 자동 이동을 시작하거나 멈춘다. 서 있는 동안에도 물과 생물, 환경음은 계속 재생된다. Highline은 화면의 노란 버튼과 스페이스로 멈추고, Formicarium은 멈추지 않는다. 독립 실행 페이지에서는 각 작품의 조작을 유지한다.
 
 1. [work-controls.js](../projects/shared/work-controls.js)가 `mountWorkMenu`를 한 번 호출한다. 소리, 촬영, 전체 화면 버튼은 `placeTool`로 원본 노드를 배치한다. 설정 내용은 `#ww-guide` 한 곳에 넣고 별도의 Esc 창을 만들지 않는다. 닫기 버튼은 배경과 테두리 없이 X만 표시하고, 누를 수 있는 영역은 44×44px 이상으로 유지한다.
 2. `study-visibility`에서 눌린 키와 드래그를 해제한다. 작품별로 필요한 경우 `ww-menu-open`에서 게임을 멈추고 상태를 갱신한다. 스케이트의 P는 독립적인 일시 정지이고 바다의 H는 같은 설정창 단축키다. 소리가 없는 작품은 `silentWorks`에도 등록해 스피커와 볼륨을 생략한다. 화면 정리 상태나 작품 자체의 선택 화면에서 Esc를 먼저 써야 하면 `mountWorkMenu`의 `yields`에 선택자를 넣는다.

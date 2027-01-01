@@ -48,6 +48,26 @@ export async function direct(id,page,wait,now){
    await wait(420);
  }
  switch(id){
+ case 'heel-walk': {
+   // One round lasts 33 seconds. The film begins once she is lit backstage and ends as she leaves through the gate.
+   await page.waitForFunction(()=>document.querySelector('#note').hidden,{timeout:90000});
+   // The camera makes room for the desk, so take the desk out of the page as well.
+   await page.addStyleTag({content:'.desk{display:none!important}'});
+   const from=.9;
+   select(0,'#angle input[value=show]');
+   // A key would start the music, and the walk leans towards the beat it hears. The film keeps its own time, so press the button from the page.
+   at(.02,async()=>{await input('#time',from);await click('#play')});
+   // She shows all twelve outfits in one round and changes where the camera cuts, each time in the very frame that begins the new picture.
+   for(const [beat,look] of [[14,3],[18,10],[22,7],[26,11],[36,4],[40.5,12],[46,8],[50,6],[53,9],[61,5],[65,2]]){
+     const frame=Math.ceil((beat*60/126-from)*60+1-1e-6);
+     at((frame+.5)/60,()=>page.evaluate(async look=>{
+       document.querySelector(`#outfit input[value="${look}"]`).click();
+       // The cloth is worked out in real time, whatever the clock of the film says.
+       await new Promise(done=>{AbortSignal.timeout(2500).onabort=done});
+     },look));
+   }
+   break;
+ }
  case 'paragliding': {
    await ready();
    await click('#go');

@@ -24,13 +24,14 @@ Five works also play recorded sound effects. [Seaside Skate](../november/commerc
 
 The generated effects are separate recordings subject to the service terms. The code license does not extend to them. They are here to be played inside these works. Do not offer them as standalone files or use them to train AI models.
 
-For other soundtracks see [Before the Last Light Fades](../afterglow/README.md), [Under the Canopy](../canopy/README.md), [Dreaming of the Amazon](../watershed/SOURCE_NOTICE.md), [Midnight Rush over Kyoto](../kyoto/SOURCE_NOTICE.md) and [Santa’s Visit](../christmas/SOURCE_NOTICE.md). [Seeing Her Again](../november/koenji/SOURCE_NOTICE.md) uses an authorized excerpt of “Collision”. [Gyeongbokgung in 1889](../gyeongbokgung/SOURCE_NOTICE.md) includes National Gugak Center recordings under KOGL Type 1.
+For other soundtracks see [Heel to Toe](../heel-walk/SOURCE_NOTICE.md#the-music), [Before the Last Light Fades](../afterglow/README.md), [Under the Canopy](../canopy/README.md), [Dreaming of the Amazon](../watershed/SOURCE_NOTICE.md), [Midnight Rush over Kyoto](../kyoto/SOURCE_NOTICE.md) and [Santa’s Visit](../christmas/SOURCE_NOTICE.md). [Seeing Her Again](../november/koenji/SOURCE_NOTICE.md) uses an authorized excerpt of “Collision”. [Gyeongbokgung in 1889](../gyeongbokgung/SOURCE_NOTICE.md) includes National Gugak Center recordings under KOGL Type 1.
 
 ## Models and imagery
 
 - [Zombie Ward](../november/quarantine/SOURCE_NOTICE.md) furnishes its corridor and rooms with hospital models adapted from the NVIDIA SimReady assets (CC BY 4.0).
 - [Moonlit River](../moonlit-river/SOURCE_NOTICE.md) uses plants, rocks and ground textures from Poly Haven (CC0) and a Moon map from the NASA Scientific Visualization Studio.
 - [Mountain Fog](../fog-mountain/SOURCE_NOTICE.md) uses rocks, a fir and ground textures from Poly Haven (CC0).
+- [Heel to Toe](../heel-walk/SOURCE_NOTICE.md) uses a hand from Blender Studio’s Human Base Meshes, by Dan Ulrich (CC0).
 - [Dusk in a Bukchon Alley](../bukchon-alley/SOURCE_NOTICE.md) follows OpenStreetMap building outlines (ODbL) and sets its signs in Noto Sans KR and Maru Buri (OFL). Its models are original. The house fronts beyond the lane, seven worn surfaces and the distant city were generated with OpenAI image generation.
 - [Twenty Ways to Move](../motion-reel/SOURCE_NOTICE.md) is drawn, rendered and synthesized by code. Film 06 cites a Bank of Korea survey.
 - [Pythagora Switch](../marble-post/SOURCE_NOTICE.md) includes an original chain reaction, a generated score and sampled effects.
