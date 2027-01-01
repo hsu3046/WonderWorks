@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 // What closes the living room in: walls, the door to the kitchen, a bookcase, a sofa, a table, and the moon outside.
 import * as T from 'three';
+import {panorama, townGlsl} from './town';
 import {Kit, box, drawing, finish, lathe} from './kit';
 import {noiseGlsl} from './glsl';
 import {HALF_X, HALF_Z, WALL, table} from './living';
@@ -134,10 +135,12 @@ function beyond() {
 /** The window behind the sofa. */
 function night() {
   const m = new T.ShaderMaterial({
+    uniforms: {townMap: {value: panorama()}},
     vertexShader: 'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader: noiseGlsl + /* glsl */`varying vec2 v;void main(){
+    fragmentShader: noiseGlsl + townGlsl + /* glsl */`varying vec2 v;void main(){
       vec2 p=(v-.5)*vec2(120.,130.);vec3 c=mix(vec3(.06,.10,.19),vec3(.015,.03,.07),v.y);
       c+=vec3(.25,.33,.46)*exp(-length(p-vec2(18.,20.))*.05);
+      c=valleyView(c,vec2(.46+.36*v.x,(v.y-.16)*2.));
       vec2 g=abs(fract(v*vec2(2.,3.))-.5);float bar=step(.47,max(g.x,g.y*1.0));
       gl_FragColor=vec4(mix(c,vec3(.05,.047,.04),bar),1.);}`,
   });

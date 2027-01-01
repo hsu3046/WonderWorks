@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
+import { createCue } from '../../shared/runtime/sound';
 import './style.css';
 import {Garden} from './garden';
 import {bouquetColours,defaults,fragment,matrixFor,normalizeUrl,palettes,restore,templates} from './state';
@@ -28,7 +29,11 @@ function sync(){
   for(const [id,key] of [['templates','template'],['palettes','palette']] as const)el(id).querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',String(state[key]===i)));
 }
 function update(){garden?.update(state,matrixFor(state.url));sync();}
-function toggle(){if(!garden||!applyLink())return;qr=!qr;garden.setQR(qr);document.body.classList.toggle('qr-mode',qr);el('stage').setAttribute('aria-pressed',String(qr));el('transform').innerHTML=qr?'Gather the garden <span>↙</span>':'Let it bloom into a QR <span>↗</span>';el('gesture-hint').textContent=qr?'Point your camera here · Tap to gather':'Drag to turn · Tap to transform';sync();}
+const scatter = createCue<boolean>('#download', (mix, closing) => {
+  mix.burst({filter:'bandpass', hz:closing ? 3400 : 650, to:closing ? 600 : 3600, level:.32, attack:.12, length:.84});
+  for(let i=0;i<7;i++) mix.burst({hz:1700+Math.random()*2300, pan:Math.random()-.5, delay:.06*i, length:.09, level:.08});
+});
+function toggle(){if(!garden||!applyLink())return;qr=!qr;garden.setQR(qr);scatter(qr);document.body.classList.toggle('qr-mode',qr);el('stage').setAttribute('aria-pressed',String(qr));el('transform').innerHTML=qr?'Gather the garden <span>↙</span>':'Let it bloom into a QR <span>↗</span>';el('gesture-hint').textContent=qr?'Point your camera here · Tap to gather':'Drag to turn · Tap to transform';sync();}
 for(const [i,t] of templates.entries()){const button=document.createElement('button');button.className='template';button.setAttribute('aria-label',t.name);button.innerHTML=`<div class="template-art"><img alt=""></div><span class="template-name">${t.name}</span>`;button.querySelector('img')!.src='./flowers/'+t.id+'.jpg';button.addEventListener('click',()=>{state.template=i;if(qr)toggle();update();draft.save();message(`${t.name}. A new place to bloom.`);});el('templates').append(button);}
 for(const [i,p] of palettes.entries()){const b=document.createElement('button');b.className='palette';b.title=p.name;b.setAttribute('aria-label',p.name);const swatch=document.createElement('span');b.append(swatch);b.addEventListener('click',()=>{state.palette=i;update();draft.save();message('A fresh colour story.');});el('palettes').append(b);}
 // Navigating between shared bouquets in the same tab skips page startup.

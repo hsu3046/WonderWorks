@@ -73,13 +73,15 @@ main[data-state=drive] #wind[data-level=empty] { background: var(--amber); color
 .rooms button:hover { background: rgb(246 231 200 / .12); }
 .rooms button[aria-pressed=true] { background: rgb(246 231 200 / .22); color: var(--amber); }
 #title .rooms { display: flex; width: max-content; margin: -.4rem 0 1.4rem -4px; }
-/* The same picture as the shared loading.css, in front of every room. */
+/* Match the gallery's soft backdrop when changing rooms. */
 #loading { position: fixed; inset: 0; height: 100vh; height: 100dvh; z-index: 5; display: grid; place-items: end center; overflow: hidden; font: 500 14px/1.5 system-ui, sans-serif; color: #fff;
-  background: linear-gradient(180deg, #0a0b0f85 0%, #0a0b0f33 34%, #0a0b0fe8 94%), var(--poster, none) center/cover no-repeat, #141619; opacity: 0; transition: opacity .6s;
+  background: #141619; opacity: 0; transition: opacity .6s;
   padding: max(70px, env(safe-area-inset-top)) max(6vw, env(safe-area-inset-right)) max(10vh, calc(env(safe-area-inset-bottom) + 26px)) max(6vw, env(safe-area-inset-left)); }
 #loading:not(.on) { pointer-events: none; }
 #loading.on { opacity: 1; transition: opacity .32s; }
-#loading .arrival { width: min(100%, 600px); min-width: 0; text-shadow: 0 1px 8px #0007; }
+#loading::before { content: ""; position: absolute; inset: -12px -12px calc(22vh - 12px); z-index: -2; background: linear-gradient(#080b1466, transparent 32%), var(--poster, none) 60% 100%/cover no-repeat; mask-image: linear-gradient(black 70%, transparent); filter: blur(clamp(1.4px, .21vmax, 4px)); }
+#loading .arrival { position: relative; width: min(100%, 600px); min-width: 0; text-shadow: 0 1px 8px #0007; }
+#loading .arrival::before { content: ""; position: absolute; inset: -30vh -100vw -20vh; z-index: -1; pointer-events: none; background: linear-gradient(transparent, #090d1640 14vh, #090d16cf 30vh, #080a10f5); }
 #loading .caption { font: 600 11px/1.4 system-ui, sans-serif; letter-spacing: .15em; color: #ffb18b; }
 #loading .name { font: 600 clamp(24px, 4vw, 44px)/1.2 system-ui, sans-serif; letter-spacing: -.035em; margin: 10px 0 24px; text-wrap: balance; overflow-wrap: anywhere; }
 #loading .load, #wait { display: flex; align-items: center; justify-content: space-between; gap: 12px; }

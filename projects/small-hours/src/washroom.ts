@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 // The third room: a bathroom at two in the morning. The tap was left running, and its floor is a sea.
 import * as T from 'three';
+import {panorama, townGlsl} from './town';
 import {HALF_X, HALF_Z, WALL, basin, candle, bath, bed, bomb, brush, comb, fall, jar, rock, rolls, shell, soap, stool, swell, towel, tub} from './bath';
 import type {Ride} from './drive';
 import {buildFleet} from './flotilla';
@@ -99,8 +100,9 @@ function buildWalls(sea: Sea) {
 /** Night over the roofs, and a moon that is almost full. */
 function sky() {
   const m = new T.ShaderMaterial({
+    uniforms: {townMap: {value: panorama()}},
     vertexShader: 'varying vec3 w;void main(){w=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader: noiseGlsl + /* glsl */`varying vec3 w;void main(){
+    fragmentShader: noiseGlsl + townGlsl + /* glsl */`varying vec3 w;void main(){
       vec2 p=w.zy;vec3 c=mix(vec3(.15,.25,.40),vec3(.030,.062,.140),smoothstep(30.,150.,p.y));
       float cloud=noise2(p*vec2(.022,.055)+3.)*.55+noise2(p*vec2(.06,.13)+9.)*.3+noise2(p*.24)*.15;
       vec2 m=p-vec2(47.,112.);float d=length(m);
@@ -109,6 +111,7 @@ function sky() {
       float disc=smoothstep(8.6,8.0,d);vec3 face=vec3(4.6,5.0,5.5)*(.80+.24*noise2(m*.30+2.)-.22*smoothstep(.5,.8,noise2(m*.17+7.)));
       c=mix(c,face,disc*(1.-.35*smoothstep(.55,.8,cloud)));
       vec2 s=floor(p*.55);float star=step(.988,hash21(s))*smoothstep(.45,.1,length(fract(p*.55)-.5));c+=star*vec3(.8,.9,1.)*(1.-disc)*smoothstep(.6,.4,cloud);
+      c=valleyView(c,vec2(.20+p.x*.003,(p.y-40.)/61.));
       // Roofs with a lit window here and there.
       float roof=46.+7.*hash21(vec2(floor(p.x/17.),2.))+5.*abs(fract(p.x/17.)-.5)*step(.5,hash21(vec2(floor(p.x/17.),5.)));
       if(p.y<roof){c=vec3(.012,.018,.032);vec2 q=p/vec2(3.6,4.6);if(hash21(floor(q)+4.)>.87){vec2 e=abs(fract(q)-.5);c+=vec3(1.5,.85,.32)*smoothstep(.32,.24,e.x)*smoothstep(.34,.26,e.y);}}

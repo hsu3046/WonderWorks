@@ -1,3 +1,4 @@
+import { createCue } from '../../shared/runtime/sound';
 import './style.css';
 import { heating } from './heat';
 import { liveAir } from './live';
@@ -277,10 +278,17 @@ function magnify(factor: number) {
   zoom = T.MathUtils.clamp(zoom * factor, mode === 'walk' ? 0.7 : 0.62, 3);
   dirty = true;
 }
+const footfall = createCue('#help', mix => {
+  mix.burst({hz: 470, to: 105, level: .42, length: .19});
+  mix.burst({filter: 'bandpass', hz: 1380 + Math.random() * 480, to: 730, delay: .045, level: .15, length: .16});
+});
+let stride = 0;
 function move(dx: number, dz: number) {
   const at = eye.position,
     s = p.s;
   const [x, z] = space.walk(at.x / s, at.z / s, dx, dz);
+  stride += Math.hypot(x - at.x / s, z - at.z / s);
+  if (stride >= .86) { stride %= .86; footfall(); }
   at.x = x * s;
   at.z = z * s;
   dirty = true;

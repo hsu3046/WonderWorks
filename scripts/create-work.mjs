@@ -19,15 +19,23 @@ pkg.name=lock.name=lock.packages[''].name='vote.aib.wonderworks-'+id;
 pkg.scripts={dev:'vite --host 127.0.0.1',build:'tsc --noEmit && vite build --base=./',check:'tsc --noEmit'};
 const metadata={
   id,title,state:'draft',subtitle:'',description:'',year:String(new Date().getFullYear()),color:'#ff9868',
-  tags:{theme:['Light','Motion'],experience:['Observe','Interact'],technology:['Three.js'],environment:['WebGL 2']},
+  tags:{theme:['Light','Motion'],experience:['Observe','Interact'],technology:['Three.js','Web Audio'],environment:['WebGL 2']},
   specs:[['View','Drag or use arrow keys to look around'],['Time','Space to pause · Adjust speed · Reset']],
   attribution:null,license:'GNU GPL v3 · © 2026 AIB Inc. · https://www.aib.vote',
 };
+// A portable tab mark for the draft, ready to replace with the artwork's own motif.
+const hue=[...id].reduce((n,c)=>(n*31+c.charCodeAt(0))%360,0);
+const initial=id[0].toUpperCase();
+const favicon=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <style>:root{fill:hsl(${hue},65%,32%)}@media(prefers-color-scheme:dark){:root{fill:hsl(${hue},78%,78%)}}</style>
+  <text x="12" y="20" text-anchor="middle" font-family="sans-serif" font-weight="bold" font-size="22">${initial}</text>
+</svg>\n`;
 const json=x=>JSON.stringify(x,null,2)+'\n';
 await Promise.all([
   writeFile(file('package.json'),json(pkg)),writeFile(file('package-lock.json'),json(lock)),
   writeFile(file('work.ts'),'// SPDX-License-Identifier: GPL-3.0-only\nexport default '+json(metadata).trimEnd()+' as const;\n'),
-  writeFile(file('index.html'),'<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="data:,"><title>'+escapeHTML(title)+'</title></head>\n<body style="margin:0;background:#10151b;color:white"><main id="scene">Loading…</main><script type="module" src="/src/main.ts"></script></body></html>\n'),
+  writeFile(file('favicon.svg'),favicon),
+  writeFile(file('index.html'),'<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="./favicon.svg"><title>'+escapeHTML(title)+'</title></head>\n<body style="margin:0;background:#10151b;color:white"><main id="scene">Loading…</main><script type="module" src="/src/main.ts"></script></body></html>\n'),
   writeFile(file('SOURCE_NOTICE.md'),'# '+title+'\n\n© 2026 AIB Inc. (https://www.aib.vote) · GNU GPL v3\n'),
   copyFile(fish+'/tsconfig.json',file('tsconfig.json')),copyFile(root+'/LICENSE',file('LICENSE')),
   symlink('../../projects/fish/node_modules',file('node_modules'),'dir'),

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc. · https://www.aib.vote
+import { createCue } from '../runtime/sound';
 import './style.css'
 import {asset} from './files'
 import {World} from './world'
@@ -16,7 +17,7 @@ let timer=0,delay=0,world:World,annotations:Annotations,catalog:Catalog
 // The local recorder imports this session from the Vite dev entry point.
 // The production page never exposes it on the window.
 export {world as studio}
-let lastDetail=''
+let lastDetail='',lastView=''
 function toast(text:string){
   const el=get('toast')
   el.textContent=text;el.hidden=false
@@ -86,12 +87,19 @@ function updateDetail(){
   get('back').innerHTML=icon('back')+(world.ids.length===1?'도감에서 더 고르기':'함께 보기')
   detail.querySelectorAll<HTMLButtonElement>('button[data-height]').forEach(el=>el.setAttribute('aria-pressed',String(el.dataset.height===String(world.target??'all'))))
 }
+const shift = createCue('#shot', mix => {
+  mix.burst({filter:'bandpass',hz:850,to:190,level:.36,attack:.09,length:.6})
+  mix.strike({hz:220,to:96,length:.17,level:.054,delay:.1})
+})
 function change(){
   const {phaseIndex,playing,focus,sceneIndex,ids,rig}=world
   const body=document.body
   body.dataset.light=String(phaseIndex)
   const stop=rig.street.stop,street=!!stop
   if(!street&&get('toast').classList.contains('street-tip'))get('toast').hidden=true
+  const view=[phaseIndex,sceneIndex,focus?.meta.id,stop?.meta.id,rig.surveyMode,ids.join(',')].join(':')
+  if(lastView && view!==lastView)shift()
+  lastView=view
   body.dataset.view=street?'street':rig.surveyMode?'compare':'perspective'
   body.dataset.street=stop?.meta.id??''
   body.dataset.models=ids.join(',')

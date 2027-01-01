@@ -1,14 +1,25 @@
 /* SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc. */
-/* Keep the first frame visible even while the scene builds its own DOM. */
+/* Keep the loading scene visible while the work builds its own DOM. */
 body[data-ww-work] #ww-loading {
   all:initial; display:grid; position:fixed; inset:0; height:100vh; height:100dvh;
   box-sizing:border-box; z-index:985; place-items:end center; overflow:hidden;
-  background:linear-gradient(180deg,#0a0b0f85 0%,#0a0b0f33 34%,#0a0b0fe8 94%),
-    var(--ww-poster) center/cover no-repeat,#141619;
+  background:#141619;
   color:#fff; font:500 14px/1.5 system-ui,sans-serif; text-align:left;
   padding: max(70px,env(safe-area-inset-top)) max(6vw,env(safe-area-inset-right)) max(10vh,calc(env(safe-area-inset-bottom) + 26px)) max(6vw,env(safe-area-inset-left));
 }
-#ww-loading .ww-arrival{width:min(100%,600px);min-width:0;text-shadow:0 1px 8px #0007}
+/* Extend just the scene past the edges so blur never softens the text or leaves a rim. */
+#ww-loading::before{
+  content:"";position:absolute;inset:-12px -12px calc(var(--ww-lift,0vh) - 12px);z-index:-2;pointer-events:none;
+  background:linear-gradient(#080b1466,transparent 32%),var(--ww-scene) var(--ww-focus,center)/cover no-repeat;
+  mask-image:linear-gradient(black 70%,transparent);
+  filter:blur(clamp(1.4px,.21vmax,4px)) brightness(var(--ww-light,1));
+}
+#ww-loading .ww-arrival{position:relative;width:min(100%,600px);min-width:0;text-shadow:0 1px 8px #0007}
+/* Follow the caption when a long title wraps or the retry link appears. */
+#ww-loading .ww-arrival::before{
+  content:"";position:absolute;inset:-30vh -100vw -20vh;z-index:-1;pointer-events:none;
+  background:linear-gradient(transparent,#090d1640 14vh,#090d16cf 30vh,#080a10f5);
+}
 #ww-loading .ww-caption{font:600 11px/1.4 system-ui,sans-serif;letter-spacing:.15em;color:#ffb18b}
 #ww-loading .ww-load-title{font:600 clamp(24px,4vw,44px)/1.2 system-ui,sans-serif;letter-spacing:-.035em;margin:10px 0 24px;text-wrap:balance;overflow-wrap:anywhere}
 #ww-loading:lang(ko) .ww-load-title{word-break:keep-all}
@@ -27,13 +38,13 @@ body[data-ww-work] #ww-loading {
 #ww-loading #ww-wait{margin-top:8px;color:#e3e4e6;font-size:13px}
 #ww-loading #ww-wait a{color:#fff;display:inline-flex;align-items:center;min-height:44px;text-decoration:underline;text-underline-offset:4px;white-space:nowrap}
 @media(max-height:460px){
- body[data-ww-work] #ww-loading{padding-bottom:max(16px,env(safe-area-inset-bottom));overflow:auto}
+ body[data-ww-work] #ww-loading{padding-bottom:max(16px,env(safe-area-inset-bottom));overflow:hidden auto}
  #ww-loading .ww-load-title{font-size:23px;margin:5px 0 8px}
 }
 /* Keep the way out available. Avoid activating any controls behind the poster. */
 body:has(>#ww-loading) :is(#ww-open,#ww-sound,#ww-game-start,#ww-player,#ww-tools,#ww-title,.ww-step){visibility:hidden!important}
 body:has(>#ww-loading) #ww-signature :is(#ww-title,.ww-step){display:none}
 body:has(>#ww-loading) #ww-signature :is(#ww-brand,#ww-back){color:white;text-shadow:0 1px 6px #0008}
-/* The poster has already covered the work's own loading animation. Skip
+/* The scene has already covered the work's own loading animation. Skip
    the second fade without hiding a later context-loss or recovery state. */
 body[data-ww-work] #loading.done:not(.error) {transition:none!important;opacity:0!important;pointer-events:none!important}

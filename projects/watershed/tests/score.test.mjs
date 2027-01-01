@@ -60,7 +60,7 @@ test('autoplay denial offers a manual retry at the current flight time', async (
   assert.equal(audio.paused, false)
 })
 
-test('a single Web Audio source wraps without restarting and stale starts cannot replace it', async () => {
+test('music and water loop together, ignore stale starts and stop together', async () => {
   const { MusicLoop } = await import('../src/loop.ts')
   const sources = []
   class Context {
@@ -68,6 +68,13 @@ test('a single Web Audio source wraps without restarting and stale starts cannot
     currentTime = 0
     async decodeAudioData() {
       return { duration: 40 }
+    }
+    sampleRate = 800
+    createBuffer(channels, length) {
+      return { getChannelData: () => new Float32Array(length) }
+    }
+    createBiquadFilter() {
+      return { frequency: {}, Q: {}, connect: dest => dest }
     }
     createBufferSource() {
       const source = {
@@ -81,7 +88,8 @@ test('a single Web Audio source wraps without restarting and stale starts cannot
     }
     createGain() {
       return {
-        connect() {},
+        context: this,
+        connect: dest => dest,
         gain: {
           setValueAtTime() {},
           linearRampToValueAtTime() {},
@@ -102,16 +110,16 @@ test('a single Web Audio source wraps without restarting and stale starts cannot
     const loop = new MusicLoop()
     const url = 'data:audio/mpeg;base64,AAAA'
     assert.equal(await loop.start(url, 39, () => true), true)
-    assert.equal(sources[0].loopEnd, 40)
-    assert.equal(sources[0].loop, true)
+    assert.ok(sources.some(source => source.loopEnd === 40))
+    assert.ok(sources.every(source => source.loop))
     const first = loop.position
     ctx.currentTime += 2
     assert.ok(Math.abs(loop.position - ((first + 2) % 40)) < 1e-6)
     assert.equal(await loop.start(url, 7, () => false), false)
-    assert.equal(sources.length, 1)
-    assert.equal(sources[0].stopped, undefined)
+    assert.equal(sources.length, 2)
+    assert.ok(sources.every(source => !source.stopped))
     loop.stop()
-    assert.equal(sources[0].stopped, true)
+    assert.ok(sources.every(source => source.stopped))
     assert.equal(loop.position, undefined)
   } finally {
     if (original === undefined) delete globalThis.AudioContext

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
+import { createCue } from '../../shared/runtime/sound';
 import './style.css';
 import {Viewer} from './viewer';
 import {cleanTitle,defaults,MAX_TITLE,shells,validateDraft,type Transport} from './settings';
@@ -13,7 +14,13 @@ const draft=createDraft({work:'cassette',validate:validateDraft,onError:text=>st
  read:()=>({shell:shells[state.shell]!.id,holo:state.holo,title:titleInput.value})});
 const kept=draft.load();if(kept)Object.assign(state,kept);
 const transports:Transport[]=['rewind','play','stop'];
-function syncTransport(){for(const t of transports)el(t).setAttribute('aria-pressed',String(state.transport===t));}
+const latch = createCue<Transport>('#save', (mix, action) => {
+ const hz = action==='rewind' ? 810 : action==='stop' ? 410 : 590;
+ mix.burst({hz:3600, to:600, length:.085, level:.36});
+ mix.strike({hz, to:hz*.48, length:.09, delay:.032, level:.11});
+ mix.burst({hz:1500, length:.07, delay:.052, level:.26});
+});
+function syncTransport(){latch(state.transport);for(const t of transports)el(t).setAttribute('aria-pressed',String(state.transport===t));}
 function syncShell(){el('shells').querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===state.shell)));el('shell-name').textContent=shells[state.shell]!.name;}
 for(const [i,shell] of shells.entries()){const b=document.createElement('button');b.type='button';b.className='swatch';b.style.setProperty('--swatch',shell.color);b.setAttribute('aria-label',`${shell.name} shell`);b.title=shell.name;b.addEventListener('click',()=>{state.shell=i;draft.save();viewer?.setShell(shell);syncShell();status(`${shell.name} shell.`);},{signal});el('shells').append(b);}
 try{

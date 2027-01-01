@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+  <style>:root{color:#975311}@media(prefers-color-scheme:dark){:root{color:#ffcd82}}</style>
+  <path d="M5 18C5 15 9 11 12 11S19 15 19 18C19 23 14 20 12 20S5 23 5 18Z"/>
+  <ellipse cx="4" cy="10" rx="2.1" ry="2.8" fill="currentColor" stroke="none" transform="rotate(-25 4 10)"/>
+  <ellipse cx="9" cy="5" rx="2.1" ry="2.8" fill="currentColor" stroke="none" transform="rotate(-10 9 5)"/>
+  <ellipse cx="15" cy="5" rx="2.1" ry="2.8" fill="currentColor" stroke="none" transform="rotate(10 15 5)"/>
+  <ellipse cx="20" cy="10" rx="2.1" ry="2.8" fill="currentColor" stroke="none" transform="rotate(25 20 10)"/>
+</svg>

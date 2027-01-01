@@ -18,7 +18,7 @@ export default {
       "Interact"
     ],
     "technology": [
-      "Three.js", "glTF"
+      "Three.js", "glTF", "Web Audio"
     ],
     "environment": [
       "WebGL 2"

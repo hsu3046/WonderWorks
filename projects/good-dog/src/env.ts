@@ -359,14 +359,28 @@ export class Sky {
 }
 
 /** The dome behind everything, with the disc of the sun. */
-export function skyDome(): T.Mesh {
+export function skyDome(ridges: T.Texture | null): T.Mesh {
+  if (ridges) {
+    ridges.colorSpace = T.SRGBColorSpace;
+    ridges.wrapS = T.MirroredRepeatWrapping;
+  }
   const material = matter({
-    name: 'sky', side: T.BackSide,
+    name: 'sky', side: T.BackSide, uniforms: { uRidges: { value: ridges } },
     vertex: 'out vec3 vDir;void main(){vDir=position;vec4 p=projectionMatrix*vec4(mat3(viewMatrix)*position,1.);gl_Position=p.xyww;}',
-    fragment: /* glsl */`in vec3 vDir;void main(){vec3 d=normalize(vDir);vec3 c=sky(d,0.);c=max(vec3(0.),mix(vec3(dot(c,vec3(.25,.6,.15))),c,1.32));
+    fragment: /* glsl */`in vec3 vDir;uniform sampler2D uRidges;
+    void main(){vec3 d=normalize(vDir);vec3 c=sky(d,0.);c=max(vec3(0.),mix(vec3(dot(c,vec3(.25,.6,.15))),c,1.32));
       float s=dot(d,uSunDir);c+=uSunCol*(smoothstep(.99990,.99997,s)*60.+exp(-(1.-s)*900.)*1.4)*uDisc;
       float h=1.-smoothstep(.0,.20,d.y);vec3 g=uSunCol*(phase(s,.72)*.27+phase(s,.25)*.30)*vec3(1.16,.93,.60);
       c=mix(c,c*.5+g*.8+sky(normalize(vec3(d.x,.08,d.z)),5.)*.3,h*h*.55*min(1.,uHaze));
+      // Two mirrored half-turns close the panorama. Level 2 softens the treetops
+      // before the lens pass, without blurring the live canopy or the sun.
+      if(d.y<.24){
+        vec2 uv=vec2(atan(d.z,d.x)/PI+.37,(d.y+.035)/.36);
+        vec4 hills=textureLod(uRidges,uv,2.);
+        float veil=exp(-.60*uHaze)*(1.-.75*smoothstep(.84,.99,s));
+        vec3 rock=hills.rgb*(vec3(.50,.68,.85)+uSunCol*(.043+.10*uSunDir.y));
+        c=mix(c,rock,veil*hills.a);
+      }
       outColor=vec4(c,1.);}`,
   });
   material.depthWrite = false; material.depthFunc = T.LessEqualDepth;

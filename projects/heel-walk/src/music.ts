@@ -24,7 +24,7 @@ export const lean = (late: number, dt: number, speed: number): number => {
 
 export interface Music {
   /** Call once a frame, and with `running` false when the walk stops. */
-  update(running: boolean): void;
+  update(running: boolean, landing?: number): void;
   /** Seconds to add to the walk so that it stays on the beat. */
   lead(t: number, dt: number, speed: number): number;
 }
@@ -32,7 +32,18 @@ export function makeMusic(button: HTMLButtonElement, url: string, quiet: () => b
   let context: AudioContext | undefined, output: AudioNode | undefined, song: AudioBuffer | undefined;
   /** `zero` is the moment on the clock of the device at which the song would have begun. */
   let playing: {source: AudioBufferSourceNode; gain: GainNode; zero: number} | undefined;
-  const sound = createSound<null>(button, () => () => undefined, {
+  const sound = createSound<number | undefined>(button, mix => side => {
+    if (side === undefined) return;
+    const pan = side ? .16 : -.16;
+    // Hard heel tip, the hollow knock of the floor, then the front of the shoe.
+    const pitch = (side ? 1.03 : .97) + (Math.random() - .5) * .05;
+    mix.burst({hz: 4050, to: 1820, q: .75, length: .06, level: .55, attack: .0006, pan});
+    mix.strike({hz: 1840 * pitch, to: 1450, length: .041, level: .105, attack: .0006, pan});
+    mix.strike({hz: 492 * pitch, to: 335, length: .108, level: .15, attack: .001, pan});
+    const delay = .068 + Math.random() * .009;
+    mix.burst({hz: 2320, to: 940, q: .68, length: .07, level: .38, attack: .001, delay, pan});
+    mix.strike({hz: 345 * pitch, to: 225, length: .10, level: .092, attack: .001, delay, pan});
+  }, {
     volume: .75, toggleFade: .25, quiet,
     connectMusic: (device, out) => {
       context = device; output = out;
@@ -49,7 +60,7 @@ export function makeMusic(button: HTMLButtonElement, url: string, quiet: () => b
     source.start(now, (from % SONG + SONG) % SONG); playing = {source, gain, zero: now - from};
   }
   return {
-    update: running => sound.update(running, () => null),
+    update: (running, landing) => sound.update(running, () => landing),
     lead(t, dt, speed) {
       if (!context || !output || !song || context.state !== 'running' || button.ariaPressed !== 'true') return 0;
       // What is heard now left the program a moment ago, much longer ago with wireless headphones.

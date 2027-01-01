@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only · © 2026 AIB Inc.
+import { createCue } from '../runtime/sound';
 import './style.css';
 import {createDraft,type Draft} from '../runtime/draft';
 import {openInkTests} from './testViewer.ts';
@@ -100,14 +101,16 @@ async function studio(){
       if(mark.length!==13)throw Error('Invalid drop');
       const drop=new Drop(mark,mixOf(c.fill),ms*.001);
       if(!reduced.matches)drops.set(drop,c.fill);
-      else pad.put(c.fill,drop.take(Infinity));
+      else {pad.put(c.fill,drop.take(Infinity));ink(true);}
     }
   }
   function land(ms=Infinity){
     if(!drops.size)return;
     const wet=pad.wet;
     for(const [drop,fill] of drops){
+      const landed=drop.landed;
       pad.put(fill,drop.take(ms*.001));
+      if(!landed&&drop.landed)ink(true);
       if(drop.complete){drops.delete(drop);draft.save();}
     }
     dirty=true;
@@ -285,6 +288,7 @@ async function studio(){
     const wasWet=pad.wet;
     const contact={stroke,fill,time:performance.now()};
     touches.set(id,contact);
+    if(!stroke.dropper)ink(false);
     supply(contact,stroke.move(p),contact.time);
     if(!wasWet)frame=0;
     clock();refresh(true);
@@ -432,6 +436,17 @@ async function studio(){
   desk=new Desk(state,{
     now,write,tool:()=>{if(back)flip();pickMode('paint')},change:()=>refresh(true),isBack:()=>back,page:()=>pad.page,
     stock:i=>edit(()=>pad.stock(i)),message,flip,sheet,visibility:sync
+  });
+  const ink = createCue<boolean>('#save', (mix, drop) => {
+    if (!drop) {
+      mix.burst({hz:3400, to:740, level:.24, length:.24});
+      return;
+    }
+    // A wet impact followed by a rising bubble and a smaller satellite drop.
+    const hz = 460 + Math.random() * 100;
+    mix.burst({hz:1750, to:490, q:.65, attack:.001, level:.37, length:.11});
+    mix.strike({hz, to:hz * 5, attack:.003, level:.20, length:.16, delay:.005});
+    mix.strike({hz:hz * 2.25, to:hz * 6, attack:.002, level:.065, length:.085, delay:.045});
   });
   for(const {rate} of drying)q('[data-speed="'+rate+'"]').onclick=()=>setSpeed(rate);
   on('speed-step',()=>desk.chooseSpeed(setSpeed));

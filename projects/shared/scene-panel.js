@@ -50,9 +50,12 @@ export function soundControl(toggle){
 }
 
 function bindSound(work){
-  const selector={formicarium:'#sound',karst:'#sound',labyrinth:'#sound','gacha-yokocho':'#sound',chameleon:'#sound',kuroshio:'#sound','heel-walk':'#sound','small-hours':'#sound',paragliding:'#sound','plush-parlor':'#sound',pisa:'#sound',reefbreak:'#sound',
+  const selector={
+    crawler:'#sound',bloom:'#sound',foil:'#sound',prism:'#sound',origami:'#sound',cassette:'#sound',
+    'studio-8277':'#sound',chromatography:'#sound',skyline:'#sound',handcraft:'#sound',parallax:'#sound','good-dog':'#sound',harbor:'#sound',
+    formicarium:'#sound',karst:'#sound',labyrinth:'#sound','gacha-yokocho':'#sound',chameleon:'#sound',kuroshio:'#sound','heel-walk':'#sound','small-hours':'#sound',paragliding:'#sound','plush-parlor':'#sound',pisa:'#sound',reefbreak:'#sound',
     'marble-post':'#sound','world-tree':'#sound','quarks-to-cosmos':'#sndBtn',afterglow:'#sound',lightning:'#sound','soft-serve':'#sound',dearly:'#sound',foliage:'#sound',pond:'#sound','moonlit-river':'#sound','fog-mountain':'#sound','bukchon-alley':'#sound',skyglider:'#sound',whiteout:'#sound','golden-temple':'#sound',
-    'commerce-globe':'#sound',cocoon:'#sound','cd-collection':'#sound',membrane:'#sound',tension:'#sound',chroma:'#sound',citrus:'#sound',melon:'#sound',shabon:'[data-act=sound]',quarantine:'#sound'}[work];
+    'commerce-globe':'#sound',cocoon:'#sound','cd-collection':'#sound',membrane:'#sound',tension:'#sound',chroma:'#sound',citrus:'#sound',melon:'#sound',shabon:'[data-act=sound]',quarantine:'#sound'}[work] ?? (document.querySelector('.ww-stage') ? '#sound' : null);
   if(!selector)return;
   function bind(){
     const original=document.querySelector(selector);
@@ -73,7 +76,7 @@ function bindSound(work){
 
 export function mountPanel(work,guide){
   if(document.body.dataset.wwMode==='recording')return;
-  if(['harbor','aquarium','ocean'].includes(work)){
+  if(['aquarium','ocean'].includes(work)){
     let enabled=true;
     const set=soundControl(()=>set(enabled=!enabled));
     set(enabled);

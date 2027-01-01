@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
+import { createCue } from '../../shared/runtime/sound';
 import './style.css';
 import {Viewer} from './viewer';
 import {defaults,finishes,imageAddress,region,validateDraft,type PrismDraft,type Zone} from './settings';
@@ -20,7 +21,7 @@ async function keep(blob:Blob){
  catch(error){console.warn('The picture was not kept',error);}
 }
 function update(){if(opened)draft.save();viewer?.update(state);el('finish-label').textContent=finishes[state.finish]!.name.toUpperCase();el('finish-description').textContent=finishes[state.finish]!.detail;el('compare').setAttribute('aria-pressed',String(state.compare));el('region-controls').hidden=state.zone==='full';el('finishes').querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===state.finish)));el('zones').querySelectorAll<HTMLButtonElement>('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.zone===state.zone)));}
-for(const [i,f] of finishes.entries()){const b=document.createElement('button');b.className='finish';b.setAttribute('aria-label',f.name);b.innerHTML=`<span class="swatch ${f.family}"></span><strong>${f.name}</strong>`;b.title=f.tag;b.addEventListener('click',()=>{state.finish=i;update();},{signal});el('finishes').append(b);}
+for(const [i,f] of finishes.entries()){const b=document.createElement('button');b.className='finish';b.setAttribute('aria-label',f.name);b.innerHTML=`<span class="swatch ${f.family}"></span><strong>${f.name}</strong>`;b.title=f.tag;b.addEventListener('click',()=>{if(state.finish!==i)slide();state.finish=i;update();},{signal});el('finishes').append(b);}
 const sliders=['intensity','glare','scale','grain','edge','frame'] as const;
 function sync(){for(const key of sliders){el<HTMLInputElement>(key).value=String(Math.round(state[key]*100));el(`${key}-value`).textContent=key==='scale'?`${state[key].toFixed(1)}×`:`${Math.round(state[key]*100)}%`;}
  for(const key of ['top','bottom','left','right'] as const){
@@ -38,6 +39,10 @@ el('tilt').addEventListener('input',()=>{state.tilt=Number(el<HTMLInputElement>(
 el('motion').addEventListener('change',()=>{state.motion=el<HTMLInputElement>('motion').checked;update();},{signal});
 el('compare').addEventListener('click',()=>{state.compare=!state.compare;update();},{signal});
 el('reset').addEventListener('click',()=>{state.motion=false;sync();viewer?.reset();},{signal});el('restore').addEventListener('click',()=>{Object.assign(state,defaults());sync();viewer?.reset();},{signal});
+const slide = createCue('#reset', mix => {
+  mix.burst({filter:'bandpass', hz:3300, to:740, level:.34, length:.23, attack:.025});
+  mix.strike({hz:2360, to:2700, level:.021, delay:.09, length:.28});
+});
 function collectionLabel(){
  const card=displayedCard===null?null:cards[displayedCard];
  el('card-name').textContent=card?card.name:'Your image';
@@ -50,6 +55,7 @@ async function load(get:(abort:AbortSignal)=>Promise<Blob>,name:string,cardIndex
  const timer=setTimeout(()=>current.abort(),20000);message('Preparing your image…');el('stage').setAttribute('aria-busy','true');
  try{const blob=await get(current.signal);if(ticket!==generation)return;const image=await decode(blob);if(ticket!==generation||current.signal.aborted){if(current.signal.aborted&&ticket===generation)throw new Error('Image loading timed out. Try uploading the file.');return;}if(!viewer)throw new Error('WebGL is unavailable. Please use a browser with hardware acceleration.');viewer.setImage(image);hasImage=true;displayedCard=cardIndex;collectionLabel();source=name;el('source').textContent=name;shown++;
   if(!opening){
+   slide();
    picture=null;draft.save();
    if(cardIndex===null)void keep(blob);else void draft.forgetPicture().catch(()=>undefined);
   }

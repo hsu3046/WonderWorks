@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
+import { createCue } from '../../shared/runtime/sound';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { createFlight, flightDuration } from './crane/flight.ts';
@@ -137,9 +138,16 @@ function start(renderer:THREE.WebGLRenderer){
   get('fold-detail').textContent=lessonSteps[current.index]!.detail;
   get('fold-quality').textContent=lessonSteps[current.index]!.approximate?'Simplified motion':'Folding guide';
  }
+ const crease = createCue('#capture', mix => {
+  mix.burst({filter:'bandpass',hz:1800+Math.random()*550,to:5600,level:.3,attack:.045,length:.27});
+  mix.burst({hz:920,to:240,level:.2,delay:.084,length:.12});
+ });
+ let lastFold=0;
  function render(now:number){
   frame=0;const dt=last?Math.min((now-last)/1000,.05):0;last=now;
   if(playing){value=Math.min(1,value+dt*speed/durationSeconds);geometryDirty=true;if(value===1)playing=false;ui();}
+  const fold=Math.floor(value*foldCount+1e-5);
+  if(fold!==lastFold){lastFold=fold;crease();}
   if(geometryDirty)updateGeometry();animateFlight(dt);renderer.render(scene,camera);if(stage.dataset.ready!=='true'){loading.classList.add('hidden');stage.dataset.ready='true';}
   if(playing||flightTime!==undefined)request();else last=0;
  }

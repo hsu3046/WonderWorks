@@ -14,7 +14,7 @@ export default {
   tags: {
     theme: ['Living things', 'Nature', 'Light', 'Water'],
     experience: ['Observe', 'Interact', 'Explore'],
-    technology: ['Three.js', 'Blender', 'glTF', 'GLSL', 'Skeletal animation'],
+    technology: ['Three.js', 'Blender', 'glTF', 'GLSL', 'Skeletal animation', 'Web Audio'],
     environment: ['WebGL 2'],
   },
   specs: [
