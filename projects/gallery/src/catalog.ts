@@ -105,7 +105,7 @@ const original:Project[]=[
     color:'#d6a58b',
     description:'Explore the palace courtyards and gardens while the soundtrack continues. Bells, stone chimes and ritual singing accompany a day at the Joseon palace.',
     tech:['Three.js','Blender','3D reconstruction'],
-    specs:[['Tour','60 seconds · Ten chapters · Video fallback'],['Explore','Drag or arrow keys to look · WASD or right-drag to fly · Q/E down/up · Shift toggles fast travel'],['Controls','Scroll or pinch to zoom · R to return to the tour'],['Palace archive','Choose a photograph or plan to read its history and play the scene']],
+    specs:[['Tour','60 seconds · Ten chapters · Video fallback'],['Explore','Walk at eye level · WASD or right-drag to move · Shift toggles a faster walk'],['Controls','Drag or arrow keys to look · Scroll or pinch to zoom · R to return to the tour'],['Palace archive','Choose a photograph or plan to read its history and play the scene']],
     attribution:{label:'Inspired by',name:'@sharifshameem',url:'https://x.com/sharifshameem'},
     license:'Code: GNU GPL v3 · AIB Inc. · Music: National Gugak Center · KOGL Type 1',
   }),

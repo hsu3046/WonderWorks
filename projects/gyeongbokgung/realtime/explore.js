@@ -1,17 +1,24 @@
 // SPDX-License-Identifier: GPL-3.0-only © 2026 AIB Inc.
 import {MathUtils, Vector3} from 'three';
-import {announce} from '../../shared/runtime/walk-keys.js';
+import {announce, stretch} from '../../shared/runtime/walk-keys.js';
 
-const up = new Vector3(0,0,1);
-const controls = new Set(['KeyW','KeyA','KeyS','KeyD','KeyQ','KeyE',
+const EYE = 1.6, WALK = 3.6, FAST = 7.5;
+// From high above, come down on the royal path before the gate or on the bridge to the pavilion.
+const ARRIVALS = [[0,-108],[-74,105]];
+const controls = new Set(['KeyW','KeyA','KeyS','KeyD',
   'ArrowUp','ArrowDown','ArrowLeft','ArrowRight']);
 
 // The camera takes a copy of the last visible pose. Playback, including the
 // automatic loop seek, is independent of this pose until an explicit return.
-export function explore(canvas, clock, camera, redraw) {
+// Looking around keeps the camera where the tour left it, which may be high in the
+// air. The first step brings the visitor down to the nearest floor.
+export function explore(canvas, clock, camera, ground, redraw) {
   const keys = new Set(), taps = new Set(), pointers = new Map();
-  const position = new Vector3(), right = new Vector3(), forward = new Vector3();
-  const delta = new Vector3();
+  const position = new Vector3(), forward = new Vector3();
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
+  // Where the eyes come down, and how far along they are.
+  let landing = null, onFoot = false;
+  let vx = 0, vy = 0, stride = 0, weight = 0;
   let active = false, started = false, fast = false, dragged = false, revealOnly = false;
   let yaw = 0, pitch = 0, zoom = 1, fov = 45;
   const back = document.createElement('button');
@@ -29,7 +36,9 @@ export function explore(canvas, clock, camera, redraw) {
   }
   function reset() {
     stopInput();
-    active = false;
+    active = onFoot = false;
+    landing = null;
+    vx = vy = weight = 0;
     back.hidden = true;
     delete canvas.dataset.exploring;
     redraw();
@@ -57,11 +66,35 @@ export function explore(canvas, clock, camera, redraw) {
     takeOver();
     zoom = MathUtils.clamp(zoom*factor,Math.max(.35,fov/100),5);
   }
-  function move(across,ahead,vertical) {
-    right.set(Math.cos(yaw),Math.sin(yaw),0);
-    forward.crossVectors(up,right).multiplyScalar(Math.cos(pitch)).addScaledVector(up,Math.sin(pitch));
-    position.addScaledVector(right,across).addScaledVector(forward,ahead);
-    position.z = Math.max(.16,position.z+vertical);
+  function stepDown() {
+    if (onFoot || landing) return;
+    const away = ([x,y]) => Math.hypot(x-position.x,y-position.y);
+    const high = position.z-ground.height(position.x,position.y) > 10;
+    const goal = high ? ARRIVALS.toSorted((a,b)=>away(a)-away(b))[0] : [position.x,position.y];
+    const [x,y] = ground.nearest(...(away(goal)<45 ? goal : [position.x,position.y]));
+    const to = new Vector3(x,y,ground.height(x,y)+EYE);
+    const metres = position.distanceTo(to);
+    landing = {from:position.clone(),to,t:0,seconds:Math.min(1.9,.35+metres*.06),
+      // A view from above would end up facing the ground.
+      pitch,level:MathUtils.clamp(pitch,-.12,.2),fov,
+      // The tour uses long lenses. Walking needs to see what is beside the path.
+      wide:Math.max(fov,camera.aspect<1 ? 66 : 54)};
+  }
+  function land(dt) {
+    landing.t = Math.min(1,landing.t+dt/landing.seconds);
+    const k = MathUtils.smootherstep(landing.t,0,1);
+    position.lerpVectors(landing.from,landing.to,k);
+    fov = MathUtils.lerp(landing.fov,landing.wide,k);
+    const before = landing.now ?? landing.pitch;
+    landing.now = MathUtils.lerp(landing.pitch,landing.level,k);
+    rotate(0,landing.now-before);
+    if (landing.t===1) { landing = null; onFoot = true; }
+  }
+  // Across and ahead in metres, always level.
+  function move(across,ahead) {
+    if (!onFoot) return stepDown();
+    const c = Math.cos(yaw), s = Math.sin(yaw);
+    [position.x,position.y] = ground.walk(position.x,position.y,across*c-ahead*s,across*s+ahead*c);
   }
   function distance() {
     const [a,b] = pointers.values();
@@ -90,8 +123,8 @@ export function explore(canvas, clock, camera, redraw) {
     const span = Math.min(canvas.clientHeight,canvas.clientWidth);
     if (before || p.travel) {
       // Two-finger centre motion translates, finger separation changes zoom.
-      const gain = (fast ? 48 : 16) / (span*pointers.size);
-      move(dx*gain,-dy*gain,0);
+      const gain = (fast ? 28 : 14) / (span*pointers.size);
+      move(dx*gain,-dy*gain);
       if (before) magnify(distance()/before);
     } else rotate(dx*1.2/(span*zoom),dy*1.2/(span*zoom));
   });
@@ -112,7 +145,7 @@ export function explore(canvas, clock, camera, redraw) {
     if (e.code==='KeyR') return reset();
     if (e.code.startsWith('Shift') && !e.repeat) {
       fast=!fast;
-      const speed = {ko:['기본 속도','빠른 이동'],ja:['通常速度','高速移動']}[lang] || ['Normal speed','Fast travel'];
+      const speed = {ko:['걷기','빠른 걸음'],ja:['歩く','早歩き']}[lang] || ['Walk','Fast walk'];
       return announce(speed[Number(fast)]);
     }
     if (e.code==='Equal'||e.code==='Minus') return magnify(e.code==='Equal'?1.12:1/1.12);
@@ -135,15 +168,44 @@ export function explore(canvas, clock, camera, redraw) {
       const down=code=>keys.has(code)||taps.has(code);
       const axis=(a,b)=>Number(down(a))-Number(down(b));
       rotate(axis('ArrowLeft','ArrowRight')*1.4*dt/zoom,axis('ArrowUp','ArrowDown')*dt/zoom);
-      delta.set(axis('KeyD','KeyA'),axis('KeyW','KeyS'),axis('KeyE','KeyQ')).normalize();
+      let across=axis('KeyD','KeyA'), ahead=axis('KeyW','KeyS');
       taps.clear();
-      delta.multiplyScalar((fast?26:6)*dt);
-      move(delta.x,delta.y,delta.z);
-      camera.position.copy(position);
-      camera.rotation.set(Math.PI/2+pitch,0,yaw,'ZXY');
+      const pressed=Math.hypot(across,ahead);
+      if (pressed) stepDown();
+      if (landing) {
+        land(dt);
+        across=ahead=0;
+      }
+      // Gather speed over the first step and lose it over the last.
+      const pace=pressed ? (fast?FAST:WALK)/pressed : 0, ease=1-Math.exp(-9*dt);
+      vx+=(across*pace-vx)*ease;
+      vy+=(ahead*pace-vy)*ease;
+      if (Math.hypot(vx,vy)<.02) vx=vy=0;
+      const {x,y}=position;
+      if (onFoot) {
+        if (vx||vy) move(vx*dt,vy*dt);
+        // Knees take the edge off each stair.
+        const floor=ground.height(position.x,position.y)+EYE;
+        position.z+=(floor-position.z)*(1-Math.exp(-11*dt));
+        if (Math.abs(floor-position.z)<.001) position.z=floor;
+      }
+      // Steps follow the ground that was covered, so a visitor against a wall stands still.
+      const speed=onFoot && dt ? Math.hypot(position.x-x,position.y-y)/dt : 0;
+      stride+=speed*dt/(.74*stretch(speed));
+      weight+=(MathUtils.smoothstep(speed,.2,1.6)-weight)*(1-Math.exp(-8*dt));
+      if (weight<.002) weight=0;
+      const sway=still.matches ? 0 : weight*(fast?1.25:1), step=stride*Math.PI;
+      // The head rises over each foot and leans towards it: two rises to one sway.
+      const side=Math.sin(step)*.017*sway;
+      camera.position.set(position.x+Math.cos(yaw)*side,position.y+Math.sin(yaw)*side,
+        position.z-Math.cos(2*step)*.022*sway);
+      const nod=Math.sin(2*step)*.0022*sway, lean=-Math.sin(step)*.0032*sway;
+      camera.rotation.set(Math.PI/2+pitch+nod,0,yaw,'ZXY');
+      camera.rotateZ(lean);
       camera.fov=fov;
       camera.zoom=zoom;
-      return keys.size>0;
+      return keys.size>0 || Boolean(landing || vx || vy || weight) ||
+        onFoot && position.z!==ground.height(position.x,position.y)+EYE;
     }
   };
 }

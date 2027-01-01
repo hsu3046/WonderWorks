@@ -4,9 +4,11 @@
 
 The Wonderworks gallery renders the palace in Three.js and WebGL 2. START begins a 60-second tour, synchronized to the original soundtrack. The ten archive plates open independently of playback. Play Scene moves the camera and score to the selected chapter.
 
-Drag or use the arrow keys to look around. Fly with WASD or a right-button drag, descend with Q and ascend with E. Shift toggles fast travel. On touchscreens, drag with one finger to look and two to move. Scroll, pinch or press +/− to zoom. R or Return to tour rejoins the camera at the current playback time. Selecting a scene or seeking also restores the tour.
+Drag or use the arrow keys to look around. Walk with WASD or a right-button drag. Shift toggles a faster walk. On touchscreens, drag with one finger to look and two to walk. Scroll, pinch or press +/− to zoom. R or Return to tour rejoins the camera at the current playback time. Selecting a scene or seeking also restores the tour.
 
-Exploration holds the current lighting and camera across cuts and loops while the soundtrack, water and figures continue. All ten viewpoints share the full set with no travel radius. The camera can pass through walls but stays above ground level. The mountain backdrop wraps around the set using mirrored scenery beyond the original shots.
+Exploration holds the current lighting and camera across cuts and loops while the soundtrack, water and figures continue. Looking around keeps the camera where the tour left it. The first step brings the visitor down to the nearest floor, with the eyes 1.6 m above it. From there the view rises and leans slightly with each step, unless the system asks for reduced motion. The gate, court, terraces, throne hall, bridges and pavilion connect on foot. Walls, posts, balustrades, the pond and standing officials block the way.
+
+`tools/walkmap.mjs` finds the floors in `palace.bin` and writes `realtime/walk.bin`. Run it again after exporting the palace, then run `node --test projects/gyeongbokgung/tests/ground.mjs`. `realtime/ground.js` reads the map and slides the visitor along obstacles. `realtime/explore.js` holds the eye height, speeds and gait. The mountain backdrop wraps around the set using mirrored scenery beyond the original shots.
 
 Web Audio mixes sparrows, ripples, fabric and resonating wood according to camera position. Pause freezes the animation and fades all sound out over 0.55 seconds. Play resumes from that position without moving the free camera.
 

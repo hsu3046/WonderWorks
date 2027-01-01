@@ -31,7 +31,7 @@ await writeFile(path.join(palace,'index.html'),`<!doctype html>
 <script defer src="./watch/chapters.js"></script></head>
 <body><main id="stage">
 <div id="loading" role="status">Loading</div>
-<canvas id="palace-view" aria-label="Gyeongbokgung. Drag to look around, scroll or pinch to zoom, WASD, right-drag or two fingers to move, Q and E for height, R to return to the tour."></canvas>
+<canvas id="palace-view" aria-label="Gyeongbokgung. Drag to look around, scroll or pinch to zoom, WASD, right-drag or two fingers to walk, R to return to the tour."></canvas>
 <video id="film" hidden playsinline loop preload="auto" aria-label="Gyeongbokgung Palace with ritual singing, bells and stone chimes"></video>
 <p hidden id="error" role="alert">Playback interrupted. <a href="./watch/Gyeongbokgung.mp4">Open video</a></p>
 </main></body></html>`);

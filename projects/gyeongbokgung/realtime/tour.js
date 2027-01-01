@@ -6,6 +6,7 @@ import {reflections} from './reflections.js';
 import {explore} from './explore.js';
 import {ambience} from './ambience.js';
 import {surround} from './surround.js';
+import {loadGround} from './ground.js';
 
 // Match Blender's four render passes. Only the active panorama is visible.
 const skip = [[3],[10,11,12],[1,4,5,6,8,10,11,12],[0,1,3,4]];
@@ -59,7 +60,7 @@ export async function createTour(canvas, clock, gl) {
   const renderer = new T.WebGLRenderer({canvas,context:gl,antialias:false});
   const scene = new T.Scene(), camera = new T.PerspectiveCamera(45,1,.09,8300);
   const time = {value:0};
-  const {objects,frames,materials} = await loadModel(scene,small,time);
+  const [{objects,frames,materials},floor] = await Promise.all([loadModel(scene,small,time),loadGround()]);
   const light = lighting(scene,small);
   const listen = ambience(clock);
   const wrap = surround(objects);
@@ -196,7 +197,7 @@ export async function createTour(canvas, clock, gl) {
     }
     if (!clock.paused || moving) redraw();
   }
-  const manual = explore(canvas,clock,camera,redraw);
+  const manual = explore(canvas,clock,camera,floor,redraw);
   for (const event of ['play','pause','seeked','seeking']) clock.addEventListener(event,redraw);
   window.addEventListener('resize',size);
   document.addEventListener('visibilitychange',()=> {
