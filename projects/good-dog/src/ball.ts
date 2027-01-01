@@ -34,7 +34,7 @@ export class Ball {
 
   /** An arc from the hand of the visitor to a place on the ground. */
   toss(from: T.Vector3, to: T.Vector3): void {
-    const far = Math.hypot(to.x - from.x, to.z - from.z), time = Math.min(1.45, .46 + far * .068);
+    const far = Math.hypot(to.x - from.x, to.z - from.z), time = Math.min(1.45, .52 + far * .075);
     this.at.copy(from); this.go.copy(to).sub(from).divideScalar(time); this.go.y = (to.y + R - from.y) / time + .5 * G * time;
     this.spin.set(-this.go.z, 0, this.go.x).multiplyScalar(.10 / R); this.calm = this.wet = false; this.spare = 0; this.mesh.visible = true; this.mesh.position.copy(from);
   }
@@ -58,17 +58,17 @@ export class Ball {
         this.wet = true; const k = Math.exp(-h * 1.9); v.x *= k; v.z *= k;
       } else {
         this.wet = false; const n = N.set(this.land.height(p.x - e, p.z) - this.land.height(p.x + e, p.z), 2 * e, this.land.height(p.x, p.z - e) - this.land.height(p.x, p.z + e)).normalize(), into = v.dot(n);
-        if (into < 0) v.addScaledVector(n, -into * (into < -.55 ? 1.52 : 1)); if (into < -.55) v.multiplyScalar(.80);
+        if (into < 0) v.addScaledVector(n, -into * (into < -.55 ? 1.52 : 1)); if (into < -.55) { v.x *= .46; v.z *= .46; v.y *= .88; }
         // Grass holds a slow ball, so that it also comes to rest on a slope.
-        const fast = v.length(), less = Math.max(0, fast - h * (1.1 + fast * .9)); if (into >= -.55) v.multiplyScalar(fast > 1e-5 ? less / fast : 0);
+        const fast = v.length(), less = Math.max(0, fast - h * (1.3 + fast * 1.5)); if (into >= -.55) v.multiplyScalar(fast > 1e-5 ? less / fast : 0);
       }
       this.spin.set(v.z, 0, -v.x).divideScalar(R); if (v.lengthSq() < (water ? .0009 : .0144)) { v.set(0, 0, 0); this.calm = true; }
     }
     const turn = this.spin.length(); if (turn > .01) this.mesh.quaternion.premultiply(Q.setFromAxisAngle(N.copy(this.spin).divideScalar(turn), turn * h));
   }
 
-  /** A tap of the paw, away from the dog. */
-  tap(from: T.Vector3, force: number): void { const dx = this.at.x - from.x, dz = this.at.z - from.z, l = Math.max(.01, Math.hypot(dx, dz)); this.go.set(dx / l * force, 0, dz / l * force); this.calm = false; }
+  /** The paw takes it along. */
+  tap(way: T.Vector2, force: number): void { this.go.set(way.x * force, 0, way.y * force); this.calm = false; }
   private push(nose: T.Vector3): void {
     const { at: p, go: v } = this, dx = p.x - nose.x, dz = p.z - nose.z, l = Math.hypot(dx, dz), near = .065 + R; if (l >= near || l < 1e-4 || Math.abs(p.y - nose.y) > .22) return;
     p.x = nose.x + dx / l * near; p.z = nose.z + dz / l * near; const along = (v.x * dx + v.z * dz) / l; if (along < .2) { v.x += dx / l * (.2 - along); v.z += dz / l * (.2 - along); } this.calm = false;

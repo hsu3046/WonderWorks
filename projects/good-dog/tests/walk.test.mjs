@@ -54,10 +54,10 @@ test('turns on the spot to what it looks at', () => {
   }
 });
 
-test('a front paw taps three times, reaches the ball and comes back', () => {
+test('a front paw scrapes three times from the outside in, reaches the ball and comes back', () => {
   const dog = fresh(); dog.place(0, 0, Math.PI); go(dog, .5, still); const ball = new T.Vector3(.01, land.height(.01, -.225) + .037, -.225); dog.gaze = ball; dog.tap(ball);
-  let taps = 0, near = 9; for (let i = 0; i < 120; i++) { dog.update(1 / 60, still); if (dog.tapped) { taps++; for (const l of dog.legs) if (l.front) near = Math.min(near, dog.dog.bones[l.toe].getWorldPosition(new T.Vector3()).distanceTo(ball)); } assert.ok(Math.max(...dog.legs.map(l => l.stretch)) < .012, 'no leg is pulled long'); }
-  assert.equal(taps, 3); assert.ok(near < .065, `the paw stays ${near.toFixed(3)} m away`); assert.ok(Math.max(...dog.probe().map(p => Math.abs(p.low))) < .012, 'all paws stand again');
+  let taps = 0, near = 9, wide = 0, side = 0; const across = () => { const p = dog.dog.bones[dog.legs.find(l => l.front && l.side === Math.sign(-dog.inward.x * Math.cos(dog.yaw) + dog.inward.y * Math.sin(dog.yaw))).toe].getWorldPosition(new T.Vector3()); return -(p.x - ball.x) * dog.inward.x - (p.z - ball.z) * dog.inward.y; }; for (let i = 0; i < 120; i++) { dog.update(1 / 60, still); wide = Math.max(wide, across()); if (dog.tapped) { taps++; side = Math.max(side, across()); for (const l of dog.legs) if (l.front) near = Math.min(near, dog.dog.bones[l.toe].getWorldPosition(new T.Vector3()).distanceTo(ball)); } assert.ok(Math.max(...dog.legs.map(l => l.stretch)) < .012, 'no leg is pulled long'); }
+  assert.equal(taps, 3); assert.ok(wide > .065 && side < wide - .015 && side > .02, `from ${wide.toFixed(3)} to ${side.toFixed(3)} m beside the ball`); assert.ok(near < .065, `the paw stays ${near.toFixed(3)} m away`); assert.ok(Math.max(...dog.probe().map(p => Math.abs(p.low))) < .012, 'all paws stand again');
 });
 
 test('a thrown ball lands where it should, comes to rest, and floats', () => {
