@@ -20,6 +20,8 @@ The six heads in `realtime/portraits.glb` share one colour atlas. They attach to
 
 At load time `realtime/regalia.js` fits a two-tiered samo to each portrait. Its dimensions use the temples and vertex 9 between the eyebrows. The upper robes, sleeves, hands and tablets use the shoulder pivot and the original belt and badge measurements from `figures.py`. Preserve the portrait vertex order, sash levels and body group names when replacing those assets. The gallery keeps the original embroidered badges, belt fittings, neck and lower robe animation.
 
+On foot, the near plane follows the distance to the nearest obstacle, because lettering 7 mm in front of its board needs fine depth from across the court. The shadow map reaches 110 m, moves with the visitor by whole texels and thins out at its edge. The light of the throne hall rises gradually on the way through a door (`tour.js`).
+
 The first eight shots use low morning sun from the east-southeast. The gallery approximates light reflected from the courtyard with a warm fill light. The last two shots keep the evening lighting.
 
 To refresh the web assets after editing the master, run this command from the repository root with Blender 5.2 and cwebp on PATH.
