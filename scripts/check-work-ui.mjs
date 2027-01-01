@@ -221,7 +221,7 @@ try{
           'studio-8277':'#studio-toolbar', 'quarks-to-cosmos':'#stage', 'soft-serve':'#stage,#bar,#card',
           'motion-reel':'#intro,#wall', 'marble-post':'#interface', 'skyline':'#hud',
           'chromatography':'#scene', 'world-tree':'#ui','commerce-globe':'#sk-launch',
-          'gacha-yokocho':'#controls','plush-parlor':'#game',pisa:'#instruments',reefbreak:'#interface',handcraft:'main,header,.skip',chameleon:'#hud',parallax:'#cockpit,#hud,#show',
+          'gacha-yokocho':'#controls','plush-parlor':'#game',pisa:'#instruments',reefbreak:'#interface',handcraft:'main,header,.skip','heel-walk':'.desk',chameleon:'#hud',parallax:'#cockpit,#hud,#show',
           formicarium:'#hud',
           paragliding:'#hud,#end',
           karst:'#hud footer,#depth-keys,#unhide',

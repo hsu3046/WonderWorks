@@ -17,7 +17,7 @@ const noPhoto=new Set(['dearly','motion-reel','crawler']);
 const player=new Set(['gyeongbokgung','harbor','koenji','golden-temple','canopy','lightning',
   'abduction','last-train','watershed','kyoto','christmas','pendulum','foliage','cocoon','membrane',
   'crawler','chroma','origami','cassette','quarks-to-cosmos','moonlit-river','fog-mountain','bukchon-alley',
-  'marble-post','world-tree','skyline','gacha-yokocho','plush-parlor','parallax','handcraft','karst']);
+  'marble-post','world-tree','skyline','gacha-yokocho','plush-parlor','parallax','handcraft','heel-walk','karst']);
 const manuals={
   'gacha-yokocho':'#sheet','plush-parlor':'#guide',handcraft:'#dialog',chameleon:'#chameleon-guide',parallax:'#panel',pisa:'#sheet',reefbreak:'#guideSheet',
   'world-tree':'#notes','studio-8277':'#manual','marble-post':'#guideSheet',

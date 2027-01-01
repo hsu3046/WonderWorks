@@ -1,0 +1,63 @@
+/* SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc. */
+:root{--ink:#f3ede6;--soft:#b9b1a8;--paper:#060607;--red:#c8201e}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--paper);color:var(--ink);font:500 13px/1.3 "Avenir Next","Segoe UI",system-ui,sans-serif}
+#scene{position:fixed;inset:0}
+#view{display:block;width:100%;height:100%;touch-action:none;cursor:grab;outline-offset:-3px}
+#view:active{cursor:grabbing}
+[hidden]{display:none!important}
+#note{position:absolute;top:46%;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);padding:8px 14px;border-radius:10px;background:#141416cc;text-align:center;color:var(--soft)}
+#scene.recording{display:grid;place-content:center;justify-items:center;gap:12px;padding:72px 12px 12px;background:#0b0c0e;color:#eef1f3}
+.recording video{max-width:100%;max-height:calc(100vh - 150px)}
+.recording p{margin:0;text-align:center}
+.desk{position:absolute;left:50%;transform:translateX(-50%);bottom:max(16px,env(safe-area-inset-bottom));width:min(1040px,calc(100vw - 24px));padding:12px 14px;background:#141416e6;border-radius:14px}
+.chart{display:grid;grid-template:1fr 1fr/16px 1fr 58px;column-gap:8px;height:44px;align-items:center}
+.foot{grid-column:1;font-size:11px;color:var(--soft)}
+.track{grid-area:1/2/3/3;position:relative;height:44px}
+#steps{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+#steps .lane{fill:#ffffff14}
+#steps .heel{fill:var(--red)}#steps .flat{fill:#a79f97}#steps .ball{fill:#ef8f8a}
+#time{position:absolute;inset:0;width:100%;height:100%;margin:0;appearance:none;background:none;cursor:ew-resize}
+#time::-webkit-slider-thumb{appearance:none;width:3px;height:52px;border-radius:2px;background:var(--ink);box-shadow:0 0 0 1.5px #141416}
+#time::-moz-range-thumb{width:3px;height:52px;border:0;border-radius:2px;background:var(--ink);box-shadow:0 0 0 1.5px #141416}
+#clock{grid-area:1/3/3/4;text-align:right;font-variant-numeric:tabular-nums}
+.desk.plain{width:max-content;max-width:calc(100vw - 24px);padding:0;background:none}.desk.plain :is(.chart,.tool){display:none}.desk.plain .row{margin:0}
+/* Alone on the picture the views are one sheet of dark glass, and all five are equally wide. */
+.desk.plain .row>:is(fieldset,button:not(.main,[aria-pressed=true])){background:#13151a6b;-webkit-backdrop-filter:blur(12px) brightness(.62);backdrop-filter:blur(12px) brightness(.62)}
+.desk.plain :is(fieldset,button,fieldset label span){min-height:44px;border-radius:12px}
+.desk.plain #angle{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,84px)}
+#scene>#settings{position:absolute;right:max(16px,env(safe-area-inset-right));bottom:84px;padding:6px 14px;background:#141416e6;border-radius:14px}
+#settings label{display:flex;align-items:center;justify-content:space-between;gap:18px;min-height:36px;cursor:pointer}
+#ww-guide #settings#settings{gap:0}@media(pointer:coarse){#settings>label{min-height:42px}}
+#ww-guide #ww-volume{accent-color:var(--red)}
+#settings>label input{width:20px;height:20px;margin:0;accent-color:var(--red);color-scheme:dark}
+#outfit{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;margin:6px 0 10px;border-radius:0;background:none}
+#outfit legend{position:static;width:auto;height:auto;margin-bottom:6px;padding:0;overflow:visible;clip-path:none}
+#outfit label{min-height:40px;gap:0}
+#outfit label span{justify-content:flex-start;gap:8px;padding:0 9px;background:#ffffff12;text-align:left;white-space:normal}
+:lang(ko) #outfit label span{word-break:keep-all}
+#outfit input:checked+span{background:var(--ink)}
+#outfit span::before{content:'';flex:none;width:22px;height:14px;border-radius:7px;background:var(--worn);box-shadow:0 0 0 1px #ffffff40}
+.row{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-top:10px}
+/* With the timeline the buttons fill the whole width. Each choice takes the same share of what is left over. */
+.row>*{flex:1 1 auto}.row>#angle{flex-grow:5}.row>#speed{flex-grow:3}
+fieldset{display:flex;border:0;margin:0;padding:0;min-width:0;border-radius:9px;background:#ffffff12}
+legend{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+button,fieldset label span{font:inherit;color:inherit;min-height:40px;padding:0 13px;border:0;border-radius:9px;background:#ffffff12;cursor:pointer;display:flex;align-items:center;justify-content:center;white-space:nowrap}
+fieldset label{position:relative;display:flex;flex:1 1 0}
+fieldset label span{flex:1;background:none}
+fieldset input{position:absolute;inset:0;opacity:0;margin:0;width:100%;height:100%;cursor:pointer}
+fieldset input:checked+span,button[aria-pressed=true]{background:var(--ink);color:#141416}
+button.main{min-width:72px;background:var(--red);color:#fff}
+@media(hover:hover){button:not([aria-pressed=true]):not(.main):hover,fieldset input:not(:checked)+span:hover,fieldset label:hover input:not(:checked)+span{background:#ffffff24}button.main:hover{background:#ad1917}}
+:focus-visible,fieldset input:focus-visible+span{outline:2px solid var(--ink);outline-offset:2px}
+@media(min-width:561px){.desk.plain .row>*{flex:0 1 auto}}
+@media(max-width:1000px){button,fieldset label span{padding:0 10px}.row{gap:8px}}
+@media(min-width:801px) and (max-width:1000px){.desk:not(.plain) :is(button,fieldset label span){padding:0 6px}.desk:not(.plain) .row{gap:6px}}
+/* Where they need more than one line, the last two share one instead of leaving a button alone. */
+@media(max-width:800px){body:not([data-ww-work]) .desk:not(.plain) .row>:is(#lines,#more){flex-basis:40%}}
+@media(max-width:700px){.desk:not(.plain){padding:10px}.row{gap:6px}}
+@media(max-width:460px){.desk.plain #angle{grid-auto-columns:1fr}#angle label span{padding:0 2px}.desk.plain{width:calc(100vw - 24px)}}
+@media(max-width:360px){#angle label span{padding:0;font-size:12px;letter-spacing:-.04em}}
+/* In the gallery only three of them are left: the views, and below them the speeds and the bones. */
+@media(max-width:700px){body[data-ww-work] .desk:not(.plain) #angle{flex-basis:100%}}
