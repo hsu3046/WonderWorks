@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
+import forks from './forks.json' with {type:'json'};
 // Horizontal coordinates are east and downstream in metres. The WebGL view uses -s for z.
 export type Point = [number, number, number];
 export type Fall = [number, number, number, number, number, number, number];
@@ -126,22 +127,24 @@ function pose(s: number, axis: number, looks:number[][]=headings) {
   return lerp(a[axis], b[axis], f) + t*(1-t)*h*((1-t)*tangent(i)-t*tangent(i+1));
 }
 
-// Lateral waypoints in metres. Both ends of each line meet the trunk.
-export const branches = [
-[[0,0],[6,1.15],[11,1.65],[16,3.05],[22,5.04],[24,5.49],[28,7.3],[30,6.42],[34,1.1],[37,0]],
-[[38,0],[42,-3.3],[44,-4.7],[44.7,-5.75],[45.4,-6.92],[46.5,-7.43],[47.4,-7.31],[48.5,-4.35],[50,-1.38],[53,-1.1],[57,0]],
-[[59,0],[62,-1.85],[67,-1.06],[73,-2.32],[77,-1.46],[81,0]],
-[[82,0],[85,1.25],[89,1.02],[94,1.29],[97,0]],
-[[99,0],[104,1.16],[110,3.25],[114,2.31],[119,0]],
-[[120,0],[124,-2.55],[128,-5.96],[132,-4.97],[137,-3.26],[142,0]],
-[[145,0],[150,2.83],[155,1.65],[160,1.81],[163,2.29],[166,4.5],[171,2.25],[174,0],[178,-2.25],[183,-1.25],[187,0]],
-[[188,0],[190,2.21],[192,4.32],[192.9,6.38],[193.5,7.86],[194.8,7.94],[196.8,7.7],[198,6.51],[202,0]],
-[[204,0],[208,-3.05],[211,-2.36],[216,0]],
-[[216,0],[218,-2.25],[219.9,-5.78],[220.7,-6.51],[221.4,-7.1],[222.3,-8.44],[224,-8.55],[226,-5.06],[228,-2.85],[230,0]]];
-export const spurs=[37,81,142,187,230];
+// Shared with the mesh authoring script. The sign is east/west, not
+// direction of travel. Both tangents match the river at every junction.
+export const branches = forks;
+export function forkAt(s:number){
+  return branches.findIndex(([a,b])=>s>=a && s<=b);
+}
 export function bank(s:number){
-  const path=branches.find(a=>s>=a[0][0] && s<=a[a.length-1][0]);
-  return path ? pose(s,1,path):0;
+  const i=forkAt(s);
+  if(i<0)return 0;
+  const [a,b,d,r]=branches[i];
+  return d*ease(a,a+r,s)*ease(b,b-r,s);
+}
+const radius=1.7;
+export function bend(end:number,angle:number){
+  return {dx:radius*(1-Math.cos(angle)),s:end+(end?1:-1)*radius*Math.sin(angle)};
+}
+export function returnOffset(s:number){
+  return 2*radius*(ease(5,0,s)+ease(224,last,s));
 }
 export interface Input {side:number; ahead:number; rise:number; fast:boolean}
 export class Explorer {
@@ -151,49 +154,90 @@ export class Explorer {
   circuit=false;
   returning=false;
   laps=0;
-  private turn=0;
-  get turning(){return this.turn>0;}
-  lane(s:number){return this.passage.axis(s)+(this.returning?bank(s):0);}
-  private heading(s:number){
-    if(!this.returning)return pose(s,1);
-    const a=Math.max(0,s-3.65), b=Math.min(last,s+1.35);
-    // Look along the return bank, occasionally looking into the falls.
-    return Math.PI+Math.atan2(this.lane(b)-this.lane(a),b-a)
-      +.63*Math.exp(-(((s-132)/5)**2))-.68*Math.exp(-(((s-31)/5)**2));
+  // Store the itinerary independently of travel direction. On the way
+  // back each unexplored alternative becomes the default, one fork at a time.
+  private choices=branches.map(()=>false);
+  private turn:number|null=null;
+  private end=0;
+  get turning(){return this.turn!==null;}
+  get bendAngle(){return this.turn;}
+  get onSide(){
+    const i=forkAt(this.s);
+    return i>=0 && this.via(i) && Math.abs(bank(this.s))>.25;
   }
-  private incline(s:number){
-    if(!this.returning){
-      // Once the flock has passed, look through the ripples at the shoal.
-      const glance=ease(7.6,12.4,s)*(1-ease(13.7,18.6,s));
-      return pose(s,2)-(this.circuit?.74*glance:0);
+  get next(){
+    if(this.returning){
+      for(let i=branches.length-1;i>=0;i--)if(this.s>=branches[i][1])return i;
+      return -1;
     }
-    return .08+.48*Math.atan2(this.passage.height(s-3)-this.passage.height(s),3)
-      +.21*Math.exp(-(((s-168)/8)**2));
+    return branches.findIndex(([a])=>this.s<=a);
   }
-  enterBank(s:number){
-    this.visit(s);
-    this.returning=true;
-    this.x=this.lane(s);
-    this.yaw=this.heading(s);
-    this.pitch=this.incline(s);
-    this.lift=this.y-this.surface(this.x,s);
-    this.tour=true;
+  via(i:number){return this.choices[i]!==this.returning;}
+  get routeMask(){
+    return branches.reduce((m,_,i)=>m|(Number(this.via(i))<<i),0);
   }
+  chooseNext(){
+    const i=this.next;
+    if(i>=0){
+      const before=this.heading(this.s);
+      this.choices[i]=!this.choices[i];
+      this.ox+=before-this.heading(this.s);
+    }
+    return i;
+  }
+  lane(s:number){
+    const i=forkAt(s);
+    const offset=i>=0 && this.via(i)?bank(s):0;
+    return this.passage.axis(s)+offset+(this.returning?returnOffset(s):0);
+  }
+  private heading(s:number){
+    const a=clamp(s-2.1,0,last), b=clamp(s+2.1,0,last);
+    const tangent=Math.atan2(this.lane(b)-this.lane(a),b-a);
+    const arc=ease(2.7,0,s)+ease(last-2.7,last,s);
+    if(this.returning)return Math.PI+tangent*(1-arc);
+    // Keep the authored waterfall views on the river. Look into each
+    // opening before the paths separate and ease back after the merge.
+    let mix=0;
+    branches.forEach(([lo,hi],i)=>{
+      if(this.choices[i])mix=Math.max(mix,ease(lo-4,lo+3,s)*ease(hi+4,hi-3,s));
+    });
+    return lerp(pose(s,1),tangent,mix)*(this.circuit?1-arc:1);
+  }
+  private incline(s:number,returning=this.returning){
+    const sign=returning?-1:1;
+    const slope=Math.atan2(this.passage.height(s+sign*3)-this.passage.height(s),3);
+    const look=.08+.51*slope+.28*Math.exp(-(((s-168)/8)**2));
+    if(returning)return look;
+    const glance=ease(7.6,12.4,s)*(1-ease(13.7,18.6,s));
+    const i=forkAt(s);
+    const weight=i>=0 && this.via(i)?ease(0,6,Math.abs(bank(s))):0;
+    return lerp(pose(s,2)-(this.circuit?.74*glance:0),look,weight);
+  }
+  // Walk around a circular pool instead of stopping and panning in place.
+  // Angle zero lies on the outbound path, pi on the upstream path.
   private turnAround(dt:number){
-    this.turn+=dt*this.pace;
-    const a=ease(.25,5.6,this.turn);
-    const end=this.returning;
-    const from=this.heading(this.s), up=this.incline(this.s);
-    this.returning=!end;
-    const to=this.heading(this.s), down=this.incline(this.s);
-    const angle=to-from;
-    this.yaw=from+a*Math.atan2(Math.sin(angle),Math.cos(angle))+this.ox;
-    this.pitch=clamp(lerp(up,down,a)+.17*Math.sin(Math.PI*a)+this.oy,-1.49,1.49);
-    this.gait(dt,0,0);
-    if(this.turn<5.65)this.returning=end;
-    else {
-      this.turn=this.glide=0;
-      if(end)this.laps++;
+    const forward=this.end===last;
+    const dir=forward?1:-1;
+    const distance=this.tour ? dt*this.pace*1.24 : clamp(this.scroll*4.4,-3.8,3.8)*dt;
+    const old=this.turn!;
+    const angle=this.turn=clamp(old+dir*distance/radius,0,Math.PI);
+    if(!this.tour)this.scroll-=(angle-old)*radius*dir;
+    const {s,dx}=bend(this.end,angle);
+    const x=this.passage.axis(this.end)+dx;
+    this.gait(dt,x-this.x,s-this.s);
+    this.s=s;this.x=x;this.y=this.passage.height(s);
+    this.lift=this.y-this.surface(x,s);
+    this.yaw=angle+this.ox;
+    const from=this.incline(this.end,false),to=this.incline(this.end,true);
+    this.pitch=clamp(lerp(from,to,angle/Math.PI)+this.oy,-1.49,1.49);
+    if(angle===0 || angle===Math.PI){
+      const completed=this.returning && angle===0 && !forward;
+      this.returning=angle!==0;
+      this.turn=null;
+      if(completed){
+        this.laps++;
+        this.choices.fill(false);
+      }
     }
   }
   // The camera moves relative to the collision capsule. Step phase follows
@@ -242,12 +286,15 @@ export class Explorer {
     this.oy = this.pitch - this.incline(this.s);
     this.looking=2.6;
   }
-  visit(s: number) {
-    this.returning=false;this.turn=0;
+  visit(s: number,side=false) {
+    this.returning=false;this.turn=null;
+    this.choices.fill(false);
+    const i=forkAt(s);
+    if(i>=0)this.choices[i]=side;
     this.s = clamp(s, 0, last);
-    this.x = this.passage.axis(this.s);
+    this.x = this.lane(this.s);
     this.y = this.passage.height(this.s);
-    this.yaw = pose(this.s,1);
+    this.yaw = this.heading(this.s);
     this.pitch = this.incline(this.s);
     this.weight = this.stride = this.glide = 0;
     this.vx = this.vs = this.ox = this.oy = this.scroll = this.looking = 0;
@@ -270,10 +317,26 @@ export class Explorer {
     this.y=clamp(this.y+place.rise,this.passage.at(this.x,this.s)+.52,this.passage.at(this.x,this.s,1)-.4);
     this.lift = this.y - this.surface(this.x,this.s);
   }
+  recenter(tour:boolean){
+    this.scroll=0;
+    this.tour=tour;
+    this.resume();
+    this.ox=this.oy=0;
+    if(!this.turning){
+      this.yaw=this.heading(this.s);
+      this.pitch=this.incline(this.s);
+    }
+  }
   private resume() {
-    const {yaw,pitch,returning}=this;
-    if(returning)this.enterBank(this.s);
-    else this.visit(this.s);
+    if(this.turning)return;
+    const {yaw,pitch}=this;
+    this.s=clamp(this.s,0,last);
+    this.x=this.lane(this.s);
+    this.y=this.passage.height(this.s);
+    this.yaw=this.heading(this.s);
+    this.pitch=this.incline(this.s);
+    this.lift=this.y-this.surface(this.x,this.s);
+    this.vx=this.vs=0;
     this.look(yaw-this.yaw,pitch-this.pitch);
     this.looking=0;
   }
@@ -281,14 +344,14 @@ export class Explorer {
     if(on && !this.tour){
       if(!this.circuit && this.s>=last-.1)this.visit(0);
       else this.resume();
+      this.scroll=0;
     }
     this.tour = on;
-    if(!on)this.turn=0;
   }
   wheel(amount: number) {
     if (Math.abs(this.scroll) <= .01) this.resume();
     this.tour = false;
-    this.scroll = clamp(this.scroll + (this.returning?-amount:amount), -6, 6);
+    this.scroll = clamp(this.scroll + amount, -6, 6);
   }
   private surface(x:number, s:number) {
     return eyeHeight(this.passage.at(x,s)+1.56, water(s)+afloat);
@@ -309,19 +372,20 @@ export class Explorer {
     const {ahead, side, rise, fast} = input;
     const oldX=this.x, oldS=this.s;
     const resistance=lerp(.72,1,ease(.0,1.63,this.y-water(this.s)));
-    if (ahead || side || rise) { this.tour = false; this.scroll = this.turn = 0; }
-    if(this.tour && this.turning){this.turnAround(dt);return;}
+    if (ahead || side || rise) { this.tour = false; this.scroll = 0; this.turn=null; }
     if (this.tour || Math.abs(this.scroll) > .01) {
+      if(this.turning){this.turnAround(dt);return;}
       const s = this.s;
       const slope = Math.hypot((this.lane(s+.13)-this.lane(s-.13))/.26,
         this.passage.height(s+.5)-this.passage.height(s-.5));
       const grade = Math.hypot(1.,slope);
-      const target = this.tour ? (this.returning?-1:1)*1.58*this.pace*resistance : clamp(this.scroll*4.4*grade,-3.8,3.8);
+      const target = this.tour ? 1.58*this.pace*resistance : clamp(this.scroll*4.4*grade,-3.8,3.8);
       this.glide=lerp(this.glide,target,1-Math.exp(-10*dt));
       const delta=this.glide*dt/grade;
       const step=this.tour ? delta : clamp(delta,Math.min(0,this.scroll),Math.max(0,this.scroll));
-      this.s = clamp(this.s+step, 0, last);
-      this.scroll = this.tour ? 0 : this.scroll-step;
+      const dir=this.returning?-1:1;
+      this.s = clamp(s+dir*step, 0, last);
+      this.scroll = this.tour ? 0 : this.scroll-dir*(this.s-s);
       this.x = this.lane(this.s);
       this.y = this.passage.height(this.s);
       if(this.tour){
@@ -334,9 +398,14 @@ export class Explorer {
       this.pitch = clamp(this.incline(this.s) + this.oy, -1.49,1.49);
       this.lift = this.y - this.surface(this.x,this.s);
       this.gait(dt,this.x-oldX,this.s-oldS);
-      if(this.tour && (this.returning ? this.s<=0 : this.s>=last)){
-        if(this.circuit)this.turn=.001;
-        else this.tour=false;
+      if((this.s===0 && dir*step<0) || (this.s===last && dir*step>0)){
+        if(this.circuit){
+          this.end=this.s;
+          this.turn=this.returning?Math.PI:0;
+        }else{
+          this.tour=false;
+          this.scroll=0;
+        }
       }
       return;
     }
@@ -349,6 +418,13 @@ export class Explorer {
     const x = this.x+this.vx*dt, s = this.s+this.vs*dt;
     if (this.canMove(x,this.s)) this.x = x;
     if (this.canMove(this.x,s)) this.s = s;
+    // Manual steering owns the fork too. A small hysteresis at the
+    // shared mouth keeps the marker from switching as the banks converge.
+    const i=forkAt(this.s), offset=bank(this.s);
+    if(i>=0 && Math.abs(offset)>1.25){
+      const t=(this.x-this.passage.axis(this.s))/offset;
+      if(t>.6 || t<.4)this.choices[i]=(t>.5)!==this.returning;
+    }
     const floor = this.passage.at(this.x,this.s)+.52;
     const ceil = this.passage.at(this.x,this.s,1)-.4;
     const base = this.surface(this.x,this.s);

@@ -7,9 +7,9 @@ const controls=['Controls','조작법','操作方法'];
 const sheets={
   paragliding:[{id:'settings',nodes:['#helpPanel .guideBody'],hint:'.keys'}],
   karst:[
+    {id:'notes',label:['Field notes','동굴 수첩','探検ノート'],nodes:['#notes']},
     {id:'settings',label:settings,nodes:['#prefs']},
     {id:'help',label:controls,nodes:['#help'],hint:true},
-    {id:'notes',label:['Field notes','동굴 수첩','探検ノート'],nodes:['#notes']},
   ],
   formicarium:[
     {id:'settings',label:settings,nodes:['#instructions>label','#instructions>.actions']},

@@ -2,7 +2,7 @@
 import {icon,type Icon} from './icons';
 import notice from '../SOURCE_NOTICE.md?raw';
 import {locale,copy,type Copy,type Lang} from './language';
-import {bank,spurs,chamber,clamp,last,observations,stops,water,type Explorer,type Observation,type Passage} from './route';
+import {branches,returnOffset,forkAt,chamber,clamp,last,observations,stops,water,type Explorer,type Observation,type Passage} from './route';
 
 export const byId=<T extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id) as T;
 export const button=(id:string)=>byId<HTMLButtonElement>(id);
@@ -34,12 +34,15 @@ export class Hud {
   private clock=0;
   private reverse=false;
   onBank:(s:number)=>void=()=>{};
-  branch(){this.onBank(spurs[chamber(this.point)]);}
+  onReturn:()=>void=()=>{};
+  onBranch:(side?:boolean)=>void=()=>{};
+  branch(){this.onBranch();}
+  private mask=-1;
+  private junction=-2;
+  private side=false;
   private progress=0;
   private starting=true;
-  private paused=false;
   private touring=false;
-  private finished=false;
   private chart?:Passage;
   private notes=false;
   private packing=false;
@@ -47,7 +50,6 @@ export class Hud {
   lamp=true;
   onJump:(s:number,place?:Observation)=>void=()=>{};
   onSeek:(s:number,side:boolean)=>void=()=>{};
-  onPause:()=>void=()=>{};
   onTour:()=>void=()=>{};
   onLamp:()=>void=()=>{};
   onShot:()=>void=()=>{};
@@ -62,17 +64,17 @@ export class Hud {
     byId<HTMLAnchorElement>('notice').href='data:text/markdown;charset=utf-8,'+encodeURIComponent(notice);
     this.load(0);
     this.waiting=window.setTimeout(()=>{byId('late').hidden=false;},20000);
-    button('play').onclick=()=>this.onPause();
-    button('tour').onclick=()=>this.onTour();
+    button('play').onclick=()=>this.onTour();
+    button('river').onclick=()=>this.onBranch(false);
+    button('branch').onclick=()=>this.onBranch(true);
     button('lamp').onclick=()=>this.onLamp();
     button('photo').onclick=()=>this.onShot();
-    button('settings').onclick=()=>this.open(false);
-    button('name').onclick=button('location').onclick=()=>this.open(true);
+    for(const id of ['settings','name','location'])button(id).onclick=()=>this.open(true);
     button('close').onclick=()=>this.panel.close();
     button('journal').onclick=()=>this.tab(true);
     button('options').onclick=()=>this.tab(false);
     button('reset').onclick=()=>this.choose(0);
-    button('return').onclick=()=>this.choose(this.point);
+    button('return').onclick=()=>{this.shut();this.onReturn();};
     button('hide').onclick=()=>{this.shut();this.toggleHidden();};
     button('unhide').onclick=()=>this.toggleHidden();
     window.addEventListener('pointermove',()=>{
@@ -80,7 +82,7 @@ export class Hud {
     },{passive:true});
     button('sound').addEventListener('click',()=>queueMicrotask(()=>this.audio()));
     new MutationObserver(()=>this.audio()).observe(button('sound'),{attributes:true,attributeFilter:['aria-pressed']});
-    for(const id of ['fullscreen','full'])button(id).onclick=()=>this.full();
+    button('fullscreen').onclick=()=>this.full();
     document.addEventListener('fullscreenchange',()=>this.fullIcon());
     this.panel.addEventListener('click',e=>{if(e.target===this.panel)this.panel.close();});
     this.panel.addEventListener('close',()=>this.onDialog());
@@ -102,7 +104,7 @@ export class Hud {
       if(e.type==='pointerdown' && this.chart){
         const y=(e.clientY-r.top)*62/r.height;
         const a=Math.abs(this.level(s,false)-y),b=Math.abs(this.level(s,true)-y);
-        side=Math.abs(a-b)<1.4?this.reverse:b<a;
+        side=Math.abs(a-b)<1.4?this.side:b<a;
       }
       this.onSeek(s,side);
     };
@@ -185,11 +187,8 @@ export class Hud {
   private fullIcon(){
     const full=Boolean(document.fullscreenElement);
     button('fullscreen').hidden=!document.fullscreenEnabled;
-    button('full').style.visibility=document.fullscreenEnabled?'visible':'hidden';
-    for(const id of ['fullscreen','full']){
-      button(id).innerHTML=icon(full?'shrink':'expand');
-      label(button(id),full?this.t.shrink:this.t.full);
-    }
+    button('fullscreen').innerHTML=icon(full?'shrink':'expand');
+    label(button('fullscreen'),full?this.t.shrink:this.t.full);
   }
   full(){
     if(!document.fullscreenEnabled) return;
@@ -205,15 +204,14 @@ export class Hud {
     byId('world').classList.toggle('lit',lamp);
     this.say(lamp?this.t.lightOn:this.t.lightOff);
   }
-  playback(paused:boolean,tour:boolean,finished=false,force=false){
-    if(!force && paused===this.paused && tour===this.touring && finished===this.finished)return;
-    this.paused=paused; this.touring=tour; this.finished=finished;
+  playback(tour:boolean,force=false){
+    if(!force && tour===this.touring)return;
+    this.touring=tour;
     const play=button('play');
-    play.innerHTML=icon(paused?'play':'pause');
-    label(play,paused?this.t.play:this.t.pause);
-    byId('tour-icon').innerHTML=icon(finished?'repeat':tour?'compass':'play');
-    byId('tour-label').textContent=finished?this.t.repeat:tour?this.t.stop:this.t.auto;
-    button('tour').setAttribute('aria-pressed',String(tour));
+    play.innerHTML=icon(tour?'pause':'play');
+    play.setAttribute('aria-pressed',String(tour));
+    label(play,tour?this.t.pause:this.t.play);
+    play.title=tour?this.t.tourPause:this.t.auto;
   }
   private translate(){
     const t=this.t=copy[this.lang];
@@ -225,7 +223,7 @@ export class Hud {
     byId('world').setAttribute('aria-label',t.title+' · '+t.controls+' (?)');
     this.fullIcon();
     this.hints();
-    this.playback(this.paused,this.touring,this.finished,true);
+    this.playback(this.touring,true);
     this.place=-1;
     this.clock=0;
     if(this.chart)this.profile();
@@ -239,7 +237,7 @@ export class Hud {
       '<span>'+caps('W A S D')+t.move+'</span><span>'+caps(t.drag)+t.look+'</span><span>'+caps(t.wheel)+t.follow+'</span>';
     const keys=touch.matches?[t.touchMove,t.touchLook,t.touchDive].map(v=>'<div>'+v+'</div>').join('')+row(t.tap,t.splash):
       row('W A S D',t.move)+row(t.drag+' / ← ↑ ↓ →',t.look)+row('Q / E',t.dive)+row(t.wheel,t.follow)+
-      row('Shift',t.fast)+row('Space',t.play+' · '+t.pause)+row(t.click,t.splash)+row('T',t.auto)+row('B',t.branch)+
+      row('Shift',t.fast)+row('Space / T',t.auto+' · '+t.pause)+row('Esc',t.guide)+row(t.click,t.splash)+row('B',t.branch)+
       row(t.pointer,t.aim)+row('L',t.lamp)+row('M',t.sound)+row('C',t.photo)+row('F',t.full)+row('H',t.hide)+row('R',t.heading);
     byId('help').innerHTML=keys;
   }
@@ -248,15 +246,19 @@ export class Hud {
     pages.replaceChildren();
     this.t.zones.forEach((name,i)=>{
       const article=document.createElement('article');
+      const action=(key:string,mark:Icon,verb:string,destination:string)=>
+        '<button class="'+key+'">'+icon(mark)+'<span>'+verb+'</span><strong>'+destination+'</strong>'+icon('right')+'</button>';
       article.innerHTML='<h2><button aria-controls="note'+i+'"><small>'+number(i)+'</small>'+name+icon('right')+'</button></h2>'+
-        '<div id="note'+i+'"><p>'+this.t.notes[i]+'</p><div class="targets"><button class="jump">'+this.t.jump+icon('forward')+
-        '</button><button class="observe">'+icon('eye')+this.t.see[i]+'</button><button class="bank">'+icon('compass')+this.t.branch+'</button></div></div>';
+        '<div id="note'+i+'"><p>'+this.t.notes[i]+'</p><div class="targets">'+
+        action('jump','route',this.t.jump,name)+
+        action('observe','eye',this.t.observe,this.t.see[i])+
+        action('bank','compass',this.t.explore,this.t.caves[i])+'</div></div>';
       article.querySelector('h2 button')!.addEventListener('click',()=>this.expand(i));
       article.querySelector('.jump')!.addEventListener('click',()=>this.choose(stops[i]));
       article.querySelector('.observe')!.addEventListener('click',()=>this.choose(observations[i].s,observations[i]));
       article.querySelector('.bank')!.addEventListener('click',()=>{
         this.shut();
-        this.onBank(spurs[i]);
+        this.onBank(branches[i][0]);
       });
       pages.append(article);
     });
@@ -292,21 +294,64 @@ export class Hud {
     this.tab(notes);
     this.onDialog();
   }
+  // A plan view, with east pointing down. The chart exaggerates lateral
+  // distance for legibility. Picking and the pin use this same projection.
   private level(s:number,side=false){
-    const z=17.9-this.chart!.height(s)*1.74;
-    return z+(side?(s<119?1:-1)*Math.min(12,Math.abs(bank(s))*3.7):0);
+    const i=forkAt(s);
+    const center=31+this.chart!.axis(s)*.26;
+    if(!side || i<0)return center;
+    const [a,b,d]=branches[i];
+    return center+Math.sign(d)*26*Math.sin(Math.PI*(s-a)/(b-a))**1.25;
   }
   private plotLines(){
-    const trace=(side:boolean)=>Array.from({length:last*4+1},(_,i)=>(i?'L':'M')+
-      (i*120/last).toFixed(3)+' '+this.level(i/4,side).toFixed(3)).join(' ');
-    const line=trace(this.reverse);
-    for(const path of ['trail','contour'])byId(path).setAttribute('d',line);
-    byId('fork').setAttribute('d',trace(!this.reverse));
-    byId('terrain').setAttribute('d',line+' L480 62 L0 62 Z');
+    const trace=(from:number,to:number,mask:number,returning=false)=>{
+      const points=[];
+      for(let j=from*4;j<=to*4;j++){
+        const s=j/4, i=forkAt(s);
+        const side=i>=0 && Boolean(mask & (1<<i));
+        const y=this.level(s,side)+(returning?16*returnOffset(s)/returnOffset(0):0);
+        points.push((j===from*4?'M':'L')+(s*480/last).toFixed(3)+' '+y.toFixed(3));
+      }
+      return points.join(' ');
+    };
+    const ends=' M0 31 a8 8 0 0 0 0 16 M480 32.3 a8 8 0 0 1 0 16 '+
+      trace(0,branches[0][0],0,true)+trace(branches[branches.length-1][1],last,0,true);
+    byId('contour').setAttribute('d',trace(0,last,0)+ends);
+    byId('fork').setAttribute('d',branches.map(([a,b],i)=>trace(a,b,1<<i)).join(' '));
+    const plan=trace(0,last,this.mask,this.reverse);
+    for(const id of ['trail','plan'])byId(id).setAttribute('d',plan);
+  }
+  private choices(view:Explorer){
+    const i=view.next;
+    if(this.mask===view.routeMask && this.junction===i && this.reverse===view.returning)return;
+    this.reverse=view.returning;
+    this.mask=view.routeMask;
+    this.junction=i;
+    this.plotLines();
+    const group=byId('junction');
+    group.classList.toggle('loop',i<0);
+    if(i<0){
+      const turn=this.reverse?this.t.forward:this.t.returnTrip;
+      button('river').innerHTML=icon('repeat')+turn;
+      label(button('river'),turn);
+      button('river').setAttribute('aria-pressed','false');
+      return;
+    }
+    const left=(branches[i][2]<0)!==this.reverse;
+    const river=button('river'), branch=button('branch');
+    const side=view.via(i);
+    river.innerHTML=icon('up')+this.t.zones[i];
+    branch.innerHTML=icon('up')+this.t.caves[i];
+    river.setAttribute('aria-pressed',String(!side));
+    branch.setAttribute('aria-pressed',String(side));
+    label(river,this.t.main+' · '+this.t.zones[i]);
+    label(branch,this.t.side+' · '+this.t.caves[i]);
+    group.classList.toggle('west',left);
   }
   private profile(){
     const plot=byId('stops');
     plot.replaceChildren();
+    this.junction=-2;
     this.plotLines();
     stops.forEach((s,i)=>{
       const b=document.createElement('button');
@@ -314,7 +359,7 @@ export class Hud {
       b.innerHTML='<span>'+name+'</span>';
       b.setAttribute('aria-label',name);
       b.style.left=s*100/last+'%';
-      b.style.top=this.level(s,this.reverse)*100/62+'%';
+      b.style.top=this.level(s)*100/62+'%';
       b.onclick=()=>this.onJump(s);
       plot.append(b);
     });
@@ -322,16 +367,15 @@ export class Hud {
   }
   frame(view:Explorer,force=false){
     const s=this.point=clamp(view.s,0,last), now=performance.now();
-    if(this.reverse!==view.returning){
-      this.reverse=view.returning;
-      this.profile();
-      force=true;
-    }
-    this.playback(this.paused,view.tour);
-    const k=chamber(s);
-    if(k!==this.place) {
+    this.choices(view);
+    this.playback(view.tour);
+    const k=view.onSide?forkAt(s):chamber(s);
+    if(k!==this.place || this.side!==view.onSide) {
       this.place=k;
-      byId('place').textContent=this.t.zones[k];
+      this.side=view.onSide;
+      byId('location').classList.toggle('side',this.side);
+      byId('pin').classList.toggle('side',this.side);
+      byId('place').textContent=(this.side?this.t.caves:this.t.zones)[k];
       byId('number').textContent=number(k);
       byId('stops').querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-current',String(i===k)));
       force=true;
@@ -339,10 +383,13 @@ export class Hud {
     // Use the same horizontal SVG coordinate for the clip and the pin,
     // independent of the length of the rendered line and the aspect ratio.
     const x=s*480/last;
-    const start=Math.floor(s*4)/4, low=this.level(start,this.reverse);
-    const y=low+(this.level(Math.min(last,start+.25),this.reverse)-low)*(s-start)*4;
-    byId('pin').style.left=x/4.8+'%';
-    byId('pin').style.top=y*100/62+'%';
+    const start=Math.floor(s*4)/4, low=this.level(start,this.side);
+    const y=low+(this.level(Math.min(last,start+.25),this.side)-low)*(s-start)*4;
+    const angle=view.bendAngle;
+    const offset=angle===null?0:8*Math.sin(angle)*(s>last/2?1:-1);
+    byId('pin').style.left=(x+offset)/4.8+'%';
+    const rise=angle===null?(this.reverse?16*returnOffset(s)/returnOffset(0):0):8*(1-Math.cos(angle));
+    byId('pin').style.top=(y+rise)*100/62+'%';
     byId('extent').setAttribute('x',String(this.reverse?x:0));
     byId('extent').setAttribute('width',String(this.reverse?480-x:x));
     if(!force && now-this.clock<56)return;

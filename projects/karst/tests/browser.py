@@ -86,6 +86,9 @@ def verify(browser, case):
     else:
         assert mode=='live', errors
         wait("loading.hidden && play.getAttribute('aria-label')==='재생'")
+        assert value("!document.querySelector('#tour, #full') && play.ariaPressed==='false'")
+        assert page.locator('#next-fork').text_content()=='다음'
+        assert value("river.offsetWidth===branch.offsetWidth && river.offsetWidth>0")
         snap('opening')
         assert value("sound.getAttribute('aria-pressed')==='false'")
         assert value("document.querySelector('#photo + #fullscreen + #settings')!==null")
@@ -96,15 +99,16 @@ def verify(browser, case):
             wait("!document.fullscreenElement && document.querySelector('#fullscreen').getAttribute('aria-label')==='전체 화면'")
         click('#settings')
         assert value("sound.getAttribute('aria-pressed')==='true'")
+        wait("panel.open && !notes.hidden && prefs.hidden")
+        assert not page.locator('#panel [data-label="full"]').count()
+        assert page.locator('#note0 .targets button span').all_text_contents()==['본길로 이동','가까이 보기','곁길 자동 탐험']
+        snap('notebook')
+        click('#options')
         page.select_option('#quality','smooth')
         page.select_option('#speed','1.5')
-        if page.locator('#prefs [data-watch]').is_visible():
-            click('#prefs [data-watch]')
-            wait("movie.currentTime>.1 || movie.error")
-            assert value('!movie.error && !movie.paused')
-            snap('film')
-            click('#back-live')
-            wait("panel.open && movie.paused")
+        assert not page.locator('#panel [data-watch]').count()
+        assert page.locator('#return').inner_text()=='경로 중앙으로'
+        snap('settings')
         click('#close')
         wait("!panel.open")
         assert value("play.getAttribute('aria-label')==='재생'")
@@ -124,8 +128,22 @@ def test_touch(page,click,wait,value,snap):
     click('article:first-child .observe')
     wait("water.textContent==='수심'")
     snap('swim')
+    station=value("pin.style.left")
+    click('#settings')
+    click('#close')
+    wait("!panel.open")
+    assert value("water.textContent==='수심' && pin.style.left") == station
+    click('#settings')
+    click('#options')
+    click('#return')
+    wait("!panel.open && water.textContent==='첫 호수 기준'")
+    assert value("pin.style.left") == station
     click('#stops button:first-child')
     wait("water.textContent==='첫 호수 기준'")
+    click('#branch')
+    wait("branch.getAttribute('aria-pressed')==='true' && play.getAttribute('aria-pressed')==='true'")
+    click('#river')
+    wait("river.getAttribute('aria-pressed')==='true'")
     cdp=page.context.new_cdp_session(page)
     def send(kind,points):
         cdp.send('Input.dispatchTouchEvent',dict(type=kind,touchPoints=[
@@ -141,8 +159,8 @@ def test_touch(page,click,wait,value,snap):
     send('touchStart',[(3,rect['x']+19,rect['y']+19)])
     wait(f"parseFloat(height.textContent)<{h-.24}")
     send('touchEnd',[])
-    click('#play')
     click('#settings')
+    click('#options')
     page.select_option('#language','ja')
     click('#hide')
     wait("!unhide.hidden")
@@ -150,7 +168,7 @@ def test_touch(page,click,wait,value,snap):
     for w,h in [(844,390),(320,568)]:
         page.set_viewport_size(dict(width=w,height=h))
         wait('world.clientWidth==='+str(w))
-        assert value("""()=>['#location','#modes','#name','#toolbar','#profile','#depth-keys'].every(selector=>{
+        assert value("""()=>['#location','#modes','#name','#toolbar','#profile','#junction','#depth-keys'].every(selector=>{
             const r=document.querySelector(selector).getBoundingClientRect();
             return r.x>=0 && r.right<=innerWidth+1 && r.bottom<=innerHeight+1;
         })""")
@@ -174,13 +192,14 @@ def test_desktop(page,click,wait,value,snap,press):
         photo.value.save_as(path)
         data=path.read_bytes()
         assert len(data)>100000 and struct.unpack_from('>II',data,16)==(1920,1280)
-    press('KeyT')
-    wait("tour.getAttribute('aria-pressed')==='true' && parseFloat(pin.style.left)>.1")
+    click('#play')
+    wait("play.getAttribute('aria-pressed')==='true' && parseFloat(pin.style.left)>.1")
     press('Space')
     wait("play.getAttribute('aria-label')==='재생'")
     snap('pause')
     start=value("parseFloat(pin.style.left)")
-    click('#name')
+    press('Escape')
+    wait("panel.open && !notes.hidden && prefs.hidden")
     click('#origins summary')
     with TemporaryDirectory() as temporary:
         with page.expect_download() as credit:
@@ -192,13 +211,14 @@ def test_desktop(page,click,wait,value,snap,press):
     press('Escape')
     assert value("play.getAttribute('aria-label')==='재생'")
     page.locator('#world').focus()
+    press('KeyT')
+    wait("play.ariaPressed==='true'")
     page.keyboard.down('KeyW')
-    wait("tour.getAttribute('aria-pressed')==='false' && parseFloat(pin.style.left)>"+str(start+.05))
+    wait("play.getAttribute('aria-pressed')==='false' && parseFloat(pin.style.left)>"+str(start+.05))
     page.keyboard.up('KeyW')
     page.mouse.move(451,396)
     page.mouse.wheel(0,210)
     wait("parseFloat(pin.style.left)>"+str(start+.65))
-    click('#play')
     press('KeyH')
     wait("document.body.classList.contains('quiet')")
     press('Escape')
@@ -209,8 +229,7 @@ def test_desktop(page,click,wait,value,snap,press):
         click('article:nth-child('+str(i)+') .observe')
         wait("document.querySelector('#number').textContent==='0"+str(i)+"'")
         if i==4:
-            # Only move the pointer. A paused image must still relight,
-            # with neither dragging nor a new camera position required.
+            # Move the beam without dragging or travelling.
             def illuminate(x):
                 page.mouse.move(x,292)
                 return value("""async () => {
@@ -240,24 +259,42 @@ def test_desktop(page,click,wait,value,snap,press):
     press('Space')
     press('KeyM')
     wait("sound.getAttribute('aria-pressed')==='false'")
+    press('Home')
+    wait("place.textContent==='천창 호수'")
     press('KeyB')
-    wait("parseFloat(extent.getAttribute('x'))>350 && tour.getAttribute('aria-pressed')==='true'")
-    assert value("Math.abs(Number(extent.getAttribute('x'))-parseFloat(pin.style.left)*4.8)<.002")
+    wait("branch.getAttribute('aria-pressed')==='true' && play.getAttribute('aria-pressed')==='true'")
+    assert value("parseFloat(pin.style.left)<3 && branch.textContent==='고사리 굴'")
     assert value("sound.getAttribute('aria-pressed')==='false'")
-    snap('return')
+    snap('fork')
     press('KeyM')
     wait("sound.getAttribute('aria-pressed')==='true'")
     click('#settings')
+    click('#options')
     page.select_option('#language','en')
     click('#reset')
     wait("place.textContent==='Skylight Lake'")
     assert value("water.textContent==='From lake 1'")
-    # Pick the dotted bank at 28 m, well away from any chamber button.
+    # Pick the orange arc, then return to the main river at the same station.
     box=page.locator('#profile').bounding_box()
-    page.mouse.click(box['x']+box['width']*28/230,box['y']+box['height']*28.5/62)
-    wait("Number(extent.getAttribute('x'))>55 && Number(extent.getAttribute('x'))<62")
-    assert value("Math.abs(Number(extent.getAttribute('x'))-parseFloat(pin.style.left)*4.8)<.002")
+    page.mouse.click(box['x']+box['width']*28/230,box['y']+box['height']*5/62)
+    wait("place.textContent==='Fern Grotto' && parseFloat(pin.style.top)<14")
+    assert value("Math.abs(Number(extent.getAttribute('width'))-parseFloat(pin.style.left)*4.8)<.002")
     snap('picked')
+    page.mouse.click(box['x']+box['width']*28/230,box['y']+box['height']*.5)
+    wait("place.textContent==='Skylight Lake' && parseFloat(pin.style.top)>45")
+    press('Escape')
+    wait("panel.open && !notes.hidden")
+    click('article:nth-child(3) h2 button')
+    click('#note2 .bank')
+    wait("!panel.open && play.ariaPressed==='true' && place.textContent==='Ivory Spires'")
+    click('#play')
+    wait("play.ariaPressed==='false'")
+    still=value('pin.style.left')
+    page.wait_for_timeout(450)
+    assert value('pin.style.left')==still
+    press('KeyN')
+    click('#note2 .jump')
+    wait("place.textContent==='The Cataract' && play.ariaPressed==='false'")
 
 
 if __name__=='__main__':

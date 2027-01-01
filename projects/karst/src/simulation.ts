@@ -2,7 +2,7 @@
 import {Raycaster, Vector2, Vector3, type WebGLRenderer} from 'three';
 import type {Library} from './assets';
 import {Picture} from './picture';
-import {ease,Explorer,stepSample,water,type Point} from './route';
+import {bank,ease,Explorer,stepSample,water,type Point} from './route';
 import {World} from './world';
 import type {Listening} from './sound';
 
@@ -73,7 +73,11 @@ export class Simulation {
   }
   listen(walking:boolean):Listening{
     const {view:v}=this;
-    return {x:v.x,y:v.y,s:v.s,yaw:v.yaw,water:water(v.s),drop:this.world.air.lastDrop,touch:this.touch,walking,footfall:this.contacts,pressure:this.pressure,
+    // Direct sound is screened once we round the nose of a rock divide.
+    // Keep it continuous during free exploration and on either approach.
+    const dx=bank(v.s);
+    const screen=ease(5,12,Math.abs(dx))*ease(.35,.8,dx?(v.x-v.passage.axis(v.s))/dx:0);
+    return {x:v.x,y:v.y,s:v.s,yaw:v.yaw,water:water(v.s),screen,drop:this.world.air.lastDrop,touch:this.touch,walking,footfall:this.contacts,pressure:this.pressure,
       wings:this.world.animals.flightSound,ceiling:v.passage.at(v.x,v.s,1)-v.y};
   }
   /** Accept only a direct line of sight to a visible stretch of water. */
