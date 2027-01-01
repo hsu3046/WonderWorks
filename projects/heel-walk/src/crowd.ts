@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 // Guests in the dark. Their heads turn after the woman who walks, and some of them hold up a phone.
 import {
-  BoxGeometry, type BufferGeometry, Color, DataTexture, FrontSide, DoubleSide, Group, InstancedBufferAttribute, InstancedMesh, Matrix4, Mesh, PlaneGeometry, Quaternion, ShaderMaterial, Vector3, Vector4, type Texture, type PerspectiveCamera,
+  BoxGeometry, type BufferGeometry, Color, DataTexture, FrontSide, DoubleSide, Group, InstancedBufferAttribute, InstancedMesh, Matrix4, Mesh, PlaneGeometry, Quaternion, ShaderMaterial, Vector3, Vector4, type Texture,
 } from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
@@ -14,33 +14,28 @@ const wild = (n: number): number => { const s = Math.sin(n * 127.1) * 43758.5453
 
 /** Where she is on the floor. */
 export const star = {value: new Vector3()};
-/** The two sides of the picture as directions on the floor, away from the camera: x and z of the left one, then of the right one. */
-export const sides = {value: new Vector4()};
-/** For the camera that is about to look at her. */
-export function frame(camera: PerspectiveCamera): void {
-  camera.updateMatrixWorld(); const m = camera.matrixWorld.elements, p = camera.projectionMatrix.elements, long = Math.hypot(m[8]!, m[10]!) || 1, x = -m[8]! / long, z = -m[10]! / long;
-  const [l, r] = [-1, 1].map(side => { const k = (side + p[8]!) / p[0]!, one = Math.hypot(1, k); return [(x - z * k) / one, (z + x * k) / one] as const; }); sides.value.set(...l!, ...r!);
-}
 /** The flash that is on: where it is, and how strong. It also catches the heads and shoulders around the camera. */
 export const flashed = {value: new Vector4(0, 0, 0, 0)};
 /** How far along the runway she is, and the time. */
 const along = {value: 0}, now = {value: 0};
 /**
- * Who sits between the camera and her is left out. The border runs just behind her, square to each side of the picture: there
- * a guest is as far outside the picture as can be. So whoever comes or goes does it out of sight, however one turns. Who sits
- * well beside the line from the camera to her is in nobody's way and stays, also while she walks past.
+ * Nobody may sit between the camera and her, and yet nobody should pop up while she walks past. As long as the camera is over the
+ * runway, no guest beside it can be in the way, so all of them stay. The same goes for the stand at its end while the camera has not
+ * passed her on that side. Only from among the seats or from behind them are those left out who sit nearer than she does, and the
+ * nearest to the camera. Whoever changes grows out of the dark, or back into it, over a metre or more.
  */
-export const shown = `uniform vec3 star; uniform vec4 sides;
+export const shown = `uniform vec3 star;
   float shown(vec3 spot) {
     vec2 to = spot.xz - star.xz, way = normalize(star.xz - cameraPosition.xz);
-    return max(smoothstep(-.25, -.15, max(dot(to, sides.xy), dot(to, sides.zw))), smoothstep(2.3, 2.4, abs(to.x * way.y - to.y * way.x)));
+    float free = spot.z > 13.2 ? 1. - smoothstep(11.6, 12.7, cameraPosition.z) : smoothstep(-2.8, -2., cameraPosition.x);
+    return max(free, smoothstep(-.5, -.05, dot(to, way) / max(length(to), .01))) * smoothstep(.7, 2.2, distance(spot.xz, cameraPosition.xz));
   }`;
 /** The hall stays dark: one feels that it is full, and looks at her. */
 const DIM = .2;
 const lamp = 'vec3 warm = vec3(1., .8, .64);';
 const thin = 'float grain() { return fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))); } void part_(float seen) { if (grain() >= seen) discard; }';
 const shade = (map: Texture, relief: Texture, {tones, face}: Pick<Bones, 'tones' | 'face'>, pivot: Vector3, phone: boolean, cut: Cut): ShaderMaterial => new ShaderMaterial({
-  uniforms: {star, sides, along, now, flashed, map: {value: map}, relief: {value: relief}, tones: {value: new Vector3(tones.skin, tones.hair, tones.cloth)}, face: {value: new Vector3(...face)}, pivot: {value: pivot}, phone: {value: phone ? 1 : 0}, held: {value: new Vector3(...PHONE)}}, side: cut === 'own' ? FrontSide : DoubleSide,
+  uniforms: {star, along, now, flashed, map: {value: map}, relief: {value: relief}, tones: {value: new Vector3(tones.skin, tones.hair, tones.cloth)}, face: {value: new Vector3(...face)}, pivot: {value: pivot}, phone: {value: phone ? 1 : 0}, held: {value: new Vector3(...PHONE)}}, side: cut === 'own' ? FrontSide : DoubleSide,
   vertexShader: `${shown} attribute vec4 part; attribute vec2 nod; attribute vec3 spot; attribute vec4 guest; varying vec4 vHead; varying vec4 vPart; varying float vSeen, vGlow, vMane, vBlink; varying vec3 vFace, vPoint, vTint, vSkin; varying vec2 vUv, vHabit; uniform vec3 pivot, held; uniform float now, phone;
     void main() {
       // The neck turns, the chest comes along a little, and nobody sits quite still.
@@ -78,7 +73,7 @@ const shade = (map: Texture, relief: Texture, {tones, face}: Pick<Bones, 'tones'
     }`,
 });
 const screen = new ShaderMaterial({
-  uniforms: {star, sides, along, now},
+  uniforms: {star, along, now},
   vertexShader: shown + 'attribute vec4 guest; varying float vSeen, vSeed; varying vec2 vUv; varying vec3 vPoint; uniform float now; void main() { vUv = uv; vSeed = guest.y; float slow = now * (.5 + .3 * guest.y) + guest.y * 40.; vec4 p = instanceMatrix * vec4(position + vec3(.008 * sin(slow), .0025 * sin(slow * 3.1), .007 * sin(slow * .7 + 1.)), 1.); vPoint = p.xyz; vSeen = shown((instanceMatrix * vec4(0., 0., 0., 1.)).xyz); gl_Position = projectionMatrix * viewMatrix * p; }',
   // The runway once more, very small: a bright gate, a dark hall and somebody in blue.
   fragmentShader: `${thin} varying float vSeen, vSeed; varying vec2 vUv; void main() { part_(vSeen); vec2 p = (vUv - .5) * vec2(1., 2.); vec3 c = vec3(.03, .035, .045); c += vec3(1., .86, .7) * smoothstep(.34, .3, abs(p.x)) * smoothstep(.62, .56, abs(p.y - .1)) * .5; float body = length((p - vec2((vSeed - .5) * .16, -.04)) / vec2(.13, .5)); c = mix(vec3(.05, .07, .16), c, smoothstep(.85, 1., body)); gl_FragColor = vec4(gl_FrontFacing ? c * 1.5 : vec3(.004), 1.); }`,

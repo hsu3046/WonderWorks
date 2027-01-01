@@ -9,7 +9,7 @@ import {
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {Backstage, DEEP, GATE, OPEN, PANEL, REACH, SIDE} from './backstage.ts';
 import {Beams} from './beams.ts';
-import {Crowd, frame} from './crowd.ts';
+import {Crowd} from './crowd.ts';
 import {Flashes} from './flashes.ts';
 import {readExtra, type Walk} from './gait.ts';
 import {Mirror, UNSEEN} from './mirror.ts';
@@ -196,7 +196,7 @@ export class Stage {
     // While she is inside, the front of the gate must not stand between her and a camera that looks from the side.
     const {position: eye} = camera, {her} = this, k = (BEGIN - her.z) / (eye.z - her.z), between = her.z < BEGIN && eye.z > BEGIN && Math.abs(mix(her.x, eye.x, k)) > .5;
     for (const wall of this.front) wall.visible = !between;
-    this.backstage.seen(eye); frame(camera); this.backstage.reflect(renderer, this.scene, camera);
+    this.backstage.seen(eye); this.backstage.reflect(renderer, this.scene, camera);
     this.mirror.draw(renderer, this.scene, camera);
   }
   see(camera: Camera): void { camera.layers.enable(UNSEEN); }

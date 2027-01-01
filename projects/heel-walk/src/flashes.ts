@@ -2,7 +2,7 @@
 // The photographers. A flash is over at once: it is there in full from one picture to the next, lights her and what is close to it, and has
 // gone after a tenth of a second. What stays of it in between is glare in the lens that looks at it: a point, a few thin rays and a faint veil.
 import {AdditiveBlending, InstancedBufferAttribute, InstancedMesh, Matrix4, PlaneGeometry, ShaderMaterial, SpotLight, type Vector3} from 'three';
-import {flashed, shown, sides, star} from './crowd.ts';
+import {flashed, shown, star} from './crowd.ts';
 import {BEAT, type Walk} from './gait.ts';
 import {UNSEEN} from './mirror.ts';
 
@@ -48,7 +48,7 @@ export class Flashes extends InstancedMesh<PlaneGeometry, ShaderMaterial> {
   constructor(lenses: readonly Vector3[], still: boolean) {
     const spark = new PlaneGeometry(1, 1), glare = new InstancedBufferAttribute(new Float32Array(lenses.length * 2), 2); spark.setAttribute('glare', glare);
     super(spark, new ShaderMaterial({
-      uniforms: {star, sides}, transparent: true, depthWrite: false, blending: AdditiveBlending,
+      uniforms: {star}, transparent: true, depthWrite: false, blending: AdditiveBlending,
       vertexShader: `${shown} attribute vec2 glare; varying float vPop; varying vec2 vAcross, vRay;
         void main() {
           vec3 at = (instanceMatrix * vec4(0., 0., 0., 1.)).xyz; vec4 p = viewMatrix * vec4(at, 1.); float far = length(p.xyz), near = max(.2, 1. - 1.1 / far);
