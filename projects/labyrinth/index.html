@@ -91,26 +91,28 @@
       <h2 id="dialog-title"></h2>
       <section id="guide" hidden>
         <p class="lead">태양 문양이 새겨진 문을 지나 햇빛이 드는 계단으로 나가세요.</p>
-        <div class="keyguide">
-          <p><kbd>WASD</kbd> 이동 <kbd>Shift</kbd> 달리기 전환</p>
-          <p><kbd>방향키</kbd> 또는 마우스 드래그로 둘러보기</p>
-          <p><kbd>E</kbd> 중앙에 사용 · 도구를 고른 뒤 원하는 곳 클릭</p>
-        </div>
-        <div class="fingerguide">
-          왼손으로 화면을 밀어 걷고 오른손으로 드래그해 둘러보세요. 도구를 누르면 바로 사용합니다.
-        </div>
-        <p class="lead treasure">항아리와 나무 상자를 가까이에서 누르면 깨집니다. 금화가 나오기도 하고, 드물게 보물상자가 나타납니다.</p>
+        <dl class="keyguide">
+          <dt><kbd>WASD</kbd></dt><dd>이동</dd>
+          <dt><kbd>Shift</kbd></dt><dd>달리기 전환</dd>
+          <dt><kbd>방향키</kbd></dt><dd>둘러보기 · 마우스 드래그도 가능</dd>
+          <dt><kbd>E</kbd></dt><dd>화면 중앙에 도구 사용 · 클릭도 가능</dd>
+        </dl>
+        <dl class="fingerguide">
+          <dt>왼손</dt><dd>화면을 밀어 이동</dd>
+          <dt>오른손</dt><dd>드래그해 둘러보기</dd>
+          <dt>도구</dt><dd>누르면 바로 사용</dd>
+        </dl>
         <ul class="explain">
-          <li><img src="./icons/lantern.png" alt=""><div><b>야광석 등불 <kbd>1</kbd></b><p><span class="desktop-only">포인터를 따라 빛이 움직입니다.</span><span class="finger-light">화면 중앙을 비춥니다.</span> 다시 누르면 이전 도구로 돌아갑니다.</p></div></li>
-          <li><img src="./icons/bread.png" alt=""><div><b>빵 부스러기 <kbd>2</kbd></b><p>가까운 바닥에 빵을 뿌립니다. 아래를 보면 더 가까이 놓을 수 있습니다.</p></div></li>
-          <li><img src="./icons/chalk.png" alt=""><div><b>분필 <kbd>3</kbd></b><p>돌벽과 기둥에 씁니다. <span class="desktop-only"><kbd>Q</kbd>로 기호를 바꿉니다. </span>지우개<span class="desktop-only"> <kbd>X</kbd></span>를 고른 뒤 표식을 눌러 지우세요.</p></div></li>
-          <li><img src="./icons/thread.png" alt=""><div><b>붉은 실 <kbd>4</kbd></b><p>바닥에서 실을 풀고 다시 누르면 끊습니다. 끊기 전에만 <span class="desktop-only">R 또는 </span>실 감기로 회수할 수 있습니다.</p></div></li>
-          <li><img src="./icons/map.png" alt=""><div><b>탐사 지도 <kbd>5</kbd></b><p>지나온 통로와 표식을 확인하세요.</p></div></li>
+          <li><span data-icon="gold"></span><b>보물찾기</b><p>항아리와 나무 상자를 가까이에서 누르면 깨집니다. 금화가 나오고, 드물게 보물상자도 나타납니다.</p></li>
+          <li><img src="./icons/lantern.png" alt=""><b>야광석 등불 <kbd>1</kbd></b><p><span class="desktop-only">포인터를 따라 빛이 움직입니다.</span><span class="finger-light">화면 중앙을 비춥니다.</span> 다시 누르면 이전 도구로 돌아갑니다.</p></li>
+          <li><img src="./icons/bread.png" alt=""><b>빵 부스러기 <kbd>2</kbd></b><p>가까운 바닥에 빵을 뿌립니다.</p></li>
+          <li><img src="./icons/chalk.png" alt=""><b>분필 <kbd>3</kbd></b><p>돌벽과 기둥에 기호를 씁니다. 지우개를 고른 뒤 표식을 누르면 지워집니다.<span class="desktop-only keys"><kbd>Q</kbd> 기호 바꾸기 <kbd>X</kbd> 지우개</span></p></li>
+          <li><img src="./icons/thread.png" alt=""><b>붉은 실 <kbd>4</kbd></b><p>바닥에서 실을 풀고, 다시 누르면 끊습니다. 끊기 전에는 다시 감을 수 있습니다.<span class="desktop-only keys"><kbd>R</kbd> 실 감기</span></p></li>
+          <li><img src="./icons/map.png" alt=""><b>탐사 지도 <kbd>5</kbd></b><p>지나온 통로와 표식을 확인합니다.</p></li>
         </ul>
         <button class="primary" data-back>확인</button>
       </section>
       <section id="paused" hidden>
-        <p class="lead code"></p>
         <div class="settings">
           <label>음악 크기<input type="range" min="0" max="100" step="5" value="50" id="music"><output for="music">50%</output></label>
           <label>밝기<input type="range" min="65" max="180" step="5" value="100" id="brightness"><output for="brightness">100%</output></label>
@@ -128,7 +130,6 @@
         <button class="primary" data-back>계속하기</button>
       </section>
       <section id="generate" hidden>
-        <p class="lead">크기와 번호가 같으면 같은 길을 다시 걸을 수 있습니다.</p>
         <div id="sizes" role="group" aria-label="미궁 크기">
           <button data-size="10"><canvas aria-hidden="true"></canvas><b>작은 미궁</b><span>10 × 10</span></button>
           <button data-size="16"><canvas aria-hidden="true"></canvas><b>보통 미궁</b><span>16 × 16</span></button>
@@ -136,8 +137,8 @@
         </div>
         <form id="recipe">
         <label class="seed-input">미궁 번호 <input id="seed" inputmode="numeric" maxlength="11" type="text" placeholder="비워 두면 무작위"></label>
+        <p class="current">현재 미궁 <span id="current"></span></p>
         <p id="seed-error" role="alert"></p>
-        <p class="small" id="reset-note">새로 시작하면 지금까지 남긴 표식과 기록이 사라집니다.</p>
         <button class="primary" id="make">새 미궁 시작</button>
         </form>
       </section>

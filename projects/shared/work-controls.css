@@ -18,6 +18,7 @@ body[data-ww-work] :is(button,a,input,textarea,select,summary):focus-visible {
   outline-offset: 3px;
   box-shadow: 0 0 0 3px #15171b;
 }
+body[data-ww-work] #ww-guide:focus {outline:none}
 body[data-ww-work] button:is([disabled], [aria-disabled=true]) { cursor: default; opacity:.48 }
 body[data-ww-work] :is(button,summary) { touch-action:manipulation }
 body[data-ww-work] :is(button[data-helm], .touch-ride, #controls button) { touch-action:none }

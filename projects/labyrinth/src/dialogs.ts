@@ -54,7 +54,7 @@ export function dialogs(host:Host) {
     choose(g.plan.size)
     field('seed').value=''
     error('')
-    select('reset-note').hidden=!g.started || g.escaped
+    select('current').textContent=`${g.plan.size} × ${g.plan.size} · #${g.plan.seed}`
   }
   function refresh() {
     const key=page()
@@ -87,7 +87,6 @@ export function dialogs(host:Host) {
   if(gallery) {
     // The settings, instructions and new maze live in the gallery's window.
     gallery.addEventListener('ww-menu-open',()=>{
-      gallery.querySelector('.code')!.textContent=code()
       prepare()
     })
     gallery.addEventListener('close',()=>{
