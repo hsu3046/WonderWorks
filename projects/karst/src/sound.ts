@@ -6,7 +6,7 @@ import {clamp, ease, type Point} from './route.ts';
 
 export interface Listening {
   x:number; y:number; s:number; yaw:number; water:number;
-  pressure?:number; ceiling?:number; wings?:Point;
+  screen?:number; pressure?:number; ceiling?:number; wings?:Point;
   walking:boolean; footfall?:number; drop:Point; touch:Point;
 }
 
@@ -49,7 +49,8 @@ export function compose(m:Mixer):Score<Listening> {
     const distance=Math.hypot(Math.min(left.range,right.range),dy);
     const sheltering=first?ease(46,55,a.s):1-ease(95,113,a.s)+ease(140,151,a.s);
     const near=(1-ease(27,51,distance))*(l+r)/1.39;
-    const close=near*(1-.86*sheltering);
+    const screen=a.screen??0;
+    const close=near*(1-.86*sheltering)*(1-.86*screen);
     const depth=clamp((a.water-a.y)*.47);
     const travel=Math.hypot(a.x-b.x,a.s-b.s,a.y-b.y);
     const moving=dt>0 && travel>dt*.28 && travel<1.2;
@@ -66,7 +67,7 @@ export function compose(m:Mixer):Score<Listening> {
     flow+=(target-flow)*(1-Math.exp(-dt*1.34));
     falls.level(close*(first?.83:.939)*(1+.121*flow),.19);
     distant.level((1-ease(34,59,distance))*(.115+.28*room+.068*sheltering)/(1+(distance/24)**2),.62);
-    distant.tone(620+room*1190+near*1280,.4);
+    distant.tone((620+room*1190+near*1280)*(1-.48*screen),.4);
     distant.pan(-.39*pan,.44);
     falls.pan(pan*.89,.12);
     falls.tone(980+close*(11100+1590*flow),.22);

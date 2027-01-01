@@ -60,7 +60,7 @@ export class Picture {
   private finish = new Scene();
   private flat = new OrthographicCamera(-1,1,1,-1,0,1);
   private reflected = new PerspectiveCamera();
-  private lamp = new PerspectiveCamera(104,1,.09,17);
+  private lamp = new PerspectiveCamera(108,1,.09,30);
   private stoneDepth = new MeshBasicMaterial({side:DoubleSide, colorWrite:false});
   private shadowTarget = new Vector3();
   private shadows: WebGLRenderTarget;

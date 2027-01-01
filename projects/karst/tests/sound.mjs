@@ -46,6 +46,9 @@ test('a waterfall changes sides as the listener turns, with a separate quieter r
   const [,direct,reflected]=scene.loops;
   assert.ok(direct.side>.5 && reflected.side<0 && direct.loudness>reflected.loudness);
   const peak=direct.loudness;
+  const echo=reflected.loudness;
+  scene.play({...here,screen:1});
+  assert.ok(direct.loudness<peak*.2 && reflected.loudness===echo);
   scene.play({...here,yaw:Math.PI});
   assert.ok(direct.side<-.5 && reflected.side>0);
   scene.play({...here,s:55});

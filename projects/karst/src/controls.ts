@@ -10,21 +10,20 @@ interface Actions {
   tap:(x:number,y:number)=>void;
   wheel:(units:number)=>void;
   restart:(centre:boolean)=>void;
-  invalidate:()=>void;
 }
 
 /** Pointer capture is per finger. The left thumb can steer at the same time
  * as the other hand looks around or holds one of the two vertical controls. */
 export function controls(hud:Hud,canvas:HTMLCanvasElement,action:Actions){
-  const {ready,invalidate}=action;
+  const {ready}=action;
   const keys=walkKeys({
-    ready, begin:invalidate, play:()=>hud.onPause(),
+    ready, play:()=>hud.onTour(),
     aim:{tap:.024,slow:.71,fast:1.97,wait:.17,rise:.54,nod:.76},
     fast:'+','steady':'-',say:text=>hud.say(text==='+'?hud.t.fast:hud.t.slow),
   });
   const held=new Set<string>();
   const pointers=new Map<number,{x:number;y:number;dx:number;dy:number;walk:boolean;drag:boolean}>();
-  let walking=-1, side=0,ahead=0,turnH=0,turnV=0;
+  let walking=-1, side=0,ahead=0;
   const ring=byId('walk'), stick=ring.querySelector('i')!;
   const eventToNdc=(x:number,y:number,handle=action.tap)=>{
     const r=canvas.getBoundingClientRect();
@@ -68,7 +67,6 @@ export function controls(hud:Hud,canvas:HTMLCanvasElement,action:Actions){
       action.look((dx-anchor.dx)*k,-(dy-anchor.dy)*k);
       anchor.dx=dx;anchor.dy=dy;
     }
-    invalidate();
   });
   function end(e:PointerEvent){
     const p=pointers.get(e.pointerId);
@@ -77,7 +75,6 @@ export function controls(hud:Hud,canvas:HTMLCanvasElement,action:Actions){
     if(p.walk){walking=-1;side=ahead=0;ring.hidden=true;}
     if(!p.drag && e.type==='pointerup' && ready())eventToNdc(e.clientX,e.clientY);
     if(!pointers.size)canvas.classList.remove('drag');
-    invalidate();
   }
   for(const event of ['pointerup','pointercancel','lostpointercapture'] as const)canvas.addEventListener(event,end);
   canvas.addEventListener('wheel',e=>{
@@ -86,7 +83,6 @@ export function controls(hud:Hud,canvas:HTMLCanvasElement,action:Actions){
     const scale=e.deltaMode===1?.36:e.deltaMode===2?4:.012;
     hud.experienced();
     action.wheel(clamp(e.deltaY*scale,-9,9));
-    invalidate();
   },{passive:false});
   for(const [id,code] of [['ascend','rise'],['descend','sink']]){
     const el=button(id);
@@ -95,12 +91,11 @@ export function controls(hud:Hud,canvas:HTMLCanvasElement,action:Actions){
       el.setPointerCapture(e.pointerId);
       held.add(code);
       hud.experienced();
-      invalidate();
     });
-    const up=()=>{held.delete(code);invalidate();};
+    const up=()=>{held.delete(code);};
     for(const event of ['lostpointercapture','pointercancel','pointerup'])el.addEventListener(event,up);
     el.addEventListener('click',e=>{
-      if(e.detail===0){held.add(code);invalidate();window.setTimeout(up,266);}
+      if(e.detail===0){held.add(code);window.setTimeout(up,266);}
     });
   }
   window.addEventListener('keydown',e=>{
@@ -120,7 +115,7 @@ export function controls(hud:Hud,canvas:HTMLCanvasElement,action:Actions){
       case 'KeyF': hud.full();break;
       case 'KeyR': action.restart(true);break;
       case 'Home': action.restart(false);break;
-      case 'Escape': if(hud.hidden)hud.toggleHidden();else release();break;
+      case 'Escape': if(hud.hidden)hud.toggleHidden();else hud.open(true);break;
       case 'KeyQ': case 'KeyE': held.add(e.code); break;
       case 'KeyA': case 'KeyS': case 'KeyW': case 'KeyD':
       case 'ArrowLeft': case 'ArrowRight': case 'ArrowUp': case 'ArrowDown': break;
@@ -129,7 +124,6 @@ export function controls(hud:Hud,canvas:HTMLCanvasElement,action:Actions){
     }
     e.preventDefault();
     hud.experienced();
-    invalidate();
   });
   window.addEventListener('keyup',e=>{held.delete(e.code);});
   function release(){
@@ -139,15 +133,14 @@ export function controls(hud:Hud,canvas:HTMLCanvasElement,action:Actions){
     ring.hidden=true;
     pointers.clear();
     canvas.classList.remove('drag');
-    side=ahead=turnH=turnV=0;
+    side=ahead=0;
   }
   window.addEventListener('blur',release);
   document.addEventListener('visibilitychange',release);
   return {
     release,
-    get looking(){return Boolean(turnH||turnV);},
     update(dt:number):Input{
-      [turnH,turnV]=keys.look(dt);
+      const [turnH,turnV]=keys.look(dt);
       if(turnH||turnV)action.look(-turnH,turnV);
       const rise=Number(held.has('KeyE')||held.has('rise'))-Number(held.has('KeyQ')||held.has('sink'));
       return {ahead:keys.ahead+ahead,side:keys.side+side,fast:keys.fast,rise};

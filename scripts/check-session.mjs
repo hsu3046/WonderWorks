@@ -115,6 +115,7 @@ async function verify({id,path},idle=false){
       };
       await page.keyboard.press('Escape');
       const viaKey=await readMenu();
+      if(id==='karst')assert.ok(await page.$('#ww-part-notes:not([hidden]) #entries'));
       await page.keyboard.press('Escape');
       await page.waitForSelector('#ww-guide[open]',{hidden:true,timeout:3500});
       await page.click('#ww-open');
@@ -130,6 +131,10 @@ async function verify({id,path},idle=false){
       else{
       assert.equal((await page.$$('#ww-guide #ww-volume')).length,1);
       assert.equal(await page.$eval('#ww-volume',e=>e.labels[0].textContent),'音量');
+      if(id==='karst'){
+        assert.ok(await page.$('#ww-part-notes:not([hidden]) #entries'));
+        await page.click('.ww-tabs [data-part=settings]');
+      }
       await page.focus('#ww-volume');
       await page.keyboard.press('Home');
       assert.equal(await page.$eval('#ww-volume-row output',o=>o.value),'0%');
@@ -178,7 +183,7 @@ async function verify({id,path},idle=false){
       const moving=previous=>page.waitForFunction(
         x=>document.querySelector('#pin').style.left!==x,{timeout:15000},previous);
       const start=await marker();
-      await page.click('#tour');
+      await page.click('#ww-play');
       await moving(start);
       await page.click('#ww-open');
       await page.waitForSelector('#ww-guide[open]');
@@ -187,7 +192,7 @@ async function verify({id,path},idle=false){
       assert.equal(await marker(),pausedAt,'The cave tour must stop while reading settings');
       await page.keyboard.press('Escape');
       await moving(pausedAt);
-      await page.click('#tour');
+      await page.click('#ww-play');
     }
     if(id==='afterglow'){
       assert.equal(await label('#map'),'ルートマップ');

@@ -46,11 +46,11 @@
           <span><b data-text="title">물이 잠든 곳</b><small data-text="caption">WHERE WATER SLEEPS</small></span>
         </button>
         <div id="toolbar">
-          <button id="play" class="disc" data-icon="pause" data-label="pause" disabled></button>
+          <button id="play" class="disc" data-icon="play" data-label="play" aria-pressed="false" aria-keyshortcuts="Space T" disabled></button>
           <button id="sound" class="disc" data-icon="muted" data-label="sound"></button>
           <button id="photo" class="disc" data-icon="camera" data-label="photo" disabled></button>
           <button id="fullscreen" class="disc" data-icon="expand" data-label="full"></button>
-          <button id="settings" class="disc" data-icon="gear" data-label="tools" aria-haspopup="dialog"></button>
+          <button id="settings" aria-keyshortcuts="Escape" class="disc" data-icon="gear" data-label="tools" aria-haspopup="dialog"></button>
         </div>
       </header>
       <div id="walk" hidden><i></i></div>
@@ -65,19 +65,19 @@
         </button>
         <div id="middle">
           <div id="hints"></div>
+          <div id="junction" role="group" data-label="fork">
+            <span id="next-fork" data-text="next"></span>
+            <button id="river"></button><button id="branch"></button><kbd>B</kbd>
+          </div>
           <nav id="profile" data-label="route">
-            <svg viewBox="0 0 480 62" preserveAspectRatio="none" aria-hidden="true">
+            <svg viewBox="0 0 480 62" preserveAspectRatio="none" aria-hidden="true" fill="none" stroke-linecap="round">
               <defs>
-                <linearGradient id="relief" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0" stop-color="#dbcba8" stop-opacity=".16"/>
-                  <stop offset="1" stop-color="#9ceadd" stop-opacity="0"/>
-                </linearGradient>
                 <clipPath id="walked"><rect id="extent" x="0" y="-8" width="0" height="80"/></clipPath>
               </defs>
-              <path id="terrain" fill="url(#relief)"/>
-              <path id="fork" fill="none" stroke="currentColor" stroke-opacity=".43" stroke-dasharray="2 3" stroke-width="1" vector-effect="non-scaling-stroke"/>
-              <path id="contour" fill="none" stroke="currentColor" stroke-opacity=".54" stroke-width="1.3" vector-effect="non-scaling-stroke"/>
-              <path id="trail" fill="none" clip-path="url(#walked)" stroke="var(--accent)" stroke-width="1.85" vector-effect="non-scaling-stroke"/>
+              <path id="contour" stroke="var(--accent)" stroke-width="3" vector-effect="non-scaling-stroke"/>
+              <path id="fork" stroke="var(--branch)" stroke-width="3.3" vector-effect="non-scaling-stroke"/>
+              <path id="plan" stroke="white" stroke-opacity=".75" stroke-dasharray="1 5" stroke-width="1.6" vector-effect="non-scaling-stroke"/>
+              <path id="trail" clip-path="url(#walked)" stroke="white" stroke-width="1.3" vector-effect="non-scaling-stroke"/>
             </svg>
             <div id="stops"></div>
             <i id="pin"></i>
@@ -85,7 +85,6 @@
         </div>
         <div id="modes">
           <button class="disc" id="lamp" data-icon="lamp" data-label="lamp" aria-pressed="true"></button>
-          <button class="tour" id="tour" aria-pressed="false"><span id="tour-icon" data-icon="play"></span><span id="tour-label" data-text="auto">자동 탐험</span></button>
         </div>
       </footer>
     </div>
@@ -96,7 +95,6 @@
     <dialog id="panel" aria-labelledby="panel-heading">
       <div class="panel-inner">
         <div class="panel-bar">
-          <button id="full" class="flat" data-label="full" data-icon="expand"></button>
           <h1 id="panel-heading" data-text="title"></h1>
           <button id="close" class="flat" data-label="close" data-icon="close" autofocus></button>
         </div>
@@ -134,7 +132,6 @@
             <label><span data-text="language"></span><select id="language">
               <option value="ko">한국어</option><option value="en">English</option><option value="ja">日本語</option>
             </select></label>
-            <button type="button" data-watch aria-haspopup="dialog"><span data-icon="play"></span><span data-text="watch"></span></button>
             <h2 data-text="controls"></h2>
             <div id="help"></div>
             <div class="actions">

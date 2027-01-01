@@ -3,7 +3,7 @@ import {readFileSync} from 'node:fs';
 import {inflateSync} from 'node:zlib';
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {Explorer, Passage, stops, water, chamber, last} from '../src/route.ts';
+import {Explorer, Passage, branches, bank, forkAt, stops, water, chamber, last} from '../src/route.ts';
 const file = name => readFileSync(new URL('../public/karst/'+name, import.meta.url));
 const passage = new Passage(JSON.parse(file('cave.json')), new Int16Array(inflateSync(file('clearance.bin')).buffer));
 const idle = {side:0,ahead:0,rise:0,fast:false};
@@ -217,35 +217,89 @@ test('the wheel and guide accelerate without lurching at the shoreline',()=>{
   assert.ok(i/60>183 && i/60<187);
 });
 
-test('continuous circuits turn in place and traverse all ten side paths', async () => {
-  const {branches,bank}=await import('../src/route.ts');
-  for(const fps of [12,60]){
+test('the five rock divides separate traversable caves and open at both ends',()=>{
+  for(const [a,b,d] of branches){
+    const s=(a+b)/2, x=passage.axis(s);
+    assert.ok(bank(a)===0);
+    assert.ok(bank(b)===0);
+    assert.ok(Math.abs(d)>=13 && bank(s)===d);
+    const blocked=Array.from({length:99},(_,j)=>x+d*(j+1)/100)
+      .some(u=>passage.at(u,s,1)-passage.at(u,s)<1.28);
+    assert.ok(blocked,'missing divide at '+s);
+    for(const sign of [1,-1]){
+      const v=new Explorer(passage);
+      v.visit(sign>0?a:b);
+      let entered=false;
+      for(let k=0;k<3000;k++){
+        const ahead=v.s+sign*.65;
+        v.yaw=Math.atan2(passage.axis(ahead)+bank(ahead)-v.x,sign*.65);
+        v.update(1/60,{...idle,ahead:1,fast:true});
+        check(v);
+        if(Math.abs(s-v.s)<.1)entered=v.onSide;
+        if(sign>0?v.s>b+.5:v.s<a-.5)break;
+      }
+      assert.ok(entered && !v.onSide && (sign>0?v.s>b:v.s<a),'stuck in fork '+a);
+      assert.ok(Math.abs(v.x-passage.axis(v.s))<.2);
+    }
+  }
+});
+
+test('two continuous laps via alternate caves, including moving turns and live choices',()=>{
+  for(const [fps,mask] of [[12,0],[60,31],[30,21]]){
     const v=new Explorer(passage);
     v.circuit=true;
     v.guide(true);
-    let distance=0;
-    const taken=new Set();
-    for(let n=0;n<fps*420 && v.laps===0;n++){
+    let distance=0,chosen=0,seen=0;
+    for(let n=0;n<fps*930 && v.laps<2;n++){
       const {x,y,s,yaw}=v;
+      if(!v.returning && v.next>=0 && (mask & (1<<v.next)) && !v.via(v.next)){
+        chosen|=1<<v.chooseNext();
+        assert.equal(v.x,x);
+        assert.equal(v.s,s);
+      }
       v.update(1/fps,idle);
       check(v);
       const d=Math.hypot(x-v.x,y-v.y,s-v.s);
       distance+=d;
       assert.ok(d<1.8/fps,'jump near '+s);
+      if(v.turning)assert.ok(d>0,'stopped during turn');
       const turn=v.yaw-yaw;
       assert.ok(Math.abs(Math.atan2(Math.sin(turn),Math.cos(turn)))<1.16/fps,'turn near '+s);
-      if(v.returning && Math.abs(bank(v.s))>.5){
-        assert.ok(Math.abs(v.x-passage.axis(v.s)-bank(v.s))<1e-5);
-        taken.add(branches.findIndex(b=>v.s>=b[0][0] && v.s<=b.at(-1)[0]));
+      if(Math.abs(bank(v.s))>1){
+        const i=forkAt(v.s);
+        const side=Boolean(mask & (1<<i))!==v.returning;
+        assert.equal(v.onSide,side);
+        assert.ok(Math.abs(v.x-passage.axis(v.s)-(side?bank(v.s):0))<1e-5);
+        if(side)seen|=1<<i;
       }
     }
-    assert.equal(v.laps,1);
-    assert.equal(taken.size,10);
-    assert.ok(distance>546 && distance<549);
-    assert.ok(v.tour && !v.returning && v.s<.1);
+    assert.equal(chosen,mask);
+    assert.equal(seen,31);
+    assert.equal(v.laps,2);
+    assert.ok(distance>1212 && distance<1216);
+    assert.ok(v.tour && !v.returning && v.s<1.8/fps);
     for(let i=0;i<fps;i++)v.update(1/fps,idle);
     assert.ok(v.s>1);
   }
+});
+
+test('wheel crosses the terminal pool and tour resumes on the same side',()=>{
+  const v=new Explorer(passage);
+  v.circuit=true;
+  v.visit(last-2);
+  for(let k=0;k<20;k++){
+    v.wheel(1.8);
+    for(let i=0;i<35;i++){
+      const {x,s}=v;
+      v.update(1/60,idle);
+      assert.ok(Math.hypot(x-v.x,s-v.s)<.08);
+      check(v);
+    }
+  }
+  assert.ok(v.returning && v.onSide);
+  const {x,s}=v;
+  v.guide(true);
+  assert.ok(v.returning && v.onSide && v.x===x && v.s===s);
 });
 
 test('departing bats clear the roof, rock and guided path on both approaches', async()=>{

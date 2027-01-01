@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """Author the connected karst passage. Coordinates here are (east, downstream, elevation), metres."""
+import json
 from functools import lru_cache
 from pathlib import Path
 
@@ -44,6 +45,20 @@ BOUNCE = [(1., 24., 1., 12.), (-7., 33., 15., 11.), (11., 33., 6., 6.),
 def smooth(lo, hi, x):
     t = np.clip((x - lo) / (hi - lo), 0., 1.)
     return t * t * (3. - 2. * t)
+
+
+# Entry, exit, signed eastward displacement and length of each throat.
+FORKS = json.loads((HERE / 'src/forks.json').read_text())
+
+
+def branch(s):
+    return sum(d*smooth(a,a+r,s)*smooth(b,b-r,s) for a,b,d,r in FORKS)
+
+
+def banks(s):
+    x = route(s) + branch(s)
+    # Keep the original shore and extend the outer wall past the new river.
+    return np.minimum(middle(s)-width(s), x-6.8), np.maximum(middle(s)+width(s), x+6.8)
 
 
 def noise(x, s, y=0.):
@@ -96,6 +111,31 @@ def elevations(x, s, ceil=False):
     return h
 
 
+def carve(x, s, ceil=False):
+    # Erode a low throat at each end, then open into a higher central vault.
+    # Limit the original relief calculation to the original river valley.
+    dx = branch(s)
+    edge = np.abs(x-route(s)-dx)
+    strength = smooth(6.6, 2.5, edge)*smooth(.1, 3., np.abs(dx))
+    turn = smooth(-4.,-2.,s)*smooth(6.,1.,s)+smooth(224.,229.,s)*smooth(234.,232.,s)
+    strength = np.maximum(strength,turn*smooth(6.,3.8,abs(x-route(s))))
+    ref = np.clip(x, middle(s)-width(s), middle(s)+width(s))
+    base = elevations(ref,s,ceil)
+    detail = noise(.44*x,.39*s)+.31*noise(x*1.6,s*1.53)
+    if ceil:
+        arch = np.maximum(bed(s),np.where(s<96.,0.,-16.))+5.7+detail
+        arch += np.select([s<51,s<100,s<150,s<190],[.23,.54,.35,.052],.32)*np.abs(dx)
+        target = np.minimum(roof(s)+1.4,arch)
+        # Keep the sky openings, and the original ceiling over shared ground.
+        strength *= smooth(3.6,7.,np.abs(x-route(s)))
+    else:
+        target = bed(s)+.13*detail
+        # A pair of raised green banks in the fern grotto.
+        target += smooth(2.,3.5,edge)*smooth(9.,19.,s)*smooth(45.,35.,s)*5.8
+        strength *= smooth(1.2,2.5,abs(x-route(s)))
+    return base+(target-base)*strength
+
+
 def grid(rows, columns, wrap=False, reverse=False):
     i = np.arange((rows-1)*columns, dtype='i').reshape(rows-1, columns)
     j = np.roll(i, -1, 1)
@@ -120,10 +160,14 @@ class Cave:
     def shell(self):
         # The two sheets meet a separately eroded, overhanging wall along each bank.
         s = np.linspace(-17., 241., 773)
-        x = middle(s)[:, None] + width(s)[:, None] * np.linspace(-1, 1, 133)
+        left, right = banks(s)
+        u = np.linspace(-1, 1, 133)
+        x = middle(s)[:, None] + width(s)[:, None] * u
+        x += (left-middle(s)+width(s))[:,None]*smooth(-.65,-1,u)
+        x += (right-middle(s)-width(s))[:,None]*smooth(.65,1,u)
         u = np.broadcast_to(s[:, None], x.shape)
-        floor = np.stack([x, u, elevations(x, u)], -1)
-        ceiling = np.stack([x, u, elevations(x, u, True)], -1)
+        floor = np.stack([x, u, carve(x, u)], -1)
+        ceiling = np.stack([x, u, carve(x, u, True)], -1)
         ground = grid(*x.shape)
         r = floor.reshape(-1, 3)[ground].mean(1)
         water = np.where(r[:, 1] < 95, 0, -16)
@@ -580,13 +624,70 @@ class Cave:
             tip=self.dripstone(x,s,h,end-h,self.rng.uniform(.012,.116),1)
             self.seeds['drips'].append(tip.tolist())
 
+    def islands(self):
+        # Closed, fluted limestone divides. Their ends round off inside the
+        # forks and both rims extend well into the floor and vault.
+        rng = np.random.default_rng(570)
+        for i,(a,b,d,r) in enumerate(FORKS):
+            angle = np.arange(184)[None,:]*2*PI/184
+            depth = np.linspace(0,1,54)[:,None]
+            q = (a+b)*.5 + ((b-a)*.5-r*.62)*np.sin(angle)
+            s = q + .48*noise(np.cos(angle)*3,q*.23,depth*5)
+            y = bed(s)-4 + (roof(s)-bed(s)+8)*depth
+            edge = np.cos(angle)
+            x = route(s)+branch(s)*.5
+            x += edge*(abs(branch(s))*.24 + .7*np.cos(2*PI*depth))
+            x += .86*noise(s*.41,y*.13,edge)+.32*noise(s*2,y*.63,edge)+.12*noise(s*5,y*4)
+            self.add('rock',np.stack([x,s,y],-1),grid(*s.shape,wrap=True))
+            # Deposit limestone along the new rock faces and hang clusters
+            # from the vault. The third cave is a dense forest of white spires.
+            for _ in range(88 if i==2 else 42):
+                q = rng.uniform(a+r*.76,b-r*.76)
+                off = rng.choice([-1,1])*rng.uniform(2.65,4.75)
+                x = route(q)+branch(q)+off
+                h,top = carve(x,q),carve(x,q,True)
+                if top-h<2.1:
+                    continue
+                down = rng.random() < (.71 if i==3 else .43)
+                length = rng.uniform(.17,.92 if i==2 else .55)*(top-h)
+                radius = min(.82, length*rng.uniform(.075,.18))
+                self.dripstone(x,q,top+.67 if down else h-.64,
+                               (length+.67)*(-1 if down else 1),radius,1)
+                if i==2:
+                    for j in range(4):
+                        self.dripstone(x+.31*np.cos(j*2),q+.4*np.sin(j*2),h-.58,
+                                       length*rng.uniform(.24,.68)+.58,radius*.38,1)
+
+    def clear_forks(self, first):
+        # Remove whole detached blocks which would seal a throat. Test the
+        # vertices against a dense, precomputed swept band, including bends.
+        samples = np.arange(-10.,241.,.02)
+        dx = branch(samples)
+        path = route(samples)+dx
+        base = bed(samples)
+        eye = np.maximum(base+1.65,np.where(samples<96.,.8,-15.2))
+        end = ((samples>=-2.6)&(samples<6)) | ((samples>224)&(samples<=232.5))
+        kept = self.parts[:first]
+        for kind,v,f in self.parts[first:]:
+            x,s,y = v.T
+            j = np.clip(np.rint((s+10)*50).astype(int),0,len(samples)-1)
+            lane = (np.abs(dx[j])>.2)&(np.abs(x-path[j])<2.1)
+            bend = end[j]&(x>path[j]-.54)&(x<path[j]+4.6)
+            if np.any((lane|bend)&(y>base[j]+.26)&(y<eye[j]+1.85)):
+                continue
+            kept.append((kind,v,f))
+        self.parts = kept
+
     def assemble(self):
         self.shell()
+        first = len(self.parts)
         self.breakdown()
         self.formations()
         self.flows()
         self.terraces()
         self.drapery()
+        self.clear_forks(first)
+        self.islands()
         positions, faces, kinds = [], [], []
         offset = 0
         for kind, v, f in self.parts:
