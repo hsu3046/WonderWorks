@@ -7,7 +7,9 @@ import { newTreasure, gather, settle } from './treasure.ts'
 export const RADIUS = .295, TICK = 1 / 90
 export const SPOOL=100, LANTERN=3
 export type Mark = Point & { y: number; dir: number; glyph: number; time: number; hand: number; pillar?:Piece; angle?:number }
-export type Drop = Point & { from: Point; time: number; id: number }
+// What stood around when the bread was thrown stays with it. Otherwise a jar
+// broken later would reshuffle crumbs that already lie there.
+export type Drop = Point & { from: Point; time: number; id: number; near: readonly Solid[] }
 export type Movement = { forward: number; right: number; fast: boolean }
 export const symbols = ['×', '→', '←', '○'] as const
 
@@ -309,7 +311,7 @@ function toss(g: Game) {
 function drop(g:Game,{x,z}:Point) {
   const existing = g.drops.findIndex(p => length(p, { x, z }) < .28)
   if (existing !== -1) g.drops.splice(existing, 1)
-  g.drops.push({ x, z, time: g.time, from: { x: g.x, z: g.z }, id: g.actions })
+  g.drops.push({ x, z, time: g.time, from: { x: g.x, z: g.z }, id: g.actions, near: g.nearby[roomAt(g.plan, { x, z })] })
   return 'bread'
 }
 

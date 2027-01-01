@@ -306,13 +306,16 @@ export function createSpoils(scene:Scene,g:Game,world:World) {
   }
 
   let settled=-Infinity, before=-1
+  // A coin left lying is at rest. Only those in the air or on their way to the
+  // purse keep a slow machine at its lower resolution.
+  const flying=()=>g.coins.some(c=>c.free || c.taken>=0 || g.time<c.born+c.air+.25)
   function update(camera:Camera) {
     while(scenes.length<g.breaks.length) {
       scenes.push(shatter(g.breaks[scenes.length]))
       settled=g.time+2.6
     }
     if(!scenes.length) return
-    if(g.coins.length || g.chests.some(c=>c.opened>=0 && g.time-c.opened<4)) settled=Math.max(settled,g.time+.1)
+    if(flying() || g.chests.some(c=>c.opened>=0 && g.time-c.opened<4)) settled=Math.max(settled,g.time+.1)
     const t=g.time, eye=camera.position
     for(const pool of pools) pool.n=0
     lit=0
@@ -376,6 +379,6 @@ export function createSpoils(scene:Scene,g:Game,world:World) {
     air.instanceMatrix.needsUpdate=tones.needsUpdate=true
   }
   air.visible=false
-  return {update,moving:()=>g.time<settled || g.coins.length>0}
+  return {update,moving:()=>g.time<settled || flying()}
 }
 export type Spoils=ReturnType<typeof createSpoils>

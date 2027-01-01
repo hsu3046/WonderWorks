@@ -1,8 +1,10 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { sizes, makePlan, DX, DZ, back, length, towardExit, random, offset, roomAt } from '../src/maze.ts'
 import { newGame, step, useTool, wind, canWind, TICK, RADIUS, SPOOL, rayBox } from '../src/game.ts'
 import { crumbsFor } from '../src/crumbs.ts'
+import { strike } from '../src/treasure.ts'
 import { visibleCrumbs } from '../src/visibility.ts'
 
 const moving = {forward: 1, right: 0, fast: true}
@@ -504,4 +506,35 @@ test('Bread and chalk reach whatever is in sight, never through stone',()=>{
   console.log(count)
   assert.ok(count.bread>count.low*.95,JSON.stringify(count))
   assert.ok(count.far>40 && count.chalk>count.wall*.5,JSON.stringify(count))
+})
+
+test('Bread on the floor where a jar stood leaves crumbs, and old crumbs never move',()=>{
+  const plan=makePlan(7,16), g=newGame(plan)
+  const jar=plan.pieces.find(p=>p.kind==='pithos')
+  const room=plan.rooms[jar.room]
+  Object.assign(g,{room:room.id,x:room.x,z:room.z})
+  const d=length(room,jar), dx=(jar.x-room.x)/d, dz=(jar.z-room.z)/d
+  assert.equal(useTool(g,0,{x:g.x,z:g.z,eye:1.58,dx,dz,slope:-1.58/d}),'bread')
+  const before=crumbsFor(plan,g.drops[0])
+  assert.ok(before.length>20)
+  const at=Math.max(0,d-1.6)
+  g.time=1
+  assert.ok(strike(g,{x:g.x+dx*at,z:g.z+dz*at,eye:1.58,dx,dz,slope:-1/(d-at)}))
+  assert.deepEqual(crumbsFor(plan,g.drops[0]),before)
+  g.chests.length=0
+  g.solids=g.solids.filter(b=>b.owner.kind!=='chest')
+  g.nearby=g.nearby.map(row=>row.filter(b=>b.owner.kind!=='chest'))
+  assert.equal(useTool(g,0,{x:g.x,z:g.z,eye:1.58,dx,dz,slope:-1.58/d}),'bread')
+  const drop=g.drops.at(-1)
+  assert.ok(length(drop,jar)<.05)
+  assert.ok(crumbsFor(plan,drop).length>40)
+})
+
+test('The film path walks through maze 16-7 without touching anything',()=>{
+  const g=newGame(makePlan(7,16),7)
+  const window={test:{g,useTool,pose(){},optics:{draw(){}},renderer:{}}}
+  new Function('window',readFileSync(new URL('../tools/tour.js',import.meta.url),'utf8'))(window)
+  window.exposeFrame(1799,false)
+  assert.equal(g.marks.length,1)
+  assert.equal(g.drops.length,1)
 })

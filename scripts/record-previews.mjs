@@ -50,7 +50,7 @@ async function record(page,{id,path,movie}) {
  const {windowId}=await bounds.send('Browser.getWindowForTarget');
  await bounds.send('Browser.setWindowBounds',{windowId,bounds:{width:1200+dx,height:800+dy}});
  await page.setViewport({width:1200,height:800,deviceScaleFactor:1});
- if(id==='labyrinth')path+='?manual&test&seed=7&fast';
+ if(id==='labyrinth')path+='?manual&test&seed=16-7&fast';
  await page.goto('http://127.0.0.1:'+Number(port)+path,{waitUntil:'domcontentloaded',timeout:60000});
  if(await page.$('[data-ww-mode=recording]'))throw Error('Capture requires the live renderer for '+id);
  await page.evaluate(()=>document.fonts.ready);

@@ -78,7 +78,9 @@ for group,stem,name,total,icon in groups:
         csvfile.writerow([group,name,wavefile,credit,round(duration,5),loops.get(key,''),len(data),packaged,game_size])
         takes.append(dict(key=key,seconds=round(duration,4),shape=shape,source=credit))
     library.append(dict(group=group,name=name,icon=icon,takes=takes))
-assert len(files)==45 and used==set(p.name for p in (pub/'sound').iterdir())
+# The music and the two coin sounds borrowed from Gacha Yokocho stay out of this library.
+elsewhere={'lost-motif.m4a','coin.m4a','coins.m4a'}
+assert len(files)==45 and used|elsewhere==set(p.name for p in (pub/'sound').iterdir())
 template=Path(__file__).with_name('listen.html').read_text()
 seal=(root/'src/ornament.ts').read_text().split('export const bullSign = `')[1].split('`')[0]
 il={'@BULL@':seal,'@POSTER@':encode((pub/'poster.jpg').read_bytes(),'image/jpeg'),
