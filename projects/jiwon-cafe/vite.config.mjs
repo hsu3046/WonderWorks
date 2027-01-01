@@ -6,7 +6,7 @@ import { resolve } from 'node:path'
 // Import the reviewed player once at build time, keeping the whole scene in
 // this document so the gallery can reach its canvas, input and audio graph.
 const source = readFileSync(new URL('./source/Jiwon-cafe.html', import.meta.url))
-if (createHash('sha256').update(source).digest('hex') !== '71ab52de19bff98985f3ca79d531d854427fe6d756cf971f972029ae5839d967')
+if (createHash('sha256').update(source).digest('hex') !== '282ec242605ebc969f1afeb154c850b878003587eb4539fdc5eb6f6cb96f03d2')
   throw Error('Unexpected portrait build. Check the adapter before updating the pinned version.')
 const html = source.toString()
 const body = html.slice(html.indexOf('<body>') + 6, html.lastIndexOf('</body>'))

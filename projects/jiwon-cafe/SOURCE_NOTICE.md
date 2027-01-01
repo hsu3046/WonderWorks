@@ -4,7 +4,7 @@
 
 ## Portrait and dialogue
 
-The source player is the approved Coffee by the Window build from AIB Inc.'s Insight Engine, revision 5bdf69614de6fdc415bc9d49e971062b7a06c097, portrait/out/Jiwon-cafe.html. The build contains the fictional portrait, mesh, garment, textures, hair, a generated café background, motion tracks, and three creator-supplied MP3 takes. The Korean reference recording remains embedded for local audio matching. The standalone page processes user audio locally.
+The source player is the approved Coffee by the Window build from AIB Inc.'s Insight Engine, revision 1f1de8e45f74711833c152e0a90d8fea790f3a77, portrait/out/Jiwon-cafe.html. The build contains the fictional portrait, mesh, garment, textures, hair, a generated café background, motion tracks, and three creator-supplied MP3 takes. The Korean reference recording remains embedded for local audio matching. The standalone page processes user audio locally.
 
 The WebGL player retains the upstream notices for ICT-FaceKit (MIT) and the modified Google GNM Head and Body data (Apache 2.0). Copies are in licenses/. Lip motion was prepared from the recordings with the LAM audio-to-expression model and Montreal Forced Aligner. Their executables, models and dictionaries are not bundled.
 
