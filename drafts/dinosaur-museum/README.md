@@ -13,7 +13,7 @@ npm ci --prefix drafts/dinosaur-museum
 npm run dev --prefix drafts/dinosaur-museum
 ```
 
-`npm test --prefix drafts/dinosaur-museum`으로 보행, 물 마시기, 비행 등 12개 항목을 검사합니다.
+`npm test --prefix drafts/dinosaur-museum`으로 보행, 물 마시기, 비행, 장면 로딩 재시도 등 13개 항목을 검사합니다.
 
 `npm run build --prefix drafts/dinosaur-museum`은 타입 검사 후 상대 경로로 웹 빌드를 만듭니다. 이어서 `node drafts/dinosaur-museum/tools/portable.mjs`를 실행하면 같은 작품과 에셋을 한 파일에 담은 `drafts/dinosaur-museum/dist/Fossil-Valley.html`이 생깁니다. 해설 아래 박물관 사이트 링크를 제외한 모든 콘텐츠는 로컬에 있습니다.
 

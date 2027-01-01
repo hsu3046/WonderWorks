@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-import { flightShadows } from './shadows';
+import { worldLoader } from './loading';
 import { walking } from './stride';
 import { compact, names, readProfile, remember, type Profile } from './preferences';
 import { depart, arrive } from './transit';
@@ -26,9 +26,6 @@ async function main() {
   let fastMode = compact(profile);
   let traveling = true;
   depart(outside, params.has('night'));
-  const gallery = new T.Scene(),
-    field = new T.Scene();
-  let scene = outside ? field : gallery;
   const camera = new T.PerspectiveCamera(57, 1, 0.054, 200);
   const renderer = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
   const canvas = renderer.domElement;
@@ -42,34 +39,28 @@ async function main() {
   el('scene').append(canvas);
   const audio = galleryAudio();
   const impact = footfalls(camera);
-  const water = splashes(field);
-  // Start only the requested space. Keep the first visit to the other
-  // space cancellable, and reuse both worlds on subsequent visits.
-  const indoorWings = flightShadows(),
-    outdoorWings = flightShadows();
-  const interior = () =>
-    Promise.all([hall(gallery, indoorWings), mounts(gallery, audio.play, impact.land, indoorWings)] as const);
-  const exterior = () =>
-    Promise.all([
-      plains(field, water, outdoorWings, fastMode),
+  const indoors = worldLoader((scene, wings) =>
+    Promise.all([hall(scene, wings), mounts(scene, audio.play, impact.land, wings)] as const),
+  );
+  const outdoors = worldLoader((scene, wings) => {
+    const water = splashes(scene);
+    return Promise.all([
+      plains(scene, water, wings, fastMode),
       mounts(
-        field,
+        scene,
         (cue, ...args) => {
           if (cue !== 'rattle' && cue !== 'scrape') audio.play(cue, ...args);
         },
         impact.land,
-        outdoorWings,
+        wings,
         true,
         fastMode,
         water,
       ),
     ] as const);
-  type Space = Awaited<ReturnType<typeof exterior | typeof interior>>;
-  let indoors: Promise<Space> | undefined, outdoors: Promise<Space> | undefined;
-  function space(open: boolean) {
-    return open ? (outdoors ??= exterior()) : (indoors ??= interior());
-  }
-  let [light, museum] = await space(outside);
+  });
+  type Space = Awaited<ReturnType<typeof outdoors.load | typeof indoors.load>>;
+  let { scene, wings, contents: [light, museum] } = await (outside ? outdoors : indoors).load();
   light.setCompact(fastMode);
   let cancelTravel: (() => void) | undefined;
   function loadError(error: unknown) {
@@ -242,12 +233,12 @@ async function main() {
       const lower = compact(next);
       if (lower !== fastMode) {
         // Swap only skin buffers. The active scene, pose, clock and music remain live.
-        if (outdoors) {
-          const [lighting, animals] = await outdoors;
+        if (outdoors.current) {
+          const [lighting, animals] = (await outdoors.current).contents;
           await animals.setCompact(lower);
           lighting.setCompact(lower);
         }
-        if (indoors) (await indoors)[0].setCompact(lower);
+        if (indoors.current) (await indoors.current).contents[0].setCompact(lower);
         fastMode = lower;
         ceiling = lower ? 0.76 : 1;
         quality = ceiling;
@@ -370,7 +361,8 @@ async function main() {
       if (hour !== undefined) setTime(hour);
       return;
     }
-    const first = open ? !outdoors : !indoors;
+    const destination = open ? outdoors : indoors;
+    const first = !destination.current;
     traveling = true;
     reset();
     depart(open, !!hour, !open);
@@ -378,14 +370,9 @@ async function main() {
     const canceled = new Promise<undefined>((resolve) => {
       cancelTravel = () => resolve(undefined);
     });
-    const loading = space(open).catch((error: unknown) => {
-      if (open) outdoors = undefined;
-      else indoors = undefined;
-      throw error;
-    });
     let next: Space | undefined;
     try {
-      next = await Promise.race([loading, canceled]);
+      next = await Promise.race([destination.load(), canceled]);
     } catch (error) {
       await finishTravel();
       loadError(error);
@@ -397,8 +384,7 @@ async function main() {
     const { x, z, yaw, pitch } = visitor;
     saved.set(outside, { x, z, yaw, pitch, time: elapsed, level: mix, destination: target });
     outside = open;
-    scene = outside ? field : gallery;
-    [light, museum] = next;
+    ({ scene, wings, contents: [light, museum] } = next);
     light.setCompact(fastMode);
     visitor.obstacles = museum.obstacles;
     visitor.outdoor = outside;
@@ -537,7 +523,7 @@ async function main() {
       renderer.shadowMap.needsUpdate = true;
       shadowTime = mix ? elapsed : 0;
     }
-    (outside ? outdoorWings : indoorWings).draw(renderer, key, camera);
+    wings.draw(renderer, key, camera);
   }
   function movingView() {
     return !!(mix || target);

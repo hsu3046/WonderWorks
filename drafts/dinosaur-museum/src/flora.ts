@@ -5,6 +5,7 @@ import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import fernIndices from './fern-indices.json';
 import { file } from './files';
+import { cachedLoad } from './loading';
 import { islands, sandClearance } from './layout';
 import { measures, specimens, tripods } from './specimens';
 
@@ -153,10 +154,7 @@ function crown(cycad: boolean, distant = false) {
   return geo;
 }
 
-let shared: ReturnType<typeof loadFlora> | undefined;
-export function flora() {
-  return (shared ??= loadFlora());
-}
+export const flora = cachedLoad(loadFlora).load;
 async function loadFlora() {
   const loader = new T.TextureLoader();
   const load = (name: string) => loader.loadAsync(file('terrain/' + name + '.webp'));

@@ -1,17 +1,18 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import * as T from 'three';
 import { file } from './files';
+import { cachedLoad } from './loading';
 
 // The moving mounts and the bones in the dig share one packed, linear data texture.
-let tile: Promise<T.Texture> | undefined;
+const tile = cachedLoad(async () => {
+  const map = await new T.TextureLoader().loadAsync(file('terrain/fossil_surface.jpg'));
+  map.wrapS = map.wrapT = T.RepeatWrapping;
+  map.flipY = false; // Match the gradient directions baked by tools/fossil_surface.py.
+  return map;
+});
 
 export async function fossilMaterial(buried = false) {
-  tile ??= new T.TextureLoader().loadAsync(file('terrain/fossil_surface.jpg')).then((map) => {
-    map.wrapS = map.wrapT = T.RepeatWrapping;
-    map.flipY = false; // Match the gradient directions baked by tools/fossil_surface.py.
-    return map;
-  });
-  const surface = await tile;
+  const surface = await tile.load();
   const material = new T.MeshPhongMaterial({
     vertexColors: !buried,
     color: buried ? 0xffffff : 0xe9ceb1,
