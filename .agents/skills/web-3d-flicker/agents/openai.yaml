@@ -1,0 +1,4 @@
+interface:
+  display_name: "3D 원경 깜박임 진단"
+  short_description: "시점 이동 중 가는 선, 금속 반사, 잎과 그림자의 깜박임을 찾아 줄입니다"
+  default_prompt: "$web-3d-flicker 스킬로 이 작품의 이동 경로를 검사해 줘. 원경의 깜박임을 재현하고 원인을 하나씩 분리한 뒤, 디테일을 살리면서 고치고 같은 구간을 비교해 줘."

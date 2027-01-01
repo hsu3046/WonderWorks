@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#10191a" />
+    <link rel="icon" href="data:," />
+    <title>공룡 발굴관 · Fossil Valley</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <symbol id="rewind" viewBox="0 0 24 24">
+        <path d="M3 11a9 9 0 1 1 2 7M3 5v6h6m3-4v5l4 2" />
+      </symbol>
+      <symbol id="ammonite" viewBox="0 0 48 48">
+        <path
+          d="M27 44C12 45 3 36 3 23A21 21 0 0 1 45 23Q45 36 32 41C22 44 12 36 12 26A13 13 0 0 1 38 26C38 38 20 40 20 28a6 6 0 0 1 12 0c0 5-7 6-7 1"
+        />
+        <path
+          d="m25 3 1 10m-11-8 5 9M7 11l9 6M3 20l10 2m-9 8 8-3M8 38l6-6m3 10 2-5M35 6l-4 9m11-2-7 5m10 5-7 1m5 8-6-3m1 9-4-5m-3 8-1-5m-6 4 1-5m-7-1 4-2m-6-6 4 1m-1-7 3 3m5-6v5m5-2-2 3"
+        />
+      </symbol>
+      <symbol id="sun" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="4.4" />
+        <path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5" />
+      </symbol>
+      <symbol id="moon" viewBox="0 0 24 24">
+        <path d="M20.8 14A9 9 0 0 1 10 3.2 9 9 0 1 0 20.8 14ZM17.5 2v5m-2.5-2.5h5" />
+      </symbol>
+      <symbol id="book" viewBox="0 0 24 24">
+        <path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14" />
+      </symbol>
+      <symbol id="speaker" viewBox="0 0 24 24">
+        <path d="M3 9h4l5-4v14l-5-4H3ZM16 8q4 4 0 8M19 5q7 7 0 14" />
+      </symbol>
+      <symbol id="quiet" viewBox="0 0 24 24">
+        <path d="M3 9h4l5-4v14l-5-4H3ZM16 10l5 5m0-5-5 5" />
+      </symbol>
+      <symbol id="camera-icon" viewBox="0 0 24 24">
+        <path d="M4 6h3l1.7-2.5h6.6L17 6h3a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2Z" />
+        <circle cx="12" cy="12.7" r="4.2"/><path d="M19 9h.1"/>
+      </symbol>
+      <symbol id="gear" viewBox="0 0 24 24">
+        <path d="M10.4 2h3.2l.55 2.25 1.79.74 1.98-1.2 2.29 2.29-1.2 1.98.74 1.79 2.25.55v3.2l-2.25.55-.74 1.79 1.2 1.98-2.29 2.29-1.98-1.2-1.79.74L13.6 22h-3.2l-.55-2.25-1.79-.74-1.98 1.2-2.29-2.29 1.2-1.98-.74-1.79L2 13.6v-3.2l2.25-.55.74-1.79-1.2-1.98 2.29-2.29 1.98 1.2 1.79-.74Z"/>
+        <circle cx="12" cy="12" r="3.6"/>
+      </symbol>
+      <symbol id="expand" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5" /></symbol>
+      <symbol id="exit" viewBox="0 0 24 24"><path d="M4 9h5V4m6 0v5h5m0 6h-5v5m-6 0v-5H4" /></symbol>
+      <symbol id="cross" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6" /></symbol>
+      <symbol id="right" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7" /></symbol>
+      <symbol id="left" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7" /></symbol>
+    </svg>
+    <main id="scene" aria-label="1인칭 발굴 전시관"></main>
+    <header>
+      <div class="title">
+        <svg><use href="#ammonite" /></svg>
+        <div>
+          <span>FOSSIL VALLEY</span>
+          <h1>공룡 발굴관</h1>
+        </div>
+      </div>
+      <nav aria-label="탐험 조작">
+        <div class="switch">
+          <button id="day" aria-pressed="true" title="낮">
+            <svg><use href="#sun" /></svg>낮
+          </button>
+          <button id="night" aria-pressed="false" title="밤 · 공룡이 걷기 시작합니다 (N)">
+            <svg><use href="#moon" /></svg>밤
+          </button>
+          <button id="plains" aria-pressed="false" title="타임슬립 (P)">
+            <svg><use href="#rewind" /></svg>타임슬립
+          </button>
+        </div>
+        <button id="sound" title="소리 켜기 (M)" aria-label="소리 켜기" aria-pressed="false">
+          <svg><use href="#quiet" /></svg>
+        </button>
+        <button id="capture" title="화면 캡처 (C)" aria-label="화면 캡처">
+          <svg><use href="#camera-icon" /></svg>
+        </button>
+        <button id="full" title="전체 화면" aria-label="전체 화면">
+          <svg><use href="#expand" /></svg>
+        </button>
+        <button id="settings" title="설정 (H)" aria-label="설정" aria-haspopup="dialog">
+          <svg><use href="#gear" /></svg>
+        </button>
+      </nav>
+    </header>
+    <footer>
+      <button id="compareRex" aria-pressed="true" title="티라노사우루스 모델 전환 (T)" hidden>
+        <kbd>T</kbd> <span>Tripo</span> <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h18l-4-4M21 16H3l4 4"/></svg>
+      </button>
+      <button id="catalog">
+        <svg><use href="#book" /></svg><span>전시 도감</span> <small></small>
+      </button>
+    </footer>
+    <div id="stick" hidden><i></i></div>
+    <div id="hover" hidden></div>
+    <dialog aria-labelledby="heading">
+      <button id="close" aria-label="닫기">
+        <svg><use href="#cross" /></svg>
+      </button>
+      <div id="sheet"></div>
+    </dialog>
+    <div id="load" role="status">
+      <div class="dial" aria-hidden="true">
+        <svg viewBox="0 0 220 220" preserveAspectRatio="xMidYMid meet">
+          <circle id="orbit" cx="110" cy="110" r="99" stroke-width=".7" opacity=".7" />
+          <circle cx="110" cy="110" r="80" stroke-width=".6" opacity=".65" />
+          <circle cx="110" cy="110" r="90" pathLength="360" stroke-dasharray=".65 5.35" stroke-width="5" />
+          <circle cx="110" cy="110" r="90" pathLength="360" stroke-dasharray="1.4 28.6" stroke-width="12" />
+          <path fill="currentColor" stroke="none" d="m110 3 3 8-3 4-3-4zM110 217l3-8-3-4-3 4z"/>
+          <g class="hand">
+            <circle cx="110" cy="110" r="99" pathLength="360" stroke-dasharray="64 296" stroke-width="2"/>
+            <circle class="bead" cx="209" cy="110" r="4" fill="currentColor" stroke="#594428" stroke-width="1"/>
+          </g>
+        </svg>
+        <img alt="" id="fossil" />
+      </div>
+      <span id="epoch">FOSSIL VALLEY</span>
+      <p id="destination">발굴관으로 이동 중</p>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
