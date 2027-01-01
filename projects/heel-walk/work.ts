@@ -48,7 +48,7 @@ export default {
     ],
     [
       "Stage",
-      "The first time from backstage round the corner, then straight out of the gate, over and over · The mirrors backstage show her as she passes · The lamps follow her · Light runs from every step over the wall and the floor · Guests watch her, blink and turn their heads"
+      "The first time from backstage round the corner, then straight out of the gate, over and over · The mirrors backstage show her as she passes · The lamps follow her · Light runs from every step over the wall and the floor · Guests turn their heads after her, and many film her with a phone · Cameras flash here and there as she walks and all over the hall when she poses"
     ],
     [
       "Outfits",
