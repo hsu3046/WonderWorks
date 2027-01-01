@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 // Everything that follows late: the skirt of the coat, the end of its belt, the ponytail and the earrings.
 // Points with weight, held together by distances and kept outside the body. The whole walk is worked out once,
-// like the walk itself, so that every moment looks the same whether one plays up to it or jumps to it.
+// like the walk itself, so that every moment looks the same whether one plays up to it or jumps to it. Only who changes
+// her clothes half way does not want to wait for that: then the work begins shortly before the moment one sees.
 import {Quaternion, Vector3} from 'three';
 import {HEAD, smaller, taken} from './figure.ts';
 import {read, type Walk} from './gait.ts';
@@ -21,10 +22,16 @@ export const count = (cut: Cut): number => START.sheet + sheets[cut].across * sh
 export const lobes = [smaller(new Vector3(.0745, 1.4225, -.002)), smaller(new Vector3(-.0755, 1.4225, -.002))] as const;
 export const tail = {root: new Vector3(0, 1.468, -.113), way: new Vector3(0, -.22, -.975).normalize(), length: .45};
 
-/** `ready` frames of all the `frames` are there already. */
-export interface Soft {rate: number; frames: number; ready: number; count: number; data: Float32Array}
+/** Frames from `first` up to `ready` of all the `frames` are there already. `data` begins with `first`. */
+export interface Soft {rate: number; frames: number; first: number; ready: number; count: number; data: Float32Array}
+/** Whether the cloth hangs at the time `t`, and for a moment after it. */
+export const hangs = ({rate, frames, first, ready}: Soft, t: number): boolean => t * rate >= first && (ready === frames || ready > t * rate + 2);
 
 const STEP = 1 / 240, KEEP = 3, SETTLE = 2;
+/** Seconds that cloth begins before the moment for which it is wanted, and for how long it settles then. By then it has found its own swing. */
+const AHEAD = .5, HASTE = .6;
+/** Where the work begins for somebody who wants to see `t` at once. */
+export const justBefore = (t: number): number => Math.max(0, t - AHEAD);
 /** Where cloth hits a sleeve a point can jump. The blow is spread evenly over these frames before and after it, so nothing lags. */
 const SPREAD = [1, 14, 91, 364, 1001, 2002, 3003, 3432, 3003, 2002, 1001, 364, 91, 14, 1].map(k => k / 16384), SIDE = 7;
 /** The same for what a leg still moves afterwards. */
@@ -65,8 +72,9 @@ const back = [
   ...both((s, o) => [shape(`shoulder${s}`, [o * .1, 1.27, -.045], [o * .15, 1.25, -.045], .08)]),
 ];
 
-/** Works out the whole walk. The same object comes back again and again with more frames ready. */
-export function* simulate(walk: Walk, rig: Rig, cut: Cut = 'coat'): Generator<Soft, Soft> {
+/** Works out the walk, all of it or from the second `since` on. The same object comes back again and again with more frames ready. */
+export function* simulate(walk: Walk, rig: Rig, cut: Cut = 'coat', since = 0): Generator<Soft, Soft> {
+  const first = Math.floor(since / STEP / KEEP), begin = first * KEEP * STEP;
   const sheet = sheets[cut], COUNT = count(cut);
   const x = new Float64Array(COUNT * 3), was = new Float64Array(COUNT * 3), next = new Float64Array(COUNT * 3), fixed = new Uint8Array(COUNT);
   const links: {i: number; j: number; long: number; soft: number}[] = [];
@@ -185,19 +193,22 @@ export function* simulate(walk: Walk, rig: Rig, cut: Cut = 'coat'): Generator<So
   }
 
   // The pose of the first moment, held for a while: everything hangs before the walk begins.
-  rig.pose(walk, 0); carry(x); placeShapes(0);
+  rig.pose(walk, begin); carry(x); placeShapes(begin);
+  /** Which way she faces then. At the beginning of the show that is straight ahead. */
+  const heading = new Quaternion(), out = new Vector3(); if (first) { out.set(0, 0, 1).applyQuaternion(rig.turn[boneIndex.get('hips')!]!); heading.setFromAxisAngle(new Vector3(0, 1, 0), Math.atan2(out.x, out.z)); }
   for (let r = 2; r < down; r++) for (let c = 0; c < across; c++) {
     // A wide skirt starts in folds, or it would crumple into some.
     const pin = sheet.pins[across + c]!, k = closed ? 1 + (flare(r) - 1) * (.6 + .25 * Math.cos(c / across * Math.PI * 2 * 11)) : flare(r), p = at(r, c) * 3, top = at(1, c) * 3;
-    x[p] = x[top]! + (pin.p.x - middle.x) * (k - 1) * (closed ? .5 : .25); x[p + 1] = x[top + 1]! - drop * (r - 1); x[p + 2] = x[top + 2]! + (pin.p.z - middle.z) * (k - 1) * .5;
+    out.set((pin.p.x - middle.x) * (k - 1) * (closed ? .5 : .25), 0, (pin.p.z - middle.z) * (k - 1) * .5).applyQuaternion(heading);
+    x[p] = x[top]! + out.x; x[p + 1] = x[top + 1]! - drop * (r - 1); x[p + 2] = x[top + 2]! + out.z;
   }
-  for (let n = 0; n < hair.chains; n++) for (let k = 2; k < hair.nodes; k++) { const p = lock(n, k) * 3, q = p - 3; x[p] = x[q]!; x[p + 1] = x[q + 1]! - lengths[n]!; x[p + 2] = x[q + 2]! - .004; }
-  for (let k = 1; k < strap.nodes; k++) { const p = ribbon(k) * 3; x[p] = x[p - 3]!; x[p + 1] = x[p - 2]! - strap.link; x[p + 2] = x[p - 1]! - .004; }
+  for (let n = 0; n < hair.chains; n++) for (let k = 2; k < hair.nodes; k++) { const p = lock(n, k) * 3, q = p - 3; out.set(0, 0, -.004).applyQuaternion(heading); x[p] = x[q]! + out.x; x[p + 1] = x[q + 1]! - lengths[n]!; x[p + 2] = x[q + 2]! + out.z; }
+  for (let k = 1; k < strap.nodes; k++) { const p = ribbon(k) * 3; out.set(0, 0, -.004).applyQuaternion(heading); x[p] = x[p - 3]! + out.x; x[p + 1] = x[p - 2]! - strap.link; x[p + 2] = x[p - 1]! + out.z; }
   const ear = [0, 1].map(side => new Vector3(side ? -1 : 1, 0, 0)), hang = .019;
   for (const side of [0, 1]) { const p = (START.ear + side) * 3; rig.carry(head, lobes[side]!, x, p); x[p + 1] = x[p + 1]! - hang; }
   was.set(x); next.set(x);
 
-  const frames = Math.floor((walk.frames - 1) / KEEP) + 1, row = COUNT * 3, cloth: Soft = {rate: 1 / STEP / KEEP, frames, ready: 0, count: COUNT, data: new Float32Array(frames * row)}, before = Math.round(SETTLE / STEP), steps = before + (frames - 1) * KEEP + 1;
+  const frames = Math.floor((walk.frames - 1) / KEEP) + 1, row = COUNT * 3, cloth: Soft = {rate: 1 / STEP / KEEP, frames, first, ready: first, count: COUNT, data: new Float32Array((frames - first) * row)}, before = Math.round((first ? HASTE : SETTLE) / STEP), steps = before + (frames - 1 - first) * KEEP + 1;
   const g = -9.81 * STEP * STEP, reach = drop * 1.012 * Math.hypot(1, .16), normal = new Float64Array(3);
   /** 1 while she stands. */
   const {stretches, turn} = walk.plan, standing = (t: number): number => Math.max(...stretches.map(({last}, k) => smooth((t - last - .4) / 1.2) * (k || !turn ? 1 : 1 - smooth((t - turn.leaves) / .3))));
@@ -205,7 +216,7 @@ export function* simulate(walk: Walk, rig: Rig, cut: Cut = 'coat'): Generator<So
   const moves = Array.from({length: EASE.length}, () => new Float32Array(row - START.sheet * 3));
   /** Frame `f` is ready once the frames after it are known. Before the first and behind the last one nothing changes. */
   const finish = (f: number, newest: number): void => {
-    const near = SPREAD.map((_, k) => recentAt(clamp(f + k - SIDE, 0, newest))), at = f * row;
+    const near = SPREAD.map((_, k) => recentAt(clamp(f + k - SIDE, first, newest))), at = (f - first) * row;
     for (let i = 0; i < row; i++) {
       let sum = 0; if (fixed[Math.floor(i / 3)]) sum = near[SIDE]![i]!; else for (let k = 0; k < near.length; k++) sum += near[k]![i]! * SPREAD[k]!;
       cloth.data[at + i] = sum;
@@ -216,16 +227,18 @@ export function* simulate(walk: Walk, rig: Rig, cut: Cut = 'coat'): Generator<So
     for (let r = 2; r < down; r++) for (let c = 0; c < across; c++) for (let k = arms.length; k < shapes.length; k++) keepAround(to, (r * across + c) * 3, k, shapes[k]!, .007, c, true);
     for (let i = 0; i < to.length; i++) to[i] = to[i]! - cloth.data[at + start + i]!;
     const lay = (frame: number, newest: number): void => {
-      const near = EASE.map((_, k) => moves[clamp(frame + k - 3, 0, newest) % EASE.length]!), at = frame * row + start;
+      const near = EASE.map((_, k) => moves[clamp(frame + k - 3, first, newest) % EASE.length]!), at = (frame - first) * row + start;
       for (let i = 0; i < to.length; i++) { let sum = 0; for (let k = 0; k < near.length; k++) sum += near[k]![i]! * EASE[k]!; cloth.data[at + i] = cloth.data[at + i]! + sum; }
       cloth.ready = frame + 1;
     };
-    if (f >= 3) lay(f - 3, f);
-    if (f === frames - 1) for (const k of [2, 1, 0]) lay(f - k, f);
+    if (f >= first + 3) lay(f - 3, f);
+    if (f === frames - 1) for (const k of [2, 1, 0]) if (f - k >= first) lay(f - k, f);
   };
   for (let n = 0; n < steps; n++) {
-    const t = Math.max(0, n - before) * STEP;
+    const t = begin + Math.max(0, n - before) * STEP;
     if (n > before) { rig.pose(walk, t); placeShapes(t); }
+    // Once it hangs, all of it sets off as fast as she walks at that moment.
+    if (first && n === before) { const hips = rig.place[boneIndex.get('hips')!]!; out.copy(hips); rig.pose(walk, begin + STEP); out.subVectors(hips, out); rig.pose(walk, begin); for (let i = 0; i < x.length; i += 3) { was[i] = x[i]! - out.x; was[i + 1] = x[i + 1]! - out.y; was[i + 2] = x[i + 2]! - out.z; } }
     // Fall, drift and be held back by the air. Cloth only feels the air that it catches. Once she stands it comes to rest a little sooner than it would.
     const calm = standing(t), slack = .9982 - .013 * calm, loosely = .9972 - .005 * calm;
     for (let i = 0; i < COUNT; i++) if (!fixed[i]) {
@@ -283,15 +296,15 @@ export function* simulate(walk: Walk, rig: Rig, cut: Cut = 'coat'): Generator<So
     }
     was.set(x); x.set(next);
     const kept = n - before;
-    if (kept >= 0 && kept % KEEP === 0) { const f = kept / KEEP; recentAt(f).set(x); if (f >= SIDE) finish(f - SIDE, f); }
+    if (kept >= 0 && kept % KEEP === 0) { const f = first + kept / KEEP; recentAt(f).set(x); if (f >= first + SIDE) finish(f - SIDE, f); }
     if (n % 24 === 23) yield cloth;
   }
-  for (let f = Math.max(0, frames - SIDE); f < frames; f++) finish(f, frames - 1);
+  for (let f = Math.max(first, frames - SIDE); f < frames; f++) finish(f, frames - 1);
   return cloth;
 }
 
 /** All points at any time, between the kept frames too. */
-export function readSoft({rate, frames, count: COUNT, data}: Soft, t: number, to: Float32Array): void {
-  const f = clamp(t * rate, 0, frames - 1), low = Math.min(frames - 2, Math.floor(f)), k = f - low, a = low * COUNT * 3, b = a + COUNT * 3;
+export function readSoft({rate, frames, first, count: COUNT, data}: Soft, t: number, to: Float32Array): void {
+  const f = clamp(t * rate, first, frames - 1), low = Math.min(frames - 2, Math.floor(f)), k = f - low, a = (low - first) * COUNT * 3, b = a + COUNT * 3;
   for (let i = 0; i < COUNT * 3; i++) to[i] = mix(data[a + i]!, data[b + i]!, k);
 }

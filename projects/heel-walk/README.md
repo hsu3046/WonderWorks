@@ -77,9 +77,9 @@ sit: hands in the lap, legs crossed, filming, leaning forward, arms folded, chin
 hand. `src/guests.ts` bends the bodies once, gives half of them longer hair and puts chairs under them; `src/crowd.ts` draws all
 who are alike in one go and changes height, build, skin, hair and clothes from seat to seat. Their pictures are only 256 pixels wide,
 too few for a face, so the shader draws the eyes, lids, brows and lips. The eyes look at her, sometimes they blink, and the head turns after
-her with a little delay. Nobody may block the view: whoever sits between the camera and her is left out. The border of that rule runs
-through her, square to each side of the picture, where a guest is farthest outside the frame. So nobody comes or goes in front of your eyes;
-only in a very wide window, such as a phone held sideways, one may still fade at the edge.
+her with a little delay. Nobody may block the view, and nobody should pop up while she walks past either (`shown` in `src/crowd.ts`). As long as the camera is over the
+runway, no guest beside it can be in the way, so all of them stay. Only when it stands among the seats or behind them are those left out who sit
+nearer than she does. While the camera swings round with her at the end, guests grow out of the dark or back into it instead of being switched on and off.
 
 A browser stays silent until somebody touches the page, so the first key or click starts the music, unless it was meant for the sound
 itself. The music keeps its own time and the walk leans towards it, by a twelfth of its pace at most. After a pause or a jump the
@@ -116,7 +116,7 @@ one plane, so the room is drawn once more for all of them, and only while a came
 
 ## Twelve outfits
 
-She changes while the lights are down, so every round shows another outfit. One picked in the settings is on her at once, and the next round goes on from there. Six are the coat in other cloths.
+She changes while the lights are down, so every round shows another outfit. One picked in the settings is on her at once, and the next round goes on from there: see [Hair and cloth](#hair-and-cloth). Six are the coat in other cloths.
 `public/parts.webp` says which part of the picture is coat, wool or trousers, and `src/looks.ts` lays colour, weave and gloss over it in
 the shader. No picture is loaded for a change, so nothing halts. The pattern is measured on her body at rest: it crosses from the chest to the skirt and stays in the cloth
 as she moves. The checks are our own, no house pattern is copied.
@@ -186,6 +186,10 @@ painted edge fade out, so no second hairline shows below the strands. Phones dra
 The walk and the cloth are worked out once at 240 steps a second and then read back. The cloth of a whole round takes a few seconds, so a
 worker does it beside the page (`src/cloth.worker.ts`) and she sets out as soon as the beginning is there. Any moment therefore looks
 the same, whether you play up to it or jump to it.
+
+Somebody who picks an outfit does not want to wait for that. So its cloth begins only half a second before the moment one sees (`justBefore` in
+`src/soft.ts`), settles on her pose and sets off at her speed. While the settings are open the show rests, and one of each cut is hung up for that moment
+(`browse` in `src/main.ts`): then she has on what you click. If it does not hang yet, she keeps her clothes on and walks on until it does.
 
 ## Controls
 

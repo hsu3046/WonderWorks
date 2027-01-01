@@ -7,7 +7,7 @@ import {Quaternion, Vector3} from 'three';
 import {read} from '../src/gait.ts';
 import {sheets} from '../src/sheets.ts';
 import {last as rest, SIZE} from '../src/shoe.ts';
-import {count, simulate, START} from '../src/soft.ts';
+import {count, hangs, justBefore, simulate, START} from '../src/soft.ts';
 
 const work = (walk, cut) => { const it = simulate(walk, new Rig(), cut); let step; do step = it.next(); while (!step.done); return step.value; };
 test('cloth and hair', () => {
@@ -66,6 +66,21 @@ for (const cut of ['midi', 'long', 'slip', 'column']) test(`the ${cut} skirt clo
   // A quick knee pulls a few threads for a moment.
   assert.ok(stretch < 2.4 && pulled < frames * across * down / 20000, `cloth stretches to ${stretch}, and ${pulled} times by more than a half`); assert.ok(shiver < 4, `a point shivers by ${shiver} mm`);
   assert.ok(low > (sheets[cut].shoes ? .011 : .3), `the hem hangs at ${low} m`);
+});
+test('clothes that she puts on half way hang at once', () => {
+  const walk = solve(tuned('full')), hips = new Vector3(), q = new Quaternion();
+  // On her way out, in a pose, in the turn and on her way back.
+  for (const cut of ['coat', 'midi', 'long', 'slip', 'column']) for (const t of [6, 17, 22.9, 27.4]) {
+    const it = simulate(walk, new Rig(), cut, justBefore(t)), N = count(cut), {across, drop} = sheets[cut]; let step; do step = it.next(); while (!step.done && step.value.ready < (t + 1.5) * step.value.rate);
+    const soft = step.value, {rate, first, ready, data} = soft, X = (f, i, e) => data[((f - first) * N + i) * 3 + e];
+    assert.ok(first > 0 && hangs(soft, t) && !hangs(soft, t - 1), `${cut}: it hangs from ${first / rate} s on, and she changes at ${t} s`);
+    let stretch = 0, pulled = 0, away = 0, threads = 0;
+    for (let f = Math.floor(t * rate); f < ready; f++) { read(walk, 'pelvis', f / rate, hips, q); for (let i = START.sheet; i < N; i++) {
+      away = Math.max(away, Math.hypot(X(f, i, 0) - hips.x, X(f, i, 1) - hips.y, X(f, i, 2) - hips.z)); if (i < START.sheet + across * 2) continue;
+      const far = Math.hypot(...[0, 1, 2].map(e => X(f, i, e) - X(f, i - across, e))) / drop; stretch = Math.max(stretch, far); threads++; if (far > 1.6) pulled++;
+    } }
+    assert.ok(away < 1.5, `${cut} at ${t} s: a point is ${away} m away from her`); assert.ok(stretch < 2.4 && pulled < threads / 2000, `${cut} at ${t} s: cloth stretches to ${stretch}, and ${pulled} of ${threads} threads by more than a half`);
+  }
 });
 test('trousers need no more cloth than the waist that her body carries', () => {
   const walk = solve(tuned('two')), {data, frames} = work(walk, 'none'), N = count('none'); assert.equal(N - START.sheet, sheets.none.across * 2); assert.ok(data.length === frames * N * 3 && data.every(Number.isFinite));

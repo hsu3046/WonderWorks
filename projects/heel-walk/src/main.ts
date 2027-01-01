@@ -14,15 +14,17 @@ import {Rig} from './rig.ts';
 import {makeRule, Trace} from './set.ts';
 import {around, BEGIN, glow} from './show.ts';
 import type {Cut} from './sheets.ts';
-import {simulate, type Soft} from './soft.ts';
+import {hangs, justBefore, simulate, type Soft} from './soft.ts';
 import {Stage} from './stage.ts';
 import {Walker} from './walker.ts';
 import './style.css';
 
 type Angle = 'front' | 'side' | 'back' | 'feet';
 type View = Angle | 'show';
-/** A walk, and for every cut that hangs from her waist the cloth that goes with it. `stop` ends the work on it. */
-interface Take {walk: Walk; trace: Trace; cloth: Map<Cut, {soft?: Soft; stop?: () => void}>}
+/** Cloth on its way. `stop` ends the work on it. What was begun `at` some moment waits once it hangs, until `wear` says that she has it on. */
+interface Sewn {cut: Cut; at: number | undefined; soft?: Soft; worn?: boolean; stop: () => void; wear: () => void}
+/** A walk, and for every cut that hangs from her waist the cloth that goes with it. */
+interface Take {walk: Walk; trace: Trace; cloth: Map<Cut, Sewn>}
 const get = <T extends Element>(q: string): T => document.querySelector<T>(q)!;
 const canvas = get<HTMLCanvasElement>('#view'), note = get<HTMLOutputElement>('#note'), desk = get<HTMLElement>('.desk');
 const play = get<HTMLButtonElement>('#play'), lines = get<HTMLButtonElement>('#lines'), sound = get<HTMLButtonElement>('#sound');
@@ -74,34 +76,41 @@ async function start(): Promise<void> {
 
   const walk = solve(tuned('full')), show: Take = {walk, trace: new Trace(walk, 0xff3a2c), cloth: new Map()};
   scene.add(show.trace);
-  /** Cloth and hair take a few seconds. They are worked out beside the page, and she sets out as soon as the beginning is there. */
-  const dress = (cut: Cut): void => {
-    const {cloth} = show; if (cloth.has(cut)) return; const it: {soft?: Soft; stop?: () => void} = {}; cloth.set(cut, it);
-    const worker = new Worker(new URL('./cloth.worker.ts', import.meta.url), {type: 'module'}); let given = true; it.stop = () => { given = false; worker.terminate(); };
-    worker.onmessage = ({data: {rate, frames, from, count, data}}: MessageEvent<Piece>) => {
-      it.soft ??= {rate, frames, ready: 0, count, data: new Float32Array(frames * count * 3)};
-      it.soft.data.set(data, from * count * 3); it.soft.ready = from + data.length / count / 3;
-      if (it.soft.ready === frames) worker.terminate();
-      if (awaited) wake();
+  /** Cloth and hair of one cut, worked out beside the page: for the whole show, or `at` some moment for somebody who changes her clothes there. */
+  const sew = (cut: Cut, at?: number): Sewn => {
+    const worker = new Worker(new URL('./cloth.worker.ts', import.meta.url), {type: 'module'}); let given = true;
+    const it: Sewn = {cut, at, stop: () => { given = false; worker.terminate(); }, wear: () => { if (!it.worn) { it.worn = true; worker.postMessage('worn'); } }};
+    worker.onmessage = ({data: {rate, frames, first, from, count, data}}: MessageEvent<Piece>) => {
+      const soft = it.soft ??= {rate, frames, first, ready: first, count, data: new Float32Array((frames - first) * count * 3)};
+      soft.data.set(data, (from - first) * count * 3); soft.ready = from + data.length / count / 3;
+      if (soft.ready === frames) worker.terminate();
+      arrived();
     };
     // Without a worker the page does it itself, in slices.
     worker.onerror = event => {
-      event.preventDefault(); worker.terminate(); const work = simulate(walk, new Rig(), cut);
-      const slice = (): void => { if (!given) return; for (const from = performance.now(); performance.now() - from < 12;) { const step = work.next(); it.soft = step.value; if (step.done) { wake(); return; } } if (awaited) wake(); setTimeout(slice); };
+      event.preventDefault(); worker.terminate(); const work = simulate(walk, new Rig(), cut, at === undefined ? 0 : justBefore(at));
+      const slice = (): void => { if (!given) return; let over = false; for (const from = performance.now(); !over && performance.now() - from < 12;) { const step = work.next(); it.soft = step.value; over = !!step.done; } arrived(); if (!over) setTimeout(slice); };
       slice();
     };
-    worker.postMessage({cut} satisfies Order);
+    worker.postMessage({cut, at} satisfies Order); return it;
   };
+  /** That takes a few seconds, and she sets out as soon as the beginning is there. */
+  const dress = (cut: Cut): void => { if (!show.cloth.has(cut)) show.cloth.set(cut, sew(cut)); };
   /** What hangs from her waist now, or in the round after this one. */
   const cutOf = (outfit: number): Cut => looks[outfit]!.skirt?.cut ?? (looks[outfit]!.plain ? 'none' : 'coat'), cutNow = (): Cut => cutOf(state.outfit), cutNext = (): Cut => cutOf(nextOutfit(state.outfit));
   /** Once this outfit is worked out, begin with the next one, so that nobody waits between two rounds. One whole show of cloth takes some fifty megabytes, so all six cuts are kept only where memory is plenty, and on a phone none but these two. */
   const prepare = (): void => {
-    const {cloth} = show, {soft} = cloth.get(cutNow()) ?? {}; if (!soft || soft.ready < soft.frames) return;
-    const spare = matchMedia('(pointer: coarse)').matches ? 0 : 'deviceMemory' in navigator && Number(navigator.deviceMemory) >= 8 ? 6 : 2; for (const [cut, it] of cloth) if (cut !== cutNow() && cut !== cutNext() && cloth.size > spare + (cloth.has(cutNext()) ? 2 : 1)) { it.stop?.(); cloth.delete(cut); }
+    const {cloth} = show, soft = clothAt(cutNow(), state.t); if (!soft || soft.ready < soft.frames) return;
+    const small = matchMedia('(pointer: coarse)').matches, spare = small ? 0 : 'deviceMemory' in navigator && Number(navigator.deviceMemory) >= 8 ? 6 : 2; for (const [cut, it] of cloth) if (cut !== cutNow() && cut !== cutNext() && cloth.size > spare + (cloth.has(cutNext()) ? 2 : 1)) { it.stop(); cloth.delete(cut); }
     dress(cutNext()); walker.ready(looks[nextOutfit(state.outfit)]!);
+    // Cloth that begins half way is no use to somebody who goes back in time.
+    const next = cloth.get(cutNext())!.soft; if (!small && next && next.ready === next.frames) dress(cutNow());
   };
+  /** Cloth that was begun half way: what she has on, and what hangs ready for her while somebody looks through the outfits. */
+  let hers: Sewn | undefined; const rail = new Map<Cut, Sewn>();
+  const clothAt = (cut: Cut, t: number): Soft | undefined => [hers?.cut === cut ? hers : undefined, rail.get(cut), show.cloth.get(cut)].find(it => it?.soft && hangs(it.soft, t))?.soft;
   /** Whether the picture of the moment `t` can be drawn. */
-  const ready = (t: number): boolean => { const {soft} = show.cloth.get(cutNow()) ?? {}; return !!soft && (soft.ready === soft.frames || soft.ready > t * soft.rate + 2); };
+  const ready = (t: number): boolean => !!clothAt(cutNow(), t);
 
   const state = {
     // Whoever asked for less motion begins with a picture of her at the end of the runway.
@@ -112,13 +121,43 @@ async function start(): Promise<void> {
     // `from` is where this round began: backstage the first time, and later just inside the gate.
     from: 0, outfit: askedOutfit(asked.get('look')),
   };
-  /** Whoever picks an outfit sees it at once. Every time she comes out again she wears the next one, and its button says so. */
+  /** Whether the show has begun, and whether it waits for cloth. */
+  let begun = false, awaited = true;
+  /** The outfit that somebody picked and that does not hang yet. Until then, about a second while she walks, she keeps on what she wears. */
+  let picked: number | undefined;
+  /** Every time she comes out again she wears the next outfit, and its button says so. */
   const change = (outfit: number): void => {
-    state.outfit = outfit; walker.dress(looks[outfit]!); dress(cutNow());
+    state.outfit = outfit; picked = undefined; walker.dress(looks[outfit]!);
+    // Somebody picked it so shortly before the end of a round that it does not hang yet: then only what comes now is worked out.
+    if (!ready(state.t)) { if (begun && state.t > 1) { hers?.stop(); hers = sew(cutNow(), state.t); hers.wear(); } else dress(cutNow()); }
     const button = document.querySelector<HTMLInputElement>(`#outfit input[value="${outfit + 1}"]`); if (button) button.checked = true;
   };
+  function pick(outfit: number): void {
+    picked = outfit; const cut = cutOf(outfit), {t} = state;
+    if (!begun) { change(outfit); return; }
+    if (!clothAt(cut, t)) {
+      // She walks on meanwhile, so it must not wait for her at the moment where it was begun, but catch up with her. On a busy
+      // computer that takes a while, and begun anew each time it would never get there.
+      let it = rail.get(cut); if (!it || it.at! > t || t - it.at! > (it.worn ? 8 : 2)) { it?.stop(); rail.set(cut, it = sew(cut, t)); } it.wear(); return;
+    }
+    // What she wore is of no use any more, unless the new outfit is cut alike.
+    if (hers?.cut !== cut) { hers?.stop(); hers = undefined; }
+    const it = rail.get(cut); if (it?.soft && hangs(it.soft, t)) { hers?.stop(); hers = it; rail.delete(cut); it.wear(); }
+    change(outfit); draw(); wake(); browse();
+  }
+  /** While the settings are open the show rests. That is the time to hang up one of each cut, as it would fall at this moment. */
+  function browse(): void {
+    const open = !!document.querySelector('dialog[open] #outfit');
+    if (!open) { for (const [cut, it] of rail) if (picked === undefined || cut !== cutOf(picked)) { it.stop(); rail.delete(cut); } return; }
+    if (!begun) return;
+    // Two at a time where there is little room, and otherwise all of them at once.
+    let free = matchMedia('(pointer: coarse)').matches ? 2 : Math.max(2, navigator.hardwareConcurrency - 2); for (const it of rail.values()) if (!it.soft) free--;
+    for (const cut of new Set(looks.map((_, i) => cutOf((state.outfit + i) % looks.length)))) if (free > 0 && !clothAt(cut, state.t) && !rail.has(cut)) { rail.set(cut, sew(cut, state.t)); free--; }
+  }
+  /** More cloth has come. */
+  function arrived(): void { if (picked !== undefined) pick(picked); browse(); if (awaited) wake(); }
   change(state.outfit);
-  let goal: (typeof angles)[Angle] = angles.front, travelling = false, directed = false, pending = 0, last = 0, awaited = true, begun = false;
+  let goal: (typeof angles)[Angle] = angles.front, travelling = false, directed = false, pending = 0, last = 0;
   const round = (): number => walk.plan.duration;
   /** Where the camera's own angle starts to count. */
   const base = (): number => state.keeps ? around(walk, state.t, halves[state.keeps]) : 0;
@@ -142,8 +181,8 @@ async function start(): Promise<void> {
     size.set(width, height); composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(width, height); stage.size(width * renderer.getPixelRatio(), height * renderer.getPixelRatio());
   }
   function shoot(width: number, height: number): void {
-    const {trace, cloth} = show, {soft} = cloth.get(cutNow())!, t = MathUtils.clamp(state.t, 0, walk.plan.duration);
-    walker.show(walk, soft!, t); trace.show(t, state.lines, state.lines || tools.checked);
+    const {trace} = show, t = MathUtils.clamp(state.t, 0, walk.plan.duration);
+    walker.show(walk, clothAt(cutNow(), t)!, t); trace.show(t, state.lines, state.lines || tools.checked);
     // Shoes reach further ahead of the hips than behind them.
     const ahead = .1 * MathUtils.clamp((.5 - state.height) / .3, 0, 1), turned = readExtra(walk, 'turned', t);
     // On the runway the camera does not sway along with her hips. Backstage it goes with her.
@@ -183,7 +222,7 @@ async function start(): Promise<void> {
       // Whole bars lie between two rounds, so the next one starts on the beat as well. Without a next one she waits backstage for her sign.
       if (next >= round()) {
         const {again} = walk.plan; state.from = repeat.checked ? again : 0; next += state.from - round();
-        change(nextOutfit(state.outfit));
+        hers?.stop(); hers = undefined; state.t = next; change(picked ?? nextOutfit(state.outfit));
         if (!repeat.checked) { next = BEAT; state.paused = true; sync(); }
       }
     }
@@ -226,7 +265,7 @@ async function start(): Promise<void> {
   function sync(): void {
     play.textContent = state.paused ? 'Play' : 'Pause';
     lines.setAttribute('aria-pressed', String(state.lines));
-    dress(cutNow());
+    if (!ready(state.t)) dress(cutNow());
     last = 0; wake();
   }
   /** What the settings switch. The figure has the picture to herself until somebody asks for the timeline. */
@@ -255,7 +294,7 @@ async function start(): Promise<void> {
   const first = (asked.get('view') ?? (still ? 'front' : 'show')) as View;
   choose('speed', [['2', '2×'], ['1', '1×'], ['0.5', '0.5×']], String(state.speed), v => { state.speed = Number(v); });
   choose<View>('angle', [['show', 'Runway'], ['front', 'Front'], ['side', 'Side'], ['back', 'Back'], ['feet', 'Shoes']], first, v => face(v));
-  choose('outfit', looks.map(({name}, i) => [String(i + 1), name] as const), String(state.outfit + 1), v => { change(Number(v) - 1); draw(); wake(); });
+  choose('outfit', looks.map(({name}, i) => [String(i + 1), name] as const), String(state.outfit + 1), v => { if (Number(v) - 1 !== (picked ?? state.outfit)) pick(Number(v) - 1); });
   looks.forEach((look, i) => { get<HTMLElement>(`#outfit input[value="${i + 1}"]+span`).style.setProperty('--worn', sample(look)); });
 
   // One finger or the mouse walks round the figure, two fingers or the wheel come closer, and the right button pushes the picture aside.
@@ -304,7 +343,7 @@ async function start(): Promise<void> {
     if (!own && sound.ariaPressed !== 'true') sound.click();
   };
   for (const kind of ['pointerup', 'keydown']) window.addEventListener(kind, firstTouch, true);
-  const rest = (): void => { last = 0; if (resting()) { cancelAnimationFrame(pending); pending = 0; } else wake(); };
+  const rest = (): void => { last = 0; browse(); if (resting()) { cancelAnimationFrame(pending); pending = 0; } else wake(); };
   document.addEventListener('visibilitychange', rest); document.addEventListener('study-visibility', rest);
   // The gallery asks for a fresh picture before it saves a photo.
   canvas.addEventListener('ww-redraw', draw);
@@ -320,10 +359,10 @@ async function start(): Promise<void> {
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(canvas.clientWidth, canvas.clientHeight, false);
   dress(cutNow());
   await new Promise<void>(resolve => { const look = (): void => { if (ready(state.t)) resolve(); else setTimeout(look, 30); }; look(); });
-  walker.show(walk, show.cloth.get(cutNow())!.soft!, state.t); stage.light(walk, state.t, state.lines);
+  walker.show(walk, clothAt(cutNow(), state.t)!, state.t); stage.light(walk, state.t, state.lines);
   await warm(renderer, scene, camera, composer.renderTarget2);
   begun = true; sync();
-  if (import.meta.env.DEV) Object.assign(window, {walkFace: face, walkState: state, walkWake: wake, walkScene: scene, walkCamera: camera, walkTake: () => show, walkDress: (n: number) => { change(n); draw(); }});
+  if (import.meta.env.DEV) Object.assign(window, {walkFace: face, walkState: state, walkWake: wake, walkScene: scene, walkCamera: camera, walkTake: () => show, walkDress: pick});
 }
 if (wanted) showRecording();
 else start().catch((error: unknown) => {
