@@ -7,7 +7,8 @@ import { guidesPath, homePath, locales, put, translate, type Language } from './
 
 export const skillsRepo = 'https://github.com/hsu3046/wonderworks-skills';
 export const skillsZip = skillsRepo + '/archive/refs/heads/main.zip';
-const skillCount = 18;
+const skillCount = 19;
+const portraitSkill = skillsRepo + '/tree/main/skills/wonder-realtime-portraits';
 export const guidePath = (p: Work, language: Language = 'en') => guidesPath(language) + p.id + '.html';
 const copyIcon = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
   <g class="copy-sheets"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15.5 5V4a1.5 1.5 0 0 0-1.5-1.5H4A1.5 1.5 0 0 0 2.5 4v10A1.5 1.5 0 0 0 4 15.5h1"/></g>
@@ -35,6 +36,7 @@ export function exercise(p: Work, language: Language = 'en') {
   ];
   const credit = p.attribution;
   const text = ['# ' + title, question, stack, answer, guide.setup, guide.fallback,
+    ...(p.id === 'jiwon-cafe' ? ['[wonder-realtime-portraits](' + portraitSkill + ')'] : []),
     ...sources.map(({ file, symbol, url }) => `[${file} · ${symbol}](${url})`),
     ...steps.map(({ label, prompt }, i) => '## 0' + (i+1) + '. ' + label + '\n\n' + prompt), '## ' + guide.check, check,
     ...(credit ? [(attribution?.[credit.label] ?? credit.label) + ' ' + credit.name + ' — ' + credit.url] : []),
@@ -85,7 +87,7 @@ export function workshopPage(original: Work, related: Work[], language: Language
 <section class="lesson" id="prompts"><div class="steps"><p class="kicker">${esc(guide.exercise)}</p><h2>${esc(guide.prompts)}</h2>
 <p>${esc(guide.setup)}</p><p>${esc(guide.fallback)}</p>
 <ul class="sources">${sources.map(({ file, symbol, url })=>`<li><a href="${url}">${icon('github-logo')} ${esc(file)} <code>${esc(symbol)}</code></a></li>`).join('')}</ul>
-<div class="actions"><a class="button" href="${guidesPath(language)}${p.id}.md" download>${esc(guide.download)} ${icon('download-simple')}</a><a href="#skill">${esc(guide.skill)}</a></div></div>
+<div class="actions"><a class="button" href="${guidesPath(language)}${p.id}.md" download>${esc(guide.download)} ${icon('download-simple')}</a><a href="#skill">${esc(guide.skill)}</a>${p.id === 'jiwon-cafe' ? `<a href="${portraitSkill}">wonder-realtime-portraits</a>` : ''}</div></div>
 <div>${steps.map(({ label, prompt }, i)=>`<section class="prompt"><div><h3><span>0${i+1}</span> ${esc(label)}</h3><button type="button" hidden data-copy="step-${i}" aria-label="${esc(put(guide.copyStep, { number: i+1 }))}" title="${esc(guide.copy)}">${copyIcon}</button></div><p id="step-${i}">${esc(prompt)}</p></section>`).join('')}
 <p class="check"><strong>${esc(guide.check)}</strong> ${esc(check)}</p><span role="status" class="status" data-copied="${esc(guide.copied)}" data-failed="${esc(guide.copyFailed)}"></span></div></section>
 ${toolkit(language)}

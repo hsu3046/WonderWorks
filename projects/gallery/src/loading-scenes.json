@@ -60,5 +60,6 @@
   "paragliding": {"time": 23.571, "position": "53% 30%"},
   "karst": {"time": 2.143, "position": "55% 40%", "brightness": 1.25},
   "labyrinth": {"time": 2.143, "position": "50% 40%", "brightness": 1.27},
+  "jiwon-cafe": {"capture": true, "position": "50% 28%"},
   "formicarium": {"time": 2.143, "position": "50% 45%", "brightness": 1.34, "lift": 8}
 }

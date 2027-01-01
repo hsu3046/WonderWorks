@@ -157,7 +157,7 @@ function softenNeck(page) {
             // The side of the stand blocks`)
 }
 
-function scene() {
+function scene(gallery) {
   let page = once(body, 'source.connect(context.destination)', 'source.connect(window.cafeOutput(context, listeners.signal))')
   page = once(page, "on(window,'blur',clearInputs)", `on(window,'blur',clearInputs)
     on(canvas,'ww-redraw',()=>{ if (!lost && !disposed) draw() })
@@ -275,6 +275,10 @@ ivec2 address(int k)`)
   page = once(page, 'draw();next=now+1000/fps();return', `draw();next=now+1000/fps()
             if(window.cafeEyes?.active())invalidate()
             return`)
+  // The gallery supplies one loader and observes the player's status element.
+  if (gallery) return once(page, "const retry=document.getElementById('retry')", `const retry=document.getElementById('retry')
+    new MutationObserver(()=>retry.parentElement.classList.toggle('error',!retry.hidden))
+      .observe(retry,{attributes:true,attributeFilter:['hidden']})`)
   // Mirror actual startup steps and expose the native retry UI on timeout.
   // The player calls finishStartup on first draw or on failure.
   page = once(page, '    window.finishStartup=()=>{', `    const poster=document.getElementById('ww-loading')
@@ -310,11 +314,18 @@ function menuCSS(){
   return styles + icons.join('\n') + '#ww-brand:before{content:"";background:url(data:image/svg+xml;base64,'+mark+') center/contain no-repeat}'
 }
 
+let gallery = false
 export default {
   build: { modulePreload: false, rolldownOptions: {output: {codeSplitting: false}} },
   server: {fs:{allow:[import.meta.dirname, resolve(import.meta.dirname,'../../projects/shared')]}},
   plugins: [{
     name: 'jiwon-cafe',
+    configResolved(config) { gallery = config.mode === 'gallery' },
+    // Gallery builds use the shared header, settings, styles and loading scene.
+    // Omit the offline frame module before bundling so it cannot mount twice.
+    load(id) {
+      if (gallery && id.endsWith('/jiwon-cafe/src/frame.js')) return 'export {}'
+    },
     // The shared frame's film-only adapters depend on unrelated gallery works.
     transform(code, id) {
       if (id.endsWith('/shared/work-controls.js')) {
@@ -326,12 +337,21 @@ export default {
       handler(index) {
         const skin = readFileSync(new URL('./src/portrait.css', import.meta.url), 'utf8')
         const arrival = '<link rel="preload" as="image" href="' + poster + '"><style>#ww-loading{--ww-scene:url("' + poster + '");--ww-focus:50% 28%}</style>'
-        const themed = once(index, '<meta name="jiwon-theme">', arrival + style + '<style>' + menuCSS() + skin + '</style>')
-        return once(themed, '<div id="jiwon-scene"></div>', scene() + '<script type="text/plain" id="room-audio">' + room + '</script><script type="text/plain" id="music-audio">' + music + '</script>')
+        if (gallery) {
+          const start = index.indexOf('<body data-ww-work="jiwon-cafe">')
+          const end = index.indexOf('</template>', start)
+          if (start < 0 || end < 0) throw Error('Missing offline café frame')
+          index = index.slice(0,start) + '<body>' + index.slice(end + '</template>'.length)
+        }
+        const theme = gallery ? style + '<style>' + skin + '</style>' :
+          arrival + style + '<style>' + menuCSS() + skin + '</style>'
+        const themed = once(index, '<meta name="jiwon-theme">', theme)
+        return once(themed, '<div id="jiwon-scene"></div>', scene(gallery) + '<script type="text/plain" id="room-audio">' + room + '</script><script type="text/plain" id="music-audio">' + music + '</script>')
       }
     },
     // A local file should also work from Finder with no development server.
     writeBundle(options, bundle) {
+      if (gallery) return
       const entry = Object.values(bundle).find(item => item.type === 'chunk' && item.isEntry)
       // Rolldown may report an inlined dynamic import as a self-reference.
       if (!entry || Object.values(bundle).filter(item => item.type === 'chunk').length !== 1 ||

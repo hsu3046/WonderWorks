@@ -8,7 +8,7 @@ The source player is the approved Coffee by the Window build from AIB Inc.'s Ins
 
 The WebGL player retains the upstream notices for ICT-FaceKit (MIT) and the modified Google GNM Head and Body data (Apache 2.0). Copies are in licenses/. Lip motion was prepared from the recordings with the LAM audio-to-expression model and Montreal Forced Aligner. Their executables, models and dictionaries are not bundled.
 
-The supplied recordings retain their own rights. The code license does not relicense the recordings. Confirm media permissions before further redistribution or a gallery release.
+The supplied recordings retain their own rights. The code license does not relicense the recordings. Confirm media permissions before further redistribution or reuse outside this work.
 
 ## Room ambience
 
@@ -16,11 +16,11 @@ AIB Inc. generated the original café ambience with OpenAI Sound for this work. 
 
 ## Background music
 
-Brisk Café Groove was supplied by the project owner as an M4A. The draft uses a 115.37-second stereo MP3 conversion of the complete recording with short fades at the loop boundary. The track is kept separate from the speech and room ambience. Confirm permission before further redistribution.
+Brisk Café Groove was supplied by the project owner as an M4A. The player uses a 115.37-second stereo MP3 conversion of the complete recording with short fades at the loop boundary. The track is kept separate from the speech and room ambience. Confirm permission before further redistribution.
 
 ## Chair
 
-AIB Inc. generated the walnut and leather backrest with OpenAI ImageGen for this draft. The transparent WebP is embedded in the standalone file.
+AIB Inc. generated the walnut and leather backrest with OpenAI ImageGen for this work. The transparent WebP is embedded in the standalone file.
 
 ## Arrival
 

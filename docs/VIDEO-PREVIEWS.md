@@ -89,3 +89,7 @@ ffmpeg -i input.mp4 -an -c:v libx264 -preset fast -crf 22 -maxrate 2650k -bufsiz
 Afterglow의 시작 버튼과 재생바가 기준이다. Canopy, Watershed, Christmas, Kyoto, 경복궁, Abduction, Last Train, Kōenji는 `projects/shared/film-controls.js`를 통해 각 작품의 기존 시계와 사운드에 연결한다. 사용자가 재생을 시작하면 소리도 켜진다. 시작 전에 소리를 끌 수 있다. Space로 재생과 정지를 전환하고 M으로 음소거한다. 갤러리의 미리보기는 계속 무음으로 재생한다.
 
 작품의 등록 번호는 보존한다. 전시 순서는 `projects/gallery/src/catalog.ts`의 `hanging`에 데스크톱 한 줄당 세 작품씩 지정한다. 새 작품은 배치 전에도 목록 끝에 나온다.
+
+## 창가의 커피
+
+카페의 녹화 계획은 `scripts/preview-actions.mjs`의 `jiwon-cafe`에 있다. 실제 WebGL 2 장면의 첫 프레임을 기다리고 자막과 메뉴를 숨긴다. 처음 5.55초 동안 포인터가 움직이면 시선과 고개가 따라온다. 이후 60분의 1초 단위로 대화 위치를 지정해 첫 세 대사를 담는다. 카드에서는 소리가 나지 않는다. 로딩 배경은 별도 촬영한 첫 미소 장면을 쓴다.

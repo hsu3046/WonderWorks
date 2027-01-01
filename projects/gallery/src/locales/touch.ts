@@ -142,6 +142,11 @@ export const touchHints: Partial<Record<string,Hint>> = {
     ko:'걸어갈 곳을 누르세요. 화면을 밀면 골목을 둘러볼 수 있습니다.',
     ja:'行きたい場所の地面をタップして歩きます。画面をなぞって路地を見回してみましょう。',
   },
+  'jiwon-cafe': {
+    en: 'Tap play to hear Jiwon. Open Settings and select Dialogue to replay a line.',
+    ko: '재생을 눌러 지원의 이야기를 들어보세요. 설정에서 대화를 열고 원하는 대사를 다시 들을 수 있습니다.',
+    ja: '再生をタップしてジウォンの話を聞いてみましょう。設定の「会話」で好きなセリフをもう一度聞けます。',
+  },
   formicarium: {
     en: 'Pinch to zoom and tap a worker to follow it. Switch to ant view and walk up a wall with the left stick.',
     ko: '두 손가락으로 확대하고 일개미를 눌러 따라가세요. 개미 시점에서 왼쪽 스틱을 밀면 벽을 타고 오를 수 있습니다.',

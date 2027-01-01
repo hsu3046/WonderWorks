@@ -544,6 +544,15 @@ export const lessons: Record<string, Lesson> = {
     remix: "Swap in flat shoes and another song. Change only the measurements of the shoe, the tempo and the list of landings, and let the rest of the body follow.",
     check: "Pause while one shoe is flat and step forward with the period key. The sole must not slide until the heel lifts. Turn the music on: each heel should come down with the drum, also after a pause. When she stops at the end, the hem should keep swinging for a moment, and the turn must flow from the step before it into the step after it, without a jerk or a stop: a foot may twist only while its heel is up. In the corner backstage she must face where she goes, and the legs must not pass through each other.",
   },
+  'jiwon-cafe': {
+    question: 'How do you catch someone’s eye without turning their whole body at once?',
+    principle: 'Jiwon looks at the pointer first. Her head follows the eyes, then her neck follows the head. Each movement closes a fraction of the remaining distance, based on elapsed time. The voice keeps a separate clock so a slow frame never delays the next word.',
+    build: 'Seat a fictional adult at a café window. Use a rigged WebGL 2 face with separate eyes, head and neck. Play a short recording I supply through Web Audio after a click. Sample mouth poses at the playback time. Measure pointer position from the eyes and limit the glance so the face stays in frame. Start with response times of 92 ms for the eyes, 205 ms for the head and 185 ms for the neck following the head.',
+    refine: 'Let the pointer rest for 1.15 seconds, then ease back to eye contact. Blend the target before smoothing so a scripted glance never snaps the face back. Compare neutral and speaking captures with the same camera. Test at 15 and 24 fps and disable tracking for reduced motion.',
+    remix: 'Turn the café into a rainy bookshop. During a pause in speech, let the eyes notice a drop on the window before the head turns. Keep the room sound going after the last word and add a way to replay a single line.',
+    check: 'Move the pointer to one side, stop, then replay a line. The eyes should lead, the shoulders should barely shift and the head should return smoothly. Watch the lips close in the pause while the room remains audible.',
+    files: [['src/performance.ts','pointerGaze'],['vite.config.mjs','paceDialogue']],
+  },
   formicarium: {
     question: 'How can three ants hold on to the same seed around a bend?',
     principle: 'Give the seed one position and orientation. Place three grip points on its shell. When the seed turns, those points move with it. Each ant aims its jaws at its own point and takes steps according to how far its body travels.',

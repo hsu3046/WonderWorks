@@ -14,7 +14,7 @@ const [port='4175',...ids]=process.argv.slice(2);
 const queue=projects.flatMap(p=>p.variants).filter(v=>!ids.length||ids.includes(v.id));
 assert.ok(queue.length,'No matching works');
 const noPhoto=new Set(['dearly','motion-reel','crawler']);
-const player=new Set(['gyeongbokgung','harbor','koenji','golden-temple','canopy','lightning',
+const player=new Set(['jiwon-cafe','gyeongbokgung','harbor','koenji','golden-temple','canopy','lightning',
   'abduction','last-train','watershed','kyoto','christmas','pendulum','foliage','cocoon','membrane',
   'crawler','chroma','origami','cassette','quarks-to-cosmos','moonlit-river','fog-mountain','bukchon-alley',
   'marble-post','world-tree','skyline','gacha-yokocho','plush-parlor','parallax','handcraft','heel-walk','karst']);
@@ -338,7 +338,14 @@ async function verify({id,path},idle=false){
       await page.waitForSelector('#ww-guide[open]',{hidden:true});
       await page.keyboard.press('?');
       await page.waitForSelector('#ww-guide[open]',{visible:true});
-      if(tabs.length)assert.ok(await page.$eval('#ww-part-help',p=>!p.hidden),'? opens the instructions');
+      if(id==='jiwon-cafe'){
+        // The fixed portrait offers settings and dialogue only. ? returns to settings.
+        assert.deepEqual(await page.$$eval('.ww-tabs button',buttons=>buttons.map(b=>b.dataset.part)),['settings','dialogue']);
+        assert.ok(await page.$('#ww-part-settings:not([hidden]) #ww-volume'));
+        assert.ok(await page.$('#ww-part-dialogue[hidden] #clips #allLines'));
+        assert.deepEqual(await page.$$eval('#clips button:not(#allLines)',buttons=>buttons.map(b=>b.textContent.trim())),
+          Array.from({length:10},(_,i)=>String(i+1).padStart(2,'0')));
+      }else if(tabs.length)assert.ok(await page.$eval('#ww-part-help',p=>!p.hidden),'? opens the instructions');
       await page.keyboard.press('Escape');
       await page.waitForSelector('#ww-guide[open]',{hidden:true});
       if(id==='labyrinth'){
