@@ -323,7 +323,9 @@ async function start(): Promise<void> {
   canvas.addEventListener('wheel', e => { e.preventDefault(); closer(Math.exp(-e.deltaY * .0012)); }, {passive: false});
   window.addEventListener('keydown', e => {
     if (e.altKey || e.ctrlKey || e.metaKey) return;
-    const typing = e.target instanceof HTMLInputElement, pressed = e.target instanceof HTMLButtonElement;
+    const typing = e.target instanceof HTMLInputElement;
+    // Space belongs to a button or a box that has the focus. A slider, or a choice that is already made, has no use for it.
+    const pressed = e.target instanceof HTMLButtonElement || typing && (e.target.type === 'checkbox' || e.target.type === 'radio' && !e.target.checked);
     const frameStep = (d: number): void => { state.from = 0; state.t = MathUtils.clamp(state.t + d / 60, 0, round()); state.paused = true; sync(); };
     if (e.code === 'Space' && !pressed) { if (!e.repeat) toggle(); }
     else if (e.code === 'Comma') frameStep(-1); else if (e.code === 'Period') frameStep(1);
