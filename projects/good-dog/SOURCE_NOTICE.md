@@ -31,6 +31,8 @@ The WebP files in `public/ground/` come from [Poly Haven](https://polyhaven.com/
 
 Sky, grass, flowers, reeds, leaves, far trees and the shapes of the loose stones (`src/stones.ts`) are generated at start. The pond (`src/pond.ts`) is calculated while it is shown.
 
+`public/ground/ridges.webp` is the original [mountain panorama from Through the Seasons](../foliage/public/landscape/SEASONS.md), © 2026 AIB Inc., GNU GPL v3. The meadow mirrors it around the horizon and blends it with the live sky and haze.
+
 ## Methods
 
 - Hair light: S. Marschner and others, *Light Scattering from Human Hair Fibers* (2003), in the short form given by B. Karis, *Physically Based Hair Shading in Unreal* (2016).

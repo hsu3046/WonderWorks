@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // © 2026 AIB Inc. https://www.aib.vote
+import { createSound, effectButton } from '../../shared/runtime/sound';
 import * as T from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
@@ -28,6 +29,18 @@ async function start(){
  const models=await loadHarbor(scene,text=>{el('load-label').textContent=text;},environment.water.material);
  const composer=new EffectComposer(gpu);smoothEdges(composer);composer.addPass(new RenderPass(scene,camera));const bloom=new UnrealBloomPass(new T.Vector2(800,600),.3,.55,1.15);composer.addPass(bloom);composer.addPass(new OutputPass());
  let raf=0,last=0,time=0,frames=0,paused=matchMedia('(prefers-reduced-motion: reduce)').matches,previewActive=!preview,manual=false,mode:CameraMode='overview',preset:Weather='sunset',wind=.35,haze=.45,glow=.7,lost=false,ready=false;
+ const sound=createSound<{wind:number; rain:boolean; speed:number; time:number}>(effectButton('#pause'), mix=>{
+  const tide=mix.noise({filter:'bandpass',hz:430});
+  const foam=mix.noise({filter:'bandpass',hz:1750});
+  return now=>{
+   const swell=.5+.5*Math.sin(now.time*1.72+.6*Math.sin(now.time*.79));
+   tide.level(.065+.065*swell+.05*now.wind);
+   tide.tone(380+170*swell);
+   foam.level((now.rain ? .14 : 0)+.045*now.speed+.025*swell);
+  };
+ }, {defaultOn:!!document.body.dataset.wwWork&&!preview});
+ for(const event of ['pointerup','keydown'])window.addEventListener(event,sound.unlock,{once:true});
+
  const navigation=createNavigation(),keys=new Set<string>();
  const previousBoat=new T.Vector3(navigation.pose.x,.16,navigation.pose.z),boatDelta=new T.Vector3();
  // The boat takes its shadow along while the shadow map reaches it. The rest of the harbor stands still.
@@ -58,7 +71,10 @@ async function start(){
   const k=instant?1:1-Math.exp(-dt*1.4);camera.position.lerp(pos,k);controls.target.lerp(target,k);controls.update();
  }
  function draw(dt:number){resize();navigation.update(active()?dt:0,mode==='drift'?helmInput():{throttle:0,rudder:0});models.update(time,wind,navigation.pose);boatDelta.copy(models.boatPoint).sub(previousBoat);previousBoat.copy(models.boatPoint);models.updateWake(time,navigation.pose);wildlife.update(time,navigation.pose);if(mode==='wildlife'&&!manual){const message=wildlife.status();if(el('camera-hint').textContent!==message)el('camera-hint').textContent=message;}environment.update(time,camera);cameraStep(active()?dt:0);if(frames===0||frames%120===0||Math.hypot(models.boatPoint.x,models.boatPoint.z)<36&&(shadowBoat.distanceToSquared(models.boatPoint)>.0009||Math.abs(navigation.pose.heading-shadowHeading)>.006)){gpu.shadowMap.needsUpdate=true;shadowBoat.copy(models.boatPoint);shadowHeading=navigation.pose.heading;}gpu.info.reset();scene.updateMatrixWorld();composer.render();frames++;}
- function frame(now:number){raf=0;if(lost||document.hidden)return;const dt=last?Math.min((now-last)/1000,.05):0;last=now;if(active())time+=dt;draw(dt);if(active()&&!raf)raf=requestAnimationFrame(frame);}
+ function frame(now:number){raf=0;if(lost||document.hidden)return;const dt=last?Math.min((now-last)/1000,.05):0;last=now;if(active())time+=dt;draw(dt);
+  sound.update(active(),()=>({wind,rain:preset==='rain',speed:Math.abs(navigation.pose.speed),time}));
+  if(active()&&!raf)raf=requestAnimationFrame(frame);
+ }
  canvas.addEventListener('ww-redraw',invalidate);
  function invalidate(){if(ready&&!lost&&!document.hidden&&!raf)raf=requestAnimationFrame(frame);}
  function syncLoop(){cancelAnimationFrame(raf);raf=0;last=0;if(active())invalidate();}

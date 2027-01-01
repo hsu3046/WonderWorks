@@ -3,7 +3,7 @@
 export const menuWorks = new Set(['quarantine', 'commerce-globe', 'ocean', 'tension', 'labyrinth', 'good-dog',
   'small-hours', 'paragliding', 'karst', 'formicarium', 'heel-walk']);
 // These works make no sound, so their menu has neither a speaker nor a volume.
-export const silentWorks = new Set(['good-dog']);
+export const silentWorks = new Set();
 const order = ['ww-sound', 'ww-camera', 'ww-fullscreen', 'ww-open'];
 export const standardMenu = menuWorks.has(globalThis.document?.body?.dataset.wwWork);
 

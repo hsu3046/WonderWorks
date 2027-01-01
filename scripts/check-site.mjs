@@ -196,8 +196,27 @@ for (const language of languages) {
  if (missing.length) console.warn(`${path} shows English or outdated text for: ${missing.join(', ')}. Update projects/gallery/src/locales/${language}.ts.`);
 }
 const llms = await artifact('llms.txt');
+const backgrounds=projects.flatMap(p=>p.variants.map(v=>v.id+'.webp')).sort();
+assert.deepEqual((await readdir(resolve(root,'media/loading'))).sort(),backgrounds,'One loading scene per variant');
+// A blank data URI suppresses a 404, but leaves the tab without an icon.
+// Compare file contents too, since some works carry a local copy of the gallery mark.
+const icons = new Map([[(await readFile(resolve(root,'mark.svg'))).toString('base64'), 'gallery']]);
 for (const p of projects) for (const v of p.variants) {
  const page = await artifact('.' + v.path);
+ const scene='/media/loading/'+v.id+'.webp';
+ assert.ok(page.includes(`rel="preload" as="image" href="${scene}"`) && page.includes(`--ww-scene:url("${scene}")`),v.id+' must preload its loading scene');
+ const webp=await readFile(resolve(root,'.'+scene));
+ assert.equal(webp.toString('ascii',8,12),'WEBP',scene);
+ const links = page.match(/<link\b[^>]*\brel="icon"[^>]*>/gi) ?? [];
+ assert.equal(links.length, 1, v.id+' needs one favicon');
+ const href = links[0].match(/href="([^"]+)"/)?.[1];
+ assert.ok(href && !href.startsWith('data:,'), v.id+' needs a non-empty favicon');
+ const icon = new URL(href, url(v.path));
+ const image = icon.protocol === 'data:' ? await (await fetch(icon)).bytes() :
+   await readFile(resolve(root,'.'+icon.pathname));
+ const key = Buffer.from(image).toString('base64');
+ assert.ok(key && (!icons.has(key) || icons.get(key) === p.id), v.id+' shares its favicon with '+icons.get(key));
+ icons.set(key,p.id);
  const entities = checkMetadata(page, url(v.path), v.image);
  const work = entities.get('CreativeWork'), webPage = entities.get('WebPage');
  assert.equal(work.url, url(v.path));

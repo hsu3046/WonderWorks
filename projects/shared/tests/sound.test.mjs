@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {createSound, createTrack, workOutput} from '../runtime/sound.ts';
+import {createCue, createSound, createTrack, workOutput} from '../runtime/sound.ts';
 
 // A stand-in audio device. It records what the module asks for and plays nothing.
 function param(value = 0) {
@@ -44,6 +44,34 @@ function setup(t, {resume = async () => {}, missing = false, ...options} = {}, c
   return {sound, button, page, contexts, frames, settle, pass(ms) { clock += ms; t.mock.timers.tick(ms); },
     async press() { button.dispatchEvent(new Event('click')); await settle(); }};
 }
+
+test('studio cues play once per action, even after long rests, without replaying muted actions', async t => {
+  const {page, contexts, settle, pass} = setup(t);
+  const button = Object.assign(new EventTarget(), {setAttribute(name, value) { this[name] = value; }});
+  page.createElement = () => button;
+  page.body = {dataset: {wwWork: 'foil'}, append(el) { assert.equal(el, button); }};
+  const played = [];
+  const cue = createCue('#save', (mix, opening) => {
+    played.push(opening);
+    mix.burst({hz: 1400, length: .16, level: .2});
+  });
+  const toggle = async () => { button.dispatchEvent(new Event('click')); await settle(); };
+  assert.equal(button.hidden, true);
+  cue(false);
+  assert.equal(contexts.length, 0);
+  await toggle();
+  cue(true);
+  pass(5000);
+  cue(false);
+  await toggle();
+  cue(true);
+  pass(1000);
+  await toggle();
+  assert.deepEqual(played, [true, false]);
+  cue(false);
+  assert.deepEqual(played, [true, false, false]);
+  assert.equal(contexts.length, 1);
+});
 
 test('gallery level starts at the saved volume, fades to silence and detaches on disposal', t => {
   const {page} = setup(t);

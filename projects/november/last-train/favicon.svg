@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+  <style>:root{color:#315fa4}@media(prefers-color-scheme:dark){:root{color:#98caff}}</style>
+  <rect x="4" y="2.5" width="16" height="15" rx="3"/>
+  <path d="M4 10H20M8 17.5L5 22M16 17.5L19 22"/>
+  <circle cx="8" cy="13.6" r="1.4" fill="currentColor" stroke="none"/>
+  <circle cx="16" cy="13.6" r="1.4" fill="currentColor" stroke="none"/>
+</svg>

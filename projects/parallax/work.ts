@@ -7,7 +7,7 @@ export default {
   year:'2026',color:'#f3bd7b',
   tags:{
     theme:['Space','Light','Nature'],experience:['Explore','Flight','Observe','Physics'],
-    technology:['Three.js','GLSL'],environment:['WebGL 2']
+    technology:['Three.js','GLSL', 'Web Audio'],environment:['WebGL 2']
   },
   specs:[
     ['Navigation','Sun, eight planets and 24 moons · NASA/JPL · 2017–2050'],

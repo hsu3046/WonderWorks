@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+  <style>:root{color:#16654f}@media(prefers-color-scheme:dark){:root{color:#84e0b5}}</style>
+  <path d="M3 3L7 6Q12 3 17 6L21 3V12Q21 19 12 22Q3 19 3 12ZM10 15L12 17L14 15"/>
+  <circle cx="8.1" cy="10.6" r="1.95" fill="currentColor" stroke="none"/>
+  <circle cx="15.9" cy="10.6" r="1.95" fill="currentColor" stroke="none"/>
+</svg>

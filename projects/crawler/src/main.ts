@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
+import { createCue } from '../../shared/runtime/sound';
 import { parsePage, renderPage } from './reader';
 import { sample } from './sample';
 import { SpiderWorld } from './spider';
@@ -44,8 +45,20 @@ function updateCounts(total: number): void {
   progress.style.width = `${words.length ? total / words.length * 100 : 0}%`;
 }
 
+const bite = createCue<number>('#pause', (mix, size) => {
+  // Two quick scrapes across the type, then a longer tear as the word comes free.
+  const scale = .92 + Math.min(size, 20) * .012;
+  for (const [i, delay] of [0, .059, .112].entries()) {
+    const last = i === 2, hz = (i === 1 ? 5300 : 3900) / scale;
+    mix.burst({hz, to: hz * .32, q: .54, level: last ? .42 : .30,
+      attack: last ? .025 : .016, length: last ? .23 : .135, delay: delay * scale});
+  }
+  mix.burst({hz: 1550, to: 420, q: 1.3, level: .43, length: .067, attack: .001, delay: .17 * scale});
+});
+
 function onMeal(meal: Meal, total: number): void {
   updateCounts(total);
+  bite(meal.text.length);
   bites.querySelector('.empty-bites')?.remove();
   const chip = document.createElement('span');
   chip.className = 'bite';

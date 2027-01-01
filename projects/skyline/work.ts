@@ -8,7 +8,7 @@ export default {
   tags: {
     theme: ['Architecture', 'Light', 'Night', 'Nature'],
     experience: ['Explore', 'Customize', 'Inspect', 'Interact', 'Observe'],
-    technology: ['Three.js', 'GLSL', 'glTF'], environment: ['WebGL 2'],
+    technology: ['Three.js', 'GLSL', 'glTF', 'Web Audio'], environment: ['WebGL 2'],
   },
   specs: [
     ['Collection', '20 landmarks · 10 arrangements · Day, sunset and night'],

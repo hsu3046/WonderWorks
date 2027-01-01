@@ -6,7 +6,7 @@ export default {
   aliases:['잉크 실험실 · 크로마토그래피','インクの実験室 · クロマトグラフィー','잉크 플로우 시뮬레이터','インクフローシミュレーター','ink','fountain pen','paper','capillary action','shading','shimmer','sheen','잉크','만년필','혼색','색 분리','펄'],
   tags:{
     theme:['Paper','Materials','Water','Light'], experience:['Create','Observe','Interact','Physics','Customize'],
-    technology:['Three.js','GLSL'], environment:['WebGL 2'],
+    technology:['Three.js','GLSL', 'Web Audio'], environment:['WebGL 2'],
   },
   specs:[
     ['Inks','42 profiles · Dye, pigment and iron gall · Four mica colours'],

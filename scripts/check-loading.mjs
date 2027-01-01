@@ -40,7 +40,8 @@ async function measure(variant){
           window.wwSeen=true;
           const value=node.querySelector('[role=progressbar]')?.getAttribute('aria-valuenow');
           if(value!=null)percentages.add(Number(value));
-          poster||=getComputedStyle(node).backgroundImage.includes('/media/');
+          const scene=getComputedStyle(node,'::before');
+          poster||=scene.backgroundImage.includes('/media/loading/'+document.body.dataset.wwWork+'.webp')&&scene.filter.includes('blur(');
         }else if(window.wwSeen){
           watch.disconnect();
           const sizes=files().map(entry=>entry.decodedBodySize);

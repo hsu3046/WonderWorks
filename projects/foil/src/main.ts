@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
+import { createCue } from '../../shared/runtime/sound';
 import './style.css';
 import { canvas, context, importImage, loadImage, sampleArtwork, shareImage } from './artwork';
 import { CardRenderer } from './renderer';
@@ -207,6 +208,11 @@ saveButton.addEventListener('click', async () => {
   finally { saveButton.disabled = false; }
 });
 
+const unfold = createCue<boolean>('#save', (mix, opening) => {
+  mix.burst({filter: 'bandpass', hz: opening ? 1200 : 3100, to: opening ? 4200 : 900, length: .5, attack: .05, level: .32});
+  mix.burst({hz: 880, to: 180, delay: .28, length: .17, level: opening ? .12 : .32});
+});
+
 async function init(): Promise<void> {
   const received = location.hash.startsWith('#card=');
   // Somebody else's card must not replace the one being made in this browser.
@@ -245,6 +251,7 @@ async function init(): Promise<void> {
   try {
     const weddingPhoto = await photo;
     renderer = new CardRenderer(stage, next => {
+      if (opened !== next) unfold(next);
       opened = next; stage.setAttribute('aria-pressed', String(next));
       if (next) label('toggle-card', 'Close your card', 'card-closed'); else label('toggle-card', 'Open your card', 'card-open');
       document.querySelector('.stage-footer p')!.textContent = `Drag to turn it around · Tap to ${next ? 'close' : 'open'}`;

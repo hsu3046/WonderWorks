@@ -26,7 +26,7 @@
 
 ## Loading screens
 
-- The shared loading screen shows the work’s poster at once. Works that read more than 5 MB in several files also fill a bar with the bytes that have arrived. The rest keep the spinner, because their files finish before a percentage can be read.
+- The shared loading screen preloads the variant’s own WebP from `media/loading`. Cards and social links keep the original preview poster. Works that read more than 5 MB in several files also fill a bar with the bytes that have arrived. The rest keep the spinner, because their files finish before a percentage can be read.
 - Totals live in `projects/gallery/src/loads.json`. After changing a heavy work’s files, build the site, run `npm run preview` and then `node scripts/check-loading.mjs 4175 --write`. Without `--write` the command compares the recorded totals with what each work reads.
 - `npm run build` copies the totals into each page, so build again after updating them.
 - Large preloads need `fetchpriority="low"`. Without it they take the first connections and delay the style sheet that draws the loading screen.

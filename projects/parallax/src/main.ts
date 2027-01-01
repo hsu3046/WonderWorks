@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
+import { createSound, effectButton } from '../runtime/sound';
 import {Vector3 as V,Matrix4,Quaternion,Euler} from 'three';
 import {Sky,earth,bodies,north,C,limit,begin,end,type Body} from './solar';
 import {advance,arrival,clamp,progress,smooth,transfer,type Transfer} from './flight';
@@ -375,6 +376,18 @@ async function start(){
   function driveInput(){
     return axis('arrowup','arrowdown');
   }
+  const sound = createSound<{throttle:number; transit:boolean; speed:number}>(effectButton('#help'), mix => {
+    const engine = mix.drone({wave:'triangle', hz:104, cutoff:420});
+    const exhaust = mix.noise({filter:'bandpass', hz:480});
+    return (now, before) => {
+      const power = Math.min(1, now.throttle + (now.transit ? .55 : 0));
+      engine.tone(104 + 65 * power + 36 * now.speed);
+      engine.level(.017 + .032 * power);
+      exhaust.level(.025 + .16 * power);
+      exhaust.tone(420 + 650 * power);
+      if (now.transit !== before.transit) mix.burst({hz:now.transit ? 150 : 1400, to:now.transit ? 1400 : 150, length:.85, attack:.09, level:.29});
+    };
+  });
   function frame(dt:number){
     const dh=axis('arrowleft','arrowright')*dt;
     const dv=(free?axis('pageup','pagedown'):driveInput())*dt;
@@ -397,6 +410,9 @@ async function start(){
     traffic.update(ms);
     }
     const here=eye();
+    sound.update(!paused, () => ({
+      throttle: Math.abs(driveInput()), transit: !!travel, speed: Math.min(1, Math.abs(speed) / C)
+    }));
     const direction=free?pilot.velocity.clone().normalize():heading;
     const rel=here.clone().sub(traffic.planets[0].p);
     const altitude=here.distanceTo(traffic.planets[3].p)-earth.r;

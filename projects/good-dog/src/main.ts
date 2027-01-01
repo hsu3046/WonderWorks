@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc. https://www.aib.vote
+import { chance, createSound, effectButton } from '../runtime/sound';
+import { birds, gusts } from '../runtime/nature';
 import * as T from 'three';
 import { announce, walkKeys } from '../runtime/walk-keys';
 import { CARD } from './coat';
@@ -32,14 +34,16 @@ async function start(): Promise<void> {
 
   const scene = new T.Scene(), camera = new T.PerspectiveCamera(42, 1, Lens.near, Lens.far), loader = new T.TextureLoader();
   const picture = async (name: string) => { const t = await loader.loadAsync(`./ground/${name}.webp`); t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 8; return t; };
+  const horizon = loader.loadAsync('./ground/ridges.webp').catch(() => null);
   const [soil, relief, bark, barkRelief, river, riverRelief, rock, rockRelief] = await Promise.all(['soil', 'soil-normal', 'bark', 'bark-normal', 'river', 'river-relief', 'rock', 'rock-normal'].map(picture)) as [T.Texture, T.Texture, T.Texture, T.Texture, T.Texture, T.Texture, T.Texture, T.Texture];
   await stage('Raising the sun');
   const noise = new Noise(); env.uNoise.value = noise.texture; const sky = new Sky(), middle = new T.Vector3(0, 0, -8);
   const sunAt = (degrees: number) => { const h = degrees * Math.PI / 180, turn = .07 + (degrees - 18) * .012; env.uSunDir.value.set(Math.sin(turn) * Math.cos(h), Math.sin(h), -Math.cos(turn) * Math.cos(h)); const s = env.uSunDir.value, flat = Math.hypot(s.x, s.z), k = flat / 1.333 / Math.max(flat, 1e-4); env.uSunIn.value.set(s.x * k, Math.sqrt(1 - (flat / 1.333) ** 2), s.z * k); sky.update(renderer); };
   sunAt(18); if (calm) env.uWind.value.z = .4;
   await stage('Growing the grass');
+  const ridges = await horizon;
   const land = new Land(noise), shadows = new Shadows(scene), grass = new Grass(land, shadows), plants = buildPlants(land, shadows), trample = new Trample();
-  const stones = new Stones(shadows, rock, rockRelief), pebbles = { colour: river, relief: riverRelief }, pond = new Pond(land, noise, riverRelief, stones), reeds = buildReeds(noise, shadows); scene.add(buildGround(land, shadows, soil, relief, pebbles).group, skyDome(), grass.group, plants.group, pond.group, reeds);
+  const stones = new Stones(shadows, rock, rockRelief), pebbles = { colour: river, relief: riverRelief }, pond = new Pond(land, noise, riverRelief, stones), reeds = buildReeds(noise, shadows); scene.add(buildGround(land, shadows, soil, relief, pebbles).group, skyDome(ridges), grass.group, plants.group, pond.group, reeds);
   await stage('Planting trees');
   const forest = buildForest(land, noise, shadows, bark, barkRelief), props = buildProps(land, shadows, bark, stones); scene.add(forest.group, props.group);
   await stage('Brushing the dog');
@@ -67,6 +71,27 @@ async function start(): Promise<void> {
   const fetch = { on: false, wait: 0, nearest: 99, stuck: 0 }, mouse = { on: false, x: 0, y: 0, idle: 9, at: new T.Vector3() }; let armed = false;
   const arm = (on = !armed) => { armed = on; $('ball').setAttribute('aria-pressed', String(on)); document.body.classList.toggle('throwing', on); if (on) announce(document.body.classList.contains('touch') ? say.tap : say.click); };
   const lie = (on = !wish.lie) => { if (on) { fetch.on = false; stopGame(); } wish.lie = on; $('lie').setAttribute('aria-pressed', String(on)); }, hint = () => $('keys').classList.add('gone');
+  const sound = createSound<{step: number; wet: boolean; swimming: number; shake: number; wind: number}>(
+    effectButton('#more'), mix => {
+      const sparrows = birds(mix);
+      const grass = mix.noise({filter: 'bandpass', hz: 760});
+      const spray = mix.noise({filter: 'bandpass', hz: 2250});
+      return ({step, wet, swimming, shake, wind}, before, dt) => {
+        grass.level((.022 + .052 * gusts(env.uTime.value)) * wind);
+        sparrows(.021, dt, .18);
+        spray.level(.15 * shake + .055 * swimming, .04);
+        if (!dt) return;
+        if (step) {
+          mix.burst({hz: wet ? 2400 : 850, to: 195, length: wet ? .24 : .115, level: .36 * step});
+          if (!wet) mix.strike({hz: 174, to: 94, length: .08, level: .045 * step});
+        }
+        if ((wet && !before.wet) || (swimming > 0 && chance(3 * swimming, dt))) {
+          mix.burst({filter: 'bandpass', hz: 670, to: 2500, attack: .04, length: .38, level: .27});
+          mix.strike({hz: 290 + Math.random() * 130, to: 780, length: .15, level: .036});
+        }
+      };
+    });
+
   const pause = (on = !paused) => { paused = on; const b = $('pause'); b.setAttribute('aria-pressed', String(on)); b.setAttribute('aria-label', on ? 'Play' : 'Pause'); };
   const keys = walkKeys({ ready: () => !reading() && !ui.hidden, play: () => lie(), begin: () => setTimeout(hint, 5000), fast: say.run, steady: say.walk });
   addEventListener('keydown', e => { if (e.repeat || e.metaKey || e.ctrlKey || e.altKey || reading() || ui.hidden) return; if (e.code === 'KeyP') pause(); if (e.code === 'KeyB') arm(); });
@@ -183,7 +208,12 @@ async function start(): Promise<void> {
   canvas.addEventListener('ww-redraw', draw);
   let last = 0; at.copy(motion.at); at.y += .235; const shown = { frames: 0 };
   const frame = (now: number) => {
-    requestAnimationFrame(frame); const real = (now - last) / 1000; last = now; if (document.hidden || real > .5) return; const dt = Math.min(.05, real); renderer.info.reset(); adapt(dt); if (!paused) live(dt); film(dt); draw(); shown.frames++;
+    requestAnimationFrame(frame); const real = (now - last) / 1000; last = now; if (document.hidden || real > .5) return; const dt = Math.min(.05, real); renderer.info.reset(); adapt(dt); if (!paused) live(dt);
+    sound.update(!paused, () => ({
+      step: motion.step, wet: land.depth(motion.at.x, motion.at.z) > 0, swimming: motion.swim,
+      shake: motion.shaking, wind: env.uWind.value.z,
+    }));
+    film(dt); draw(); shown.frames++;
   };
   // Compile and draw once behind the cover, so that the first step does not stutter.
   motion.update(1 / 60, wish); trample.update(renderer, motion.at.x, motion.at.z, 1 / 60, motion.stamps); film(1 / 60); await renderer.compileAsync(scene, camera); draw(); await breathe(); draw();

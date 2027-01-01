@@ -7,7 +7,7 @@ export default {
   tags: {
     theme: ['Architecture', 'Light', 'Airflow'],
     experience: ['Explore', 'Inspect', 'Simulate'],
-    technology: ['Three.js', 'GLSL', 'glTF'], environment: ['WebGL 2'],
+    technology: ['Three.js', 'GLSL', 'glTF', 'Web Audio'], environment: ['WebGL 2'],
   },
   specs: [
     ['Explore', 'Nine views · Adjustable dimensions · GLB export'],

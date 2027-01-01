@@ -227,7 +227,8 @@ async function start(): Promise<void> {
       }
     }
     if (awaited === ready(next)) { awaited = !awaited; note.hidden = !awaited; note.textContent = 'Working out the cloth and hair…'; }
-    music.update(!state.paused && !awaited);
+    const landing = walk.plan.landings.find(({t}) => state.t < t && t <= next);
+    music.update(!state.paused && !awaited, landing?.side);
     if (awaited) { last = 0; return; }
     state.t = next; prepare();
     if (travelling) {

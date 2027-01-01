@@ -26,6 +26,7 @@ await writeFile(path.join(palace,'index.html'),`<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Gyeongbokgung</title>
+<link rel="icon" href="./watch/favicon.svg">
 <link rel="stylesheet" href="./gallery.css">
 <script type="importmap">{"imports":{"three":"../vendor/three.module.js","three/addons/":"../vendor/addons/"}}</script>
 <script defer src="./watch/chapters.js"></script></head>
@@ -59,6 +60,7 @@ for(const file of ['skyglider/character.html','gyeongbokgung/watch/research.html
  await patch(file,'<title>','<meta name="robots" content="noindex"><title>');
 }
 await cp(new URL('./preview-runtime.js',import.meta.url),path.join(output,'preview-runtime.js'));
+await patch('shabon/index.html','</head>','<link rel="icon" href="./favicon.svg"></head>');
 await patch('shabon/src/main.js',
  "const dprEff = () => (CAPTURE ? 1 : Math.min(window.devicePixelRatio || 1, 1.25));",
  "const dprEff = () => (params.has('preview') ? Math.min(2, Math.sqrt(1600000 / (innerWidth * innerHeight))) : CAPTURE ? 1 : Math.min(window.devicePixelRatio || 1, 1.25));\n  if (params.has('preview')) { q.scale = 1; q.auto = false; }");
@@ -100,16 +102,20 @@ await cp(path.join(shared,'music'),path.join(output,'shared/music'),{recursive:t
 for(const file of ['music.js','control-labels.js','panel-labels.js','work-menu.js','work-sheet.js','session-tools.js','session-tools.css','photo.js','loading.css','loading.js','scene-panel.js','scene-panel.css'])await cp(path.join(shared,file),path.join(output,'shared',file));
 // Bytes each heavy work reads before its scene appears. See scripts/check-loading.mjs.
 const loads=JSON.parse(await readFile(new URL('../src/loads.json',import.meta.url),'utf8'));
+const scenes=JSON.parse(await readFile(new URL('../src/loading-scenes.json',import.meta.url),'utf8'));
 // Put the same first paint in front of every work. The authored start and
 // recovery nodes remain in place and still decide when interaction can begin.
 function withLoader(html,project,variant){
- const {id,image}=variant;
+ const {id}=variant;
+ const image='/media/loading/'+id+'.webp';
+ if(!scenes[id])throw Error('Missing loading scene for '+id);
+ const {position='50% 50%',brightness=1,lift=0}=scenes[id];
  const title=project.variants.length>1?project.title+' · '+variant.name:project.title;
  const native={'heel-walk':'note',labyrinth:'loader',kuroshio:'arrival','good-dog':'load',handcraft:'message',skyline:'loader','world-tree':'load','quarks-to-cosmos':'load',canopy:'opening',
    chroma:'loading',foliage:'status',afterglow:'status',crawler:'scene-loader',pendulum:'frame',
    'motion-reel':'',dearly:''}[id]??(html.includes('id="loading"')?'loading':html.includes('id="status"')?'status':null);
  if(native===null)throw Error('Set a first-frame signal for '+id);
- const styles=`<link rel="preload" as="image" href="${image}"><style>:root{--ww-poster:url("${image}")}</style><link rel="stylesheet" href="/experiments/shared/loading.css"><noscript><style>#ww-loading,#ww-tools{display:none!important}</style></noscript></head>`;
+ const styles=`<link rel="preload" as="image" href="${image}"><style>#ww-loading{--ww-scene:url("${image}");--ww-focus:${position};--ww-light:${brightness};--ww-lift:${lift}vh}</style><link rel="stylesheet" href="/experiments/shared/loading.css"><noscript><style>#ww-loading,#ww-tools{display:none!important}</style></noscript></head>`;
  const panel=`<div id="ww-loading" data-ww-loading data-signal="${native}"${loads[id]?' data-ww-bytes="'+loads[id]+'"':''}>
    <div class="ww-arrival">
     <div class="ww-caption"><span>WONDERWORKS</span> / ${project.number}</div>

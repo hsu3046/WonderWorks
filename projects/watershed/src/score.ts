@@ -79,6 +79,7 @@ export function createScore(audio: HTMLAudioElement, button: HTMLButtonElement) 
   function check(now: number, time: number) {
     if (state !== 'on' || now - lastCheck < 750) return
     lastCheck = now
+    loop.ambience(time)
     const position = loop.position
     if (position === undefined && (audio.paused || audio.seeking || audio.readyState < 2)) return
     const delta = Math.abs((position ?? audio.currentTime) - time)

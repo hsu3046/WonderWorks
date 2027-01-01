@@ -104,7 +104,7 @@ export const near = (distance: number, reach: number): number => 1 / (1 + (dista
 const CLEAR = 20000, STALL = 1000, FAINT = 5e-4;
 
 /** Two channels of pink noise. Wind and water fall off towards the top; white noise hisses. */
-function pinkNoise(context: BaseAudioContext, seconds = 7): AudioBuffer {
+export function pinkNoise(context: BaseAudioContext, seconds = 7): AudioBuffer {
   const buffer = context.createBuffer(2, Math.round(context.sampleRate * seconds), context.sampleRate);
   for (let side = 0; side < 2; side++) {
     const data = buffer.getChannelData(side);
@@ -551,3 +551,27 @@ export function createSound<S>(button: HTMLButtonElement, compose: (mixer: Mixer
   };
 }
 export type Sound<S> = ReturnType<typeof createSound<S>>;
+
+/** In the gallery the common toolbar mirrors this switch. Standalone pages use it directly. */
+export function effectButton(before: string): HTMLButtonElement {
+  const button = document.createElement('button');
+  button.id = 'sound';
+  button.type = 'button';
+  if (document.body.dataset.wwWork) {
+    button.hidden = true;
+    document.body.append(button);
+  } else {
+    button.ariaLabel = button.title = 'Sound effects';
+    button.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path d="M16 8q4 4 0 8M19 5q7 7 0 14"/></svg>';
+    const show = () => { button.style.opacity = button.ariaPressed === 'true' ? '1' : '.55'; };
+    new MutationObserver(show).observe(button, {attributes: true, attributeFilter: ['aria-pressed']});
+    document.querySelector(before)?.before(button);
+  }
+  return button;
+}
+
+/** Event-driven studios have no continuous audio clock. Each update is one completed action. */
+export function createCue<T = void>(before: string, play: (mixer: Mixer, detail: T) => void) {
+  const sound = createSound<T>(effectButton(before), mixer => detail => play(mixer, detail), {onDemand: true});
+  return (detail: T) => sound.update(true, () => detail);
+}

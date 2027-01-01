@@ -1,3 +1,4 @@
+import { createCue } from '../runtime/sound';
 import { pairable } from './contact.js'
 import { menu, dismissMenu } from './choice.js'
 import { surfaceFinish } from './finish.js'
@@ -739,10 +740,17 @@ export async function boot(bytes) {
     dirty = false
   }
   on(canvas, 'ww-redraw', draw)
+  const accent = createCue('#help', (mix, fingers) => {
+    mix.burst({hz: fingers ? 1550 : 940, to: 470, level: .18, length: fingers ? .09 : .28})
+    if (fingers) mix.strike({hz: 370 - fingers * 22, to: 175, level: .055, length: .075})
+  })
   function tick(now) {
     if (playing && !win.open && !document.querySelector('#ww-guide[open]') && !document.hidden && events.getAttribute('aria-expanded') !== 'true') {
       if (last) {
+        const previous = x.frame
         x.frame += min((now - last) * 0.06, 5) * rate
+        const marker = m.events.find(e => previous < e.frame && e.frame <= x.frame)
+        if (marker) accent(marker.digits.length)
         show()
       }
       if (x.frame > m.frames - 1) {
