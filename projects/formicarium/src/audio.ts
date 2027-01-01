@@ -50,12 +50,14 @@ export function soundscape(
         const w = s.outside,
           v = s.volume
         const gust = 0.82 + 0.1 * Math.sin(s.time * 0.315) + 0.08 * Math.cos(s.time * 0.65)
-        wind.level(v * (0.19 + 0.38 * w) * gust, 0.48)
+        // Seen through the glass the nest is a quiet thing on a table. The wind
+        // recording is steady broadband noise, so there it is only a breath.
+        wind.level(v * (s.ant ? 0.19 + 0.38 * w : 0.05 * w) * gust, 0.48)
         wind.tone(510 + w * 2890, 0.33)
         birds.level(v * 0.24 * w, 0.54)
         birds.tone(882 + 7800 * w, 0.48)
         birds.pan(0.28 * Math.sin(s.time * 0.23))
-        insects.level(v * (0.032 + w * 0.29), 0.42)
+        insects.level(v * (0.032 + w * (s.ant ? 0.29 : 0.13)), 0.42)
         insects.tone(830 + 8300 * w, 0.31)
         air.level(wind.ready ? 0 : 0.027 * v)
         burrow.level((s.ant ? 0.058 : 0.02) * v, 0.5)
