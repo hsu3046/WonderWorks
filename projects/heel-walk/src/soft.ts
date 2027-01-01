@@ -37,6 +37,8 @@ const shape = (bone: string, a: readonly number[], b: readonly number[], ra: num
 const both = (make: (s: 'L' | 'R', o: number) => Shape[]): Shape[] => [...make('L', 1), ...make('R', -1)];
 const legs = both((s, o) => [
   shape(`thigh${s}`, [o * (.089 - CLOSER), .8, .002], [o * (.095 - CLOSER), longer(.405), 0], taken(.104, .74), taken(.09, .405)),
+  // The seat of the trousers, which goes along when she bends that leg.
+  shape(`thigh${s}`, [o * (.082 - CLOSER), .82, -.026], [o * (.086 - CLOSER), .74, -.016], .092, .092),
   shape(`shin${s}`, [o * (.095 - CLOSER), longer(.405), -.002], [o * (.099 - CLOSER), longer(.01), -.038], taken(.09, .405), .074),
 ]);
 const arms = both((s, o) => [

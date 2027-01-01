@@ -145,20 +145,20 @@ export function makePlan({landings, duration, again = 0, length, overlap, line, 
   if (!back) return inRoom();
 
   // The foot that landed last takes the weight, and she turns towards it. The other one steps past it and out, and then she walks round, foot by foot.
-  const {steps} = back, stays = other(side), keep = now(stays), round = out(stays), both = .15, step = steps[0]!.at, leaves = step - usual * .9;
+  const {steps} = back, stays = other(side), keep = now(stays), round = out(stays), step = steps[0]!.at, pace = steps[1]!.at - step, both = pace * .32, leaves = step - pace * 1.35;
   shifts.push({from: leaves - .4, to: leaves, right: stays}); facing = round * Math.PI;
   const faces: [number, number][] = [[leaves - .1, 0]];
   steps.forEach((s, i) => {
     const left = now(side), stood = now(other(side)); left.to = i ? steps[i - 1]!.at + both : leaves;
     // The foot that she leaves turns on its ball while its heel comes up, so that her knee need not twist.
-    if (s.spin) left.spin = {from: left.to - .24, to: left.to, by: round * s.spin};
+    if (s.spin) left.spin = {from: left.to - pace / 2, to: left.to, by: round * s.spin};
     const next: Plant = {from: s.at, to: Infinity, x: keep.x - round * s.aside, z: keep.z + s.ahead, yaw: round * s.faces, reach: 0, round: s.round};
     next.reach = Math.hypot(next.x - left.x, next.z - left.z) / (2 * length);
     // At every landing her hips face the middle between her two feet.
     faces.push([s.at, Math.min(Math.PI, Math.abs(stood.yaw + next.yaw) / 2) * round]);
     shifts.push({from: s.at, to: s.at + both, right: side}); plants[side].push(next); plan.landings.push({t: s.at, side}); side = other(side);
   });
-  const rest = steps.at(-1)!.at, end = rest + usual * .8; faces.push([end, facing]);
+  const rest = steps.at(-1)!.at, end = rest + pace * .8; faces.push([end, facing]);
   plan.turn = {leaves, step, from: faces[0]![0], to: end, by: facing, faces, rest, off: back.landings[0]! - usual + overlap};
   // The foot that landed last carries her now, and the other one goes first.
   const turned = now(other(side)); way = -1; z = turned.z;

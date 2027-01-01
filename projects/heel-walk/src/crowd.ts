@@ -21,6 +21,8 @@ export function frame(camera: PerspectiveCamera): void {
   camera.updateMatrixWorld(); const m = camera.matrixWorld.elements, p = camera.projectionMatrix.elements, long = Math.hypot(m[8]!, m[10]!) || 1, x = -m[8]! / long, z = -m[10]! / long;
   const [l, r] = [-1, 1].map(side => { const k = (side + p[8]!) / p[0]!, one = Math.hypot(1, k); return [(x - z * k) / one, (z + x * k) / one] as const; }); sides.value.set(...l!, ...r!);
 }
+/** The flash that is on: where it is, and how strong. It also catches the heads and shoulders around the camera. */
+export const flashed = {value: new Vector4(0, 0, 0, 0)};
 /** How far along the runway she is, and the time. */
 const along = {value: 0}, now = {value: 0};
 /**
@@ -38,7 +40,7 @@ const DIM = .2;
 const lamp = 'vec3 warm = vec3(1., .8, .64);';
 const thin = 'float grain() { return fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))); } void part_(float seen) { if (grain() >= seen) discard; }';
 const shade = (map: Texture, relief: Texture, {tones, face}: Pick<Bones, 'tones' | 'face'>, pivot: Vector3, phone: boolean, cut: Cut): ShaderMaterial => new ShaderMaterial({
-  uniforms: {star, sides, along, now, map: {value: map}, relief: {value: relief}, tones: {value: new Vector3(tones.skin, tones.hair, tones.cloth)}, face: {value: new Vector3(...face)}, pivot: {value: pivot}, phone: {value: phone ? 1 : 0}, held: {value: new Vector3(...PHONE)}}, side: cut === 'own' ? FrontSide : DoubleSide,
+  uniforms: {star, sides, along, now, flashed, map: {value: map}, relief: {value: relief}, tones: {value: new Vector3(tones.skin, tones.hair, tones.cloth)}, face: {value: new Vector3(...face)}, pivot: {value: pivot}, phone: {value: phone ? 1 : 0}, held: {value: new Vector3(...PHONE)}}, side: cut === 'own' ? FrontSide : DoubleSide,
   vertexShader: `${shown} attribute vec4 part; attribute vec2 nod; attribute vec3 spot; attribute vec4 guest; varying vec4 vHead; varying vec4 vPart; varying float vSeen, vGlow, vMane, vBlink; varying vec3 vFace, vPoint, vTint, vSkin; varying vec2 vUv, vHabit; uniform vec3 pivot, held; uniform float now, phone;
     void main() {
       // The neck turns, the chest comes along a little, and nobody sits quite still.
@@ -49,7 +51,7 @@ const shade = (map: Texture, relief: Texture, {tones, face}: Pick<Bones, 'tones'
       vBlink = 1. - .92 * step(fract(now * .21 + guest.y * 7.), .032); vSkin = mix(vec3(.4, .235, .16), vec3(.13, .068, .042), guest.z);
       vSeen = shown((instanceMatrix * vec4(0., 0., 0., 1.)).xyz); gl_Position = projectionMatrix * viewMatrix * w;
     }`,
-  fragmentShader: `${thin} uniform float along; uniform sampler2D map, relief; uniform vec3 tones, face; varying vec4 vHead;
+  fragmentShader: `${thin} uniform float along; uniform vec4 flashed; uniform sampler2D map, relief; uniform vec3 tones, face; varying vec4 vHead;
     float band(float x, float from, float to, float soft) { return smoothstep(from - soft, from + soft, x) * (1. - smoothstep(to - soft, to + soft, x)); } varying vec4 vPart; varying float vSeen, vGlow, vMane, vBlink; varying vec3 vFace, vPoint, vTint, vSkin; varying vec2 vUv, vHabit;
     void main() {
       part_(vSeen); ${lamp}
@@ -70,7 +72,9 @@ const shade = (map: Texture, relief: Texture, {tones, face}: Pick<Bones, 'tones'
       }
       vec3 eye = normalize(cameraPosition - vPoint), wall = normalize(vec3(3.3 - vPoint.x, .9, along * .5 - vPoint.z * .5));
       float lit = smoothstep(-.15, 1., dot(n, wall)), edge = 1. - max(dot(n, eye), 0.), near = .35 + .65 * exp(-pow((vPoint.z - along) / 3., 2.)), top = smoothstep(-.1, 1., n.y), low = smoothstep(-.35, .75, vPoint.y);
-      gl_FragColor = vec4(${DIM} * (base * (.03 + warm * .23 * lit * lit * near * mix(.35, 1., low) + vec3(.8, .9, 1.) * .1 * top * top * low + vec3(.7, .84, 1.) * vGlow * .12) + warm * pow(edge, 4.) * (.09 * top + .05 * lit) * near * low), 1.);
+      // The flash is in front of the camera, so it reaches the hands and backs before it and hardly who holds it.
+      vec3 pop = flashed.xyz - vPoint; float off = max(dot(pop, pop), .09); vec3 burst = vec3(.9, .95, 1.) * base * flashed.w * .02 * max(dot(n, pop) * inversesqrt(off), 0.) / off;
+      gl_FragColor = vec4(burst + ${DIM} * (base * (.03 + warm * .23 * lit * lit * near * mix(.35, 1., low) + vec3(.8, .9, 1.) * .1 * top * top * low + vec3(.7, .84, 1.) * vGlow * .12) + warm * pow(edge, 4.) * (.09 * top + .05 * lit) * near * low), 1.);
     }`,
 });
 const screen = new ShaderMaterial({

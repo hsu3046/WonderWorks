@@ -24,10 +24,10 @@ test('cloth and hair', () => {
     if (i >= START.sheet + coat.across * 2) stretch = Math.max(stretch, far(f, i, f, i - coat.across) / coat.drop);
     low = Math.min(low, at(f, i, 1));
   }
-  // On the straight it stays below 1.2. The turn swings the hem out and pulls a little more.
-  assert.ok(stretch < 1.3, `cloth stretches to ${stretch}`);
-  // One point for one frame, as she slows down for her pose. In the picture that is less than a pixel.
-  assert.ok(shiver < .6, `a point shivers by ${shiver} mm`);
+  // On the straight it stays below 1.2. The quick turn swings the hem out and pulls it a tenth longer for a moment.
+  assert.ok(stretch < 1.33, `cloth stretches to ${stretch}`);
+  // The free end of the belt for one frame, as she comes to rest after the quick turn. In the picture that is less than a pixel.
+  assert.ok(shiver < .8, `a point shivers by ${shiver} mm`);
   assert.ok(low > .3, `hem hangs at ${low} m`);
   // Two seconds after her last step the coat hangs still. The long hair takes its time, but it swings less and less.
   const {last} = walk.plan.stretches[0], swing = (beats, from, to) => { const f = Math.floor((last + beats * 60 / 126) * rate); let most = 0; for (let i = from; i < to; i++) most = Math.max(most, far(f, i, f - 1, i) * rate); return most; };

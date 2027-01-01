@@ -2,14 +2,15 @@
 // The runway: a long polished floor, a wall of light beside it, a gate behind it, lamps above and guests in the dark.
 // Everything that changes is worked out from the time and from her steps, so any moment looks the same every time.
 import {
-  AdditiveBlending, BackSide, BoxGeometry, Color, CylinderGeometry, DirectionalLight, FogExp2, Group, HemisphereLight, InstancedBufferAttribute, InstancedMesh, Matrix4,
+  AdditiveBlending, BackSide, BoxGeometry, Color, CylinderGeometry, DirectionalLight, FogExp2, Group, HemisphereLight,
   Mesh, MeshBasicMaterial, MeshLambertMaterial, MeshStandardMaterial, PlaneGeometry, PMREMGenerator, Quaternion, Scene, ShaderMaterial, SpotLight, Vector2, Vector3, Vector4,
   type BufferGeometry, type Camera, type Material, type PerspectiveCamera, type WebGLRenderer,
 } from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {Backstage, DEEP, GATE, OPEN, PANEL, REACH, SIDE} from './backstage.ts';
 import {Beams} from './beams.ts';
-import {Crowd, frame, shown, sides, star} from './crowd.ts';
+import {Crowd, frame} from './crowd.ts';
+import {Flashes} from './flashes.ts';
 import {readExtra, type Walk} from './gait.ts';
 import {Mirror, UNSEEN} from './mirror.ts';
 import {BEGIN} from './show.ts';
@@ -88,6 +89,7 @@ export class Stage {
   private readonly mirror: Mirror;
   private readonly beams: Beams;
   readonly crowd = new Crowd();
+  private readonly flashes: Flashes;
   readonly backstage = new Backstage(light.her, [this.crowd]);
   private readonly front: Mesh[] = [];
   private readonly her = new Vector3();
@@ -144,13 +146,7 @@ export class Stage {
     this.rims = [new DirectionalLight(0xe3ecff, 1.9), new DirectionalLight(0xffe2c6, 1.5)];
     scene.add(this.key, this.key.target, this.top, this.top.target, this.sky); for (const l of [...this.rims, this.side]) scene.add(l, l.target);
 
-    const flash = shine('varying float vPop; varying vec2 vAcross; void main() { float r = dot(vAcross, vAcross); gl_FragColor = vec4(vec3(.9, .95, 1.) * (exp(-40. * r) * 16. + exp(-5. * r) * (1. - smoothstep(.5, 1., r)) + exp(-300. * vAcross.y * vAcross.y - 5. * vAcross.x * vAcross.x) * .8) * vPop, 1.); }', {transparent: true, depthWrite: false, blending: AdditiveBlending});
-    flash.vertexShader = `${shown} uniform float t, last; attribute float phase; varying float vPop; varying vec2 vAcross;
-      void main() { vec4 p = viewMatrix * instanceMatrix * vec4(0., 0., 0., 1.); float beat = fract(t * .61 + phase); vPop = last * exp(-beat * 11.) * step(.5, shown((instanceMatrix * vec4(0., 0., 0., 1.)).xyz)); vAcross = position.xy * 2.; p.xy += position.xy * (.3 - p.z * .038); gl_Position = projectionMatrix * p; }`;
-    flash.uniforms = {...light, star, sides};
-    const spark = new PlaneGeometry(1, 1), lens = this.crowd.lenses, bulbs = new InstancedMesh(spark, flash, lens.length), m = new Matrix4();
-    lens.forEach((p, i) => bulbs.setMatrixAt(i, m.makeTranslation(p))); bulbs.frustumCulled = false; bulbs.renderOrder = 22; bulbs.layers.set(UNSEEN);
-    spark.setAttribute('phase', new InstancedBufferAttribute(Float32Array.from(lens, (_, i) => (i * .381966) % 1), 1)); bulbs.visible = !still; scene.add(bulbs);
+    this.flashes = new Flashes(this.crowd.lenses, still); scene.add(this.flashes, this.flashes.lamp, this.flashes.lamp.target);
   }
 
   private truss(): Group {
@@ -193,7 +189,7 @@ export class Stage {
         const near = Math.exp(-(((at.z - z) / 1.75) ** 2)); beams.turn(i, x, 0, z, warm, near < .02 ? 0 : (.17 + .03 * last) * near * open);
       }
     });
-    beams.written(); this.crowd.watch(x, z, t);
+    beams.written(); this.crowd.watch(x, z, t); this.flashes.set(walk, t, this.her);
   }
 
   draw(renderer: WebGLRenderer, camera: PerspectiveCamera): void {

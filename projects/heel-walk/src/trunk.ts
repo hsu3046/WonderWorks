@@ -42,7 +42,7 @@ export function onHips(x: number, y: number, z: number, room: number): Vector3 {
 const UNDER = -.002;
 /** What she wears under the coat ends on her hips. It was modelled as loose as the coat, and came out through it. Down the thighs this fades out. */
 export function tucked(p: Vector3, share: number): Vector3 {
-  const k = smooth((1 - p.y) / .035) * smooth((p.y - .715) / .11) * share, far = k > 0 ? hips(p.x, p.y, p.z, UNDER) : 0; if (far <= 1 || far > 2) return p;
+  const k = smooth((1 - p.y) / .035) * smooth((p.y - .66) / .11) * share, far = k > 0 ? hips(p.x, p.y, p.z, UNDER) : 0; if (far <= 1 || far > 2) return p;
   const s = mix(1, 1 / far, k); p.x *= s; p.z = MIDDLE + (p.z - MIDDLE) * s; return p;
 }
 /** The way round her hips at a height, with room for the cloth. */

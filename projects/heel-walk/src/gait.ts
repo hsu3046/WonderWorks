@@ -34,6 +34,8 @@ export interface Style {
   /** Degrees by which the toes themselves tip up at the very end, so that she leaves the floor over the tip of the shoe. */
   tip: number;
   lift: number; around: number;
+  /** How far a foot comes off the floor in the quick steps of the turn, as a share of a usual step. */
+  quick: number;
   /** Degrees by which the knees point in towards each other. Pointing out, the two legs make an O. */
   knees: number;
   /** 0 lifts the foot most in the middle of its way, so the knee goes first. More lifts it sooner. */
@@ -145,22 +147,22 @@ const poses: readonly Pose[] = [
   {from: -.2, to: 1.6, right: .06, hip: .03, drop: 3, tilt: -1.2, round: 0, turn: -8, knee: [0, 16], head: {turn: -9, tip: 2.5, chin: 2.5}, arms: [onHip, null]},
   {from: 4, to: 5.8, right: .74, hip: -.022, drop: -3, tilt: 4, round: 11, turn: 25, knee: [20, 0], head: {turn: 5, tip: -4, chin: 3}, arms: [null, onHipToo]},
   {from: 8.4, to: 10, right: .46, hip: 0, drop: 0, tilt: 0, round: 0, turn: -2, knee: [3, 6], head: {turn: 0, tip: 0, chin: 1}, arms: [onHip, onHipToo]},
-  {from: 12.2, to: 14.2, ...plain},
-  {from: 16.4, to: 18.3, hip: -.016, drop: -2, tilt: 1, round: 8, turn: 30, knee: [8, 0], head: {turn: 74, tip: -3, chin: 2, late: -1.5}, arms: [null, onHipToo]},
+  {from: 13.1, to: 14.9, ...plain},
+  {from: 15.8, to: 17.5, hip: -.016, drop: -2, tilt: 1, round: 8, turn: 30, knee: [8, 0], head: {turn: 74, tip: -3, chin: 2, late: -.8}, arms: [null, onHipToo]},
   {from: 20.3, to: 21.7, ...plain, head: {...plain.head, late: 1.4}},
 ];
 /**
- * She sets out backstage, comes round the corner and through the gate, stops at the end of the runway on beat 32, walks round in four steps from beat 46 on, and is
+ * She sets out backstage, comes round the corner and through the gate, stops at the end of the runway on beat 32, walks round in four quick steps from beat 47 on, and is
  * through the gate again when the round ends on beat 74. Backstage is seen only once: the next round begins on beat 10, just inside the gate. That leaves
  * sixteen bars, so the song goes on without a jump.
  */
 const show = {out: [2, 32], back: [54, 76], end: 74, again: 10, start: -12.45, corner: {at: -5.5, long: 2.5}} as const;
-/** The four steps of the turn, one on each beat, as for a tight corner: out and in, round, past, and home beside the other foot. */
+/** The four steps of the turn, one on each half beat, as for a tight corner: out and in, round, past, and home beside the other foot. She faces home on the first beat of a bar. */
 const turning: readonly Round[] = [
-  {at: 46 * BEAT, ahead: .34, aside: .22, faces: 45 * rad, spin: 0, round: 0},
-  {at: 47 * BEAT, ahead: .2, aside: .13, faces: 135 * rad, spin: 14 * rad, round: 0},
+  {at: 47 * BEAT, ahead: .34, aside: .22, faces: 45 * rad, spin: 0, round: 0},
+  {at: 47.5 * BEAT, ahead: .2, aside: .13, faces: 135 * rad, spin: 14 * rad, round: 0},
   {at: 48 * BEAT, ahead: .06, aside: -.09, faces: 172 * rad, spin: 28 * rad, round: .1},
-  {at: 49 * BEAT, ahead: -.12, aside: -.005, faces: 192 * rad, spin: 22 * rad, round: 0},
+  {at: 48.5 * BEAT, ahead: -.12, aside: -.005, faces: 192 * rad, spin: 22 * rad, round: 0},
 ];
 const route: Pick<PlanOptions, 'landings' | 'duration' | 'again' | 'start' | 'corner' | 'back'> = {
   landings: beats(...show.out), duration: show.end * BEAT, again: show.again * BEAT, start: show.start, corner: show.corner,
@@ -175,7 +177,7 @@ export const tuned = (walk: Length): Style => ({
     ...(walk === 'two' ? {landings: beats(2, 4), duration: 12 * BEAT} : route), length: .79, overlap: .05, stand: held(walk).slice(1).flatMap(({from, to, right}) => right === undefined ? [] : [{from: from * BEAT, to: to * BEAT, right}]), line: .004, turnout: 3 * rad, first: 1,
     finish: {ahead: .19, apart: .05, turnout: 20 * rad},
   },
-  strike: 12, push: 49, roll: .075, rise: .13, ready: .48, after: 1.38, tip: 17, lift: .09, around: .044, knees: 4, soon: .37, arrive: 30, kick: .87,
+  strike: 12, push: 49, roll: .075, rise: .13, ready: .48, after: 1.38, tip: 17, lift: .09, quick: .445, around: .044, knees: 4, soon: .37, arrive: 30, kick: .87,
   pendulum: .2, ahead: .024, extension: .9992, swing: .9995, leave: .977, yield: .1, catch: 8, beat: .7, pace: step / .957, settle: .06,
   sway: .026, hipYaw: 12.3, hipDrop: 9, chestYaw: 8, chestDrop: 1.8, lean: .6,
   arm: {forward: 22, back: 19, bias: 0, away: 14, beside: 2, yield: 2, elbow: 9, bend: 21, plumb: 5, loose: {hz: 1.6, damping: .25, stop: 5, sink: 1}},
@@ -202,7 +204,8 @@ function footMotion(plan: Plan, side: Side, style: Style, inRoom: boolean): (t: 
   const tipped = (up: number): number => style.tip * rad * clamp((up / rad / style.push - .5) / .5, 0, 1.2) ** 2;
   for (let i = 1; i < plants.length; i++) {
     const {to: off, spin} = plants[i - 1]!, on = plants[i]!.from, air = on - off;
-    const push = style.push * clamp(plants[i]!.reach * 1.25, .55, 1), strike = style.strike * clamp(plants[i]!.reach, .4, 1);
+    // The quick steps of the turn stay close to the floor.
+    const push = style.push * (plants[i]!.round === undefined ? clamp(plants[i]!.reach * 1.25, .55, 1) : style.quick), strike = style.strike * clamp(plants[i]!.reach, .4, 1);
     const {overlap} = style.plan, rising = off - overlap - style.rise;
     // A foot that turns on its ball lifts its heel sooner.
     if (spin) pitchKeys.push([spin.from - .1, 0], [spin.from + .05, -TURN]); else pitchKeys.push([rising, 0]);
@@ -235,7 +238,7 @@ function footMotion(plan: Plan, side: Side, style: Style, inRoom: boolean): (t: 
       const vb = planted(next, on + h).ankle.sub(planted(next, on).ankle).divideScalar(h);
       const brake = new Vector3(Math.sin(next.yaw), 0, Math.cos(next.yaw)).multiplyScalar(-style.arrive * clamp(next.reach, 0, 1)); return (['x', 'y', 'z'] as const).map(k => quintic(a[k], va[k], b[k], vb[k], span, brake[k]));
     };
-    return {off, on, next, path: between(last, next), flat: inRoom && bend ? between(plan.flat[side][i]!, plan.flat[side][i + 1]!) : undefined, back: next.from > (plan.turn?.step ?? Infinity), from: planted(last, off).yaw, way: next.round === undefined ? next.yaw : mix(planted(last, off).yaw, next.yaw, .5), high: style.lift, wide: style.around * clamp(next.reach, .5, 1) + (next.round ?? 0) + .054 * (bend?.near((plan.flat[side][i]!.z + plan.flat[side][i + 1]!.z) / 2) ?? 0), toe: keyed([[off, planted(last, off).toe], [off + span * .2, .8 * planted(last, off).toe], [off + span * .62, .06 * planted(last, off).toe], [on, planted(next, on).toe]])};
+    return {off, on, next, path: between(last, next), flat: inRoom && bend ? between(plan.flat[side][i]!, plan.flat[side][i + 1]!) : undefined, back: next.from > (plan.turn?.step ?? Infinity), from: planted(last, off).yaw, way: next.round === undefined ? next.yaw : mix(planted(last, off).yaw, next.yaw, .5), high: style.lift * (next.round === undefined ? 1 : style.quick), wide: style.around * clamp(next.reach, .5, 1) + (next.round ?? 0) + .054 * (bend?.near((plan.flat[side][i]!.z + plan.flat[side][i + 1]!.z) / 2) ?? 0), toe: keyed([[off, planted(last, off).toe], [off + span * .2, .8 * planted(last, off).toe], [off + span * .62, .06 * planted(last, off).toe], [on, planted(next, on).toe]])};
   });
 
   return t => {
@@ -338,7 +341,7 @@ export function solve(style: Style): Walk {
   const swung = (c: Curve): Curve => balance(c, 1 / RATE, height);
   const [evenX, evenZ, swungX, swungZ] = [even(supportX), even(supportZ), swung(supportX), swung(supportZ)];
   // Both reach past the end of a stretch, so after its last landing the body is led to rest over its two feet, until she goes on: at the end of the runway, after the turn and at the very end.
-  const landed = stretches[0]!.last, never = 2 * whole, rests = about ? [[landed, 1.13, about.leaves - .3], [about.rest, .78, about.off - .3], [stretches[1]!.last, 1.13, never]] as const : [[landed, 1.13, never]] as const;
+  const landed = stretches[0]!.last, never = 2 * whole, rests = about ? [[landed, 1.13, about.leaves - .3], [about.rest, .55, about.off - .3], [stretches[1]!.last, 1.13, never]] as const : [[landed, 1.13, never]] as const;
   const stops = rests.map(([last, over, until]) => ({at: Math.min(frames - 1, Math.round((until + .6) * RATE)), still: (t: number): number => ramp(t, last + .15, last + over) * (1 - ramp(t, until, until + .6))}));
   const settled = (t: number): number => Math.max(...stops.map(({still}) => still(t)));
   const carry = (smoothed: Curve, swinging: Curve, support: Curve): Curve =>

@@ -39,10 +39,10 @@ The corners are bent into the walk last (`Bend` in `src/plan.ts`). Her weight is
 the whole way is laid round the corner, she with it. There she takes shorter steps, sets her feet a little further apart, leads
 with the head and leans in, and the foot in the air follows the bend instead of cutting through the other leg.
 
-For the turn she takes four short steps, one on each beat (`turning` in `src/gait.ts`): ahead and out to the side, round, past the other foot, and
-home beside it. At every landing her hips face the middle between her two feet, so they come round at an even pace instead of in one whirl. A foot that
+For the turn she takes four short steps, one on each half beat (`turning` in `src/gait.ts`): ahead and out to the side, round, past the other foot, and
+home beside it. She is round within a second, and faces home on the first beat of a bar. The feet stay close to the floor (`quick`). At every landing her hips face the middle between her two feet, so they come round at an even pace instead of in one whirl. A foot that
 is left behind turns a little on its ball while its heel comes up (`spin` in `src/plan.ts`), so that no knee twists. The arms hang back and swing on when
-she is round (`trail`). Turned on the spot on the balls of both feet, the same half circle looked like a dance. She goes round by way of the guests, and
+she is round (`trail`). Turned on the spot on the balls of both feet, the same half circle looked like a dance. With a step on each whole beat it dragged. She goes round by way of the guests, and
 her eyes stay with them while the rest of her goes on; on the other side there is only a wall. The walk is solved as she sees it, with herself in the middle and her way ahead, and then turned with her. So the way back is the same walk.
 
 At the end of the runway she poses, about a bar each time. First the hip that carries her goes out and up, the free knee falls in, and
@@ -64,7 +64,9 @@ there at once, go a touch too far and hold until the next one (`beat`).
 
 The stage follows her as well. The lamps along both sides turn to her feet, only those near her are lit, and one more goes with her
 right above, so she always walks in a pool of light. Each heel sends a ring of light over the floor and the wall, heads
-turn after her and cameras flash when she stops. In **Runway** the time alone moves the camera (`shots` in `src/main.ts`);
+turn after her and cameras flash when she stops (`src/flashes.ts`). A flash is there in full from one picture to the next and has gone after a tenth of a second.
+It lights her, the floor and the heads around it, and leaves a point with a few thin rays in the lens. Most of them go off as she settles in a pose, nobody keeps time, and
+there are never more than three in a second, because more can harm people who are sensitive to flicker. Without motion there are none. In **Runway** the time alone moves the camera (`shots` in `src/main.ts`);
 touching the picture takes it over. **Front** and **Back** keep to her: they go round the corners with her, and when she turns at the end
 they pass on the side of the guests to the other side of her (`around` in `src/show.ts`). **Bones** brings up the light and lays a rule
 beside the walk. The marks of her shoes show only with the tools or the bones.

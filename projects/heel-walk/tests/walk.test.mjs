@@ -112,7 +112,7 @@ test('every step falls on a beat, and whole bars lie between two rounds', () => 
   const whole = value => Math.abs(value - Math.round(value)) < 1e-9;
   for (const walk of ['two', 'full']) {
     const {plan} = solve(tuned(walk));
-    for (const {t} of plan.landings) assert.ok(whole(t / BEAT), `a foot lands at ${t / BEAT} beats`);
+    for (const {t} of plan.landings) assert.ok(whole(t / BEAT * (plan.turn && t >= plan.turn.step && t <= plan.turn.rest ? 2 : 1)), `a foot lands at ${t / BEAT} beats`);
     assert.ok(whole((plan.duration - plan.again) / BEAT / 4), `${(plan.duration - plan.again) / BEAT} beats lie between two rounds`);
   }
 });
@@ -151,15 +151,16 @@ test('she comes round a corner from backstage, turns at the end of the runway an
   for (let t = turn.from; t < turn.to; t += .05) assert.ok(looks(t).x < .1, `she looks at the wall at ${t} s`);
   const {poses} = walk.style, back = out.last + (poses[4].to + .5) * BEAT; assert.ok(looks(back).x < -.6, `she looks back to ${looks(back).x}`);
   assert.ok(looks(back).z > -.75, 'she does not look over her shoulder');
-  // She walks round, a step on each beat, and does not spin on the spot: there is always one whole foot on the floor, and nothing of her whirls.
-  assert.deepEqual(walk.plan.landings.filter(({t}) => t > out.last && t < turn.off).map(({t, side}) => [Math.round(t / BEAT * 1e6) / 1e6, side]), [[46, 0], [47, 1], [48, 0], [49, 1]]);
+  // She walks round in a second, a step on each half beat, and does not spin on the spot: there is always one whole foot on the floor.
+  assert.deepEqual(walk.plan.landings.filter(({t}) => t > out.last && t < turn.off).map(({t, side}) => [Math.round(t / BEAT * 1e6) / 1e6, side]), [[47, 0], [47.5, 1], [48, 0], [48.5, 1]]);
   const quick = (name, t) => { const at = s => { const q = new Quaternion(); read(walk, name, s, new Vector3(), q); return q; }; return at(t - .01).angleTo(at(t + .01)) / .02 * 180 / Math.PI; };
   for (let t = turn.from; t < turn.off + 1; t += .02) {
     if (t < turn.off) assert.ok(Math.min(...['L', 'R'].map(tag => { const {back, ball} = sole(walk, tag, t); return Math.max(back.y, ball.y); })) < .03, `she is on her toes at ${t} s`);
-    assert.ok(quick('pelvis', t) < 220, `her hips turn at ${quick('pelvis', t)}°/s at ${t} s`); assert.ok(quick('head', t) < 230, `her head turns at ${quick('head', t)}°/s at ${t} s`);
+    assert.ok(quick('pelvis', t) < 380, `her hips turn at ${quick('pelvis', t)}°/s at ${t} s`); assert.ok(quick('head', t) < 320, `her head turns at ${quick('head', t)}°/s at ${t} s`);
     const [l, r] = ['L', 'R'].map(tag => { const {back, toe} = sole(walk, tag, t); return Array.from({length: 13}, (_, i) => back.clone().lerp(toe, i / 12)); });
     assert.ok(Math.min(...l.flatMap(a => r.map(b => a.distanceTo(b)))) > .08, `one shoe is in the other at ${t} s`);
   }
+  assert.ok(Math.abs(turned(turn.step - .2)) < .35 && Math.abs(turned(turn.step + 1.25 * BEAT)) > 2.8, 'the turn takes too long');
   // Her eyes stay with the guests while the rest of her goes on.
   for (let t = 48 * BEAT; t < 53 * BEAT; t += .05) assert.ok(looks(t).x < -.6, `she looks away from the guests at ${t} s`);
   // A foot that turns on the floor turns on its ball, with the heel up.
