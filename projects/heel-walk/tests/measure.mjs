@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 // Read a solved walk back from its joints, as the page does, and measure what an eye would object to.
 import {Euler, Quaternion, Vector3} from 'three';
-import {read, readExtra} from '../src/gait.ts';
+import {BEAT, read, readExtra} from '../src/gait.ts';
 import {build} from '../src/rest.ts';
 import {shoe} from '../src/shoe.ts';
 
@@ -97,8 +97,8 @@ export function measure(walk) {
 }
 /** How much the upper body gives way on the runway, between the second landing and the last but one, and how smoothly. Degrees, mm, m/s². */
 export function measureAbove(walk, back = false) {
-  // Out and back are the same walk: seen from herself they have to measure the same.
-  const {first, last} = walk.plan.stretches[back ? 1 : 0], {bend: corner, flat} = walk.plan, steps = walk.plan.landings.filter(({t, side}) => t >= first && t <= last && (!corner || flat[side].find(p => p.from === t).z > -4)), from = steps[1].t, to = steps.at(-2).t, dt = 1 / 120, times = Array.from({length: Math.round((to - from) / dt)}, (_, i) => from + i * dt);
+  // Out and back are the same walk: seen from herself they have to measure the same, as soon as she looks ahead again after the turn.
+  const {first, last} = walk.plan.stretches[back ? 1 : 0], {bend: corner, flat} = walk.plan, steps = walk.plan.landings.filter(({t, side}) => t >= first && t <= last && (!corner || flat[side].find(p => p.from === t).z > -4)), from = back ? Math.max(steps[1].t, walk.plan.stretches[0].last + walk.style.poses.at(-1).head.when[1] * BEAT) : steps[1].t, to = steps.at(-2).t, dt = 1 / 120, times = Array.from({length: Math.round((to - from) / dt)}, (_, i) => from + i * dt);
   const here = (name, t) => { const {p, q} = joint(walk, name, t), a = -(back ? walk.plan.turn.by : 0); return {p: p.applyAxisAngle(up, a), q: q.premultiply(new Quaternion().setFromAxisAngle(up, a))}; };
   const range = f => { const all = times.map(f); return Math.max(...all) - Math.min(...all); };
   const against = (name, parent, t) => new Euler().setFromQuaternion(here(parent, t).q.invert().multiply(here(name, t).q), 'YXZ');

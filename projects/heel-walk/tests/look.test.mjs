@@ -62,7 +62,7 @@ test('a hand that hangs is loose, and one on her hip lies on it', async () => {
   const file = readFileSync(new URL('../public/hand.glb', import.meta.url)), {scene} = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength), ''); scene.updateMatrixWorld();
   const mesh = scene.getObjectByName('skin'), at = mesh.geometry.getAttribute('position'), joint = mesh.geometry.getAttribute('skinIndex'), share = mesh.geometry.getAttribute('skinWeight'), own = ['lowerArm', 'hand', ...names.flatMap(n => [n, `${n}Mid`, `${n}Last`])];
   const walk = solve(tuned('full')), rig = new Rig(), landed = walk.plan.stretches[0].last, v = new Vector3(), p = new Vector3(), on = [0, 0, 0];
-  for (const [beat, side] of [[3, 0], [11, 0], [11, 1], [19, 1]]) {
+  for (const [beat, side] of [[3, 0], [11, 0], [11, 1], [14, 1], [16, 1]]) {
     const {wrist, along, ahead, palm} = Rig.hands[side], tag = side ? 'R' : 'L', near = {palm: 9, fingers: 9, thumb: 9}; rig.pose(walk, landed + beat * 60 / 126);
     for (let i = 0; i < at.count; i += 3) {
       v.fromBufferAttribute(at, i).applyMatrix4(mesh.matrixWorld).multiplyScalar(SCALE); p.copy(wrist).addScaledVector(along, v.x).addScaledVector(ahead, v.y).addScaledVector(palm, v.z);

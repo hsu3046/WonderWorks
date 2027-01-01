@@ -25,7 +25,7 @@ export const pulse = (age: number): number => age < 0 || age > .28 ? 0 : age < .
  */
 export function photographs(walk: Walk, press: readonly number[], rest: readonly number[]): Photo[] {
   const {stretches: [out], turn, duration} = walk.plan, landed = out!.last, settled = walk.style.poses.filter(({arms}) => arms.some(Boolean)).map(({to}) => landed + (to - .4) * BEAT);
-  const photos: Photo[] = [], end = turn ? turn.off - 1.6 * BEAT : duration - BEAT; let before = -1, again = -1;
+  const photos: Photo[] = [], end = turn ? turn.off : duration - BEAT; let before = -1, again = -1;
   for (let t = landed - .8 * BEAT, n = 0; t < end; n++) {
     let k = Math.floor(wild(n) * press.length); while (press.length > 2 && (k === before || k === again)) k = (k + 1) % press.length; again = before; before = k;
     photos.push({at: t, lens: press[k]!, force: .8 + .35 * wild(n + .3), lights: true});

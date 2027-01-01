@@ -197,7 +197,7 @@ export function* simulate(walk: Walk, rig: Rig, cut: Cut = 'coat'): Generator<So
   for (const side of [0, 1]) { const p = (START.ear + side) * 3; rig.carry(head, lobes[side]!, x, p); x[p + 1] = x[p + 1]! - hang; }
   was.set(x); next.set(x);
 
-  const frames = Math.round((walk.frames - 1) / KEEP) + 1, row = COUNT * 3, cloth: Soft = {rate: 1 / STEP / KEEP, frames, ready: 0, count: COUNT, data: new Float32Array(frames * row)}, before = Math.round(SETTLE / STEP), steps = before + (frames - 1) * KEEP + 1;
+  const frames = Math.floor((walk.frames - 1) / KEEP) + 1, row = COUNT * 3, cloth: Soft = {rate: 1 / STEP / KEEP, frames, ready: 0, count: COUNT, data: new Float32Array(frames * row)}, before = Math.round(SETTLE / STEP), steps = before + (frames - 1) * KEEP + 1;
   const g = -9.81 * STEP * STEP, reach = drop * 1.012 * Math.hypot(1, .16), normal = new Float64Array(3);
   /** 1 while she stands. */
   const {stretches, turn} = walk.plan, standing = (t: number): number => Math.max(...stretches.map(({last}, k) => smooth((t - last - .4) / 1.2) * (k || !turn ? 1 : 1 - smooth((t - turn.leaves) / .3))));

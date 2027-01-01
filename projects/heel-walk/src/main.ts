@@ -58,14 +58,14 @@ const shots: Record<Length, readonly Shot[]> = {
     // lamps or the gate stay in every one of these pictures. Without them it looked as if somebody had put out the light just when the cameras flash.
     {until: 36, from: {yaw: .06, pitch: .03, height: .95, tall: 2.25}, to: {yaw: -.25, pitch: .02, height: 1.02, tall: 1.95}},
     {until: 40.5, from: {yaw: .13, pitch: .02, height: 1.1, tall: 1.7}, to: {yaw: -.02, pitch: .03, height: 1.14, tall: 1.42}},
-    {until: 46.5, from: {yaw: .27, pitch: -.02, height: .95, tall: 2.4}, to: {yaw: .12, pitch: .01, height: .97, tall: 2.15}},
+    {until: 46, from: {yaw: .27, pitch: -.02, height: .95, tall: 2.4}, to: {yaw: .12, pitch: .01, height: .97, tall: 2.15}},
     {until: 50, from: {yaw: -.24, pitch: .05, height: .97, tall: 2.45}, to: {yaw: -.46, pitch: .04, height: .97, tall: 2.3}},
-    // One more look over the shoulder, to the guests. Then back the way she came, past the guests and through the gate.
-    {until: 54.5, from: {yaw: -.72, pitch: .03, height: 1.08, tall: 1.75}, to: {yaw: -.52, pitch: .03, height: 1.02, tall: 2.1}},
-    {until: 58, from: {yaw: -1.15, pitch: .09, height: .17, tall: .6}, to: {yaw: -1.6, pitch: .08, height: .17, tall: .68}},
-    {until: 64, from: {yaw: Math.PI + .3, pitch: .03, height: .97, tall: 2.6}, to: {yaw: Math.PI + .08, pitch: .02, height: .98, tall: 2.2}},
-    {until: 68, from: {yaw: 1.72, pitch: .02, height: .97, tall: 2.4}, to: {yaw: 1.42, pitch: .02, height: .98, tall: 2.2}},
-    {until: 74, from: {yaw: -.26, pitch: .03, height: .98, tall: 2.35}, to: {yaw: 0, pitch: .01, height: 1.1, tall: 3}},
+    // She walks out of the turn and looks at the guests over her shoulder. Then back the way she came and through the gate.
+    {until: 53, from: {yaw: -.72, pitch: .03, height: 1.08, tall: 1.75}, to: {yaw: -.52, pitch: .03, height: 1.02, tall: 2.1}},
+    {until: 56, from: {yaw: -1.15, pitch: .09, height: .17, tall: .6}, to: {yaw: -1.6, pitch: .08, height: .17, tall: .68}},
+    {until: 61, from: {yaw: Math.PI + .3, pitch: .03, height: .97, tall: 2.6}, to: {yaw: Math.PI + .08, pitch: .02, height: .98, tall: 2.2}},
+    {until: 65, from: {yaw: 1.72, pitch: .02, height: .97, tall: 2.4}, to: {yaw: 1.42, pitch: .02, height: .98, tall: 2.2}},
+    {until: 70, from: {yaw: -.26, pitch: .03, height: .98, tall: 2.35}, to: {yaw: 0, pitch: .01, height: 1.1, tall: 3}},
   ],
 };
 
