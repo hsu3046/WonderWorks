@@ -79,9 +79,9 @@ Use `python3 master.py "$OUT" --blender "/path/to/blender"` to specify the execu
 
 ## Preview film
 
-The gallery preview covers 00:19–00:49 of the WebGL tour. It contains five shots at 1200×800, 60 fps, with no sound or controls. The current recording uses colour and depth captures reprojected along the tour camera path between samples. The poster uses the opening frame.
+The gallery preview is played live in WebGL, as a visitor would: through the gate, up the royal steps, above the court, down to the throne hall, then the tour at the pond in the evening. It lasts 30 seconds at 1200×800, 60 fps, with no sound or controls. The shot list is in `scripts/preview-actions.mjs`. The poster uses the opening frame.
 
-To record every frame directly, serve the [built gallery](../../docs/SETUP.md) on port 4175. From the repository root, run the following commands with OUT set to a temporary directory. The card encoder also refreshes the 720×480 grid copy and its source fingerprint.
+To record it again, serve the [built gallery](../../docs/SETUP.md) on port 4175. From the repository root, run the following commands with OUT set to a temporary directory. The card encoder also refreshes the 720×480 grid copy and its source fingerprint.
 
 ```sh
 node scripts/record-previews.mjs 4175 "$OUT" gyeongbokgung --seconds 30 --fps 60

@@ -330,19 +330,40 @@ export async function direct(id,page,wait,now){
    await start();await hide('#sound');break;
  case 'christmas': case 'kyoto':
    await ready();await start();await hide('.ui,#tools,#toast,#transport,#language');break;
- case 'gyeongbokgung':
+ case 'gyeongbokgung': {
    await page.waitForSelector('#stage[data-renderer="webgl"]',{timeout:60000});
-   await hide('#ww-player,#ww-signature,#ww-sound');
-   // Stand still at 19 seconds and set off with the film, so that it ends just before the cut at 49.
-   await page.evaluate(()=>new Promise(done=>{
+   await hide('#ww-player,#ww-signature,#ww-sound,body>[role=status]');
+   // Draw as many pixels as on a Retina display. The lattices flicker less when they are made smaller.
+   await page.evaluate(()=>{Object.defineProperty(window,'devicePixelRatio',{value:2});dispatchEvent(new Event('resize'))});
+   await start();
+   const tell=name=>page.evaluate(name=>document.querySelector('#film').dispatchEvent(new Event(name)),name);
+   const tour=seconds=>page.evaluate(seconds=>new Promise(done=>{
      const film=document.querySelector('#film');
-     film.addEventListener('seeked',()=>requestAnimationFrame(()=>requestAnimationFrame(done)),{once:true});
-     film.muted=true;film.controls=false;
-     // Draw as many pixels as on a Retina display. The lattices flicker less when they are made smaller.
-     Object.defineProperty(window,'devicePixelRatio',{value:2});dispatchEvent(new Event('resize'));
-     film.currentTime=19;
-   }));
-   at(0,()=>page.evaluate(()=>document.querySelector('#film').play()));break;
+     film.dispatchEvent(new Event('ww-return'));
+     film.addEventListener('seeked',done,{once:true});
+     film.currentTime=seconds;
+   }),seconds);
+   await tour(6);await wait(100);await tell('ww-walk');await wait(2400);
+   // The page runs on without pictures between two shots, and the film cuts to where it is then.
+   const later=seconds=>page.evaluate(async n=>{while(n-->0)await window.__film.step(1000/60)},Math.round(seconds*60));
+   const go=async(seconds,...keys)=>{for(const k of keys)await page.keyboard.down(k);await later(seconds);for(const k of keys)await page.keyboard.up(k);await later(.5)};
+   const point=async(x,y,dx,dy,length)=>drag(x,y,dx,dy,length,false);
+   // Through the gate.
+   hold(0,'w',5.6);
+   // Up the royal steps.
+   at(5.6,async()=>{await press('Shift');await go(5.1,'w');await press('Shift');await page.keyboard.down('w')});
+   move(6.4,600,400,0,-95,1900);move(9,600,400,0,150,2200);
+   at(11.4,()=>page.keyboard.up('w'));
+   // From the middle of the court to the sky, then down to the door of the throne hall and in.
+   at(11.5,async()=>{await press('Shift');await drag(600,400,0,-55,300);await go(5,'s');await press('Shift')});
+   at(11.7,tell,'ww-bird');
+   at(14.7,point,600,520,0,-235,1000);
+   at(16,()=>page.mouse.click(600,285));
+   at(18.7,press,'Shift');hold(18.75,'w',2.7);move(19,600,400,0,22,2600);
+   // The tour goes on at the pond in the evening.
+   at(22.3,async()=>{await tour(50.3);await later(.1)});
+   break;
+ }
  case 'abduction': case 'last-train':
    await input('#controls input',id==='abduction'?41:21);
    await start();await wait(120);break;
