@@ -14,7 +14,7 @@ $blender "$skill/rig_humanoid.py" -- "$work/full/painted.glb" --joints "$here/jo
   --rigid head=box:-.13,-.16,1.385,.13,.16,1.65 --half elbow,knee --smooth 10
 $blender "$here/pins.py" -- "$work/full/rigged.glb" "$here/joints.json" "$here/../src/body.json"
 mkdir -p "$here/../public"; cd "$here/.."
-node tools/cut.mjs "$work/full/rigged.glb" "$work/full/cut.glb" src/body.json
+node tools/cut.mjs "$work/full/rigged.glb" "$work/full/cut.glb" src/body.json "$work/full/parts.png"
 node tools/hair.mjs "$work/full/cut.glb" "$work/full/combed.glb" src/scalp.json
 cwebp -quiet -lossless -z 9 "$work/full/parts.png" -o public/parts.webp
 node "$skill/pack_glb.mjs" "$work/full/combed.glb" public/walker.glb --texture 2048 --data-texture 1024
@@ -25,7 +25,7 @@ if [ -n "$TOP" ]; then
   $blender "$here/plain.py" -- "$work/top/bake/near.glb" "$work/top/place.json" "$work/full/painted.glb" "$work/top/painted.glb" "$work/top/parts.png"
   $blender "$skill/rig_humanoid.py" -- "$work/top/painted.glb" --joints "$here/joints.json" --out "$work/top/rigged.glb" --half elbow,knee --smooth 6
   $blender "$here/pins.py" -- "$work/top/rigged.glb" "$here/joints.json" "$here/../src/body.json" waist
-  node tools/cut.mjs "$work/top/rigged.glb" "$work/top/cut.glb" src/body.json plain
+  node tools/cut.mjs "$work/top/rigged.glb" "$work/top/cut.glb" src/body.json "$work/top/parts.png" plain
   node tools/join.mjs "$work/full/cut.glb" "$work/top/cut.glb" "$work/top/joined.glb"
   cwebp -quiet -lossless -z 9 "$work/top/parts.png" -o public/dress-parts.webp
   node "$skill/pack_glb.mjs" "$work/top/joined.glb" public/dress.glb --texture 1024 --data-texture 1024

@@ -2,20 +2,21 @@
 // Takes the modelled hands off at the cuffs. The page brings its own (tools/hand.py): the modelled ones were mittens with
 // short fingers. What is left of the sleeve then belongs to the forearm alone, and the bones of the hands go as well.
 // The cut is ragged and one can look into the sleeve, so each gets a lining that follows its inner side.
-//   node tools/cut.mjs rigged.glb cut.glb ../src/body.json [plain]     plain: the second body, in a top without a coat
+// Cloth is grey in the picture of the body; the second picture (tools/borders.py) tells where it is and where the skin begins.
+//   node tools/cut.mjs rigged.glb cut.glb ../src/body.json parts.png [plain]     plain: the second body, in a top without a coat
 import {readFileSync, writeFileSync} from 'node:fs';
 import {Matrix4, Ray, Vector3} from 'three';
-import {open} from './glb.mjs';
+import {open, readPng} from './glb.mjs';
 
-const [source, target, bodyFile, plain_] = process.argv.slice(2);
-if (!bodyFile) { console.error('node tools/cut.mjs rigged.glb cut.glb body.json'); process.exit(1); }
+const [source, target, bodyFile, partsFile, plain_] = process.argv.slice(2);
+if (!partsFile) { console.error('node tools/cut.mjs rigged.glb cut.glb body.json parts.png'); process.exit(1); }
 /** Metres along the arm, counted from the wrist: beyond the first nothing stays, and up to the second everything goes that has the colour of skin. */
-const ALL = plain_ ? -.004 : -.008, SOME = plain_ ? -.012 : -.075, SKIN = plain_ ? [.62, .42, .35] : [.62, .47, .40], COAT = plain_ ? [.26, .41, .48] : [.21, .23, .31];
+const ALL = plain_ ? -.004 : -.008, SOME = plain_ ? -.012 : -.075;
 
 const {gltf, read, write, skin, mesh, width, toRoom, picture, save} = open(source), bones = skin.joints.map(j => gltf.nodes[j].name), inverse = read(skin.inverseBindMatrices);
-const at = read(mesh.attributes.POSITION), index = read(mesh.indices), uv = read(mesh.attributes.TEXCOORD_0), colour = picture().at, body = JSON.parse(readFileSync(bodyFile)), far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+const at = read(mesh.attributes.POSITION), index = read(mesh.indices), uv = read(mesh.attributes.TEXCOORD_0), colour = picture().at, parts = readPng(readFileSync(partsFile)).at, body = JSON.parse(readFileSync(bodyFile));
 /** Skin at any corner or in the middle. */
-const isSkin = corners => [[1, 0, 0], [0, 1, 0], [0, 0, 1], [1 / 3, 1 / 3, 1 / 3]].some(w => { const c = colour(...[0, 1].map(e => corners.reduce((sum, i, k) => sum + uv[i * 2 + e] * w[k], 0))); return far(c, SKIN) < far(c, COAT); });
+const isSkin = corners => [[1, 0, 0], [0, 1, 0], [0, 0, 1], [1 / 3, 1 / 3, 1 / 3]].some(w => { const c = parts(...[0, 1].map(e => corners.reduce((sum, i, k) => sum + uv[i * 2 + e] * w[k], 0))); return c[0] < .5; });
 
 // ---- which triangles stay
 const arms = ['L', 'R'].map(s => { const wrist = new Vector3(...body.joints['hand' + s]), elbow = new Vector3(...body.joints['lowerArm' + s]); return {wrist, way: wrist.clone().sub(elbow).normalize()}; });
@@ -27,9 +28,9 @@ for (let i = 0; i < index.length; i += 3) {
 }
 // ---- the linings: from the edge of the cuff inwards, always a little closer to the arm than the outside of the sleeve.
 // The modelled sleeve had no inside but a skin that closed it round the wrist; what is left of that goes.
-const ROUND = 40, DEEP = [.0006, .004, .009, .018, .03, .045, .06, .076], LINING = plain_ ? [.17, .28, .34] : [.105, .125, .2], CLOTH = plain_ ? [.26, .41, .48] : [.2, .23, .35], lining = {at: [], normal: [], index: [], like: []}, corner = i => new Vector3().fromArray(at, i * 3).applyMatrix4(toRoom), rest = new Set();
-/** A point of the coat that has this colour. */
-const alike = wish => { let hit = 0, best = 9; for (const i of new Set(kept)) { const d = far(colour(uv[i * 2], uv[i * 2 + 1]), wish); if (d < best) { best = d; hit = i; } } return hit; }, dark = alike(LINING), plain = alike(CLOTH);
+const ROUND = 40, DEEP = [.0006, .004, .009, .018, .03, .045, .06, .076], LINING = plain_ ? .42 : .37, CLOTH = .584, lining = {at: [], normal: [], index: [], like: []}, corner = i => new Vector3().fromArray(at, i * 3).applyMatrix4(toRoom), rest = new Set();
+/** A point of the coat that is as light as this. */
+const alike = wish => { let hit = 0, best = 9; for (const i of new Set(kept)) { const at = [uv[i * 2], uv[i * 2 + 1]], of = parts(...at), d = Math.abs(colour(...at)[1] - wish); if (d < best && of[0] > .95 && of[2] > .95) { best = d; hit = i; } } return hit; }, dark = alike(LINING), plain = alike(CLOTH);
 for (const {wrist, way} of arms) {
   const side = new Vector3(0, 1, 0).addScaledVector(way, -way.y).normalize(), up = way.clone().cross(side), near = [];
   for (let i = 0; i < kept.length; i += 3) { const t = [0, 1, 2].map(k => corner(kept[i + k])); if (t.some(v => { const s = v.clone().sub(wrist).dot(way); return s > -.16 && s < .06 && v.distanceTo(wrist) < .2; })) near.push({i, t}); }

@@ -1,12 +1,13 @@
 # SPDX-License-Identifier: GPL-3.0-only — © 2026 AIB Inc.
 # The second body, in a plain top: puts it back where the first one stands, lets its neck take the colour of the first one's,
-# and says which texel is top (red) and which trousers (blue). The page brings the colours of both.
+# and says how far each texel lies inside the top (red) and whether it is cloth or skin (blue). The page brings the colours.
 #   blender --background --python plain.py -- near.glb place.json first-painted.glb painted.glb parts.png
 import bmesh, bpy, json, os, sys
 import numpy as np
 from mathutils import Vector
 from mathutils.kdtree import KDTree
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from borders import edges, sheet, undress
 from seam import above
 from texels import around, bleed, texels
 
@@ -49,13 +50,10 @@ for r, c in near:
     found = tree.find_n(P[r, c], 24); w = np.array([1 / (d + .001) for *_, d in found]); there = (first[[i for _, i, _ in found]] * w[:, None]).sum(0) / w.sum()
     k = step(up[r, c], -.009 if there[0] < .3 else -.03, -.001); C[r, c] = C[r, c] * (1 - k) + there * k
 
-known = inside.copy()
-for _ in range(12):
-    votes = np.stack([around((known & (part == i)).astype(np.float32), 1) for i in range(3)]); grow = ~known & (votes.sum(0) > 0); part[grow] = votes.argmax(0)[grow]; known |= grow
-half = np.stack([part == 1, part * 0 == 1, part == 2], -1).astype(np.float32).reshape(S // 2, 2, S // 2, 2, 3).mean((1, 3)); sheet = np.ones((S // 2, S // 2, 4), np.float32); sheet[..., :3] = np.round(half * 2) / 2
-image = bpy.data.images.new('parts', S // 2, S // 2); image.colorspace_settings.name = 'Non-Color'; image.pixels.foreach_set(sheet.ravel()); image.filepath_raw = parts; image.file_format = 'PNG'; image.save(); bpy.data.images.remove(image)
-line = lambda c: np.where(c <= .04045, c / 12.92, ((np.clip(c, 0, 1) + .055) / 1.055) ** 2.4)
-print('middle light of top and trousers', [round(float(np.median(line(C[inside & (part == i)]) @ np.array([.2126, .7152, .0722]))), 4) for i in (1, 2)])
+# As in paint.py: the line between two of them is a smooth one, and the cloth keeps only its light and dark.
+part[part == 2] = 3; trunk = inside & (abs(x) < .21) & (z > .83) & (z < 1.43); throat = trunk & (z > 1.2) & (abs(x) < .17); d = edges(P, part, [trunk])
+true = np.array([0, 1, 3])[np.stack([((C - k) ** 2).sum(-1) for k in (SKIN * tone, TOP, TROUSERS)]).argmin(0)] == part; C, shaded = undress(C, P, inside, part, d, trunk, throat, true)
+image = bpy.data.images.new('parts', S // 2, S // 2); image.colorspace_settings.name = 'Non-Color'; image.pixels.foreach_set(sheet(d, shaded, inside, bleed).ravel()); image.filepath_raw = parts; image.file_format = 'PNG'; image.save(); bpy.data.images.remove(image)
 raw[..., :3] = np.clip(bleed(C, inside), 0, 1); picture.pixels.foreach_set(raw.ravel()); picture.update(); picture.pack()
 
 # As in paint.py: a straight cut above the ankles leaves clean trouser legs.

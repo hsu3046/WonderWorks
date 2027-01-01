@@ -65,6 +65,15 @@ points.forEach((p, i) => {
   if (far > 1) { surface(turn, far + 1, a).sub(surface(turn, far - 1, b)); surface(turn + 1, far, d).sub(surface(turn - 1, far, b)); a.cross(d).normalize(); if (a.dot(way) < 0) a.negate(); a.transformDirection(turnBack).toArray(normal, i * 3); }
 });
 
+// Between the cap and the forehead the light needs one even surface: the points there face the way the new shape faces, and agree with their neighbours.
+{
+  const spots = new Map(), one = points.map((p, i) => { a.fromArray(at, i * 3).applyMatrix4(toRoom); const key = a.toArray().map(v => Math.round(v * 2e4)).join(); if (!spots.has(key)) spots.set(key, {n: new Vector3(), next: new Set(), p: a.clone()}); return spots.get(key); });
+  for (const t of head) { const [x, y, z] = t.map(i => one[i]), n = b.subVectors(y.p, x.p).cross(d.subVectors(z.p, x.p)); for (const o of [x, y, z]) { o.n.add(n); for (const q of [x, y, z]) if (q !== o) o.next.add(q); } }
+  for (const o of spots.values()) o.n.normalize();
+  for (let k = 0; k < 3; k++) { for (const o of spots.values()) { o.soft = o.n.clone(); for (const q of o.next) o.soft.add(q.n); } for (const o of spots.values()) if (o.next.size) o.n.copy(o.soft).normalize(); }
+  points.forEach((p, i) => { const o = one[i]; if (!o.next.size || o.p.z < .02 || o.p.y < 1.44) return; const [turn, far] = whereIs(d.copy(o.p).sub(middle).normalize()); const near = scalp.line[Math.round(turn / 2) % 180] / 10 - far, k = 1 - smooth((Math.abs(near) - 7) / 8); if (k > 0) a.fromArray(normal, i * 3).lerp(b.copy(o.n).transformDirection(turnBack), k).normalize().toArray(normal, i * 3); });
+}
+
 // ---- repaint the edge
 // Every dot of the picture that lies on the head, and where on the head it is.
 const {wide, high: tall, data} = skinPicture, dots = [], seen = new Uint8Array(wide * tall), corner = [0, 0, 0].map(() => new Vector3());
@@ -96,7 +105,7 @@ const HAIR = [.1, .068, .058], relief = picture('normal'), rough = picture('roug
 }; let painted = 0;
 for (const {i, p, dark: hairy} of dots) {
   const e = soft(p); if (!e && !hairy) continue;
-  const wave = .0016 * Math.sin(p.x * 700 + 2 * Math.sin(p.y * 500)) + .0012 * Math.sin(p.z * 900 + p.y * 640), far = e ? e.far : .03, there = smooth((far + wave - .001) / .013), old = tone(i), base = e?.skin ?? old;
+  const wave = .0016 * Math.sin(p.x * 700 + 2 * Math.sin(p.y * 500)) + .0012 * Math.sin(p.z * 900 + p.y * 640), far = e ? e.far : .03, there = smooth((far + wave - .002) / .024), old = tone(i), base = e?.skin ?? old;
   // On the side of the skin the old colour comes back a little way off. So does the relief.
   const mine = hairy ? 1 : smooth((far + .011) / .006); if (!mine) continue; painted++;
   for (let c = 0; c < 3; c++) data[i * 4 + c] = Math.round(255 * (old[c] * (1 - mine) + mine * (base[c] * (1 - there) + HAIR[c] * there)));

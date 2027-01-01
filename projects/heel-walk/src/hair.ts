@@ -83,8 +83,8 @@ const knot = tail.root.clone().addScaledVector(tail.way, .006), across = up.clon
 /** A place on the ring through which all hair passes, on the side from which a strand comes. */
 const ring = (turn: number, r: number, along: number, to: Vector3): Vector3 => { const a = turn * Math.PI / 180; return to.copy(knot).addScaledVector(tail.way, along).addScaledVector(over, Math.cos(a) * r).addScaledVector(across, Math.sin(a) * r); };
 
-/** A hair is finest at its root and lets the skin shine through. It takes on its own colour within so many degrees. */
-const rooted = (far: number, within: number): number => 1 + 4.6 * (1 - smooth(far / within)) ** 1.6;
+/** A hair is finest at its root and lets a little of the skin shine through. It takes on its own colour within so many degrees. */
+const rooted = (far: number, within: number): number => 1 + 1.5 * (1 - smooth(far / within)) ** 2;
 
 /** Everything that keeps its shape: the scalp, the short hairs at its edge, and the strand that is wound round the tie. */
 function still(share: number, material: MeshStandardMaterial): Mesh {
@@ -93,28 +93,30 @@ function still(share: number, material: MeshStandardMaterial): Mesh {
   // A comb leaves its mark: neighbours lie together in flat locks of all widths, with a shallow groove between them.
   const bumps = Array.from({length: 720}, () => random()), rough = (x: number): number => { const i = Math.floor(x), u = smooth(x - i), at = (k: number): number => bumps[(k % 720 + 720) % 720]!; return mix(at(i), at(i + 1), u); };
   const lock = (turn: number, far: number): number => { const t = turn + 2.4 * Math.sin(far * .035 + turn * .07); return .5 * rough(t / 6) + .3 * rough(t / 2.5 + 200) + .2 * rough(t / 1.2 + 420); };
+  const waver = (a: number): number => .7 * Math.sin(a * 23 + 1) + .5 * Math.sin(a * 41 + 2) + .5 * Math.sin(a * 97);
   for (let i = 0; i < 4600 * share; i++) {
     // Most strands start at the hairline, the others somewhere on the way.
-    const turn = between(0, 360), line = scalp.line(turn), edge = random() < .62, start = edge ? line + mix(-7, Math.abs(turn - 180) < 104 && Math.abs(turn - 180) > 50 ? -1 : 3, random() ** 1.5) : Math.max(20, line * Math.sqrt(random())), n = Math.max(5, Math.round(start / 9)), own = between(.0002, .0019), wave = between(0, TAU), stray = between(-.9, .9), points: Vector3[] = [];
+    // The hairline is no line: it wavers, and the hair there stands thinly at first and closer and closer further back.
+    const turn = between(0, 360), line = scalp.line(turn) + waver(turn / 180 * Math.PI), edge = random() < .7, start = edge ? line + (Math.abs(turn - 180) < 104 && Math.abs(turn - 180) > 50 ? -1 : 3.4) - 15 * Math.sqrt(random()) : Math.max(20, line * Math.sqrt(random())), n = Math.max(3, Math.ceil((start - 5.5) / 7)), own = between(.0002, .0019), wave = between(0, TAU), stray = between(-.9, .9), points: Vector3[] = [];
     for (let k = 0; k <= n; k++) {
-      const s = k / n, far = mix(start, 5.5, s), root = smooth(s * start / 9), groove = lock(turn, far), p = surface(turn + stray * Math.sin(far * .045 + wave), far, mix(-.0002, own * .55 + groove * .0015, root), new Vector3());
+      const far = k ? 5.5 + (n - k) * 7 : start, s = (start - far) / (start - 5.5), root = smooth(s * start / 9), groove = lock(turn, far), p = surface(turn + stray * Math.sin(far * .045 + wave), far, mix(-.0002, own * .55 + groove * .0015, root), new Vector3());
       points.push(p.lerp(ring(turn, BOUND * between(.93, 1.05), .001, new Vector3()), smooth((17 - far) / 11.5)));
     }
     const light = between(.7, 1.3) * mix(.8, 1.15, lock(turn, start * .6));
     const thick = between(.7, .95);
-    all.add(points, out, s => light * (edge ? rooted(s * start, 9) : 1), s => thick * mix(.14, 1, smooth(s * start / 18)), s => mix(.62, 1, smooth((lock(turn, mix(start, 5, s)) - .2) / .5)) * mix(1, .62, smooth((s - .86) / .14)));
+    all.add(points, out, s => light * (edge ? rooted(s * start, 6) : 1), s => thick * mix(.16, 1, smooth(s * start / 20)), s => mix(.62, 1, smooth((lock(turn, mix(start, 5, s)) - .2) / .5)) * mix(1, .62, smooth((s - .86) / .14)));
   }
   // Fine short hair in front of the ears, on the forehead and in the neck, too short to be tied.
-  for (let i = 0; i < 380 * share; i++) {
-    const turn = between(0, 360), line = scalp.line(turn), long = between(5, 13), points: Vector3[] = [], lift = between(.0006, .0026), away = between(-3.5, 3.5), start = line + between(-1, 3.2);
+  for (let i = 0; i < 760 * share; i++) {
+    const turn = between(0, 360), line = scalp.line(turn), long = between(4, 12), points: Vector3[] = [], lift = between(.0004, .002), away = between(-4, 4), start = line + 4.6 - 6.5 * Math.sqrt(random());
     for (let k = 0; k <= 6; k++) { const s = k / 6; points.push(surface(turn + away * s * s, start - long * s, -.0002 + lift * Math.sin(s * 2.4), new Vector3())); }
-    const light = between(.8, 1.3); all.add(points, out, s => light * rooted(s * long, 9), s => mix(.34, .08, s), () => .9);
+    const light = between(.8, 1.3); all.add(points, out, s => light * rooted(s * long, 6), s => .3 * Math.sin(Math.PI * mix(.12, .97, s)), () => .9);
   }
-  // In front of the ears the hair is combed up and back over them.
-  for (const [k, reach] of (scalpData as Scalp).side.entries()) for (let i = 0; i < 620 * share; i++) {
-    const f = random() * (reach.length - 1), far = 92 + f * 2, low = mix(reach[Math.floor(f)]!, reach[Math.ceil(f)]!, f % 1) - (far < 101 ? 3 : 0), from = mix(83, low + .8, Math.sqrt(random())), points: Vector3[] = [], light = between(.85, 1.25), up = between(14, 23), lift = between(.0003, .0012); if (low < 85) continue;
-    for (let n = 0; n <= 8; n++) { const s = n / 8, t = from - up * (1 - (1 - s) ** 1.7); points.push(surface(k ? 360 - t : t, far - 22 * s * s - 3 * s, mix(-.0002, lift, smooth(s * 3)) - .007 * smooth((s - .3) / .5), new Vector3(), true)); }
-    all.add(points, out, s => light * rooted(s * up, 9), s => .8 * mix(.2, 1, smooth(s * 3)) * mix(1, .12, smooth((s - .4) / .35)), s => mix(.7, .2, smooth(s * 2)));
+  // In front of the ears the hair is combed up and back over them. Once it has passed them it runs with the strands from the temple.
+  for (const [k, reach] of (scalpData as Scalp).side.entries()) for (let i = 0; i < 560 * share; i++) {
+    const f = random() * (reach.length - 1), from = 92 + f * 2, low = mix(reach[Math.floor(f)]!, reach[Math.ceil(f)]!, f % 1) - (from < 101 ? 3 : 0), down = Math.sqrt(random()), a = mix(83, low + .8, down), to = mix(63, 80, down) + between(-3, 3), end = between(34, 62), n = Math.ceil((from - end) / 5), own = between(0, .0012), points: Vector3[] = []; if (low < 85) continue;
+    for (let j = 0; j <= n; j++) { const far = j ? end + (n - j) * 5 : from, turned = mix(a, combed(to, far), smooth((from - far) / 19) ** .8); points.push(surface(k ? 360 - turned : turned, far, mix(-.0002, own * .55 + lock(k ? 360 - to : to, far) * .0015 + .0003, smooth((from - far) / 9)), new Vector3(), true)); }
+    const light = between(.7, 1.3) * mix(.8, 1.15, lock(k ? 360 - to : to, 50)), thick = between(.7, .95); all.add(points, out, s => light * rooted(s * (from - end), 6), s => thick * mix(.16, 1, smooth(s * (from - end) / 16)) * mix(1, .06, smooth((s - .4) / .55)), s => mix(.66, 1, smooth((lock(k ? 360 - to : to, mix(from, end, s)) - .2) / .5)));
   }
   // Wound round the tie.
   for (let i = 0; i < 230 * share; i++) {

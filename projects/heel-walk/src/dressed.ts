@@ -2,15 +2,14 @@
 // A modelled body on the bones of the page. There are two: one in coat, roll-neck and trousers with her head on it, and one in a plain
 // close top without a head. In a dress the first one shows its head only, and both end at one plane under the chin.
 import {BufferAttribute, DoubleSide, type InterleavedBufferAttribute, Matrix4, Skeleton, SkinnedMesh, Vector3, type Bone, type MeshStandardMaterial, type Texture} from 'three';
+import {eyes} from './face.ts';
 import {cuff, smaller, tailor, type Sleeve} from './figure.ts';
-import {dressBody, type Cut, type Painted} from './looks.ts';
+import {dressBody, type Cut} from './looks.ts';
 import {overSeam, rest, SEAM} from './rest.ts';
 import {boneIndex, Rig} from './rig.ts';
 import {clamp, smooth} from './signal.ts';
 import {tucked, waisted, type Worn} from './trunk.ts';
 
-/** How light the cloth was painted on each model on the whole: coat or top, roll-neck and trousers. */
-const PAINTED: Record<Worn, Painted> = {coat: [.0406, .571, .0314], top: [.1148, .571, .039]};
 /** Trousers and the hem of what hangs over them lie below this height. A skirt leaves them out. The second body has larger triangles. */
 const LOW: Record<Worn, number> = {coat: .982, top: .94};
 /** A top that goes into a skirt ends behind its waistband. Below that the cloth of both would come through each other. */
@@ -49,11 +48,12 @@ export class Dressed {
     }
     geometry.setIndex(order.flat()); this.head = order[0].length; this.above = this.head + order[1].length;
     const flesh = this.skin.material as MeshStandardMaterial, seam = `(vLay.y - ${SEAM[0].toFixed(4)} + ${SEAM[1].toFixed(4)} * (vLay.z - ${SEAM[2].toFixed(4)}))`; flesh.side = DoubleSide; flesh.metalness = 0;
-    dressBody(flesh, kind, cut, PAINTED[kind], {wearParts: {value: parts}, wearHead: this.only, wearTucked: this.tucked}, source => source
+    const face = kind === 'coat' ? eyes(new Vector3(1, 0, 0).transformDirection(away), new Vector3(0, 1, 0).transformDirection(away)) : undefined;
+    dressBody(flesh, kind, cut, {wearParts: {value: parts}, wearHead: this.only, wearTucked: this.tucked, ...face?.own}, source => (face?.fragment(source) ?? source)
       .replace('#include <common>', '#include <common>\nuniform float wearHead, wearTucked;')
       .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>\n${kind === 'top' ? `if (${seam} > .0003 || vSleeve < .5 && vLay.y < wearTucked) discard;` : `if (wearHead > .5 && ${seam} < -.0003) discard;`}`)
       // Inside the trouser legs it is dark. One looks up into them when a foot is raised.
-      .replace('#include <aomap_fragment>', '#include <aomap_fragment>\nif (!gl_FrontFacing) { reflectedLight.directDiffuse *= .12; reflectedLight.directSpecular *= 0.; reflectedLight.indirectDiffuse *= .3; reflectedLight.indirectSpecular *= .1; }'));
+      .replace('#include <aomap_fragment>', '#include <aomap_fragment>\nif (!gl_FrontFacing) { reflectedLight.directDiffuse *= .12; reflectedLight.directSpecular *= 0.; reflectedLight.indirectDiffuse *= .3; reflectedLight.indirectSpecular *= .1; }'), face?.vertex);
   }
   /** Everything, without what a skirt hides, or the head alone. */
   show(part: 'all' | 'skirted' | 'head' | 'none'): void {

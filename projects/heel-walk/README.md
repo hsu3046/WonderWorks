@@ -96,8 +96,12 @@ Blender Studio's Human Base Meshes. `tools/hand.py` takes it off at the forearm 
 the knuckles and tips, and varnished nails. The sample lay open with every finger a little spread and bent. `src/hand.json` keeps those angles,
 so a pose is told as the angle of a joint itself and `src/rig.ts` takes off what the sample had. The right hand is the left one in a mirror.
 
-A coat that hangs open shows its inside. `tools/paint.py` decides for every triangle at the chest whether it belongs to the
-sweater or to the coat, and paints the back of the front edges in the colour of the wool. `tools/cut.mjs` takes the old hands off, puts a dark lining and
+Where one cloth ends and the next begins no picture is fine enough: seen close, the edge has teeth. So `tools/paint.py` and `tools/borders.py` decide for
+every triangle whether it is coat, sweater, trousers or skin, and write a small picture, `public/parts.webp`, of how far each place is from the nearest edge. `src/looks.ts`
+draws the edge from that, sharp at any distance. The big picture only keeps the light and shade of the cloth, in grey. In the same way `src/face.ts` draws what
+lies between her eyelids from numbers, after the outline of the painted eye. The hairline thins out strand by strand (`src/hair.ts`).
+
+A coat that hangs open shows its inside. The back of the front edges takes the colour of the lining. `tools/cut.mjs` takes the old hands off, puts a dark lining and
 a turned hem into each sleeve, and `src/walker.ts` lines the skirt.
 
 ## Behind the gate
