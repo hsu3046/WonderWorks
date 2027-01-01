@@ -63,7 +63,8 @@
     "karst": "2027-01-01",
     "labyrinth": "2027-01-01",
     "formicarium": "2027-01-01",
-    "jiwon-cafe": "2027-01-01"
+    "jiwon-cafe": "2027-01-01",
+    "dinosaur-museum": "2027-01-01"
   },
   "films": {
     "/media/previews/gyeongbokgung.mp4": {
@@ -440,6 +441,12 @@
     },
     "/media/previews/jiwon-cafe.mp4": {
       "uploaded": "2027-01-01T11:15:27.000Z",
+      "seconds": 30,
+      "width": 1200,
+      "height": 800
+    },
+    "/media/previews/dinosaur-museum.mp4": {
+      "uploaded": "2027-01-01T14:01:30.858Z",
       "seconds": 30,
       "width": 1200,
       "height": 800

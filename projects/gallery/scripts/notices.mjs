@@ -46,6 +46,8 @@ const records=[
   ['Good Dog','good-dog/SOURCE_NOTICE.md'],
   ['Kuroshio','kuroshio/SOURCE_NOTICE.md'],
   ['Heel to Toe','heel-walk/SOURCE_NOTICE.md'],
+  ['Fossil Valley','dinosaur-museum/SOURCE_NOTICE.md'],
+  ['Fossil Valley · Asset notices','dinosaur-museum/public/THIRD_PARTY.txt'],
   ['Coffee by the Window','jiwon-cafe/SOURCE_NOTICE.md'],
   ['Coffee by the Window · ICT-FaceKit','jiwon-cafe/licenses/ICT-FaceKit.txt'],
   ['Coffee by the Window · GNM','jiwon-cafe/licenses/GNM.txt'],

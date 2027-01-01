@@ -21,6 +21,7 @@ const originals = {
   'jiwon-cafe':'#photo',
   karst:'#photo',
   formicarium:'#capture',
+  'dinosaur-museum':'#capture',
   chameleon:'#photo',kuroshio:'#photo','small-hours':'#photo',paragliding:'#photo',
   'plush-parlor':'#photo', pisa:'#photo',
   chroma:'#snapshot', foliage:'#save', prism:'#save', foil:'#save', cassette:'#save',

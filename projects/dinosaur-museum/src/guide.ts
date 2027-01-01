@@ -24,7 +24,8 @@ export function guide(
   graphics: { profile: () => Profile; current: () => boolean; apply: (profile: Profile) => Promise<void> },
   shake: { enabled: () => boolean; toggle: () => boolean },
 ) {
-  const modal = document.querySelector('dialog')!,
+  const modal = el('exhibition') as HTMLDialogElement,
+    frame = document.querySelector<HTMLDialogElement>('#ww-guide'),
     sheet = el('sheet');
   el('catalog').querySelector('small')!.textContent = String(specimens.length);
   const reconstruction =
@@ -139,7 +140,7 @@ export function guide(
     });
   }
   function refreshShake() {
-    const button = sheet.querySelector<HTMLButtonElement>('#vibration');
+    const button = document.querySelector<HTMLButtonElement>('#vibration');
     if (!button) return;
     const enabled = shake.enabled();
     button.setAttribute('aria-checked', String(enabled));
@@ -147,8 +148,8 @@ export function guide(
   }
   function settings() {
     const current = graphics.profile();
-    show(`<span class="eyebrow">FOSSIL VALLEY</span><h2 id="heading">설정</h2>
-      <form id="graphics">
+    const host = frame ?? modal;
+    const options = `<form id="graphics">
         <fieldset>
           <legend>화질</legend>
           <small class="active-profile">현재 ${graphics.current() ? names.fast : names.full}</small>
@@ -164,9 +165,8 @@ export function guide(
       <div class="vibration">
         <label for="vibration">시야 흔들림 <kbd>V</kbd></label>
         <button id="vibration" role="switch" aria-label="시야 흔들림"></button>
-      </div>
-      <details class="controls"><summary>조작 안내${icon('right')}</summary>
-      <dl class="keys">${[
+      </div>`;
+    const controls = `<dl class="keys">${[
         ['걷기', 'W A S D'],
         ['빠른 걸음 전환', 'Shift'],
         ['둘러보기', '드래그 · 방향키'],
@@ -180,9 +180,15 @@ export function guide(
       ]
         .map(([a, b]) => '<div><dt>' + a + '</dt><dd>' + b + '</dd></div>')
         .join('')}</dl>
-      <p class="fine">터치 화면에서는 왼쪽을 밀어 걷고 오른쪽을 끌어 둘러보세요. ${canRead() ? '골격이나 명패를 누르면 전시 해설이 열립니다.' : visitor.outdoor ? reconstruction : ''}</p>
-      </details>
-      <div class="actions"><button class="prev" id="entrance">${canRead() ? '입구로 이동' : '처음 위치로'}</button><button class="primary" type="submit" form="graphics" id="applyQuality">확인</button></div>`);
+      <p class="fine">터치 화면에서는 왼쪽을 밀어 걷고 오른쪽을 끌어 둘러보세요. <span>${canRead() ? '골격이나 명패를 누르면 전시 해설이 열립니다.' : visitor.outdoor ? reconstruction : ''}</span></p>`;
+    const actions = `<div class="actions"><button class="prev" id="entrance">${canRead() ? '입구로 이동' : '처음 위치로'}</button><button class="primary" type="submit" form="graphics" id="applyQuality">확인</button></div>`;
+    if (frame) {
+      el('museum-options').innerHTML = options + actions;
+      el('museum-controls').innerHTML = controls;
+    } else {
+      show(`<span class="eyebrow">FOSSIL VALLEY</span><h2 id="heading">설정</h2>
+        ${options}<details class="controls"><summary>조작 안내${icon('right')}</summary>${controls}</details>${actions}`);
+    }
     refreshShake();
     el('vibration').onclick = () => shake.toggle();
     const form = el('graphics') as HTMLFormElement;
@@ -191,8 +197,10 @@ export function guide(
     const selection = () => new FormData(form).get('profile') as Profile;
     const explain = () => {
       const selected = selection();
+      // Resizing the viewport does not swap the active model buffers.
+      const automatic = current === 'auto' ? graphics.current() : compact('auto');
       const text = {
-        auto: `이 기기에서는 ${compact('auto') ? '경량' : '고화질'}로 표시합니다.`,
+        auto: `이 기기에서는 ${automatic ? '경량으로' : '고화질로'} 표시합니다.`,
         fast: '해상도와 그림자 정밀도를 낮춰 움직임을 부드럽게 합니다.',
         full: '피부와 주변 풍경을 더 선명하게 표시합니다.',
       };
@@ -210,17 +218,18 @@ export function guide(
       hint.textContent = '화질을 적용하고 있습니다…';
       try {
         await graphics.apply(selected);
-        if (form.isConnected && modal.open) modal.close();
+        if (form.isConnected && host.open) host.close();
       } catch {
         hint.textContent = '화질을 바꾸지 못했습니다. 잠시 후 다시 시도해 주세요.';
         controls.disabled = apply.disabled = false;
       }
     };
     el('entrance').onclick = () => {
-      modal.close();
+      host.close();
       onEntrance();
     };
   }
+  frame?.addEventListener('ww-menu-open', settings);
   modal.onclose = resume;
   modal.onclick = (e) => {
     if (e.target === modal) {
@@ -235,7 +244,8 @@ export function guide(
   };
   el('settings').onclick = (event) => {
     if (event.detail) document.querySelector('canvas')?.focus({ preventScroll: true });
-    settings();
+    if (frame) el('ww-open').click();
+    else settings();
   };
   if (!document.fullscreenEnabled) el('full').hidden = true;
   el('full').onclick = async () => {
@@ -251,7 +261,7 @@ export function guide(
     list,
     read,
     get visible() {
-      return modal.open;
+      return modal.open || !!frame?.open;
     },
   };
 }

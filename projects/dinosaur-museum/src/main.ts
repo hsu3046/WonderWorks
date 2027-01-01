@@ -218,6 +218,11 @@ async function main() {
     steady: '보통 걸음',
     aim: { tap: 0.007, slow: 0.28, fast: 1.9, wait: 0.035, rise: 0.22, nod: 0.73 },
   });
+  document.addEventListener('study-visibility', () => {
+    if (panel.visible) stopWalking();
+    else notify();
+  });
+  const settingsButton = document.querySelector<HTMLButtonElement>('#ww-open') ?? (el('settings') as HTMLButtonElement);
   let applying = false;
   function qualityLabel() {
     document.body.dataset.quality = fastMode ? 'fast' : 'full';
@@ -228,7 +233,7 @@ async function main() {
   async function applyProfile(next: Profile) {
     if (applying || traveling) throw new Error('Busy');
     applying = true;
-    (el('settings') as HTMLButtonElement).disabled = true;
+    settingsButton.disabled = true;
     try {
       const lower = compact(next);
       if (lower !== fastMode) {
@@ -254,7 +259,7 @@ async function main() {
       notify();
     } finally {
       applying = false;
-      (el('settings') as HTMLButtonElement).disabled = false;
+      settingsButton.disabled = false;
     }
   }
   let capturing = false;
@@ -332,7 +337,7 @@ async function main() {
     const title = outside ? '타임슬립' : target ? '깨어난 밤' : '공룡 발굴관';
     audio.musicMode(document.body.dataset.mode);
     document.title = title + ' · Fossil Valley';
-    document.querySelector('h1')!.textContent = title;
+    document.querySelector('body > header h1')!.textContent = title;
     el('scene').setAttribute('aria-label', '1인칭 ' + title);
     const read = canRead();
     canvas.setAttribute('aria-label', title + ' 3D 화면' + (read ? ' · G 키로 전시 도감 열기' : ''));
@@ -425,7 +430,7 @@ async function main() {
   }
   // Pointer actions return control to the gallery. Keyboard users retain
   // normal tab focus and Space activation on the toolbar.
-  document.querySelector('nav')!.addEventListener('click', (e) => {
+  document.querySelector<HTMLElement>('body > header nav')!.addEventListener('click', (e) => {
     if (e.detail && !panel.visible) canvas.focus({ preventScroll: true });
   });
   el('plains').onclick = () => switchWorld(true);
@@ -444,7 +449,7 @@ async function main() {
     }
     if (e.code === 'KeyV') announce(toggleShake() ? '발걸음 진동 켜짐' : '발걸음 진동 꺼짐');
     if (e.code === 'KeyG' && canRead()) panel.list();
-    if (!applying && (e.key === '?' || e.code === 'KeyH')) panel.settings();
+    if (!applying && !document.getElementById('ww-guide') && (e.key === '?' || e.code === 'KeyH')) panel.settings();
     if (e.code === 'KeyC') capture();
     if (e.code === 'KeyT') toggleRex();
     if (e.code === 'KeyP') switchWorld(!outside);
@@ -627,6 +632,7 @@ async function main() {
   if (el('sound').getAttribute('aria-pressed') !== 'true') announce('화면을 누르면 음악과 효과음이 켜집니다');
 }
 function failure(recordingOnly = false) {
+  if (document.body.dataset.wwWork) document.body.dataset.wwMode = 'recording';
   el('load').hidden = false;
   el('load').replaceChildren();
   el('load').classList.add('fallback');

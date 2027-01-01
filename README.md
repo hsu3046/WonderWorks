@@ -6,7 +6,7 @@ I believe anyone can use AI to create a masterpiece of their own. I share the co
 
 ## Explore the collection
 
-Search the 62 works by title, tag, technology or exhibition number. The language links are in the footer of the gallery and each guide. Open a work and use the top left to return to your place in the collection. Playback, sound, photos and settings are grouped at the top right where supported. Press **?** for [controls and shortcuts](docs/CONTROLS.md).
+Search the 63 works by title, tag, technology or exhibition number. The language links are in the footer of the gallery and each guide. Open a work and use the top left to return to your place in the collection. Playback, sound, photos and settings are grouped at the top right where supported. Press **?** for [controls and shortcuts](docs/CONTROLS.md).
 
 ## Make your first sketch
 
@@ -109,6 +109,7 @@ A beautiful animation often leaves you wondering how it works. Wonderworks turns
 | [The Labyrinth of Minos](projects/labyrinth/README.md) | Find daylight in a shifting stone temple with chalk, crumbs and a spool of red thread | Three.js, GLSL, Web Audio |
 | [Formicarium](projects/formicarium/README.md) | Follow three ants carrying one seed and explore the tunnels at antenna height | Three.js, GLSL, Web Audio |
 | [Coffee by the Window](projects/jiwon-cafe/README.md) | Catch Jiwon’s eye and replay a conversation over coffee | Web Audio, Blender, GLSL |
+| [Fossil Valley](projects/dinosaur-museum/README.md) | Walk among dinosaur skeletons after dark or visit a prehistoric riverbank | Three.js, glTF, Web Audio |
 
 ## 🚀 Try It Now
 

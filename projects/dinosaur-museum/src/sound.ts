@@ -10,6 +10,7 @@ export type Play = (name: Clip, x: number, z: number, level: number, speed: numb
 export function galleryAudio() {
   const wade = waterSounds();
   const button = el('sound');
+  const isSpeaker = (target: EventTarget | null) => target instanceof Element && target.closest('#sound,#ww-sound');
   // Stream one copy across all three modes. Only the short spatial cues
   // need to be decoded and kept in memory for sample-accurate triggering.
   const music = new Audio();
@@ -83,7 +84,13 @@ export function galleryAudio() {
         limiter.knee.value = 8;
         limiter.attack.value = 0.005;
         limiter.release.value = 0.21;
-        mix.connect(limiter).connect(ac.destination);
+        const master = ac.createGain();
+        mix.connect(limiter).connect(master).connect(ac.destination);
+        const slider = document.querySelector<HTMLInputElement>('#ww-volume');
+        if (slider) {
+          master.gain.value = slider.valueAsNumber / 100;
+          slider.addEventListener('input', () => master.gain.setTargetAtTime(slider.valueAsNumber / 100, ac.currentTime, 0.02));
+        }
         // Keep the score clear of the delay used for indoor reflections.
         const gain = ac.createGain();
         gain.gain.value = volume;
@@ -139,7 +146,7 @@ export function galleryAudio() {
   window.addEventListener(
     'pointerdown',
     (e) => {
-      if (!button.contains(e.target as Node)) start();
+      if (!isSpeaker(e.target)) start();
     },
     true,
   );
@@ -148,7 +155,7 @@ export function galleryAudio() {
     (e) => {
       if (
         e.pointerType === 'touch' &&
-        !button.contains(e.target as Node) &&
+        !isSpeaker(e.target) &&
         (ctx?.state !== 'running' || music.paused)
       )
         start();
@@ -159,7 +166,7 @@ export function galleryAudio() {
     'keydown',
     (e) => {
       if (e.code === 'KeyM' && !e.repeat && !e.metaKey && !e.ctrlKey && !e.altKey) toggle();
-      else if (e.code !== 'KeyM' && e.target !== button) start();
+      else if (e.code !== 'KeyM' && !isSpeaker(e.target)) start();
     },
     true,
   );

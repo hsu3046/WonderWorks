@@ -6,7 +6,11 @@ import {findChrome} from '../projects/golden-temple/tools/lib/chrome.mjs';
 import {projects} from '../projects/gallery/src/catalog.ts';
 const require=createRequire(new URL('../projects/golden-temple/package.json',import.meta.url));
 const {default:puppeteer}=await import(require.resolve('puppeteer-core'));
-const browser=await puppeteer.launch({executablePath:findChrome(),args:['--enable-gpu']});
+// Headless Chromium on Linux may start without a pointing device. This
+// desktop pass tests :hover, including the hit area outside the visible logo.
+const browser=await puppeteer.launch({executablePath:findChrome(),defaultViewport:null,args:[
+  '--enable-gpu','--blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4',
+]});
 const port=Number(process.argv[2]||4175);
 const dir=process.env.WW_SCREENSHOTS;
 if(dir)await mkdir(dir,{recursive:true});
@@ -19,8 +23,11 @@ try{
   page.on('console',m=>{if(m.type()==='error')issues.push([id,m.text().slice(0,260)])});
   page.on('response',r=>{if(r.status()>=400)issues.push([id,r.status(),r.url().split('?')[0]])});
   try{
+   const client=await page.createCDPSession();
    for(const [width,height] of [[1200,800],[390,844]]){
-    await page.setViewport({width,height,deviceScaleFactor:width===390?2:1});
+    // setViewport also resets pointer emulation, losing the mouse above.
+    await client.send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:width===390?2:1,mobile:false});
+    if(width===390)await client.send('Emulation.setTouchEmulationEnabled',{enabled:true});
     if(width===1200){
      await page.goto('http://127.0.0.1:'+port+path,{waitUntil:'domcontentloaded',timeout:60000});
      if(id==='aquarium')await page.waitForSelector('#tank-controls:not([hidden])',{timeout:60000});
@@ -227,6 +234,7 @@ try{
           'chromatography':'#scene', 'world-tree':'#ui','commerce-globe':'#sk-launch',
           'gacha-yokocho':'#controls','plush-parlor':'#game',pisa:'#instruments',reefbreak:'#interface',handcraft:'main,header,.skip','heel-walk':'.desk',chameleon:'#hud',parallax:'#cockpit,#hud,#show',
           formicarium:'#hud',
+          'dinosaur-museum':'body > header .switch,#catalog,#compareRex',
           paragliding:'#hud,#end',
           karst:'#hud footer,#depth-keys,#unhide',
           labyrinth:'#hud',
@@ -359,7 +367,7 @@ try{
       if(box.left>2)await page.mouse.click(1,Math.round(height/2));
       else await page.keyboard.press('Escape');
     }
-    await page.waitForFunction(()=>!document.querySelector('#ww-guide').open&&document.activeElement.matches(({ 'commerce-globe':'#scene','small-hours':'#scene',paragliding:'#scene',formicarium:'#world','jiwon-cafe':'#face',gyeongbokgung:'#palace-view',chromatography:'.sheet-fullscreen' })[document.body.dataset.wwWork]||'#ww-open'),{timeout:1800});
+    await page.waitForFunction(()=>!document.querySelector('#ww-guide').open&&document.activeElement.matches(({ 'commerce-globe':'#scene','small-hours':'#scene',paragliding:'#scene',formicarium:'#world','dinosaur-museum':'#scene canvas','jiwon-cafe':'#face',gyeongbokgung:'#palace-view',chromatography:'.sheet-fullscreen' })[document.body.dataset.wwWork]||'#ww-open'),{timeout:1800});
     if(id==='quarantine' && width===390){
       await page.click('#ww-game-start');
       await page.waitForSelector('#ww-game-start',{hidden:true,timeout:5000});

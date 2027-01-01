@@ -49,15 +49,17 @@ function collectHints(){
 collectHints();
 const menu = standardMenu ? mountWorkMenu({
   guide, opener, language, back, onVisibility:hidden, prepare:collectHints,
-  toggleCode:work === 'ocean' ? 'KeyH' : work === 'labyrinth' ? 'KeyP' : undefined,
+  toggleCode:['ocean','dinosaur-museum'].includes(work) ? 'KeyH' : work === 'labyrinth' ? 'KeyP' : undefined,
   // Space belongs to these scenes. Do not leave it on the settings button.
-  returnFocus:work === 'jiwon-cafe' ? () => document.getElementById('face') :
+  returnFocus:work === 'dinosaur-museum' ? () => document.querySelector('#scene canvas') :
+    work === 'jiwon-cafe' ? () => document.getElementById('face') :
     ['commerce-globe','small-hours','paragliding','formicarium'].includes(work) ? () => document.querySelector('#world,#scene:not(main)') : undefined,
   yields:{
     'small-hours':'#paused:not([hidden])',
     paragliding:'#hud[hidden]',
     karst:'body.quiet',
     formicarium:'html[data-focus]',
+    'dinosaur-museum':'#load:not([hidden]),#ww-open:disabled',
   }[work],
 }) : null;
 mountPanel(work,guide);
@@ -272,7 +274,7 @@ const compact = {
 const observed=new WeakSet();
 function bind(button) {
   if(['marble-post','world-tree','skyline','chromatography','motion-reel',
-    'gacha-yokocho','plush-parlor','pisa','reefbreak','parallax','handcraft','chameleon','kuroshio','heel-walk','small-hours','paragliding','karst','labyrinth','formicarium'].includes(work) &&
+    'gacha-yokocho','plush-parlor','pisa','reefbreak','parallax','handcraft','chameleon','kuroshio','heel-walk','small-hours','paragliding','karst','labyrinth','formicarium','dinosaur-museum'].includes(work) &&
     !button.closest('#ww-tools,#ww-actions'))return;
   // Studio navigation and zoom already supply their own icons and labels.
   if(work==='studio-8277' && button.closest('#studio-toolbar'))return;

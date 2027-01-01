@@ -5,6 +5,7 @@ import {controls} from './control-labels.js';
 // Never translate the whole document. It can contain letters, user-supplied
 // URLs, a web page, archive material or a collection of album titles.
 const strips = {
+  'dinosaur-museum':'body>header,body>footer,#load',
   'heel-walk':'#view,#note,.tags,.desk',
   formicarium:'#hud,#loading,#directions',
   paragliding:'#hud,#atlas,#toast,#end,#loading,#fallback,#scene',
@@ -27,7 +28,7 @@ const strips = {
   skyline:'#brand,#loader b,#sky-controls,#dock,#scene-picker,#zoom,#actions,#restore,#shelf,#guide,#recording,#featured',
   chromatography:'.top,.board-top,.tools,#desk,#speed,#flip,#zoom-controls,#back-flag,#zoom,#minus,#plus,#pan,#page-status,#dialog,#test-viewer,#retry,#focus,#film',
 };
-const korean = new Set(['jiwon-cafe','formicarium','paragliding','kuroshio','parallax','gacha-yokocho','plush-parlor','pisa','reefbreak','skyline','world-tree','marble-post','studio-8277']);
+const korean = new Set(['dinosaur-museum','jiwon-cafe','formicarium','paragliding','kuroshio','parallax','gacha-yokocho','plush-parlor','pisa','reefbreak','skyline','world-tree','marble-post','studio-8277']);
 // The ink studio's #brand is a maker's name. The skyline button names the work.
 // The cave has its own language menu.
 const exclude = 'body[data-ww-work=karst] .ww-own,.ww-tabs,body[data-ww-work=handcraft] #loaded,svg,script,style,kbd,textarea,[contenteditable],#ww-actions,#ww-description,#ww-content,.ww-variants,[data-ww-delegated],#sound,#pause:not(dialog),#ww-start-over,#card-name,#letterbox,#ink-name,body:not([data-ww-work=skyline]) #brand';

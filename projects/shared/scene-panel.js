@@ -51,7 +51,7 @@ export function soundControl(toggle){
 
 function bindSound(work){
   const selector={
-    'jiwon-cafe':'#sound',
+    'jiwon-cafe':'#sound','dinosaur-museum':'#sound',
     crawler:'#sound',bloom:'#sound',foil:'#sound',prism:'#sound',origami:'#sound',cassette:'#sound',
     'studio-8277':'#sound',chromatography:'#sound',skyline:'#sound',handcraft:'#sound',parallax:'#sound','good-dog':'#sound',harbor:'#sound',
     formicarium:'#sound',karst:'#sound',labyrinth:'#sound','gacha-yokocho':'#sound',chameleon:'#sound',kuroshio:'#sound','heel-walk':'#sound','small-hours':'#sound',paragliding:'#sound','plush-parlor':'#sound',pisa:'#sound',reefbreak:'#sound',

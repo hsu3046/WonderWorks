@@ -111,7 +111,7 @@ function withLoader(html,project,variant){
  if(!scenes[id])throw Error('Missing loading scene for '+id);
  const {position='50% 50%',brightness=1,lift=0}=scenes[id];
  const title=project.variants.length>1?project.title+' · '+variant.name:project.title;
- const native={'heel-walk':'note',labyrinth:'loader',kuroshio:'arrival','good-dog':'load',handcraft:'message',skyline:'loader','world-tree':'load','quarks-to-cosmos':'load',canopy:'opening',
+ const native={'dinosaur-museum':'load','heel-walk':'note',labyrinth:'loader',kuroshio:'arrival','good-dog':'load',handcraft:'message',skyline:'loader','world-tree':'load','quarks-to-cosmos':'load',canopy:'opening',
    chroma:'loading',foliage:'status',afterglow:'status',crawler:'scene-loader',pendulum:'frame',
    'motion-reel':'',dearly:''}[id]??(html.includes('id="loading"')?'loading':html.includes('id="status"')?'status':null);
  if(native===null)throw Error('Set a first-frame signal for '+id);

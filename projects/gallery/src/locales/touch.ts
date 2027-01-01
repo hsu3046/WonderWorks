@@ -142,6 +142,11 @@ export const touchHints: Partial<Record<string,Hint>> = {
     ko:'걸어갈 곳을 누르세요. 화면을 밀면 골목을 둘러볼 수 있습니다.',
     ja:'行きたい場所の地面をタップして歩きます。画面をなぞって路地を見回してみましょう。',
   },
+  'dinosaur-museum': {
+    en: 'Walk with your left thumb and turn with your right. Tap a sign by day. Switch to night or travel back in time at the top.',
+    ko: '왼손으로 밀어 걷고 오른손으로 시선을 돌리세요. 낮에는 명패를 눌러 보세요. 위쪽에서 밤과 타임슬립을 고를 수 있습니다.',
+    ja: '左手で歩き、右手で視点を動かします。昼は解説板をタップしてみましょう。上のボタンで夜や中生代に切り替えられます。',
+  },
   'jiwon-cafe': {
     en: 'Tap play to hear Jiwon. Open Settings and select Dialogue to replay a line.',
     ko: '재생을 눌러 지원의 이야기를 들어보세요. 설정에서 대화를 열고 원하는 대사를 다시 들을 수 있습니다.',

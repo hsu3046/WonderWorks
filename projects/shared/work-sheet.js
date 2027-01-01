@@ -5,6 +5,10 @@
 const settings=['Settings','설정','設定'];
 const controls=['Controls','조작법','操作方法'];
 const sheets={
+  'dinosaur-museum':[
+    {id:'settings',label:settings,nodes:['#museum-options']},
+    {id:'help',label:controls,nodes:['#museum-controls'],hint:true},
+  ],
   'jiwon-cafe':[
     {id:'settings',label:settings,nodes:['#room-settings','#music-settings','#caption-option','.tuning']},
     {id:'dialogue',label:['Dialogue','대화','会話'],nodes:['.person','.transport','#clips','#open','#notice','#reset']},
