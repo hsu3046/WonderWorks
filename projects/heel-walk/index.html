@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="data:,">
+<title>Heel to Toe</title>
+</head>
+<body>
+<main id="scene">
+  <canvas id="view" tabindex="0" aria-label="A woman in a long coat walking in heels. Drag or use the arrow keys to look around her."></canvas>
+  <output id="note" role="status">Working out the walk…</output>
+  <section class="desk" hidden aria-label="Walk controls">
+    <div class="chart">
+      <span class="foot">L</span><span class="foot">R</span>
+      <div class="track">
+        <svg id="steps" aria-hidden="true" preserveAspectRatio="none"></svg>
+        <input id="time" type="range" min="0" step="0.001" value="0" aria-label="Time">
+      </div>
+      <output id="clock">0.00 s</output>
+    </div>
+    <div class="row">
+      <button id="play" type="button" class="main">Pause</button>
+      <button id="sound" type="button" aria-pressed="false">Music</button>
+      <fieldset id="angle"><legend>View</legend></fieldset>
+      <fieldset id="speed" class="tool"><legend>Speed</legend></fieldset>
+      <button id="lines" type="button" class="tool" aria-pressed="false">Bones</button>
+      <button id="more" type="button" aria-expanded="false" aria-controls="settings">Settings</button>
+    </div>
+  </section>
+  <aside id="settings" hidden aria-label="Settings">
+    <fieldset id="outfit"><legend>Outfit</legend></fieldset>
+    <label><span>Timeline and tools</span><input id="tools" type="checkbox"></label>
+    <label><span>Repeat the show</span><input id="repeat" type="checkbox" checked></label>
+  </aside>
+</main>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>

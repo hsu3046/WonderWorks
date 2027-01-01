@@ -26,11 +26,11 @@ const published = [
   'cassette', 'cd-collection',
   'studio-8277', 'quarks-to-cosmos', 'soft-serve', 'moonlit-river', 'fog-mountain', 'bukchon-alley', 'motion-reel',
   'marble-post', 'chromatography', 'skyline', 'world-tree',
-  'gacha-yokocho', 'plush-parlor', 'pisa', 'reefbreak', 'parallax','handcraft','chameleon','kuroshio','good-dog','small-hours','paragliding','karst','labyrinth','formicarium',
+  'gacha-yokocho', 'plush-parlor', 'pisa', 'reefbreak', 'parallax','handcraft','chameleon','kuroshio','heel-walk','good-dog','small-hours','paragliding','karst','labyrinth','formicarium',
 ];
 assert.deepEqual(projects.map(p=>p.id),published,'Published works in gallery order');
-// 35 was withdrawn. Exhibition numbers are permanent, so nothing takes its place. 56 is reserved.
-assert.deepEqual(projects.map(p=>p.number).sort(),Array.from({length:62},(_,i)=>String(i+1).padStart(2,'0')).filter(n=>!['35','56'].includes(n)));
+// 35 was withdrawn. Exhibition numbers are permanent, so nothing takes its place.
+assert.deepEqual(projects.map(p=>p.number).sort(),Array.from({length:62},(_,i)=>String(i+1).padStart(2,'0')).filter(n=>n!=='35'));
 assert.match(html,/anyone can use AI to create a masterpiece of their own/);
 assert.deepEqual(Array.from(html.matchAll(/class="artwork-open" href="([^"]+)" data-work="([^"]+)"/g),m=>[m[2],m[1]]),
  projects.map(p=>[p.id,p.variants[0].path]),'Artwork destinations and order');
@@ -214,7 +214,7 @@ for (const p of projects) for (const v of p.variants) {
    assert.equal(page.split('id="'+id+'"').length,2,v.id+' single '+id);
  }
  assert.doesNotMatch(page,/id="ww-open" hidden/);
- if(['harbor','skyglider','ocean','commerce-globe','tension'].includes(v.id))
+ if(['harbor','skyglider','heel-walk','ocean','commerce-globe','tension'].includes(v.id))
    assert.doesNotMatch(guide, /id="ww-description"/, v.path);
  else assert.match(guide, /id="ww-description">[^<]{1,150}<\/p>/, v.path);
  const touch=touchHints[v.id];

@@ -5,6 +5,7 @@ import {controls} from './control-labels.js';
 // Never translate the whole document. It can contain letters, user-supplied
 // URLs, a web page, archive material or a collection of album titles.
 const strips = {
+  'heel-walk':'#view,#note,.tags,.desk',
   formicarium:'#hud,#loading,#directions',
   paragliding:'#hud,#atlas,#toast,#end,#loading,#fallback,#scene',
   kuroshio:'#scene,#recording,#notice',
@@ -46,6 +47,10 @@ export function localizePanel(work, guide, lang) {
   if (work==='melon') translations.set('High',to===1?'강하게':'強い');
   if (work==='lightning') translations.set('Drift',to===1?'구름 이동 속도':'雲の速さ');
   if (work==='prism') translations.set('Cosmos',to===1?'우주':'宇宙');
+  if (work==='heel-walk') { // Here these name a camera and an earlier version.
+    translations.set('Back',to===1?'뒤':'後ろ');
+    translations.set('Compare',to===1?'비교':'比較');
+  }
   if (work==='soft-serve') translations.set('Flow',to===1?'나오는 양':'量');
   if (from===1) translations.set('일시정지',translations.get('일시 정지'));
   function translate(value) {
