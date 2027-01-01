@@ -12,6 +12,8 @@ const source = {
 // Horizontal and vertical repeats per metre, colour contrast, relief (m),
 // roughness. The clay's final polish is set together with its hall reflection.
 const finishes = [
+  // Carvings bring their own relief and shade.
+  ['Granite · carved','stone', .62, .62,  .34, .0015,.86],
   ['Granite',        'stone', .32, .32,  .94, .005, .82],
   ['Boundary wall',  'stone', .38, .24,  .92, .004, .89],
   // Trodden earth, now seen from eye level.

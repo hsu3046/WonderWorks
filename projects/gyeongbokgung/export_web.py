@@ -3,12 +3,18 @@
 import gzip
 import json
 import subprocess
+import sys
 from tempfile import NamedTemporaryFile
 from pathlib import Path
 
 import bpy
 import numpy as np
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from steps import royal_steps
+
+# The film's master keeps plain steps. Carve the ones a visitor can walk up to.
+royal_steps()
 scene = bpy.context.scene
 scene.frame_set(1)
 out = Path(__file__).resolve().parent / 'realtime'

@@ -30,6 +30,8 @@ node projects/gallery/scripts/prepare-works.mjs
 npm run build --prefix projects/gallery
 ```
 
+`steps.py` carves the two flights of royal steps before the throne hall. The exporter runs it on the open master and does not save the result, so the master and the offline film keep plain steps. cwebp may write `pine.webp` and `stone.webp` at other sizes than the checked-in ones. Restore those two after an export.
+
 The exporter stores quantized mesh data, shared geometry, per-object transforms and the camera path in a gzip stream. Textures come from the packed master. The runtime interpolates camera poses between cuts, uses a reflection pass for the pond and shades contact shadows from depth. Materials, lighting, water and cloth simulation differ from the offline render. The gallery supplies the local Three.js modules and shared transport.
 
 ## Offline film
