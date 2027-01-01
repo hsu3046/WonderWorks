@@ -62,7 +62,7 @@ export function finish(renderer, scene, camera, small) {
     `
   });
   screen.add(new T.Mesh(new T.PlaneGeometry(2,2),grade));
-  return chapter=>{
+  const render = chapter=>{
     const size = renderer.getDrawingBufferSize(grade.uniforms.viewport.value);
     target.setSize(size.x,size.y);
     grade.uniforms.evening.value = chapter >= 8 ? 1 : 0;
@@ -71,4 +71,6 @@ export function finish(renderer, scene, camera, small) {
     renderer.setRenderTarget(null);
     renderer.render(screen,lens);
   };
+  render.depth = target.depthTexture;
+  return render;
 }

@@ -207,6 +207,8 @@ export async function loadModel(scene, small, time) {
     obj.matrix.fromArray(matrix);
     obj.matrixWorldNeedsUpdate = true;
     obj.castShadow = obj.receiveShadow = group !== 7 && !obj.isReflector;
+    // The open ground lies below everything. Casting a shadow only stripes it with its own.
+    if (name === 'Palace precinct') obj.castShadow = false;
     obj.userData = {group,track:animations[track]};
     // The portrait and fitted cap share the animated neck pivot.
     if (name.startsWith('Head and samo ')) {

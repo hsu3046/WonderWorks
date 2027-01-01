@@ -2,13 +2,17 @@
 
 ## Interactive gallery
 
-The Wonderworks gallery renders the palace in Three.js and WebGL 2. START begins a 60-second tour, synchronized to the original soundtrack. The ten archive plates open independently of playback. Play Scene moves the camera and score to the selected chapter.
+The Wonderworks gallery renders the palace in Three.js and WebGL 2. START begins a 60-second tour, synchronized to the original soundtrack. There is no timeline. The play button in the toolbar, or Space, switches between the tour and a walk. Settings holds the ten scenes with their photographs and history, in English, Korean and Japanese (`archive-text.js`), and starts the tour from any of them.
 
-Drag or use the arrow keys to look around. Fly with WASD or a right-button drag, descend with Q and ascend with E. Shift toggles fast travel. On touchscreens, drag with one finger to look and two to move. Scroll, pinch or press +/− to zoom. R or Return to tour rejoins the camera at the current playback time. Selecting a scene or seeking also restores the tour.
+Drag or use the arrow keys to look around. Walk with WASD or a right-button drag. Shift toggles a faster walk. On touchscreens, drag with one finger to look and two to walk. Scroll, pinch or press +/− to zoom. Play resumes the tour from the moment it was left.
 
-Exploration holds the current lighting and camera across cuts and loops while the soundtrack, water and figures continue. All ten viewpoints share the full set with no travel radius. The camera can pass through walls but stays above ground level. The mountain backdrop wraps around the set using mirrored scenery beyond the original shots.
+On a walk, the map button or V lifts the camera above the palace. Drag or use WASD to move over it, right-drag or use the arrow keys to turn and tilt, and scroll or pinch to change the height. Click a place to come down and walk there. A click on a roof leads to the front of that building. V or Esc returns to where the walk was left. `realtime/survey.js` reads the position of every visible point from the depth of the last picture. Only floors where a visitor would be in full view are offered, so the straight way down never crosses a roof. Under a roof, or with reduced motion, the two views dissolve instead.
 
-Web Audio mixes sparrows, ripples, fabric and resonating wood according to camera position. Pause freezes the animation and fades all sound out over 0.55 seconds. Play resumes from that position without moving the free camera.
+Exploration holds the current lighting and camera across cuts and loops while the soundtrack, water and figures continue. Pausing, or any gesture on the picture, ends the tour and brings the visitor down to the nearest floor, with the eyes 1.6 m above it. From there the view rises and leans slightly with each step, unless the system asks for reduced motion. The gate, court, terraces, throne hall, bridges and pavilion connect on foot. Walls, posts, balustrades, the pond and standing officials block the way.
+
+`tools/walkmap.mjs` finds the floors in `palace.bin` and writes `realtime/walk.bin`. Run it again after exporting the palace, then run `node --test projects/gyeongbokgung/tests/ground.mjs`. `realtime/ground.js` reads the map and slides the visitor along obstacles. `realtime/explore.js` holds the eye height, speeds and gait. The mountain backdrop wraps around the set using mirrored scenery beyond the original shots.
+
+Web Audio mixes sparrows, ripples, fabric and resonating wood according to camera position. Opening Settings freezes the animation and fades all sound out over 0.55 seconds. Closing it resumes both, on the tour or on foot.
 
 The gallery uses the checked-in files in `realtime/`. It loads the MP4 only if WebGL 2, floating-point render targets or gzip decompression are unavailable, or if scene initialization fails. Append `?film=1` to test the recording. While it loads, the tour pictures the lit throne hall once so that the gold leaf and the clay floor mirror the room (`reflections.js`). Outdoors the gold mirrors a plain sky. The original offline viewer still works without a server.
 
@@ -17,6 +21,8 @@ The real-time renderer uses three repeating WebP maps from the packed Blender sc
 The six heads in `realtime/portraits.glb` share one colour atlas. They attach to the existing animated head pivots in `model.js`. Each mesh uses local palace coordinates in metres, with +Y forward and +Z up. The GLB is an independent gallery asset and survives a fresh export of the palace.
 
 At load time `realtime/regalia.js` fits a two-tiered samo to each portrait. Its dimensions use the temples and vertex 9 between the eyebrows. The upper robes, sleeves, hands and tablets use the shoulder pivot and the original belt and badge measurements from `figures.py`. Preserve the portrait vertex order, sash levels and body group names when replacing those assets. The gallery keeps the original embroidered badges, belt fittings, neck and lower robe animation.
+
+On foot, the near plane follows the distance to the nearest obstacle, because lettering 7 mm in front of its board needs fine depth from across the court. The shadow map reaches 110 m, moves with the visitor by whole texels and thins out at its edge. The light of the throne hall rises gradually on the way through a door (`tour.js`).
 
 The first eight shots use low morning sun from the east-southeast. The gallery approximates light reflected from the courtyard with a warm fill light. The last two shots keep the evening lighting.
 
@@ -27,6 +33,8 @@ blender --background --factory-startup --disable-autoexec projects/gyeongbokgung
 node projects/gallery/scripts/prepare-works.mjs
 npm run build --prefix projects/gallery
 ```
+
+`steps.py` carves the two flights of royal steps before the throne hall. The exporter runs it on the open master and does not save the result, so the master and the offline film keep plain steps. cwebp may write `pine.webp` and `stone.webp` at other sizes than the checked-in ones. Restore those two after an export.
 
 The exporter stores quantized mesh data, shared geometry, per-object transforms and the camera path in a gzip stream. Textures come from the packed master. The runtime interpolates camera poses between cuts, uses a reflection pass for the pond and shades contact shadows from depth. Materials, lighting, water and cloth simulation differ from the offline render. The gallery supplies the local Three.js modules and shared transport.
 

@@ -28,9 +28,9 @@ export function reflections(renderer, scene, {gilding, pavers}) {
   Object.assign(gilding,{metalness:.86,roughness:.31,envMap:hall});
   Object.assign(pavers,{roughness:.46,envMap:hall,envMapIntensity:.75});
   gilding.needsUpdate = pavers.needsUpdate = true;
-  return chapter => {
-    const inside = chapter === 4 || chapter === 5;
-    gilding.envMap = inside ? hall : chapter >= 8 ? dusk : day;
-    gilding.envMapIntensity = inside ? 2.1 : .8;
+  // `indoors` runs from 0 to 1. The gold goes dark between the two pictures, so the change is not seen.
+  return (chapter, indoors = chapter === 4 || chapter === 5 ? 1 : 0) => {
+    gilding.envMap = indoors > .5 ? hall : chapter >= 8 ? dusk : day;
+    gilding.envMapIntensity = (indoors > .5 ? 2.1 : .8)*Math.abs(2*indoors-1);
   };
 }

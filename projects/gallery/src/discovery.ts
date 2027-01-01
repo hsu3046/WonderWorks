@@ -31,7 +31,7 @@ function details(project: Project, variant: Variant) {
 
 // Gallery cards carry the full description and specs. Only gestures belong here.
 const instructions: Record<string,string> = {
-  'gyeongbokgung': 'Drag to look around, fly with WASD and Q/E, or press R to rejoin the tour.',
+  'gyeongbokgung': 'Pause to walk with WASD and drag to look around. Press V to see the palace from above, then click where to land. Play resumes the tour.',
   'watershed': 'Drag to look around. Press Space to pause and R to face forward.',
   'kyoto': 'Drag or use the arrow keys to look around. Pause with Space to explore with WASD.',
   'canopy': 'Drag to look around. Press R to face forward or Space to pause.',
