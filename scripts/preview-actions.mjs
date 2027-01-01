@@ -106,7 +106,7 @@ export async function direct(id,page,wait,now){
  }
  case 'small-hours': {
    await ready();
-   await hide('#loading,#title,#stars,#tools,#message,#end');
+   await hide('#loading,#title,#stars,#tools,#message,#wind,#end');
    // Three rooms are longer than a film. The page runs on without pictures, and the film cuts to where it is then.
    const later=seconds=>page.evaluate(async n=>{while(n-->0)await window.__film.step(1000/60)},Math.round(seconds*60));
    const enter=name=>page.evaluate(async name=>{
