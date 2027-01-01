@@ -58,27 +58,58 @@ export function pithos(coarse=false) {
   b.block([.02,1.14,0],[.05,.024,.43],0xd2aa80,.005,WOOD)
   return b.build()
 }
+// Left here long ago. Boards have split, slipped off their nails or gone, and
+// the dark inside shows through. Variant 1 carries a smaller box, 2 lost its lid.
 export function crate(variant:number, coarse=false) {
-  const b=new Mason(coarse)
-  function box(x:number,y:number,z:number,w:number,h:number,d:number,a:number) {
-    const turn=matrix([x,y,z],[0,a,0]), e=new Mason(coarse), t=.024, rows=4
-    for(let i=0;i<rows;i++) {
-      const v=(i+.5)*h/rows, tall=h/rows-.009
-      for(const s of [-1,1]) {
-        e.block([0,v,s*(d/2-t)],[w-.03,tall,t],white,.004,WOOD,undefined,i*1.9+s)
-        e.block([s*(w/2-t),v,0],[d-.03,tall,t],white,.004,WOOD,[0,Math.PI/2,0],i*2.7+s)
+  const b=new Mason(coarse), rng=random(613+variant*271)
+  const shade=()=>[0xffffff,0xd9d4cb,0xb8b2a8,0xe8d9c6,0x9d968c][Math.floor(rng()*5)]
+  function box(x:number,y:number,z:number,w:number,h:number,d:number,a:number,lean:number,lid:boolean) {
+    const e=new Mason(coarse), t=.022, rows=4
+    // A black lining keeps the gaps from showing the room beyond.
+    e.block([0,h*.46,0],[w-.1,h*.86,d-.1],0x1d1712,0,WOOD)
+    function board(at:[number,number,number],l:number,tall:number,turn:number,fate:number) {
+      const tint=shade(), sag=(rng()-.5)*.035
+      if(fate<.1) return
+      const along=(s:number):[number,number,number]=>[at[0]+Math.cos(turn)*s,at[1],at[2]-Math.sin(turn)*s]
+      if(fate<.3) {
+        // Snapped: the two ends still hang on their nails.
+        const gap=.05+.16*rng(), cut=(rng()-.5)*l*.4
+        for(const s of [-1,1]) {
+          const part=l/2-gap/2+s*-cut, mid=s*(l/2-part/2)
+          e.block(along(mid),[part,tall,t],tint,.004,WOOD,[0,turn,s*-(.03+.1*rng())],rng()*9)
+          for(let i=0;i<3;i++) e.block([...along(mid-s*(part/2+.018))].map((v,k)=>k===1?v+(i-1)*tall*.3:v) as [number,number,number],
+            [.03+.05*rng(),tall*.17,t*.7],0xe9cfa8,0,WOOD,[0,turn,(rng()-.5)*.3],rng())
+        }
+        return
       }
-      e.block([0,h-.004,-d/2+(i+.5)*d/rows],[w-.01,t,d/rows-.009],0xefe3d6,.004,WOOD,undefined,i*3.1)
+      e.block(at,[l,tall,t],tint,.004,WOOD,[0,turn,fate<.5?sag*3:sag],rng()*9)
+    }
+    for(let i=0;i<rows;i++) {
+      const v=(i+.5)*h/rows, tall=h/rows-.008-.02*rng()
+      for(const s of [-1,1]) {
+        board([0,v,s*(d/2-t)],w-.03,tall,0,rng())
+        board([s*(w/2-t),v,0],d-.03,tall,Math.PI/2,rng())
+      }
+    }
+    if(lid) for(let i=0;i<5;i++) {
+      const fate=rng(), deep=d/5-.008-.012*rng()
+      if(i && fate<.16) continue
+      e.block([(rng()-.5)*.03,h+.002,-d/2+(i+.5)*d/5],[w*(.95+.07*rng()),t,deep],shade(),.004,WOOD,[(rng()-.5)*.03,(rng()-.5)*.07,(rng()-.5)*.03],rng()*9)
     }
     for(const s of [-1,1]) for(const q of [-1,1]) {
-      e.block([s*(w/2-.02),h/2,q*(d/2-.02)],[.05,h+.012,.05],0xd8c4ae,.005,WOOD)
-      for(const v of [.08,h-.08]) e.block([s*(w/2-.03),v,q*(d/2+.007)],[.1,.03,.008],0x4a3b2e,0,1)
+      const short=!lid && rng()<.5?.05+.06*rng():0
+      e.block([s*(w/2-.02),(h-short)/2,q*(d/2-.02)],[.052,h-short,.052],0xa9a094,.007,WOOD,undefined,rng()*3)
+      for(const v of [.08,h-.1]) if(rng()<.75) e.block([s*(w/2-.03),v,q*(d/2+.006)],[.1,.03,.007],0x4b2f1f,0,1,[0,0,(rng()-.5)*.24])
     }
-    e.block([0,h*.5,d/2+.002],[Math.hypot(w,h)*.83,.05,.02],0xd8c4ae,.004,WOOD,[0,0,Math.atan2(h,w)])
-    b.add(e.build(),turn)
+    b.add(e.build(),matrix([x,y,z],[lean,a,lean*.6]))
   }
-  box(0,.008,0,.68,.58,.6,.05)
-  if(variant) box(.05,.606,-.04,.42,.34,.38,-.34)
+  box(0,-.012,0,.68,.58,.6,.13,.022,variant!==2)
+  if(variant===1) box(.05,.586,-.04,.42,.34,.38,-.42,-.03,true)
+  if(variant===2) {
+    // The lid leans against the front, and straw and a few boards lie inside.
+    b.block([.06,.27,.35],[.6,.5,.02],0xb3aa9c,.005,WOOD,[-.2,.04,.03],3)
+    for(let i=0;i<5;i++) b.block([(i-2)*.11,.52+.03*rng(),(rng()-.5)*.2],[.5,.016,.07],shade(),.003,WOOD,[.1*rng(),1.1+rng()*.8,.16*(rng()-.5)],i)
+  }
   return b.build()
 }
 

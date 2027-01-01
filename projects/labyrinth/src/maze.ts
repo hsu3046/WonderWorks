@@ -224,7 +224,7 @@ export function makePlan(seed: number, size: Size): Plan {
       case 'urn': box(0, 0, .82, .82, variant ? .65 : 1.23); break
       case 'jars': box(0, 0, 1.15, .64, .85); break
       case 'pithos': box(0, 0, .86, .86, 1.16); break
-      case 'crate': box(0, 0, .76, .7, variant ? .95 : .6); break
+      case 'crate': box(0, 0, .76, .7, variant === 1 ? .95 : .6); break
       case 'column': box(0, 0, .9, .69); break
       case 'relief': case 'tablet': box(0, .13, 1.8, .26); break
     }
@@ -295,6 +295,16 @@ export function makePlan(seed: number, size: Size): Plan {
       put(id,'vein',offset(r,main,1.727,-.57),main)
     }
     const corners = new Set<number>()
+    // Old crates were pushed out of the way: into the inner corner of a blind
+    // room, now and then into a bend, and never along a passage.
+    const nooks = id === mid + size || id === finish ? [] : walls.filter(d => walls.includes((d + 1) % 4))
+    if (nooks.length && rng() < (walls.length > 2 ? .3 : .04)) {
+      const d = nooks[Math.floor(rng() * nooks.length)], spot = offset(r, d, 1.47, 1.47)
+      if (!pieces.some(p => p.room === id && (p.kind === 'torch' ? length(offset(p, p.dir, -.48), spot) < .72 : p.kind === 'brazier' && length(p, spot) < .9))) {
+        corners.add(d)
+        put(id, 'crate', spot, d, 1, Math.floor(rng() * 3))
+      }
+    }
     for (const d of walls) {
       const near = (ahead: number, side = 0) => offset(r, d, ahead, side)
       if (rng() < .8) put(id, 'rubble', near(1.86), d, 1, rng() < .5 ? 0 : 1)
@@ -307,7 +317,7 @@ export function makePlan(seed: number, size: Size): Plan {
         const spot = near(1.51, .94 * side)
         if (pieces.some(p => p.room === id && (p.kind === 'torch' ? length(offset(p, p.dir, -.48), spot) < .68 : p.kind === 'brazier' && length(p, spot) < .84))) continue
         corners.add(corner)
-        const kind = (['urn', 'jars', 'urn', 'jars', 'crate', 'crate', 'pithos'] as const)[Math.floor(rng() * 7)]
+        const kind = (['urn', 'jars', 'urn', 'jars', 'pithos'] as const)[Math.floor(rng() * 5)]
         put(id, kind, near(kind === 'pithos' ? 1.47 : 1.51, .94 * side), d, 1, rng() < .4 ? 1 : 0)
       }
     }

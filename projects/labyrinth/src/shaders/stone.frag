@@ -91,7 +91,7 @@ void main() {
   vec2 ripple = vec2(0.);
   float fx = vPigment.a;
   // Gold is a metal that never tarnishes. Wood is a dull body with a grain.
-  bool gold = fx>9.5 && fx<10.5, wood = fx>10.5;
+  bool gold = fx>9.5 && fx<10.5, wood = fx>10.5, kept = fx>11.5;
   if(gold) fx = 1.;
   if(wood) fx = 3.;
 
@@ -174,9 +174,19 @@ void main() {
       if(wood) {
         vec3 fibre = texture2D(noiseMap,vUv*vec2(.55,8.5)).rgb;
         float ring = .5+.5*sin(vUv.y*210.+fibre.g*19.+vUv.x*3.);
-        base = mix(vec3(.29,.145,.058),vec3(.6,.345,.16),fibre.r*.85+ring*.17)*(.62+.5*fibre.b);
-        roughness = .55;
-        strength = .1;
+        // Weathered to silver where the air reaches it, black in the splits.
+        vec3 fresh = mix(vec3(.19,.098,.045),vec3(.39,.235,.125),fibre.r*.8+ring*.2);
+        vec3 worn = mix(vec3(.15,.13,.108),vec3(.4,.365,.315),fibre.r*.75+ring*.25);
+        float age = smoothstep(.3,.66,speck.g*.6+fibre.b*.45+.1*geomN.y);
+        base = mix(fresh,worn,kept?.15+.3*age:.3+.65*age)*(.5+.55*fibre.b);
+        if(kept) base *= .5;
+        float split = smoothstep(.57,.72,texture2D(noiseMap,vUv*vec2(.31,13.)+.37).r);
+        base *= 1.-.72*split;
+        // Damp rises from the floor and leaves a tide line, then moss.
+        float soak = 1.-smoothstep(.03,.34,y+speck.r*.3-.13);
+        base *= mix(vec3(1.),vec3(.4,.38,.34),soak);
+        roughness = .8;
+        strength = .5;
       }
     }
   #endif
@@ -235,8 +245,12 @@ void main() {
     }
     #endif
     base = mix(base,vec3(.118,.093,.06),.213+.47*crust.r);
-    if(wood) fracture *= .3;
+    if(wood) fracture *= .55;
     base *= (1.-.71*fracture.r)*(.52+.65*speck.r);
+    if(wood && !kept) {
+      float cover = smoothstep(.69,.83,moss+.04*geomN.y+.1*(1.-smoothstep(0.,.22,y))+.12*(crust.r-.3));
+      base = mix(base,(.012+crust.g*.5)*vec3(.44,.9,.16),cover*.72);
+    }
   }
   vec3 local = TBN * vec3(n.xy * strength,max(.37,n.z));
   #ifdef FLOOR

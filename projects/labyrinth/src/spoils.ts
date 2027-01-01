@@ -11,7 +11,8 @@ import { rayBox, type Game } from './game.ts'
 import { FLIGHT, HATCH, type Break, type Chest } from './treasure.ts'
 import type { World } from './world'
 
-export const GOLD=10, WOOD=11
+// Crates have stood in the damp for ages. A chest was shut away inside a jar.
+export const GOLD=10, WOOD=11, KEPT=12
 const clay=0xc06c3c, oak=0xffffff, iron=0x4a3b2e
 
 // A curved piece of the wall, painted outside and bare within.
@@ -90,11 +91,11 @@ function chestBody() {
   for(let i=0;i<3;i++) {
     const y=.035+(i+.5)*(TALL-.035)/3, h=(TALL-.035)/3-.004
     for(const s of [-1,1]) {
-      b.block([0,y,s*(DEPTH-t)/2],[WIDTH,h,t],oak,.005,WOOD,undefined,i*1.7+s)
-      b.block([s*(WIDTH-t)/2,y,0],[DEPTH-t,h,t],oak,.005,WOOD,[0,Math.PI/2,0],i*2.3+s)
+      b.block([0,y,s*(DEPTH-t)/2],[WIDTH,h,t],oak,.005,KEPT,undefined,i*1.7+s)
+      b.block([s*(WIDTH-t)/2,y,0],[DEPTH-t,h,t],oak,.005,KEPT,[0,Math.PI/2,0],i*2.3+s)
     }
   }
-  b.block([0,.045,0],[WIDTH-.03,.02,DEPTH-.03],0x8d8d8d,0,WOOD)
+  b.block([0,.045,0],[WIDTH-.03,.02,DEPTH-.03],0x8d8d8d,0,KEPT)
   for(const x of [-.315,-.12,.12,.315]) for(const s of [-1,1]) {
     b.block([x,TALL/2+.014,s*(DEPTH/2+.004)],[.042,TALL-.02,.014],bronze,.004,1)
     for(const y of [.07,.25]) b.oval([x,y,s*(DEPTH/2+.013)],[.009,.009,.006],gilt,GOLD,undefined,6)
@@ -114,12 +115,12 @@ function chestLid() {
   const b=new Mason(), slats=7, r=DEPTH/2
   for(let i=0;i<slats;i++) {
     const a=(i+.5)/slats*Math.PI, y=Math.sin(a)*r*.74, z=r-Math.cos(a)*r
-    b.block([0,y+.006,z],[WIDTH,.104,.028],oak,.005,WOOD,[-Math.atan2(Math.cos(a)*.74,Math.sin(a))+Math.PI/2,0,0],i*1.3)
+    b.block([0,y+.006,z],[WIDTH,.104,.028],oak,.005,KEPT,[-Math.atan2(Math.cos(a)*.74,Math.sin(a))+Math.PI/2,0,0],i*1.3)
   }
   for(const s of [-1,1]) b.patch(18,3,(u,v)=>{
     const a=u*Math.PI, k=v*.95
     return new Vector3(s*(WIDTH/2-.006),Math.sin(a)*r*.74*k,r-s*Math.cos(a)*r*(k*.999+.001))
-  },0xcfa070,WOOD,[1.1,.4])
+  },0xcfa070,KEPT,[1.1,.4])
   for(const x of [-.315,-.12,.12,.315]) b.patch(20,1,(u,v)=>{
     const a=u*Math.PI
     return new Vector3(x+(v-.5)*.044,Math.sin(a)*(r*.74+.026),r-Math.cos(a)*(r+.016))
